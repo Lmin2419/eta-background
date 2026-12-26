@@ -31,7 +31,7 @@
 | A11 | 上下文压缩和用量 | 没做 | 当前环形用量严格绑定最近单次已完成响应及实际服务/模型/窗口；手动压缩/实模型、实际UI未验 |
 | A12 | 每轮统计 | 没做 | 合成已落盘token/终态时长投影；未接显示或真实模型 |
 | A13 | 项目分组 | 没做 | 实际本机主题项目新建/命名/移入移出与四格入口候选，合成旧库/回滚通过；真RDB/UI、原PANG资料/工作目录/指令未验 |
-| A14 | 记忆 | 没做 | 尚无40号此项的安装包实际验收 |
+| A14 | 记忆 | 没做 | 已有本机手动编辑/保存/清空确认；新三语明确存本机未交模型，隔离42待验；自动记忆/模型使用未做 |
 | A15 | 角色 | 没做 | 本机手动角色资料库，新建/查看/编辑/明确确认删除，独立储存；未验实际UI/原生，更未绑定对话或模型 |
 | B1 ★ | 服务商增删改和排序 | 没做 | 现有服务商界面加明确本地上/下移，完整稳定ID及旧顺序CAS；实际界面未验 |
 | B2 ★ | 四种协议 | 没做 | 尚无40号此项的安装包实际验收 |
@@ -226,3 +226,17 @@
 - 2026-12-26 21:23 UTC+08：真实2e原生末轮图模型DNS24×24中心区域灰度<100为78（min3）已显示；空稿发送按钮<100为0但<220为28（min184），确实可见灰箭头且原发送禁用条件合理，不改。附件加号尚无原鸿蒙已接入口/回调，不凭空补。实际回复下方预览树有现有复制/重新生成/删除按钮，但native画面仍空，不能排除reveal未触发；e2fc532cbe43d4c6b910bb09c098378f8a47dbaa仅四枚既有copy/check/refresh/delete同形SVG专用资源，保全部原revealed/滚动/操作/确认/禁用状态和版权/尺寸/主题，原路径反向逐字节测试通过。需真native图实际出现才可称该局部修复。本地角色显式复制及图标合成待全量复验。
 
 - 2026-12-26 21:24 UTC+08：独立闪控球实际证据说明e7e47745437dd817ad23bd83d7308bb0cfadf5ff，仅experiments/floatball-probe/BUILD-EVIDENCE.md，原README七步保留且仅合资格设备适用；尚无实际构建/安装，未生成错误日志或假包。c8315fc03e08d04623270885a5db344e2f0088ca仅纯离线传输证据合同（5/5合成），无记录则byte/total/gap/query delta unknown，不以预期长度冒充实际total、不以回调间隔冒充断流；实际OS终态及固定自身文件真实校验一致才报告二者一致，不接native或product。当前仅合成1141/1141、0失败/跳过、tsc、固定源及diff-check通过，公开SDK新实编、原生图/角色和备份真实测试仍待。
+
+- 2026-12-26 21:35 UTC+08：e873ba2真实TS1141/1141（0失败/跳过），公开SDK真正清除bef角色两处ArkTS报错、0错误123警告2既有误报，2476资源；early17914179213 8414B SHA256 ee8f617d4581c548c128f35bcb8fd761c2a5a7d78a4e21802f2f9d54b8a5067f CRC6/6，真实Hvigor34/34 BUILD SUCCESSFUL16.044s，合法dev签名 HAP SHA256 c35d344c850a20fe53c17fd38374a802987625a79b374ba382ccc6729a4a6f28。最终17913804410 174553B SHA256 30a9c2d08e54447a0d944f35df1013e742e41c95bf4504c903c9e60f7fdde3ca CRC29/29，实际安装1及原三轮问答重启2652→1684→3386→3993真实3/3，原receipt保留；额外A2独立0/5 failed_step=rename_long_row，初始A3+composer同窗、history按钮click rc0、可靠列表出现，固定XPath实际15次rc0/match1/own1/visible1/enabled1/window1但long_row_own_count=0，未执行长按/改名，Oniro总体failure。原生末轮360×682 SHA256 e287377d7ca6cfc67944770dee1e954a75cafc52155c49708a6ce55eb8e9fe86，真实三条回复下方copy/regenerate/delete字形都已出现，未作native点击/确认；实际首页SHA256 3367d1e0c01d0a5884c7b27059c7fd8a5c696f5a48bb0c2e63f3e837aaef7144，保原图和真实收据。
+
+- 2026-12-26 21:35 UTC+08：bef旧版真实UI36/41，41本机备份体检14/14真实入口图SHA2ebaae90abc32705766c18838fa2cc412aea1234b67ceacdcc8a8218c0f39b48，明确只读结构/8MB/不恢复/禁用系统选择器，不能假称真实文件读取或恢复。旧40角色截图a619ad972f8d2ee9a1deeb2a6970e6827b535477519f1a228d53a4505197838c真实文本已输入、保存Button disabled，日志name/description更新只到TextInput/Area及If，没有Button dirty，独立于已修的ArkTS spread；预览工具自身type转小写，需保严格预期且另验证混合大小写真实repo，不降低旧检查。38已实际长按菜单进入置顶/归档/恢复后打开改名，step55输入因插入点在末字符前导致精确值不符，实际local alpha managemen renamedt；不降低原预期。39长按后侧栏仍开但无菜单、需查看真实stream/gesture是否打断，32原生Previewer broken pipe与34本机clipboard mock仍记录。e873角色/备份与41场景真实预览仍在进行。
+
+- 2026-12-26 21:35 UTC+08：A14独立3e0f74452563c378f47cdf744c33f717bdf500b8只修既有记忆页五处误导资源为准确三语本机保存及当前不注入/未用于模型请求说明，原已存本机功能、开关、保存/清空确认和旧10保留。42独立现有实际组件+真实controller+仅合成内存repo，所有模型请求明确拒绝，不进生产main_pages；新合成UI需真实SDK/图验证。H6 d17b5c315e68bd959146c5c4289d71d9bb2df932在preview-only唯一精确usage-fixture-40固定SSE合法真实解析路径送每轮12/3/15，两次实际原controller落repo及今日/本周/模型汇总24/6/30 known2，普通轮未知，其他原fixture、生产HTTP和native三轮不动；43真实预览候选精确数据/UI检查，未实际渲染；每轮UI显示A12仍未做。
+
+- 2026-12-26 21:38 UTC+08：e873真实预览整条37/41，原32通过，29完整通过；34本机范围clipboard mock仍失败、38 step55精确名称输入错误、39 step09菜单不可用文字缺、40 step17有效输入但Save禁用。真实UI artifact17914297957 27,214,699B SHA256 7d3971fe29686656f471ff92a927a84f8d34df2ba7d8ad1edd3619e8292547a1。真实逐项再核：38当前命名卡焦点在末尾t前，原追加实际成local alpha managemen renamedt；39第三次独立row确注册LongPressRecognizer，按住期间原row在流式变动被销毁，新row建立，旧LongPress成功却无menu；不是第4次需要盲改产品手势。e0af7d0a3ef20dc541495c089e13819934bd6134只在原38加明示End物理键（原runner只支持该单一新增键、真正KeyPress/Release2082）再原输入、精确原期望、原确认；39加真实回复已完成的发送disabled/复制动作可见及稳定图后原长按/原全部断言；不改任何生产路径/用户操作，不宣称新测试已过。40明确两字段输入后Save仍灰、state只影响If和输入框、无Button刷新；6db06bf5d3136e6ce6b655c7ccc362bf4a510322仅真实Save Button直接读同valid/busy，原保存二次guard、CAS及确认不变，新增必须启用断言，待真图。Previewer实际输入代码明确 text.lower() ，旧40/42合成用例的输入/所有精确及否定预期统一为工具真正能输入的小写（66f68cc746cb8123bc83c6ad6ca4d24080739c56、ca7c3def62411ea064b412e1d7e44b41dedff74d），原步骤/作用域/确认不删减；新真实repo mixed-case角色原样回读、真实记忆controller保存后重读大小写/换行完全一致另通过，UI大写未实测。不改全局原输入语义。
+
+- 2026-12-26 21:38 UTC+08：e873 A2实际失败原因已核官方固定CLI0.23/core0.21的锁定发布源码：selector名称longClickable，返回LayoutNode JSON实际上为longClick，原严格解析用了不存在字段。40bc6a3664d8dfda08e1946a9ca39629225aee38只按值严格等于true的原JSON字段、ID前缀/固定title/唯一own same window/visible/enabled/现有timeout原样，旧字段、字符串数字true、缺失false、错ID均不能授权；新增分开固定诊断计数且不输出raw，若真实行不符仍不执行。纯新7/7过，实际A2下一轮再验，原三轮独立已证不变。
+
+- 2026-12-26 21:38 UTC+08：I2自动原生真实同进程证据方案必须自有App；固定公开CLI无只查本应用live PID接口，只能重新launch或全系统窗口枚举，故不使用。已核官方自身process.pid与getStartRealtime()无参数API7/8，bfc6315d25c37030473d89053644367dbf7f400a只模拟器精确合成fixture门禁内取自有进程整数（非fixture/invalid/异常恒空），default shim恒空且无process/日志/网路/权限/其他进程，原模型badge与合成隔离字节检查原样更新预期唯一no-op接口；根仅在已真实合成标记非空时显示独立固定中性ID的测试小条，不改生产布局、操作、原guard。该候选尚需真实SDK及同窗固定自身PID/启动时刻与原最后PID一致才有资格进入实际I2；不自动进行外观操作，未计完成。真实e873三条回复下方复制/再生/删除字形像素由原2e同位置0→A1(38/24/81)、A2(40/24/81)、A3(37/25/80)，证明原生可见而非点击/确认验收。
+
+- 2026-12-26 21:38 UTC+08：合成本地真实全量1150/1150、0失败/跳过，tsc、固定源及diff-check；原A2 parser7/7，preview runner语法检查，均不当成实际新包或新场景通过。1/80★1/33保持不变；试验包第4节仍未完整。

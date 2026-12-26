@@ -10,3 +10,4 @@ export type ProductChatStage='LOAD_START'|'DIAGNOSTICS_READY'|'PREFERENCES_READY
 export function recordProductChatStage(_stage:ProductChatStage):void{}
 export function productChatModelId(_state:ShellState):string{return 'eta-model-switch';}
 export function productChatFixtureBadge(_state:ShellState):string{return '';}
+export function productChatProcessWitness(_state:ShellState):string{return '';}

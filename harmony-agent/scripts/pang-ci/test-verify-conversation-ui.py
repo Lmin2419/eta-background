@@ -8,7 +8,7 @@ spec.loader.exec_module(v)
 
 class ConversationUiTests(unittest.TestCase):
     def good(self, **change):
-        node = {"window":v.BUNDLE,"windowId":7,"id":"eta-conversation-row-virtual","longClickable":True}
+        node = {"window":v.BUNDLE,"windowId":7,"id":"eta-conversation-row-virtual","longClick":True}
         node.update(change)
         return {"matches":[node]}
 
@@ -22,7 +22,7 @@ class ConversationUiTests(unittest.TestCase):
                 v.checked_window(self.good(**change), "row")
 
     def test_reject_ambiguous_missing_and_nonrow(self):
-        for report in ({"matches":[]},{"matches":self.good()["matches"]*2},self.good(id="eta-composer"),self.good(longClickable=False)):
+        for report in ({"matches":[]},{"matches":self.good()["matches"]*2},self.good(id="eta-composer"),self.good(longClick=False)):
             with self.subTest(report=report), self.assertRaises(ValueError):
                 v.checked_window(report, "row")
 
@@ -37,12 +37,38 @@ class ConversationUiTests(unittest.TestCase):
                              self.good(window="synthetic-other",id="foreign")["matches"][0]]}
         result=v.diagnostic(report,"row")
         self.assertEqual(result,{"report_valid":True,"match_count":2,"own_count":1,"visible_own_count":1,
-                                 "enabled_own_count":1,"own_window_count":1,"long_row_own_count":1,"gate":False})
+                                 "enabled_own_count":1,"own_window_count":1,"id_prefix_exact_count":1,
+                                 "long_clickable_exact_count":1,"long_row_own_count":1,
+                                 "own_node_type_counts":{"other_or_missing":1},"gate":False})
         self.assertNotIn("private",str(result))
         self.assertEqual(v.diagnostic({"matches":None},"row"),{"report_valid":False})
         self.assertTrue(v.diagnostic({"matches":[]},"absent")["gate"])
         self.assertFalse(v.diagnostic(self.good(hidden=True),"row")["gate"])
         self.assertTrue(v.diagnostic(self.good(),"row")["gate"])
+
+    def test_pinned_long_click_strict_bool_and_id_separated(self):
+        for invalid in ("true", 1, False, None):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                v.checked_window(self.good(longClick=invalid), "row")
+        missing = self.good()
+        missing["matches"][0].pop("longClick")
+        with self.assertRaises(ValueError):
+            v.checked_window(missing,"row")
+        missing["matches"][0]["longClickable"]=True
+        with self.assertRaises(ValueError):
+            v.checked_window(missing,"row")
+        alias_only=v.diagnostic(missing,"row")
+        self.assertEqual(alias_only["id_prefix_exact_count"],1)
+        self.assertEqual(alias_only["long_clickable_exact_count"],0)
+        self.assertFalse(alias_only["gate"])
+        wrong_id=v.diagnostic(self.good(id="other",type="Row"),"row")
+        self.assertEqual(wrong_id["id_prefix_exact_count"],0)
+        self.assertEqual(wrong_id["long_clickable_exact_count"],1)
+        self.assertEqual(wrong_id["own_node_type_counts"],{"Row":1,"other_or_missing":0})
+        self.assertFalse(wrong_id["gate"])
+        other=v.diagnostic(self.good(type="private synthetic type"),"row")
+        self.assertNotIn("private",str(other))
+        self.assertEqual(v.checked_window(self.good(longClick=True),"row"),7)
 
     def test_original_rounds_required(self):
         rounds=["installations=1","completed_chat_restart_rounds=0","fixture_exact_model_and_badge_same_window=true"]

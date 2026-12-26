@@ -203,6 +203,17 @@ class Preview:
                     + [(' ', 2050), ('.', 2044), (',', 2043), ('-', 2057), ('/', 2064), (';', 2062), ('=', 2058)])
     SHIFTED = {':': 2062, '_': 2057}  # typed as Shift + the base key
     SHIFT = 2047
+    async def key(self, key):
+        # Explicit UI-test caret movement only; public OHOS KEYCODE_MOVE_END=2082.
+        # See https://developer.huawei.com/consumer/en/doc/harmonyos-references/js-apis-keycode
+        if key != 'End':
+            raise AssertionError('unrecognized test key')
+        code = 2082
+        for action in (0, 1):
+            self.command('KeyPress', {'isInputMethod': False, 'keyCode': code, 'keyAction': action,
+                                      'keyString': '', 'pressedCodes': [code]})
+            await asyncio.sleep(0.02)
+
     async def type(self, text, delay=0.0):
         for ch in text.lower():
             if delay: await asyncio.sleep(delay)
@@ -278,6 +289,7 @@ async def run(build, scenario_file, report):
                     if step.get('expectChange', True) and json.dumps(p.tree, sort_keys=True) == tree_before:
                         raise AssertionError('the page did not change after this step (unresponsive?)')
                 elif 'dump' in step: await asyncio.sleep(0.6); await p.inspect(); p.screenshot(step['dump']); p.dump(step['dump'])
+                elif 'key' in step: await p.key(step['key']); await asyncio.sleep(0.2)
                 elif 'type' in step: await p.type(step['type'], step.get('delay', 0.0)); await asyncio.sleep(0.5)
                 elif 'screenshot' in step: await asyncio.sleep(0.6); await p.inspect(); p.screenshot(step['screenshot'])
                 if p.crashed: raise AssertionError('previewer crashed')

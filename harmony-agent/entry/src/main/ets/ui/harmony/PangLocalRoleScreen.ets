@@ -102,7 +102,16 @@ export struct PangLocalRoleScreen {
       .id('pang-role-description').fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%')
       .constraintSize({minHeight:160}).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md)
       .maxLength(2000).enabled(!this.busy).onChange((value:string)=>{this.description=value;})
-    this.button($r('app.string.pang_role_save'),():void=>{void this.save();},true,!this.busy&&validLocalRoleDraft({name:this.name,description:this.description}))
+    // Read editor state from the actual Button, not a value captured by a
+    // nested @Builder argument. Previewer proved the captured Boolean stayed
+    // disabled after both fields changed. The save() guard remains identical.
+    Button({type:ButtonType.Normal}){
+      Text($r('app.string.pang_role_save')).fontSize(T.Body).fontColor($r('app.color.pang_on_primary_button'))
+    }.id('pang-role-save').width('100%').constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Md)
+      .backgroundColor($r('app.color.pang_primary_button'))
+      .enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description}))
+      .opacity(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})?1:0.5)
+      .onClick(()=>{void this.save();})
     this.button($r('app.string.pang_role_cancel'),():void=>{this.cancelEdit();},false,!this.busy)
   }
   @Builder private detail(){

@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_memory_local_scope",
+      "value": "仅在本机手动保存记忆。当前鸿蒙版对话不会读取、自动注入或由模型改写此记忆。"
+    },
+    {
+      "name": "pang_memory_local_preference",
+      "value": "记忆开关偏好"
+    },
+    {
+      "name": "pang_memory_preference_only",
+      "value": "仅保存此开关偏好；开启或关闭都不会发送记忆，已有内容会保留。"
+    },
+    {
+      "name": "pang_memory_reserved_budget",
+      "value": "预留的记忆预算"
+    },
+    {
+      "name": "pang_memory_budget_unused",
+      "value": "当前仅计算预留上限 %1$s 字符，尚未用于模型请求。"
+    }
+  ]
+}

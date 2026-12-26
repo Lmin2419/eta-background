@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_memory_local_scope",
+      "value": "Memory is saved manually on this device only. Harmony conversations do not currently read, inject or let a model rewrite this memory."
+    },
+    {
+      "name": "pang_memory_local_preference",
+      "value": "Memory switch preference"
+    },
+    {
+      "name": "pang_memory_preference_only",
+      "value": "Only saves this preference. Neither enabling nor disabling sends memory; existing content is retained."
+    },
+    {
+      "name": "pang_memory_reserved_budget",
+      "value": "Reserved memory budget"
+    },
+    {
+      "name": "pang_memory_budget_unused",
+      "value": "Calculated reserve of %1$s characters only; not used in model requests."
+    }
+  ]
+}

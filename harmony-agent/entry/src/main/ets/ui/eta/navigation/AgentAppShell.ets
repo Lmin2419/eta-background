@@ -31,6 +31,7 @@ import { PangProbeScreen } from '../../harmony/PangProbeScreen';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
 import { ConversationSidePaneScaffold } from '../components/ConversationSidePaneScaffold';
 import { AgentTopBar } from './AgentTopBar';
+import { productChatProcessWitness } from '../../../platform/ChatProduct';
 
 @Component
 export struct AgentAppShell {
@@ -179,6 +180,11 @@ export struct AgentAppShell {
       Column() {
         this.navigationBody()
         if(this.showHub()&&this.widthVp<PangHomeTabMetrics.WideThreshold){this.tabs(false)}
+        // Test-only self process evidence; default product and nonfixture states return empty.
+        if(productChatProcessWitness(this.state)!==''){
+          Text(productChatProcessWitness(this.state)).id('eta-fixture-process-witness').fontSize(F.Footnote1)
+            .height(S.Dp20).width('100%').textAlign(TextAlign.Center).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        }
       }.layoutWeight(1).height('100%')
     }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
       .onAreaChange((_old, area) => {const width=Number(area.width);if(this.widthVp!==width)this.widthVp=width;})

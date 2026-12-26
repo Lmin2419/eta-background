@@ -19,6 +19,17 @@ export function syntheticFixtureReady(state:ShellState):boolean{
   const profile=state.providers.find(p=>p.id===state.chat.profileId),selected=state.picker.selectedModel;
   return Boolean(profile&&!profile.isBuiltIn&&validProfile(profile)&&selected&&selected.id===profile.id+':'+FIXTURE_MODEL&&selected.providerId===profile.id&&selected.providerName===FIXTURE_LABEL&&selected.modelId===FIXTURE_MODEL);
 }
+/** Only the fixed synthetic fixture may expose its own process witness. Invalid or
+ * unavailable self data is not evidence. Never consult the reader for a different state. */
+export interface SyntheticProcessIdentity {pid:number;start:number;}
+export function syntheticFixtureProcessWitness(state:ShellState,read:()=>SyntheticProcessIdentity):string{
+  if(!syntheticFixtureReady(state))return '';
+  try{
+    const v=read();
+    if(!Number.isSafeInteger(v.pid)||v.pid<=0||!Number.isSafeInteger(v.start)||v.start<0)return '';
+    return 'PANG FIXTURE PID '+v.pid+' START '+v.start;
+  }catch(_){return '';}
+}
 /** Seed only a blank installation. On reopen, retain precisely the same existing ID and state.
  * Never overwrite a configured service, import a conversation, or start a request. */
 export async function prepareSyntheticChat(profiles:ProfileRepository,chats:ConversationRepository):Promise<void>{
