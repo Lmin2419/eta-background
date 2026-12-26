@@ -1,5 +1,6 @@
 """Synthetic local plans/results only; previewer, network and devices are never started."""
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -16,15 +17,21 @@ class ShardTests(unittest.TestCase):
         self.root=Path(self.temp.name)
         self.project=self.root/"project"
         self.scenes=self.project/"tests/ui";self.scenes.mkdir(parents=True)
+        self.saved_catalog,self.saved_count=v.SCOPE_CATALOG,v.LEGACY_SCENE_COUNT
+        old={}
         for i in range(13):
-            (self.scenes/f"scene-{i:02}.json").write_text(json.dumps({"name":f"scene-{i:02}","page":"pages/FoundationPreview"}))
+            p=self.scenes/f"scene-{i:02}.json";p.write_text(json.dumps({"name":f"scene-{i:02}","page":"pages/FoundationPreview"}))
+            sha=hashlib.sha256(p.read_bytes()).hexdigest()
+            old[p.name]={"name":f"scene-{i:02}","original_sha256":sha,"accepted_sha256":sha,"lines":["shell"] if i<6 else ["chat"]}
+        v.LEGACY_SCENE_COUNT=13;v.SCOPE_CATALOG={"source_sha":v.LEGACY_SOURCE_SHA,"legacy":old,"approved_new_root":{}}
         self.received=self.root/"received";self.received.mkdir()
     def tearDown(self):
+        v.SCOPE_CATALOG,v.LEGACY_SCENE_COUNT=self.saved_catalog,self.saved_count
         self.temp.cleanup()
-    def plans(self):
-        return v.manifests(self.project,SHA,RUN,ATTEMPT)
-    def artifacts(self,fail=None):
-        for p in self.plans():
+    def plans(self,scope="all"):
+        return v.manifests(self.project,SHA,RUN,ATTEMPT,scope)
+    def artifacts(self,fail=None,scope="all"):
+        for p in self.plans(scope):
             d=self.received/f"ui-report-shard-{ATTEMPT}-{p['shard']}";d.mkdir()
             (d/"shard-plan.json").write_text(json.dumps(p))
             summary=[]
@@ -71,6 +78,30 @@ class ShardTests(unittest.TestCase):
         self.assertEqual(sum(len(p["scenes"]) for p in self.plans()),14)
         (line/"extra.json").write_text('{}')
         with self.assertRaises(ValueError): self.plans()
+    def test_exact_child_scope_and_bounded_matrix(self):
+        self.assertEqual(v.scope_for_ref("refs/heads/harmony/pang"),"all")
+        self.assertEqual(v.scope_for_ref("refs/heads/harmony/pang-41-base"),"all")
+        self.assertEqual(v.scope_for_ref("refs/heads/harmony/pang-41-shell"),"shell")
+        with self.assertRaises(ValueError):v.scope_for_ref("refs/heads/harmony/pang-41-shell-extra")
+        with self.assertRaises(ValueError):self.plans("tools")
+        plans=self.plans("shell");self.assertEqual([len(p["scenes"]) for p in plans],[3,3]);self.assertTrue(all(p["scope"]=="shell" and p["shards"]==2 for p in plans))
+        self.assertEqual({s["name"] for p in plans for s in p["scenes"]},{f"scene-{i:02}" for i in range(6)})
+        other={s["name"] for p in self.plans("chat") for s in p["scenes"]};self.assertEqual(len(other),7)
+        self.artifacts(scope="shell");out=self.root/"report"
+        self.assertTrue(v.aggregate(self.project,SHA,RUN,ATTEMPT,self.received,out,"success","shell"))
+        result=json.loads((out/"shard-summary.json").read_text());self.assertEqual((result["scope"],result["shards"],result["total"],result["pass"],result["verified_shard_union"]),("shell",2,6,6,True))
+    def test_wrong_scope_receipt_cannot_pass(self):
+        self.artifacts(scope="shell");out=self.root/"report"
+        self.assertFalse(v.aggregate(self.project,SHA,RUN,ATTEMPT,self.received,out,"success","chat"))
+        self.assertFalse(json.loads((out/"shard-summary.json").read_text())["verified_shard_union"])
+    def test_legacy_hash_and_unknown_root_fail_closed(self):
+        p=self.scenes/"scene-00.json";p.write_text(p.read_text()+" ")
+        with self.assertRaises(ValueError):self.plans("shell")
+        p.write_text(p.read_text().rstrip());extra=self.scenes/"new-root.json";extra.write_text(json.dumps({"name":"new-root","page":"pages/FoundationPreview"}))
+        with self.assertRaises(ValueError):self.plans()
+        v.SCOPE_CATALOG["approved_new_root"][extra.name]={"name":"new-root","lines":["chat"]}
+        self.assertEqual(sum(len(p["scenes"]) for p in self.plans("chat")),8)
+        self.assertEqual(sum(len(p["scenes"]) for p in self.plans()),14)
     def test_complete_actual_pass(self):
         self.artifacts();out=self.root/"report"
         self.assertTrue(v.aggregate(self.project,SHA,RUN,ATTEMPT,self.received,out,"success"))

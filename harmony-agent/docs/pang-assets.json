@@ -92,6 +92,7 @@
         "eta_new_session",
         "focus_send",
         "hig_settings_search",
+        "history_recent",
         "hub_bar_none",
         "hub_bar_only_fixed",
         "hub_bar_reset",
@@ -390,6 +391,7 @@
         "eta_new_session",
         "focus_send",
         "hig_settings_search",
+        "history_recent",
         "hub_bar_none",
         "hub_bar_only_fixed",
         "hub_bar_reset",
@@ -690,6 +692,7 @@
         "eta_new_session",
         "focus_send",
         "hig_settings_search",
+        "history_recent",
         "hub_bar_none",
         "hub_bar_only_fixed",
         "hub_bar_reset",
@@ -1079,6 +1082,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "Bolt",
+      "path": "entry/src/main/resources/base/media/pang_symbol_bolt.svg",
+      "sha256": "34014f39ada2b77c48cb111d12175691066ea019e7710b8ddc8592101ba97f88",
+      "autoMirror": false
+    },
+    {
       "symbol": "Chat",
       "path": "entry/src/main/resources/base/media/pang_symbol_chat.svg",
       "sha256": "74525829efa8d7b837287e6322464fa115979e87bc2f4bf9b94729bb3b9c11ad",
@@ -1154,6 +1163,12 @@
       "symbol": "Edit",
       "path": "entry/src/main/resources/base/media/pang_symbol_edit.svg",
       "sha256": "58ec89f62e3aa8e65f50bd9e1bf3305ebbe180c60ceeb4b856c0fedfcb3d99e5",
+      "autoMirror": false
+    },
+    {
+      "symbol": "EditSquare",
+      "path": "entry/src/main/resources/base/media/pang_symbol_edit_square.svg",
+      "sha256": "7814dc8cded3927759fb621b98d50d9815a42278497f26869ef92d30ea39a4a7",
       "autoMirror": false
     },
     {
@@ -1262,6 +1277,12 @@
       "symbol": "PaletteFilled",
       "path": "entry/src/main/resources/base/media/pang_symbol_palette_filled.svg",
       "sha256": "5952ea5c3cc0ef0f8585cc4fb0d83bc8c46c0be6ac94b50d21eecc382327fd1f",
+      "autoMirror": false
+    },
+    {
+      "symbol": "Schedule",
+      "path": "entry/src/main/resources/base/media/pang_symbol_schedule.svg",
+      "sha256": "37473090555d3755fde8441f78bd00aff708483159585818b2a116f437e80de8",
       "autoMirror": false
     },
     {
