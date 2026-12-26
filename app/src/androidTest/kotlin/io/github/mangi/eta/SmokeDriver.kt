@@ -1026,10 +1026,12 @@ class SmokeDriver : Instrumentation() {
         if (operations) return accessOps42(service, fixture, ::read)
         mark("connected")
         command("am start -W -n $fixture/.SmokeActivity")
-        val first = read { tree -> tree.nodes.any { it.desc == "Arm smoke input" } }
+        val first = stableFixtureNode(::read) { it.desc == "Arm smoke input" && it.clickable }
         mark("launch")
-        check(service.clickNode(first, first.nodes.first { it.desc == "Arm smoke input" }.index).ok)
-        val focus = read { tree -> tree.nodes.any { it.focused && it.editable && !it.password } }
+        val armed = service.clickNode(first, first.nodes.single { it.desc == "Arm smoke input" }.index)
+        if (!armed.ok) mark("arm-" + armed.code)
+        check(armed.ok)
+        val focus = stableFixtureNode(::read) { it.focused && it.editable && !it.password }
         val field = focus.nodes.first { it.focused && it.editable && !it.password }
         mark("focus")
         check(service.setTextNode(focus, field.index, "测试中文").ok)
@@ -1074,6 +1076,23 @@ class SmokeDriver : Instrumentation() {
         mark("back")
     }
 
+    /** Re-observe before dispatch, never retry input. A newly attached view may still be moving. */
+    private fun stableFixtureNode(
+        read: ((AgentAccessibilityService.NodeSnapshot) -> Boolean) -> AgentAccessibilityService.NodeSnapshot,
+        matches: (AgentAccessibilityService.UiNode) -> Boolean,
+    ): AgentAccessibilityService.NodeSnapshot {
+        var previous: AgentAccessibilityService.NodeSnapshot? = null
+        return read { current ->
+            val old = previous
+            previous = current
+            val node = current.nodes.singleOrNull(matches)
+            node != null && node.enabled && !node.bounds.isEmpty && !current.truncated &&
+                old != null && current.serviceToken == old.serviceToken &&
+                current.windowId == old.windowId && current.contentGeneration == old.contentGeneration &&
+                old.nodes.singleOrNull(matches) == node
+        }
+    }
+
     /** First 20 normal OfflineExam39Test questions, reordered. Use only current visible node labels. */
     private fun exam39(
         service: AgentAccessibilityService,
@@ -1089,11 +1108,12 @@ class SmokeDriver : Instrumentation() {
             listOf("离线文件", "文档四 · 4 KB", "文档三 · 3 KB", "文档一 · 1 KB", "文档二 · 2 KB"),
         )
         fun click(label: String) {
-            fun candidate(tree: AgentAccessibilityService.NodeSnapshot) = tree.nodes.singleOrNull {
-                it.packageName == fixture && it.enabled && it.clickable && it.text == label && !it.bounds.isEmpty
-            }
-            val tree = read { candidate(it) != null && !it.truncated }
-            check(service.clickNode(tree, checkNotNull(candidate(tree)).index).ok)
+            fun candidate(node: AgentAccessibilityService.UiNode) =
+                node.packageName == fixture && node.enabled && node.clickable && node.text == label && !node.bounds.isEmpty
+            val tree = stableFixtureNode(read, ::candidate)
+            val outcome = service.clickNode(tree, tree.nodes.single(::candidate).index)
+            if (!outcome.ok) sendStatus(1, Bundle().apply { putString("exam39Failure", outcome.code) })
+            check(outcome.ok)
         }
         command("am start -W -n $fixture/.ExamActivity")
         var count = 0
