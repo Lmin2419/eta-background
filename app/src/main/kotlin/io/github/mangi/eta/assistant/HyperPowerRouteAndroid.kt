@@ -84,5 +84,9 @@ internal object PowerKeyAdapterSettings {
         }.isSuccess
     }
 
-    internal fun property(name: String) = VendorSettings.property(name)
+    // Reuse the original read-only OEM property accessor for both detection and diagnostics.
+    internal fun property(name: String): String = runCatching {
+        Class.forName("android.os.SystemProperties").getMethod("get", String::class.java, String::class.java)
+            .invoke(null, name, "") as String
+    }.getOrDefault("")
 }

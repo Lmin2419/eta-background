@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
+import android.os.Environment
 import android.os.Process
 import java.io.File
 import java.nio.file.Files
@@ -50,7 +51,8 @@ internal object DmpSqliteQueryMain {
             ?: return DmpQueryResult.Failure("DMP_INVALID_QUERY")
         val request = DmpSqliteProtocol.decodeRequest(requestJson)
             ?: return DmpQueryResult.Failure("DMP_INVALID_QUERY")
-        val sourcePath = DmpSqliteProtocol.resolveDatabasePath(request.userId, request.query.resource)
+        val dataDirectory = Environment.getDataDirectory()
+        val sourcePath = DmpSqliteProtocol.resolveDatabasePath(request.userId, request.query.resource, dataDirectory)
             ?: return DmpQueryResult.Failure("DMP_INVALID_QUERY")
         val sourceFile = File(sourcePath)
         val sourceNio = sourceFile.toPath()
@@ -70,7 +72,7 @@ internal object DmpSqliteQueryMain {
         if (readCount < 16 || !DmpSqliteProtocol.isPlaintextSqliteHeader(header)) {
             return DmpQueryResult.Failure("DMP_DATABASE_ENCRYPTED")
         }
-        val snapshotDir = createSnapshotDir(request.userId)
+        val snapshotDir = createSnapshotDir(request.userId, dataDirectory)
             ?: return DmpQueryResult.Failure("DMP_PROVIDER_ERROR")
         return try {
             val snapshotDb = File(snapshotDir, "snapshot.db")
@@ -161,10 +163,10 @@ internal object DmpSqliteQueryMain {
         return DmpQueryResult.Success(rows, truncatedFields)
     }
 
-    private fun createSnapshotDir(userId: Int): File? {
+    private fun createSnapshotDir(userId: Int, dataDirectory: File): File? {
         val candidates = buildList {
-            add(File("/data/user/$userId/${DmpSqliteProtocol.APP_PACKAGE}/cache"))
-            if (userId == 0) add(File("/data/data/${DmpSqliteProtocol.APP_PACKAGE}/cache"))
+            add(File(dataDirectory, "user/$userId/${DmpSqliteProtocol.APP_PACKAGE}/cache"))
+            if (userId == 0) add(File(dataDirectory, "data/${DmpSqliteProtocol.APP_PACKAGE}/cache"))
         }
         val base = candidates.firstOrNull { dir ->
             val path = dir.toPath()

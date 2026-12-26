@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.device
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.get
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -136,7 +137,7 @@ internal data class DisplayOverlay(
         for (i in 6..94) for (j in 10..90) {
             val x = frame.width * i / 100
             val y = frame.height * j / 100
-            if (masks.none { it.contains(x, y) } && frame.getPixel(x, y) and 0x00f8f8f8 != 0) return false
+            if (masks.none { it.contains(x, y) } && frame[x, y] and 0x00f8f8f8 != 0) return false
         }
         return true
     }
