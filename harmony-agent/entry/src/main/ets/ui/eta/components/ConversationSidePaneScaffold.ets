@@ -61,7 +61,9 @@ export struct ConversationSidePaneScaffold {
         .translate({ x: conversationPaneMotion(this.paneOffset, this.paneWidth()).foregroundOffset })
     }.width('100%').height('100%').clip(true).direction(Direction.Ltr)
       .onAreaChange((_old, area) => {
-        this.viewportWidth = Number(area.width);
+        const width=Number(area.width);
+        if(width===this.viewportWidth)return;
+        this.viewportWidth = width;
         this.dragging = false;
         this.paneOffset = this.isOpen ? this.paneWidth() : S.Dp0;
       })

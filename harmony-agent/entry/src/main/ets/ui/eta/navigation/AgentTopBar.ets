@@ -1,7 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AppRouteName } from '../../../core/eta/routes';
-import { EtaComponentSizes as S, MiuixIconButtonDefaults as I } from '../../../core/eta/tokens';
+import { EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { PangSpacing as G } from '../../../core/eta/pangTokens';
 import { AdaptiveTopAppBar } from '../components/AdaptiveTopAppBar';
 import { MiuixBackButton } from '../components/MiuixBackButton';
 import { TopBarBackdrop } from '../components/TopBarBackdrop';
@@ -23,7 +24,7 @@ export struct AgentTopBar {
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.ic_outlined_short_text')).width(S.Dp24).height(S.Dp24)
           .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
-      }.width(I.MinWidth).height(I.MinHeight).padding(S.Dp0).borderRadius(I.CornerRadius)
+      }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_conversation_history'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
@@ -40,7 +41,7 @@ export struct AgentTopBar {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.ic_outlined_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
-      }.width(I.MinWidth).height(I.MinHeight).padding(S.Dp0).borderRadius(I.CornerRadius)
+      }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
