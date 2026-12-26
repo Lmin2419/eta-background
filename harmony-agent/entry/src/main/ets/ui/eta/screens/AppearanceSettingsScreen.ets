@@ -51,7 +51,7 @@ export struct AppearanceSettingsScreen {
   @Builder private scaleLabel(){Text(Math.round(this.scaleDraft)+'%').id('pang-interface-scale-value').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_actions'))}
   @Builder private slider(){
     Slider({value:this.scaleDraft,min:A.MIN_INTERFACE_SCALE*A.Percent,max:A.MAX_INTERFACE_SCALE*A.Percent,step:1,style:SliderStyle.OutSet})
-      .width('100%').selectedColor($r('app.color.eta_settings_primary')).showTips(true)
+      .width('100%').selectedColor($r('app.color.eta_settings_primary')).showTips(false)
       .id('pang-interface-scale-slider').accessibilityText($r('app.string.appearance_interface_scale'))
       .onChange((value:number,mode:SliderChangeMode)=>{
         if(mode===SliderChangeMode.Begin||mode===SliderChangeMode.Moving){this.dragging=true;this.scaleDraft=value;}
