@@ -119,7 +119,8 @@
       "expectChange": false
     },
     {
-      "type": "second queued fixture"
+      "type": "second queued fixture",
+      "delay": 0.08
     },
     {
       "waitFor": {

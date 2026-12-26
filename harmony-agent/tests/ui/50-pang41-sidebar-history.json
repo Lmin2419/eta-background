@@ -342,7 +342,11 @@
     },
     {
       "waitFor": {
-        "text": "local alpha drawer"
+        "type": "Text",
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-local-search-chat-c1"
+        }
       },
       "timeout": 10
     },
@@ -356,7 +360,11 @@
     },
     {
       "tap": {
-        "text": "local alpha drawer"
+        "type": "Text",
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-local-search-chat-c1"
+        }
       }
     },
     {
