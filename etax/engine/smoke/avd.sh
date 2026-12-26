@@ -329,6 +329,10 @@ case "$SUITE" in
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     stage wake-ui
+    # Match 391dp / 733dp on the two synthetic displays. At the AVD's
+    # 160dpi default both screens incorrectly select the tablet layout.
+    adb shell wm density 480
+    adb shell wm density | tr -d '\r' | grep -Fx 'Override density: 480'
     adb shell settings put system font_scale 2.0
     adb shell settings get system font_scale | tr -d '\r' | grep -Fx 2.0
     adb shell wm user-rotation lock 0
