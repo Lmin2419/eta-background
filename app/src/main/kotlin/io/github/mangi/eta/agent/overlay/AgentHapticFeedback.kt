@@ -1,10 +1,10 @@
 package io.github.mangi.eta.agent.overlay
 
 import android.content.Context
+import android.os.Build
 import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.provider.Settings
+import io.github.mangi.eta.core.compat.defaultVibratorCompat
 
 /**
  * Agent 前台操作的触感语义。
@@ -14,7 +14,7 @@ import android.provider.Settings
  */
 internal object AgentHapticFeedback {
     enum class Type(
-        val primitiveId: Int,
+        val primitiveId: Int?,
         val primitiveScale: Float,
         val fallbackEffectId: Int,
     ) {
@@ -24,7 +24,7 @@ internal object AgentHapticFeedback {
             fallbackEffectId = VibrationEffect.EFFECT_TICK,
         ),
         LONG_PRESS(
-            primitiveId = VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+            primitiveId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) VibrationEffect.Composition.PRIMITIVE_LOW_TICK else null,
             primitiveScale = 0.7f,
             fallbackEffectId = VibrationEffect.EFFECT_HEAVY_CLICK,
         ),
@@ -42,18 +42,14 @@ internal object AgentHapticFeedback {
 
     fun perform(context: Context, type: Type) {
         if (!isSystemHapticEnabled(context)) return
-        val vibrator = context.getSystemService(VibratorManager::class.java)
-            ?.defaultVibrator
-            ?: return
+        val vibrator = context.defaultVibratorCompat() ?: return
         if (!vibrator.hasVibrator()) return
 
         runCatching {
-            val supportsPrimitive = vibrator
-                .arePrimitivesSupported(type.primitiveId)
-                .firstOrNull() == true
-            val effect = if (supportsPrimitive) {
+            val primitive = type.primitiveId
+            val effect = if (primitive != null && vibrator.arePrimitivesSupported(primitive).firstOrNull() == true) {
                 VibrationEffect.startComposition()
-                    .addPrimitive(type.primitiveId, type.primitiveScale)
+                    .addPrimitive(primitive, type.primitiveScale)
                     .compose()
             } else {
                 VibrationEffect.createPredefined(type.fallbackEffectId)
