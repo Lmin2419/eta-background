@@ -180,7 +180,7 @@ class AgentRuntimeWireTest {
                 assertEquals(mime, restored.mimeType)
                 assertTrue(restored.preserveOriginal)
                 assertArrayEquals(original, Base64.decode(restored.reference.substringAfter("base64,"), Base64.DEFAULT))
-                inline.getParcelableArrayList("images", android.os.Bundle::class.java)!!.single().remove("preserve_original")
+                androidx.core.os.BundleCompat.getParcelableArrayList(inline, "images", android.os.Bundle::class.java)!!.single().remove("preserve_original")
                 assertFalse(AgentRuntimeWire.runRequestFromBundle(inline).images.single().preserveOriginal)
             }
         } finally { bitmap.recycle() }
