@@ -110,6 +110,7 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
 
     override fun onServiceConnected() {
         instance = this
+        runCatching { io.github.mangi.eta.agent.device.AccessibilityRecoveryNotice.connected(this) }
         com.eta.shadow.Boot.init(this) // etax: 后台虚拟屏观察者
     }
 
