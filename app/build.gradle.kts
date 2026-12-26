@@ -43,6 +43,21 @@ require(buildMetadata == null || buildMetadata.matches(Regex("[0-9A-Za-z.-]+")))
 }
 val buildMetadataSuffix = buildMetadata?.let { "+$it" }.orEmpty()
 
+// Robolectric 跨 SDK 初始化时会再次把同一个字体 jar 挂为 zipfs。
+// 给测试进程提供原包中的同一份资源目录，避免重复挂载；不改 APK 的资源或依赖。
+val robolectricTestData = tasks.register<Sync>("unpackRobolectricTestData") {
+    val nativeData = configurations.named("debugUnitTestRuntimeClasspath").map { runtime ->
+        runtime.incoming.artifactView {
+            componentFilter { id ->
+                id is org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+                    id.group == "org.robolectric" && id.module == "nativeruntime-dist-compat"
+            }
+        }.files.singleFile
+    }
+    from(nativeData.map { zipTree(it) }) { include("fonts/**", "hyphen-data/**") }
+    into(layout.buildDirectory.dir("robolectricTestData"))
+}
+
 android {
     namespace = "io.github.mangi.eta"
     // Miuix 0.9.5（15 号方案）要求 compileSdk 37.2；targetSdk 仍是 37（与上游 4.0 一致）。
@@ -153,6 +168,7 @@ android {
     sourceSets.getByName("main").java.srcDir(rootProject.file("etax/shared/src"))
     // Compile the separately packaged engine into JVM tests only, so its session protocol is exercised.
     sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/src"))
+    sourceSets.getByName("test").resources.srcDir(robolectricTestData)
     // Compile-only stand-ins for hidden framework classes the engine extends (not shipped in vdrive.dex).
     sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/stubs"))
 
