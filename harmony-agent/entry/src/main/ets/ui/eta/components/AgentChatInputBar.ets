@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { PangShapes as Shape } from '../../../core/eta/pangTokens';
+import { PangShapes as PangComposerShapes } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -88,7 +88,7 @@ export struct AgentChatInputBar {
           ))
       }.width('100%')
     }.width('100%').padding({left:S.Dp10,right:S.Dp10,top:S.Dp8,bottom:S.Dp8})
-      .backgroundColor($r('app.color.miuix_surface_container')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).borderRadius(Shape.Xl)
+      .backgroundColor($r('app.color.miuix_surface_container')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
       .onAreaChange((_old,area)=>{const top=Number(area.globalPosition.y);if(this.inputTop!==top)this.inputTop=top;})
       .bindPopup(this.quickVisible,{builder:this.quickModels,placement:Placement.TopRight,enableArrow:false,

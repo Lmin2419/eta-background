@@ -24,8 +24,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: harmony-check-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Each actual integration commit keeps its own evidence; retain original PR behavior.
+  group: harmony-check-${{ github.ref == 'refs/heads/harmony/pang' && github.sha || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/harmony/pang' }}
 
 jobs:
   check:
