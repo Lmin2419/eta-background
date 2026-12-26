@@ -17,7 +17,7 @@ class ShardTests(unittest.TestCase):
         self.project=self.root/"project"
         self.scenes=self.project/"tests/ui";self.scenes.mkdir(parents=True)
         for i in range(13):
-            (self.scenes/f"scene-{i:02}.json").write_text(json.dumps({"name":f"scene-{i:02}","page":"own"}))
+            (self.scenes/f"scene-{i:02}.json").write_text(json.dumps({"name":f"scene-{i:02}","page":"pages/FoundationPreview"}))
         self.received=self.root/"received";self.received.mkdir()
     def tearDown(self):
         self.temp.cleanup()
@@ -46,6 +46,30 @@ class ShardTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.plans()
         for p in self.scenes.glob("*.json"): p.unlink()
         (self.scenes/"only.json").write_text('{"name":"only"}')
+        with self.assertRaises(ValueError): self.plans()
+    def test_explicit_line_preview_and_missing_manifest_fail(self):
+        line=self.project/"tests/pang/desktop";line.mkdir(parents=True)
+        page="pages/PangDesktopGroupedReferencePreview"
+        (line/"grouped.json").write_text(json.dumps({"name":"desktop-grouped","page":page}))
+        with self.assertRaises(ValueError): self.plans()
+        (line/"preview-manifest.json").write_text(json.dumps([{"file":"grouped.json","page":page}]))
+        with self.assertRaises(ValueError): self.plans()
+        wrapper=self.project/"entry/src/main/ets"/(page+".ets");wrapper.parent.mkdir(parents=True);wrapper.touch()
+        profile=self.project/"entry/src/main/resources/base/profile/main_pages.json";profile.parent.mkdir(parents=True);profile.write_text('{"src":["pages/Index"]}')
+        self.assertEqual(sum(len(p["scenes"]) for p in self.plans()),14)
+        self.assertIn(page,v.approved_preview_pages(self.project))
+        profile.write_text(json.dumps({"src":[page]}))
+        with self.assertRaises(ValueError): self.plans()
+    def test_line_manifest_rejects_mismatch_and_unknown_page(self):
+        line=self.project/"tests/pang/library";line.mkdir(parents=True)
+        (line/"project.json").write_text(json.dumps({"name":"project","page":"pages/FoundationPreview"}))
+        m=line/"preview-manifest.json"
+        for page in ("pages/Index","pages/PangProjectHubPreview"):
+            m.write_text(json.dumps([{"file":"project.json","page":page}]))
+            with self.assertRaises(ValueError): self.plans()
+        m.write_text(json.dumps([{"file":"project.json","page":"pages/FoundationPreview"}]))
+        self.assertEqual(sum(len(p["scenes"]) for p in self.plans()),14)
+        (line/"extra.json").write_text('{}')
         with self.assertRaises(ValueError): self.plans()
     def test_complete_actual_pass(self):
         self.artifacts();out=self.root/"report"

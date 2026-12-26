@@ -137,7 +137,7 @@ export class FoundationController {
       id: turn.id, request: turn.request, reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
-      notice: activity?.id === turn.id && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
+      notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
       usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn)
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });

@@ -18,7 +18,13 @@ python3 -c "import websockets" 2>/dev/null || { echo "Python package 'websockets
 
 echo "Building preview…"
 rm -rf "$REPORT"; mkdir -p "$REPORT"
-node "$HERE/build-preview.cjs" "$OUT" pages/FoundationPreview pages/PangLocalRolePreview pages/PangLocalMemoryPreview | tee "$REPORT/build.txt"
+# Only explicitly registered own-app preview wrappers are added to the disposable profile.
+pages_file="$(mktemp)"
+if ! python3 "$HERE/shard-plan.py" pages --project "$PROJECT" --files "$pages_file"; then rm -f "$pages_file"; exit 2; fi
+mapfile -d '' -t pages < "$pages_file"
+rm -f "$pages_file"
+[ "${#pages[@]}" -ge 3 ] || exit 2
+node "$HERE/build-preview.cjs" "$OUT" "${pages[@]}" | tee "$REPORT/build.txt"
 
 # The Ark runtime only accepts app paths under the sandbox prefix; the directory name must end in .abc.
 ABC_DIR=/data/storage/el1/bundle/entry/ets/modules.abc

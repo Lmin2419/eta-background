@@ -1,6 +1,6 @@
 """Deterministic five-way own-app preview planning/aggregation. No UI actions.
 
-Every root tests/ui/*.json scene is assigned exactly once. Only fixed same-run
+Every root tests/ui/*.json scene and explicitly registered own-line preview is assigned exactly once. Only fixed same-run
 artifacts are accepted, with exact source SHA, attempt, scene identity and hash.
 """
 import argparse
@@ -15,9 +15,59 @@ SHARDS = 5
 SAFE_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.json\Z")
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 
+LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/PangLocalMemoryPreview")
+# Only explicitly reviewed own-app preview wrappers; no production or device route.
+LINE_PAGES = {
+    "base": (), "shell": (), "chat": (), "model": (), "data": (),
+    "media": (), "tasks": (), "tools": (),
+    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
+    "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview"),
+}
+
+def registered_line_scenes(project):
+    root=Path(project)/"tests/pang"
+    if not root.exists(): return []
+    if root.is_symlink() or not root.is_dir(): raise ValueError("unsafe line root")
+    result=[]
+    for line in sorted(root.iterdir(),key=lambda p:p.name):
+        if not line.is_dir() or line.is_symlink(): raise ValueError("unsafe line entry")
+        manifest=line/"preview-manifest.json"
+        found=set(line.rglob("*.json"))-{manifest}
+        if not found and not manifest.exists(): continue
+        if line.name not in LINE_PAGES: raise ValueError("unregistered preview line")
+        entries=read_json(manifest)
+        if not isinstance(entries,list): raise ValueError("invalid line preview manifest")
+        paths=set()
+        for item in entries:
+            if not isinstance(item,dict) or set(item)!={"file","page"}: raise ValueError("invalid line preview entry")
+            file,page=item["file"],item["page"]
+            if not isinstance(file,str) or not SAFE_FILE.fullmatch(file) or file==manifest.name: raise ValueError("unsafe line preview filename")
+            if page not in LINE_PAGES[line.name]+LEGACY_PAGES: raise ValueError("unapproved own preview page")
+            path=line/file
+            if path in paths or path not in found or path.is_symlink() or not path.is_file(): raise ValueError("duplicate or missing line preview scene")
+            paths.add(path)
+            if read_json(path).get("page")!=page: raise ValueError("preview page differs from manifest")
+            result.append(path)
+        if paths!=found: raise ValueError("unlisted line preview scene")
+    return result
+
+def approved_preview_pages(project):
+    project=Path(project)
+    paths=registered_line_scenes(project)
+    declared={read_json(p)["page"] for p in paths}
+    extra=declared-set(LEGACY_PAGES)
+    if extra:
+        production=read_json(project/"entry/src/main/resources/base/profile/main_pages.json")["src"]
+        for page in extra:
+            wrapper=project/"entry/src/main/ets"/(page+".ets")
+            if page in production or wrapper.is_symlink() or not wrapper.is_file(): raise ValueError("preview-only wrapper absent or exposed in production")
+    return list(LEGACY_PAGES)+sorted(extra)
+
 def scenarios(project):
-    root=Path(project)/"tests"/"ui"
-    files=sorted(root.glob("*.json"),key=lambda p:p.name)
+    project=Path(project)
+    root=project/"tests/ui"
+    files=sorted(root.glob("*.json"),key=lambda p:p.name)+registered_line_scenes(project)
+    approved=set(approved_preview_pages(project))
     if len(files)<SHARDS:
         raise ValueError("not enough scenes to populate every shard")
     out=[];names=set()
@@ -26,10 +76,12 @@ def scenarios(project):
             raise ValueError("unsafe preview scene path")
         data=p.read_bytes();doc=json.loads(data)
         name=doc.get("name") if isinstance(doc,dict) else None
+        page=doc.get("page") if isinstance(doc,dict) else None
+        if page not in approved: raise ValueError("unapproved preview scene page")
         if not isinstance(name,str) or not SAFE_NAME.fullmatch(name) or name in ("summary.md","shard-summary.json","shard-plan.json","build.txt") or name in names:
             raise ValueError("missing, unsafe or duplicate preview scene name")
         names.add(name)
-        out.append({"path":f"tests/ui/{p.name}","name":name,"sha256":hashlib.sha256(data).hexdigest()})
+        out.append({"path":p.relative_to(project).as_posix(),"name":name,"page":page,"sha256":hashlib.sha256(data).hexdigest()})
     # The runner uses -attempt1 to archive a previewer-native crash.
     if any(name+"-attempt1" in names for name in names):
         raise ValueError("scene name collides with preserved native retry directory")
@@ -172,6 +224,7 @@ def aggregate(project,sha,run,attempt,received,report,matrix_result):
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="op",required=True)
+    pages=sub.add_parser("pages");pages.add_argument("--project",required=True);pages.add_argument("--files",required=True)
     for mode in ("plan","aggregate"):
         a=sub.add_parser(mode)
         for arg in ("project","sha","run","attempt"):
@@ -182,7 +235,9 @@ def main():
             a.add_argument("--received",required=True);a.add_argument("--report",required=True)
             a.add_argument("--matrix-result",required=True)
     a=p.parse_args()
-    if a.op=="plan":
+    if a.op=="pages":
+        Path(a.files).write_bytes(b"".join(p.encode()+b"\0" for p in approved_preview_pages(a.project)))
+    elif a.op=="plan":
         result=plan(a.project,a.sha,a.run,a.attempt,a.shard,a.manifest,a.files)
         print(f"Preview shard {a.shard}/{SHARDS}: {len(result['scenes'])}/{result['total']} scenes")
     else:
