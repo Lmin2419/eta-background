@@ -196,6 +196,24 @@ def awake():
     return found[1] == "Awake"
 
 
+def lock_ready(policy):
+    # AWAKE alone is too early during a wake transition; Android 17 can
+    # classify a following press as part of the previous power gesture.
+    return all(re.search(r"(?m)^\s*" + field + r"\s*$", policy) for field in (
+        "showing=true", "screenState=SCREEN_STATE_ON", "interactiveState=INTERACTIVE_STATE_AWAKE"))
+
+
+def diagnostic_state():
+    # No window titles, event payloads, URIs or dump strings leave memory.
+    service = shell("dumpsys", "voiceinteraction")
+    raw = shell("dumpsys", "window", "windows")
+    policy = shell("dumpsys", "window", "policy")
+    return dict(assistantSession="Active session:" in service,
+                overlayAllocated="EtaAssistantOverlay" in raw,
+                lockShowing=bool(re.search(r"(?m)^\s*showing=true\s*$", policy)),
+                lockOccluded=bool(re.search(r"(?m)^\s*occluded=true\s*$", policy)))
+
+
 def unlocked():
     if not awake():
         press(POWER, .09)
@@ -238,11 +256,18 @@ def trial(group, number, short=False):
     final = awake()
     ok = (not ids and initial != final and held < 300) if short else (
         len(ids) == 1 and initial and final and 790 <= held <= 900)
+    evidence = diagnostic_state() if group == "locked" or not ok else {}
+    if group == "locked":
+        ok = ok and evidence["lockShowing"]
     record(group=group, n=number, heldMs=held, windowCount=len(ids),
            firstDrawMs=None if first is None else round((first - start) * 1000),
-           beforeOn=initial, afterOn=final, passed=ok)
+           beforeOn=initial, afterOn=final, passed=ok, released=True, **evidence)
     if not short and (number == 1 or not ok):
         capture("%s-%02d" % (group, number))
+        if group in ("locked", "no-mic", "no-overlay"):
+            # Keep the early image and also capture the settled contents.
+            time.sleep(1.8)
+            capture("%s-%02d-settled" % (group, number))
     return ok
 
 
@@ -320,8 +345,10 @@ def prepare(group):
         time.sleep(1)
         press(POWER, .09)
         wait(awake, 5, "screen-not-on")
-        wait(lambda: re.search(r"\bshowing=true\b", shell("dumpsys", "window", "policy")),
+        wait(lambda: lock_ready(shell("dumpsys", "window", "policy")),
              5, "keyguard-not-showing")
+        time.sleep(1)
+        require(lock_ready(shell("dumpsys", "window", "policy")), "keyguard-not-stable")
     elif group == "no-mic":
         home()
         shell("pm", "revoke", APP, MIC)

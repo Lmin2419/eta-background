@@ -86,3 +86,17 @@ class PowerTest(unittest.TestCase):
         self.assertFalse(lab.drawn_launcher(window, "com.example"))
         self.assertFalse(lab.drawn_launcher(window.replace("u0 ", "u0 Starting "), "com.example.home"))
         self.assertFalse(lab.drawn_launcher(window.replace("HAS_DRAWN", "DRAW_PENDING"), "com.example.home"))
+
+    def test_keyguard_requires_lit_screen_and_interactivity(self):
+        policy = ("  showing=true\n  screenState=SCREEN_STATE_ON\n"
+                  "  interactiveState=INTERACTIVE_STATE_AWAKE\n")
+        self.assertTrue(lab.lock_ready(policy))
+        self.assertFalse(lab.lock_ready(policy.replace("true", "false")))
+        self.assertFalse(lab.lock_ready(policy.replace("STATE_ON", "STATE_TURNING_ON")))
+        self.assertFalse(lab.lock_ready(policy.replace("AWAKE", "WAKING")))
+
+    def test_only_fixed_diagnostics_not_raw_text(self):
+        with patch.object(lab, "shell", side_effect=["Active session: private", "EtaAssistantOverlay",
+                                                    " showing=true\n occluded=false\n app-private"]):
+            self.assertEqual(lab.diagnostic_state(), dict(assistantSession=True, overlayAllocated=True,
+                                                        lockShowing=True, lockOccluded=False))
