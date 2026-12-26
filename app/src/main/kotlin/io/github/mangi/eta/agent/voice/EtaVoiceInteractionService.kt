@@ -13,6 +13,21 @@ import io.github.mangi.eta.assistant.OplusPowerWake
 import io.github.mangi.eta.core.AssistantContextFlags
 
 class EtaVoiceInteractionService : VoiceInteractionService() {
+    // ActivityManager's DUMP-only inspection. Expose just one bit to the local shortcut,
+    // never the timestamp, arguments or screen content. Respect existing wake confirmation.
+    override fun dump(fd: java.io.FileDescriptor, writer: java.io.PrintWriter, args: Array<out String>?) {
+        if (args?.singleOrNull() != "pang-recent") {
+            super.dump(fd, writer, args)
+            return
+        }
+        val evidence = io.github.mangi.eta.assistant.NativeAssistantWakeEvidence
+        val now = evidence.tick(this)
+        val visible = evidence.read(this)
+        val recent = visible != null && now.boot >= 0 && visible.boot == now.boot &&
+            now.elapsed - visible.elapsed in 0L..1_000L
+        writer.println(if (recent) "PANG_RECENT=1" else "PANG_RECENT=0")
+    }
+
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
     }

@@ -54,6 +54,12 @@ public final class PowerKeyGestureTest {
     }
 
     public static void main(String[] args) throws Exception {
+        String a = "/dev/input/event0", b = "/dev/input/event1";
+        java.util.Map<String, Boolean> devices = PowerKeySources.parse(
+                "add device 1: " + a + "\n KEY (0001): 0072 0073\n" +
+                "add device 2: " + b + "\n KEY (0001): 0001 0017\n  0074* 0075\n" +
+                "add device 3: /dev/input/event4\n ABS (0003): 0074\n");
+        if (devices.size() != 2 || devices.get(a) || !devices.get(b)) throw new AssertionError(devices);
         new PowerKeyGestureTest(false).run();
         new PowerKeyGestureTest(true).run();
     }

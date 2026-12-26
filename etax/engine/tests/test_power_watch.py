@@ -13,6 +13,7 @@ class PowerWatchTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             subprocess.run([os.environ.get("JAVAC", "javac"), "-d", temp,
                             ENGINE / "src/PowerKeyGesture.java",
+                            ENGINE / "src/PowerKeySources.java",
                             ENGINE / "tests/PowerKeyGestureTest.java"], check=True, timeout=30)
             subprocess.run([os.environ.get("JAVA", "java"), "-cp", temp,
                             "PowerKeyGestureTest"], check=True, timeout=10)
