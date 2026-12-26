@@ -11,6 +11,8 @@ const ref = '3b1794d70881c3c849b53d7778dd2bfdf0a46cc5';
 const sha = data => createHash('sha256').update(data).digest('hex');
 const snake = name => name.replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2').replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([a-z])(\d)/g, '$1_$2').toLowerCase();
 function walk(dir) { return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]).sort(); }
+/** 真机的图片解码只认开头就是 <svg 的文件，注释写在前面整张图标会空白，所以挪进标签里面。 */
+export const noteInside = data => data.replace(/^(<!--[\s\S]*?-->)\s*(<svg[^>]*>)/, '$2$1');
 export function scanIcons(etaRoot) {
   const found = new Map();
   for (const file of walk(path.join(etaRoot, 'app/src/main/kotlin')).filter(f => f.endsWith('.kt'))) {
@@ -35,8 +37,8 @@ export function miuixArrowSvg(source, name = 'ArrowRight') {
     if (args.length !== commands[m[1]][1] || args.some(x => !/^-?\d+(?:\.\d+)?$/.test(x))) throw new Error('Invalid Miuix path arguments');
     d += commands[m[1]][0] + args.join(' ') + ' ';
   }
-  return `<!-- Ported from compose-miuix-ui/miuix ${name}.kt @ 39c40f9 (0.9.4); Copyright 2025, compose-miuix-ui contributors; Apache-2.0. -->\n` +
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${builder[1]}" height="${builder[2]}" viewBox="0 0 ${builder[3]} ${builder[4]}"><path fill="#000000" fill-rule="evenodd" d="${d.trim()}"/></svg>\n`;
+  return noteInside(`<!-- Ported from compose-miuix-ui/miuix ${name}.kt @ 39c40f9 (0.9.4); Copyright 2025, compose-miuix-ui contributors; Apache-2.0. -->\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${builder[1]}" height="${builder[2]}" viewBox="0 0 ${builder[3]} ${builder[4]}"><path fill="#000000" fill-rule="evenodd" d="${d.trim()}"/></svg>\n`);
 }
 export function generateIcons(etaRoot, outputRoot, check = false) {
   const pkg = path.join(project, 'node_modules/@material-design-icons/svg');
@@ -53,7 +55,7 @@ export function generateIcons(etaRoot, outputRoot, check = false) {
       name = `ic_${style.toLowerCase()}_${icon}`; original = `@material-design-icons/svg@0.14.15/${folder}/${icon}.svg`;
       const file = path.join(pkg, folder, icon + '.svg');
       if (!fs.existsSync(file)) { missing.push({ ...entry, expected: original }); continue; }
-      data = `<!-- Generated from ${original}; usage: ${entry.uses[0]} @ 3b1794d; Apache-2.0. -->\n` + fs.readFileSync(file, 'utf8').trimEnd() + '\n';
+      data = noteInside(`<!-- Generated from ${original}; usage: ${entry.uses[0]} @ 3b1794d; Apache-2.0. -->\n` + fs.readFileSync(file, 'utf8').trimEnd() + '\n');
     } else { missing.push(entry); continue; }
     if (names.has(name)) throw new Error('Icon name collision: ' + name); names.add(name);
     const dest = `entry/src/main/resources/base/media/${name}.svg`; outputs.set(dest, data);
@@ -81,7 +83,7 @@ export function generateIcons(etaRoot, outputRoot, check = false) {
     const coords = [...source.matchAll(/\(\(([\d.]+)f - viewportCenter[XY]?\) \/ viewportSize \* size\.(?:width|height)\)/g)].map(m => Number(m[1]));
     if (coords.length !== 6) throw new Error('Unexpected Miuix check path: ' + file);
     const stroke = file === 'RadioButton' ? Number(source.match(/val strokeWidth = ([\d.]+)f \/ viewportSize/)[1]) : viewport * Number(source.match(/val strokeWidth = size.width \* ([\d.]+)f/)[1]);
-    const data = `<!-- Generated from ${origin} @ 39c40f9; Copyright 2025, compose-miuix-ui contributors; Apache-2.0. -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewport} ${viewport}"><path d="M${coords[0]} ${coords[1]} L${coords[2]} ${coords[3]} L${coords[4]} ${coords[5]}" fill="none" stroke="#000000" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"/></svg>\n`;
+    const data = noteInside(`<!-- Generated from ${origin} @ 39c40f9; Copyright 2025, compose-miuix-ui contributors; Apache-2.0. -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewport} ${viewport}"><path d="M${coords[0]} ${coords[1]} L${coords[2]} ${coords[3]} L${coords[4]} ${coords[5]}" fill="none" stroke="#000000" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"/></svg>\n`);
     const dest = `entry/src/main/resources/base/media/${resource}.svg`;
     outputs.set(dest, data); controls.push({ origin, resource, output: dest, sha256: sha(data) });
   }
