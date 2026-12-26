@@ -1,10 +1,9 @@
 // 随身助手原创代码：PANG 40 号安全本应用诊断页。
 import { common } from '@kit.AbilityKit';
 import { PangProbeController, PangProbeSnapshot, ProbeForeground, ProbeNotification, ProbeStop, ProbeStorageStatus, emptyPangProbe } from '../../core/probe/pangProbe';
-import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../core/eta/tokens';
+import { EtaCardDefaults, EtaComponentSizes as S, MiuixFontSizes as F } from '../../core/eta/tokens';
 import { copyEtaText } from '../../platform/EtaTextActions';
 import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
-import { EtaCard } from '../eta/components/EtaCard';
 import { EtaTextButton } from '../eta/components/EtaControls';
 import { PangProbeRuntime } from './PangProbeRuntime';
 
@@ -175,9 +174,14 @@ export struct PangProbeScreen {
         Text($r('app.string.pang_probe_preview')).fontSize(F.Footnote1)
           .fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
       }
-      EtaCard({ insidePadding: S.Dp16, content: () => { this.localClicks(); } })
-      EtaCard({ insidePadding: S.Dp16, content: () => { this.localTimer(); } })
-      EtaCard({ insidePadding: S.Dp16, content: () => { this.localNotice(); } })
+      // These are display groups, not clickable cards. Keep only the explicit
+      // buttons interactive; the parent scaffold's vertical Scroll owns drags.
+      Column() { this.localClicks(); }.width('100%').padding(S.Dp16)
+        .backgroundColor($r('app.color.miuix_surface_container')).borderRadius(EtaCardDefaults.CornerRadius)
+      Column() { this.localTimer(); }.width('100%').padding(S.Dp16)
+        .backgroundColor($r('app.color.miuix_surface_container')).borderRadius(EtaCardDefaults.CornerRadius)
+      Column() { this.localNotice(); }.width('100%').padding(S.Dp16)
+        .backgroundColor($r('app.color.miuix_surface_container')).borderRadius(EtaCardDefaults.CornerRadius)
       Text(this.storageText(this.snapshot.storage)).fontSize(F.Body2)
         .fontColor($r('app.color.miuix_on_surface')).width('100%')
       if (this.snapshot.restored) {
