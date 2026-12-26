@@ -1057,6 +1057,11 @@ class SmokeDriver : Instrumentation() {
             passed++
             mark("lookup-$i")
         }
+        // A text event can precede the corresponding surface swap. Wait for the same
+        // window, content generation and bounds twice before the first pixel check.
+        // This only polls the tree, never replays a lookup or an assertion.
+        stableFixtureNode(::read) { it.text == "项目组 · 已归档" }
+        driver.waitForIdle(250, 3000)
         repeat(2) { i ->
             // No root or adb screenshot fallback. Verify real pixels in the app path.
             val shot = captureAccessDisplay(service)

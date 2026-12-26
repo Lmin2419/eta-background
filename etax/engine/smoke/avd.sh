@@ -16,9 +16,15 @@ stage boot
 export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
 mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
 api=${API_LEVEL:-36}
-[[ "$api" == 30 || "$api" == 36 ]] || exit 64
+[[ "$api" == 30 || "$api" == 36 || "$api" == 37 ]] || exit 64
 image="system-images;android-$api;google_apis;x86_64"
-sdkmanager "emulator" "$image"
+if [[ "$api" == 37 ]]; then
+  image="system-images;android-37.0;google_apis;x86_64"
+  sdkmanager "emulator"
+  sdkmanager --channel=3 "$image"
+else
+  sdkmanager "emulator" "$image"
+fi
 snap=(-snapshot pristine -no-snapshot-save)
 # Android 11 Quick Boot across runner CPUs can restore sys.boot_completed=1
 # while the window service is dead. Recreate this disposable AVD from its SDK
@@ -126,7 +132,7 @@ adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$r
 adb -s "$ANDROID_SERIAL" shell dumpsys window policy | grep -i LongPressOnPowerBehavior >> "$report/power-button-long-press.txt" || true
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
-if [[ "$api" != 30 && ${snap[0]} == -no-snapshot-load ]]; then
+if [[ "$api" == 36 && ${snap[0]} == -no-snapshot-load ]]; then
   adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
   test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
   # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.
@@ -142,6 +148,11 @@ host_diagnostics "$host_label-boot" || true
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
+  power|power-boot|power-exceptions)
+    [[ "$api" == 37 ]]
+    stage "$SUITE"
+    adb install -t "$1"
+    python3 etax/engine/smoke/power42.py ;;
   ops-root|ops-shell)
     [[ "$sdk" == "$api" ]]
     stage "$SUITE"

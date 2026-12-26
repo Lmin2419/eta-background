@@ -5,7 +5,12 @@ import sys
 ANDROID_11 = ("launch", "pages", "overlay", "root", "shell", "recovery")
 
 
+POWER = ("power", "power-boot", "power-exceptions")
+
+
 def jobs(branch, suites):
+    if branch == "codex42/10" and suites == ["power"]:
+        return [{"api": 37, "suite": suite} for suite in POWER]
     result = [{"api": 36, "suite": suite} for suite in suites]
     if branch.startswith("codex42/"):
         result += [{"api": 30, "suite": suite} for suite in ANDROID_11 if suite in suites]
@@ -20,6 +25,8 @@ def jobs(branch, suites):
             # Run independently: a known Recents or stress failure must not swallow these checks.
             result.extend({"api": api, "suite": suite} for api in (30, 36)
                           for suite in ("ops-root", "ops-shell", "accessops"))
+    if branch == "codex42/all" and "launch" in suites:
+        result.extend({"api": 37, "suite": suite} for suite in POWER)
     return result
 
 
