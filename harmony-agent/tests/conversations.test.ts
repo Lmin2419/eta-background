@@ -158,3 +158,44 @@ test('historical tools, system instructions and screenshots are not replayed',as
   await new AgentLoop(model,inertDevice().device,()=>{},{allowDevice:false,history}).run('new');
   assert.deepEqual(seen.map(m=>m.role),['system','user','assistant','user']);assert.ok(!JSON.stringify(seen).includes('tool_calls'));assert.ok(!JSON.stringify(seen).includes('raw result'));assert.ok(!JSON.stringify(seen).includes('data:image'));
 });
+
+test('local automatic title collapses multiline whitespace, keeps Chinese and breaks English/Unicode safely',async()=>{
+  const {repo,id}=await setup();
+  const t=await repo.begin(id,'  第一行\n  第二行\t\n第三行  ','model','','chat');
+  assert.equal(repo.get(id)?.title,'第一行 第二行 第三行');await repo.finish(id,t.turnId,'completed','done');
+  const two=await repo.create();
+  const u=await repo.begin(two,'Please compare the annual budget forecast','model','','chat');
+  assert.equal(repo.get(two)?.title,'Please compare the annual budget');
+  await repo.finish(two,u.turnId,'completed','done');
+  const three=await repo.create();await repo.begin(three,'汉'.repeat(31)+'😀续','model','','chat');
+  assert.equal(repo.get(three)?.title,'汉'.repeat(31));assert.ok(repo.get(three)!.title.length<=32);
+});
+
+test('explicit manual name including default text survives first turn, restart and first-turn revision',async()=>{
+  const {repo,storage,id}=await setup();await repo.rename(id,'新会话');
+  const restored=new ConversationRepository(storage,()=> 'fresh');await restored.load();
+  assert.equal(restored.get(id)?.manualTitle,true);
+  const t=await restored.begin(id,'Should not be title','model','','chat','run1');
+  await restored.finish(id,t.turnId,'completed','done');
+  await restored.begin(id,'Revision should not be title','model','','chat','run2',t.turnId);
+  assert.equal(restored.get(id)?.title,'新会话');
+  const loaded=new ConversationRepository(storage,()=> 'later');await loaded.load();
+  assert.equal(loaded.get(id)?.title,'新会话');assert.equal(loaded.get(id)?.manualTitle,true);
+});
+
+test('legacy automatic title state, first-turn revision and failed durable rename/first message retain correct state',async()=>{
+  const {repo,storage,id}=await setup();const raw=storage.raw;
+  storage.fail=true;
+  await assert.rejects(()=>repo.rename(id,'新会话'),/DISK_FULL/);
+  assert.equal(repo.get(id)?.manualTitle,undefined);assert.equal(repo.get(id)?.title,'新会话');
+  await assert.rejects(()=>repo.begin(id,'draft title','model','','chat'),/DISK_FULL/);
+  assert.equal(repo.get(id)?.title,'新会话');assert.equal(storage.raw,raw);
+  storage.fail=false;
+  const t=await repo.begin(id,'新会话','model','','chat','first-run');
+  await repo.finish(id,t.turnId,'completed','done');
+  await repo.begin(id,'Edited first message','model','','chat','second-run',t.turnId);
+  assert.equal(repo.get(id)?.title,'新会话');
+  const invalid=JSON.parse(storage.raw);invalid.conversations[0].manualTitle='yes';storage.raw=JSON.stringify(invalid);
+  const restored=new ConversationRepository(storage,()=> 'unused');await assert.rejects(()=>restored.load());
+  assert.equal(storage.raw,JSON.stringify(invalid));
+});
