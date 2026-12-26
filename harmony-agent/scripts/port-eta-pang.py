@@ -92,7 +92,7 @@ LEGACY = '48b7225b832c1cfa5eee158fd2eff71a466a4393'
 LOCALES = [('base','values-b+zh+Hans'), ('en_US','values'), ('zh_Hant','values-b+zh+Hant')]
 SHELL_PREFIXES = ('hub_', 'sidebar_', 'settings_', 'layout_', 'library39_', 'search_')
 SHELL_KEYS = {'eta_good_morning','eta_good_afternoon','eta_good_evening','eta_new_session',
-              'appearance_title','route_settings','route_skills','focus_send','eta_clear_search'}
+              'appearance_title','route_settings','route_skills','focus_send','eta_clear_search','hig_settings_search'}
 
 
 def legacy_json(relative):

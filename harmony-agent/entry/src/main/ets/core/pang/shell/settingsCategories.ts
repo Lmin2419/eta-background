@@ -1,6 +1,7 @@
 // SettingsCategory.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-export type PangSettingsCategoryKey = 'Models'|'Conversation'|'Tools'|'PhoneTasks'|'Computer'|'Assistant'|'Permissions'|'General'|'About';
+import { PangSettingsCategoryKey } from '../base/routeContract';
+export type { PangSettingsCategoryKey } from '../base/routeContract';
 export interface PangSettingsSection {
   readonly titleKey: string;
   readonly rows: string[];
@@ -55,4 +56,17 @@ export function searchSettings(available: readonly string[], query:string, label
   const categories=availableSettingsCategories(available);
   if(!needle)return categories;
   return categories.map(category=>({...category, sections: category.sections.map(group=>section(group.titleKey,...group.rows.filter(key=>label(category.titleKey).toLocaleLowerCase().includes(needle)||label(key).toLocaleLowerCase().includes(needle)))).filter(group=>group.rows.length>0)})).filter(category=>category.sections.length>0);
+}
+
+export interface PangSettingsAvailability {
+  readonly memory: boolean;
+  readonly appearance: boolean;
+  readonly language: boolean;
+}
+export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
+  const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
+  if(value.memory)rows.push('ui_memory_b55ff5');
+  if(value.appearance)rows.push('appearance_title');
+  if(value.language)rows.push('settings_language');
+  return rows;
 }

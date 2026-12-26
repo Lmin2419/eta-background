@@ -1,4 +1,4 @@
-// SettingsHome.kt and SettingsCategory.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/hub/SettingsHome.kt and ui/SettingsCategory.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangSettingsCategoryKey } from '../../../core/pang/shell/settingsCategories';
