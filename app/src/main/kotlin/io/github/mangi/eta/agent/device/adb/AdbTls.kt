@@ -25,7 +25,12 @@ internal fun interface KeyingMaterialExporter {
                 if (Build.VERSION.SDK_INT >= 31) SSLSockets.exportKeyingMaterial(socket, label, null, length) else null
             }, android11 = {
                 // Android 11 同一 TLS 会话的系统 Conscrypt 导出器。不可用时必须终止配对。
-                val provider = Class.forName("com.android.org.conscrypt.Conscrypt")
+                // Only the framework TLS provider may serve this fallback. Never resolve a
+                // package with the same name through an app/plugin class loader.
+                if (Build.VERSION.SDK_INT != 30) throw PairingUnavailable()
+                val provider = Class.forName(
+                    "com.android.org.conscrypt.Conscrypt", false, SSLSockets::class.java.classLoader,
+                )
                 HiddenApiBypass.invoke(provider, null, "exportKeyingMaterial", socket, label, null, length) as? ByteArray
             })
         }
