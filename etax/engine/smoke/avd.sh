@@ -37,6 +37,8 @@ if [[ "$api" == 30 || ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/s
   sed -i -E '/^(hw.lcd.(width|height)|skin.(name|path)) *=/d' "$config"
   if [[ "$api" == 30 ]]; then
     printf 'hw.lcd.width=900\nhw.lcd.height=1600\nskin.name=900x1600\nskin.path=900x1600\n' >> "$config"
+  elif [[ "$api" == 37 && "$SUITE" == overlay ]]; then
+    printf 'hw.lcd.width=1100\nhw.lcd.height=1600\nskin.name=1100x1600\nskin.path=1100x1600\n' >> "$config"
   else
     printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
   fi
@@ -148,10 +150,16 @@ host_diagnostics "$host_label-boot" || true
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
-  power|power-boot|power-exceptions)
+  watch)
+    [[ "$api" == 36 || "$api" == 37 ]]
+    stage watch
+    adb install -t "$1"
+    python3 etax/engine/smoke/watch42.py "$1" ;;
+  power|power-boot|power-exceptions|power-audio)
     [[ "$api" == 37 ]]
     stage "$SUITE"
     adb install -t "$1"
+    if [[ "$SUITE" == power-audio ]]; then adb install -t app/build/outputs/apk/androidTest/debug/*.apk; fi
     python3 etax/engine/smoke/power42.py ;;
   ops-root|ops-shell)
     [[ "$sdk" == "$api" ]]
@@ -241,7 +249,13 @@ case "$SUITE" in
       grep -Fx "Override size: $dim" "$report/$dim-size.txt"
       dest="$report/$dim"
       mkdir -p "$dest"
-      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+      labels=(appear expanded collapsed fullscreen restored rotate1 rotate0 finished)
+      fold=no
+      if [[ "$api" == 37 && "$dim" == 832* ]]; then
+        fold=yes
+        labels+=(outer inner refolded)
+      fi
+      for label in "${labels[@]}"; do
         adb shell run-as "$pkg" rm -f "files/$label.png" "files/$label.txt"
       done
       adb shell rm -f /sdcard/clip.mp4
@@ -259,7 +273,7 @@ case "$SUITE" in
       overlay_anrs > "$dest/anr-before.txt"
       adb shell screenrecord --size "$video" --bit-rate 3000000 --time-limit 90 /sdcard/clip.mp4 &
       recorder=$!
-      adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
+      adb shell am instrument -w -e suite overlay -e cutout "$hole" -e fold "$fold" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
       if ! grep -q 'result=OK' "$dest/result.txt"; then
         echo "::error::overlay-$dim instrument did not finish normally"
         failures=1
@@ -283,14 +297,14 @@ case "$SUITE" in
       wait "$recorder"
       adb pull /sdcard/clip.mp4 "$dest/"
       ffmpeg -loglevel error -i "$dest/clip.mp4" -vf "fps=6,scale=360:-2" "$dest/f-%03d.png"
-      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+      for label in "${labels[@]}"; do
         for ext in txt png; do
           if adb shell run-as "$pkg" test -f "files/$label.$ext"; then
             adb exec-out run-as "$pkg" cat "files/$label.$ext" > "$dest/$label.$ext"
           fi
         done
       done
-      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+      for label in "${labels[@]}"; do
         if [[ ! -s "$dest/$label.png" || ! -s "$dest/$label.txt" ]]; then
           echo "::error::overlay-$dim missing evidence for $label"
           failures=1
@@ -310,14 +324,23 @@ case "$SUITE" in
       test -s "$report/$file" || ok=1
     done
     exit "$ok" ;;
+  wireless)
+    [[ "$api" == 37 && "$(adb shell id -u | tr -d '\r')" == 2000 ]]
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage post-connection-grants
+    adb shell am instrument -w -e suite wireless "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK'
+    grep 'wireless42=post-connection-shell checked=' "$report/result.txt" ;;
   vivo)
-    [[ "$api" == 30 ]]
+    [[ "$api" == 30 || "$api" == 37 ]]
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     stage vivo-debug-only
     ok=0
     adb shell am instrument -w -e suite vivo "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK' || ok=1
-    for label in locale-en locale-zh-Hans locale-zh-Hant ordinary-permissions vivo-initial vivo-permissions vivo-permissions-bottom vivo-wake vivo-guide; do
+    labels=(locale-en locale-zh-Hans locale-zh-Hant ordinary-permissions vivo-initial vivo-permissions vivo-permissions-bottom vivo-wake vivo-guide)
+    if [[ "$api" == 37 ]]; then labels+=(vivo_start vivo_popup vivo_lock); fi
+    for label in "${labels[@]}"; do
       if adb shell run-as "$pkg" test -s "files/$label.png"; then
         adb exec-out run-as "$pkg" cat "files/$label.png" > "$report/$label.png"
         test -s "$report/$label.png" || ok=1

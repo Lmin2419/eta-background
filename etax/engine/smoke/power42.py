@@ -280,7 +280,36 @@ def power():
     require(not failures, "missing-or-duplicate-window")
 
 
+def audio():
+    setup("5")
+    home()
+    require(not windows(), "unexpected-overlay")
+    shell("run-as", APP, "rm", "-f", "files/audio42.ready")
+    process = subprocess.Popen(["adb", "-s", SERIAL, "shell", "am", "instrument", "-w", "-e",
+                                "suite", "power-audio", APP + ".test/io.github.mangi.eta.SmokeDriver"],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        wait(lambda: shell("run-as", APP, "cat", "files/audio42.ready", optional=True) == "ready",
+             40, "audio-instrumentation-not-ready")
+        require(not windows(), "window-before-physical-key")
+        _, held = press(POWER, .8)
+        output = process.communicate(timeout=70)[0].decode(errors="replace")
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    checks = re.findall(r"INSTRUMENTATION_STATUS: audio42=([a-z0-9=-]+)", output)
+    record(stage="audio", heldMs=held, results=checks)
+    require(790 <= held <= 900 and process.returncode == 0 and
+            "INSTRUMENTATION_RESULT: result=OK" in output and
+            any(x.startswith("pcm-in-frames=") for x in checks) and
+            any(x.startswith("pcm-out-frames=") for x in checks), "background-audio")
+
+
 if __name__ == "__main__":
     guard(os.environ.get("API_LEVEL"))
     require(os.environ["API_LEVEL"] == "37", "power-requires-api37")
-    power()
+    if os.environ["SUITE"] == "power-audio":
+        audio()
+    else:
+        power()

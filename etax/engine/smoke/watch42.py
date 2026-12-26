@@ -1,0 +1,123 @@
+"""Exercise the opt-in watcher on offline, disposable 16 and 17 AVDs only."""
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import time
+import zipfile
+
+from power42 import adb, clear_ui, guard, home, record, require, setup, shell, trial, wait
+
+NAME = "eta-key-0"
+DIR = "/data/local/tmp/" + NAME
+SCRIPT = DIR + "/power.sh"
+
+
+def stage(apk):
+    require(shell("sh", "-c", "test ! -e " + DIR + " && echo clean") == "clean", "unexpected-files")
+    require(not shell("pidof", NAME, optional=True), "unexpected-process")
+    shell("mkdir", "-m", "700", DIR)
+    with zipfile.ZipFile(apk) as package, tempfile.TemporaryDirectory() as tmp:
+        for asset in ("assets/eta-engine/power.sh", "assets/vdrive.dex"):
+            name = asset.rsplit("/", 1)[1]
+            path = Path(tmp) / name
+            path.write_bytes(package.read(asset))
+            path.chmod(0o400)
+            remote = DIR + "/" + name
+            # ADB sync may set broader file permissions. The containing directory
+            # was created 0700, and no payload executes until both checks pass.
+            adb("push", str(path), remote)
+            shell("chmod", "400", remote)
+            require(shell("stat", "-c", "%u:%a", remote) == "2000:400", "file-mode")
+    record(stage="staged", shellUid=2000)
+
+
+def watch(action):
+    answer = shell("sh", SCRIPT, action)
+    if action == "stop":
+        return
+    found = re.fullmatch(r"running ([1-9][0-9]+)", answer)
+    require(found and shell("pidof", NAME) == found[1], "watch-" + action)
+    return found[1]
+
+
+def times(line):
+    # /proc/PID/stat has a variable-length parenthesized comm, then fields 3+.
+    fields = line.rsplit(") ", 1)[1].split()
+    return int(fields[19]), int(fields[11]) + int(fields[12])
+
+
+def identity(pid):
+    require(watch("status") == pid, "watch-replaced")
+    return times(shell("cat", "/proc/" + pid + "/stat"))
+
+
+def battery():
+    raw = shell("dumpsys", "battery")
+    return {key: int(m[1]) if (m := re.search(r"(?im)^\s*" + label + r":\s*(\d+)\s*$", raw)) else None
+            for key, label in (("percent", "level"), ("chargeCounter", "Charge counter"))}
+
+
+def idle(pid):
+    before = battery()
+    start = time.monotonic()
+    birth, ticks = identity(pid)
+    hz = shell("getconf", "CLK_TCK", optional=True)
+    record(stage="idle-start", battery=before)
+    # Nothing polls this AVD while measuring idle consumption.
+    time.sleep(30 * 60)
+    end_birth, end_ticks = identity(pid)
+    elapsed = time.monotonic() - start
+    require(end_birth == birth and end_ticks >= ticks and elapsed >= 1800, "idle-interrupted")
+    after = battery()
+    require(before["percent"] is not None and after["percent"] is not None, "battery-unavailable")
+    record(stage="idle-finish", seconds=round(elapsed, 3), cpuTicks=end_ticks - ticks,
+           clockHz=int(hz) if hz.isdigit() else None, battery=after,
+           deltaPercent=before["percent"] - after["percent"])
+
+
+def exercise(apk):
+    setup("1")  # keep the OS power menu; the only assistant trigger here is the watcher
+    home()
+    stage(apk)
+    failures = 0
+    try:
+        pid = watch("start")
+        require(watch("start") == pid, "duplicate-instance")
+        original, _ = identity(pid)
+        record(stage="single-watcher")
+        for n in range(1, 31):
+            clear_ui()
+            home()
+            failures += not trial("watch-long", n)
+        clear_ui()
+        for n in range(1, 31):
+            # Alternate sleep and wake. Each short press must really toggle power,
+            # even while the watcher is attached, with no PANG window.
+            failures += not trial("watch-short", n, short=True)
+        clear_ui()
+        idle(pid)
+        # Restrict the signal to the original, named, shell-owned child started
+        # by this very job. The watchdog must not prevent ordinary lock/wake.
+        require(identity(pid)[0] == original, "unexpected-process-birth")
+        require(shell("stat", "-c", "%u", "/proc/" + pid) == "2000" and
+                adb("exec-out", "cat", "/proc/" + pid + "/cmdline").split(b"\x00")[0] ==
+                NAME.encode(), "watch-owner-changed")
+        shell("kill", "-9", pid)
+        wait(lambda: not shell("pidof", NAME, optional=True), 4, "process-survived")
+        for n in (1, 2):
+            failures += not trial("after-death", n, short=True)
+        identity(watch("start"))
+    finally:
+        watch("stop")
+        require(shell("sh", "-c", "test ! -e " + DIR + " && echo clean") == "clean", "leftover-files")
+        require(not shell("pidof", NAME, optional=True), "leftover-process")
+        record(stage="shutdown", files=0, processes=0)
+    require(not failures, "watch-trials-failed")
+
+
+if __name__ == "__main__":
+    guard(os.environ.get("API_LEVEL"))
+    require(os.environ["SUITE"] == "watch", "wrong-suite")
+    exercise(sys.argv[1])

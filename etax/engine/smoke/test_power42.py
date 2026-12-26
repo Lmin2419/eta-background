@@ -45,3 +45,8 @@ class PowerTest(unittest.TestCase):
         self.assertFalse(lab.shown(block))
         self.assertTrue(lab.shown(block, fallback=True))
         self.assertFalse(lab.shown(block.replace("AssistantExplanation", "Main"), fallback=True))
+
+    def test_watcher_birth_and_cpu_ticks(self):
+        from watch42 import times
+        fields = list(range(3, 40))
+        self.assertEqual(times("9742 (name (nested)) " + " ".join(map(str, fields))), (22, 29))
