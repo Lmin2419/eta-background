@@ -65,6 +65,7 @@ export class FoundationHost {
       noticeSearch:(query:string):SystemNoticeCode[]=>etaConversations.noticeSearch(query),
       exportMarkdown:(name:string,markdown:string):Promise<boolean>=>etaConversations.exportMarkdown(name,markdown),
       chats, profiles, drafts, uuid, diagnostics,runtimePreferences:this.runtimePreferences,appearance:this.appearance.repository,
+      continueCurrentTextInBackground:true,
       elapsed: ():number => systemDateTime.getUptime(systemDateTime.TimeType.STARTUP),
       transport: (): HttpTransport => new DiagnosticTransport(new HarmonyHttpTransport(), diagnostics),
       load: (): Promise<void> => this.load(chats, profiles, drafts),

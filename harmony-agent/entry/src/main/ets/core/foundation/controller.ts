@@ -57,6 +57,8 @@ export interface FoundationDependencies {
   memory?:AgentMemoryRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
   paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
   elapsed?:()=>number; diagnostics?: DiagnosticLog; environment?: () => Promise<DiagnosticEnvironment>;
+  /** Foreground lifecycle may let only an already-issued text request finish. */
+  continueCurrentTextInBackground?: boolean;
 }
 export function emptyShellState(): ShellState {
   return {mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
@@ -233,6 +235,8 @@ export class FoundationController {
   viewport(id: string, scroll: number, followBottom: boolean): void { if (id) this.ports.drafts.setViewport(id, scroll, followBottom); }
   async flush(): Promise<void> {
     clearTimeout(this.draftTimer);
+    if (!this.isForeground) try { await this.runtime.checkpointActive(); }
+    catch (_) { this.log('storage', '后台回复保存未完成'); }
     try { await this.ports.drafts.flush(); } catch (e) { this.error = '草稿保存失败：' + (e as Error).message; this.log('storage', '草稿保存失败', (e as Error).message); this.changed(); }
   }
   async selectConversation(id: string): Promise<void> {
@@ -402,11 +406,11 @@ export class FoundationController {
     this.changed();
   }
   importModels(): void { this.editor.importCatalog(); this.navigation.sheet = 'none'; this.changed(); }
-  /** Lifecycle from EntryAbility. Leaving still stops replies in 0.9.x; the event is recorded for device reports. */
+  /** Lifecycle from EntryAbility. Only the explicit text policy may preserve an in-flight reply. */
   foreground(value: boolean): void {
     this.isForeground=value;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
-    this.runtime.setForeground(value);
+    this.runtime.setForeground(value, this.ports.continueCurrentTextInBackground === true);
     if(!value) { this.pickerSession.cancel(); if(this.navigation.sheet==='models') {this.navigation.sheet='none';this.changed();} }
     this.log('lifecycle', value ? '回到前台' : '进入后台');
     if (!value) this.ports.diagnostics?.flush().catch(() => {});
