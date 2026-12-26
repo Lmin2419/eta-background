@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_local_notice_title",
+      "value": "PANG chat status"
+    },
+    {
+      "name": "pang_local_notice_preparing",
+      "value": "Preparing"
+    },
+    {
+      "name": "pang_local_notice_organizing",
+      "value": "Organizing context"
+    },
+    {
+      "name": "pang_local_notice_replying",
+      "value": "Replying in chat"
+    },
+    {
+      "name": "pang_local_notice_stopping",
+      "value": "Stopping"
+    },
+    {
+      "name": "pang_local_notice_preview",
+      "value": "Preview does not publish system notifications."
+    },
+    {
+      "name": "pang_local_notice_closing",
+      "value": "Ending the notice request; cleanup not yet confirmed."
+    },
+    {
+      "name": "pang_local_notice_checking",
+      "value": "Checking whether ordinary notifications are already allowed."
+    },
+    {
+      "name": "pang_local_notice_accepted",
+      "value": "System accepted the notice request; this does not establish display."
+    },
+    {
+      "name": "pang_local_notice_disabled",
+      "value": "Notifications are not allowed; nothing sent, no permission requested."
+    },
+    {
+      "name": "pang_local_notice_dismissed",
+      "value": "The notice is absent from the system active list; updates stopped."
+    },
+    {
+      "name": "pang_local_notice_failed",
+      "value": "Notice request failed; display unconfirmed, no automatic retry."
+    },
+    {
+      "name": "pang_local_notice_cleanup_failed",
+      "value": "Cleanup unconfirmed. No more publishing; manually dismiss this PANG chat-status notice in the system panel."
+    },
+    {
+      "name": "pang_local_notice_off",
+      "value": "Ordinary notices are off by default. Only current chat status, no messages; stops on leaving chat or backgrounding."
+    },
+    {
+      "name": "pang_local_notice_close",
+      "value": "Close this notice"
+    },
+    {
+      "name": "pang_local_notice_enable",
+      "value": "Enable this status notice"
+    },
+    {
+      "name": "pang_local_notice_refresh",
+      "value": "Check notice status"
+    }
+  ]
+}

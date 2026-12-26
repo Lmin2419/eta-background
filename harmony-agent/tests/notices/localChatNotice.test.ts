@@ -122,3 +122,34 @@ test('in-flight phase changes coalesce to current state; explicit off never sche
   assert.equal(port.calls.length, 2);
   assert.equal(port.cancels, 1);
 });
+
+test('explicit status check observes dismissal without creating or updating a card', async () => {
+  const port = new Port(), notice = new LocalChatNotice(port);
+  assert.equal(notice.canEnable, true);
+  assert.equal(notice.refresh(), false);
+  notice.enable(activity(), true); await drain();
+  assert.equal(notice.optedIn, true);
+  notice.refresh(); await drain();
+  assert.deepEqual(port.calls, [['preparing', false]]);
+  port.registered = false;
+  assert.equal(notice.refresh(), true); await drain();
+  assert.equal(notice.status, 'dismissed');
+  assert.equal(notice.optedIn, false);
+  assert.equal(notice.canEnable, true);
+  assert.deepEqual(port.calls, [['preparing', false]]);
+});
+
+test('cleanup status remains working until exact cancellation settles, no new enable meanwhile', async () => {
+  const port = new Port(), notice = new LocalChatNotice(port);
+  notice.enable(activity(), true); await drain();
+  let complete!: () => void;
+  port.cancel = () => new Promise(resolve => { complete = resolve; });
+  notice.disable();
+  assert.equal(notice.optedIn, false);
+  assert.equal(notice.working, true);
+  assert.equal(notice.canEnable, false);
+  assert.equal(notice.enable(activity(), true), false);
+  complete(); await drain();
+  assert.equal(notice.working, false);
+  assert.equal(notice.canEnable, true);
+});

@@ -42,8 +42,21 @@ export class LocalChatNotice {
   private attempted = false;
   private busy = false;
   private generation = 0;
+  private verifyRequested = false;
 
   constructor(private port: LocalNoticePort, private changed: () => void = () => {}) {}
+
+  get optedIn(): boolean { return !!this.runId; }
+  get working(): boolean { return this.busy; }
+  get canEnable(): boolean { return !this.runId && !this.busy && !this.attempted; }
+
+  /** Explicit user status check only; same-phase stream updates never poll the OS. */
+  refresh(): boolean {
+    if (!this.runId || this.busy || !this.attempted) return false;
+    this.verifyRequested = true;
+    void this.pump();
+    return true;
+  }
 
   enable(activity: NoticeActivity | undefined, visible: boolean): boolean {
     // No opt-in while hidden, after settlement, or while prior cleanup is unconfirmed.
@@ -100,10 +113,12 @@ export class LocalChatNotice {
   }
 
   private async pump(): Promise<void> {
-    if (this.busy) return;
+    if (this.busy || (!this.verifyRequested && this.desired === this.sent && (this.runId || !this.attempted))) return;
     this.busy = true;
+    this.changed();
     try {
-      while (this.runId && this.desired && this.desired !== this.sent) {
+      while (this.runId && this.desired && (this.desired !== this.sent || this.verifyRequested)) {
+        this.verifyRequested = false;
         const generation = this.generation;
         if (!await this.port.enabled()) {
           if (this.current(generation)) this.closeWith('disabled');
@@ -116,6 +131,7 @@ export class LocalChatNotice {
         }
         if (!this.current(generation)) break;
         const phase = this.desired;
+        if (phase === this.sent) continue; // a status check is never a republish
         const updateOnly = this.attempted;
         this.attempted = true; // Even a rejected API request may have partially succeeded.
         await this.port.publish(phase, updateOnly);
@@ -131,7 +147,9 @@ export class LocalChatNotice {
         try { await this.port.cancel(); this.attempted = false; }
         catch (_) { this.setStatus('cleanup-failed'); }
       }
+      this.verifyRequested = false;
       this.busy = false;
+      this.changed();
       // No timers, retry loops or restoration hooks. A later explicit enable is
       // allowed only after successful cleanup, and always needs a live run.
     }
