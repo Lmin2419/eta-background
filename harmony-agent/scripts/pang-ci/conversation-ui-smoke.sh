@@ -26,11 +26,12 @@ mark_step() {
 trap 'rc=$?; if (( rc != 0 )); then printf "CONVERSATION_UI_SMOKE_FAILED exit_code=%s failed_step=%s\\n" "$rc" "$step" >> "$receipt"; fi; rm -rf "$temp" || true; exit "$rc"' EXIT
 python3 "$check" original "$root_report/chat-rounds.txt" "$root_report/smoke-status.txt" "$pid" >> "$receipt" || exit 1
 
-# Exact XPath follows the actual title's containing Column and Row under the list.
-# The pure parser also verifies the returned row's unique owner, id prefix and long-clickability.
-row_q1='xpath=//*[@id="eta-conversation-list"]//Text[@text="PANG-Q1"]/../..'
-row_alpha='xpath=//*[@id="eta-conversation-list"]//Text[@text="PANG-ALPHA"]/../..'
-row_beta='xpath=//*[@id="eta-conversation-list"]//Text[@text="PANG-BETA"]/../..'
+# Require the actual existing row itself to expose both its stable ID prefix and
+# exact accessible title in the same element; no parent traversal or coordinates.
+# The parser independently verifies raw Row type, own window, ID, desc and longClick.
+row_q1='id^=eta-conversation-row-,desc=PANG-Q1,longClickable=true'
+row_alpha='id^=eta-conversation-row-,desc=PANG-ALPHA,longClickable=true'
+row_beta='id^=eta-conversation-row-,desc=PANG-BETA,longClickable=true'
 composer='id=eta-composer'
 list='id=eta-conversation-list'
 search='id=eta-conversation-search'
@@ -64,9 +65,9 @@ query() {
     printf 'report_valid=false\n' >> "$trace"
     return 1
   fi
-  python3 "$check" diagnostic "$kind" "$temp/match.json" >> "$trace" 2>/dev/null ||
+  python3 "$check" diagnostic "$kind" "$temp/match.json" "$selector" >> "$trace" 2>/dev/null ||
     printf 'report_valid=false\n' >> "$trace"
-  python3 "$check" "$kind" "$temp/match.json" 2>/dev/null
+  python3 "$check" "$kind" "$temp/match.json" "$selector" 2>/dev/null
 }
 await_target() {
   local deadline=$((SECONDS + 45)) got

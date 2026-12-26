@@ -64,7 +64,9 @@ struct ConversationPaneRow {
   }.layoutWeight(1).alignItems(HorizontalAlign.Start)
     if(this.item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
   }.width('100%').constraintSize({minHeight:M.RowMinHeight}).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.RowVerticalPadding,bottom:M.RowVerticalPadding})
-    .id('eta-conversation-row-'+this.item.id).borderRadius(M.RowCornerRadius).backgroundColor(this.item.id===this.selectedId?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
+    .id('eta-conversation-row-'+this.item.id)
+    .accessibilityText((this.item.title.trim()||this.item.preview)+(this.item.runStatus?' '+this.item.runStatus:''))
+    .borderRadius(M.RowCornerRadius).backgroundColor(this.item.id===this.selectedId?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
     .onClick(()=>{void this.controller?.selectConversation(this.item.id);}).bindContextMenu(this.menu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
   }
 }
