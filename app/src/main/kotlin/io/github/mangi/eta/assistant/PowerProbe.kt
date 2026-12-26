@@ -61,7 +61,7 @@ internal object PowerSample {
         esac
     """.trimIndent()
 
-    // getevent and logcat -v monotonic use the same clock on an awake device.
+    // Some builds timestamp evdev in wall time. Convert that to uptime for the wake comparison.
     // Filter before reading back. Never keep activity extras, event messages or window titles.
     val listen = """
         if getevent -pl 2>/dev/null | grep -q KEY_POWER; then echo INPUT; fi
@@ -74,9 +74,13 @@ internal object PowerSample {
 
     private val key = Regex("""K ([0-9]+\.[0-9]+) (DOWN|UP)""")
     private val activity = Regex("""A ([0-9]+\.[0-9]+) ([A-Za-z0-9_.]{1,150}/[A-Za-z0-9_.$]{1,200})""")
-    private fun millis(s: String) = (s.toDouble() * 1000).toLong()
+    private fun millis(s: String, wallOffset: Long): Long {
+        val ms = (s.toDoubleOrNull()?.times(1000))?.toLong() ?: return -1
+        return if (ms >= 1_000_000_000_000L) ms - wallOffset else ms
+    }
 
-    fun finish(report: PowerReport, sample: String, self: String, visibleAt: Long?, call: Boolean): PowerReport {
+    fun finish(report: PowerReport, sample: String, self: String, visibleAt: Long?, call: Boolean,
+               wallOffset: Long = 0L): PowerReport {
         fun stop(f: PowerFinding) = report.copy(running = false, finding = f)
         val lines = sample.lines().map { it.trim() }
         if (call) return stop(PowerFinding.CALL)
@@ -85,13 +89,13 @@ internal object PowerSample {
         if (keys.isEmpty()) return stop(if ("INPUT" in lines) PowerFinding.NO_PRESS else PowerFinding.UNREADABLE)
         if (keys.size > 2) return stop(PowerFinding.MULTIPLE)
         if (keys.map { it[2] } != listOf("DOWN", "UP")) return stop(PowerFinding.SHORT)
-        val down = millis(keys[0][1])
-        val up = millis(keys[1][1])
+        val down = millis(keys[0][1], wallOffset)
+        val up = millis(keys[1][1], wallOffset)
         val duration = up - down
         if (duration !in 400..11999) return stop(PowerFinding.SHORT)
         val window = down..up + 1800
         val targets = lines.mapNotNull { activity.matchEntire(it)?.groupValues }
-            .filter { millis(it[1]) in window }.map { it[2] }
+            .filter { millis(it[1], wallOffset) in window }.map { it[2] }
             .filter { it.substringBefore('/') != self }.distinct().take(12)
         val visible = visibleAt != null && visibleAt in window
         val result = when {
@@ -109,6 +113,7 @@ internal class PowerProbeRun(
     private val channel: AssistantChannel, private val pkg: String, private val settings: () -> PowerReadback,
     private val direct: (AssistantChannel) -> VoiceCheck, private val inCall: () -> Boolean,
     private val visibleAt: () -> Long?,
+    private val wallOffset: () -> Long = { 0L },
 ) {
     fun run(publish: (PowerReport) -> Unit): PowerReport {
         var report = PowerReport(running = true)
@@ -121,7 +126,7 @@ internal class PowerProbeRun(
             report = report.copy(direct = check)
             publish(report)
             val sample = channel.run(PowerSample.listen, ByteArray(0), false)
-            return PowerSample.finish(report, sample, pkg, visibleAt(), inCall())
+            return PowerSample.finish(report, sample, pkg, visibleAt(), inCall(), wallOffset())
         } catch (_: Exception) {
             return report.copy(running = false, finding = PowerFinding.LOST)
         }
@@ -196,7 +201,7 @@ internal object PowerProbe {
                             closeProbe(app)
                             Thread.sleep(400)
                             status
-                        }, { call }, { visibleAt })
+                        }, { call }, { visibleAt }, { System.currentTimeMillis() - SystemClock.uptimeMillis() })
                         probe.run {
                             if (it.direct != null) testing = true
                             current.value = it
@@ -206,7 +211,7 @@ internal object PowerProbe {
                 current.value = result ?: current.value.copy(running = false, finding = PowerFinding.LOST)
                 if (result?.finding == PowerFinding.OK) {
                     NativeAssistantWakeEvidence.recordActualWake(app)
-                    NativeAssistantSettings.confirmWake(app)
+                    NativeAssistantSettings.confirmWake(app, requestRoot = false)
                 }
             } catch (_: Exception) {
                 current.value = current.value.copy(running = false, finding = PowerFinding.LOST)
