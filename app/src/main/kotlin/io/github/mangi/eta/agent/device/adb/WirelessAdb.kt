@@ -36,6 +36,7 @@ internal object WirelessAdb {
         LOCAL_NETWORK_DENIED,
         WRONG_CODE,
         PAIRING_TIMEOUT,
+        PAIRING_UNAVAILABLE,
         WIRELESS_DEBUGGING_OFF,
         PORT_NOT_FOUND,
         NOT_PAIRED,
@@ -104,6 +105,7 @@ internal object WirelessAdb {
                         AdbPairingClient.Failure.WRONG_CODE -> Problem.WRONG_CODE
                         AdbPairingClient.Failure.UNREACHABLE -> Problem.PAIRING_TIMEOUT
                         AdbPairingClient.Failure.PROTOCOL -> Problem.FAILED
+                        AdbPairingClient.Failure.PAIRING_UNAVAILABLE -> Problem.PAIRING_UNAVAILABLE
                     }
                     mutableState.update { it.copy(phase = Phase.FAILED, problem = problem, pairingPort = null) }
                     problem

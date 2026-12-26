@@ -405,6 +405,7 @@ internal fun wirelessAdbProblemText(resources: Resources, problem: WirelessAdb.P
         WirelessAdb.Problem.LOCAL_NETWORK_DENIED -> R.string.wireless_adb_problem_local_network
         WirelessAdb.Problem.WRONG_CODE -> R.string.wireless_adb_problem_wrong_code
         WirelessAdb.Problem.PAIRING_TIMEOUT -> R.string.wireless_adb_problem_pairing_timeout
+        WirelessAdb.Problem.PAIRING_UNAVAILABLE -> R.string.wireless_adb_problem_pairing_unavailable
         WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF -> R.string.wireless_adb_problem_debugging_off
         WirelessAdb.Problem.PORT_NOT_FOUND -> R.string.wireless_adb_problem_port
         WirelessAdb.Problem.NOT_PAIRED -> R.string.wireless_adb_problem_not_paired
