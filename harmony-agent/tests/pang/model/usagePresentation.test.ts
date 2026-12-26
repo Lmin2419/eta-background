@@ -31,3 +31,20 @@ test('added Usage labels exactly match fixed Android locale manifest',()=>{
     Object.fromEntries(Object.entries(manifest.locales[locale]).map(([k,v])=>[k,(v as {value:string}).value])));
  }
 });
+
+test('actual read-only ConversationRepository fixture re-reads retained exact numbers without writes',async()=>{
+ const {usagePreviewFixture,USAGE_FIXTURE_DATE}=await import('../../../entry/src/main/ets/core/pang/model/usagePreviewFixture');
+ const recorded=usagePreviewFixture('recorded'),empty=usagePreviewFixture('empty');
+ assert.equal(recorded.readSnapshot(),null);
+ await recorded.load();await empty.load();
+ const first=recorded.readSnapshot()!,second=recorded.readSnapshot()!;
+ assert.deepEqual(second,first);assert.equal(recorded.readCount(),2);assert.equal(recorded.writeCount(),0);assert.equal(recorded.unchanged(),true);
+ const s=localUsageSummary(second,USAGE_FIXTURE_DATE);
+ assert.deepEqual(s.today,{input:24,output:6,total:30,knownTurns:2,unknownTurns:0});
+ assert.deepEqual(s.days.map(d=>d.totals.total),[null,null,null,60,null,0,30]);
+ assert.equal(s.days[4].totals.unknownTurns,1);assert.equal(s.days[5].totals.knownTurns,1);
+ assert.equal(s.models[0].label,'Example Model');assert.equal(s.models[0].totals.total,90);assert.equal(s.models[0].totals.knownTurns,4);
+ assert.equal(s.models[1].label,null);assert.equal(s.models[1].totals.unknownTurns,1);
+ assert.equal(hasUsageHistory(localUsageSummary(empty.readSnapshot()!,USAGE_FIXTURE_DATE)),false);
+ assert.equal(empty.unchanged(),true);assert.equal(empty.writeCount(),0);
+});

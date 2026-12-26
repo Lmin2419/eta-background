@@ -10,9 +10,11 @@ import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { ProviderSection } from '../../eta/pages/providers/ProviderComponents';
 import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { renderKey } from '../../../core/eta/renderKey';
 @Component
 export struct UsageScreen {
   readSnapshot:()=>ConversationDocument|null=()=>null;
+  now:()=>number=()=>Date.now();
   onBack:()=>void=()=>{};
   @State private report:LocalUsageSummary|null=null;
   @State private table:boolean=false;
@@ -21,7 +23,8 @@ export struct UsageScreen {
   aboutToAppear():void{this.refresh();}
   aboutToDisappear():void{this.report=null;}
   private refresh():void{
-    const document=this.readSnapshot();this.report=document?localUsageSummary(document,Date.now()):null;
+    try{const document=this.readSnapshot();this.report=document?localUsageSummary(document,this.now()):null;}
+    catch(_){this.report=null;}
   }
   private amount(n:number|null):string{
     return formatLocalUsageCount(n,(count:number)=>new intl.NumberFormat(i18n.System.getAppPreferredLanguage(),
@@ -35,19 +38,19 @@ export struct UsageScreen {
         .fontColor($r('app.color.pang_text_secondary'))
     }
   }
-  @Builder private stat(label:Resource,n:number|null,stacked:boolean){
+  @Builder private stat(id:string,label:Resource,n:number|null,stacked:boolean){
     if(stacked){
       Row({space:P.Sm}){
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
         Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      }.width('100%')
+      }.width('100%').id(id)
     }else{
       Column(){
         Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis})
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis})
-      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start).id(id)
     }
   }
   private stacked():boolean{
@@ -56,20 +59,21 @@ export struct UsageScreen {
   }
   @Builder private today(totals:LocalUsageTotals){
     Column({space:P.Sm}){
-      Text($r('app.string.usage_today')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
-      Text(totals.total===null?this.amount(null):$r('app.string.usage_tokens',this.amount(totals.total)))
-        .fontSize(T.Display).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%')
+      Text($r('app.string.pang_usage_today')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+      Text(this.amount(totals.total))
+        .fontSize(T.Display).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%').id('pang-usage-today-total')
+      Text($r('app.string.pang_usage_tokens')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
       if(this.stacked()){
         Column({space:P.Xs}){
-          this.stat($r('app.string.usage_input'),totals.input,true)
-          this.stat($r('app.string.usage_output'),totals.output,true)
-          this.stat($r('app.string.usage_cache_hit'),null,true)
+          this.stat('pang-usage-input',$r('app.string.usage_input'),totals.input,true)
+          this.stat('pang-usage-output',$r('app.string.usage_output'),totals.output,true)
+          this.stat('pang-usage-cache',$r('app.string.pang_usage_cache'),null,true)
         }.width('100%')
       }else{
         Row({space:P.Sm}){
-          this.stat($r('app.string.usage_input'),totals.input,false)
-          this.stat($r('app.string.usage_output'),totals.output,false)
-          this.stat($r('app.string.usage_cache_hit'),null,false)
+          this.stat('pang-usage-input',$r('app.string.usage_input'),totals.input,false)
+          this.stat('pang-usage-output',$r('app.string.usage_output'),totals.output,false)
+          this.stat('pang-usage-cache',$r('app.string.pang_usage_cache'),null,false)
         }.width('100%')
       }
       this.counts(totals)
@@ -81,10 +85,10 @@ export struct UsageScreen {
     Row({space:P.Xs}){
       Button($r('app.string.hig_usage_chart')).layoutWeight(1).fontSize(T.Body)
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(!this.table?$r('app.color.pang_surface'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:P.MinTouchTarget}).onClick(()=>{this.table=false;})
+        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-chart-toggle').onClick(()=>{this.table=false;})
       Button($r('app.string.hig_usage_table')).layoutWeight(1).fontSize(T.Body)
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(this.table?$r('app.color.pang_surface'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:P.MinTouchTarget}).onClick(()=>{this.table=true;})
+        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-table-toggle').onClick(()=>{this.table=true;})
     }.width('100%').padding(P.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface_sunken'))
   }
   private entries(summary:LocalUsageSummary):UsageChartEntry[]{return usageChartEntries(summary);}
@@ -93,7 +97,7 @@ export struct UsageScreen {
     if(this.entries(summary)[this.selected]){
       Text($r('app.string.usage_day_value',
         this.dayLabel(this.entries(summary)[this.selected]),this.amount(this.entries(summary)[this.selected].amount)))
-        .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary'))
+        .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).id('pang-usage-selected-day')
       this.counts(this.entries(summary)[this.selected].day.totals)
     }
   }
@@ -113,7 +117,7 @@ export struct UsageScreen {
       Text(index===6?$r('app.string.usage_today_short'):this.dayLabel(entry)).fontSize(T.Caption)
         .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).maxLines(1)
         .textOverflow({overflow:TextOverflow.Ellipsis})
-    }.layoutWeight(1).alignItems(HorizontalAlign.Center)
+    }.layoutWeight(1).alignItems(HorizontalAlign.Center).id('pang-usage-chart-day-'+index)
       .accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
       .onClick(()=>{this.selected=index;})
   }
@@ -122,15 +126,17 @@ export struct UsageScreen {
       Text($r('app.string.usage_week')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
       this.toggle()
       if(this.table){
-        ForEach(this.entries(summary),(entry:UsageChartEntry)=>{
-          Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount))).fontSize(T.Body)
-            .fontColor($r('app.color.pang_text_primary')).width('100%').padding({top:P.Xs,bottom:P.Xs})
-          this.counts(entry.day.totals)
-        },(entry:UsageChartEntry)=>entry.day.key)
+        ForEach(this.entries(summary),(entry:UsageChartEntry,index:number)=>{
+          Column({space:P.Xs}){
+            Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount))).fontSize(T.Body)
+              .fontColor($r('app.color.pang_text_primary')).width('100%').padding({top:P.Xs,bottom:P.Xs})
+            this.counts(entry.day.totals)
+          }.width('100%').alignItems(HorizontalAlign.Start).id('pang-usage-table-day-'+index)
+        },(entry:UsageChartEntry)=>renderKey(entry.day.key,entry.day.totals))
       }else{
         this.selectedValue(summary)
         Row({space:P.Xxs}){
-          ForEach(this.entries(summary),(entry:UsageChartEntry,index:number)=>{this.bar(entry,index)},(entry:UsageChartEntry)=>entry.day.key)
+          ForEach(this.entries(summary),(entry:UsageChartEntry,index:number)=>{this.bar(entry,index)},(entry:UsageChartEntry)=>renderKey(entry.day.key,entry.day.totals))
         }.width('100%')
       }
     }.id('pang-usage-week-card').width('100%').alignItems(HorizontalAlign.Start).padding(P.Lg)
@@ -145,7 +151,11 @@ export struct UsageScreen {
         this.counts(item.totals)
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       Text(this.amount(item.totals.total)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-    }.width('100%').padding({left:P.Lg,right:P.Lg,top:P.Md,bottom:P.Md})
+    }.width('100%').padding({left:P.Lg,right:P.Lg,top:P.Md,bottom:P.Md}).id('pang-usage-model-'+index)
+  }
+  @Builder private modelRows(models:LocalUsageModel[]){
+    ForEach(models,(item:LocalUsageModel,index:number)=>{this.model(item,index)},
+      (item:LocalUsageModel)=>renderKey(item.label??'',item.totals))
   }
   @Builder private empty(){
     Column({space:P.Xxl}){
@@ -164,13 +174,18 @@ export struct UsageScreen {
         this.today(this.report.today)
         Column(){this.week(this.report)}.padding({left:P.Lg,right:P.Lg})
         if(this.report.models.length){
-          ProviderSection({title:$r('app.string.usage_by_model'),content:()=>{
-            ForEach(this.report!.models,(item:LocalUsageModel,index:number)=>{this.model(item,index)},(item:LocalUsageModel)=>item.label??'')
-          }})
+          Column(){
+            ForEach([this.report.models],(models:LocalUsageModel[])=>{
+              ProviderSection({title:$r('app.string.usage_by_model'),content:()=>{this.modelRows(models);}})
+            },(models:LocalUsageModel[])=>renderKey('usage-models',models))
+          }.width('100%').id('pang-usage-models-card')
         }
-        Text($r('app.string.pang_usage_scope')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-          .padding({left:P.Lg,right:P.Lg,bottom:P.Lg})
       }
+      Text($r('app.string.pang_usage_scope')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+        .padding({left:P.Lg,right:P.Lg,bottom:P.Lg})
+      Button($r('app.string.pang_usage_refresh')).fontSize(T.Callout).constraintSize({minHeight:P.MinTouchTarget})
+        .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
+        .id('pang-usage-refresh').onClick(()=>{this.refresh();})
     }.width('100%')
   }
   build(){
