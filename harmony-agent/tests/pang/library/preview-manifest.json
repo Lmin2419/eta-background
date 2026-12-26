@@ -14,5 +14,9 @@
   {
     "file": "memory-seeded-lifecycle-preview.json",
     "page": "pages/PangMemorySeededLifecyclePreview"
+  },
+  {
+    "file": "project-hub-archive-preview.json",
+    "page": "pages/PangProjectHubArchivePreview"
   }
 ]

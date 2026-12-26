@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ConversationRepository, parseConversationDocument, type ConversationDocument} from '../../../entry/src/main/ets/core/conversations';
-import {projectHubCards,projectHubChats,projectHubVisibleRows} from '../../../entry/src/main/ets/core/pang/library/projectHub';
+import {projectHubCards,projectHubChats,projectHubManagementChats,projectHubVisibleRows} from '../../../entry/src/main/ets/core/pang/library/projectHub';
 async function fixture(){let raw='',seq=0,now=1,fail=false;const storage={read:async()=>raw,write:async(v:string)=>{if(fail)throw Error('synthetic failure');raw=v;}};const repo=new ConversationRepository(storage,()=>`local-${++seq}`,()=>++now);repo.useEtaEmptyConversationPolicy();await repo.load();async function chat(title:string){const id=await repo.create(),turn=await repo.begin(id,title,'fixture','','chat');await repo.finish(id,turn.turnId,'completed','local reply');return id;}return {repo,chat,storage,fail:(v:boolean)=>{fail=v;}};}
 test('real local repository project cards track counts, explicit move, open identity, rename and reload without editing chat content',async()=>{
  const f=await fixture(),p=await f.repo.createLocalProject('Work'),q=await f.repo.createLocalProject('Reading');const a=await f.chat('first synthetic'),b=await f.chat('second synthetic');const before=f.repo.get(a)!;const beforePersisted=parseConversationDocument(await f.storage.read()).conversations.find(c=>c.id===a)!;
@@ -64,4 +64,21 @@ test('running project member cannot move; active card and durable old record sta
  await assert.rejects(f.repo.moveLocalConversation(id,q));
  assert.equal(JSON.stringify(f.repo.snapshot()),before);assert.equal(await f.storage.read(),raw);
  const cards=projectHubCards(f.repo.snapshot());assert.deepEqual(cards.map(c=>[c.id,c.count]),[[p,1],[q,0]]);assert.equal(cards[0].rows[0].running,true);
+});
+
+test('separate actual preview fixture exposes archived management and real A to B selection, not navigation',async()=>{
+ const {ProjectHubArchivePreviewFixture}=await import('../../../entry/src/main/ets/core/pang/library/projectHubArchivePreviewFixture');
+ const f=new ProjectHubArchivePreviewFixture();await f.initialize();
+ const p='archive-preview-1',q='archive-preview-2',a='archive-preview-3',b='archive-preview-5';
+ const initial=f.snapshot()!;assert.equal(initial.selectedId,a);
+ assert.deepEqual(projectHubCards(initial).map(c=>[c.id,c.count,c.rows.map(r=>r.id)]),[[p,2,[a]],[q,0,[]]]);
+ const initialB=initial.conversations.find(c=>c.id===b)!;assert.equal(initialB.archived,true);
+ let management=projectHubManagementChats(initial);assert.equal(management.length,2);
+ assert.deepEqual(management.find(r=>r.id===b),{id:b,title:'archived synthetic',projectId:p,updatedAt:initialB.updatedAt,running:false,archived:true});
+ assert.equal(await f.move(b,q),true);const moved=f.snapshot()!;assert.equal(moved.selectedId,a);
+ assert.deepEqual(moved.conversations.find(c=>c.id===b),{...initialB,projectId:q});
+ assert.deepEqual(projectHubCards(moved).map(c=>[c.id,c.count,c.rows.map(r=>r.id)]),[[p,1,[a]],[q,1,[]]]);
+ management=projectHubManagementChats(moved);assert.equal(management.find(r=>r.id===b)?.archived,true);assert.equal(management.find(r=>r.id===b)?.projectId,q);
+ assert.equal(await f.select(b),true);const selected=f.snapshot()!;assert.equal(selected.selectedId,b);assert.deepEqual(selected.conversations,moved.conversations);
+ assert.equal(projectHubChats(selected).some(r=>r.id===b),false);
 });
