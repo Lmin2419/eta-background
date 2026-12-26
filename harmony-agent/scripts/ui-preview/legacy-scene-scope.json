@@ -45,7 +45,7 @@
     "06-settings-home.json": {
       "name": "06-settings-home",
       "original_sha256": "34bcc0eae0506ccce076e8c95df8be01f41f9714be675a86d97dc06bff26d58a",
-      "accepted_sha256": "34bcc0eae0506ccce076e8c95df8be01f41f9714be675a86d97dc06bff26d58a",
+      "accepted_sha256": "f6861bddfbb2432bd60339a283ba510f29413da584e88069162d9f33bcffc418",
       "lines": [
         "shell"
       ]
@@ -53,7 +53,7 @@
     "07-appearance.json": {
       "name": "07-appearance",
       "original_sha256": "277aa366915f1a4b9563152dbfe7ff34cb8223c717867e896b1f805ac1642559",
-      "accepted_sha256": "277aa366915f1a4b9563152dbfe7ff34cb8223c717867e896b1f805ac1642559",
+      "accepted_sha256": "e0b3f699f01f6d95dd692e0613d83b195adb27ed6acd09f128a1538d4e628d34",
       "lines": [
         "shell"
       ]
@@ -135,7 +135,7 @@
     "17-dark.json": {
       "name": "17-dark",
       "original_sha256": "de25159011abf0786655b23625be4104fcfb0956bc4d00b613859431ea46b626",
-      "accepted_sha256": "de25159011abf0786655b23625be4104fcfb0956bc4d00b613859431ea46b626",
+      "accepted_sha256": "504ce5481d207914be2e35da3dbd4da863ac90cdac5ba9479aec7f328d14f717",
       "lines": [
         "shell"
       ]
@@ -184,7 +184,7 @@
     "23-pang-settings-search.json": {
       "name": "23-pang-settings-search",
       "original_sha256": "bcc9eca9cae57493726e485fcfc539ff3d853c68666ab2558339a926b3c8a5c8",
-      "accepted_sha256": "bcc9eca9cae57493726e485fcfc539ff3d853c68666ab2558339a926b3c8a5c8",
+      "accepted_sha256": "25c3eef9c86d6ab99c647d5ded74832755502a5a653cf8e9f42701ba47d6872e",
       "lines": [
         "shell"
       ]
@@ -192,7 +192,7 @@
     "24-pang-small-dark.json": {
       "name": "24-pang-small-dark",
       "original_sha256": "7a9c12a6a2d48787552ce2cae67bf1ca349661a4b778002ae5276147866132f6",
-      "accepted_sha256": "7a9c12a6a2d48787552ce2cae67bf1ca349661a4b778002ae5276147866132f6",
+      "accepted_sha256": "ffc13f89fe7032b86766f40d921fe9cbfc7c3d7ca6e8d6df138f17ed4cfcabc6",
       "lines": [
         "shell"
       ]
@@ -243,7 +243,7 @@
     "30-pang-local-hub-tabs.json": {
       "name": "30-pang-local-hub-tabs",
       "original_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
-      "accepted_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
+      "accepted_sha256": "7c057f0ef881140b457abb083f1ddeb5ea85a3c2402aca58095fd1dc49434eac",
       "lines": [
         "library",
         "shell",
@@ -286,7 +286,7 @@
     "35-pang-interface-scale-state.json": {
       "name": "35-pang-interface-scale-state",
       "original_sha256": "024de0b380046b59fd3abab4098aaa5f84944e4be39975c02f15cfe267998f8e",
-      "accepted_sha256": "024de0b380046b59fd3abab4098aaa5f84944e4be39975c02f15cfe267998f8e",
+      "accepted_sha256": "f4e2800a8335b3c2623f7f40a45a09081b988292ba3352e8cf8b2427d9b83891",
       "lines": [
         "shell"
       ]
