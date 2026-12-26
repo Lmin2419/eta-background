@@ -4,7 +4,7 @@
 import { MarkdownBlock, MarkdownText, MarkdownCode, MarkdownQuote, MarkdownAlert, MarkdownList, MarkdownListItem, MarkdownTable, MarkdownTableCell, plainText } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTone, markdownBlockGap, markdownCompactGap, listMarkerVisible } from '../../../core/eta/markdown/markdownStylePolicy';
 import { SmoothTextRevealCoordinator } from '../../../core/eta/markdown/smoothTextReveal';
-import { tableCellRenderKey, tableColumnWidths } from '../../../core/eta/markdown/markdownRendering';
+import { tableCellAlignment, tableCellRenderKey, tableColumnWidths } from '../../../core/eta/markdown/markdownRendering';
 import { renderKey, syncSlots } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaMarkdownFonts as F, EtaMarkdownDefaults as M, MiuixFontSizes as MF } from '../../../core/eta/tokens';
 import { copyEtaText } from '../../../platform/EtaTextActions';
@@ -110,9 +110,13 @@ struct MarkdownTableView {
     });
     this.widths=tableColumnWidths(intrinsic,this.available);
   }
+  private cellAlignment(cell:MarkdownTableCell,index:number,header:boolean):TextAlign {
+    const alignment=tableCellAlignment(this.table,cell,index,header);
+    return alignment==='Center'?TextAlign.Center:alignment==='End'?TextAlign.End:TextAlign.Start;
+  }
   @Builder private row(cells:MarkdownTableCell[],header:boolean) {
     Row(){ForEach(cells,(cell:MarkdownTableCell,index:number)=>{
-      Column(){MarkdownTextView({value:cell.text,fontSizeValue:this.tone==='Answer'?F.Fp14:F.Fp13,lineHeightValue:this.tone==='Answer'?F.Fp21:F.Fp19,bold:header,fillTableCell:true,textAlignment:this.table.alignments[index]==='Center'?TextAlign.Center:this.table.alignments[index]==='End'?TextAlign.End:TextAlign.Start,blockKey:cell.offset,reveal:this.reveal})}
+      Column(){MarkdownTextView({value:cell.text,fontSizeValue:this.tone==='Answer'?F.Fp14:F.Fp13,lineHeightValue:this.tone==='Answer'?F.Fp21:F.Fp19,bold:header,fillTableCell:true,textAlignment:this.cellAlignment(cell,index,header),blockKey:cell.offset,reveal:this.reveal})}
         .width(this.widths[index]||M.TableMinColumnWidth).alignSelf(ItemAlign.Stretch).padding({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
         .border({width:S.Dp0_5,color:$r('app.color.eta_markdown_divider')})
     },(cell:MarkdownTableCell,index:number)=>tableCellRenderKey(cell,index))}.alignItems(VerticalAlign.Top).backgroundColor(header?$r('app.color.miuix_surface_container'):$r('app.color.eta_transparent'))
