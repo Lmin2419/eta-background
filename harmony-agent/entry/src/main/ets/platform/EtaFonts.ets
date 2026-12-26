@@ -6,10 +6,15 @@ import { UIContext } from '@kit.ArkUI';
 export class EtaFontFamilies {
   static readonly Normal: string = 'EtaMonospace';
   static readonly Bold: string = 'EtaMonospaceBold';
+  // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaTypography.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+  static readonly BrandRegular: string = 'PangSerif';
+  static readonly BrandMedium: string = 'PangSerifMedium';
 }
 
 export function registerEtaFonts(context: UIContext): void {
   const fonts = context.getFont();
   fonts.registerFont({ familyName: EtaFontFamilies.Normal, familySrc: $rawfile('fonts/jetbrains_mono_regular.ttf') });
   fonts.registerFont({ familyName: EtaFontFamilies.Bold, familySrc: $rawfile('fonts/jetbrains_mono_bold.ttf') });
+  fonts.registerFont({ familyName: EtaFontFamilies.BrandRegular, familySrc: $rawfile('fonts/pang_serif_regular.otf') });
+  fonts.registerFont({ familyName: EtaFontFamilies.BrandMedium, familySrc: $rawfile('fonts/pang_serif_medium.otf') });
 }

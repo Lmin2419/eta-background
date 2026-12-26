@@ -1,0 +1,116 @@
+{
+  "color": [
+    {
+      "name": "pang_accent",
+      "value": "#FFAD4F2C"
+    },
+    {
+      "name": "pang_accent_soft",
+      "value": "#FFF0EFEC"
+    },
+    {
+      "name": "pang_attention",
+      "value": "#FF2F6FDE"
+    },
+    {
+      "name": "pang_attention_soft",
+      "value": "#FFE6EEFB"
+    },
+    {
+      "name": "pang_brand",
+      "value": "#FFD97757"
+    },
+    {
+      "name": "pang_canvas",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "pang_danger",
+      "value": "#FFC62F2F"
+    },
+    {
+      "name": "pang_danger_soft",
+      "value": "#FFFDE8E8"
+    },
+    {
+      "name": "pang_grouped_canvas",
+      "value": "#FFF3F2EF"
+    },
+    {
+      "name": "pang_on_accent",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "pang_on_accent_soft",
+      "value": "#FF1A1A19"
+    },
+    {
+      "name": "pang_on_brand",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "pang_on_primary_button",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "pang_outline",
+      "value": "#FFE9E8E4"
+    },
+    {
+      "name": "pang_outline_strong",
+      "value": "#FFD6D4CF"
+    },
+    {
+      "name": "pang_pressed",
+      "value": "#0F000000"
+    },
+    {
+      "name": "pang_primary_button",
+      "value": "#FF1A1A19"
+    },
+    {
+      "name": "pang_scrim",
+      "value": "#33000000"
+    },
+    {
+      "name": "pang_success",
+      "value": "#FF1E8E4E"
+    },
+    {
+      "name": "pang_success_soft",
+      "value": "#FFE3F5EA"
+    },
+    {
+      "name": "pang_surface",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "pang_surface_raised",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "pang_surface_sunken",
+      "value": "#FFF0EFEC"
+    },
+    {
+      "name": "pang_text_primary",
+      "value": "#FF1A1A19"
+    },
+    {
+      "name": "pang_text_quiet",
+      "value": "#FFA3A29D"
+    },
+    {
+      "name": "pang_text_secondary",
+      "value": "#FF555450"
+    },
+    {
+      "name": "pang_text_tertiary",
+      "value": "#FF605F5C"
+    },
+    {
+      "name": "pang_user_bubble",
+      "value": "#FFF0EFEC"
+    }
+  ]
+}

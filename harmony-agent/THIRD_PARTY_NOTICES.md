@@ -2,9 +2,24 @@
 
 本工程包含或链接以下组件。完整许可证源文件保存于 `entry/src/main/resources/rawfile/licenses/`，供后续 HAP 打包使用；0.9.2 本次未生成 HAP。原始文件的版权声明保留在下载的源文件中。
 
-## 0.9.2 起：Eta 直接移植（M1 / E01）
+## 40 号起：PANG 固定资源来源（正在移植）
 
-按 [ETA_PORT](docs/ETA_PORT.md) 直接移植本仓库 `app/` 的固定基准 `3b1794d70881c3c849b53d7778dd2bfdf0a46cc5`。本目录的 [LICENSE](LICENSE) 复制根目录许可证全文；移植部分属于修改后的作品，遵守 **PolyForm Noncommercial 1.0.0，仅限非商业用途**。应用名为“随身助手”。
+按 40 号工单，PANG 对照基准固定为本仓库 [bc97071646536047e93e2c1f2ca8a19f68e89816](https://github.com/Lmin2419/eta-background/tree/bc97071646536047e93e2c1f2ca8a19f68e89816)。本目录 LICENSE 是该提交仓库根 GPL-3.0 全文的字节相同副本；新移植资源按 GPL-3.0 并保留第三方单独许可。历史 PolyForm 文件及既有第三方归属不删除。
+
+**Required Notice: Copyright © 2026 蛮吉 (Mangi-11).**
+
+| 来源 | 本次内容 | 许可证与归属 |
+| --- | --- | --- |
+| PANG 固定基准 | 双脚印品牌 SVG、应用名、EtaColors / EtaShapes / EtaSpacing / EtaTypography / EtaMotion / EtaElevation 令牌 | GPL-3.0；完整文本亦保存在 `rawfile/licenses/PANG-GPL-3.0.txt` |
+| Google Material Symbols Rounded | PANG `EtaSymbols.kt` 自带路径、viewport 与位移，源为 google/material-design-icons @ 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 | Apache-2.0, Copyright Google LLC；沿用原 Material Icons Apache-2.0 文本；不改路径 |
+| PangSerif | 固定 PANG `pang_serif_regular.otf` / `pang_serif_medium.otf` 原样副本；思源宋体（Noto Serif SC 2.003）的改名子集 | SIL OFL-1.1；保留源许可证 `rawfile/licenses/PangSerif-OFL.txt`；仅品牌字和问候 |
+
+精确输入路径、散列和 SVG 逐项映射见 `docs/pang-assets.json`，历史资源仍使用旧映射报告。没有从外部作品重绘图标或品牌。
+
+## 0.9.2 至 0.9.39：Eta 直接移植（历史 M1 / E01）
+
+
+按 [ETA_PORT](docs/ETA_PORT.md) 直接移植本仓库 `app/` 的固定基准 `3b1794d70881c3c849b53d7778dd2bfdf0a46cc5`。该阶段的 LICENSE 当时复制旧根目录许可证全文；历史移植部分遵守当时的 **PolyForm Noncommercial 1.0.0，仅限非商业用途**，应用名为“随身助手”。当前 40 号许可证及名称以上节为准。
 
 **Required Notice: Copyright © 2026 蛮吉 (Mangi-11).**
 
