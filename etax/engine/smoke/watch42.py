@@ -7,7 +7,7 @@ import tempfile
 import time
 import zipfile
 
-from power42 import APP, VOICE, adb, clear_ui, guard, home, record, require, setup, shell, transport, trial, wait
+from power42 import APP, VOICE, adb, clear_ui, guard, home, record, require, setup, shell, trial, wait
 
 NAME = "eta-key-0"
 DIR = "/data/local/tmp/" + NAME
@@ -104,7 +104,6 @@ def exercise(apk):
         pid = watch("start")
         require(watch("start") == pid, "duplicate-instance")
         original, _ = identity(pid)
-        transport(True)
         require(shell("stat", "-c", "%u", "/proc/" + pid) == "2000", "watch-uid-changed")
         record(stage="single-watcher", watchUid=2000)
         for n in range(1, 31):
@@ -117,7 +116,6 @@ def exercise(apk):
             # even while the watcher is attached, with no PANG window.
             failures += not trial("watch-short", n, short=True)
         clear_ui()
-        transport(False)
         idle(pid)
         # Restrict the signal to the original, named, shell-owned child started
         # by this very job. The watchdog must not prevent ordinary lock/wake.
@@ -129,10 +127,8 @@ def exercise(apk):
         wait(lambda: not shell("pidof", NAME, optional=True), 4, "process-survived")
         for n in (1, 2):
             failures += not trial("after-death", n, short=True)
-        transport(False)
         identity(watch("start"))
     finally:
-        transport(False)
         try:
             watch("stop")
         finally:

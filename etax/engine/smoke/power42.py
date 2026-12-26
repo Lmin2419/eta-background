@@ -118,21 +118,20 @@ def power_sources(descriptor):
     return {path: down for _, path, down in sorted(paths)}
 
 
-def transport(root):
-    # Only the hosted emulator's input writer needs UID 0. This does not
-    # promote the APK, the assistant service or the deployed watcher.
-    expected = "0" if root else "2000"
-    if shell("id", "-u") != expected:
-        adb("root" if root else "unroot")
-        adb("wait-for-device", timeout=60)
-        wait(lambda: shell("id", "-u", optional=True) == expected, 25, "adb-writer-identity")
-    require(shell("getprop", "ro.kernel.qemu") == "1" and
+def input_writer():
+    # On Android 11+, restarting adbd can kill its child processes, including
+    # the watcher under test. Keep adb and the watcher at shell UID 2000. Only
+    # the two fixed sendevent commands use the userdebug guest's test utility.
+    require(shell("id", "-u") == "2000" and
+            shell("getprop", "ro.kernel.qemu") == "1" and
+            shell("getprop", "ro.build.type") == "userdebug" and
             adb("emu", "avd", "name").splitlines()[0] == b"eta_smoke", "emulator-lost")
+    require(shell("su", "0", "id", "-u", optional=True) == "0", "guest-writer-unavailable")
 
 
 def power_event(device, down):
     require(re.fullmatch(r"/dev/input/event[0-9]+", device), "not-input-device")
-    shell("sh", "-c", "sendevent " + device + " 1 116 " + ("1" if down else "0") +
+    shell("su", "0", "sh", "-c", "sendevent " + device + " 1 116 " + ("1" if down else "0") +
           " && sendevent " + device + " 0 0 0")
 
 
@@ -142,7 +141,7 @@ def press(key, duration):
         # Dismiss via Back only. Never issue a framework power key event.
         shell("input", "keyevent", "BACK")
         return time.monotonic(), 0
-    transport(True)
+    input_writer()
     devices = power_sources(shell("getevent", "-p"))
     require(devices and not any(devices.values()), "power-source-unavailable")
     device = next(iter(devices))
@@ -221,7 +220,6 @@ def clear_ui():
 def trial(group, number, short=False):
     fallback = group == "no-overlay"
     require(not windows(fallback), "stale-overlay")
-    transport(True)
     initial = awake()
     ids = set()
     first = None
@@ -275,7 +273,6 @@ def prepare(group):
         adb("wait-for-disconnect", timeout=45)
         adb("wait-for-device", timeout=180)
         wait(lambda: shell("getprop", "sys.boot_completed") == "1", 180, "boot-timeout")
-        transport(False)
         guard("37")
         require(int(setting("global", "boot_count")) > int(prev), "unchanged-boot")
         unlocked()
@@ -335,7 +332,6 @@ def audio():
     home()
     require(not windows(), "unexpected-overlay")
     shell("run-as", APP, "rm", "-f", "files/audio42.ready")
-    transport(True)
     process = subprocess.Popen(["adb", "-s", SERIAL, "shell", "am", "instrument", "-w", "-e",
                                 "suite", "power-audio", APP + ".test/io.github.mangi.eta.SmokeDriver"],
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -360,10 +356,7 @@ def audio():
 if __name__ == "__main__":
     guard(os.environ.get("API_LEVEL"))
     require(os.environ["API_LEVEL"] == "37", "power-requires-api37")
-    try:
-        if os.environ["SUITE"] == "power-audio":
-            audio()
-        else:
-            power()
-    finally:
-        transport(False)
+    if os.environ["SUITE"] == "power-audio":
+        audio()
+    else:
+        power()

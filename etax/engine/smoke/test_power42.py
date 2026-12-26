@@ -21,21 +21,21 @@ class PowerTest(unittest.TestCase):
         # Same pairing and SYN assertion after switching the console writer to evdev.
         with patch.object(lab, "shell", side_effect=[self.descriptor, "", self.descriptor.replace("74", "74*"),
                                                       "", self.descriptor]) as sh, patch.object(lab.time, "sleep"), \
-             patch.object(lab, "transport"):
+             patch.object(lab, "input_writer"):
             lab.press(116, .8)
-            self.assertEqual([c.args[2] for c in sh.call_args_list if c.args[0] == "sh"],
+            self.assertEqual([c.args[4] for c in sh.call_args_list if c.args[:4] == ("su", "0", "sh", "-c")],
                              ["sendevent /dev/input/event5 1 116 1 && sendevent /dev/input/event5 0 0 0",
                               "sendevent /dev/input/event5 1 116 0 && sendevent /dev/input/event5 0 0 0"])
 
     def test_release_on_failure(self):
         with patch.object(lab, "power_event", side_effect=[RuntimeError(), None]) as event, \
-             patch.object(lab, "transport"), patch.object(lab, "shell", return_value=self.descriptor):
+             patch.object(lab, "input_writer"), patch.object(lab, "shell", return_value=self.descriptor):
             with self.assertRaises(RuntimeError):
                 lab.press(116, .8)
             self.assertEqual(event.call_args.args, ("/dev/input/event5", False))
 
     def test_unconfirmed_down_does_not_count(self):
-        with patch.object(lab, "power_event") as event, patch.object(lab, "transport"), \
+        with patch.object(lab, "power_event") as event, patch.object(lab, "input_writer"), \
              patch.object(lab, "shell", return_value=self.descriptor):
             with self.assertRaisesRegex(RuntimeError, "power-down-unconfirmed"):
                 lab.press(116, .8)
