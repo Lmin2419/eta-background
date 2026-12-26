@@ -3,7 +3,7 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../../core/conversations';
 import { CatalogEntry, CatalogResult, localArtifactCatalog, ArtifactKind } from '../../../core/eta/presentation/localArtifactCatalog';
-import { LibraryFilter, LibraryDay, LibraryGallery, LocalLibrarySelection, projectLocalLibrary, resolveLibrarySelection, libraryColumns } from '../../../core/pang/data/localLibraryGallery';
+import { LibraryFilter, LibraryDay, LibraryGallery, LocalLibrarySelection, projectLocalLibrary, resolveLibrarySelection, libraryColumns, libraryDayRenderKey, libraryRowRenderKey } from '../../../core/pang/data/localLibraryGallery';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
 import { localChartView } from '../../../core/eta/presentation/localArtifactPreview';
 import { PangLocalArtifactPreview } from '../../harmony/PangLocalArtifactPreview';
@@ -16,15 +16,15 @@ export struct LocalLibraryGallery {
   onOpenSource:(conversationId:string)=>Promise<boolean>=async(_id:string)=>false;
   onBack:()=>void=()=>{};
   @State private catalog:CatalogResult={entries:[],complete:true};
-  @State private available=false;
-  @State private failed=false;
-  @State private query='';
+  @State private available:boolean=false;
+  @State private failed:boolean=false;
+  @State private query:string='';
   @State private filter:LibraryFilter='all';
-  @State private pages=1;
-  @State private widthVp=0;
+  @State private pages:number=1;
+  @State private widthVp:number=0;
   @State private selected:LocalLibrarySelection|null=null;
   @State private full:SelectedCsvArtifact|null=null;
-  @State private opening=false;
+  @State private opening:boolean=false;
   private generation=0;
   aboutToAppear():void{this.generation++;this.refresh();}
   aboutToDisappear():void{this.generation++;this.catalog={entries:[],complete:true};this.selected=null;this.full=null;this.opening=false;}
@@ -69,9 +69,9 @@ export struct LocalLibraryGallery {
           if(group.time!==null){Text(new Date(group.time).toLocaleDateString()).id('pang-library-day-'+group.key).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
           ForEach(group.rows,(row:CatalogEntry[])=>{
             Row({space:S.Md}){ForEach(row,(entry:CatalogEntry)=>{this.tile(entry)},(entry:CatalogEntry)=>entry.id);if(row.length<libraryColumns(this.widthVp)){Blank().layoutWeight(libraryColumns(this.widthVp)-row.length)}}.width('100%').alignItems(VerticalAlign.Top)
-          },(row:CatalogEntry[])=>row[0].id)
+          },(row:CatalogEntry[])=>libraryRowRenderKey(row))
         }.width('100%')
-      },(group:LibraryDay)=>group.key)
+      },(group:LibraryDay)=>libraryDayRenderKey(group))
       if(this.view().more){Button($r('app.string.pang_gallery_more')).constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{this.pages++;})}
     }
     Button($r('app.string.pang_gallery_refresh')).constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{this.refresh();})

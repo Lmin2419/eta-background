@@ -9,6 +9,15 @@ export interface LibraryDay { key: string; time: number|null; rows: CatalogEntry
 export interface LibraryGallery { groups: LibraryDay[]; total: number; more: boolean; complete: boolean }
 export interface LocalLibrarySelection { entry: CatalogEntry; preview: LocalPreview; fullTable: SelectedCsvArtifact|null }
 export function libraryColumns(width: number): number { return !Number.isFinite(width)||width<300?1:width>=680?3:2; }
+/** ArkUI ForEach reuses an existing subtree by its key. The semantic date and
+ * entry IDs remain stable; renderer keys change only when visible row metadata
+ * or column membership changes, so a filter cannot keep an old captured row. */
+export function libraryRowRenderKey(row:readonly CatalogEntry[]):string {
+  return JSON.stringify(row.map(e=>[e.id,e.title,e.time]));
+}
+export function libraryDayRenderKey(day:LibraryDay):string {
+  return JSON.stringify([day.key,day.rows.map(row=>libraryRowRenderKey(row))]);
+}
 function dateKey(time:number):string {
   if(!Number.isSafeInteger(time)||!Number.isFinite(new Date(time).getTime())||time<0)return 'unknown';
   const date=new Date(time);return String(date.getFullYear())+'-'+String(date.getMonth()+1)+'-'+String(date.getDate());

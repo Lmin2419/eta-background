@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
 import { localArtifactCatalog, CatalogEntry } from '../../../entry/src/main/ets/core/eta/presentation/localArtifactCatalog';
-import { libraryColumns, projectLocalLibrary, resolveLibrarySelection } from '../../../entry/src/main/ets/core/pang/data/localLibraryGallery';
+import { libraryColumns, projectLocalLibrary, resolveLibrarySelection, libraryDayRenderKey, libraryRowRenderKey } from '../../../entry/src/main/ets/core/pang/data/localLibraryGallery';
 import { selectedCsvFixtureReply } from '../../../entry/src/main/ets/pages/PangSelectedCsvFixture';
 async function fixture(){let raw='';let writes=0;let i=0;let now=new Date(2026,0,1,12).getTime();const store={read:async()=>raw,write:async(v:string)=>{raw=v;writes++;}};
  const repo=new ConversationRepository(store,()=>String(++i),()=>now);await repo.load();const a=await repo.create();let t=await repo.begin(a,'Synthetic own prompt','fake','','chat');await repo.finish(a,t.turnId,'completed','```html\n<html><title>Web local</title><script>throw 1</script></html>\n```\n```svg\n<svg><text>Own graphics</text></svg>\n```\n```chart\n{"kind":"bar","title":"Local chart","data":[["A",2]]}\n```');
@@ -44,4 +44,15 @@ test('Previewer fixture uses actual committed dates, retains archived source per
  const wrapper=readFileSync(new URL('ets/pages/PangLocalLibraryPreview.ets',root),'utf8');assert.match(wrapper,/Test-only persisted selected ID/);assert.match(wrapper,/LocalLibraryGallery/);assert.doesNotMatch(wrapper,/ChatPage|FoundationHost|WebView|loadUrl|fetch\(/);
  const manifest=JSON.parse(readFileSync(new URL('preview-manifest.json',import.meta.url),'utf8'));assert.deepEqual(manifest,[{file:'selected-csv-preview.json',page:'pages/PangSelectedCsvArtifactPreview'},{file:'local-library-gallery-preview.json',page:'pages/PangLocalLibraryPreview'}]);
  const scenario=JSON.parse(readFileSync(new URL('local-library-gallery-preview.json',import.meta.url),'utf8'));assert.equal(scenario.page,'pages/PangLocalLibraryPreview');for(const entry of catalog.entries){assert.ok(scenario.steps.some((s:{expect?:{id?:string};waitFor?:{id?:string}})=>s.expect?.id==='pang-library-entry-'+entry.id||s.waitFor?.id==='pang-library-entry-'+entry.id));}
+});
+
+
+test('retained date identity changes renderer key only for actual visible members/layout, preventing stale ForEach rows',async()=>{
+ const {repo}=await fixture();const catalog=localArtifactCatalog(repo.snapshot());const all=projectLocalLibrary(catalog,'','all',1,0),wide=projectLocalLibrary(catalog,'','all',1,360);
+ assert.equal(all.groups[0].key,wide.groups[0].key);assert.notEqual(libraryDayRenderKey(all.groups[0]),libraryDayRenderKey(wide.groups[0]));
+ const stable=projectLocalLibrary(catalog,'','all',1,360);assert.equal(libraryDayRenderKey(wide.groups[0]),libraryDayRenderKey(stable.groups[0]));
+ const sameDate=projectLocalLibrary(catalog,'','web',1,360).groups[0],original=wide.groups.find(g=>g.key===sameDate.key)!;assert.equal(original.key,sameDate.key);assert.notEqual(libraryDayRenderKey(original),libraryDayRenderKey(sameDate));
+ const search=projectLocalLibrary(catalog,'local','web',1,360).groups[0];assert.equal(search.key,sameDate.key);assert.notEqual(libraryDayRenderKey(search),libraryDayRenderKey(sameDate));
+ const row=sameDate.rows[0];assert.equal(libraryRowRenderKey(row),libraryRowRenderKey(row.slice()));assert.notEqual(libraryRowRenderKey(row),libraryRowRenderKey(row.slice(0,1)));assert.notEqual(libraryRowRenderKey(row),libraryRowRenderKey(row.map(e=>({...e,title:e.title+' refreshed'}))));
+ const ui=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/data/LocalLibraryGallery.ets',import.meta.url),'utf8');assert.match(ui,/libraryDayRenderKey\(group\)/);assert.match(ui,/libraryRowRenderKey\(row\)/);assert.match(ui,/pang-library-day-.*group\.key/);assert.match(ui,/pang-library-entry-.*entry\.id/);
 });
