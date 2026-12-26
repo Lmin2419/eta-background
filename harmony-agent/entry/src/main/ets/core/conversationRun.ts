@@ -1,6 +1,7 @@
 import { AgentTask } from './session';
 import { ConversationContext, ConversationMode, ConversationRepository, ContextUsageSource, redactSecrets } from './conversations';
 import { RunEvent } from './types';
+import { terminalModelFailureNotice } from './pang/chat/terminalModelFailureNotice';
 
 export type RunJournal = (event:RunEvent)=>Promise<void>;
 export interface TurnRequest { conversationId:string; text:string; modelLabel:string; profileId:string; mode:ConversationMode; secrets:string[]; runId?:string;reviseFromTurnId?:string;onAdmitted?:()=>void;revisionOf?:string;attachments?:string[];contextUsageSource?:ContextUsageSource }
@@ -71,7 +72,8 @@ export class ConversationRun {
       try{await this.flush();}catch(_){}
       partial=this.partial||partial;
       const cancelled=this.cancelled || (e instanceof Error && e.message==='CANCELLED');
-      const notice=cancelled?this.reason:'本轮未完成。请检查连接和配置后再发送；不会自动重复执行。';
+      const detail=!cancelled&&this.request.mode==='chat'?terminalModelFailureNotice(e):'';
+      const notice=cancelled?this.reason:'本轮未完成。请检查连接和配置后再发送；不会自动重复执行。'+(detail?' '+detail:'');
       if(turnId) {
         try {await this.repository.finish(this.request.conversationId,turnId,cancelled?'stopped':'failed',partial,this.clean(notice)+(partial?' 已保留收到的部分内容，不代表任务已完成。':''));}
         catch (_) {throw new Error('本轮已停止，但最终记录未能保存。重启后会标为中断；请先检查设备状态。');}
