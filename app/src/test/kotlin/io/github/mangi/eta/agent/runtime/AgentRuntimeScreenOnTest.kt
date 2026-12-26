@@ -418,8 +418,8 @@ class AgentRuntimeScreenOnTest {
             service.registerRun("rebuild", ownsGui = false)
             service.invoke("publishExecutionState")
             val collapsed = service.field<android.view.WindowManager.LayoutParams>("capsuleParams").let { it.width to it.height }
-            service.field<MutableState<Boolean>>("capsuleExpanded").value = true
-            service.invoke("openCapsuleWindow")
+            service.invoke("toggleCapsule")
+            assertTrue(service.field<MutableState<Boolean>>("capsuleExpanded").value)
             assertTrue("展开的窗口更大", service.field<android.view.WindowManager.LayoutParams>("capsuleParams").height > collapsed.second * 3)
             AgentExecutionService.promotionAllowedForTest = true
             service.invoke("publishExecutionState")
@@ -430,6 +430,67 @@ class AgentRuntimeScreenOnTest {
             assertEquals("窗口和界面都是收起的样子", collapsed, service.field<android.view.WindowManager.LayoutParams>("capsuleParams").let { it.width to it.height })
         } finally {
             AgentExecutionService.promotionAllowedForTest = null
+            serviceController.destroy()
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
+    /**
+     * 2026-12-26 华为真机：点开和收起都闪过一个大框。卓易通里手机任务的胶囊也拆成两个窗口：
+     * 小的从头到尾不改大小；让路、打字、换任务都要落在当下开着的那个窗口上。
+     */
+    @Test
+    @Config(sdk = [37])
+    fun insideTheHarmonyContainerThePhoneCapsuleOpensInItsOwnWindow() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        io.github.mangi.eta.agent.device.HarmonyContainer.forTest = true
+        val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = serviceController.get()
+            fun params() = service.field<android.view.WindowManager.LayoutParams>("capsuleParams")
+            val card = service.field<io.github.mangi.eta.agent.overlay.CapsuleCardWindow>("capsuleCard")
+            val expanded = service.field<MutableState<Boolean>>("capsuleExpanded")
+            fun settle() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+            val first = service.registerRun("harmony-one", ownsGui = false)
+            service.registerRun("harmony-two", ownsGui = false)
+            service.invoke("publishExecutionState")
+            val small = service.field<ComposeView?>("capsuleView")
+            org.junit.Assert.assertNotNull(small)
+            val size = params().let { it.width to it.height }
+            assertFalse(card.showing)
+
+            service.invoke("toggleCapsule"); settle()
+            assertTrue(expanded.value && card.showing && card.ready)
+            assertTrue("卡片的窗口更大", card.params!!.height > size.second * 2)
+            assertTrue("小的那个还是原来那个", service.field<ComposeView?>("capsuleView") === small)
+            assertEquals("小的没改过大小", size, params().let { it.width to it.height })
+
+            val through = android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            val noFocus = android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            service.invokeFlag("setCapsuleYielded", true)
+            assertTrue("让路时两个窗口都不接触摸", card.params!!.flags and through != 0 && params().flags and through != 0)
+            service.invokeFlag("setCapsuleYielded", false)
+            assertTrue("让完路都接回来", card.params!!.flags and through == 0 && params().flags and through == 0)
+            service.invokeFlag("setCapsuleInputMode", true)
+            assertTrue("打字的焦点给卡片，不给小的", card.params!!.flags and noFocus == 0 && params().flags and noFocus != 0)
+            service.invoke("collapseFromOutside")
+            assertTrue("正在打字时点外面不收", expanded.value)
+            service.invokeFlag("setCapsuleInputMode", false)
+
+            service.invokeForRun("selectOverlayTask", first.runId)
+            assertTrue("换任务以后卡片还开着", expanded.value && card.showing && card.ready)
+            assertEquals(size, params().let { it.width to it.height })
+
+            service.invoke("collapseFromOutside"); settle()
+            assertFalse(expanded.value)
+            assertFalse("收完就拿走，不留透明的窗口挡着点击", card.showing)
+            assertEquals(size, params().let { it.width to it.height })
+
+            service.invoke("toggleCapsule"); settle()
+            service.invoke("removeCapsuleWindow")
+            assertFalse("拆小的要连卡片一起拆", card.showing || expanded.value)
+        } finally {
+            io.github.mangi.eta.agent.device.HarmonyContainer.forTest = null
             serviceController.destroy()
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
         }
@@ -978,6 +1039,12 @@ class AgentRuntimeScreenOnTest {
         AgentRuntimeService::class.java.getDeclaredField(name).apply {
             isAccessible = true
         }.set(this, value)
+    }
+
+    private fun AgentRuntimeService.invokeFlag(name: String, on: Boolean) {
+        AgentRuntimeService::class.java.getDeclaredMethod(name, Boolean::class.javaPrimitiveType).apply {
+            isAccessible = true
+        }.invoke(this, on)
     }
 
     private fun AgentRuntimeService.invoke(name: String) {
