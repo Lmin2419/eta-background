@@ -730,6 +730,9 @@ private fun BoxWithConstraintsScope.AssistantPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // 旧系统窗口先扣掉系统栏。长回复已占满时，先量会增高的听写栏，
+                // 消息区只取剩余高度，避免停止按钮被挤成零高。
+                .then(if (android.os.Build.VERSION.SDK_INT < 33) Modifier.weight(1f, fill = false) else Modifier)
                 .height(with(density) { visibleSheetHeightPx.toDp() })
                 .graphicsLayer { alpha = if (hasMessages) 1f else 0f }
                 .nestedScroll(nestedScrollConnection),
