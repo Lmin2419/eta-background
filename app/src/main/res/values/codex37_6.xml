@@ -12,7 +12,7 @@
     <string name="wake37_need_root">No selectable system assistant detected. The vendor shortcut requires root on this phone.</string>
     <string name="wake37_vivo">Settings › Search for power button › Press and hold › Digital assistant, if available</string>
     <string name="wake37_compare">Not working? Compare phone settings</string>
-    <string name="wake37_private">Take a snapshot, change one power setting yourself, then take another. Only readable power, assist, voice, key or jovi settings are compared in memory. Review the changes before sharing. Restore your original choice when done.</string>
+    <string name="wake37_private">Take a snapshot, change one power setting yourself, then take another. Only readable power, assist, voice or key settings are compared in memory. Review the changes before sharing. Restore your original choice when done.</string>
     <string name="wake37_before">Take snapshot</string>
     <string name="wake37_after">Compare now</string>
     <string name="wake37_change">Open system settings</string>

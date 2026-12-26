@@ -481,7 +481,7 @@ private fun PowerComparisonPanel() {
     var failed by remember { mutableStateOf(false) }
     EtaArrowPreference(title = stringResource(R.string.wake37_compare), onClick = { open = !open })
     if (!open) return
-    Footnote(stringResource(R.string.wake37_private))
+    Footnote(stringResource(if (remember { VendorSettings.isVivo() }) R.string.vivo_compare_privacy else R.string.wake37_private))
     val latest = changes
     if (before != null && latest == null) {
         EtaButton(stringResource(R.string.wake37_change), { io.github.mangi.eta.assistant.openSideKey(context) },

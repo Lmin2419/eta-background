@@ -32,4 +32,5 @@
     <string name="simulated_touch_denied_42">系统不让模拟点击：看看开发者选项里有没有和「USB 调试」「模拟点击」有关的安全开关。</string>
     <string name="accessibility_lost_title_42">PANG 的无障碍服务已关闭</string>
     <string name="accessibility_lost_42">没能自动恢复，点这里去无障碍设置里检查。</string>
+    <string name="vivo_compare_privacy">记一次，手动改一个电源键选项，再记一次。只在内存里比较名称含 power、assist、voice、key 或 Jovi 的可读设置。分享前可以核对变化，最后请恢复原选项。</string>
 </resources>

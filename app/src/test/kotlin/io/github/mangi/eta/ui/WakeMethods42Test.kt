@@ -55,6 +55,7 @@ class WakeMethods42Test {
                 panel.click(row(R.string.wake37_settings).last())
                 assertTrue(overlayOpened)
                 panel.click(row(R.string.wake37_compare).single())
+                assertEquals(1, row(R.string.vivo_compare_privacy).size)
                 assertEquals(1, row(R.string.wake37_before).size)
             } finally { panel.close() }
         } finally {

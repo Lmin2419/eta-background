@@ -32,4 +32,5 @@
     <string name="simulated_touch_denied_42">系統不允許模擬點擊，請查看開發人員選項裡有沒有與「USB 偵錯」「模擬點擊」相關的安全開關。</string>
     <string name="accessibility_lost_title_42">PANG 的無障礙服務已關閉</string>
     <string name="accessibility_lost_42">未能自動恢復，點此到無障礙設定檢查。</string>
+    <string name="vivo_compare_privacy">記一次，手動變更一個電源鍵選項，再記一次。只在記憶體中比對名稱含 power、assist、voice、key 或 Jovi 的可讀設定。分享前可以核對變化，最後請還原原選項。</string>
 </resources>

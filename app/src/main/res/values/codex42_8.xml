@@ -32,4 +32,5 @@
     <string name="simulated_touch_denied_42">The system blocked simulated taps. In Developer options, look for security switches related to USB debugging or simulated taps.</string>
     <string name="accessibility_lost_title_42">PANG accessibility is off</string>
     <string name="accessibility_lost_42">Automatic recovery failed. Tap to check Accessibility settings.</string>
+    <string name="vivo_compare_privacy">Record once, change one power button setting, then record again. PANG compares readable settings with power, assist, voice, key or Jovi in the name in memory. Review any changes before sharing and restore your original setting.</string>
 </resources>
