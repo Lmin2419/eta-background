@@ -80,6 +80,22 @@
     },
     {
       "waitFor": {
+        "a11y": "关闭"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "关闭"
+      }
+    },
+    {
+      "expectMissing": {
+        "a11y": "关闭"
+      }
+    },
+    {
+      "waitFor": {
         "id": "pang-hub-tab-chat"
       },
       "timeout": 10

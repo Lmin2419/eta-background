@@ -72,7 +72,7 @@ export struct ConversationPanePanel {
     if(item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
   }.width('100%').constraintSize({minHeight:M.RowMinHeight}).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.RowVerticalPadding,bottom:M.RowVerticalPadding})
     .borderRadius(M.RowCornerRadius).backgroundColor(item.id===this.state.chat.id?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
-    .onClick(()=>{void this.controller?.selectConversation(item.id);}).bindContextMenu(this.menu.bind(this,item),ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
+    .onClick(()=>{void this.controller?.selectConversation(item.id);}).bindContextMenu(()=>{this.menu(item);},ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
   }
   @Builder private section(group:ConversationDrawerGroup){Row(){
     Image($r('app.media.ic_rounded_schedule')).width(M.SectionIconSize).height(M.SectionIconSize).fillColor($r('app.color.miuix_on_surface_variant_actions'))
