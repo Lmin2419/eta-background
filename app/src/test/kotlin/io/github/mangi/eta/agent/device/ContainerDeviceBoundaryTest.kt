@@ -125,6 +125,23 @@ class ContainerDeviceBoundaryTest {
         }
     }
 
+    @Test fun localScreenToolsStopBeforeObservationLaunchAndInputEvenWithStaleRootAccess() {
+        AgentLocalTools(
+            context, AndroidAgentLogger, rootAvailable = { true },
+            beforeToolExecution = { error("unexpected foreground preparation") },
+        ).use { tools ->
+            for (name in listOf("observe_screen", "launch_app", "open_uri", "open_system_panel", "press_key",
+                "tap", "tap_area", "tap_element", "long_press", "long_press_element", "swipe", "scroll",
+                "scroll_element", "type_text", "wait_for_text", "wait_for_package")) {
+                val result = tools.execute(AgentModelClient.ToolCall(name, name, "{}"))
+                denied(result.content, "DEVICE_UNSUPPORTED")
+                assertEquals("这里是鸿蒙上的卓易通，PANG 不能操作手机屏幕。聊天、看图、做文件、操作电脑都可以。",
+                    JSONObject(result.content).getString("message"))
+                assertTrue(result.images.isEmpty())
+            }
+        }
+    }
+
     @Test fun screenshotCannotLeakAnImageOrAReusableCoordinateSpace() {
         val shot = controller.observe(includeScreenshot = true, includeUiTree = false, maxNodes = 60)
         denied(shot.content)

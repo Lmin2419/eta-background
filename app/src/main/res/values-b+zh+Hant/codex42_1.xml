@@ -4,6 +4,9 @@
   <string name="phone_system_harmony">鴻蒙</string>
   <string name="phone_system_android_note">已按這台手機選好。如果是鴻蒙手機，在這裡換</string>
   <string name="phone_system_harmony_note">適合在卓易通裡用 PANG 的鴻蒙手機</string>
-  <string name="onboarding_step_permissions_harmony_summary">懸浮窗、通知這些，在權限頁裡逐個打開。</string>
-  <string name="onboarding_step_try_harmony_summary">打開系統設定讀出手機型號，只看不改。</string>
+  <string name="onboarding_intro_harmony">三步把 PANG 用起來。用不到的可以跳過，之後在設定裡隨時回來。</string>
+  <string name="onboarding_step_permissions_harmony_summary">在權限頁打開懸浮窗，離開 PANG 也能看任務進度。</string>
+  <string name="onboarding_step_try_harmony_title">試一試</string>
+  <string name="onboarding_step_try_harmony_summary">讓 PANG 列一份週末健行清單。</string>
+  <string name="onboarding_sample_task_harmony">幫我列一份簡短的週末健行裝備清單。</string>
 </resources>

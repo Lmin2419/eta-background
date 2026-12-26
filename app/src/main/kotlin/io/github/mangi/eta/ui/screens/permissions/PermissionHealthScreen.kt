@@ -73,7 +73,9 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     val system = io.github.mangi.eta.ui.components.rememberPhoneSystem()
     val harmony = system.harmony
     // 引擎是 App 自己的后台程序，不是一项权限；没有 Root 时 Root 也只是可选项（引擎那一行就能去开），都不算进「还没开」的数。
-    val (granted, missing) = state.items.filterNot { it.id == "engine" || it.id == "root" && !rootReady || harmony && it.id == "accessibility" }.partition { it.status == PermissionStatusUi.Available }
+    val (granted, missing) = state.items.filterNot {
+        it.id == "engine" || it.id == "root" && (!rootReady || harmony) || harmony && it.id == "accessibility"
+    }.partition { it.status == PermissionStatusUi.Available }
     var showGranted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。

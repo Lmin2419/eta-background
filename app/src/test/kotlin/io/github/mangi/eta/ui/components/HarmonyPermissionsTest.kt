@@ -32,7 +32,7 @@ class HarmonyPermissionsTest {
     private val actions = mutableListOf<PermissionHealthAction>()
     private val permissions = mapOf(
         "accessibility" to "无障碍服务", "root" to "Root 权限", "overlay" to "悬浮窗权限",
-        "notification" to "通知权限", "microphone" to "麦克风权限",
+        "notifications" to "通知权限", "microphone" to "麦克风权限",
     )
     private val state = PermissionHealthUiState(permissions.map { (id, name) ->
         PermissionHealthItemUi(id, name, "", PermissionStatusUi.Missing, "设置$name")
@@ -77,7 +77,7 @@ class HarmonyPermissionsTest {
     @Test fun theContainerOpensEachAvailablePermissionWithoutAnySetupCard() {
         val page = page()
         assertContainerPermissions()
-        for (id in listOf("overlay", "notification", "microphone")) {
+        for (id in listOf("overlay", "notifications", "microphone")) {
             click("设置" + permissions.getValue(id))
             assertEquals(id, (actions.last() as PermissionHealthAction.OpenItemAction).itemId)
         }
