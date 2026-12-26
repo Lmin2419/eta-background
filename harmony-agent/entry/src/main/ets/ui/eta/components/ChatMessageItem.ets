@@ -24,7 +24,7 @@ export struct ThinkingRow {
   build(){Column(){
     Row(){Text(this.message.isStreaming?$r('app.string.reasoning_in_progress'):this.completedLabel()).fontSize(F.Body2).fontColor(this.message.isStreaming?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
-    }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({right:S.Dp8}).onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.reasoning_collapse'):$r('app.string.reasoning_expand'))
+    }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({right:S.Dp8}).id('pang-recorded-thinking-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.reasoning_collapse'):$r('app.string.reasoning_expand'))
     if(this.expanded()&&this.message.content){
       Scroll(this.scroller){StreamingMarkdown({content:this.message.content,streaming:this.message.isStreaming,tone:'Thinking',session:this.store?.get(this.message.id)}).onAreaChange(()=>{if(this.automatic())this.scroller.scrollEdge(Edge.Bottom);})}
         .width('100%').constraintSize({maxHeight:this.automatic()?this.cap():undefined}).scrollBar(BarState.Off).enableScrollInteraction(!this.automatic()).padding({right:S.Dp8,bottom:S.Dp8})

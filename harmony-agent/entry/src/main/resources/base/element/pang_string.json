@@ -21,6 +21,10 @@
       "value": "新建会话"
     },
     {
+      "name": "eta_turn_process",
+      "value": "过程"
+    },
+    {
       "name": "focus_send",
       "value": "发送消息"
     },
