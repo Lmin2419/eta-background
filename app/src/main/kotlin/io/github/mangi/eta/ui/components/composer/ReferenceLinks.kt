@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.components.composer
 
 import android.widget.Toast
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -35,6 +36,8 @@ internal fun referenceLinks(
     val host = LocalReferenceHost.current ?: return text
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val missingLabel = stringResource(R.string.ref42_deleted)
+    val memoryLabel = stringResource(R.string.ref42_memory)
     var sheet by remember(text.text) { mutableStateOf<Pair<String, String>?>(null) }
     var document by remember(text.text) { mutableStateOf<Pair<DocumentCitation, String?>?>(null) }
     sheet?.let { ItemDescriptionDialog(it.first, it.second) { sheet = null } }
@@ -49,7 +52,7 @@ internal fun referenceLinks(
             val value = token.payload
             val sources = host.sources(false)
             scope.launch {
-                fun missing() = EtaToastCenter.show(context, context.getString(R.string.ref42_deleted), Toast.LENGTH_SHORT)
+                fun missing() = EtaToastCenter.show(context, missingLabel, Toast.LENGTH_SHORT)
                 if (!ReferenceCatalog.available(context, sources, value)) {
                     missing()
                     return@launch
@@ -63,7 +66,7 @@ internal fun referenceLinks(
                             runCatching { ComposerMemoryEntries.from(AgentMemoryRepository.snapshot().content)[value.slug] }.getOrNull()
                         }
                         if (memory == null) missing()
-                        else sheet = context.getString(R.string.ref42_memory) to SecretMask.mask(memory)
+                        else sheet = memoryLabel to SecretMask.mask(memory)
                     }
                     is ComposerItemPayload.FileRef -> {
                         if (DocumentShelf.alias(value.absolutePath) != null) {

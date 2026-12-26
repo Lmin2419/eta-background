@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.device
 
 import android.Manifest
 import android.app.Notification
+import androidx.core.content.edit
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -23,7 +24,7 @@ internal object AccessibilityRecoveryNotice {
     @Synchronized
     fun connected(context: Context) {
         if (Build.VERSION.SDK_INT >= 33 && !VendorSettings.isVivo()) return
-        context.getSharedPreferences(SETTINGS, 0).edit().putBoolean(EXPECTED, true).apply()
+        context.getSharedPreferences(SETTINGS, 0).edit { putBoolean(EXPECTED, true) }
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTICE)
     }
 
@@ -45,6 +46,6 @@ internal object AccessibilityRecoveryNotice {
             .setContentTitle(title).setContentText(context.getString(R.string.accessibility_lost_42))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true)
             .setContentIntent(review).setAutoCancel(true).build())
-        prefs.edit().putBoolean(EXPECTED, false).apply()
+        prefs.edit { putBoolean(EXPECTED, false) }
     }
 }
