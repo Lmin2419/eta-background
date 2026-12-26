@@ -1,0 +1,23 @@
+{
+  "name":"41-desktop-grouped-reference",
+  "page":"pages/PangDesktopGroupedReferencePreview",
+  "steps":[
+    {"waitFor":{"id":"desktop-ref-group-recent"},"timeout":20},
+    {"expect":{"text":"未连接"}},
+    {"expect":{"id":"desktop-ref-row-recent-s1"}},
+    {"expectMissing":{"id":"desktop-ref-row-workspace:w1-s2"}},
+    {"screenshot":"desktop-grouped-reference"},
+    {"tap":{"id":"desktop-ref-group-workspace:w1"}},
+    {"waitFor":{"id":"desktop-ref-row-workspace:w1-s2"},"timeout":10},
+    {"expect":{"text":"整理 CI 缓存","within":{"id":"desktop-ref-row-workspace:w1-s2"}}},
+    {"screenshot":"desktop-workspace-expanded-reference"},
+    {"tap":{"id":"desktop-ref-group-workspace:w1"}},
+    {"expectMissing":{"id":"desktop-ref-row-workspace:w1-s2"}},
+    {"tap":{"id":"desktop-ref-search"},"expectChange":false},
+    {"type":"ci"},
+    {"waitFor":{"id":"desktop-ref-row-search-s2"},"timeout":10},
+    {"expectMissing":{"id":"desktop-ref-row-search-s1"}},
+    {"expectMissing":{"id":"desktop-ref-group-recent"}},
+    {"screenshot":"desktop-title-search-reference"}
+  ]
+}
