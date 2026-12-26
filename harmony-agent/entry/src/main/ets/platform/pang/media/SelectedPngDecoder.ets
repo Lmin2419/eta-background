@@ -14,7 +14,7 @@ export class SelectedPngDecoder implements PngPreviewDecoder<image.PixelMap> {
       if(actual.size.width!==size.width||actual.size.height!==size.height)throw Error('image size mismatch');
       const held=pixel;
       return {value:held,size:{width:actual.size.width,height:actual.size.height},release:()=>held.release()};
-    }catch(error){if(pixel)try{await pixel.release();}catch(_){}throw error;}
+    }catch(_){if(pixel)try{await pixel.release();}catch(_){}throw new Error('Selected image decode failed');}
     finally{try{await source.release();}catch(_){}}
   }
 }
