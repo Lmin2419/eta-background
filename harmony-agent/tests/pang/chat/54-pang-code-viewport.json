@@ -1,0 +1,218 @@
+{
+  "name": "54-pang-code-viewport",
+  "page": "pages/PangCodeViewportPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-code-viewport-preview"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "Code fixture line 01",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Code fixture line 20",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Code fixture line 21",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Code fixture line 22",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "展开",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "a11y": "复制代码",
+        "enabled": true,
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "screenshot": "code-collapsed"
+    },
+    {
+      "swipe": {
+        "on": {
+          "type": "Scroll",
+          "within": {
+            "id": "pang-code-viewport-preview"
+          }
+        },
+        "direction": "left",
+        "distance": 0.75,
+        "duration": 0.45
+      },
+      "expectChange": true
+    },
+    {
+      "screenshot": "code-horizontal-scroll"
+    },
+    {
+      "swipe": {
+        "on": {
+          "type": "Scroll",
+          "within": {
+            "id": "pang-code-viewport-preview"
+          }
+        },
+        "direction": "right",
+        "distance": 0.75,
+        "duration": 0.45
+      },
+      "expectChange": true
+    },
+    {
+      "screenshot": "code-horizontal-return"
+    },
+    {
+      "tap": {
+        "a11y": "复制代码",
+        "enabled": true,
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      },
+      "settle": 0.15
+    },
+    {
+      "waitFor": {
+        "a11y": "已复制",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      },
+      "timeout": 4
+    },
+    {
+      "screenshot": "code-copy-feedback"
+    },
+    {
+      "expectMissing": {
+        "contains": "Code fixture line 21",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "复制代码",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "展开",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Code fixture line 21",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Code fixture line 22",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "收起",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "screenshot": "code-expanded"
+    },
+    {
+      "tap": {
+        "text": "收起",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "展开",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Code fixture line 20",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Code fixture line 21",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Code fixture line 22",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "screenshot": "code-collapsed-again"
+    }
+  ]
+}

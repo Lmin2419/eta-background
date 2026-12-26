@@ -1,0 +1,250 @@
+{
+  "name": "52-pang-recorded-thinking",
+  "page": "pages/PangThinkingPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-thinking-fixture-request-count",
+        "text": "Fixture requests: 0"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "thinking-fixture-41"
+    },
+    {
+      "waitFor": {
+        "id": "eta-send",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "eta-composer",
+        "text": "thinking-fixture-41"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic final answer."
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-thinking-fixture-request-count",
+        "text": "Fixture requests: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "过程",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "expect": {
+        "contains": "思考 1 次",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "调用",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "秒",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-recorded-thinking-header"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Recorded fixture thought A."
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Recorded fixture thought B."
+      }
+    },
+    {
+      "screenshot": "completed-collapsed"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-recorded-thinking-header",
+        "a11y": "展开思考过程"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "思考已完成",
+        "within": {
+          "id": "pang-recorded-thinking-header"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Recorded fixture thought A."
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Recorded fixture thought B."
+      }
+    },
+    {
+      "screenshot": "outer-expanded"
+    },
+    {
+      "tap": {
+        "id": "pang-recorded-thinking-header",
+        "a11y": "展开思考过程"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-recorded-thinking-header",
+        "a11y": "收起思考过程"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "contains": "Recorded fixture thought A."
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Recorded fixture thought B."
+      }
+    },
+    {
+      "expect": {
+        "contains": "Synthetic final answer."
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-thinking-fixture-request-count",
+        "text": "Fixture requests: 1"
+      }
+    },
+    {
+      "screenshot": "recorded-thinking-expanded"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "思考 1 次",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-recorded-thinking-header"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Recorded fixture thought A."
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Recorded fixture thought B."
+      }
+    },
+    {
+      "expect": {
+        "contains": "Synthetic final answer."
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-thinking-fixture-request-count",
+        "text": "Fixture requests: 1"
+      }
+    },
+    {
+      "screenshot": "completed-collapsed-again"
+    }
+  ]
+}

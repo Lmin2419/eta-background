@@ -21,6 +21,10 @@
       "value": "New chat"
     },
     {
+      "name": "eta_turn_process",
+      "value": "Process"
+    },
+    {
       "name": "focus_send",
       "value": "Send message"
     },
