@@ -22,7 +22,7 @@ import { TaskLedger } from '../core/runtime';
 import { FoundationController, FoundationDependencies } from '../core/foundation/controller';
 import { RuntimeDatabase, DatabaseConversationStorage, DatabaseDocumentStorage, DatabaseProfileStorage } from './RuntimeStorage';
 import { AssetSecretStorage } from './ProfileStore';
-import { HarmonyHttpTransport } from './ModelHttp';
+import { createProductChatTransport, prepareProductChat } from './ChatProduct';
 import { HttpTransport } from '../core/model';
 import { DiagnosticEnvironment, DiagnosticLog, DiagnosticTransport, emptyEnvironment } from '../core/diagnostics';
 
@@ -67,7 +67,7 @@ export class FoundationHost {
       chats, profiles, drafts, uuid, diagnostics,runtimePreferences:this.runtimePreferences,appearance:this.appearance.repository,
       continueCurrentTextInBackground:true,
       elapsed: ():number => systemDateTime.getUptime(systemDateTime.TimeType.STARTUP),
-      transport: (): HttpTransport => new DiagnosticTransport(new HarmonyHttpTransport(), diagnostics),
+      transport: (): HttpTransport => new DiagnosticTransport(createProductChatTransport(), diagnostics),
       load: (): Promise<void> => this.load(chats, profiles, drafts),
       environment: (): Promise<DiagnosticEnvironment> => this.environment()
     };
@@ -78,7 +78,7 @@ export class FoundationHost {
     if (!this.loading) this.loading = (async (): Promise<void> => {
       // The diagnostic log never throws; a broken log must not block the chat data.
       await this.diagnostics.load();
-      await this.runtimePreferences.load(); await profiles.load(); await profiles.ensureBuiltInsMerged(); await chats.load(); await drafts.load(); await this.ledger.load(); this.loaded = true;
+      await this.runtimePreferences.load(); await profiles.load(); await profiles.ensureBuiltInsMerged(); await chats.load(); await prepareProductChat(profiles,chats); await drafts.load(); await this.ledger.load(); this.loaded = true;
     })().catch((error: Error): never => { this.loading = undefined; this.diagnostics.record('storage', '载入数据失败', error.message); throw error; });
     return this.loading;
   }
