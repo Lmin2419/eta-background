@@ -1,3 +1,6 @@
 <resources>
     <string name="island_open_chat_to_continue">Open the chat to add your message</string>
+    <string name="island_review_action">Review the requested action</string>
+    <string name="island_review_plan">Review the plan</string>
+    <string name="island_answer_question">Answer a question in the chat</string>
 </resources>

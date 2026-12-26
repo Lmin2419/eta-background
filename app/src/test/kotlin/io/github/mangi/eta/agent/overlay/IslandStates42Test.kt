@@ -7,14 +7,22 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.remote.DesktopApproval
+import io.github.mangi.eta.agent.remote.DesktopLinkPrefs
+import io.github.mangi.eta.agent.remote.DesktopQuestion
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.ui.components.Stage3TestPanel
 import org.junit.Assert.assertEquals
@@ -36,6 +44,53 @@ class IslandStates42Test {
     @Test fun accessibilityIsland() = verify(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, false)
     @Test fun applicationPill() = verify(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, false)
     @Test fun harmonyIsland() = verify(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, true)
+
+    @Test fun desktopPendingRequestIsAnnouncedOnceAndOpensTheCorrectConversation() {
+        val tasks = (1..5).map { DesktopCapsuleTask("$it", "整理文档$it") }
+        val asks = listOf(DesktopQuestion("question", "5", null, false, 1L, emptyList()))
+        val approvals = listOf(DesktopApproval("review", "1", "edit", null, null, 1L))
+        val prefs = DesktopLinkPrefs(watched = setOf("1", "5"))
+        assertNull(desktopIslandPrompt(tasks, approvals, asks, prefs.copy(muted = prefs.watched)))
+        assertNull(desktopIslandPrompt(tasks, approvals, asks, prefs.copy(remindQuestion = false, remindApproval = false)))
+        assertEquals(R.string.island_review_action, desktopIslandPrompt(tasks, approvals, asks, prefs)?.action)
+        var prompt by mutableStateOf<DesktopIslandPrompt?>(null)
+        var open by mutableStateOf(false)
+        val opened = mutableListOf<String>()
+        var buzz = 0
+        val haptic = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                if (hapticFeedbackType == HapticFeedbackType.LongPress) buzz++
+            }
+        }
+        val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val stage = Stage3TestPanel(host.get(), reduceMotion = false) {
+            CompositionLocalProvider(LocalHapticFeedback provides haptic) {
+                DesktopTaskCapsule(tasks, open, { open = !open }, { opened += it }, {}, fullscreen = false,
+                    island = IslandPlan.of(CameraHole(411, 48, 52, 52), 822, 2f, 96), pending = prompt)
+            }
+        }
+        fun island() = stage.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == DESKTOP_CAPSULE_TAG }
+        try {
+            stage.advance(80)
+            val before = island().boundsInRoot.width
+            prompt = desktopIslandPrompt(tasks, approvals, asks, prefs.copy(muted = setOf("1")))
+            stage.advance(60)
+            assertTrue(island().boundsInRoot.width > before)
+            assertTrue(island().config[SemanticsProperties.ContentDescription].any { "请打开会话回答问题" in it })
+            stage.click(island())
+            stage.advance(50)
+            assertTrue(open)
+            assertTrue(stage.nodes().none { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG })
+            stage.click(stage.nodes().first { n ->
+                n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == tasks.last().title }
+            })
+            assertEquals(listOf("5"), opened)
+            assertEquals(1, buzz)
+        } finally {
+            stage.close()
+            host.pause().stop().destroy()
+        }
+    }
 
     private fun verify(type: Int, harmony: Boolean) {
         val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()

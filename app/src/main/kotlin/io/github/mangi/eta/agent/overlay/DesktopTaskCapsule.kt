@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,6 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.remote.DesktopApproval
+import io.github.mangi.eta.agent.remote.DesktopLinkPrefs
+import io.github.mangi.eta.agent.remote.DesktopQuestion
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -39,6 +44,29 @@ import top.yukonga.miuix.kmp.basic.Text
 
 /** 电脑上在跑的一个任务（会话）。 */
 internal data class DesktopCapsuleTask(val id: String, val title: String)
+
+internal data class DesktopIslandPrompt(val requestId: String, val task: DesktopCapsuleTask, val action: Int)
+
+/** 提醒范围与电脑通知一致。这里只提示打开会话，审批和回答仍由会话处理。 */
+internal fun desktopIslandPrompt(
+    tasks: List<DesktopCapsuleTask>,
+    approvals: List<DesktopApproval>,
+    questions: List<DesktopQuestion>,
+    prefs: DesktopLinkPrefs,
+): DesktopIslandPrompt? {
+    if (!prefs.enabled) return null
+    fun task(id: String) = tasks.firstOrNull { it.id == id && prefs.reminds(id) }
+    if (prefs.remindApproval) for (approval in approvals) {
+        val target = task(approval.sessionId) ?: continue
+        return DesktopIslandPrompt(approval.id, target, R.string.island_review_action)
+    }
+    if (prefs.remindQuestion) for (question in questions) {
+        val target = task(question.sessionId) ?: continue
+        return DesktopIslandPrompt(question.id, target,
+            if (question.isPlanReview) R.string.island_review_plan else R.string.island_answer_question)
+    }
+    return null
+}
 
 /**
  * 电脑任务的悬浮胶囊（外观 › 运行提示 › 电脑任务选「悬浮胶囊」时，2026122105；2026122205 换成 CapsuleShell 的新样子）。
@@ -65,12 +93,14 @@ internal fun DesktopTaskCapsule(
     onTucked: (Boolean) -> Unit = {},
     /** 岛的窗口里看得见的几块。 */
     onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
+    pending: DesktopIslandPrompt? = null,
 ) {
     val tuck by rememberUpdatedState(onTucked)
     LaunchedEffect(fullscreen) { tuck(fullscreen) }
     if (tasks.isEmpty()) return
     val covered = LocalCapsulePart.current == CapsulePart.Covered
-    val stale = rememberIdleCapsule(!expanded && !covered && !fullscreen, tasks.first().id, tasks)
+    val prompt = pending?.takeIf { island?.covered == false }
+    val stale = rememberIdleCapsule(prompt == null && !expanded && !covered && !fullscreen, tasks.first().id, tasks)
     val dim = animateFloatAsState(if (stale) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_quiet")
     val reduce = EtaTheme.motion.reduceMotion
     val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
@@ -78,13 +108,29 @@ internal fun DesktopTaskCapsule(
     if (island != null) {
         val host = androidx.compose.ui.platform.LocalView.current
         val resources = androidx.compose.ui.platform.LocalResources.current
-        TaskIsland(island, remember(tasks, resources) { desktopIslandCopy(resources, tasks) }, expanded, attention = false,
-            description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
-            ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded && !covered) },
+        val haptic = LocalHapticFeedback.current
+        LaunchedEffect(prompt?.requestId) {
+            if (prompt != null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        val words = remember(tasks, resources, prompt) {
+            val usual = desktopIslandCopy(resources, tasks)
+            if (prompt == null) usual else {
+                val action = resources.getString(prompt.action)
+                usual.copy(title = action, line = "$action, ${prompt.task.title}", detail = prompt.task.title.takeIf { tasks.size == 1 })
+            }
+        }
+        // 只显示前四条，等处理的会话要能直接点进。
+        val rows = remember(tasks, prompt) {
+            if (prompt == null) tasks else listOf(prompt.task) + tasks.filterNot { it.id == prompt.task.id }
+        }
+        val status = if (prompt != null) TaskVisualStatus.Attention else TaskVisualStatus.Running
+        TaskIsland(island, words, expanded, attention = prompt != null,
+            description = stringResource(R.string.overlay_capsule_toggle, if (prompt == null) label else words.line), tag = DESKTOP_CAPSULE_TAG,
+            ring = { if (!fullscreen) CapsuleRing(status, null, glyph, moving = !stale && !expanded && !covered) },
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = { areas -> host.limitTouches(areas, island); onIslandTouchable(areas) }) {
             Column {
-                CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
+                CapsuleTaskList(rows, onOpenTask, onOpenList, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
             }
         }

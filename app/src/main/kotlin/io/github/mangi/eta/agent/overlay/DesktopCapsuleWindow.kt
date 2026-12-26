@@ -7,11 +7,15 @@ import android.view.View
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import kotlin.math.ceil
 
 /**
@@ -68,8 +72,18 @@ internal class DesktopCapsuleWindow(
     private fun Capsule(open: Boolean, onCard: Boolean) {
         // 每次点开重看一遍要不要提醒校正：任务跑着的时候校正过，提示就不再出现。
         val calibrate = remember(open) { onCalibrate?.takeIf { CameraHoles.needsCheck(context) } }
+        // 只有普通安卓的岛看待处理事项。卓易通、药丸和系统通知沿用原来的内容。
+        val pending = if (place.island?.covered == false) {
+            val approvals by DesktopBridge.approvals.collectAsState()
+            val questions by DesktopBridge.questions.collectAsState()
+            val prefs by DesktopLinkSettings.state.collectAsState()
+            remember(tasks.value, approvals, questions, prefs) {
+                desktopIslandPrompt(tasks.value, approvals, questions, prefs)
+            }
+        } else null
         DesktopTaskCapsule(
             tasks = tasks.value,
+            pending = pending,
             expanded = open,
             onToggleExpanded = ::toggle,
             onOpenTask = { id -> collapse(); onOpen(id) },

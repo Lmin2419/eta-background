@@ -1,3 +1,6 @@
 <resources>
     <string name="island_open_chat_to_continue">請開啟對話補充內容</string>
+    <string name="island_review_action">請確認是否允許這項操作</string>
+    <string name="island_review_plan">請檢視並確認計畫</string>
+    <string name="island_answer_question">請開啟對話回答問題</string>
 </resources>
