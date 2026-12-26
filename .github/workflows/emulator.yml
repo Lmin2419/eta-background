@@ -145,6 +145,12 @@ jobs:
           sudo setfacl -m u:"$(whoami)":rw /dev/kvm
           echo "SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
+        if: matrix.api == 30
+        with:
+          path: ${{ env.SDK }}/system-images/android-30/google_apis/x86_64
+          key: smoke-30-image-v4-${{ runner.os }}-${{ hashFiles('etax/engine/smoke/avd.sh') }}
+      - uses: actions/cache@v4
+        if: matrix.api == 36
         with:
           path: |
             ${{ env.SDK }}/system-images/android-${{ matrix.api }}/google_apis/x86_64

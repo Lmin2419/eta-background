@@ -20,7 +20,10 @@ api=${API_LEVEL:-36}
 image="system-images;android-$api;google_apis;x86_64"
 sdkmanager "emulator" "$image"
 snap=(-snapshot pristine -no-snapshot-save)
-if [[ ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
+# Android 11 Quick Boot across runner CPUs can restore sys.boot_completed=1
+# while the window service is dead. Recreate this disposable AVD from its SDK
+# image only. No retry of the application or reuse of a failed guest.
+if [[ "$api" == 30 || ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
   echo no | avdmanager create avd -n eta_smoke -k "$image" --force
   # API 30 limits wm size overrides to twice the physical panel. Keep the
   # 1768x2208 assertion and raise the test hardware width instead of cropping it.
@@ -123,7 +126,7 @@ adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$r
 adb -s "$ANDROID_SERIAL" shell dumpsys window policy | grep -i LongPressOnPowerBehavior >> "$report/power-button-long-press.txt" || true
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
-if [[ ${snap[0]} == -no-snapshot-load ]]; then
+if [[ "$api" != 30 && ${snap[0]} == -no-snapshot-load ]]; then
   adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
   test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
   # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.
