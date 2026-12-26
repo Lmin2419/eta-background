@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "imagegen_store_error_read_image_failed",
+      "value": "无法读取图片数据"
+    }
+  ]
+}
