@@ -1,0 +1,14 @@
+[
+  {
+    "file": "model41-picker-preview.json",
+    "page": "pages/PangModelPickerPreview"
+  },
+  {
+    "file": "model41-picker-dark.json",
+    "page": "pages/PangModelPickerPreview"
+  },
+  {
+    "file": "model41-picker-cover.json",
+    "page": "pages/PangModelPickerPreview"
+  }
+]

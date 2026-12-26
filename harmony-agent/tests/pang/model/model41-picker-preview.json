@@ -1,0 +1,100 @@
+{
+  "name": "model41-picker-preview",
+  "page": "pages/PangModelPickerPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "model41-fixture-selected",
+        "text": "Example Model"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "model41-fixture-requests",
+        "text": "0"
+      }
+    },
+    {
+      "tap": {
+        "id": "model41-fixture-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-picker-option-fixture-small"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "effort-slider"
+      }
+    },
+    {
+      "screenshot": "picker-original-selection"
+    },
+    {
+      "tap": {
+        "id": "model-picker-option-fixture-small"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model41-fixture-selected",
+        "text": "Small Model"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "model-picker-option-fixture-small"
+      }
+    },
+    {
+      "expect": {
+        "id": "model41-fixture-requests",
+        "text": "0"
+      }
+    },
+    {
+      "tap": {
+        "id": "model41-fixture-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-picker-option-fixture-small"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "effort-slider"
+      }
+    },
+    {
+      "screenshot": "picker-selected-small"
+    },
+    {
+      "tap": {
+        "id": "manage-models"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "模型提供商"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "picker-managed-providers"
+    }
+  ]
+}

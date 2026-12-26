@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { modelPickerPreviewFixture } from '../../../entry/src/main/ets/core/pang/model/modelPickerPreviewFixture';
+test('dedicated synthetic preview uses actual provider/model choices and no model requests', async()=>{
+ const f=modelPickerPreviewFixture(),c=f.controller;await c.initialize();
+ const before=c.snapshot();assert.ok(before.ready);assert.equal(before.picker.selectedModel?.displayName,'Example Model');
+ assert.equal(c.reasoningChoices(before.chat.id).efforts.includes('medium'),true);
+ assert.equal(before.picker.providerGroups[0].models.length,2);
+ assert.equal(await c.setConversationReasoning(before.chat.id,'medium'),true);
+ c.chooseModel();
+ assert.equal(c.snapshot().sheet,'models');
+ const small=c.snapshot().picker.providerGroups[0].models.find(m=>m.displayName==='Small Model')!;
+ c.confirmPickerModel(small);
+ for(let i=0;i<50&&c.snapshot().sheet!=='none';i++)await new Promise(resolve=>setTimeout(resolve,20));
+ const after=c.snapshot();assert.equal(after.sheet,'none');assert.equal(after.chat.id,before.chat.id);
+ assert.equal(after.picker.selectedModel?.displayName,'Small Model');assert.deepEqual(c.reasoningChoices(after.chat.id).efforts,[]);
+ assert.equal(f.requestCount(),0);assert.equal(after.chat.rows.length,0);assert.equal(after.chat.input,'');
+ c.chooseModel();c.navigate('providers');assert.equal(c.snapshot().screen,'providers');assert.equal(c.snapshot().sheet,'none');
+ assert.equal(f.requestCount(),0);await c.flush();
+});

@@ -146,7 +146,7 @@ export struct AgentModelPicker {
     }.width('100%').constraintSize({minHeight:S.Dp56}).padding({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
       .backgroundColor(this.selected(model)?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent')).borderRadius(S.Dp20)
       .enabled(!this.state.busy&&!this.state.chat.active&&!this.state.pickerPending&&!this.saving)
-      .accessibilitySelected(this.selected(model)).onClick(()=>this.controller?.confirmPickerModel(model))
+      .id('model-picker-option-'+model.modelId).accessibilitySelected(this.selected(model)).onClick(()=>this.controller?.confirmPickerModel(model))
   }
   build(){
     Column(){
