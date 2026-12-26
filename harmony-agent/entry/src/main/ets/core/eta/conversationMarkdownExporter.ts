@@ -27,7 +27,7 @@ function noticeLabel(code: SystemNoticeCode, l: ExportLabels): string {
 }
 export class ConversationMarkdownExporter {
   static export(title: string, messages: AgentChatMessageUi[], labels: ExportLabels): string {
-    let result = '# ' + title.replace(/\n/g, ' ') + '\n';
+    let result = '# ' + title.replace(/\r\n|\n|\r/g, ' ') + '\n';
     for (const message of messages) { const block = this.block(message, labels); if (block !== null) result += '\n' + block + '\n'; }
     return result;
   }
