@@ -1,0 +1,68 @@
+{
+  "name": "49-pang41-settings-categories-dark-cover",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 750,
+    "height": 1140,
+    "density": 320,
+    "color": "dark"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "settings-category-dark-narrow"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "settings-models-dark-narrow"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 10
+    }
+  ]
+}

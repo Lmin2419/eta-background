@@ -254,10 +254,10 @@ export class FoundationController {
   }
   drawer(value: boolean): void { this.navigation.drawer = value; this.changed(); }
   private localPanelAllowed():boolean{return this.ready&&!this.busy&&!this.paneMutation&&!this.mutation&&this.editor.state.working!=='保存'&&this.editor.state.working!=='删除';}
-  openLocalSearch():boolean{if(!this.localPanelAllowed()||!this.navigation.openLocalSearch())return false;this.changed();return true;}
-  openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.changed();return true;}
-  openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.changed();return true;}
-  openSettingsCategory(key:PangSettingsCategoryKey):boolean{if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;this.changed();return true;}
+  openLocalSearch():boolean{if(!this.localPanelAllowed()||!this.navigation.openLocalSearch())return false;this.search='';this.changed();return true;}
+  openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
+  openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
+  openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
   back(): boolean {
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     // Back closes the existing local confirmation before it can pop its owning panel.
@@ -270,7 +270,7 @@ export class FoundationController {
     if (this.navigation.sheet === 'catalog') this.editor.dismissCatalog();
     if (this.navigation.sheet === 'none' && this.navigation.screen === 'provider') this.editor.close();
     if(this.navigation.screen==='memory')this.memory?.close();
-    const handled = this.navigation.back();if(wasMcpDetail&&this.navigation.routes[this.navigation.routes.length-1]?.name===AppRouteName.McpServers)void this.mcp?.open();this.changed(); return handled;
+    const leaving=this.navigation.localPanel;const hadSheet=this.navigation.sheet!=='none';const handled = this.navigation.back();if(handled&&!hadSheet&&leaving&&(leaving.kind==='localSearch'||leaving.kind==='history'||leaving.kind==='archive'))this.search='';if(wasMcpDetail&&this.navigation.routes[this.navigation.routes.length-1]?.name===AppRouteName.McpServers)void this.mcp?.open();this.changed(); return handled;
   }
   async setLanguage(language:string):Promise<void>{await this.action(async()=>{if(!this.ports.setLanguage)throw new Error('语言服务尚未初始化');this.ports.setLanguage(language);});}
   async updateRuntimePreferences(patch:Partial<RuntimePreferences>):Promise<void>{await this.action(async()=>{if(!this.ports.runtimePreferences)throw Error('运行偏好尚未初始化');await this.ports.runtimePreferences.update(patch);});}
@@ -300,7 +300,7 @@ export class FoundationController {
     await this.action(async () => {
       await this.ports.chats.select(id);
       // Selection, draft and model are projected from this committed identity, never a delayed page field.
-      this.inputVersion++; this.navigation.push('chat');
+      if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
   }
   async notificationConversation(id: string): Promise<boolean> {
@@ -311,7 +311,7 @@ export class FoundationController {
         if (!this.ports.chats.get(target)) return false;
         await this.ports.chats.select(target); this.inputVersion++; return true;
       });
-      if (navigated) { this.navigation.clearLocalPanel(); this.navigation.sheet = 'none'; this.editor.close(); }
+      if (navigated) { if(this.navigation.localPanel)this.search='';this.navigation.clearLocalPanel(); this.navigation.sheet = 'none'; this.editor.close(); }
     });
     return navigated;
   }
@@ -320,10 +320,10 @@ export class FoundationController {
     await this.action(async () => {
       const choice = this.selection();
       const existing=this.ports.chats.get(this.ports.chats.selectedId);
-      if(existing?.turns.length===0&&!this.ports.drafts.message(existing.id).text){this.navigation.push('chat');this.changed();return;}
+      if(existing?.turns.length===0&&!this.ports.drafts.message(existing.id).text){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
       const conversation = await this.ports.chats.create(choice?.profileId || '', 'chat');
       if (choice) await this.ports.chats.preferences(conversation, choice.profileId, 'chat', choice.model);
-      this.inputVersion++; this.navigation.push('chat');
+      if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
   }
   async rename(id: string, title: string): Promise<void> { await this.action(() => this.ports.chats.rename(id, title)); }

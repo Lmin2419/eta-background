@@ -2,8 +2,9 @@
 // ui/components/AgentChatBody.kt (EmptyChatState/SuggestionCard) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { homeGreetingPeriod } from '../../../core/eta/homeGreeting';
+import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { AgentChatInputBar } from '../components/AgentChatInputBar';
 import { AgentChatBody } from '../components/AgentChatBody';
@@ -34,30 +35,39 @@ export struct AgentHomeScreen {
       case 'late':return $r('app.string.eta_good_late');
     }
   }
+  private idleHome(): boolean {
+    return this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.keyboardVisible;
+  }
   @Builder private empty() {
     if (!this.keyboardVisible) {
-      Column({space:S.Dp8}) {
-        Image($r('app.media.pang_glyph')).width(S.Dp48).height(S.Dp48).fillColor($r('app.color.miuix_on_surface'))
-        Text(this.greeting()).fontSize(T.Greeting).fontFamily('serif').fontColor($r('app.color.miuix_on_surface')).textAlign(TextAlign.Center)
-        Text($r('app.string.ui_how_can_i_help_you_e75391')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).textAlign(TextAlign.Center)
-      }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp20})
+      Column({space:S.Dp12}) {
+        Image($r('app.media.pang_paw')).width(S.Dp52).height(S.Dp52).objectFit(ImageFit.Contain).id('pang-home-paw')
+        Text(this.greeting()).fontSize(T.Greeting).lineHeight(T.GreetingLineHeight).fontFamily(EtaFontFamilies.BrandRegular)
+          .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).width('100%').id('pang-home-greeting-title')
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16}).id('pang-home-greeting')
     }
   }
   build() {
     Column() {
-      Column() {
-        if(!this.state.ready){AgentConversationLoading({failed:!!this.state.error,onRetry:()=>{void this.controller?.initialize();}})}
-        else if(this.state.chat.rows.length===0&&!this.state.chat.active){Blank().layoutWeight(1);this.empty()}
-        else {AgentChatBody({chat:this.state.chat,controller:this.controller})}
-      }.width('100%').layoutWeight(1)
+      if(this.idleHome()){
+        // Both elastic spacers belong to the outer Column, not to the greeting itself.
+        Blank().layoutWeight(1)
+        this.empty()
+      }else{
+        Column() {
+          if(!this.state.ready){AgentConversationLoading({failed:!!this.state.error,onRetry:()=>{void this.controller?.initialize();}})}
+          else if(this.state.chat.rows.length===0&&!this.state.chat.active){Blank().layoutWeight(1)}
+          else {AgentChatBody({chat:this.state.chat,controller:this.controller})}
+        }.width('100%').layoutWeight(1)
+      }
       if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
         Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')
-          .padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp12}).backgroundColor($r('app.color.pang_canvas'))
+          .padding({left:S.Dp16,right:S.Dp16,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')
       }
-      if(this.state.ready&&this.state.chat.rows.length===0&&!this.state.chat.active&&!this.keyboardVisible){
+      if(this.idleHome()){
         Blank().layoutWeight(1)
       }
-    }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+    }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas')).id('pang-home-layout')
   }
 }

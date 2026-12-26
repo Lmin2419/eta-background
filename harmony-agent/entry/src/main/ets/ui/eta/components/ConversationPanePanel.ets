@@ -10,6 +10,9 @@ import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaDialogContent, MiuixDialogActions } from './EtaDialogs';
 import { EmptyEtaSlot } from './EtaCard';
 import { renderKey } from '../../../core/eta/renderKey';
+import { PangSidebar } from '../../pang/shell/PangSidebar';
+import { PangConversationHistory } from '../../pang/chat/PangConversationHistory';
+export type PangConversationPaneMode='sidebar'|'history'|'archive';
 @CustomDialog
 struct RenameConversationDialog {
   controller?:CustomDialogController;
@@ -33,6 +36,7 @@ struct ConversationPaneRow {
   @Prop item:ConversationSummaryUi={id:'',title:'',preview:'',updatedAtMillis:0,timeLabel:'',isActiveRun:false,runStatus:null,isPinned:false};
   @Prop selectedId:string='';
   @Prop busy:boolean=false;
+  @Prop quick:boolean=false;
   controller:FoundationController|undefined=undefined;
   private confirmMarkdown():void{
     const id=this.item.id,title=this.item.title||this.item.preview;
@@ -58,22 +62,36 @@ struct ConversationPaneRow {
     MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.busy).onClick(()=>{this.confirmMarkdown();})
     MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).id('eta-conversation-menu-delete').contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(this.item.id,'delete'))
   }}
-  build(){Row(){Column(){
-    Text(this.item.title.trim()||this.item.preview).fontSize(F.Body1).fontColor(this.item.id===this.selectedId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(this.item.id===this.selectedId?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
-    if(this.item.runStatus){Text(this.item.runStatus).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')}
-  }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-    if(this.item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
-  }.width('100%').constraintSize({minHeight:M.RowMinHeight}).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.RowVerticalPadding,bottom:M.RowVerticalPadding})
+  build(){Row(){
+    if(this.quick){
+      Row(){if(this.item.isActiveRun){Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent')).stroke($r('app.color.pang_brand')).strokeWidth(S.Dp2)}}.width(S.Dp24)
+      Text(this.item.title.trim()||this.item.preview).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
+    }else{
+      Column(){
+        Text(this.item.title.trim()||this.item.preview).fontSize(F.Body1).fontColor(this.item.id===this.selectedId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(this.item.id===this.selectedId?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
+        if(this.item.runStatus){Text(this.item.runStatus).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')}
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      if(this.item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
+    }
+  }.width('100%').constraintSize({minHeight:this.quick?S.Dp48:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)
     .accessibilityText((this.item.title.trim()||this.item.preview)+(this.item.runStatus?' '+this.item.runStatus:''))
-    .borderRadius(M.RowCornerRadius).backgroundColor(this.item.id===this.selectedId?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
+    .borderRadius(M.RowCornerRadius).backgroundColor(!this.quick&&this.item.id===this.selectedId?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
     .onClick(()=>{void this.controller?.selectConversation(this.item.id);}).bindContextMenu(this.menu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
   }
 }
 @Component
 export struct ConversationPanePanel {
   @Prop @Watch('syncDialog') state:ShellState=emptyShellState();
+  @Prop viewMode:PangConversationPaneMode='sidebar';
   controller:FoundationController|undefined=undefined;
+  onCloseSidebar:(()=>void)|undefined=undefined;
+  onOpenHistory:(()=>void)|undefined=undefined;
+  onOpenLocalSearch:(()=>void)|undefined=undefined;
+  onOpenGallery:(()=>void)|undefined=undefined;
+  onHistoryBack:(()=>void)|undefined=undefined;
+  onArchiveMode:((archived:boolean)=>void)|undefined=undefined;
+  onNewHistoryConversation:(()=>void)|undefined=undefined;
   private shown:string='';
   private renameDialog:CustomDialogController|undefined=undefined;
   aboutToDisappear():void{this.renameDialog?.close();}
@@ -95,7 +113,7 @@ export struct ConversationPanePanel {
     Image(icon).width(M.DockEntryIconSize).height(M.DockEntryIconSize).fillColor(enabled?$r('app.color.miuix_on_surface'):$r('app.color.miuix_disabled_on_surface'))
   }.layoutWeight(1).constraintSize({minHeight:M.RowMinHeight}).borderRadius(M.DockEntryCornerRadius).backgroundColor($r('app.color.eta_transparent')).padding(S.Dp0)
     .enabled(enabled).id(controlId).accessibilityText(label).bindTips(enabled?label:$r('app.string.eta_port_unavailable')).onClick(action)}
-  build(){Column(){
+  @Builder private legacyPane(){Column(){
     Row(){
       Text('PANG').fontFamily('serif').fontSize(T.BrandTitle).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
     }.width('100%').padding({left:M.PaneHorizontalPadding+S.Dp8,right:M.PaneHorizontalPadding,top:S.Dp16,bottom:S.Dp4})
@@ -115,4 +133,22 @@ export struct ConversationPanePanel {
       this.dock($r('app.media.ic_rounded_cloud'),$r('app.string.conversation_dock_models'),true,()=>this.controller?.navigate('providers'))
     }.width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:M.DockTopGap,bottom:M.BottomInset})
   }.width('100%').height('100%').backgroundColor($r('app.color.eta_conversation_pane'))}
+  @Builder private historyRow(item:ConversationSummaryUi){
+    ConversationPaneRow({item:item,selectedId:this.state.chat.id,busy:this.state.busy,controller:this.controller})
+  }
+  @Builder private quickRow(item:ConversationSummaryUi){
+    ConversationPaneRow({item:item,selectedId:this.state.chat.id,busy:this.state.busy,controller:this.controller,quick:true})
+  }
+  build(){
+    if(this.viewMode!=='sidebar'&&this.onHistoryBack&&this.onArchiveMode&&this.onNewHistoryConversation){
+      PangConversationHistory({groups:this.state.paneGroups,searchQuery:this.state.search,archived:this.viewMode==='archive',
+        rowContent:(item:ConversationSummaryUi)=>{this.historyRow(item)},onBack:()=>this.onHistoryBack?.(),onArchiveMode:(archived:boolean)=>this.onArchiveMode?.(archived),
+        onSearchChange:(query:string)=>this.controller?.searchConversations(query),onNew:()=>this.onNewHistoryConversation?.()})
+    }else if(this.viewMode==='sidebar'&&this.onCloseSidebar&&this.onOpenHistory&&this.onOpenLocalSearch){
+      PangSidebar({groups:this.state.paneGroups,rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
+        onClose:()=>this.onCloseSidebar?.(),onOpenHistory:()=>this.onOpenHistory?.(),onOpenSearch:()=>this.onOpenLocalSearch?.(),onOpenGallery:this.onOpenGallery,
+        onOpenSettings:()=>this.controller?.navigate('settings'),
+        onNew:()=>{this.controller?.drawer(false);void this.controller?.newConversation();}})
+    }else{this.legacyPane()}
+  }
 }

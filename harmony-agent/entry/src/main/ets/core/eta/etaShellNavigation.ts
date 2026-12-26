@@ -14,11 +14,30 @@ export class EtaShellNavigation {
   sheet: Sheet = 'none';
   private panel:PangLocalPanel|null=null;
   private panelOriginDrawer=false;
+  private suspendedSettingsCategory:PangSettingsCategoryKey|null=null;
   get localPanel():PangLocalPanel|null {
     const panel=this.panel;
     return panel?.kind==='settingsCategory'?{kind:'settingsCategory',category:panel.category}:panel?{kind:panel.kind}:null;
   }
-  clearLocalPanel():void {this.panel=null;this.panelOriginDrawer=false;}
+  clearLocalPanel():void {this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
+  // Only the reviewed, existing local settings descendants may retain a category.
+  private leavePanelForSettingsChild():void {
+    if(this.panel?.kind==='settingsCategory')this.suspendedSettingsCategory=this.panel.category;
+    else if(this.panel)this.suspendedSettingsCategory=null;
+    this.panel=null;this.panelOriginDrawer=false;
+  }
+  private restoreSettingsCategory():void {
+    if(!this.suspendedSettingsCategory)return;
+    if(this.screen==='settings'&&this.eta.snapshot().current?.name===AppRouteName.Settings){
+      const category=this.suspendedSettingsCategory;this.suspendedSettingsCategory=null;
+      this.panel={kind:'settingsCategory',category};
+    }else if(this.screen==='chat')this.clearLocalPanel();
+  }
+  private leavePanelForScreen(screen:Screen):void {
+    if(screen==='providers'||screen==='provider'||screen==='localImport'||screen==='backupInventory'||screen==='localDiagnostics'||screen==='localRoles'||screen==='localUsage'){
+      this.leavePanelForSettingsChild();
+    }else this.clearLocalPanel();
+  }
   private openChatPanel(kind:'localSearch'|'history'):boolean {
     if(this.screen!=='chat'||this.sheet!=='none'||this.panel)return false;
     this.panelOriginDrawer=this.drawer;this.drawer=false;this.panel={kind};return true;
@@ -84,7 +103,7 @@ export class EtaShellNavigation {
     }
   }
   push(screen: Screen): void {
-    this.clearLocalPanel();
+    this.leavePanelForScreen(screen);
     this.sheet = 'none'; this.diagnostics = screen === 'diagnostics'; this.phoneOpsOpen = screen === 'phoneOps'; this.probeOpen = screen === 'probe'; this.tasksOpen = screen === 'tasks'; this.galleryOpen = screen === 'gallery'; this.localImportOpen = screen === 'localImport'; this.projectsOpen = screen === 'projects'; this.localUsageOpen = screen === 'localUsage'; this.localDiagnosticsOpen = screen === 'localDiagnostics'; this.localRolesOpen = screen === 'localRoles'; this.backupInventoryOpen = screen === 'backupInventory';
     if (screen === 'chat') this.eta.home();
     else if (screen === 'providers') this.eta.push(new AppRoute(AppRouteName.ModelProviders));
@@ -93,32 +112,32 @@ export class EtaShellNavigation {
   }
   community(id=''):void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(id?AppRouteName.CommunityCatalogProvider:AppRouteName.CommunityCatalog,id||null));}
   mcp(id=''):void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(id?AppRouteName.McpServerDetail:AppRouteName.McpServers,id||null));}
-  memory():void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
-  appearance():void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
+  memory():void{this.leavePanelForSettingsChild();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
+  appearance():void{this.leavePanelForSettingsChild();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
   phoneOps():void{this.clearLocalPanel();this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;this.phoneOpsOpen=true;}
   provider(id: string): void {
-    this.clearLocalPanel();
+    this.leavePanelForSettingsChild();
     this.sheet = 'none'; this.diagnostics = false; this.probeOpen = false; this.tasksOpen = false; this.galleryOpen = false; this.localImportOpen = false; this.projectsOpen = false; this.localUsageOpen = false; this.localDiagnosticsOpen = false; this.localRolesOpen = false; this.backupInventoryOpen = false;
     this.eta.push(id ? new AppRoute(AppRouteName.ModelProviderDetail,id) : new AppRoute(AppRouteName.ModelProviderNew,null,NewProviderType.OpenAiCompatible));
   }
   back(): boolean {
     if(this.sheet !== 'none') { this.sheet = 'none'; return true; }
     if(this.backLocalPanel())return true;
-    if(this.backupInventoryOpen) { this.backupInventoryOpen = false; return true; }
-    if(this.localRolesOpen) { this.localRolesOpen = false; return true; }
-    if(this.localUsageOpen) { this.localUsageOpen = false; return true; }
-    if(this.localDiagnosticsOpen) { this.localDiagnosticsOpen = false; return true; }
+    if(this.backupInventoryOpen) { this.backupInventoryOpen = false; this.restoreSettingsCategory(); return true; }
+    if(this.localRolesOpen) { this.localRolesOpen = false; this.restoreSettingsCategory(); return true; }
+    if(this.localUsageOpen) { this.localUsageOpen = false; this.restoreSettingsCategory(); return true; }
+    if(this.localDiagnosticsOpen) { this.localDiagnosticsOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.projectsOpen) { this.projectsOpen = false; return true; }
-    if(this.localImportOpen) { this.localImportOpen = false; return true; }
+    if(this.localImportOpen) { this.localImportOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.galleryOpen) { this.galleryOpen = false; return true; }
     if(this.tasksOpen) { this.tasksOpen = false; return true; }
     if(this.probeOpen) { this.probeOpen = false; return true; }
     if(this.diagnostics) { this.diagnostics = false; return true; }
     if(this.phoneOpsOpen) { this.phoneOpsOpen = false; return true; }
-    return this.eta.back();
+    const handled=this.eta.back();if(handled)this.restoreSettingsCategory();return handled;
   }
   providersAfterDelete(): void {
-    this.clearLocalPanel();this.sheet='none'; this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;
+    this.leavePanelForSettingsChild();this.sheet='none'; this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.localUsageOpen=false;this.localDiagnosticsOpen=false;this.localRolesOpen=false;this.backupInventoryOpen=false;
     this.eta.replace(new AppRoute(AppRouteName.ModelProviders));
   }
   restore(encoded: string): boolean {

@@ -1,0 +1,36 @@
+{
+  "name": "48-pang-home-center-dark-narrow",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 750,
+    "height": 1140,
+    "density": 320,
+    "color": "dark"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-home-paw"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-home-greeting-title"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "screenshot": "home-centered-dark-narrow"
+    }
+  ]
+}

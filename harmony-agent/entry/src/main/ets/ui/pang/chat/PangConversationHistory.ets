@@ -1,0 +1,93 @@
+// Ported from ChatHubTab.kt:143 and ConversationPanePanel.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
+import { PangConversationPaneProjection, PangConversationPaneSection, projectPangConversationPane } from '../../../core/pang/chat/conversationPane';
+import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
+import { renderKey } from '../../../core/eta/renderKey';
+import { ListEmptyState } from '../../eta/components/EtaSmallComponents';
+import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+
+@Builder
+function EmptyPangHistoryRow(_item:ConversationSummaryUi) {}
+
+/** The same history/archived pane uses the shell's actual conversation row
+ * builder, preserving its native menu, selection, and confirmation host. */
+@Component
+export struct PangConversationHistory {
+  @Prop @Watch('refresh') groups:ConversationDrawerGroup[]=[];
+  @Prop @Watch('refresh') searchQuery:string='';
+  @Prop @Watch('refresh') archived:boolean=false;
+  @Require @BuilderParam rowContent:(item:ConversationSummaryUi)=>void=EmptyPangHistoryRow;
+  onBack:()=>void=()=>{};
+  onArchiveMode:(archived:boolean)=>void=()=>{};
+  onSearchChange:(query:string)=>void=()=>{};
+  onNew:()=>void=()=>{};
+  @State private pane:PangConversationPaneProjection={sections:[],archiveCount:0,showArchiveEntry:false};
+  aboutToAppear():void {this.refresh();}
+  private refresh():void {this.pane=projectPangConversationPane(this.groups,this.searchQuery,this.archived);}
+  private goBack():void {
+    this.onSearchChange('');
+    if(this.archived)this.onArchiveMode(false);else this.onBack();
+  }
+  @Builder private backButton(){
+    Button({type:ButtonType.Normal}){
+      Image($r('app.media.ic_rounded_chevron_left')).width(S.Xxl).height(S.Xxl).fillColor($r('app.color.pang_text_primary'))
+    }.id('pang-history-back').width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0)
+      .borderRadius(S.MinTouchTarget).backgroundColor($r('app.color.pang_surface_sunken'))
+      .accessibilityText($r('app.string.action_back')).onClick(()=>this.goBack())
+  }
+  @Builder private empty(){
+    ListEmptyState({title:this.searchQuery.trim()?$r('app.string.conversation_no_results'):$r('app.string.conversation_empty'),
+      hasIcon:true,icon:()=>{Image($r('app.media.ic_rounded_search')).width(S.Xxl).height(S.Xxl).fillColor($r('app.color.pang_text_secondary'))},
+      hasAction:true,action:()=>{
+        Button(this.searchQuery.trim()?$r('app.string.eta_clear_search'):$r('app.string.eta_new_session'))
+          .fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})
+          .backgroundColor($r('app.color.pang_surface_raised')).fontColor($r('app.color.pang_text_primary'))
+          .onClick(()=>{if(this.searchQuery.trim())this.onSearchChange('');else this.onNew();})
+      }})
+  }
+  @Builder private sectionHeader(section:ConversationDrawerGroup){
+    Text(section.section==='Pinned'?$r('app.string.conversation_section_pinned'):
+      section.section==='Today'?$r('app.string.conversation_section_today'):section.label)
+      .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      .padding({left:S.Md,top:S.Md,bottom:S.Sm}).backgroundColor($r('app.color.pang_canvas'))
+  }
+  build(){
+    Column(){
+      if(this.archived){
+        Row({space:S.Sm}){
+          this.backButton()
+          Text($r('app.string.eta_archived')).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        }.width('100%').constraintSize({minHeight:S.RowMinHeight}).padding({left:S.Sm,right:S.Sm})
+      }
+      List({space:S.Xs}){
+        if(!this.archived){
+          ListItem(){Row(){this.backButton()}.width('100%')}
+          ListItem(){
+            Search({value:this.searchQuery,placeholder:$r('app.string.conversation_search_hint')})
+              .id('pang-history-search').searchButton('').width('100%').constraintSize({minHeight:S.MinTouchTarget})
+              .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+              .onChange((value:string)=>this.onSearchChange(value))
+          }
+        }
+        if(this.pane.sections.length===0){
+          ListItem(){this.empty()}
+        }
+        ForEach(this.pane.sections,(section:PangConversationPaneSection)=>{
+          if(section.header!==null){ListItem(){this.sectionHeader(section.header)}}
+          ForEach(section.items,(item:ConversationSummaryUi)=>{
+            ListItem(){this.rowContent(item)}
+          },(item:ConversationSummaryUi)=>renderKey(item.id,item))
+        },(section:PangConversationPaneSection)=>renderKey(section.key,section))
+        if(this.pane.showArchiveEntry){
+          ListItem(){
+            EtaArrowPreference({controlId:'pang-history-archive-entry',title:$r('app.string.eta_archived_count',this.pane.archiveCount),onAction:()=>{
+              this.onSearchChange('');this.onArchiveMode(true)
+            }})
+          }.borderRadius(R.Lg).clip(true).margin({top:S.Sm})
+        }
+      }.id('pang-history-list').width('100%').layoutWeight(1)
+        .padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Sm}).scrollBar(BarState.Auto)
+    }.id('pang-history-page').width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+  }
+}

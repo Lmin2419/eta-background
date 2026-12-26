@@ -18,11 +18,12 @@ export struct AgentTopBar {
   onBack: () => void = () => {};
   onOpenPane: () => void = () => {};
   onNewConversation: () => void = () => {};
+  onOpenLocalSearch: (() => void) | undefined = undefined;
   @State private menuOpen: boolean = false;
   @Builder private navigationIcon() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.pang_native_topbar_history')).width(S.Dp24).height(S.Dp24)
+        Image($r('app.media.pang_symbol_menu')).width(S.Dp24).height(S.Dp24)
           .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
@@ -39,12 +40,19 @@ export struct AgentTopBar {
   }
   @Builder private actions() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
+      if(this.conversationTitle.length===0&&this.onOpenLocalSearch){
+        Button({type:ButtonType.Normal}){Image($r('app.media.pang_symbol_search')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))}
+          .width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
+          .backgroundColor($r('app.color.pang_bar_button_fill')).id('pang-home-local-search').accessibilityText($r('app.string.hub_settings_search'))
+          .enabled(this.isEnabled).onClick(()=>this.onOpenLocalSearch?.())
+      }else{
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.pang_native_topbar_more')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
+        Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
+      }
     }
   }
   @Builder private bar() {
