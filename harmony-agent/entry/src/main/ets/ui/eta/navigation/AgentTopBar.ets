@@ -32,7 +32,6 @@ export struct AgentTopBar {
       MenuItem({ content: $r('app.string.action_new_conversation'), startIcon: $r('app.media.ic_rounded_add_comment') })
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = false; this.onNewConversation(); })
       // Terminal / Kimi Web require the C-class Linux environment and are hidden.
-      MenuItem({ content: $r('app.string.action_open_browser'), labelInfo: $r('app.string.eta_port_unavailable'), startIcon: $r('app.media.ic_rounded_language') }).enabled(false)
       // Auto-read only exists when a speech provider is configured; speech is not connected yet.
     }
   }
