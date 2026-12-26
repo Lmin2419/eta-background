@@ -152,6 +152,13 @@ internal data class CapsulePlacement(
     }
 
     companion object {
+        /** 两个服务都观察同一组本地设置，校正过的那块屏幕按自己的键刷新。 */
+        fun affectedBy(key: String?, context: Context): Boolean = when (key) {
+            Prefs.Keys.PHONE_SYSTEM, Prefs.Keys.CAPSULE_AROUND_CAMERA -> true
+            else -> key?.startsWith(Prefs.Keys.CAMERA_HOLE_PREFIX) == true &&
+                key == Prefs.Keys.CAMERA_HOLE_PREFIX + CameraHoles.screen(context)?.key
+        }
+
         fun resolve(context: Context, windowManager: WindowManager?, windowType: Int): CapsulePlacement {
             val density = context.resources.displayMetrics.density
             val screen = CameraHoles.screen(context)

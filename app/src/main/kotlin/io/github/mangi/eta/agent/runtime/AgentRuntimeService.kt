@@ -240,10 +240,18 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 if (key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED || key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_MODE) {
                     mainHandler.post(::updateKeepScreenOn)
                 }
-                if (key == Prefs.Keys.TASK_PROGRESS_SURFACE) mainHandler.post {
+                val reposition = CapsulePlacement.affectedBy(key, this)
+                if (reposition || key == Prefs.Keys.TASK_PROGRESS_SURFACE) mainHandler.post {
                     if (destroyed) return@post
+                    // 先拿走展开的卡片和旧窗口。只重新发布已有任务，不能换运行实例或中止任务。
+                    if (reposition) {
+                        phoneQuestion.dismiss()
+                        if (finishingCapsule == null) removeCapsuleWindow()
+                    }
                     publishExecutionState()
-                    AgentExecutionService.onProgressSurfaceChanged(this)
+                    if (key == Prefs.Keys.PHONE_SYSTEM || key == Prefs.Keys.TASK_PROGRESS_SURFACE) {
+                        AgentExecutionService.onProgressSurfaceChanged(this)
+                    }
                 }
             }
             localPrefsListener = listener

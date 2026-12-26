@@ -10,6 +10,7 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.os.Build
@@ -31,7 +32,10 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
+import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.overlay.CapsulePlacement
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
@@ -96,6 +100,14 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     // ---- 电脑任务胶囊（外观 › 运行提示 › 电脑任务选「悬浮胶囊」，2026122105）----
     private var capsule: DesktopCapsuleWindow? = null
     private val phoneQuestion = PhoneSystemQuestion()
+    private val placementRevision = MutableStateFlow(0)
+    private val placementListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (CapsulePlacement.affectedBy(key, this)) {
+            // 先收卡片再按新设置挂窗。任务和连接保持原样。
+            updateCapsule(emptyList())
+            placementRevision.value++
+        }
+    }
 
     private var reminders: DesktopReminders? = null
     private var started = false
@@ -106,6 +118,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         savedStateController.performRestore(null)
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         DesktopLinkSettings.init(this)
+        Prefs.localAgentPreferences()?.registerOnSharedPreferenceChangeListener(placementListener)
         ensureChannels(this)
         startInForeground(buildOngoing(LinkSummary()))
         DesktopBridge.acquire(this)
@@ -115,7 +128,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         scope.launch {
             combine(DesktopBridge.client.state, DesktopBridge.sessions, DesktopLinkSettings.state,
                 io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneLiveOwner,
-                combine(phoneTaskOpenWithGrace(), MainActivity.foreground, ::Pair)) { state, sessions, prefs, phoneLive, (phoneOpen, inApp) ->
+                combine(phoneTaskOpenWithGrace(), MainActivity.foreground, placementRevision, ::Triple)
+            ) { state, sessions, prefs, phoneLive, (phoneOpen, inApp, revision) ->
                 // 手机上有任务占着灵动岛时，电脑任务不再另发一条实况（小米超级岛会两条都摆出来）；
                 // 电脑任务照样在常驻通知里显示「电脑上 N 个任务运行中」。
                 // 2026121708：手机任务暂停、排队时也让开，系统里还挂着别的实况通知时也让开——
@@ -124,8 +138,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 val yield = phoneLive != null || phoneOpen || otherLiveShowing()
                 // 你正看着 PANG 时悬浮胶囊也收起：App 里已经列着同一条任务，再叠一个会挡住标题（2026122206）。
                 summarize(state, sessions, prefs).let { if (yield) it.copy(fluidCloud = false, capsule = false) else it }
-                    .let { if (inApp) it.copy(capsule = false) else it }
-            }.distinctUntilChanged().collect { summary ->
+                    .let { if (inApp) it.copy(capsule = false) else it } to revision
+            }.distinctUntilChanged().collect { (summary, _) ->
                 // 常驻通知本身从不提升为流体云；流体云是单独一条只在运行时存在的通知，
                 // 运行结束直接取消它。同一条通知从「提升」改回普通时，ColorOS 不一定收起胶囊，
                 // 会出现任务完成提醒弹出、旧流体云还挂着的情况。
@@ -176,6 +190,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        Prefs.localAgentPreferences()?.unregisterOnSharedPreferenceChangeListener(placementListener)
         rotationWatcher.stop()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         reminders?.stop()
@@ -229,13 +244,15 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             else -> null
         }
         val active = phase == Phase.Connected && running.isNotEmpty()
+        // 卓易通不显示安卓实况。仅运行期改用悬浮胶囊，不改偏好，「只在通知栏」仍照用户的选择。
+        val fallback = prefs.fluidCloud && HarmonyContainer.active(this)
         return LinkSummary(
             phase = phase,
             running = if (phase == Phase.Connected) running else emptyList(),
             runningIds = if (phase == Phase.Connected) busy.map { it.id } else emptyList(),
             lowPriority = prefs.ongoingLowPriority,
-            fluidCloud = prefs.fluidCloud && active,
-            capsule = prefs.capsule && active,
+            fluidCloud = prefs.fluidCloud && !fallback && active,
+            capsule = (prefs.capsule || fallback) && active,
             glow = prefs.glow && active,
             glowShape = prefs.glowShape,
             detail = detail,
