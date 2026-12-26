@@ -174,7 +174,7 @@ jobs:
 
   oniro:
     name: Harmony / Oniro API 26 toolchain and app smoke
-    if: github.ref == 'refs/heads/harmony/pang' || github.ref == 'refs/heads/harmony/pang-ci'
+    if: github.ref == 'refs/heads/harmony/pang' || github.ref == 'refs/heads/harmony/pang-ci' || github.ref == 'refs/heads/harmony/pang-native-appearance-acceptance'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     defaults:
