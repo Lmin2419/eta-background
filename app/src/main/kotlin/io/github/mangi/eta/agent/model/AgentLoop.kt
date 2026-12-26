@@ -191,6 +191,9 @@ internal class AgentLoop(
             var lastTextBlockIndex: Int? = null
             var lastTextBlockChars = 0
             val reasoningLengthBeforeRound = accumulatedReasoning.length
+            var mayCompactRejection = round == 1 && purpose == ProviderRequestPurpose.CHAT &&
+                config.autoCompactionEnabled && config.knownContextWindow != null &&
+                !SignedToolContext.hasPendingResponse(messages)
             val completedRound = try {
                 modelRetry.complete(
                     initialRound = round,
@@ -202,6 +205,7 @@ internal class AgentLoop(
                     controller = runController,
                     onEvent = { event ->
                         if (event is AgentEvent.ModelRetryScheduled) {
+                            mayCompactRejection = false
                             val failedUsage = roundUsage
                             if (failedUsage != null && !failedUsage.isEmpty) {
                                 val failedLlmMs = (monotonicNowMs() - stepStartedAtMs).coerceAtLeast(0L)
@@ -228,6 +232,9 @@ internal class AgentLoop(
                         onEvent(event)
                     },
                     onProviderEvent = { attemptRound, providerEvent ->
+                        if (providerEvent !is ProviderEvent.RequestStarted && providerEvent !is ProviderEvent.ResponseHeaders) {
+                            mayCompactRejection = false
+                        }
                         if (!purpose.allowsTools && (providerEvent is ProviderEvent.HostedToolStarted ||
                                 providerEvent is ProviderEvent.BlockStart && providerEvent.kind == AssistantBlockKind.TOOL_CALL)) {
                             throw AgentModelFailure(
@@ -288,6 +295,13 @@ internal class AgentLoop(
                     rejectContentFilter(response.response)
                     if (purpose == ProviderRequestPurpose.CHAT) validateChatResponse(response.response)
                 }
+            } catch (failure: AgentModelFailure) {
+                // 只有首个请求被明确拒绝、未收到任何输出才压缩一次。后续工具回合绝不回放。
+                if (!mayCompactRejection || !failure.rejectedBeforeGeneration) throw failure
+                runController.throwIfCancelled()
+                context.compact(force = true)
+                round += 1
+                continue
             } finally {
                 // 同一回合的重试仍需原始观察；整个回合结束后才移除截图。
                 clearPendingToolImages()
