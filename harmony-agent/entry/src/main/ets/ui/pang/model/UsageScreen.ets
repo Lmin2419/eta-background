@@ -4,7 +4,7 @@
 import { intl, i18n } from '@kit.LocalizationKit';
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalUsageSummary,LocalUsageTotals,LocalUsageModel,localUsageSummary,formatLocalUsageCount } from '../../../core/eta/presentation/localUsage';
-import { usageChartEntries,UsageChartEntry,hasUsageHistory } from '../../../core/pang/model/usagePresentation';
+import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey } from '../../../core/pang/model/usagePresentation';
 import { PangSpacing as P,PangShapes as R,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -94,12 +94,12 @@ export struct UsageScreen {
   private entries(summary:LocalUsageSummary):UsageChartEntry[]{return usageChartEntries(summary);}
   private dayLabel(entry:UsageChartEntry):string{return String(entry.day.month)+'/'+String(entry.day.day);}
   @Builder private selectedValue(summary:LocalUsageSummary){
-    if(this.entries(summary)[this.selected]){
-      Text($r('app.string.usage_day_value',
-        this.dayLabel(this.entries(summary)[this.selected]),this.amount(this.entries(summary)[this.selected].amount)))
+    // Native captured builder arguments otherwise keep previous counters while the selected title updates.
+    ForEach(selectedUsageEntries(summary,this.selected),(entry:UsageChartEntry)=>{
+      Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
         .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).id('pang-usage-selected-day')
-      this.counts(this.entries(summary)[this.selected].day.totals)
-    }
+      this.counts(entry.day.totals)
+    },(entry:UsageChartEntry)=>selectedUsageEntryKey(entry))
   }
   @Builder private bar(entry:UsageChartEntry,index:number){
     Column({space:P.Xs}){

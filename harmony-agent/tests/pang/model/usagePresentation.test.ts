@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import type {ConversationDocument,ChatTurn} from '../../../entry/src/main/ets/core/conversations';
 import {localUsageSummary} from '../../../entry/src/main/ets/core/eta/presentation/localUsage';
-import {usageChartEntries,hasUsageHistory} from '../../../entry/src/main/ets/core/pang/model/usagePresentation';
+import {usageChartEntries,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey} from '../../../entry/src/main/ets/core/pang/model/usagePresentation';
 const now=new Date(2026,11,25,16).getTime();
 function turn(id:string,daysAgo:number,usage?:ChatTurn['usage']):ChatTurn {
  return {id,request:'fixture',reply:'fixture',status:'completed',mode:'chat',modelLabel:'Example Model',startedAt:new Date(2026,11,25-daysAgo,12).getTime(),steps:[],notice:'',usage};
@@ -47,4 +47,23 @@ test('actual read-only ConversationRepository fixture re-reads retained exact nu
  assert.equal(s.models[1].label,null);assert.equal(s.models[1].totals.unknownTurns,1);
  assert.equal(hasUsageHistory(localUsageSummary(empty.readSnapshot()!,USAGE_FIXTURE_DATE)),false);
  assert.equal(empty.unchanged(),true);assert.equal(empty.writeCount(),0);
+});
+
+test('selected summary key binds exact calendar day, measured zero and known/unknown counts',()=>{
+ const summary=localUsageSummary(doc([
+   turn('today-a',0,{input:12,output:3,total:15}),turn('today-b',0,{input:12,output:3,total:15}),
+   turn('zero',1,{input:0,output:0,total:0}),turn('unknown',2)
+ ]),now);
+ const [today]=selectedUsageEntries(summary,6),[zero]=selectedUsageEntries(summary,5),[unknown]=selectedUsageEntries(summary,4);
+ assert.deepEqual([today.amount,today.day.totals.knownTurns],[30,2]);
+ assert.deepEqual([zero.amount,zero.day.totals.knownTurns,zero.day.totals.unknownTurns],[0,1,0]);
+ assert.deepEqual([unknown.amount,unknown.day.totals.knownTurns,unknown.day.totals.unknownTurns],[null,0,1]);
+ assert.equal(new Set([today,zero,unknown].map(selectedUsageEntryKey)).size,3);
+ assert.deepEqual(selectedUsageEntries(summary,-1),[]);assert.deepEqual(selectedUsageEntries(summary,7),[]);
+ const [emptySameDay]=selectedUsageEntries(localUsageSummary(doc([]),now),5);
+ assert.deepEqual([emptySameDay.amount,emptySameDay.day.totals.knownTurns],[null,0]);
+ assert.notEqual(selectedUsageEntryKey(emptySameDay),selectedUsageEntryKey(zero));
+ const [twoZero]=selectedUsageEntries(localUsageSummary(doc([turn('zero-a',1,{input:0,output:0,total:0}),turn('zero-b',1,{input:0,output:0,total:0})]),now),5);
+ assert.equal(twoZero.amount,0);assert.equal(twoZero.day.totals.knownTurns,2);
+ assert.notEqual(selectedUsageEntryKey(twoZero),selectedUsageEntryKey(zero));
 });
