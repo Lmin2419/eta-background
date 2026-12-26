@@ -49,17 +49,18 @@ internal object VendorSettings {
 
     private fun routes(pkg: String, item: VivoSwitch): List<Intent> = buildList {
         fun vendor(app: String, page: String) {
-            add(Intent().setComponent(ComponentName(app, "$app.$page"))
+            add(Intent().setComponent(ComponentName(app, page))
                 .putExtra("packagename", pkg).putExtra("packageName", pkg))
         }
         if (item == VivoSwitch.BATTERY) {
-            vendor("com.vivo.abe", "ExcessivePowerManagerActivity")
-            vendor("com.iqoo.secure", "ui.phoneoptimize.AddWhiteListActivity")
+            // 系统包名和类名前缀不同。
+            vendor("com.vivo.abe", "com.vivo.applicationbehaviorengine.ui.ExcessivePowerManagerActivity")
+            vendor("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity")
         } else {
             val manager = "com.vivo.permissionmanager"
-            vendor(manager, "activity.SoftPermissionDetailActivity")
-            if (item == VivoSwitch.AUTO_START) vendor(manager, "activity.BgStartUpManagerActivity")
-            vendor(manager, "activity.PurviewTabActivity")
+            vendor(manager, "$manager.activity.SoftPermissionDetailActivity")
+            if (item == VivoSwitch.AUTO_START) vendor(manager, "$manager.activity.BgStartUpManagerActivity")
+            vendor(manager, "$manager.activity.PurviewTabActivity")
         }
         add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)))
     }

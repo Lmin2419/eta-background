@@ -28,10 +28,15 @@ class VendorSettingsTest {
 
     @Test fun launchTriesActualActivitiesAndKeepsTheRightHint() {
         for (item in VivoSwitch.entries) {
+            val detail = "com.vivo.permissionmanager/.activity.SoftPermissionDetailActivity"
+            val permissions = "com.vivo.permissionmanager/.activity.PurviewTabActivity"
             val expected = when (item) {
-                VivoSwitch.AUTO_START -> listOf("SoftPermissionDetailActivity", "BgStartUpManagerActivity", "PurviewTabActivity")
-                VivoSwitch.BATTERY -> listOf("ExcessivePowerManagerActivity", "AddWhiteListActivity")
-                else -> listOf("SoftPermissionDetailActivity", "PurviewTabActivity")
+                VivoSwitch.AUTO_START -> listOf(detail, "com.vivo.permissionmanager/.activity.BgStartUpManagerActivity", permissions)
+                VivoSwitch.BATTERY -> listOf(
+                    "com.vivo.abe/com.vivo.applicationbehaviorengine.ui.ExcessivePowerManagerActivity",
+                    "com.iqoo.secure/.ui.phoneoptimize.AddWhiteListActivity",
+                )
+                else -> listOf(detail, permissions)
             }
             for (success in 0..expected.size + 1) {
                 val attempted = mutableListOf<String>()
@@ -42,7 +47,7 @@ class VendorSettingsTest {
                         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
                         assertEquals("package:$pkg", intent.dataString)
                     } else assertEquals(pkg, intent.getStringExtra("packagename"))
-                    attempted += component?.className?.substringAfterLast('.') ?: "details"
+                    attempted += component?.flattenToShortString() ?: "details"
                     if (attempted.size <= success) {
                         if (attempted.size % 2 == 0) throw SecurityException()
                         throw ActivityNotFoundException()
