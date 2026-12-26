@@ -115,3 +115,35 @@ class RecentsDiagnosticsTest(unittest.TestCase):
             self.assertIn("event=recents_raise_ignored task=8 reason=main_screen_in_app", report)
             self.assertNotIn("fixture-private-text", report)
             self.assertNotIn("recents_takeover", report)
+
+
+class EmulatorIdentity42Test(unittest.TestCase):
+    def client(self, users, avd=b"eta_smoke"):
+        from unittest.mock import Mock
+        import subprocess
+        client = Mock()
+        users = iter(users)
+        def shell(*args):
+            if args == ("id", "-u"):
+                return next(users)
+            return {"ro.build.version.sdk": "37", "ro.kernel.qemu": "1", "ro.build.type": "userdebug"}[args[-1]]
+        client.shell.side_effect = shell
+        attempts = iter([True, False])
+        def adb(*args, **kwargs):
+            if args == ("root",) and next(attempts):
+                raise subprocess.CalledProcessError(1, "adb root")
+            if args == ("emu", "avd", "name"):
+                return avd
+        client.adb.side_effect = adb
+        return client
+
+    def test_transport_reset_requires_real_root_uid(self):
+        from unittest.mock import call
+        for ids, count in [(["0", "0"], 1), (["2000", "0"], 2)]:
+            client = self.client(ids)
+            smoke.Smoke.set_identity(client, True)
+            self.assertEqual(count, client.adb.call_args_list.count(call("root")))
+        with self.assertRaises(RuntimeError):
+            smoke.Smoke.set_identity(self.client(["2000", "2000"]), True)
+        with self.assertRaises(RuntimeError):
+            smoke.Smoke.set_identity(self.client([], b"not-the-test-device"), True)
