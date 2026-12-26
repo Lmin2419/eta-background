@@ -367,6 +367,23 @@ internal class RootShellDeviceController(
         )
     }
 
+    private fun finishWrite(
+        service: AgentAccessibilityService,
+        result: AgentAccessibilityService.NodeActionResult,
+    ): AgentAccessibilityService.NodeActionResult {
+        if (Build.VERSION.SDK_INT >= 33 || result.code != "ACTION_FAILED") return result
+        return service.finishLegacyWrite(result) { ready ->
+            val command = "input keyevent KEYCODE_PASTE"
+            if (rootAvailable()) {
+                ready() && runSuText(command, timeoutSeconds = 3).exitCode == 0
+            } else {
+                io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
+                    ready() && connection.shell(command, timeoutMs = 3_000).exitCode == 0
+                }
+            }
+        }
+    }
+
     fun inputText(text: String): String {
         if (text.isEmpty()) return errorJson("INVALID_ARGUMENT", "text 不能为空")
         if (text.length > MAX_INPUT_TEXT_CHARS) {
@@ -374,7 +391,7 @@ internal class RootShellDeviceController(
         }
         AgentAccessibilityService.current()?.let { service ->
             val settleAnchor = service.currentUiActivitySequence()
-            val result = service.inputTextFocused(text)
+            val result = finishWrite(service, service.inputTextFocused(text))
             if (result.ok) {
                 waitForUiSettle("input_text", service, settleAnchor)
                 return nodeActionJson("input_text", service.verifySettledText(result))
@@ -400,7 +417,7 @@ internal class RootShellDeviceController(
             val verificationSnapshot = snapshot ?: service.captureNodeSnapshot(120)
             val verificationIndex = index ?: verificationSnapshot?.nodes?.firstOrNull { it.focused && it.editable }?.index
             val settleAnchor = service.currentUiActivitySequence()
-            val result = service.setTextNode(snapshot, index, text)
+            val result = finishWrite(service, service.setTextNode(snapshot, index, text))
             if (result.ok) {
                 waitForUiSettle("replace_text", service, settleAnchor)
                 return nodeActionJson("replace_text", service.verifySettledText(verificationSnapshot, verificationIndex, text, result))
@@ -747,7 +764,7 @@ internal class RootShellDeviceController(
         }
         AgentAccessibilityService.current()?.let { service ->
             val settleAnchor = service.currentUiActivitySequence()
-            val result = service.pasteText(text)
+            val result = finishWrite(service, service.pasteText(text))
             if (result.ok) {
                 waitForUiSettle("input_text", service, settleAnchor)
                 return nodeActionJson("paste_text", service.verifySettledText(result))

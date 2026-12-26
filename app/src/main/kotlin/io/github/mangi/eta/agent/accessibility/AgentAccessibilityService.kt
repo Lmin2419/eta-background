@@ -1,10 +1,7 @@
 package io.github.mangi.eta.agent.accessibility
 
-import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
-import android.accessibilityservice.InputMethod
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -24,7 +21,6 @@ import android.os.Looper
 import android.os.PersistableBundle
 import android.os.SystemClock
 import android.text.InputType
-import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -54,7 +50,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import org.json.JSONObject
 
-class AgentAccessibilityService : AccessibilityService() {
+class AgentAccessibilityService : AccessibilityEditorHost() {
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
     }
@@ -402,7 +398,7 @@ class AgentAccessibilityService : AccessibilityService() {
 
     private fun resolveScrollSignal(event: AccessibilityEvent): ScrollSignal? {
         val source = try {
-            event.getSource(0)
+            if (Build.VERSION.SDK_INT >= 33) event.getSource(0) else event.source
         } catch (error: RuntimeException) {
             AndroidAgentLogger.warnThrottled("scroll_event_source") {
                 "Agent accessibility action=resolve_scroll_event " +
@@ -422,7 +418,7 @@ class AgentAccessibilityService : AccessibilityService() {
             maxScrollY = event.maxScrollY,
             fromIndex = event.fromIndex,
             toIndex = event.toIndex,
-            sourceUniqueId = source.uniqueId.orEmpty(),
+            sourceUniqueId = source.platformNodeId(),
             sourceViewId = source.viewIdResourceName.orEmpty(),
             sourceClassName = source.className?.toString().orEmpty(),
             sourceBounds = source.bounds(),
@@ -992,7 +988,7 @@ class AgentAccessibilityService : AccessibilityService() {
         if (directResult.ok) {
             return@runNodeActionOnMainSync directResult.copy(method = "ACTION_SET_TEXT_PASTE")
         }
-        if (directResult.code != "ACTION_FAILED") {
+        if (Build.VERSION.SDK_INT < 33 || directResult.code != "ACTION_FAILED") {
             return@runNodeActionOnMainSync directResult
         }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -1000,7 +996,7 @@ class AgentAccessibilityService : AccessibilityService() {
         val temporaryLabel = "$CLIP_LABEL:${CLIP_IDS.incrementAndGet()}"
         val temporaryClip = ClipData.newPlainText(temporaryLabel, text).apply {
             description.extras = PersistableBundle().apply {
-                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
             }
         }
         val copied = runCatching {
@@ -1073,14 +1069,7 @@ class AgentAccessibilityService : AccessibilityService() {
     @Volatile
     private var editorStart: EditorStart? = null
 
-    override fun onCreateInputMethod(): InputMethod = object : InputMethod(this) {
-        override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
-            super.onStartInput(attribute, restarting)
-            noteEditor(attribute)
-        }
-    }
-
-    internal fun noteEditor(attribute: EditorInfo) {
+    override fun noteEditor(attribute: EditorInfo) {
         if (attribute.inputType == InputType.TYPE_NULL) return
         editorStart = EditorStart(attribute.packageName.orEmpty(), SystemClock.elapsedRealtime())
     }
@@ -1093,42 +1082,13 @@ class AgentAccessibilityService : AccessibilityService() {
         windowsOnAllDisplays.get(displayId)?.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } == true
     }.getOrDefault(false)
 
-    private fun currentEditor(expectedPackage: String): Pair<InputMethod.AccessibilityInputConnection, EditorInfo>? {
-        val method = inputMethod?.takeIf { it.currentInputStarted } ?: return null
-        val info = method.currentInputEditorInfo?.takeIf { it.inputType != InputType.TYPE_NULL } ?: return null
-        if (expectedPackage.isNotBlank() && info.packageName != expectedPackage) return null
-        return method.currentInputConnection?.let { it to info }
-    }
+    private fun editorWrite(text: String, replace: Boolean, expectedPackage: String = ""): NodeActionResult =
+        if (Build.VERSION.SDK_INT >= 33) EditorApi33(this).write(text, replace, expectedPackage)
+        else NodeActionResult.failure("NO_FOCUSED_EDITABLE", "没有获得输入焦点的可编辑节点")
 
-    private fun editorWrite(text: String, replace: Boolean, expectedPackage: String = ""): NodeActionResult {
-        val (connection, info) = currentEditor(expectedPackage)
-            ?: return NodeActionResult.failure("NO_FOCUSED_EDITABLE", "没有获得输入焦点的输入框，先点一下要写的输入框")
-        if (replace) {
-            val old = connection.getSurroundingText(EDITOR_READ_CHARS, EDITOR_READ_CHARS, 0)
-            if (old == null) connection.performContextMenuAction(android.R.id.selectAll)
-            else connection.deleteSurroundingText(
-                minOf(old.selectionStart, old.selectionEnd).coerceAtLeast(0),
-                (old.text.length - maxOf(old.selectionStart, old.selectionEnd)).coerceAtLeast(0),
-            )
-        }
-        // 提交空字就是把选中的删掉。
-        connection.commitText(text, 1, null)
-        val password = info.inputType and InputType.TYPE_MASK_VARIATION in PASSWORD_VARIATIONS
-        val now = if (password) null else connection.getSurroundingText(EDITOR_READ_CHARS, EDITOR_READ_CHARS, 0)?.text?.toString()
-        val verified = now?.let { if (replace) it == text else text in it }
-        return NodeActionResult.success(method = INPUT_CONNECTION, verified = verified)
-    }
-
-    private fun editorEnter(): NodeActionResult {
-        val (connection, info) = currentEditor("")
-            ?: return NodeActionResult.failure("NO_FOCUSED_EDITABLE", "没有获得输入焦点的输入框")
-        val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
-        if (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0 &&
-            action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED
-        ) connection.performEditorAction(action)
-        else for (kind in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) connection.sendKeyEvent(KeyEvent(kind, KeyEvent.KEYCODE_ENTER))
-        return NodeActionResult.success(method = "INPUT_CONNECTION_ENTER")
-    }
+    private fun editorEnter(): NodeActionResult =
+        if (Build.VERSION.SDK_INT >= 33) EditorApi33(this).enter()
+        else NodeActionResult.failure("NO_FOCUSED_EDITABLE", "没有获得输入焦点的可编辑节点")
 
     fun imeEnter(): NodeActionResult = runNodeActionOnMainSync {
         val node = findFocusedEditableNode() ?: return@runNodeActionOnMainSync editorEnter()
@@ -1543,11 +1503,15 @@ class AgentAccessibilityService : AccessibilityService() {
         text: String,
         cursor: Int,
     ): NodeActionResult {
+        if (node.isPassword) return NodeActionResult.failure("SENSITIVE_INPUT", "密码框不能由助手填写")
         val setTextArgs = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
         if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, setTextArgs)) {
-            return NodeActionResult.failure("ACTION_FAILED", "输入节点拒绝文本修改动作")
+            val rejected = NodeActionResult.failure("ACTION_FAILED", "输入节点拒绝文本修改动作")
+            return if (Build.VERSION.SDK_INT < 33 && node.isFocused && text.isNotEmpty()) {
+                rejected.copy(textVerification = textVerification(node, text))
+            } else rejected
         }
         val safeCursor = cursor.coerceIn(0, text.length)
         val selectionArgs = Bundle().apply {
@@ -1570,6 +1534,58 @@ class AgentAccessibilityService : AccessibilityService() {
             },
             verified = !node.isPassword,
         ).copy(textVerification = if (node.isPassword) null else textVerification(node, text))
+    }
+
+    /** 仅在旧版明确拒绝 SET_TEXT 且内容没变时补粘贴。连接调试通道前后都核对同一输入焦点。 */
+    internal fun finishLegacyWrite(
+        result: NodeActionResult,
+        key: (ready: () -> Boolean) -> Boolean?,
+    ): NodeActionResult {
+        if (Build.VERSION.SDK_INT >= 33 || result.code != "ACTION_FAILED") return result
+        val proof = result.textVerification ?: return result
+        val node = proof.node
+        val original = node.realText()
+        fun sameTarget(): Boolean = proof.serviceToken == serviceToken && node.refresh() && !node.isPassword &&
+            node.isUsableInputTarget() && node.isFocused && node.windowId == proof.window &&
+            node.packageName?.toString() == proof.packageName && node.className?.toString() == proof.className &&
+            findFocusedEditableNode() == node
+        fun selected(): Boolean = sameTarget() && node.realText() == original &&
+            (original.isEmpty() || node.textSelectionStart == 0 && node.textSelectionEnd == original.length)
+        val ready = runNodeActionOnMainSync {
+            if (!sameTarget() || node.realText() != original) return@runNodeActionOnMainSync NodeActionResult.outcomeUnknown()
+            if (original.isNotEmpty() && !selected()) {
+                val args = Bundle().apply {
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0)
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, original.length)
+                }
+                if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args) || !selected()) {
+                    return@runNodeActionOnMainSync result.copy(textVerification = null)
+                }
+            }
+            NodeActionResult.success("SELECTION")
+        }
+        if (!ready.ok) return ready
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        return withTemporaryPaste(clipboard, proof.expected) { owned ->
+            fun readyToPaste(): Boolean = owned() && readNodes { selected() } == true
+            fun verified(method: String): NodeActionResult {
+                val ok = readNodes { sameTarget() && node.realText() == proof.expected } == true
+                return if (ok) NodeActionResult.success(method, verified = true).copy(textVerification = proof)
+                    else NodeActionResult.outcomeUnknown()
+            }
+            val paste = runNodeActionOnMainSync {
+                if (!owned() || !selected()) return@runNodeActionOnMainSync NodeActionResult.outcomeUnknown()
+                if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) NodeActionResult.success("ACTION_PASTE")
+                else NodeActionResult.failure("PASTE_REJECTED", "输入节点拒绝粘贴动作")
+            }
+            if (paste.ok) return@withTemporaryPaste verified("ACTION_PASTE")
+            if (paste.code != "PASTE_REJECTED" || !readyToPaste()) return@withTemporaryPaste NodeActionResult.outcomeUnknown()
+            when (key(::readyToPaste)) {
+                true -> verified("KEYCODE_PASTE")
+                false -> NodeActionResult.outcomeUnknown()
+                null -> paste
+            }
+        }
     }
 
     private fun textVerification(node: AccessibilityNodeInfo, expected: String) = TextVerification(
@@ -1825,7 +1841,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 if (!node.isVisibleToUser) return
                 val bounds = node.bounds()
                 val key = buildString {
-                    append(node.uniqueId.orEmpty())
+                    append(node.platformNodeId())
                     append('|')
                     append(node.className?.toString().orEmpty())
                     append('|')
@@ -1836,7 +1852,7 @@ class AgentAccessibilityService : AccessibilityService() {
                     append(node.contentDescription?.toString().orEmpty().take(80))
                 }
                 if (
-                    node.uniqueId?.isNotBlank() == true ||
+                    node.platformNodeId().isNotBlank() ||
                     node.viewIdResourceName?.isNotBlank() == true ||
                     node.text?.isNotBlank() == true ||
                     node.contentDescription?.isNotBlank() == true
@@ -2072,7 +2088,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 out += IndexedNode(
                     index = out.size,
                     node = node,
-                    uniqueId = node.uniqueId.orEmpty(),
+                    uniqueId = node.observedNodeId(),
                     windowId = node.windowId,
                     text = text,
                     desc = desc,
@@ -2470,7 +2486,7 @@ class AgentAccessibilityService : AccessibilityService() {
         val nodes: List<UiNode> = indexedNodes.map(IndexedNode::toUiNode)
 
         internal fun hasUnambiguousIdentity(target: IndexedNode): Boolean {
-            if (!target.hasStrongIdentity()) return false
+            if (Build.VERSION.SDK_INT < 33 || !target.hasStrongIdentity()) return false
             val hasUniqueId = target.uniqueId.isNotBlank()
             val matches = if (hasUniqueId) {
                 indexedNodes.count { candidate -> candidate.uniqueId == target.uniqueId }
@@ -2558,7 +2574,7 @@ class AgentAccessibilityService : AccessibilityService() {
 
         private fun AccessibilityNodeInfo.toIdentity(): AccessibilityNodeIdentity =
             AccessibilityNodeIdentity(
-                uniqueId = uniqueId.orEmpty(),
+                uniqueId = observedNodeId(),
                 windowId = windowId,
                 packageName = packageName?.toString().orEmpty(),
                 className = className?.toString().orEmpty(),
@@ -2598,7 +2614,7 @@ class AgentAccessibilityService : AccessibilityService() {
             if (!runCatching { node.refresh() }.getOrDefault(false)) return null
             if (!node.isVisibleToUser || !node.isEnabled) return null
             val refreshedIdentity = AccessibilityNodeIdentity(
-                uniqueId = node.uniqueId.orEmpty(),
+                uniqueId = node.observedNodeId(),
                 windowId = node.windowId,
                 packageName = node.packageName?.toString().orEmpty(),
                 className = node.className?.toString().orEmpty(),
@@ -2622,7 +2638,7 @@ class AgentAccessibilityService : AccessibilityService() {
             fun capture(node: AccessibilityNodeInfo): NodeActionTarget = NodeActionTarget(
                 node = node,
                 identity = AccessibilityNodeIdentity(
-                    uniqueId = node.uniqueId.orEmpty(),
+                    uniqueId = node.observedNodeId(),
                     windowId = node.windowId,
                     packageName = node.packageName?.toString().orEmpty(),
                     className = node.className?.toString().orEmpty(),
@@ -2715,7 +2731,7 @@ class AgentAccessibilityService : AccessibilityService() {
     ) {
         companion object {
             fun from(node: AccessibilityNodeInfo): ScrollTargetIdentity = ScrollTargetIdentity(
-                uniqueId = node.uniqueId.orEmpty(),
+                uniqueId = node.platformNodeId(),
                 viewId = node.viewIdResourceName.orEmpty(),
                 className = node.className?.toString().orEmpty(),
                 bounds = Rect().also(node::getBoundsInScreen),
@@ -2749,11 +2765,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 SCROLL_VERIFY_TIMEOUT_MS
         private const val SCROLL_EVENT_QUEUE_CAPACITY = 1
         /** 直接往输入连接里写字时，光标前后各读这么多字。 */
-        private const val EDITOR_READ_CHARS = 4_000
         private const val INPUT_CONNECTION = "INPUT_CONNECTION"
-        private val PASSWORD_VARIATIONS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD,
-            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-            InputType.TYPE_NUMBER_VARIATION_PASSWORD)
         private const val MAX_SCROLL_SIGNALS = 64
 
         private val GESTURE_CALLBACK_THREAD = HandlerThread("agent-gesture-callback").apply {
