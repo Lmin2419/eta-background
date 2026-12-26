@@ -34,6 +34,7 @@ internal fun bootPlan(
 
 class PowerBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        PowerWatch.onBroadcast(context, intent.action)
         if (intent.action != Intent.ACTION_BOOT_COMPLETED || !HyperPowerBackupFile.exists(context) ||
             !context.powerPrefs().getBoolean(AUTO_REPAIR, true)) return
         WorkManager.getInstance(context).enqueueUniqueWork("pang.power.boot", ExistingWorkPolicy.KEEP,
