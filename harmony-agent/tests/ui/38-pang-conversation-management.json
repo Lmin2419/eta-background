@@ -43,7 +43,7 @@
     },
     {
       "waitFor": {
-        "id": "eta-conversation-list"
+        "id": "pang-sidebar-list"
       },
       "timeout": 10
     },
@@ -51,7 +51,7 @@
       "waitFor": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-sidebar-list"
         }
       },
       "timeout": 10
@@ -61,7 +61,7 @@
     },
     {
       "tap": {
-        "a11y": "新建对话"
+        "id": "pang-sidebar-new"
       }
     },
     {
@@ -107,7 +107,7 @@
       "waitFor": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-sidebar-list"
         }
       },
       "timeout": 10
@@ -116,7 +116,36 @@
       "waitFor": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -125,7 +154,7 @@
       "longPress": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "hold": 1
@@ -145,7 +174,7 @@
       "waitFor": {
         "text": "置顶",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -154,7 +183,7 @@
       "waitFor": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -163,7 +192,7 @@
       "waitFor": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -175,7 +204,7 @@
       "longPress": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "hold": 1
@@ -193,76 +222,110 @@
     },
     {
       "waitFor": {
-        "text": "已归档",
-        "within": {
-          "id": "eta-conversation-list"
-        }
+        "id": "pang-history-archive-entry"
       },
       "timeout": 10
     },
     {
-      "waitFor": {
+      "expectMissing": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
-      },
-      "timeout": 10
+      }
     },
     {
-      "waitFor": {
+      "expect": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
-      },
-      "timeout": 10
+      }
     },
     {
       "screenshot": "archived-with-other-conversation"
     },
     {
-      "longPress": {
-        "text": "local alpha management",
-        "within": {
-          "id": "eta-conversation-list"
-        }
-      },
-      "hold": 1
-    },
-    {
-      "waitFor": {
-        "text": "取消归档"
-      },
-      "timeout": 10
-    },
-    {
       "tap": {
-        "text": "取消归档"
+        "id": "pang-history-archive-entry"
       }
     },
     {
       "waitFor": {
-        "text": "置顶",
+        "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
     },
     {
       "expectMissing": {
-        "text": "已归档",
+        "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
+      }
+    },
+    {
+      "screenshot": "archive-only-original"
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "取消归档"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "取消归档"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-search"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "置顶",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-history-archive-entry"
       }
     },
     {
       "waitFor": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -271,7 +334,7 @@
       "waitFor": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -283,7 +346,7 @@
       "longPress": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "hold": 1
@@ -303,7 +366,7 @@
       "expectMissing": {
         "text": "置顶",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       }
     },
@@ -311,7 +374,7 @@
       "waitFor": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -320,7 +383,7 @@
       "waitFor": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -329,7 +392,7 @@
       "longPress": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "hold": 1
@@ -382,7 +445,7 @@
       "waitFor": {
         "text": "local alpha management renamed",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -391,7 +454,7 @@
       "expectMissing": {
         "text": "local alpha management",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       }
     },
@@ -399,7 +462,7 @@
       "waitFor": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -411,7 +474,7 @@
       "longPress": {
         "text": "local alpha management renamed",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "hold": 1
@@ -439,7 +502,7 @@
       "waitFor": {
         "text": "local alpha management renamed",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -448,7 +511,7 @@
       "waitFor": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -458,7 +521,7 @@
     },
     {
       "tap": {
-        "placeholder": "搜索对话"
+        "id": "pang-history-search"
       },
       "expectChange": false
     },
@@ -469,7 +532,7 @@
       "waitFor": {
         "text": "local alpha management renamed",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       },
       "timeout": 10
@@ -478,7 +541,7 @@
       "expectMissing": {
         "text": "local beta separate",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       }
     },
@@ -489,7 +552,7 @@
       "tap": {
         "text": "local alpha management renamed",
         "within": {
-          "id": "eta-conversation-list"
+          "id": "pang-history-list"
         }
       }
     },
