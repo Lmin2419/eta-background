@@ -884,23 +884,55 @@ class SmokeDriver : Instrumentation() {
             }
             error("Language did not apply on the next activity: $locale")
         }
+        var pageId = 0
         fun open(route: AppRoute) {
+            // setContent can reuse the composition. A remembered NavBackStack ignores
+            // later changes to initialRoute, and the group remembers the vendor probe.
+            val id = ++pageId
             runOnMainSync {
                 host.setContent {
-                    AgentAppTheme(AppearanceSettings(), true) { AgentAppRoot(initialRoute = route) }
+                    key(id) {
+                        AgentAppTheme(AppearanceSettings(), true) { AgentAppRoot(initialRoute = route) }
+                    }
                 }
             }
             waitForIdleSync()
             SystemClock.sleep(1500)
+            if (route == AppRoute.Permissions) {
+                val deadline = SystemClock.uptimeMillis() + 8000
+                var visible = false
+                do {
+                    runOnMainSync { visible = foregroundContains(text("ui_permission_health_3048bb")) }
+                    if (!visible) SystemClock.sleep(100)
+                } while (!visible && SystemClock.uptimeMillis() < deadline)
+                check(visible) { "Permissions route not visible" }
+            }
+        }
+        // Android 11's text search can miss Compose virtual descendants. Traverse the
+        // actual active accessibility tree as well. Never accept off-screen matches.
+        fun visibleBounds(label: String): android.graphics.Rect? {
+            val root = driver.rootInActiveWindow ?: return null
+            if (root.packageName?.toString() != targetContext.packageName) return null
+            fun bounds(node: android.view.accessibility.AccessibilityNodeInfo): android.graphics.Rect? {
+                if (!node.isVisibleToUser ||
+                    (node.text?.contains(label) != true && node.contentDescription?.contains(label) != true)) return null
+                return android.graphics.Rect().also(node::getBoundsInScreen).takeUnless { it.isEmpty }
+            }
+            root.findAccessibilityNodeInfosByText(label).forEach { bounds(it)?.let { rect -> return rect } }
+            fun visit(node: android.view.accessibility.AccessibilityNodeInfo): android.graphics.Rect? {
+                bounds(node)?.let { return it }
+                for (i in 0 until node.childCount) {
+                    visit(node.getChild(i) ?: continue)?.let { return it }
+                }
+                return null
+            }
+            return visit(root)
         }
         fun find(label: String, maxScrolls: Int): android.graphics.Rect? {
             val dm = host.resources.displayMetrics
             val x = dm.widthPixels / 2
             for (step in 0..maxScrolls) {
-                val match = driver.rootInActiveWindow?.findAccessibilityNodeInfosByText(label)
-                    ?.firstOrNull { it.isVisibleToUser && (it.text?.contains(label) == true ||
-                        it.contentDescription?.contains(label) == true) }
-                if (match != null) return android.graphics.Rect().also(match::getBoundsInScreen)
+                visibleBounds(label)?.let { return it }
                 if (step < maxScrolls) {
                     command("input swipe $x ${dm.heightPixels * 3 / 4} $x ${dm.heightPixels / 3} 510")
                     SystemClock.sleep(750)
@@ -919,11 +951,13 @@ class SmokeDriver : Instrumentation() {
             inject(null)
             open(AppRoute.Permissions)
             val title = text("vivo_title")
+            snap("ordinary-permissions")
             check(find(title, 7) == null)
             open(AppRoute.Settings)
             awaitPageContent(AppRoute.Settings)
             inject("OriginOS 1.0")
             open(AppRoute.Permissions)
+            snap("vivo-initial")
             checkNotNull(find(title, 9)) { "vivo group missing" }
             snap("vivo-permissions")
             checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
