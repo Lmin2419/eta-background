@@ -65,4 +65,5 @@
     <string name="power_vivo_next">先關閉藍心小V 的按鍵喚醒，再回來試一次。</string>
     <string name="power_vivo_check_missing">請你確認預設助理是 PANG，並允許顯示懸浮窗。</string>
     <string name="power_pending_result">正在檢查，請保持頁面開啟。</string>
+    <string name="power_wake_locked">PANG 已喚起。請先解鎖，再長按電源鍵。</string>
 </resources>
