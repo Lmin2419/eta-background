@@ -24,6 +24,7 @@ import { PangUsageScreen } from '../../harmony/PangUsageScreen';
 import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
 import { PangLocalRoleScreen } from '../../harmony/PangLocalRoleScreen';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
+import { canReadGalleryFull, GalleryFullOwner, GalleryFullAccess } from '../../../core/pang/data/galleryFullOwner';
 import { PangGalleryScreen } from '../../harmony/PangGalleryScreen';
 import { PangHomeTabs, PangHubTab, PangHomeTabMetrics } from '../components/PangHomeTabs';
 import { ConversationDocument } from '../../../core/conversations';
@@ -44,6 +45,7 @@ export struct AgentAppShell {
   private pathStack: NavPathStack = new NavPathStack();
   private pathKey: string = '';
   private syncing: boolean = false;
+  private galleryFullOwner:GalleryFullOwner=new GalleryFullOwner();
   @State private widthVp: number = S.Dp0;
   @State private sheetVisible: boolean = false;
   aboutToAppear(): void { this.sync(); }
@@ -84,6 +86,7 @@ export struct AgentAppShell {
     else if(!archived&&this.state.localPanel?.kind==='archive')this.controller?.back();
   }
   private sync(): void {
+    this.galleryFullOwner.sync();
     this.sheetVisible = this.state.sheet === 'catalog';
     const routes = this.state.routes.slice(1);
     const localIdentity=this.localPanelIdentity();
@@ -175,7 +178,7 @@ export struct AgentAppShell {
           else if (name === 'PangUsage') { PangUsageScreen({ readSnapshot: () => this.gallerySnapshot(), onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangLocalDiagnostics') { PangLocalDiagnosticsScreen({ appReady: this.state.ready, appBusy: this.state.busy, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangProjects') { PangProjectsScreen({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); } }) }
-          else if (name === 'PangGallery') { PangGalleryScreen({ readSnapshot: () => this.gallerySnapshot(), onOpenSource: (id: string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); } }) }
+          else if (name === 'PangGallery') { PangGalleryScreen({ readSnapshot: () => this.gallerySnapshot(), onOpenSource: (id: string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); },attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
           else if (name === 'PangTasks') { PangTaskCenter({ view: localTasksFor(this.controller, this.state), controller: this.controller, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangProbe') { PangProbeScreen({ preview: this.preview, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'HarmonyPhoneOps') { PhoneOpsScreen({ shell: this.controller }) }
@@ -193,9 +196,17 @@ export struct AgentAppShell {
           else if (name === AppRouteName.AppearanceSettings) { AppearanceSettingsScreen({state:this.state,controller:this.controller}) }
         }.layoutWeight(1).width('100%')
       }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
-    }.hideTitleBar(true).onBackPressed(() => { this.controller?.back(); return true; })
+    }.hideTitleBar(true).onBackPressed(() => { if(name==='PangGallery'&&this.galleryFullOwner.back())return true;this.controller?.back(); return true; })
   }
   @Builder private modelSheet() { RemoteModelImportSheet({ state: this.state, controller: this.controller }) }
+  private attachGalleryFullOwner(back:()=>boolean,sync:()=>void):GalleryFullAccess|null {
+    const owner=this.controller;if(!owner)return null;
+    return this.galleryFullOwner.attach(()=>{
+      const same=owner===this.controller;
+      if(!same||!canReadGalleryFull(this.state,true,owner.runtime.active()))return false;
+      return canReadGalleryFull(owner.snapshot(),same,owner.runtime.active());
+    },(id:string)=>owner.ports.chats.get(id)??null,back,sync);
+  }
   private gallerySnapshot(): ConversationDocument | null {
     return this.state.ready && this.controller ? this.controller.ports.chats.snapshot() : null;
   }

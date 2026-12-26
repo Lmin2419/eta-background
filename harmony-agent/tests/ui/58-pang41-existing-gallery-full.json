@@ -1,0 +1,375 @@
+{
+  "name": "58-pang41-existing-gallery-full",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "artifact-fixture-40"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Artifact fixture complete."
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "复制"
+      },
+      "timeout": 15
+    },
+    {
+      "wait": 2
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Column A · Column B · Column C"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "表格"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Column A · Column B · Column C"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "Local bar fixture"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "打开"
+      }
+    },
+    {
+      "tap": {
+        "text": "预览本地数据"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "仅显示前 4 行、前 3 列"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "expect": {
+        "text": "Sample C"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Excluded fixture row"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Outside column"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "打开",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "existing-gallery-selected-sample"
+    },
+    {
+      "tap": {
+        "text": "打开",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-artifact-full"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "Column A,Column B,Column C,Outside column"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "Excluded fixture row,10,11,12"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "I,22,23,24"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "仅显示前 4 行、前 3 列"
+      }
+    },
+    {
+      "expectMissing": {
+        "placeholder": "搜索成品标题"
+      }
+    },
+    {
+      "screenshot": "existing-gallery-native-full"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "contains": "仅显示前 4 行、前 3 列"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "expect": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Excluded fixture row"
+      }
+    },
+    {
+      "screenshot": "system-back-restored-sample"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "预览本地数据"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "仅显示前 4 行、前 3 列"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "打开"
+      }
+    },
+    {
+      "expect": {
+        "placeholder": "搜索成品标题"
+      }
+    },
+    {
+      "screenshot": "system-back-cleared-sample"
+    },
+    {
+      "tap": {
+        "text": "预览本地数据"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "打开",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "打开",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-artifact-full"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-local-artifact-full-close"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "仅显示前 4 行、前 3 列"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "screenshot": "explicit-close-restored-sample"
+    },
+    {
+      "tap": {
+        "text": "打开",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-artifact-full"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Artifact fixture complete."
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Column A · Column B · Column C"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "仅显示前 4 行、前 3 列"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "expect": {
+        "placeholder": "搜索成品标题"
+      }
+    },
+    {
+      "tap": {
+        "text": "表格"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Column A · Column B · Column C"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "预览本地数据"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "仅显示前 4 行、前 3 列"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "收起预览"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "tap": {
+        "text": "打开原对话"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Artifact fixture complete."
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "screenshot": "actual-existing-source-reopened"
+    }
+  ]
+}

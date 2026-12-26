@@ -400,6 +400,13 @@
         "shell"
       ],
       "accepted_sha256": "5adbcea6a1a4c8f23f182be197c0cb271c9e74bfa61c5c187162793997fdb679"
+    },
+    "58-pang41-existing-gallery-full.json": {
+      "name": "58-pang41-existing-gallery-full",
+      "lines": [
+        "data"
+      ],
+      "accepted_sha256": "a521be892185f69527a78170cf0b191f46622eb94a1b7e9f5014b1c062333777"
     }
   }
 }
