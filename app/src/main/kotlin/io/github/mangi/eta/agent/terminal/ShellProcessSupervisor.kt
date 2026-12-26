@@ -6,6 +6,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
+import io.github.mangi.eta.agent.device.RootAccess
 
 /** 负责 Shell 进程的启动接纳、所有权识别、进程树终止与回收。 */
 internal class ShellProcessSupervisor(
@@ -83,7 +84,7 @@ internal class ShellProcessSupervisor(
         }
         val process = runCatching {
             val builder = if (identity == "root") {
-                ProcessBuilder("su", "-c", launcher)
+                RootAccess.processBuilder(launcher)
             } else {
                 ProcessBuilder("sh", "-c", launcher)
             }
@@ -543,7 +544,7 @@ internal class ShellProcessSupervisor(
         }
         val process = runCatching {
             val builder = if (metadata.identity == "root") {
-                ProcessBuilder("su", "-c", guardedCommand)
+                RootAccess.processBuilder(guardedCommand)
             } else {
                 ProcessBuilder("sh", "-c", guardedCommand)
             }

@@ -55,6 +55,11 @@ internal object RootAccess {
 
     fun request(context: Context): Job = startProbe(context, explicit = true)
 
+    private val options = RootCommandOptions()
+    fun command(script: String): List<String> = options.command(script)
+
+    fun processBuilder(script: String): ProcessBuilder = ProcessBuilder(command(script))
+
     /**
      * 工具或 Runtime 启动阶段等待探测完成；若此前已授过权（last_granted=true）但本次探测处于临时失败态
      * （例如重启后 KernelSU 临时 Root 尚未就绪或超时），在冷却时间后自动复检一次，避免整次进程周期失灵。
@@ -129,8 +134,12 @@ internal object RootAccess {
                     return@launch
                 }
                 val result = runInterruptible {
-                    BoundedRootCommandExecutor(AndroidAgentLogger, rootAvailable = { true }).use {
-                        it.execute("id -u", timeoutMillis = 30_000L, maxOutputBytes = 256)
+                    BoundedRootCommandExecutor(
+                        logger = AndroidAgentLogger,
+                        rootAvailable = { true },
+                        onRootDenied = {},
+                    ).use {
+                        options.probe { it.execute("id -u", timeoutMillis = 30_000L, maxOutputBytes = 256) }
                     }
                 }
                 val (status, nextLastGranted) = classifyRootProbeOutcome(
@@ -162,6 +171,25 @@ internal object RootAccess {
         .any { path -> File(path, "su").let { it.isFile && it.canExecute() } }
 }
 
+/** 探测只读 UID 时允许回退一次。后续操作直接沿用该进程已确认的参数，不重放业务命令。 */
+internal class RootCommandOptions {
+    @Volatile private var useMountMaster = true
+
+    fun command(script: String): List<String> = if (useMountMaster) {
+        listOf("su", "-mm", "-c", script)
+    } else {
+        listOf("su", "-c", script)
+    }
+
+    @Synchronized
+    fun probe(checkUid: () -> BoundedRootCommandExecutor.Result): BoundedRootCommandExecutor.Result {
+        val result = checkUid()
+        if (!useMountMaster || result.errorCode != "ROOT_OPTION_UNSUPPORTED") return result
+        useMountMaster = false
+        return checkUid()
+    }
+}
+
 internal fun shouldRequestRoot(explicit: Boolean, attempted: Boolean, wasGranted: Boolean): Boolean =
     explicit || !attempted || wasGranted
 
@@ -182,9 +210,11 @@ internal fun classifyRootProbeOutcome(
     val granted = result.ok && result.stdout.trim() == "0"
     if (granted) return RootAccessStatus.GRANTED to true
     val status = when {
+        result.errorCode == "ROOT_OPTION_UNSUPPORTED" -> RootAccessStatus.UNAVAILABLE
         result.errorCode == "ROOT_UNAVAILABLE" -> RootAccessStatus.UNAVAILABLE
         result.timedOut -> RootAccessStatus.TIMED_OUT
         result.errorCode == "ROOT_INPUT_FAILED" || result.errorCode == "ROOT_OUTPUT_FAILED" -> RootAccessStatus.UNAVAILABLE
+        result.rootGranted -> RootAccessStatus.UNAVAILABLE
         else -> RootAccessStatus.DENIED
     }
     // 临时不可用或超时不擦除历史授权，仅在确认被拒绝时清除 last_granted。

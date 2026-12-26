@@ -32,5 +32,6 @@ class RootCommandEnvelopeTest {
     fun originalCommandIsQuotedInsideSeparateShell() {
         val envelope = RootCommandEnvelope("printf '%s' 'hello'; exit 1", token = "test")
         assertTrue(envelope.script.endsWith("exec /system/bin/sh -c 'printf '\\''%s'\\'' '\\''hello'\\''; exit 1'"))
+        assertFalse(envelope.script.contains("nsenter"))
     }
 }
