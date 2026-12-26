@@ -132,3 +132,19 @@ class PowerTest(unittest.TestCase):
             self.assertFalse(lab.wake_help_windows(help_window.replace(original, replacement)))
         duplicate = help_window + help_window.replace("12ac", "12ad")
         self.assertEqual(lab.wake_help_windows(duplicate), {"12ac", "12ad"})
+
+    def test_boot_requires_user_receiver_barrier_and_launcher_without_prelaunch(self):
+        with patch.object(lab, "shell", side_effect=["RUNNING_UNLOCKED", "", "", "  showing=false"]) as sh, \
+             patch.object(lab, "configured", return_value=True), patch.object(lab, "awake", return_value=True), \
+             patch.object(lab, "drawn_launcher", return_value=True):
+            lab.boot_ready("com.example.home")
+            self.assertEqual([c.args for c in sh.call_args_list],
+                             [("am", "get-started-user-state", "0"), ("am", "wait-for-broadcast-barrier"),
+                              ("dumpsys", "window", "windows"), ("dumpsys", "window", "policy")])
+
+    def test_input_error_does_not_wait_forever_or_replay(self):
+        with patch.object(lab, "input_writer", side_effect=RuntimeError("unavailable")) as sender, \
+             patch.object(lab, "windows", return_value=set()), patch.object(lab, "awake", return_value=True):
+            with self.assertRaisesRegex(RuntimeError, "unavailable"):
+                lab.trial("boot", 1)
+            sender.assert_called_once()
