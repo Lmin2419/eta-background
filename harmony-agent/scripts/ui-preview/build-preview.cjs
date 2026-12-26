@@ -9,15 +9,15 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const project = path.resolve(__dirname, '../..');
+const originalProject = path.resolve(__dirname, '../..');
 const out = path.resolve(process.argv[2]);
 const extraPages = process.argv.slice(3);
 const sdk = path.resolve(process.env.OHOS_SDK_ETS || path.join(require('os').homedir(), '.cache/ohos-sdk-26/ets'), '..');
 const loader = path.join(sdk, 'ets/build-tools/ets-loader');
-const moduleDir = path.join(project, 'entry');
-const src = path.join(moduleDir, 'src/main/ets');
 fs.rmSync(out, { recursive: true, force: true });
 for (const d of ['ets', 'cache', 'res']) fs.mkdirSync(path.join(out, d), { recursive: true });
+// Linux Previewer is the public OpenHarmony target, never the device target.
+const {project,moduleDir,src}=require('../target-source-stage.cjs').stageTargetSources(originalProject,path.join(out,'target-project'),'emulator');
 
 // 1. module.json as the build would merge it.
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));

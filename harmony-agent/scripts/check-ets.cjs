@@ -16,10 +16,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const project = path.resolve(__dirname, '..');
+const originalProject = path.resolve(__dirname, '..');
 const sdk = path.resolve(process.env.OHOS_SDK_ETS || path.join(os.homedir(), '.cache/ohos-sdk-26/ets'));
 const loader = path.join(sdk, 'build-tools/ets-loader');
 const showWarnings = process.argv.includes('--warnings');
+// Public OpenHarmony SDK checks its emulator target; explicitly select default with a
+// compatible HarmonyOS SDK to check the device build, including real CoreSpeechKit.
+const targetArgs=process.argv.filter(a=>a.startsWith('--target='));
+const target=targetArgs[0]?.split('=')[1]||'emulator';
+if(targetArgs.length>1||!['default','emulator'].includes(target)){console.error('Use --target=default or --target=emulator');process.exit(2);}
 if (!fs.existsSync(path.join(loader, 'main.js'))) {
   console.error('OpenHarmony SDK not found at ' + sdk + '. Run: bash scripts/fetch-ohos-sdk.sh, then set OHOS_SDK_ETS.');
   process.exit(2);
@@ -38,7 +43,11 @@ function isFalsePositive(text) {
   return TWO_WAY_BINDING_OK.test(line);
 }
 
-const src = path.join(project, 'entry/src/main/ets');
+const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-check-'));
+// Cleanup also on a staging/SDK exception; never touch the input project.
+process.on('exit',()=>fs.rmSync(cache,{recursive:true,force:true}));
+const staged=require('./target-source-stage.cjs').stageTargetSources(originalProject,path.join(cache,'project'),target);
+const {project,src}=staged;
 const pages = JSON.parse(fs.readFileSync(path.join(project, 'entry/src/main/resources/base/profile/main_pages.json'), 'utf8')).src;
 const entries = {};
 for (const page of pages) entries[page] = path.join(src, page + '.ets');
@@ -57,13 +66,12 @@ entries.etaStartupCore = path.join(src, 'core/eta/startupSplash.ts');
 // E07b2 is deliberately not wired to the production entry, but its RDB adapter must still be checked.
 entries.etaConversationDatabase = path.join(src, 'platform/EtaConversationDatabase.ets');
 
-const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-check-'));
 const config = {
   projectPath: src, projectRootPath: project, modulePath: path.join(project, 'entry'),
   cachePath: cache, buildPath: cache, aceModuleBuild: cache,
   aceModuleJsonPath: path.join(project, 'entry/src/main/module.json5'),
   etsLoaderPath: loader, compilerTypes: [], packageManagerType: 'ohpm',
-  compatibleSdkVersion: 20, compileSdkVersion: 26, runtimeOS: 'HarmonyOS', arkTSVersion: '1.1',
+  compatibleSdkVersion: target==='default'?20:23, compileSdkVersion: 26, runtimeOS: target==='default'?'HarmonyOS':'OpenHarmony', arkTSVersion: '1.1',
   bundleName: 'com.example.harmonyagent', moduleName: 'entry', allowEtsAnnotations: true
 };
 
@@ -102,12 +110,10 @@ if (regression.error || regression.status !== 0) {
   found.error.push('ArkUI parent-check regression failed:\n' + (regression.stdout || '') +
     (regression.stderr || '') + (regression.error?.message || ''));
 }
-fs.rmSync(cache, { recursive: true, force: true });
-
 const relative = text => text.split(project + path.sep).join('');
 const errors = found.error.filter(e => !isFalsePositive(e)).map(relative);
 const version = JSON.parse(fs.readFileSync(path.join(sdk, 'oh-uni-package.json'), 'utf8')).version;
-console.log('ArkTS check with OpenHarmony SDK ' + version + ': ' + errors.length + ' error(s), ' + found.warn.length + ' warning(s), '
+console.log('ArkTS check with '+(target==='default'?'HarmonyOS':'OpenHarmony')+' SDK ' + version + ' ('+target+' target): ' + errors.length + ' error(s), ' + found.warn.length + ' warning(s), '
   + (found.error.length - errors.length) + ' known false positive(s) ignored.');
 for (const e of errors) console.log('\n' + e);
 if (showWarnings) for (const w of found.warn) console.log('\n' + relative(w));
