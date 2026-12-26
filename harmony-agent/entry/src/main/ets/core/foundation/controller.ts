@@ -310,6 +310,10 @@ export class FoundationController {
       if(this.navigation.sheet==='models'&&!this.runtime.active(this.ports.chats.selectedId)) void this.useModel({key:model.id,profileId:model.providerId,provider:model.providerName,model:model.modelId});
     }))this.changed();
   }
+  /** Commit only a confirmed full-list drag order; partial filtered rows are not a permutation. */
+  async reorderProviders(ids:readonly string[],expectedIds?:readonly string[]):Promise<boolean>{
+    return this.action(()=>this.ports.profiles.reorder(ids,expectedIds));
+  }
   async useModel(choice: ModelChoice): Promise<void> {
     const saved = await this.action(async () => {
       const id = this.ports.chats.selectedId;
