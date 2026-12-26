@@ -1,0 +1,312 @@
+{
+  "name": "model41-presets-preview",
+  "page": "pages/PangModelPresetPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "model-preset-create"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "保存模型和默认思考强度"
+      }
+    },
+    {
+      "dump": "preset-empty"
+    },
+    {
+      "tap": {
+        "id": "model-preset-create"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-name",
+        "text": "Example Model"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "preset-save-dialog"
+    },
+    {
+      "tap": {
+        "id": "model-preset-save"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-row-preset41-1"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Example Model",
+        "within": {
+          "id": "model-preset-row-preset41-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "沿用设置",
+        "within": {
+          "id": "model-preset-row-preset41-1"
+        }
+      }
+    },
+    {
+      "dump": "preset-created"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "preset41-fixture-selected",
+        "text": "Example Model"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-profile",
+        "text": "model41-preview"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-model",
+        "text": "fixture-reasoning"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-override",
+        "text": "null"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-requests",
+        "text": "0"
+      }
+    },
+    {
+      "tap": {
+        "id": "preset41-fixture-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-row-preset41-1"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "preset-reopened"
+    },
+    {
+      "tap": {
+        "id": "model-preset-row-preset41-1"
+      }
+    },
+    {
+      "dump": "preset-row-menu-rename"
+    },
+    {
+      "waitFor": {
+        "text": "重命名"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "重命名"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-name",
+        "text": "Example Model"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "model-preset-name"
+      },
+      "expectChange": false
+    },
+    {
+      "key": "End"
+    },
+    {
+      "type": " daily",
+      "delay": 0.08
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-name",
+        "text": "Example Model daily"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "preset-rename-dialog"
+    },
+    {
+      "tap": {
+        "id": "model-preset-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Example Model daily",
+        "within": {
+          "id": "model-preset-row-preset41-1"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "preset-renamed"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "preset41-fixture-selected",
+        "text": "Example Model"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-profile",
+        "text": "model41-preview"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-model",
+        "text": "fixture-reasoning"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-override",
+        "text": "null"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-requests",
+        "text": "0"
+      }
+    },
+    {
+      "tap": {
+        "id": "preset41-fixture-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Example Model daily",
+        "within": {
+          "id": "model-preset-row-preset41-1"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "model-preset-row-preset41-1"
+      }
+    },
+    {
+      "dump": "preset-row-menu-delete"
+    },
+    {
+      "waitFor": {
+        "text": "删除"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "删除"
+      },
+      "expectChange": false
+    },
+    {
+      "dump": "preset-delete-confirm"
+    },
+    {
+      "back": true,
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "Example Model daily",
+        "within": {
+          "id": "model-preset-row-preset41-1"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "preset-delete-cancelled"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "preset41-fixture-selected",
+        "text": "Example Model"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-profile",
+        "text": "model41-preview"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-model",
+        "text": "fixture-reasoning"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-override",
+        "text": "null"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-requests",
+        "text": "0"
+      }
+    }
+  ]
+}

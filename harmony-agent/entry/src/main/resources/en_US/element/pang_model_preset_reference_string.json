@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "model_presets_title",
+      "value": "Model Presets"
+    },
+    {
+      "name": "model_presets_save_title",
+      "value": "Save as Preset"
+    },
+    {
+      "name": "model_presets_unavailable",
+      "value": "Model unavailable"
+    },
+    {
+      "name": "model_presets_rename",
+      "value": "Rename preset"
+    },
+    {
+      "name": "model_presets_name_hint",
+      "value": "Preset name, e.g. Daily or Deep work"
+    }
+  ]
+}

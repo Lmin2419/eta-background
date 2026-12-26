@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "model_presets_title",
+      "value": "模型预设"
+    },
+    {
+      "name": "model_presets_save_title",
+      "value": "存为预设"
+    },
+    {
+      "name": "model_presets_unavailable",
+      "value": "模型不可用"
+    },
+    {
+      "name": "model_presets_rename",
+      "value": "重命名预设"
+    },
+    {
+      "name": "model_presets_name_hint",
+      "value": "预设名字，比如「日常」「深度」"
+    }
+  ]
+}

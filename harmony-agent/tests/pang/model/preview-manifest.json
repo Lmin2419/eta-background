@@ -22,5 +22,9 @@
   {
     "file": "model41-provider-cover.json",
     "page": "pages/PangModelProviderPreview"
+  },
+  {
+    "file": "model41-presets-preview.json",
+    "page": "pages/PangModelPresetPreview"
   }
 ]

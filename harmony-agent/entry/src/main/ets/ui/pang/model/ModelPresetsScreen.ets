@@ -1,0 +1,235 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/ModelPresetsScreen.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+// Built only with actual host-supplied persistent repository. Preset apply is intentionally not exposed
+// until there is one atomic local conversation preference operation.
+import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
+import { ModelPresetRepository,ModelPreset,PresetTarget,validPresetName,availablePresetModel } from '../../../core/pang/model/modelPresets';
+import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
+import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
+import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
+import { EtaPreferenceGroup,EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { EtaDialogContent,MiuixDialogActions } from '../../eta/components/EtaDialogs';
+import { EtaTextButton } from '../../eta/components/EtaControls';
+interface CapturedPresetTarget extends PresetTarget {chatId:string;currentEffort:ReasoningEffort|null}
+@CustomDialog
+struct PresetNameDialog{
+  controller?:CustomDialogController;
+  @Prop title:ResourceStr='';
+  @Prop initial:string='';
+  @State private name:string='';
+  @State private busy:boolean=false;
+  @State private failed:boolean=false;
+  onSave:(name:string)=>Promise<boolean>=async()=>false;
+  private generation:number=0;
+  aboutToAppear():void{this.generation++;this.name=this.initial;}
+  aboutToDisappear():void{this.generation++;}
+
+  private async save():Promise<void>{
+    if(this.busy||!validPresetName(this.name))return;
+    const token=this.generation;
+    this.busy=true;this.failed=false;
+    try{
+      const saved=await this.onSave(this.name.trim());
+      if(token!==this.generation)return;
+      if(saved)this.controller?.close();
+      else this.failed=true;
+    }catch(_){if(token===this.generation)this.failed=true;}
+    finally{if(token===this.generation)this.busy=false;}
+  }
+  @Builder private content(){
+    TextInput({text:this.name,placeholder:$r('app.string.model_presets_name_hint')})
+      .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).maxLength(80).enabled(!this.busy)
+      .id('model-preset-name').onChange((name:string)=>{this.name=name;})
+    if(this.failed){
+      Text($r('app.string.provider_save_failed')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).margin({top:S.Dp8})
+    }
+    MiuixDialogActions({confirmId:'model-preset-save',cancelId:'model-preset-cancel',
+      confirmText:$r('app.string.action_save'),cancelEnabled:!this.busy,confirmEnabled:!this.busy&&validPresetName(this.name),
+      onCancel:()=>{this.controller?.close();},onConfirm:()=>{void this.save();}}).margin({top:S.Dp16})
+  }
+  build(){
+    EtaDialogContent({title:this.title,content:()=>{this.content();}}).margin(S.Dp24)
+  }
+}
+@Component
+struct PresetRow{
+  @Prop preset:ModelPreset={id:'',name:'',profileId:'',modelId:'',effort:null};
+  @Prop modelLabel:ResourceStr='';
+  @Prop effortLabel:ResourceStr='';
+  @Prop enabled:boolean=true;
+  onRename:()=>void=()=>{};
+  onRemove:()=>void=()=>{};
+  @State private menuVisible:boolean=false;
+  @Builder private menu(){
+    Menu(){
+      MenuItem({content:$r('app.string.action_rename')}).onClick(()=>{this.menuVisible=false;this.onRename();})
+      MenuItem({content:$r('app.string.ui_delete_3755f5')}).onClick(()=>{this.menuVisible=false;this.onRemove();})
+    }
+  }
+  @Builder private rowTitle(){
+    Column({space:S.Dp2}){
+      Text(this.preset.name).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).width('100%')
+        .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+      Row({space:S.Dp4}){
+        Text(this.modelLabel).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(1)
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        Text('·').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+        Text(this.effortLabel).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+      }.width('100%')
+    }.width('100%').alignItems(HorizontalAlign.Start)
+  }
+  @Builder private arrow(){
+    Image($r('app.media.ic_miuix_basic_arrow_right')).width(S.Dp8).height(S.Dp14)
+      .fillColor($r('app.color.eta_preference_arrow')).matchTextDirection(true).accessibilityLevel('no')
+  }
+  build(){
+    EtaPreferenceRow({controlId:'model-preset-row-'+this.preset.id,isEnabled:this.enabled,hasCustomTitle:true,hasActions:true,
+      titleAction:()=>{this.rowTitle();},endActions:()=>{this.arrow();},
+      onAction:()=>{this.menuVisible=true;}}).bindMenu(this.menuVisible,this.menu,{onDisappear:()=>{this.menuVisible=false;}})
+  }
+}
+@Component
+export struct ModelPresetsScreen{
+  @Prop state:ShellState=emptyShellState();
+  controller:FoundationController|undefined=undefined;
+  repository:ModelPresetRepository|undefined=undefined;
+  onBack:()=>void=()=>{};
+  @State private rows:ModelPreset[]=[];
+  @State private busy:boolean=false;
+  @State private loaded:boolean=false;
+  @State private failed:boolean=false;
+  private generation:number=0;
+  private dialog:CustomDialogController|undefined=undefined;
+  aboutToAppear():void{this.generation++;void this.load();}
+  aboutToDisappear():void{
+    this.generation++;this.dialog?.close();this.dialog=undefined;this.rows=[];this.loaded=false;this.busy=false;this.failed=false;
+  }
+  private async load():Promise<void>{
+    const repository=this.repository,token=this.generation;
+    if(this.busy)return;
+    this.busy=true;this.failed=false;this.loaded=false;
+    try{
+      if(!repository)throw Error('preset storage unavailable');
+      const result=await repository.list();
+      if(token===this.generation){this.rows=result;this.loaded=true;}
+    }catch(_){if(token===this.generation)this.failed=true;}
+    finally{if(token===this.generation)this.busy=false;}
+  }
+  private capture():CapturedPresetTarget|null{
+    const owner=this.controller;if(!owner)return null;
+    const live=owner.snapshot(),chat=live.chat;
+    const choice=owner.reasoningChoices(chat.id);
+    if(!live.ready||live.busy||chat.active||chat.messageEdit||chat.queuedMessages.length||choice.locked||!chat.id||!chat.profileId||!chat.model)return null;
+    // Settings empty-state saves the existing inherited/default policy, as on Android;
+    // picker-save of a specific effort is a separate future entry point.
+    const target:CapturedPresetTarget={chatId:chat.id,profileId:chat.profileId,modelId:chat.model,effort:null,currentEffort:choice.override};
+    return availablePresetModel(live.providers,live.picker,target)?target:null;
+  }
+  private stillSelected(target:CapturedPresetTarget):boolean{
+    const current=this.capture();
+    return current!==null&&current.chatId===target.chatId&&current.profileId===target.profileId&&
+      current.modelId===target.modelId&&current.currentEffort===target.currentEffort;
+  }
+  private effortLabel(value:ReasoningEffort|null):Resource{
+    switch(value){
+      case null:return $r('app.string.pang_reasoning_inherit');
+      case 'off':return $r('app.string.eta_effort_off');
+      case 'default':return $r('app.string.eta_effort_auto');
+      case 'minimal':return $r('app.string.eta_effort_minimal');
+      case 'low':return $r('app.string.eta_effort_low');
+      case 'medium':return $r('app.string.eta_effort_medium');
+      case 'high':return $r('app.string.eta_effort_high');
+      case 'xhigh':return $r('app.string.eta_effort_xhigh');
+      case 'max':return $r('app.string.eta_effort_max');
+    }
+  }
+  private modelLabel(preset:ModelPreset):ResourceStr{
+    const option=availablePresetModel(this.state.providers,this.state.picker,preset);
+    return option?option.displayName:$r('app.string.model_presets_unavailable');
+  }
+  private async save(name:string,expected:ModelPreset|null,captured:CapturedPresetTarget|null,token:number):Promise<boolean>{
+    const repository=this.repository;
+    if(!repository||this.busy||!this.loaded||token!==this.generation||!validPresetName(name))return false;
+    this.busy=true;this.failed=false;
+    try{
+      let result:ModelPreset[];
+      if(expected)result=await repository.rename(expected,name);
+      else{
+        if(!captured||!this.stillSelected(captured))return false;
+        result=await repository.add(name,captured,()=>token===this.generation&&this.stillSelected(captured));
+      }
+      if(token===this.generation){this.rows=result;return true;}
+      return false;
+    }catch(_){if(token===this.generation)this.failed=true;return false;}
+    finally{if(token===this.generation)this.busy=false;}
+  }
+  private openName(expected:ModelPreset|null):void{
+    if(!this.loaded||this.busy||!this.repository)return;
+    const captured=expected?null:this.capture();
+    if(!expected&&!captured)return;
+    const initial=expected?.name??(captured?availablePresetModel(this.state.providers,this.state.picker,captured)?.displayName||'':'');
+    const token=this.generation;
+    this.dialog=new CustomDialogController({builder:PresetNameDialog({
+      title:expected?$r('app.string.model_presets_rename'):$r('app.string.model_presets_save_title'),
+      initial,onSave:(name:string)=>this.save(name,expected,captured,token)}),customStyle:true});
+    this.dialog.open();
+  }
+  private remove(expected:ModelPreset):void{
+    if(!this.repository||this.busy||!this.loaded)return;
+    const token=this.generation;
+    this.getUIContext().showAlertDialog({
+      title:$r('app.string.ui_delete_3755f5'),message:expected.name,
+      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{void this.removeConfirmed(expected,token);}}
+    });
+  }
+  private async removeConfirmed(expected:ModelPreset,token:number):Promise<void>{
+    const repository=this.repository;
+    if(!repository||this.busy||token!==this.generation||!this.loaded)return;
+    this.busy=true;this.failed=false;
+    try{const result=await repository.delete(expected,true);if(token===this.generation)this.rows=result;}
+    catch(_){if(token===this.generation)this.failed=true;}
+    finally{if(token===this.generation)this.busy=false;}
+  }
+  @Builder private empty(){
+    Column({space:S.Dp24}){
+      Image($r('app.media.pang_paw')).width(S.Dp56).height(S.Dp56).objectFit(ImageFit.Contain).accessibilityLevel('no')
+      Text(this.capture()?$r('app.string.layout_default_preset'):$r('app.string.layout_choose_model'))
+        .fontSize(F.Headline1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).textAlign(TextAlign.Center)
+      if(this.capture()){
+        EtaTextButton({controlId:'model-preset-create',text:$r('app.string.model_presets_save_title'),isEnabled:!this.busy,
+          onAction:()=>this.openName(null)})
+      }else{
+        EtaTextButton({text:$r('app.string.ui_model_provider_e8c7f5'),isEnabled:!this.busy,
+          onAction:()=>this.controller?.navigate('providers')})
+      }
+    }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp40,bottom:S.Dp40})
+  }
+  @Builder private list(){
+    EtaPreferenceGroup({content:()=>{
+      ForEach(this.rows,(preset:ModelPreset,index:number)=>{
+        if(index>0){EtaPreferenceDivider({hasLeading:false})}
+        PresetRow({preset,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),enabled:!this.busy,
+          onRename:()=>this.openName(preset),onRemove:()=>this.remove(preset)})
+      },(preset:ModelPreset)=>preset.id+':'+preset.name+':'+preset.profileId+':'+preset.modelId+':'+String(preset.effort))
+    }})
+  }
+  @Builder private content(){
+    Column(){
+      if(this.busy&&!this.loaded){LoadingProgress().width(S.Dp24).height(S.Dp24).padding(S.Dp16)}
+      if(this.failed){
+        Text($r('app.string.provider_save_failed')).fontSize(F.Body2).fontColor($r('app.color.miuix_error')).padding(S.Dp16)
+        if(!this.loaded){EtaTextButton({text:$r('app.string.action_retry'),onAction:()=>{void this.load();}})}
+      }
+      if(this.loaded){
+        if(this.rows.length===0){this.empty()}
+        else{this.list()}
+      }
+    }.width('100%')
+  }
+  build(){
+    MiuixScaffoldPage({title:$r('app.string.model_presets_title'),alignContentTop:true,
+      blurEnabled:this.state.appearance.blurEnabled,content:()=>{this.content();},onBack:()=>{if(!this.busy)this.onBack();}})
+  }
+}
