@@ -26,6 +26,17 @@ class SmokeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             v.own_window({"matches":[{"window":v.BUNDLE}]}, False)
 
+    def test_fixture_diagnostic_counts_without_disclosing_nodes(self):
+        report={"matches":[self.node(text="PANG SYNTHETIC FIXTURE"),
+                           self.node(hidden=True,text="private synthetic content"),
+                           {"window":"synthetic.other","windowId":4,"text":"private synthetic text"}]}
+        result=v.fixture_diagnostic(report)
+        self.assertEqual(result,'{"match_count":3,"own_count":2,"visible_own_count":1,"visible_own_window_count":1,"read_gate":true}')
+        self.assertNotIn("private",result)
+        self.assertIn('"read_gate":false',v.fixture_diagnostic({"matches":[self.node(covered=True)]}))
+        with self.assertRaises(ValueError):
+            v.fixture_diagnostic({"matches":{}})
+
     def test_launch_requires_live_nonblank_process(self):
         report={"bundle":v.BUNDLE,"smoke":{"passed":True,"alive":True,"blankScreen":False,"pid":42}}
         self.assertEqual(v.launch_pid(report),42)

@@ -17,8 +17,20 @@ own_selector() {
     id=eta-composer|id=eta-send|'text*=PANG SYNTHETIC FIXTURE'|'desc*=PANG SYNTHETIC FIXTURE'|'text*=pang-synthetic-only'|'desc*=pang-synthetic-only'|text=PANG-Q1|text=PANG-Q2|text=PANG-Q3|text=PANG-SYNTHETIC-A1|text=PANG-SYNTHETIC-A2|text=PANG-SYNTHETIC-A3) ;;
     *) return 2 ;;
   esac
-  run_local timeout 20 "$cli" dump layout --bundle "$bundle" --device "$device" \
-    --selector "$selector" > "$ROOT/own-match.json" 2> "$ROOT/own-match.log" || return 1
+  if ! run_local timeout 20 "$cli" dump layout --bundle "$bundle" --device "$device" \
+    --selector "$selector" > "$ROOT/own-match.json" 2> "$ROOT/own-match.log"; then
+    case "$selector" in
+      *'PANG SYNTHETIC FIXTURE'|*'pang-synthetic-only')
+        printf 'fixture_selector=%s cli_status=failed\n' "$selector" >> "$ROOT/report/fixture-selector-status.txt" ;;
+    esac
+    return 1
+  fi
+  case "$selector" in
+    *'PANG SYNTHETIC FIXTURE'|*'pang-synthetic-only')
+      printf 'fixture_selector=%s cli_status=ok ' "$selector" >> "$ROOT/report/fixture-selector-status.txt"
+      python3 "$verifier" fixture-diagnostic "$ROOT/own-match.json" >> "$ROOT/report/fixture-selector-status.txt" 2>/dev/null ||
+        printf 'malformed_report=true\n' >> "$ROOT/report/fixture-selector-status.txt" ;;
+  esac
   python3 "$verifier" "window-$action" "$ROOT/own-match.json"
 }
 await_own() {
@@ -58,6 +70,7 @@ launch_pid() {
 }
 
 pid="$(launch_pid chat-initial)"
+printf 'initial_verified_pid=%s\n' "$pid" >> "$receipt"
 fixture_model_visible
 await_own id=eta-composer action >/dev/null
 for round in 1 2 3; do

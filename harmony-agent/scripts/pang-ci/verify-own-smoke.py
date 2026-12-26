@@ -19,6 +19,25 @@ def own_window(report, action):
         raise ValueError("visible exact app-owned element not in a single window")
     return matches[0]["windowId"]
 
+def fixture_diagnostic(report):
+    # Count only fixed-selector results; never serialize raw node text, app names,
+    # screenshots, raw CLI errors or anything outside the exact own bundle.
+    nodes = report["matches"]
+    if not isinstance(nodes, list) or not all(isinstance(n, dict) for n in nodes):
+        raise ValueError("malformed selector response")
+    owned = [n for n in nodes if n.get("window") == BUNDLE]
+    visible = [n for n in owned if type(n.get("windowId")) is int
+               and n["windowId"] >= 0 and not n.get("hidden") and not n.get("covered")]
+    try:
+        own_window(report, False)
+        gate = True
+    except ValueError:
+        gate = False
+    return json.dumps({"match_count":len(nodes), "own_count":len(owned),
+                       "visible_own_count":len(visible),
+                       "visible_own_window_count":len({n["windowId"] for n in visible}),
+                       "read_gate":gate}, separators=(",",":"))
+
 def launch_pid(report):
     smoke = report["smoke"]
     if report["bundle"] != BUNDLE or smoke["passed"] is not True or (
@@ -45,6 +64,8 @@ def main():
         print(own_window(report, True))
     elif action == "window-read":
         print(own_window(report, False))
+    elif action == "fixture-diagnostic":
+        print(fixture_diagnostic(report))
     elif action == "launch":
         print(launch_pid(report))
     elif action == "signature":
