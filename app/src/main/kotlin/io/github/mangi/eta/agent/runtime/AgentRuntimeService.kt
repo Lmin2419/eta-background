@@ -2028,8 +2028,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val display = (overlayContext().getSystemService(Context.DISPLAY_SERVICE) as? android.hardware.display.DisplayManager)
             ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
         val fallback = dpToPx(FALLBACK_SCREEN_CORNER_DP).toFloat()
+        if (android.os.Build.VERSION.SDK_INT < 31) return ScreenCornerRadii(fallback, fallback, fallback, fallback)
         fun radius(position: Int): Float =
-            if (android.os.Build.VERSION.SDK_INT < 31) fallback else display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
+            display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
         return ScreenCornerRadii(
             topLeft = radius(android.view.RoundedCorner.POSITION_TOP_LEFT),
             topRight = radius(android.view.RoundedCorner.POSITION_TOP_RIGHT),

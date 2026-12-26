@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import androidx.core.content.edit
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -29,12 +30,12 @@ internal fun rememberExecutionNotificationRequest(): () -> Unit {
                         android.net.Uri.fromParts("package", context.packageName, null))
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
-                if (opened.isSuccess) preferences.edit().putBoolean("shown_system_notifications", true).apply()
+                if (opened.isSuccess) preferences.edit { putBoolean("shown_system_notifications", true) }
             }
         } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             !preferences.getBoolean("requested", false)
         ) {
-            preferences.edit().putBoolean("requested", true).apply()
+            preferences.edit { putBoolean("requested", true) }
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }

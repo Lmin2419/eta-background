@@ -68,7 +68,9 @@ internal fun rememberLocalNetworkPermissionRequest(onResult: () -> Unit): () -> 
         when (LocalNetworkPermission.accessState(context)) {
             LocalNetworkPermission.AccessState.NOT_REQUIRED -> onResult()
             LocalNetworkPermission.AccessState.GRANTED -> openLocalNetworkPermissionSettings(context)
-            LocalNetworkPermission.AccessState.DENIED -> launcher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            LocalNetworkPermission.AccessState.DENIED -> if (android.os.Build.VERSION.SDK_INT >= 37) {
+                launcher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            }
         }
     }
 }
