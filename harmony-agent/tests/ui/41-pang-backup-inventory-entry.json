@@ -26,6 +26,17 @@
     },
     {
       "waitFor": {
+        "id": "pang-settings-category-About"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-About"
+      }
+    },
+    {
+      "waitFor": {
         "text": "备份体检"
       },
       "timeout": 10
