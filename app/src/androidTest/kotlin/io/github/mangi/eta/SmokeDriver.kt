@@ -1093,6 +1093,23 @@ class SmokeDriver : Instrumentation() {
                 switchLanguage(locale)
                 open(AppRoute.Settings)
                 awaitPageContent(AppRoute.Settings)
+                if (sdk == 37) {
+                    // New Compose semantics can precede the compositor by a frame.
+                    // Require the visible, localized Settings label on both sides
+                    // of an accessibility idle period, without repeating navigation.
+                    val model = text("hub_me_default_model")
+                    val until = SystemClock.uptimeMillis() + 8000
+                    var visible: Boolean
+                    do {
+                        if (android.os.Build.VERSION.SDK_INT >= 34) driver.clearCache()
+                        visible = visibleBounds(model) != null
+                        if (!visible) SystemClock.sleep(100)
+                    } while (!visible && SystemClock.uptimeMillis() < until)
+                    check(visible)
+                    driver.waitForIdle(320, 5000)
+                    checkNotNull(visibleBounds(model))
+                    check(host.resources.configuration.locales[0] == locale)
+                }
                 snap("locale-" + locale.toLanguageTag())
             }
             inject(null)
