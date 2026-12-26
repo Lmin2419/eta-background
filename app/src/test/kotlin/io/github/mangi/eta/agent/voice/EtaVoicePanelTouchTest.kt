@@ -46,7 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h896dp-xhdpi")
+@Config(sdk = [30, 36], application = Application::class, qualifiers = "w411dp-h896dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EtaVoicePanelTouchTest {
     @Test

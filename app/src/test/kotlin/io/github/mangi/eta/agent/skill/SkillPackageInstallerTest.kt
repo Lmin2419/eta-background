@@ -22,7 +22,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = android.app.Application::class)
+@Config(sdk = [30, 36], application = android.app.Application::class)
 class SkillPackageInstallerTest {
     @get:org.junit.Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
 

@@ -30,7 +30,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [30, 36])
 class ScheduledTaskRepositoryTest {
     private lateinit var context: Context
     private val zone: ZoneId = ZoneId.of("Asia/Shanghai")
