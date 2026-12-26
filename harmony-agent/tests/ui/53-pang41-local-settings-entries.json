@@ -1,0 +1,277 @@
+{
+  "name": "53-pang41-local-settings-entries",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-About"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-category-Tools"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-About"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "备份体检"
+      }
+    },
+    {
+      "expect": {
+        "text": "本机诊断"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "角色资料库"
+      }
+    },
+    {
+      "screenshot": "about-existing-local-entries"
+    },
+    {
+      "tap": {
+        "text": "导入聊天记录"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "选择一个本地 JSON"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "ChatGPT JSON"
+      }
+    },
+    {
+      "expect": {
+        "text": "Claude JSON"
+      }
+    },
+    {
+      "expect": {
+        "text": "PANG JSON (v6)"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "确认导入"
+      }
+    },
+    {
+      "screenshot": "local-import-entry-without-picker"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "备份体检"
+      }
+    },
+    {
+      "expect": {
+        "text": "本机诊断"
+      }
+    },
+    {
+      "tap": {
+        "text": "备份体检"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "不会恢复或修改任何数据"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "选择一个备份",
+        "enabled": false
+      }
+    },
+    {
+      "expect": {
+        "text": "当前预览不提供系统文件选择器。"
+      }
+    },
+    {
+      "expect": {
+        "contains": "不展开、不解密"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "恢复备份"
+      }
+    },
+    {
+      "screenshot": "backup-inventory-preview-only"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "备份体检"
+      }
+    },
+    {
+      "expect": {
+        "text": "本机诊断"
+      }
+    },
+    {
+      "tap": {
+        "text": "本机诊断"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "检查本应用"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "复制本机报告"
+      }
+    },
+    {
+      "tap": {
+        "text": "检查本应用"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "PANG 本机诊断报告"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "应用版本"
+      }
+    },
+    {
+      "expect": {
+        "contains": "仅包含本应用版本和本次界面状态；未检测设备、网络、权限或历史记录。"
+      }
+    },
+    {
+      "expect": {
+        "contains": "连续崩溃安全模式：未实现"
+      }
+    },
+    {
+      "expect": {
+        "text": "复制本机报告"
+      }
+    },
+    {
+      "screenshot": "local-report-preview-no-copy"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "备份体检"
+      }
+    },
+    {
+      "expect": {
+        "text": "本机诊断"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-About"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "restored-sidebar-after-local-entries"
+    }
+  ]
+}

@@ -21,10 +21,10 @@ SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/PangLocalMemoryPreview")
 # Only explicitly reviewed own-app preview wrappers; no production or device route.
 LINE_PAGES = {
-    "base": (), "shell": ("pages/PangQueuePreview",), "chat": (), "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview"), "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
+    "base": (), "shell": ("pages/PangQueuePreview",), "chat": (), "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview"), "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
     "media": ("pages/PangSelectedPngPreview",), "tasks": (), "tools": (),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
-    "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview"),
+    "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangMemorySeededLifecyclePreview"),
 }
 
 def scope_for_ref(ref):

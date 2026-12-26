@@ -8,7 +8,12 @@ archive="$ROOT/ohos-sdk-26.tar.gz"
 url=https://mirrors.huaweicloud.com/openharmony/os/7.0-Release/ohos-sdk-windows_linux-public.tar.gz
 sha=130a438cbcddd46a2a5b09ee9925339cddf4cca99223329b860f96a5c72f338f
 if [[ ! -f "$archive" ]]; then
-  curl -fsSL --retry 2 --retry-delay 5 --connect-timeout 30 --max-time 1800 "$url" -o "$archive.part"
+  # A fixed public GET may be interrupted mid-file (curl 18/56). Retry at
+  # most the existing two retries; explicit file output is reset by curl.
+  # The whole download, including retries, is bounded separately.
+  rc=0
+  timeout --kill-after=10s 1800s curl -fsSL --retry 2 --retry-all-errors --retry-delay 5 --retry-max-time 1800 --connect-timeout 30 --max-time 1800 "$url" -o "$archive.part" || rc=$?
+  if [[ "$rc" != 0 ]]; then rm -f "$archive.part"; exit "$rc"; fi
   if ! printf '%s  %s\n' "$sha" "$archive.part" | sha256sum --check; then rm -f "$archive.part"; exit 1; fi
   mv "$archive.part" "$archive"
 fi
