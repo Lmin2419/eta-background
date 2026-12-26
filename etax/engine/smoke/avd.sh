@@ -139,6 +139,21 @@ host_diagnostics "$host_label-boot" || true
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
+  ops-root|ops-shell)
+    [[ "$api" == 30 ]]
+    stage "$SUITE"
+    /usr/bin/python3 etax/engine/smoke/operations42.py --identity "${SUITE#ops-}" --serial "$ANDROID_SERIAL" \
+      --apk "$1" --fixture build/fixture.apk --out "$report/$SUITE" ;;
+  accessops)
+    [[ "$api" == 30 ]]
+    adb install -t "$1"
+    adb install -t build/fixture.apk
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage accessops
+    adb shell am instrument -w -e suite accessops "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK'
+    grep -E 'accessops=step=10 .*passed=10/10' "$report/result.txt"
+    adb exec-out run-as "$pkg" cat files/accessops.png > "$report/accessops.png"
+    test -s "$report/accessops.png" ;;
   root|shell)
     stage "six-$SUITE"
     /usr/bin/python3 etax/engine/smoke/run.py --identity "$SUITE" --serial "$ANDROID_SERIAL" \

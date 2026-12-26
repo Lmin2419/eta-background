@@ -133,7 +133,7 @@ jobs:
           fi
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
+        if: matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew --offline :app:assembleDebugAndroidTest
@@ -151,7 +151,7 @@ jobs:
             ${{ runner.temp }}/eta-smoke-avd
           key: smoke-${{ matrix.api }}-v3-${{ runner.os }}-${{ hashFiles('etax/engine/smoke/avd.sh') }}
       - name: Build synthetic offline fixture
-        if: matrix.suite == 'accessibility' || matrix.suite == 'root' || matrix.suite == 'shell'
+        if: startsWith(matrix.suite, 'ops-') || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'root' || matrix.suite == 'shell'
         run: |
           sudo apt-get install -y python3-pil
           python3 etax/engine/smoke/build_fixture.py build/fixture.apk
