@@ -36,6 +36,8 @@ export interface MarkdownCode {
   language: string | null;
   text: MarkdownText;
   isMath: boolean;
+  /** Original closed explicit math source, including literal delimiters. */
+  rawSource?: string;
 }
 export interface MarkdownQuote {
   kind: "quote";

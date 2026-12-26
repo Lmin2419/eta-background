@@ -33,7 +33,7 @@ export class StreamingGfmParserSession {
       source,
       rendered,
       isComplete,
-      this.builder.build(rendered, isComplete, style),
+      this.builder.build(rendered, isComplete, style, source),
     );
   }
 }
