@@ -149,7 +149,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
                 EtaArrowPreference(title = stringResource(R.string.native_assistant_title),
                     onClick = { expanded = !expanded })
             }
-            if (!expanded) PowerComparisonPanel()
+            if (!expanded) PowerComparisonPanel(state.configured)
         }
         if (!expanded) return
     }
@@ -312,7 +312,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
         if (vivo && !awaiting) EtaButton(stringResource(R.string.power_vivo_go), openVivo, kind = EtaButtonKind.Ghost)
         if (!legacy) PowerProbePanel(state.busy)
         var learned by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-        PowerComparisonPanel { learned = true }
+        PowerComparisonPanel(state.configured) { learned = true }
         if (!legacy) {
             PowerWatchPanel(available = state.configured && !confirmed,
                 show = learned || probe.finding == io.github.mangi.eta.assistant.PowerFinding.MENU,
@@ -515,7 +515,7 @@ private fun ColorKeyGuide(state: NativeAssistantUiState) {
 }
 
 @Composable
-private fun PowerComparisonPanel(onFinished: () -> Unit = {}) {
+private fun PowerComparisonPanel(configured: Boolean, onFinished: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val legacy = Build.VERSION.SDK_INT < 31
@@ -568,7 +568,7 @@ private fun PowerComparisonPanel(onFinished: () -> Unit = {}) {
             val description = matches.joinToString("\n") { it.display() }
             Text(description, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary)
             if (!partial && matches.singleOrNull()?.writable == true &&
-                io.github.mangi.eta.config.Prefs.builtinAdbPaired() && NativeAssistantSettings.state.value.configured) {
+                io.github.mangi.eta.config.Prefs.builtinAdbPaired() && configured) {
                 Footnote(stringResource(R.string.power_learn_question))
                 EtaButton(stringResource(R.string.power_learn_apply), {
                     perform {
