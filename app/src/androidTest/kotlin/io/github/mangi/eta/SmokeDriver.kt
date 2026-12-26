@@ -1588,5 +1588,16 @@ class SmokeDriver : Instrumentation() {
         SystemClock.sleep(500)
         check(!view.isAttachedToWindow)
         snap("finished")
+        if (island && android.os.Build.VERSION.SDK_INT >= 36) {
+            // The next size launches a new instrumented process. Let this live service
+            // unbind normally before instrumentation exits and its binder dies.
+            checkNotNull(AgentAccessibilityService.current()).disableSelf()
+            val until = SystemClock.uptimeMillis() + 5000
+            while (AgentAccessibilityService.current() != null && SystemClock.uptimeMillis() < until) {
+                SystemClock.sleep(50)
+            }
+            check(AgentAccessibilityService.current() == null) { "Overlay service still bound after teardown" }
+            sendStatus(1, Bundle().apply { putString("overlayTeardown42", "unbound") })
+        }
     }
 }
