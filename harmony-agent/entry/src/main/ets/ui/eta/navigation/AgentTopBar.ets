@@ -25,7 +25,7 @@ export struct AgentTopBar {
         Image($r('app.media.ic_outlined_short_text')).width(S.Dp24).height(S.Dp24)
           .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_conversation_history'))
+        .backgroundColor($r('app.color.pang_bar_button_fill')).accessibilityText($r('app.string.action_conversation_history'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
   }
@@ -42,7 +42,7 @@ export struct AgentTopBar {
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.ic_outlined_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_more'))
+        .backgroundColor($r('app.color.pang_bar_button_fill')).accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
     }
