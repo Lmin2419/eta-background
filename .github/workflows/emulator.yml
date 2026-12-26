@@ -145,6 +145,7 @@ jobs:
         working-directory: prior
         run: |
           bash etax/embed_engine.sh
+          cp ../app/src/androidTest/kotlin/io/github/mangi/eta/IslandUpgrade42.kt app/src/androidTest/kotlin/io/github/mangi/eta/
           cp ../etax/engine/smoke/BeforeRetirement42.kt app/src/androidTest/kotlin/io/github/mangi/eta/
           sed -i '/<\/manifest>/i\    <instrumentation android:name="io.github.mangi.eta.BeforeRetirement42" android:targetPackage="io.github.mangi.etax" />' app/src/androidTest/AndroidManifest.xml
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon

@@ -408,18 +408,34 @@ print("PNG frames:", len(names))
 PYTHON
     ;;
   retirement)
-    [[ "$api" == 36 ]]
+    [[ "$api" == 36 || "$api" == 37 ]]
+    collect_islands() {
+      local mark=$1 kind
+      grep -E '^INSTRUMENTATION_STATUS: island42=(phone|desktop) x=-?[0-9]+ y=-?[0-9]+ w=[0-9]+ h=[0-9]+' \
+        "$report/$mark.txt" | tr -d '\r' > "$report/$mark-geometry.txt"
+      for kind in phone desktop; do
+        grep -Fq "island42=$kind " "$report/$mark-geometry.txt"
+        adb exec-out run-as "$pkg" cat "files/upgrade-$kind.png" > "$report/$mark-$kind.png"
+        test -s "$report/$mark-$kind.png"
+        adb shell run-as "$pkg" rm "files/upgrade-$kind.png"
+      done
+    }
     stage retirement-old
     adb install -t prior/app/build/outputs/apk/debug/*.apk
     adb install -t prior/app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
     adb shell am instrument -w "$pkg.test/io.github.mangi.eta.BeforeRetirement42" | tee "$report/seed.txt" | grep 'seed42=OK'
+    collect_islands seed
     stage retirement-upgrade
     adb install -r -t "$1"
     adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
     for pass in first reopen; do
       stage "retirement-$pass"
       adb shell am instrument -w -e suite retirement42 "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/$pass.txt" | grep 'result=OK'
-    done ;;
+      collect_islands "$pass"
+    done
+    diff -u "$report/seed-geometry.txt" "$report/first-geometry.txt"
+    diff -u "$report/seed-geometry.txt" "$report/reopen-geometry.txt" ;;
   recovery)
     stage upgrade-old
     adb install -t old/app/build/outputs/apk/debug/*.apk

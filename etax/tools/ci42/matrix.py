@@ -34,6 +34,8 @@ def jobs(branch, suites):
     if branch == "codex42/all" and "launch" in suites:
         result.extend({"api": 37, "suite": suite} for suite in POWER + ANDROID_17)
         result.extend({"api": api, "suite": "watch"} for api in (36, 37))
+        if "recovery" in suites:
+            result.append({"api": 37, "suite": "retirement"})
     return result
 
 

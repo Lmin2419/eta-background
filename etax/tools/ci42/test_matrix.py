@@ -20,7 +20,7 @@ class DeviceMatrix(unittest.TestCase):
         self.assertEqual([{"api": 37, "suite": s} for s in ("power", "power-boot", "power-exceptions", "power-audio")], probe)
         checks = [d["suite"] for d in jobs("codex42/all", list(ANDROID_11)) if d["api"] == 37]
         self.assertEqual(checks, ["power", "power-boot", "power-exceptions", "power-audio", "launch", "pages", "overlay",
-                                  "accessibility", "wireless", "vivo", "root", "shell", "ops-root", "ops-shell", "accessops", "watch"])
+                                  "accessibility", "wireless", "vivo", "root", "shell", "ops-root", "ops-shell", "accessops", "watch", "retirement"])
 
     def test_selection(self):
         self.assertEqual([], jobs("codex42/9", []))
