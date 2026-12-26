@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.app.composer
 
+import io.github.mangi.eta.agent.model.AgentComposerMessageCodec
+import io.github.mangi.eta.agent.model.AgentContextReference
+import io.github.mangi.eta.data.importer.ExternalChatImporter
+import io.github.mangi.eta.data.importer.ExternalChatReader
 import io.github.mangi.eta.ui.model.ComposerInlineToken
 import io.github.mangi.eta.ui.model.ComposerItemPayload
 import io.github.mangi.eta.ui.model.ComposerTriggerKind
@@ -20,6 +24,22 @@ class ReferenceTokensTest {
         assertEquals(tokens, ReferenceTokens.decode(ReferenceTokens.encode(tokens)))
         assertTrue(ReferenceTokens.withTypedIds("@0 @1 @2 @3", emptyList(), emptyList(), null).isEmpty())
         assertTrue(ReferenceTokens.decode("invalid").isEmpty())
+    }
+
+    @Test fun directlyPastedImportIdWorksWithBothMentionSignsAndStillChecksBoundaries() {
+        val chat = ExternalChatReader.Chat(ExternalChatReader.Source.CLAUDE, "id-42", "导入对话", null, null, emptyList())
+        val id = ExternalChatImporter.conversationId(chat)
+        for (mention in listOf("@$id", "＠$id")) {
+            val text = "参考$mention，继续"
+            val tokens = ReferenceTokens.withTypedIds(text, emptyList(), emptyList(), "conv-local")
+            assertEquals(mention, tokens.single().displayText)
+            val turn = ReferenceTurn.prepare(text, tokens, "conv-local")
+            assertEquals(id, (turn.references.single() as AgentContextReference.ConversationSummary).conversationId)
+            assertEquals(mention, AgentComposerMessageCodec.parse(text).mentionHighlights.single().label)
+            assertTrue(ReferenceTokens.withTypedIds(text, emptyList(), emptyList(), id).isEmpty())
+        }
+        val literals = "a@$id https://example.invalid/@$id `@$id` @import-invalid @$id-suffix"
+        assertTrue(ReferenceTokens.withTypedIds(literals, emptyList(), emptyList(), null).isEmpty())
     }
 
     @Test fun countsBeforeTheWireCodecCanDropExcessReferences() {
