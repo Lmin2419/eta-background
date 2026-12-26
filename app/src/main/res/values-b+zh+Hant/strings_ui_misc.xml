@@ -163,10 +163,8 @@
   <plurals name="provider_i18n_synced_remote_models">
     <item quantity="other">已同步 %d 個遠端模型</item>
   </plurals>
-  <string name="provider_i18n_vertex_gemini4_only">Vertex AI 對話僅支援 Gemini 4 系列模型。</string>
   <string name="provider_i18n_gemini_thinking_levels">設定思考檔位</string>
   <string name="provider_i18n_gemini_thinking_summary">關閉時僅使用 Default，不傳送檔位參數；不會關閉模型自身的思考。</string>
-  <string name="provider_i18n_vertex_effort_help">檔位依 Gemini 4 模型提供，Default 始終可用。</string>
   <string name="provider_i18n_gemini_effort_help">可手動選擇檔位，是否支援由伺服器驗證。Default 始終可用。</string>
   <string name="provider_i18n_vertex_test_ok">連線成功（已驗證模型：%1$s）</string>
   <string name="provider_i18n_vertex_config_invalid">Vertex AI 連線設定無效。</string>

@@ -71,9 +71,13 @@
         </intent>
     </queries>
 
+    <!-- 语言列表和预测返回从 Android 13 生效，旧系统忽略新属性。 -->
     <application
+        tools:targetApi="33"
         android:name=".EtaApp"
         android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:description="@string/xposed_description"
         android:enableOnBackInvokedCallback="true"
         android:hasCode="true"
