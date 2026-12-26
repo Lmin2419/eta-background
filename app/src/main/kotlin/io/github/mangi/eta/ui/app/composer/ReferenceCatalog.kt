@@ -8,6 +8,7 @@ import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
 import io.github.mangi.eta.agent.model.ComposerMemoryEntries
 import io.github.mangi.eta.agent.project.ProjectWorkingDirResolver
 import io.github.mangi.eta.agent.terminal.TerminalExecutionContext
+import io.github.mangi.eta.data.db.ChunkedTextDao
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.model.Project
 import io.github.mangi.eta.data.repository.AgentMemoryRepository
@@ -17,6 +18,7 @@ import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 import java.io.File
 import java.nio.file.Files
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -52,6 +54,25 @@ internal object ReferenceCatalog {
         return options.filter { it.title.contains(needle, true) || it.alias.contains(needle, true) }
     }
 
+    /** 仅在打开菜单或校验历史附件时查库。屏幕内尚未落库的编辑优先。 */
+    private suspend fun olderAttachments(context: Context, sources: ReferenceSources): List<AgentFileReference> {
+        val id = sources.conversationId ?: return emptyList()
+        val visible = sources.messages.mapTo(hashSetOf()) { it.id }
+        return try {
+            val dao = EtaDatabase.get(context).conversationDao()
+            val rows = dao.filePromptRows(id, AgentFileReferencePromptCodec.FILES_PREFIX, ChunkedTextDao.REFERENCE_PREFIX)
+            rows.filterNot { it.id in visible }.flatMap { row ->
+                val text = dao.restoreText("conversation_messages", row.id, "content", row.content)
+                AgentFileReferencePromptCodec.parse(text).references
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 历史附件读取失败时，已有的待发附件、项目文件和其他来源仍可用。
+            emptyList()
+        }
+    }
+
     suspend fun load(context: Context, sources: ReferenceSources): List<ReferenceChoice> = withContext(Dispatchers.IO) {
         val entries = mutableListOf<ReferenceChoice>()
         fun addFile(ref: AgentFileReference, name: String = ref.displayName) {
@@ -64,6 +85,7 @@ internal object ReferenceCatalog {
         sources.messages.forEach { message ->
             AgentFileReferencePromptCodec.parse(message.content).references.forEach { addFile(it) }
         }
+        olderAttachments(context, sources).forEach { addFile(it) }
         sources.project?.let { project ->
             val root = runCatching {
                 ProjectWorkingDirResolver.resolve(project, TerminalExecutionContext.capture(context))?.readableHostDir
@@ -147,7 +169,10 @@ internal object ReferenceCatalog {
                             val fromProject = root != null && file.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())
                             val attached = sources.attachments.any { it.absolutePath == path } ||
                                 sources.messages.any { msg -> AgentFileReferencePromptCodec.parse(msg.content).references.any { it.absolutePath == path } }
-                            (attached || fromProject) && file.isFile && file.canRead() && !Files.isSymbolicLink(file.toPath())
+                            file.isFile && file.canRead() && !Files.isSymbolicLink(file.toPath()) &&
+                                (attached || fromProject || olderAttachments(context, sources).any {
+                                    it.kind == AgentFileReferenceKind.File && it.absolutePath == path
+                                })
                         }
                     }
                     else -> false
