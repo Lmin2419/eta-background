@@ -204,6 +204,23 @@ class TaskIslandTest {
         assertEquals("左右从头到尾没动过", 1, sizes.map { it.width }.distinct().size)
     }
 
+    /** 纯血鸿蒙：摄像头位置是按状态栏估的，状态栏自己收走点击，所以岛下面留一截看不见但点得到的。 */
+    @Test fun onHarmonyTheIslandWrapsTheEstimatedCameraAndLeavesAPlaceToTap() {
+        hole = CameraHole.behindHarmonyBar(IntSize(822, 1000), BAR)
+        plan = IslandPlan.of(hole, 822, 2f, BAR, covered = true)!!
+        phone()
+        walk(TASK_CAPSULE_TAG, "harmony-rest", 200, listOf(200))
+        val reach = touch.value.single().bottom + plan.top
+        assertTrue("状态栏下面要有能点的地方：$reach", reach >= BAR + 2 * 12)
+        assertTrue("看得见的岛没有跟着变高", island().height < 90f)
+        press(); toggle()
+        walk(TASK_CAPSULE_TAG, "harmony-open", 80, listOf(8, 80))
+        joined("鸿蒙上展开以后")
+        toggle()
+        walk(TASK_CAPSULE_TAG, "harmony-close", 90, listOf(90))
+        assertEquals(null, drop())
+    }
+
     /** 2026-12-23 用户反馈「大窗和悬浮窗分开了」：从岛一直黑到卡片，中间不能露出后面的画面。 */
     private fun joined(at: String) {
         val box = island()
