@@ -2,6 +2,7 @@ package io.github.mangi.eta.assistant
 
 import android.content.ComponentName
 import android.content.Context
+import io.github.mangi.eta.agent.device.VendorSettings
 import android.os.Build
 import android.util.AtomicFile
 import java.io.File
@@ -68,7 +69,7 @@ internal object PowerKeyAdapterSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, choice.name).apply()
     }
 
-    fun isVivo() = PowerKeyVendor.isVivo(Build.MANUFACTURER.orEmpty(), Build.BRAND.orEmpty(), ::property)
+    fun isVivo() = VendorSettings.isVivo()
 
     fun detected(): PowerKeyAdapter = PowerKeyVendor.detect(Build.MANUFACTURER.orEmpty(), Build.BRAND.orEmpty(), ::property)
 
@@ -83,8 +84,5 @@ internal object PowerKeyAdapterSettings {
         }.isSuccess
     }
 
-    internal fun property(name: String): String = runCatching {
-        Class.forName("android.os.SystemProperties").getMethod("get", String::class.java, String::class.java)
-            .invoke(null, name, "") as String
-    }.getOrDefault("")
+    internal fun property(name: String) = VendorSettings.property(name)
 }

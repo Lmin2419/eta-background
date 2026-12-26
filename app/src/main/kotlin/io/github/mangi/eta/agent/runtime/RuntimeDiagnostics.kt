@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.runtime
 
 import android.app.NotificationManager
 import android.content.Context
+import io.github.mangi.eta.agent.device.VendorSettings
 import android.os.Build
 import android.os.SystemClock
 import com.eta.shadow.ShadowTools
@@ -95,6 +96,7 @@ internal object RuntimeDiagnostics {
             .put("versionCode", BuildConfig.VERSION_CODE)
             .put("sdk", Build.VERSION.SDK_INT)
             .put("manufacturer", Build.MANUFACTURER)
+            .apply { if (VendorSettings.isVivo()) put("vivo", VendorSettings.diagnostics(context)) }
             .put("model", Build.MODEL)
             .put("physicalDisplayOn", context.getSystemService(android.hardware.display.DisplayManager::class.java)
                 .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_ON)

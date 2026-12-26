@@ -11,9 +11,8 @@
     <string name="wake37_select">系统提供默认助手设置。可先尝试选择 PANG，厂商长按通道仍可能需要 Root。</string>
     <string name="wake37_need_root">未检测到可选的系统助手入口。这台手机的厂商长按通道需要 Root。</string>
     <string name="wake37_vivo">设置 › 搜索电源键 › 长按 › 数字助理（如有）</string>
-    <string name="wake37_vivo_hint">vivo 和 iQOO 先尝试通用助手。如果仍打开 Jovi，在设置中关闭系统的电源键唤醒后再试，无效请重新打开。尚未验证专用通道。</string>
     <string name="wake37_compare">这台手机不行？帮我们看看</string>
-    <string name="wake37_private">记一次，手动更改一个电源键选项，再记一次。只在内存对比名称含 power、assist、voice、key 的可读项。分享前可核对变化，结束后请自行恢复原选项。</string>
+    <string name="wake37_private">记一次，手动更改一个电源键选项，再记一次。只在内存对比名称含 power、assist、voice、key、jovi 的可读项。分享前可核对变化，结束后请自行恢复原选项。</string>
     <string name="wake37_before">记一次</string>
     <string name="wake37_after">再记一次</string>
     <string name="wake37_change">前往系统设置</string>

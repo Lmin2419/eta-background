@@ -1,0 +1,32 @@
+<resources>
+    <string name="vivo_start">自啟動</string>
+    <string name="vivo_start_reason">關閉時，重新啟動後排程可能停止，無障礙也無法恢復。</string>
+    <string name="vivo_start_path">設定 › 應用程式 › 權限管理 › 自啟動</string>
+    <string name="vivo_popup">背景彈出介面</string>
+    <string name="vivo_popup_reason">關閉時，PANG 可能無法開啟應用程式或從背景喚醒。</string>
+    <string name="vivo_popup_path">設定 › 應用程式 › 權限管理 › 背景彈出介面</string>
+    <string name="vivo_lock">鎖定畫面顯示</string>
+    <string name="vivo_lock_reason">關閉時，鎖定後可能無法喚醒 PANG。</string>
+    <string name="vivo_lock_path">設定 › 應用程式 › 權限管理 › 鎖定畫面顯示</string>
+    <string name="vivo_battery">允許背景高耗電</string>
+    <string name="vivo_battery_reason">關閉時，鎖定幾分鐘後工作可能中斷。</string>
+    <string name="vivo_battery_path">設定 › 電池 › 背景耗電管理</string>
+    <string name="vivo_find">找到 PANG，開啟「%1$s」。</string>
+    <string name="vivo_manual">%1$s。不同版本名稱略有不同。</string>
+    <string name="vivo_title">vivo 系統</string>
+    <string name="vivo_unknown">PANG 看不到這一項，請自行確認。</string>
+    <string name="vivo_count">你已確認 %1$d / %2$d 項</string>
+    <string name="vivo_go">去開啟</string>
+    <string name="vivo_confirm">我開好了</string>
+    <string name="vivo_reset">撤銷確認</string>
+    <string name="wake_methods_42">怎麼叫出 PANG</string>
+    <string name="wake_methods_summary_42">預設助理、下拉快捷開關與桌面捷徑</string>
+    <string name="vivo_assistant_guide">長按電源鍵叫出了 Jovi？在設定裡搜尋「電源鍵」，關閉「長按電源鍵喚醒 Jovi」。如果仍叫不出 PANG，請改用這裡的其他方式。</string>
+    <string name="wake_assistant_42">把 PANG 設為預設助理。手勢導覽從底部任一角往裡滑，三鍵導覽長按主畫面鍵。</string>
+    <string name="wake_tile_42">下拉快捷開關</string>
+    <string name="wake_icon_42">桌面圖示</string>
+    <string name="wake_long_press_42">長按 PANG 圖示，點「%1$s」。</string>
+    <string name="wake_overlay_42">允許 PANG 顯示在其他應用程式上層，就能在使用其他應用程式時叫出懸浮助理。</string>
+    <string name="wake_widget_42">桌面小工具</string>
+    <string name="wake_widget_manual_42">長按桌面空白處，選擇「小工具 › PANG」。</string>
+</resources>

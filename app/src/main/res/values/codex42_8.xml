@@ -1,0 +1,32 @@
+<resources>
+    <string name="vivo_start">Autostart</string>
+    <string name="vivo_start_reason">After a restart, schedules may stop and accessibility may stay off.</string>
+    <string name="vivo_start_path">Settings › Apps › Permissions › Autostart</string>
+    <string name="vivo_popup">Open windows in the background</string>
+    <string name="vivo_popup_reason">PANG may fail to open apps or wake up in the background.</string>
+    <string name="vivo_popup_path">Settings › Apps › Permissions › Open windows in the background</string>
+    <string name="vivo_lock">Show on lock screen</string>
+    <string name="vivo_lock_reason">PANG may fail to open while your phone is locked.</string>
+    <string name="vivo_lock_path">Settings › Apps › Permissions › Show on lock screen</string>
+    <string name="vivo_battery">Allow high background power use</string>
+    <string name="vivo_battery_reason">Tasks may stop a few minutes after you lock the screen.</string>
+    <string name="vivo_battery_path">Settings › Battery › Background power management</string>
+    <string name="vivo_find">Find PANG and turn on “%1$s”.</string>
+    <string name="vivo_manual">%1$s. Names may vary by version.</string>
+    <string name="vivo_title">vivo settings</string>
+    <string name="vivo_unknown">PANG cannot check these settings. Please verify them yourself.</string>
+    <string name="vivo_count">You confirmed %1$d of %2$d</string>
+    <string name="vivo_go">Open settings</string>
+    <string name="vivo_confirm">I turned it on</string>
+    <string name="vivo_reset">Undo confirmation</string>
+    <string name="wake_methods_42">Ways to wake PANG</string>
+    <string name="wake_methods_summary_42">Default assistant, Quick Settings and Home screen shortcuts</string>
+    <string name="vivo_assistant_guide">If the power button opens Jovi, search for “power button” in Settings and turn off “Wake Jovi with the power button”. If PANG still does not open, use another method here.</string>
+    <string name="wake_assistant_42">Set PANG as the default assistant. Swipe in from either bottom corner, or hold Home with three-button navigation.</string>
+    <string name="wake_tile_42">Quick Settings</string>
+    <string name="wake_icon_42">Home screen icon</string>
+    <string name="wake_long_press_42">Hold the PANG icon and select “%1$s”.</string>
+    <string name="wake_overlay_42">Allow PANG to appear over other apps so the floating assistant can open.</string>
+    <string name="wake_widget_42">Home screen widget</string>
+    <string name="wake_widget_manual_42">Hold a blank area on the Home screen and select Widgets › PANG.</string>
+</resources>

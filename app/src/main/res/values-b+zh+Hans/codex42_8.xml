@@ -1,0 +1,32 @@
+<resources>
+    <string name="vivo_start">自启动</string>
+    <string name="vivo_start_reason">关着时，重启后定时任务可能不跑，无障碍也无法恢复。</string>
+    <string name="vivo_start_path">设置 › 应用 › 权限管理 › 自启动</string>
+    <string name="vivo_popup">后台弹出界面</string>
+    <string name="vivo_popup_reason">关着时，PANG 可能打不开应用，也无法在后台被唤醒。</string>
+    <string name="vivo_popup_path">设置 › 应用 › 权限管理 › 后台弹出界面</string>
+    <string name="vivo_lock">锁屏显示</string>
+    <string name="vivo_lock_reason">关着时，锁屏后可能叫不出 PANG。</string>
+    <string name="vivo_lock_path">设置 › 应用 › 权限管理 › 锁屏显示</string>
+    <string name="vivo_battery">允许后台高耗电</string>
+    <string name="vivo_battery_reason">关着时，锁屏几分钟后任务可能中断。</string>
+    <string name="vivo_battery_path">设置 › 电池 › 后台耗电管理</string>
+    <string name="vivo_find">找到 PANG，打开「%1$s」。</string>
+    <string name="vivo_manual">%1$s。不同版本名字略有不同。</string>
+    <string name="vivo_title">vivo 系统</string>
+    <string name="vivo_unknown">PANG 看不到这一项，请自己确认。</string>
+    <string name="vivo_count">你已确认 %1$d / %2$d 项</string>
+    <string name="vivo_go">去开</string>
+    <string name="vivo_confirm">我开好了</string>
+    <string name="vivo_reset">撤销确认</string>
+    <string name="wake_methods_42">怎么叫出 PANG</string>
+    <string name="wake_methods_summary_42">默认助理、下拉快捷开关和桌面快捷方式</string>
+    <string name="vivo_assistant_guide">长按电源键叫出了 Jovi？在设置里搜索「电源键」，关闭「长按电源键唤醒 Jovi」。如果还是叫不出 PANG，换用这里的其他方式。</string>
+    <string name="wake_assistant_42">把 PANG 设为默认助理。手势导航从底部任一角往里滑，三键导航长按主页键。</string>
+    <string name="wake_tile_42">下拉快捷开关</string>
+    <string name="wake_icon_42">桌面图标</string>
+    <string name="wake_long_press_42">长按 PANG 图标，点「%1$s」。</string>
+    <string name="wake_overlay_42">允许 PANG 显示在其他应用上层，就能在使用其他应用时叫出悬浮助理。</string>
+    <string name="wake_widget_42">桌面小组件</string>
+    <string name="wake_widget_manual_42">长按桌面空白处，选择「小组件 › PANG」。</string>
+</resources>
