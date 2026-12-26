@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import io.github.mangi.eta.assistant.PowerKeyAdapterSettings
 import io.github.mangi.eta.config.Prefs
 
 /**
@@ -29,7 +28,8 @@ internal object HarmonyContainer {
 
     enum class Detection { YES, NO, UNSURE }
 
-    @Volatile private var detected: Detection? = null
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var detected: Detection? = null
 
     /** 用户自己选的手机系统；没选过是 null，按认出来的。 */
     internal val chosen: Boolean? get() = when (Prefs.phoneSystem()) { HARMONY -> true; ANDROID -> false; else -> null }
@@ -45,7 +45,7 @@ internal object HarmonyContainer {
     fun evidence(context: Context): Evidence {
         fun installed(name: String) = runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess
         return Evidence(installed(HOSTS.first()), installed(HOSTS.last()),
-            ANDROID_ROMS.filter { PowerKeyAdapterSettings.property(it).isNotBlank() })
+            ANDROID_ROMS.filter { VendorSettings.property(it).isNotBlank() })
     }
 
     fun active(context: Context): Boolean = forTest ?: chosen ?: (detection(context) == Detection.YES)
