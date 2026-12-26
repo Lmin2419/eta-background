@@ -15,18 +15,31 @@ class PowerTest(unittest.TestCase):
                 lab.guard("37")
             adb.assert_not_called()
 
+    descriptor = "add device 1: /dev/input/event5\n    KEY (0001): 0074 0075\n"
+
     def test_console_down_and_up(self):
-        with patch.object(lab, "adb", return_value=b"OK\r\n") as adb, patch.object(lab.time, "sleep"):
+        # Same pairing and SYN assertion after switching the console writer to evdev.
+        with patch.object(lab, "shell", side_effect=[self.descriptor, "", self.descriptor.replace("74", "74*"),
+                                                      "", self.descriptor]) as sh, patch.object(lab.time, "sleep"), \
+             patch.object(lab, "transport"):
             lab.press(116, .8)
-            self.assertEqual([call.args for call in adb.call_args_list],
-                             [("emu", "event", "send", "1:116:1", "0:0:0"),
-                              ("emu", "event", "send", "1:116:0", "0:0:0")])
+            self.assertEqual([c.args[2] for c in sh.call_args_list if c.args[0] == "sh"],
+                             ["sendevent /dev/input/event5 1 116 1 && sendevent /dev/input/event5 0 0 0",
+                              "sendevent /dev/input/event5 1 116 0 && sendevent /dev/input/event5 0 0 0"])
 
     def test_release_on_failure(self):
-        with patch.object(lab, "event", side_effect=[RuntimeError(), None]) as event:
+        with patch.object(lab, "power_event", side_effect=[RuntimeError(), None]) as event, \
+             patch.object(lab, "transport"), patch.object(lab, "shell", return_value=self.descriptor):
             with self.assertRaises(RuntimeError):
                 lab.press(116, .8)
-            self.assertEqual(event.call_args.args, (116, False))
+            self.assertEqual(event.call_args.args, ("/dev/input/event5", False))
+
+    def test_unconfirmed_down_does_not_count(self):
+        with patch.object(lab, "power_event") as event, patch.object(lab, "transport"), \
+             patch.object(lab, "shell", return_value=self.descriptor):
+            with self.assertRaisesRegex(RuntimeError, "power-down-unconfirmed"):
+                lab.press(116, .8)
+            self.assertEqual(event.call_args.args, ("/dev/input/event5", False))
 
     def test_only_drawn_pang_window_counts(self):
         block = """  Window #3 Window{1abc u0 EtaAssistantOverlay}:
