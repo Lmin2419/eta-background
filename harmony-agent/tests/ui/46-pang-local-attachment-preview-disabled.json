@@ -1,19 +1,11 @@
 {
   "name": "46-pang-local-attachment-preview-disabled",
-  "page": "pages/FoundationPreview",
+  "page": "pages/PangLocalAttachmentPreviewFixture",
   "steps": [
-    { "waitFor": { "id": "eta-composer" }, "timeout": 20 },
-    { "waitFor": { "id": "pang-local-attachment-choose", "enabled": false }, "timeout": 10 },
+    { "waitFor": { "id": "pang-local-attachment-choose", "enabled": false }, "timeout": 20 },
+    { "expect": { "text": "仅预览" } },
     { "expect": { "text": "此环境无法打开系统文件选择器。不会模拟选择或发送。" } },
     { "expectMissing": { "id": "pang-local-attachment-candidate" } },
-    { "screenshot": "native-picker-unavailable-preview" },
-    { "tap": { "id": "eta-composer" }, "expectChange": false },
-    { "type": "hello" },
-    { "waitFor": { "a11y": "发送", "enabled": true }, "timeout": 10 },
-    { "tap": { "a11y": "发送", "enabled": true } },
-    { "waitFor": { "contains": "这是预览数据" }, "timeout": 15 },
-    { "expectMissing": { "id": "pang-local-attachment-candidate" } },
-    { "expect": { "id": "pang-local-attachment-choose", "enabled": false } },
-    { "screenshot": "ordinary-text-reply-without-attachment-preview" }
+    { "screenshot": "dedicated-native-picker-unavailable-preview" }
   ]
 }

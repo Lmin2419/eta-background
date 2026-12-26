@@ -1,0 +1,17 @@
+{
+  "name": "46b-pang-local-attachment-text-isolated",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    { "waitFor": { "id": "eta-composer" }, "timeout": 20 },
+    { "expectMissing": { "id": "pang-local-attachment-choose" } },
+    { "expectMissing": { "id": "pang-local-attachment-candidate" } },
+    { "tap": { "id": "eta-composer" }, "expectChange": false },
+    { "type": "hello" },
+    { "waitFor": { "a11y": "发送", "enabled": true }, "timeout": 10 },
+    { "tap": { "a11y": "发送", "enabled": true } },
+    { "waitFor": { "contains": "这是预览数据" }, "timeout": 15 },
+    { "expectMissing": { "id": "pang-local-attachment-choose" } },
+    { "expectMissing": { "id": "pang-local-attachment-candidate" } },
+    { "screenshot": "ordinary-text-reply-without-attachment-entry" }
+  ]
+}
