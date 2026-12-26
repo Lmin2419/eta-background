@@ -1,8 +1,11 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Column
@@ -168,11 +171,23 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
         Reason.NO_CAMERA -> R.string.island42_no_camera
         Reason.TOO_NARROW -> R.string.island42_narrow
     })
+    val position = stringResource(if (place.island == null) R.string.island42_below else R.string.island42_camera, reason)
+    val copyLabel = stringResource(R.string.island42_copy)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
-        Text(stringResource(if (place.island == null) R.string.island42_below else R.string.island42_camera, reason),
+        Text(position,
             style = EtaTheme.type.footnote, color = if (misplaced) EtaTheme.colors.attentionText else EtaTheme.colors.textSecondary)
         if (!draw) Text(stringResource(R.string.island42_allow),
             style = EtaTheme.type.footnote, color = EtaTheme.colors.attentionText)
+        EtaButton(copyLabel, {
+            runCatching {
+                val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
+                clipboard.setPrimaryClip(ClipData.newPlainText(copyLabel, position))
+            }.onSuccess {
+                if (Build.VERSION.SDK_INT < 33) EtaToastCenter.show(context, R.string.copy_copied)
+            }.onFailure {
+                EtaToastCenter.show(context, R.string.island42_copy_failed)
+            }
+        }, Modifier.padding(top = 8.dp))
         if (misplaced && place.reason in setOf(Reason.UNRECOGNIZED, Reason.ANDROID_CHOSEN)) {
             val button = Modifier.fillMaxWidth().padding(top = 8.dp)
             if (normal) {

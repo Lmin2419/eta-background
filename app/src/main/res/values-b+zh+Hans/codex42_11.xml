@@ -7,6 +7,8 @@
     <string name="island42_confirm">悬浮窗会挪到状态栏下面。</string>
     <string name="island42_camera">围着摄像头 · %1$s</string>
     <string name="island42_below">状态栏下方 · %1$s</string>
+    <string name="island42_copy">复制位置和原因</string>
+    <string name="island42_copy_failed">复制位置和原因失败</string>
     <string name="island42_access">无障碍浮层</string>
     <string name="island42_host">卓易通</string>
     <string name="island42_unknown">没认出卓易通</string>

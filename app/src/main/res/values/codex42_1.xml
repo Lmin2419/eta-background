@@ -2,7 +2,6 @@
 <resources>
   <string name="phone_system_android">Android</string>
   <string name="phone_system_harmony">HarmonyOS</string>
-  <string name="phone_system_android_note">Selected to match this phone. If it runs HarmonyOS, switch here</string>
   <string name="phone_system_harmony_note">For HarmonyOS phones that run PANG inside an Android container</string>
   <string name="onboarding_intro_harmony">Three steps to get started. Skip any step and come back from Settings at any time.</string>
   <string name="onboarding_step_permissions_harmony_summary">Allow PANG to show task progress over other apps.</string>

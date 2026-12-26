@@ -7,6 +7,8 @@
     <string name="island42_confirm">The capsule will move below the status bar.</string>
     <string name="island42_camera">Around the camera · %1$s</string>
     <string name="island42_below">Below the status bar · %1$s</string>
+    <string name="island42_copy">Copy position and reason</string>
+    <string name="island42_copy_failed">Could not copy the position and reason</string>
     <string name="island42_access">Accessibility overlay</string>
     <string name="island42_host">HarmonyOS container</string>
     <string name="island42_unknown">HarmonyOS container not detected</string>
