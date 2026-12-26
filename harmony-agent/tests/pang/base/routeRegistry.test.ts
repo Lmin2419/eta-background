@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PANG_ANDROID_ROUTE_NAMES,PANG_UNREGISTERED_ANDROID_ROUTES,
+  PANG_SETTINGS_CATEGORY_KEYS,isPangSettingsCategoryKey } from '../../../entry/src/main/ets/core/pang/base/routeContract';
+import { PANG_ROUTE_DECLARATIONS,validPangRouteDeclarations,existingPangLocalRoute } from '../../../entry/src/main/ets/core/pang/base/routeRegistry';
+
+test('fixed Android metadata covers each eligible route once, with explicit excluded system/action names',()=>{
+  assert.equal(PANG_ANDROID_ROUTE_NAMES.length,49);
+  assert.equal(PANG_UNREGISTERED_ANDROID_ROUTES.length,12);
+  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS),true);
+  for(const name of PANG_UNREGISTERED_ANDROID_ROUTES)assert.equal(existingPangLocalRoute(name),undefined);
+  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.slice(1)),false);
+  assert.equal(validPangRouteDeclarations([...PANG_ROUTE_DECLARATIONS,PANG_ROUTE_DECLARATIONS[0]]),false);
+  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>
+    item.name==='CommunityCatalog'?{...item,available:true,existingLocalCallback:'home'}:item)),false);
+});
+test('fixed nine settings category keys reject unknown or untyped data',()=>{
+  assert.equal(PANG_SETTINGS_CATEGORY_KEYS.length,9);
+  for(const k of PANG_SETTINGS_CATEGORY_KEYS)assert.equal(isPangSettingsCategoryKey(k),true);
+  for(const bad of ['','General/other','Devices',null,1,{}])assert.equal(isPangSettingsCategoryKey(bad),false);
+});
+test('existing local metadata maps only implemented native local screen callbacks',()=>{
+  assert.deepEqual(PANG_ROUTE_DECLARATIONS.filter(x=>x.available).map(x=>x.name).sort(),
+    ['Home','Settings','AppearanceSettings','Memory','ModelProviders','ModelProviderDetail','Usage','LocalDiagnostics'].sort());
+  assert.equal(existingPangLocalRoute('Home')?.existingLocalCallback,'home');
+  assert.equal(existingPangLocalRoute('ModelProviderDetail')?.argument,'local-id');
+  for(const name of ['SettingsCategory','DesktopChat','DesktopSessions','Tools','Browser','McpServers','SpeechSettings','ArtifactLibrary','Unknown',null,{}]){
+    assert.equal(existingPangLocalRoute(name),undefined);
+  }
+  assert.equal(PANG_ROUTE_DECLARATIONS.find(x=>x.name==='SettingsCategory')?.argument,'category');
+});
