@@ -74,9 +74,15 @@ internal object DmpSqliteProtocol {
     private fun validClause(value: String?, limit: Int): Boolean =
         value == null || (value.length <= limit && '\u0000' !in value)
 
-    fun resolveDatabasePath(userId: Int, resource: String): String? {
+    // The root helper supplies Environment.getDataDirectory(). The protocol also runs on a
+    // plain JVM for contract tests where no Android Environment exists.
+    fun resolveDatabasePath(
+        userId: Int,
+        resource: String,
+        dataDirectory: java.io.File = java.io.File(java.io.File.separator, "data"),
+    ): String? {
         if (userId !in 0..21474 || !isValidResource(resource)) return null
-        return "/data/user/$userId/$DATABASE_PACKAGE/databases/$resource$DATABASE_SUFFIX"
+        return java.io.File(dataDirectory, "user/$userId/$DATABASE_PACKAGE/databases/$resource$DATABASE_SUFFIX").absolutePath
     }
 
     fun isPlaintextSqliteHeader(header: ByteArray): Boolean {

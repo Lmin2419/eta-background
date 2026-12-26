@@ -10,6 +10,16 @@ import org.junit.Test
 
 class DmpSqliteProtocolTest {
     @Test
+    fun resolvesUnderTheSystemDataDirectoryWithoutChangingUserScope() {
+        val root = java.io.File("fixture-volume").absoluteFile
+        assertEquals(
+            java.io.File(root, "user/7/com.oplus.dmp/databases/calendarTodo-mini-search.db").path,
+            DmpSqliteProtocol.resolveDatabasePath(7, "calendarTodo", root),
+        )
+        assertNull(DmpSqliteProtocol.resolveDatabasePath(7, "../invalid", root))
+    }
+
+    @Test
     fun resolvesValidDatabasePathsAndRejectsTraversal() {
         assertEquals(
             "/data/user/0/com.oplus.dmp/databases/com.coloros.note#note-mini-search.db",
