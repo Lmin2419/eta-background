@@ -1,0 +1,404 @@
+{
+  "source_sha": "926a07c48f4f6147489b3be64026ef10576a42b9",
+  "legacy": {
+    "01-home.json": {
+      "name": "01-home",
+      "original_sha256": "ac7f7cde392ccd42352552bdc0dfa7fee3feba6be0fd0268251cfa0173ccf61f",
+      "accepted_sha256": "ac7f7cde392ccd42352552bdc0dfa7fee3feba6be0fd0268251cfa0173ccf61f",
+      "lines": [
+        "desktop",
+        "shell"
+      ]
+    },
+    "02-drawer.json": {
+      "name": "02-drawer",
+      "original_sha256": "9bddb950964974026fcea30bcc1887cd8dd44c2a489ffd3a6397e4b966546ba6",
+      "accepted_sha256": "9bddb950964974026fcea30bcc1887cd8dd44c2a489ffd3a6397e4b966546ba6",
+      "lines": [
+        "shell"
+      ]
+    },
+    "03-compose-send.json": {
+      "name": "03-compose-send",
+      "original_sha256": "529ed56da83225822b0c49c348059f6d47b28de9df36682f2a021214b168b4ee",
+      "accepted_sha256": "529ed56da83225822b0c49c348059f6d47b28de9df36682f2a021214b168b4ee",
+      "lines": [
+        "chat"
+      ]
+    },
+    "04-model-sheet.json": {
+      "name": "04-model-sheet",
+      "original_sha256": "2eea5733db5175d3a740fab203c11f9a11083bc55d1d122ff28320733966139a",
+      "accepted_sha256": "2eea5733db5175d3a740fab203c11f9a11083bc55d1d122ff28320733966139a",
+      "lines": [
+        "model"
+      ]
+    },
+    "05-reply-visible.json": {
+      "name": "05-reply-visible",
+      "original_sha256": "721eed38a0ae81c72e5a4c002cdf176131e14eed126b08d6e1befd00cc8605fc",
+      "accepted_sha256": "721eed38a0ae81c72e5a4c002cdf176131e14eed126b08d6e1befd00cc8605fc",
+      "lines": [
+        "chat"
+      ]
+    },
+    "06-settings-home.json": {
+      "name": "06-settings-home",
+      "original_sha256": "34bcc0eae0506ccce076e8c95df8be01f41f9714be675a86d97dc06bff26d58a",
+      "accepted_sha256": "34bcc0eae0506ccce076e8c95df8be01f41f9714be675a86d97dc06bff26d58a",
+      "lines": [
+        "shell"
+      ]
+    },
+    "07-appearance.json": {
+      "name": "07-appearance",
+      "original_sha256": "277aa366915f1a4b9563152dbfe7ff34cb8223c717867e896b1f805ac1642559",
+      "accepted_sha256": "277aa366915f1a4b9563152dbfe7ff34cb8223c717867e896b1f805ac1642559",
+      "lines": [
+        "shell"
+      ]
+    },
+    "08-providers.json": {
+      "name": "08-providers",
+      "original_sha256": "d1b064f4da76e8eebee6f0b084952bffad95e7fce53bd3154711f7b4de62e95b",
+      "accepted_sha256": "d1b064f4da76e8eebee6f0b084952bffad95e7fce53bd3154711f7b4de62e95b",
+      "lines": [
+        "model"
+      ]
+    },
+    "09-provider-edit.json": {
+      "name": "09-provider-edit",
+      "original_sha256": "b1875d588d3cb1806920386a83a5299f9ea4f915a2be1fd30ff75445d545f282",
+      "accepted_sha256": "b1875d588d3cb1806920386a83a5299f9ea4f915a2be1fd30ff75445d545f282",
+      "lines": [
+        "model"
+      ]
+    },
+    "10-memory-grey.json": {
+      "name": "10-memory-grey",
+      "original_sha256": "c1f614195b8f349a04ad964596b7f7a2af12c5cd662cada9c9a6739077bd1c75",
+      "accepted_sha256": "c1f614195b8f349a04ad964596b7f7a2af12c5cd662cada9c9a6739077bd1c75",
+      "lines": [
+        "library"
+      ]
+    },
+    "11-mcp-grey.json": {
+      "name": "11-mcp-grey",
+      "original_sha256": "1b23f7e26ece79f5c1cbefdbd46ff2c623fb22f83908cd51aadab6f838d85e8d",
+      "accepted_sha256": "1b23f7e26ece79f5c1cbefdbd46ff2c623fb22f83908cd51aadab6f838d85e8d",
+      "lines": [
+        "tools"
+      ]
+    },
+    "12-diagnostics.json": {
+      "name": "12-diagnostics",
+      "original_sha256": "26420ef82d6d92dcaae3f009e765479353f4cdb2b0e39b8cfc229f019ebeb734",
+      "accepted_sha256": "26420ef82d6d92dcaae3f009e765479353f4cdb2b0e39b8cfc229f019ebeb734",
+      "lines": [
+        "shell"
+      ]
+    },
+    "13-sidebar.json": {
+      "name": "13-sidebar",
+      "original_sha256": "2ed3201da9be0e6644f24e0c26d6303501c0b5bb98d85ca9b05da3fd4caf14b1",
+      "accepted_sha256": "2ed3201da9be0e6644f24e0c26d6303501c0b5bb98d85ca9b05da3fd4caf14b1",
+      "lines": [
+        "chat",
+        "shell"
+      ]
+    },
+    "14-message-actions.json": {
+      "name": "14-message-actions",
+      "original_sha256": "feba0d8e2e2ae6dd63f9d5eac5c2d0e7dc0bbd61e5b49a9887ebff14c2d60e61",
+      "accepted_sha256": "feba0d8e2e2ae6dd63f9d5eac5c2d0e7dc0bbd61e5b49a9887ebff14c2d60e61",
+      "lines": [
+        "chat"
+      ]
+    },
+    "15-stop.json": {
+      "name": "15-stop",
+      "original_sha256": "e15b4593ad3814b11ddec1bbd6379ffe36b3d26ceb929e0f29c7a46c5f01d229",
+      "accepted_sha256": "e15b4593ad3814b11ddec1bbd6379ffe36b3d26ceb929e0f29c7a46c5f01d229",
+      "lines": [
+        "chat"
+      ]
+    },
+    "16-new-conversation.json": {
+      "name": "16-new-conversation",
+      "original_sha256": "1e9ea8e1bfefec750d50c50c5f43a5fd57dd73d09754e8fb7af316c9b4b825b6",
+      "accepted_sha256": "1e9ea8e1bfefec750d50c50c5f43a5fd57dd73d09754e8fb7af316c9b4b825b6",
+      "lines": [
+        "chat"
+      ]
+    },
+    "17-dark.json": {
+      "name": "17-dark",
+      "original_sha256": "de25159011abf0786655b23625be4104fcfb0956bc4d00b613859431ea46b626",
+      "accepted_sha256": "de25159011abf0786655b23625be4104fcfb0956bc4d00b613859431ea46b626",
+      "lines": [
+        "shell"
+      ]
+    },
+    "18-narrow.json": {
+      "name": "18-narrow",
+      "original_sha256": "8aaed7be25bdc8a893187090c245ea6b410b58d4a4e87e699b5131a98ca05868",
+      "accepted_sha256": "8aaed7be25bdc8a893187090c245ea6b410b58d4a4e87e699b5131a98ca05868",
+      "lines": [
+        "shell"
+      ]
+    },
+    "19-a11y-probe.json": {
+      "name": "19-a11y-probe",
+      "original_sha256": "50bb629cf05e83cc113e661dfdc258e688c27a2abb0b110bae08cae1368a941f",
+      "accepted_sha256": "50bb629cf05e83cc113e661dfdc258e688c27a2abb0b110bae08cae1368a941f",
+      "lines": [
+        "base"
+      ]
+    },
+    "20-phone-ops.json": {
+      "name": "20-phone-ops",
+      "original_sha256": "402283ed01bc061275c1560eca9fc3a9ef4945cbfe7888e659c566c09cb382ae",
+      "accepted_sha256": "402283ed01bc061275c1560eca9fc3a9ef4945cbfe7888e659c566c09cb382ae",
+      "lines": [
+        "base"
+      ]
+    },
+    "21-phone-ops-invalid.json": {
+      "name": "21-phone-ops-invalid",
+      "original_sha256": "d876334983da1f2a56174550f2c4a91762d5212f6c245ed319fe39285eedda2e",
+      "accepted_sha256": "d876334983da1f2a56174550f2c4a91762d5212f6c245ed319fe39285eedda2e",
+      "lines": [
+        "base"
+      ]
+    },
+    "22-settings-summary.json": {
+      "name": "22-settings-summary",
+      "original_sha256": "cd8d979729f6c16f7410451d527dc523f6c05aefd77dca18cad0871a4161b5a4",
+      "accepted_sha256": "cd8d979729f6c16f7410451d527dc523f6c05aefd77dca18cad0871a4161b5a4",
+      "lines": [
+        "model",
+        "shell"
+      ]
+    },
+    "23-pang-settings-search.json": {
+      "name": "23-pang-settings-search",
+      "original_sha256": "bcc9eca9cae57493726e485fcfc539ff3d853c68666ab2558339a926b3c8a5c8",
+      "accepted_sha256": "bcc9eca9cae57493726e485fcfc539ff3d853c68666ab2558339a926b3c8a5c8",
+      "lines": [
+        "shell"
+      ]
+    },
+    "24-pang-small-dark.json": {
+      "name": "24-pang-small-dark",
+      "original_sha256": "7a9c12a6a2d48787552ce2cae67bf1ca349661a4b778002ae5276147866132f6",
+      "accepted_sha256": "7a9c12a6a2d48787552ce2cae67bf1ca349661a4b778002ae5276147866132f6",
+      "lines": [
+        "shell"
+      ]
+    },
+    "25-pang-probe-local.json": {
+      "name": "25-pang-probe-local",
+      "original_sha256": "5b02b0fa4cdd6d51e556d16095aa0ece1997258a0a5ee93376f9d03f2553780b",
+      "accepted_sha256": "5b02b0fa4cdd6d51e556d16095aa0ece1997258a0a5ee93376f9d03f2553780b",
+      "lines": [
+        "base"
+      ]
+    },
+    "26-pang-local-task-center.json": {
+      "name": "26-pang-local-task-center",
+      "original_sha256": "ea28909865b1cc203aae989cf4cfe9ebbff6b36ef1065f9132a831c50b66335f",
+      "accepted_sha256": "ea28909865b1cc203aae989cf4cfe9ebbff6b36ef1065f9132a831c50b66335f",
+      "lines": [
+        "chat",
+        "tasks"
+      ]
+    },
+    "27-pang-gallery-local.json": {
+      "name": "27-pang-gallery-local",
+      "original_sha256": "4bc81a4837d9b95123d9e4b8298b09d7a045a1536739d8510c612e39505b26a5",
+      "accepted_sha256": "4bc81a4837d9b95123d9e4b8298b09d7a045a1536739d8510c612e39505b26a5",
+      "lines": [
+        "library",
+        "media"
+      ]
+    },
+    "28-pang-reasoning-unsupported.json": {
+      "name": "28-pang-reasoning-unsupported",
+      "original_sha256": "e355b1c4af976147c9224e26035405fd82dc436cc9690b9444095634adf99300",
+      "accepted_sha256": "e355b1c4af976147c9224e26035405fd82dc436cc9690b9444095634adf99300",
+      "lines": [
+        "chat",
+        "model"
+      ]
+    },
+    "29-provider-order.json": {
+      "name": "29-provider-order",
+      "original_sha256": "de20dded95e4d6c3dbb772a641aa15354c558d127fb1d10886613e8adf451ea7",
+      "accepted_sha256": "de20dded95e4d6c3dbb772a641aa15354c558d127fb1d10886613e8adf451ea7",
+      "lines": [
+        "model"
+      ]
+    },
+    "30-pang-local-hub-tabs.json": {
+      "name": "30-pang-local-hub-tabs",
+      "original_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
+      "accepted_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
+      "lines": [
+        "library",
+        "shell",
+        "tasks"
+      ]
+    },
+    "31-local-import-entry.json": {
+      "name": "31-local-import-entry",
+      "original_sha256": "7733ff5ffc71df54f05faccaa89d8a1ffe5d586d66a3952094e46b0e63fd5c75",
+      "accepted_sha256": "7733ff5ffc71df54f05faccaa89d8a1ffe5d586d66a3952094e46b0e63fd5c75",
+      "lines": [
+        "data"
+      ]
+    },
+    "32-local-projects.json": {
+      "name": "32-local-projects",
+      "original_sha256": "884233a6eb7cb56483f225eef9a6e8a79d92dfbc2ee0d195bffd49d5490e73ee",
+      "accepted_sha256": "884233a6eb7cb56483f225eef9a6e8a79d92dfbc2ee0d195bffd49d5490e73ee",
+      "lines": [
+        "library"
+      ]
+    },
+    "33-pang-local-notice-preview.json": {
+      "name": "33-pang-local-notice-preview",
+      "original_sha256": "307ea40e71154d4c79d61a5d6f7303f3dbaff9d2aba7f236a61a14cb13970e0e",
+      "accepted_sha256": "307ea40e71154d4c79d61a5d6f7303f3dbaff9d2aba7f236a61a14cb13970e0e",
+      "lines": [
+        "chat",
+        "tasks"
+      ]
+    },
+    "34-pang-local-diagnostics.json": {
+      "name": "34-pang-local-diagnostics",
+      "original_sha256": "38332e498eff0a2358d7ddb4df4dd0fd5850d69b8723e69b2713731ac5478da5",
+      "accepted_sha256": "38332e498eff0a2358d7ddb4df4dd0fd5850d69b8723e69b2713731ac5478da5",
+      "lines": [
+        "shell"
+      ]
+    },
+    "35-pang-interface-scale-state.json": {
+      "name": "35-pang-interface-scale-state",
+      "original_sha256": "024de0b380046b59fd3abab4098aaa5f84944e4be39975c02f15cfe267998f8e",
+      "accepted_sha256": "024de0b380046b59fd3abab4098aaa5f84944e4be39975c02f15cfe267998f8e",
+      "lines": [
+        "shell"
+      ]
+    },
+    "36-pang-local-usage.json": {
+      "name": "36-pang-local-usage",
+      "original_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
+      "accepted_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
+      "lines": [
+        "data",
+        "model"
+      ]
+    },
+    "37-local-artifact-preview.json": {
+      "name": "37-local-artifact-preview",
+      "original_sha256": "8f02b08738251bf7d2ecc053ae75a520a553780cfda6db3fb987baee3b066174",
+      "accepted_sha256": "8f02b08738251bf7d2ecc053ae75a520a553780cfda6db3fb987baee3b066174",
+      "lines": [
+        "data",
+        "media"
+      ]
+    },
+    "38-pang-conversation-management.json": {
+      "name": "38-pang-conversation-management",
+      "original_sha256": "5b7e6d4eb11c7e4f6fc0096f4d0b1821419ee7a76b41d005a4f83fbc55080dbe",
+      "accepted_sha256": "5b7e6d4eb11c7e4f6fc0096f4d0b1821419ee7a76b41d005a4f83fbc55080dbe",
+      "lines": [
+        "chat",
+        "shell"
+      ]
+    },
+    "39-local-markdown-export-entry.json": {
+      "name": "39-local-markdown-export-entry",
+      "original_sha256": "c6f783baabe075873795dc4bc18de83f60375142739e708e65a6e50e2d7839ab",
+      "accepted_sha256": "c6f783baabe075873795dc4bc18de83f60375142739e708e65a6e50e2d7839ab",
+      "lines": [
+        "chat",
+        "data"
+      ]
+    },
+    "40-pang-local-role-library.json": {
+      "name": "40-pang-local-role-library",
+      "original_sha256": "529e75881254defb5e8bafab4f14a15edd682cbd1e82cb6cf90cb486e53e2fa3",
+      "accepted_sha256": "529e75881254defb5e8bafab4f14a15edd682cbd1e82cb6cf90cb486e53e2fa3",
+      "lines": [
+        "library"
+      ]
+    },
+    "41-pang-backup-inventory-entry.json": {
+      "name": "41-pang-backup-inventory-entry",
+      "original_sha256": "d13e50e1e3be5d6b045dfceb8ce4ad688d4cc4074e9e12139ee7346e9d08575d",
+      "accepted_sha256": "d13e50e1e3be5d6b045dfceb8ce4ad688d4cc4074e9e12139ee7346e9d08575d",
+      "lines": [
+        "data"
+      ]
+    },
+    "42-pang-local-memory.json": {
+      "name": "42-pang-local-memory",
+      "original_sha256": "e137e7641e7baccc07bff993f22d4b4f3010f25567089727bd9bcddce62c2b3c",
+      "accepted_sha256": "e137e7641e7baccc07bff993f22d4b4f3010f25567089727bd9bcddce62c2b3c",
+      "lines": [
+        "library"
+      ]
+    },
+    "43-pang-known-usage.json": {
+      "name": "43-pang-known-usage",
+      "original_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
+      "accepted_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
+      "lines": [
+        "data",
+        "model"
+      ]
+    },
+    "44-pang-message-usage.json": {
+      "name": "44-pang-message-usage",
+      "original_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
+      "accepted_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
+      "lines": [
+        "chat",
+        "model"
+      ]
+    }
+  },
+  "approved_new_root": {
+    "48-pang-home-center.json": {
+      "name": "48-pang-home-center",
+      "lines": [
+        "shell"
+      ]
+    },
+    "48-pang-home-center-dark-narrow.json": {
+      "name": "48-pang-home-center-dark-narrow",
+      "lines": [
+        "shell"
+      ]
+    },
+    "49-pang41-settings-categories.json": {
+      "name": "49-pang41-settings-categories",
+      "lines": [
+        "shell"
+      ]
+    },
+    "49-pang41-settings-categories-dark-cover.json": {
+      "name": "49-pang41-settings-categories-dark-cover",
+      "lines": [
+        "shell"
+      ]
+    },
+    "50-pang41-sidebar-history.json": {
+      "name": "50-pang41-sidebar-history",
+      "lines": [
+        "shell"
+      ]
+    }
+  }
+}
