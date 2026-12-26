@@ -88,5 +88,5 @@ export struct PangUsageScreen {
         .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised')).onClick(()=>this.refresh())
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
   }
-  build(){MiuixScaffoldPage({title:$r('app.string.pang_usage_title'),onBack:this.onBack,content:()=>{this.content();}})}
+  build(){MiuixScaffoldPage({title:$r('app.string.pang_usage_title'),alignContentTop:true,onBack:this.onBack,content:()=>{this.content();}})}
 }

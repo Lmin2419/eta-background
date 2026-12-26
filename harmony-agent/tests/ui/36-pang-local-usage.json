@@ -79,6 +79,15 @@
       "timeout": 10
     },
     {
+      "waitFor": {
+        "id": "pang-hub-tab-chat"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "local-usage-chat-return-settled"
+    },
+    {
       "tap": {
         "id": "eta-composer"
       },
@@ -86,6 +95,23 @@
     },
     {
       "type": "local usage fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "local usage fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "local-usage-chat-draft"
     },
     {
       "tap": {
