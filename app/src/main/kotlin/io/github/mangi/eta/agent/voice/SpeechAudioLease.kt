@@ -40,10 +40,10 @@ internal class SpeechAudioLease(
         current?.interrupt?.invoke()
         current = this
         try {
-            context.registerReceiver(receiver, IntentFilter().apply {
+            androidx.core.content.ContextCompat.registerReceiver(context, receiver, IntentFilter().apply {
                 addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
                 if (interruptOnScreenOff) addAction(Intent.ACTION_SCREEN_OFF)
-            }, Context.RECEIVER_NOT_EXPORTED)
+            }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
             registered = true
             if (playback) requestPlaybackFocus(beforeFocus)
         } catch (error: RuntimeException) {

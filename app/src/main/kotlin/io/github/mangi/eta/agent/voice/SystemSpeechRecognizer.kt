@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.core.compat.activitiesCompat
+import io.github.mangi.eta.core.compat.servicesCompat
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -63,9 +65,9 @@ internal object SystemSpeechRecognizer {
         val pm = context.packageManager
         val configured = Settings.Secure.getString(context.contentResolver, VOICE_RECOGNITION_SERVICE)
             ?.let(ComponentName::unflattenFromString)
-        val services = pm.queryIntentServices(
+        val services = pm.servicesCompat(
             Intent(RecognitionService.SERVICE_INTERFACE),
-            PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()),
+            PackageManager.MATCH_ALL,
         )
         return candidatesOf(services, context.packageName, configured) { info ->
             val app = info.applicationInfo?.let { runCatching { it.loadLabel(pm).toString() }.getOrNull() }
@@ -76,9 +78,9 @@ internal object SystemSpeechRecognizer {
 
     /** 有没有别的应用能弹出系统的「说话」输入框（找不到识别服务时的退路）。 */
     fun dialogAvailable(context: Context): Boolean = runCatching {
-        context.packageManager.queryIntentActivities(
+        context.packageManager.activitiesCompat(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH),
-            PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+            PackageManager.MATCH_DEFAULT_ONLY,
         ).any { it.activityInfo?.packageName != context.packageName && it.activityInfo?.exported == true }
     }.getOrDefault(false)
 

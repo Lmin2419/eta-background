@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.core.compat.activitiesCompat
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -169,9 +170,9 @@ internal object SystemSpeechProbe {
     }
 
     private fun dialogApps(context: Context): List<String> = runCatching {
-        context.packageManager.queryIntentActivities(
+        context.packageManager.activitiesCompat(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH),
-            PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+            PackageManager.MATCH_DEFAULT_ONLY,
         ).mapNotNull { it.activityInfo }
             .filter { it.packageName != context.packageName && it.exported }
             .map { "${it.packageName}/${it.name.substringAfterLast('.')}" }
