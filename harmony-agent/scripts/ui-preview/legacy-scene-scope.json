@@ -321,7 +321,7 @@
     "39-local-markdown-export-entry.json": {
       "name": "39-local-markdown-export-entry",
       "original_sha256": "c6f783baabe075873795dc4bc18de83f60375142739e708e65a6e50e2d7839ab",
-      "accepted_sha256": "c6f783baabe075873795dc4bc18de83f60375142739e708e65a6e50e2d7839ab",
+      "accepted_sha256": "613d4d4f7a5085bfe7f73668e8c7f134b15cbd7d39c39d1b6f6e127f6d3d6855",
       "lines": [
         "chat",
         "data"
