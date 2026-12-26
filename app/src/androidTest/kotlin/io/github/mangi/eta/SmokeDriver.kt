@@ -146,6 +146,8 @@ class SmokeDriver : Instrumentation() {
                     check(!prefs.contains("harmony_link_endpoint") && !prefs.contains("harmony_link_via_desktop"))
                     check(!targetContext.noBackupFilesDir.resolve("hdc").exists())
                     check(prefs.getBoolean("builtin_adb_paired", false))
+                    check(prefs.getString("phone_system", null) == "harmony")
+                    islandUpgrade42(host)
                     check(targetContext.noBackupFilesDir.resolve("adb/adbkey.bin").readText() == "fixture-adb/adbkey.bin")
                 }
                 "overlay" -> overlay()
