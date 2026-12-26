@@ -6,6 +6,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
@@ -19,7 +20,7 @@ import kotlin.math.ceil
  * 窗口尺寸分「收起」「展开」两档，动画只在窗口里面画：展开前先一次放到展开档，收起的动画走完再一次缩回去。
  * 以前高度用 WRAP_CONTENT、宽度在点击那一下直接跳变，动画的每一帧系统都要重排整个窗口，
  * 新旧两帧的大小对不上，真机上又卡、字又有重影。什么时候变大变小由 [CapsuleFrame] 管，摆在哪由 [CapsulePlacement] 管，
- * 手机任务的胶囊也用它们。
+ * 手机任务的胶囊也用它们。卓易通里改一次大小也会闪，卡片另开一个窗口，见 [CapsuleCardWindow]。
  */
 internal class DesktopCapsuleWindow(
     private val context: Context,
@@ -36,6 +37,8 @@ internal class DesktopCapsuleWindow(
     private var view: View? = null
     private var params: WindowManager.LayoutParams? = null
     private var place = CapsulePlacement(null, 0, 0)
+    private val split = HarmonyContainer.active(context)
+    private val card = CapsuleCardWindow(onOutside = ::collapse)
     /** 灵动岛的卡片展开后实际多高；没量到之前先给够。 */
     private var cardHeight = 0
 
@@ -45,45 +48,59 @@ internal class DesktopCapsuleWindow(
     fun update(next: List<DesktopCapsuleTask>) {
         tasks.value = next
         if (next.isEmpty()) { remove(); return }
-        if (view != null) { frame.fit(); return }
+        if (view != null) { frame.fit(); card.fit(sizeFor(CapsuleLevel.Card)); return }
         place = placement()
-        val island = place.island
-        val initial = frame.start(expanded.value)
+        val initial = frame.start(expanded.value && !split)
         val created = createView(context) {
-            // 每次点开重看一遍要不要提醒校正：任务跑着的时候校正过，提示就不再出现。
-            val calibrate = remember(expanded.value) { onCalibrate?.takeIf { CameraHoles.needsCheck(context) } }
-            DesktopTaskCapsule(
-                tasks = tasks.value,
-                expanded = expanded.value,
-                onToggleExpanded = ::toggle,
-                onOpenTask = { id -> collapse(); onOpen(id) },
-                onOpenList = { collapse(); onOpen(null) },
-                onCollapsedSettled = ::onCollapsedSettled,
-                island = island,
-                onIslandLine = frame::line,
-                onIslandPress = { if (!HarmonyContainer.active(context)) frame.prime() },
-                onExpandedHeight = { px -> cardHeight = px; if (expanded.value) frame.fit() },
-                onTucked = { hidden -> if (hidden) collapse(); frame.tuck(hidden) },
-                onCalibrate = calibrate?.let { open -> { collapse(); open() } },
-            )
+            val part = if (!split) CapsulePart.Whole else if (expanded.value && card.ready) CapsulePart.Covered else CapsulePart.Rest
+            CompositionLocalProvider(LocalCapsulePart provides part) { Capsule(expanded.value && !split, onCard = false) }
         }
         created.setOnTouchListener { _, event ->
-            // 点胶囊外面：收起列表（触摸照常交给下面的应用）。
-            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) collapse()
+            // 点胶囊外面：收起列表（触摸照常交给下面的应用）。卡片另开窗口时由那个窗口管：点在卡片上，对这里来说也是外面。
+            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE && !split) collapse()
             false
         }
-        val layout = WindowManager.LayoutParams(
-            initial.width,
-            initial.height,
-            windowType,
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT,
-        ).also(place::applyTo)
+        val layout = layoutFor(initial)
         runCatching { windowManager.addView(created, layout) }.onSuccess { view = created; params = layout }
+    }
+
+    @Composable
+    private fun Capsule(open: Boolean, onCard: Boolean) {
+        // 每次点开重看一遍要不要提醒校正：任务跑着的时候校正过，提示就不再出现。
+        val calibrate = remember(open) { onCalibrate?.takeIf { CameraHoles.needsCheck(context) } }
+        DesktopTaskCapsule(
+            tasks = tasks.value,
+            expanded = open,
+            onToggleExpanded = ::toggle,
+            onOpenTask = { id -> collapse(); onOpen(id) },
+            onOpenList = { collapse(); onOpen(null) },
+            onCollapsedSettled = ::onCollapsedSettled,
+            island = place.island,
+            onIslandLine = { if (!onCard) frame.line(it) },
+            onIslandPress = { if (!split) frame.prime() },
+            onExpandedHeight = { px -> cardHeight = px; if (split) card.fit(sizeFor(CapsuleLevel.Card)) else if (expanded.value) frame.fit() },
+            onTucked = { hidden -> if (hidden) collapse(); if (!onCard) frame.tuck(hidden) },
+            onIslandTouchable = { if (onCard) card.areas = it },
+            onCalibrate = calibrate?.let { open -> { collapse(); open() } },
+        )
+    }
+
+    private fun layoutFor(size: IntSize) = WindowManager.LayoutParams(
+        size.width,
+        size.height,
+        windowType,
+        WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.TRANSLUCENT,
+    ).also(place::applyTo)
+
+    private fun showCard(): Boolean = card.show(windowManager, open = false, layoutFor(sizeFor(CapsuleLevel.Card))) {
+        createView(context) {
+            card.Content(wanted = expanded.value, onSettled = ::onCollapsedSettled) { Capsule(expanded.value && card.ready, onCard = true) }
+        }
     }
 
     /** 屏幕转了方向、折叠或展开：位置变了就换个地方重新画。 */
@@ -95,6 +112,7 @@ internal class DesktopCapsuleWindow(
     }
 
     private fun remove() {
+        card.remove()
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
         params = null
@@ -104,7 +122,7 @@ internal class DesktopCapsuleWindow(
 
     private fun toggle() {
         if (expanded.value) { collapse(); return }
-        frame.open()
+        if (split) { if (!showCard()) return } else frame.open()
         expanded.value = true
     }
 
@@ -113,7 +131,8 @@ internal class DesktopCapsuleWindow(
     }
 
     private fun onCollapsedSettled() {
-        if (!expanded.value) frame.settled()
+        if (expanded.value) return
+        if (split) card.remove() else frame.settled()
     }
 
     private fun resize(size: IntSize) {

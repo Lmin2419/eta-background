@@ -55,10 +55,13 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.agent.overlay.AgentOverlayCapsule
+import io.github.mangi.eta.agent.overlay.CapsuleCardWindow
 import io.github.mangi.eta.agent.overlay.CapsuleFrame
 import io.github.mangi.eta.agent.overlay.CapsuleLevel
 import io.github.mangi.eta.agent.overlay.CapsuleMetrics
+import io.github.mangi.eta.agent.overlay.CapsulePart
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
+import io.github.mangi.eta.agent.overlay.LocalCapsulePart
 import io.github.mangi.eta.agent.overlay.windowSize
 import io.github.mangi.eta.agent.overlay.capsuleCopy
 import io.github.mangi.eta.agent.overlay.resizeInOneFrame
@@ -163,6 +166,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private var capsuleCardHeight = 0
     /** 岛的窗口里真正接触摸的几块（窗口坐标）；其余是透明的，挡不住任何东西。药丸没有这个，整个窗口都算。 */
     private var capsuleTouchAreas = emptyList<androidx.compose.ui.unit.IntRect>()
+    /** 卓易通里卡片另开一个窗口，见 [CapsuleCardWindow]。建窗口时定下来。 */
+    private var capsuleSplit = false
+    private val capsuleCard = CapsuleCardWindow(onOutside = ::collapseFromOutside)
     /** 胶囊摆在哪：围着摄像头的灵动岛，或状态栏下面的药丸。建窗口时定下来，屏幕变了再重新定。 */
     private var capsulePlace = CapsulePlacement(null, 0, 0)
     /** Agent 手势穿过胶囊时为 true：窗口不可触摸，胶囊淡出让路。 */
@@ -170,13 +176,15 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val restoreCapsule = Runnable { setCapsuleYielded(false) }
     private val clearanceHost = object : AgentOverlayClearance.Host {
         override fun capsuleTouchBounds(): Rect? {
-            val view = capsuleView?.takeIf { it.isAttachedToWindow } ?: return null
+            val onCard = capsuleCard.showing && capsuleExpanded.value
+            val view = (if (onCard) capsuleCard.view else capsuleView)?.takeIf { it.isAttachedToWindow } ?: return null
+            val areas = if (onCard) capsuleCard.areas else capsuleTouchAreas
             val location = IntArray(2).also(view::getLocationOnScreen)
             val slop = dpToPx(CAPSULE_CLEARANCE_SLOP_DP)
             if (capsulePlace.island != null) {
-                if (capsuleTouchAreas.isEmpty()) return null
-                return Rect(location[0] + capsuleTouchAreas.minOf { it.left } - slop, location[1] + capsuleTouchAreas.minOf { it.top } - slop,
-                    location[0] + capsuleTouchAreas.maxOf { it.right } + slop, location[1] + capsuleTouchAreas.maxOf { it.bottom } + slop)
+                if (areas.isEmpty()) return null
+                return Rect(location[0] + areas.minOf { it.left } - slop, location[1] + areas.minOf { it.top } - slop,
+                    location[0] + areas.maxOf { it.right } + slop, location[1] + areas.maxOf { it.bottom } + slop)
             }
             return Rect(
                 location[0] - slop,
@@ -297,6 +305,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         AgentOverlayClearance.detach(clearanceHost)
         unregisterResultCardBack()
         resultCardView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        capsuleCard.remove()
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
         removeEndPulse()
@@ -1460,7 +1469,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         bindDisplayedRun(run)
         capsuleExpanded.value = expanded
         publishExecutionState()
-        if (expanded) openCapsuleWindow()
+        if (expanded) openCapsuleWindow(open = true)
     }
 
     private fun isSilentScheduledRun(request: AgentRuntimeWire.RunRequest): Boolean {
@@ -1565,51 +1574,18 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // ── 状态胶囊窗口：围着摄像头（或状态栏下方居中），收起时一句状态，点击展开控制 ─────
         rotationWatcher.start()
         capsulePlace = CapsulePlacement.resolve(this, wm, overlayType())
-        val island = capsulePlace.island
+        capsuleSplit = HarmonyContainer.active(this)
         val capsule = createOverlayComposeView {
-            val controlRun = displayedRun
-            val controlRunId = controlRun?.runId
-            // 每次点开重看一遍：任务跑着的时候校正过，提示就不再出现。
-            val calibrate = remember(capsuleExpanded.value) {
-                (::openIslandCalibration).takeIf { island != null && io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }
-            }
-            AgentOverlayCapsule(
-                state = state.value,
-                expanded = capsuleExpanded.value,
-                yielded = capsuleYielded.value,
-                onToggleExpanded = ::toggleCapsule,
-                onCollapsedSettled = ::onCapsuleCollapsedSettled,
-                onExpandedHeight = ::onCapsuleCardHeight,
-                island = island,
-                onIslandLine = capsuleFrame::line,
-                // 卓易通里手指还按着时改窗口大小，这一下点击可能就断了：松手点开时再放大。
-                onIslandPress = { RuntimeDiagnostics.capsulePresses++; if (!HarmonyContainer.active(this)) capsuleFrame.prime() },
-                onIslandTouchable = { capsuleTouchAreas = it },
-                onTucked = { hidden -> if (hidden) capsuleExpanded.value = false; capsuleFrame.tuck(hidden) },
-                onCalibrate = calibrate,
-                onPause = { requestPause(controlRunId) },
-                onResume = { resumeFromCapsule(controlRun) },
-                onStop = { requestStop(controlRunId) },
-                onSupplementModeChange = ::setCapsuleInputMode,
-                onSupplement = { requestSupplement(controlRunId, it) },
-                tasks = taskItems.value,
-                selectedTaskId = controlRunId,
-                onSelectTask = ::selectOverlayTask,
-                onOpenConversation = { openEtaFromResult(displayedRun) },
-                onOpenPreview = {
-                    val card = controlRunId?.let(AgentExecutionService::task)
-                    if (card?.targetPackage.isNullOrBlank()) openEtaFromResult(displayedRun)
-                    else startActivity(Intent(this, TaskPreviewActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("run_id", card.runId)
-                        .putExtra("package", card.targetPackage))
-                },
-            )
+            val part = if (!capsuleSplit) CapsulePart.Whole
+                else if (capsuleExpanded.value && capsuleCard.ready) CapsulePart.Covered else CapsulePart.Rest
+            CompositionLocalProvider(LocalCapsulePart provides part) { Capsule(capsuleExpanded.value && !capsuleSplit, onCard = false) }
         }
         capsule.setOnTouchListener { _, event ->
-            if (event.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE) collapseFromOutside()
+            // 卡片另开窗口时由那个窗口管：点在卡片上，对这里来说也是外面。
+            if (event.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE && !capsuleSplit) collapseFromOutside()
             false
         }
-        val capsuleLp = capsuleLayoutParams()
+        val capsuleLp = capsuleLayoutParams(capsuleFrame.start(open = capsuleExpanded.value && !capsuleSplit))
         capsule.keepScreenOn = keepScreenOn.value
         runCatching { wm.addView(capsule, capsuleLp) }.onFailure { throwable ->
             AndroidAgentLogger.warnThrottled("runtime_capsule_add_view_failed") {
@@ -1623,6 +1599,59 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         capsuleParams = capsuleLp
     }
 
+    /** 胶囊的界面，两个窗口用同一份。[onCard]：画在另开的卡片窗口里。 */
+    @Composable
+    private fun Capsule(open: Boolean, onCard: Boolean) {
+        val island = capsulePlace.island
+        val controlRun = displayedRun
+        val controlRunId = controlRun?.runId
+        // 每次点开重看一遍：任务跑着的时候校正过，提示就不再出现。
+        val calibrate = remember(open) {
+            (::openIslandCalibration).takeIf { island != null && io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }
+        }
+        AgentOverlayCapsule(
+            state = state.value,
+            expanded = open,
+            yielded = capsuleYielded.value,
+            onToggleExpanded = ::toggleCapsule,
+            onCollapsedSettled = ::onCapsuleCollapsedSettled,
+            onExpandedHeight = ::onCapsuleCardHeight,
+            island = island,
+            onIslandLine = { if (!onCard) capsuleFrame.line(it) },
+            // 卓易通里手指还按着时改窗口大小，这一下点击可能就断了：松手点开时再放大。
+            onIslandPress = { RuntimeDiagnostics.capsulePresses++; if (!capsuleSplit) capsuleFrame.prime() },
+            onIslandTouchable = { if (onCard) capsuleCard.areas = it else capsuleTouchAreas = it },
+            onTucked = { hidden -> if (hidden) capsuleExpanded.value = false; if (!onCard) capsuleFrame.tuck(hidden) },
+            onCalibrate = calibrate,
+            onPause = { requestPause(controlRunId) },
+            onResume = { resumeFromCapsule(controlRun) },
+            onStop = { requestStop(controlRunId) },
+            onSupplementModeChange = ::setCapsuleInputMode,
+            onSupplement = { requestSupplement(controlRunId, it) },
+            tasks = taskItems.value,
+            selectedTaskId = controlRunId,
+            onSelectTask = ::selectOverlayTask,
+            onOpenConversation = { openEtaFromResult(displayedRun) },
+            onOpenPreview = {
+                val card = controlRunId?.let(AgentExecutionService::task)
+                if (card?.targetPackage.isNullOrBlank()) openEtaFromResult(displayedRun)
+                else startActivity(Intent(this, TaskPreviewActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("run_id", card.runId)
+                    .putExtra("package", card.targetPackage))
+            },
+        )
+    }
+
+    /** 卓易通里点开胶囊：在它正上方盖一个够大的窗口，在里面张开。[open]：已经是张开的样子。 */
+    private fun showCapsuleCard(open: Boolean = false): Boolean {
+        val wm = windowManager ?: return false
+        return capsuleCard.show(wm, open, capsuleLayoutParams(capsuleSize(CapsuleLevel.Card))) {
+            createOverlayComposeView {
+                capsuleCard.Content(wanted = capsuleExpanded.value, onSettled = ::onCapsuleCollapsedSettled) { Capsule(capsuleExpanded.value && capsuleCard.ready, onCard = true) }
+            }
+        }
+    }
+
     /**
      * 让路时同步切换触摸穿透：标志位立刻生效保证手势不被截走，视觉过渡交给胶囊内的动画。
      * 恢复时先淡入再收回触摸，两者顺序无关紧要，因为恢复发生在手势结束之后。
@@ -1632,6 +1661,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (!yielded) mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = yielded
         val wm = windowManager ?: return
+        capsuleCard.params?.let { card ->
+            val through = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            capsuleCard.setFlags(if (yielded) card.flags or through else card.flags and through.inv())
+        }
         val capsule = capsuleView ?: return
         val lp = capsuleParams ?: return
         val nextFlags = if (yielded) {
@@ -1652,7 +1685,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val expand = !capsuleExpanded.value
         RuntimeDiagnostics.capsuleTaps++
         // 先把窗口扩到展开档再开始动画；收起由胶囊在动画结束后回调 onCollapsedSettled 缩窗。
-        if (expand) openCapsuleWindow()
+        if (expand && !openCapsuleWindow()) return
         capsuleExpanded.value = expand
     }
 
@@ -1661,7 +1694,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
      * （系统不说是谁点的，AI 的点击也会走到这里，卡片会自己合上）。
      */
     private fun collapseFromOutside() {
-        val typing = capsuleParams?.let { it.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0 } ?: false
+        val typing = (capsuleCard.params ?: capsuleParams)?.let { it.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0 } ?: false
         if (!capsuleExpanded.value || typing || capsuleYielded.value || guiControl.state.value.ownerRunId != null) return
         capsuleExpanded.value = false
     }
@@ -1673,6 +1706,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             it.animate().cancel()
             finishingCapsule = null
         }
+        capsuleCard.remove()
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleView = null
         capsuleParams = null
@@ -1695,20 +1729,23 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         runCatching { startActivity(MainActivity.islandCalibrationIntent(this)) }
     }
 
-    private fun openCapsuleWindow() {
+    private fun openCapsuleWindow(open: Boolean = false): Boolean {
+        if (capsuleSplit) return showCapsuleCard(open)
         // 岛的卡片收着时就量好了；药丸要等展开停稳才知道，先给够。
         if (capsulePlace.island == null) capsuleCardHeight = 0
         capsuleFrame.open()
+        return true
     }
 
     private fun onCapsuleCollapsedSettled() {
-        if (!capsuleExpanded.value) capsuleFrame.settled()
+        if (capsuleExpanded.value) return
+        if (capsuleSplit) capsuleCard.remove() else capsuleFrame.settled()
     }
 
     /** 卡片停稳后的实际高度：窗口收紧到它，多出来的透明区域不再挡着下面的应用。 */
     private fun onCapsuleCardHeight(px: Int) {
         capsuleCardHeight = px
-        if (capsuleExpanded.value) capsuleFrame.fit()
+        if (capsuleSplit) capsuleCard.fit(capsuleSize(CapsuleLevel.Card)) else if (capsuleExpanded.value) capsuleFrame.fit()
     }
 
     private fun resizeCapsule(size: androidx.compose.ui.unit.IntSize) {
@@ -1866,7 +1903,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             minOf(tallest, dpToPx(CapsuleMetrics.collapsedHeightDp(fontScale))))
     }
 
-    private fun capsuleLayoutParams(): WindowManager.LayoutParams = capsuleFrame.start(open = capsuleExpanded.value).let { size ->
+    private fun capsuleLayoutParams(size: androidx.compose.ui.unit.IntSize): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             size.width,
             size.height,
@@ -1881,7 +1918,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             capsulePlace.applyTo(this)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
-    }
 
     private fun resultCardLayoutParams(): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
@@ -1996,8 +2032,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun setCapsuleInputMode(focusable: Boolean) {
         val wm = windowManager ?: return
-        val capsule = capsuleView ?: return
-        val lp = capsuleParams ?: return
+        val capsule = capsuleCard.view ?: capsuleView ?: return
+        val lp = capsuleCard.params ?: capsuleParams ?: return
         val nextFlags = if (focusable) {
             lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
         } else {

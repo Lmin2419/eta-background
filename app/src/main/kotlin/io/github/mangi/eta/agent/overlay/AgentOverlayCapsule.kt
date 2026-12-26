@@ -205,7 +205,9 @@ internal fun AgentOverlayCapsule(
         label = "capsule_clearance",
     )
     val visualStatus = state.status.toTaskVisualStatus()
-    val stale = rememberIdleCapsule(visualStatus == TaskVisualStatus.Running && !expanded && !yielded && !fullscreen,
+    val part = LocalCapsulePart.current
+    val covered = part == CapsulePart.Covered
+    val stale = rememberIdleCapsule(visualStatus == TaskVisualStatus.Running && !expanded && !covered && !yielded && !fullscreen,
         selectedTaskId, state)
     val dim = animateFloatAsState(if (stale) 1f else 0f, motion.calm(), label = "capsule_quiet")
     val attention = visualStatus == TaskVisualStatus.Attention
@@ -213,7 +215,10 @@ internal fun AgentOverlayCapsule(
     var previous by remember(selectedTaskId) { mutableStateOf(visualStatus) }
     LaunchedEffect(visualStatus, selectedTaskId) {
         val justFinished = previous != TaskVisualStatus.Success && visualStatus == TaskVisualStatus.Success
+        val same = previous == visualStatus
         previous = visualStatus
+        // 两个窗口只震一次：盖着的那个不出声，刚盖上来的卡片不重复提醒。
+        if (covered || part == CapsulePart.Card && same) return@LaunchedEffect
         if (attention) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (justFinished && !fullscreen && !yielded) {
             if (!motion.reduceMotion) delay((motion.micro + motion.short).toLong())
@@ -342,8 +347,8 @@ internal fun AgentOverlayCapsule(
     pages?.expanded = expanded
     val pageSwipe = Modifier.pageCapsule(pages, onSelectTask)
     var retired by androidx.compose.runtime.remember(selectedTaskId, visualStatus, island) { androidx.compose.runtime.mutableStateOf(false) }
-    LaunchedEffect(visualStatus, expanded, selectedTaskId, island) {
-        if (visualStatus == TaskVisualStatus.Success && !expanded) {
+    LaunchedEffect(visualStatus, expanded, covered, selectedTaskId, island) {
+        if (visualStatus == TaskVisualStatus.Success && !expanded && !covered) {
             kotlinx.coroutines.delay(motion.islandHoldMillis)
             retired = true
         } else retired = false
@@ -355,7 +360,7 @@ internal fun AgentOverlayCapsule(
         if (!fullscreen && !yielded) {
             Box(Modifier.size((if (island == null) CapsuleMetrics.RING_DP else IslandPlan.RING_DP).dp), contentAlignment = Alignment.Center) {
                 key(selectedTaskId) {
-                    CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification), moving = !stale && !expanded)
+                    CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification), moving = !stale && !expanded && !covered)
                 }
             }
         }

@@ -63,11 +63,14 @@ internal fun DesktopTaskCapsule(
     onCalibrate: (() -> Unit)? = null,
     fullscreen: Boolean = rememberFullscreen(),
     onTucked: (Boolean) -> Unit = {},
+    /** 岛的窗口里看得见的几块。 */
+    onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
 ) {
     val tuck by rememberUpdatedState(onTucked)
     LaunchedEffect(fullscreen) { tuck(fullscreen) }
     if (tasks.isEmpty()) return
-    val stale = rememberIdleCapsule(!expanded && !fullscreen, tasks.first().id, tasks)
+    val covered = LocalCapsulePart.current == CapsulePart.Covered
+    val stale = rememberIdleCapsule(!expanded && !covered && !fullscreen, tasks.first().id, tasks)
     val dim = animateFloatAsState(if (stale) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_quiet")
     val reduce = EtaTheme.motion.reduceMotion
     val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
@@ -77,9 +80,9 @@ internal fun DesktopTaskCapsule(
         val resources = androidx.compose.ui.platform.LocalResources.current
         TaskIsland(island, remember(tasks, resources) { desktopIslandCopy(resources, tasks) }, expanded, attention = false,
             description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
-            ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded) },
+            ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded && !covered) },
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = { areas -> host.limitTouches(areas, island) }) {
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = { areas -> host.limitTouches(areas, island); onIslandTouchable(areas) }) {
             Column {
                 CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
@@ -114,7 +117,7 @@ internal fun DesktopTaskCapsule(
                 .capsuleSurface(attention = false) { expansion.value },
             header = { opened ->
                 CapsuleHeader(
-                    ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded) },
+                    ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded && !covered) },
                     text = text, trailing = null, title = null, attention = false,
                     progress = { expansion.value },
                     description = stringResource(R.string.overlay_capsule_toggle, label),

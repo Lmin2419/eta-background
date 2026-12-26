@@ -8,9 +8,9 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122606 · HarmonyOS: tapping the floating island opens it**
+**3.3.5 · 2026122607 · HarmonyOS: no more flash when the floating island opens and closes**
 
-- **The island opens on HarmonyOS**: a short line now hangs below it, and tapping that line opens the card (not yet verified on a real phone).
+- **The island on HarmonyOS**: tap the short line below it to open the card. Opening and closing no longer flash a large box (that part is not yet verified on a real phone).
 - **Choose your phone system**: pick Android or HarmonyOS at the top of the permission page and the setup guide, and only the matching permissions and steps are shown.
 - **HarmonyOS NEXT (Android container)**: the island sits around the camera, but the debug link only works with help from a computer and is awkward to use; operating the phone will wait for the native HarmonyOS app.
 - **Smoother scrolling**: card shadows are no longer computed one by one, and collapsing the title no longer rebuilds the whole list.
@@ -20,7 +20,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - The action history, the library and the long-image preview no longer switch abruptly.
 - Covered by automated tests; not yet verified on a real phone. The library, long images and chat import from the previous build are all here.
 
-[Download the signed APK: PANG-3.3.5-2026122606.apk](https://github.com/Lmin2419/eta-background/actions/runs/51942455656) · [Changelog](etax/README.md#release-2026122606)
+[Download the signed APK: PANG-3.3.5-2026122606.apk](https://github.com/Lmin2419/eta-background/actions/runs/51942455656) · [Changelog](etax/README.md#release-2026122607)
 
 ## What this branch adds
 

@@ -142,7 +142,10 @@ internal fun TaskIsland(
     // 点开那一下和收完那一下各变一次，中间不变：多变一次就多一次重组。
     val wantOpen by rememberUpdatedState(expanded)
     val showing by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
-    val birth = remember(plan) { Animatable(if (motion.reduceMotion || expanded) 1f else 0f) }
+    val part = LocalCapsulePart.current
+    // 盖上来的卡片一出现就是收起的样子，和下面挂着的那个一样，不再从摄像头里长一遍。
+    val onTop = part == CapsulePart.Card
+    val birth = remember(plan) { Animatable(if (motion.reduceMotion || expanded || onTop) 1f else 0f) }
     LaunchedEffect(tucked, plan, motion) { birth.animateTo(if (tucked) 0f else 1f, if (tucked) motion.calm() else motion.morph()) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -158,7 +161,7 @@ internal fun TaskIsland(
     // 需要用户处理时滴一句话。收回去的路上还显示原来那句，不会半路换字。岛本身点不到的地方一直挂着一句。
     val speaking = attention || plan.covered
     val words = if (attention) copy.line else copy.hint
-    var line by remember { mutableStateOf(false) }
+    var line by remember { mutableStateOf(onTop && speaking && !tucked) }
     var said by remember(taskKey) { mutableStateOf(words) }
     val report by rememberUpdatedState(onLineShown)
     LaunchedEffect(taskKey, words, speaking, expanded, tucked) {
@@ -208,8 +211,9 @@ internal fun TaskIsland(
     val fullWing = plan.wing(if (tailText == null) 0 else ceil(targetTailSize.width * fittedTail).toInt())
     val wing = animateFloatAsState(fullWing.toFloat(), motion.morph(), label = "island_wing")
     // 等岛长出来以后再排卡片，不和它抢那几帧。
-    var warm by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(WARM_UP_MS); warm = true }
+    var warm by remember { mutableStateOf(onTop) }
+    // 一直挂着的那一个从不张开，卡片不用排。
+    if (part == CapsulePart.Whole) LaunchedEffect(Unit) { delay(WARM_UP_MS); warm = true }
     val height = remember { mutableStateOf(0) }
     val reportHeight by rememberUpdatedState(onExpandedHeight)
     LaunchedEffect(Unit) { snapshotFlow { height.value }.filter { it > 0 }.collect { reportHeight(it) } }
@@ -233,7 +237,7 @@ internal fun TaskIsland(
         val shape = remember(plan, density) {
             derivedStateOf {
                 val card = cardSize.value.let { IntSize(it.width, (it.height - cut().roundToInt()).coerceAtLeast(0)) }
-                val spoken = if (plan.covered) IntSize(lineWidth.value.roundToInt(), lineSize.value.height) else lineSize.value
+                val spoken = if (lineWidth.value > 0f) IntSize(lineWidth.value.roundToInt(), lineSize.value.height) else lineSize.value
                 plan.shape(wing.value.roundToInt(), birth.value.coerceIn(0f, 1f), spoken, lineShown.value.coerceAtLeast(0f),
                     card, expansion.value.coerceAtLeast(0f), with(density) { CARD_RADIUS_DP.dp.toPx() }, bulge.value)
             }

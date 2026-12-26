@@ -67,6 +67,7 @@ import androidx.compose.ui.util.lerp
 import io.github.mangi.eta.ui.components.EtaAnimatedContent as AnimatedContent
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.StatusRing
+import io.github.mangi.eta.ui.components.clockOffset
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -396,7 +397,7 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (fraction == null) {
-            StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, visible = moving, contentDescription = null)
+            StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, visible = moving, contentDescription = null, clocked = true)
         } else {
             StepRing(fraction, moving)
         }
@@ -414,7 +415,7 @@ private fun StepRing(fraction: Float, moving: Boolean) {
     val motion = EtaTheme.motion
     val swept = animateFloatAsState(fraction.coerceIn(0f, 1f), motion.morph(), label = "capsule_steps")
     val glide = if (!moving || motion.reduceMotion || !overlayStarted()) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
-        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing)), label = "capsule_glide")
+        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing), initialStartOffset = clockOffset(motion.ringBreathMillis)), label = "capsule_glide")
     val track = colors.textPrimary.copy(alpha = 0.12f)
     val aurora = colors.aurora
     // 浅色底上用浅橘：纯白会和背景混在一起，看着像断了一截。
@@ -457,8 +458,9 @@ private const val GLIDE_DEGREES = 90f
 @Composable
 internal fun rememberCapsuleBirth(): Pair<Animatable<Float, *>, Animatable<Float, *>> {
     val motion = EtaTheme.motion
-    val grow = remember { Animatable(if (motion.reduceMotion) 1f else 0f) }
-    val drop = remember { Animatable(0f) }
+    val card = LocalCapsulePart.current == CapsulePart.Card
+    val grow = remember { Animatable(if (motion.reduceMotion || card) 1f else 0f) }
+    val drop = remember { Animatable(if (card) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (motion.reduceMotion) drop.animateTo(1f, motion.inkIn())
         else drop.animateTo(1f, motion.calm())

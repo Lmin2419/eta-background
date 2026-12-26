@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -94,6 +96,8 @@ fun StatusRing(
     visible: Boolean = true,
     contentDescription: String? = status.label(),
     monochrome: Color? = null,
+    /** 转到哪由钟决定：同时有两个圆环时转得一样，换着显示也看不出来。 */
+    clocked: Boolean = false,
 ) {
     val motion = EtaTheme.motion
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -119,21 +123,27 @@ fun StatusRing(
             },
             label = "eta_status",
         ) { drawnStatus ->
-            StatusGlyph(drawnStatus, animate && drawnStatus == status, monochrome)
+            StatusGlyph(drawnStatus, animate && drawnStatus == status, monochrome, clocked)
         }
     }
 }
 
+/** 循环动画从钟走到的地方开始，不从头开始。 */
 @Composable
-private fun StatusGlyph(status: TaskVisualStatus, animate: Boolean, monochrome: Color?) {
+internal fun clockOffset(period: Int, clocked: Boolean = true): StartOffset = remember(period, clocked) {
+    if (clocked && period > 0) StartOffset((android.os.SystemClock.uptimeMillis() % period).toInt(), StartOffsetType.FastForward) else StartOffset(0)
+}
+
+@Composable
+private fun StatusGlyph(status: TaskVisualStatus, animate: Boolean, monochrome: Color?, clocked: Boolean) {
     val colors = EtaTheme.colors
     val color = status.color()
     val motion = EtaTheme.motion
     val transition = if (animate) rememberInfiniteTransition(label = "eta_status_running") else null
     val rotation = transition?.animateFloat(0f, 360f,
-        infiniteRepeatable(tween(motion.ringRotationMillis, easing = LinearEasing)), label = "eta_status_rotation")
+        infiniteRepeatable(tween(motion.ringRotationMillis, easing = LinearEasing), initialStartOffset = clockOffset(motion.ringRotationMillis, clocked)), label = "eta_status_rotation")
     val breath = transition?.animateFloat(0f, 1f,
-        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing)), label = "eta_status_breath")
+        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing), initialStartOffset = clockOffset(motion.ringBreathMillis, clocked)), label = "eta_status_breath")
     Box(Modifier.fillMaxSize().drawWithCache {
         val stroke = 2.dp.toPx().coerceAtMost(size.minDimension / 6f)
         val radius = (size.minDimension - stroke) / 2f
