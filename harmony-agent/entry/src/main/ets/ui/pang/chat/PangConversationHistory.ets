@@ -4,7 +4,7 @@ import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/et
 import { PangConversationPaneProjection, PangConversationPaneSection, projectPangConversationPane } from '../../../core/pang/chat/conversationPane';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
-import { ListEmptyState } from '../../eta/components/EtaSmallComponents';
+import { EtaComponentSizes as E, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 
 @Builder
@@ -37,14 +37,24 @@ export struct PangConversationHistory {
       .accessibilityText($r('app.string.action_back')).onClick(()=>this.goBack())
   }
   @Builder private empty(){
-    ListEmptyState({title:this.searchQuery.trim()?$r('app.string.conversation_no_results'):$r('app.string.conversation_empty'),
-      hasIcon:true,icon:()=>{Image($r('app.media.ic_rounded_search')).width(S.Xxl).height(S.Xxl).fillColor($r('app.color.pang_text_secondary'))},
-      hasAction:true,action:()=>{
+    // Same ListEmptyState styling and actions, rendered as a local builder.
+    // Native Previewer failed on the inline icon slot when the last archived
+    // row was restored; avoid a cross-component anonymous BuilderParam here.
+    Column({space:E.Dp6}){
+      Stack(){
+        Image($r('app.media.ic_rounded_search')).width(S.Xxl).height(S.Xxl).fillColor($r('app.color.pang_text_secondary'))
+      }.width(E.Dp48).height(E.Dp48).backgroundColor($r('app.color.miuix_surface_container_high'))
+        .borderRadius(E.Dp16).margin({bottom:E.Dp6})
+      Text(this.searchQuery.trim()?$r('app.string.conversation_no_results'):$r('app.string.conversation_empty'))
+        .fontSize(F.Body2).fontWeight(FontWeight.Regular).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        .textAlign(TextAlign.Center)
+      Column(){
         Button(this.searchQuery.trim()?$r('app.string.eta_clear_search'):$r('app.string.eta_new_session'))
           .fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})
           .backgroundColor($r('app.color.pang_surface_raised')).fontColor($r('app.color.pang_text_primary'))
           .onClick(()=>{if(this.searchQuery.trim())this.onSearchChange('');else this.onNew();})
-      }})
+      }.margin({top:E.Dp10})
+    }.width('100%').padding({left:E.Dp24,right:E.Dp24,top:E.Dp40,bottom:E.Dp40})
   }
   @Builder private sectionHeader(section:ConversationDrawerGroup){
     Text(section.section==='Pinned'?$r('app.string.conversation_section_pinned'):
