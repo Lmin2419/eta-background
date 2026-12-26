@@ -58,12 +58,12 @@ export struct PangLocalArtifactPreview {
                 ForEach(row,(cell:string)=>{
                   Text(cell).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary'))
                     .width(144).padding(S.Sm).alignSelf(ItemAlign.Stretch)
-                    .border({width:0.5,color:$r('app.color.pang_text_secondary')})
+                    .border({width:0.5,color:$r('app.color.eta_markdown_divider')})
                 },(_cell:string,column:number)=>String(column))
               }.alignItems(VerticalAlign.Top)
             },(_row:string[],index:number)=>String(index))
           }
-        }.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
+        }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
       }
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Md)
       .backgroundColor($r('app.color.pang_surface_raised')).borderRadius(R.Md)
