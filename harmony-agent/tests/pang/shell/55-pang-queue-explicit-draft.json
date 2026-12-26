@@ -1,0 +1,360 @@
+{
+  "name": "55-pang-queue-explicit-draft",
+  "page": "pages/PangQueueDraftPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "queue-fixture-41"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "queue-fixture-41"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Queue fixture is waiting for manual stop."
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "eta-stop",
+        "a11y": "停止",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "sk-fixture1fixture1fixture1fixture1"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "sk-fixture1fixture1fixture1fixture1"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-queue-preview-0",
+        "text": "sk-fixtu•••••••••••••••••••••••••••"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "sk-fixture1fixture1fixture1fixture1",
+        "within": {
+          "id": "pang-chat-queue-strip"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-stop",
+        "a11y": "停止",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-fill-second",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-queue-fixture-fill-second",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "second queued fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-chat-queue-preview-0",
+        "text": "sk-fixtu•••••••••••••••••••••••••••"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-chat-queue-count"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-queue-count",
+        "text": "2"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-stop",
+        "a11y": "停止",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "queue-two-collapsed"
+    },
+    {
+      "tap": {
+        "id": "pang-chat-queue-expand"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-queue-item-0"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-chat-queue-preview-0",
+        "text": "sk-fixtu•••••••••••••••••••••••••••"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-queue-preview-1",
+        "text": "second queued fixture"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "sk-fixture1fixture1fixture1fixture1",
+        "within": {
+          "id": "pang-chat-queue-strip"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "queue-two-expanded"
+    },
+    {
+      "tap": {
+        "a11y": "移除排队消息",
+        "within": {
+          "id": "pang-chat-queue-item-1"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-chat-queue-preview-0",
+        "text": "sk-fixtu•••••••••••••••••••••••••••"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-chat-queue-count"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-chat-queue-preview-1"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "second queued fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-stop",
+        "a11y": "停止",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "queue-removed-second"
+    },
+    {
+      "tap": {
+        "id": "eta-stop",
+        "a11y": "停止",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "已停止"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "eta-stop"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-chat-queue-preview-0",
+        "text": "sk-fixtu•••••••••••••••••••••••••••"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "queue-stopped-manually"
+    },
+    {
+      "tap": {
+        "id": "pang-chat-queue-preview-0",
+        "text": "sk-fixtu•••••••••••••••••••••••••••"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "sk-fixture1fixture1fixture1fixture1"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-chat-queue-strip"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "sk-fixture1fixture1fixture1fixture1",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-send",
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "text": "Queue fixture is waiting for manual stop."
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-queue-fixture-request-count",
+        "text": "Fixture requests: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "queue-recalled-original-local-draft"
+    }
+  ]
+}
