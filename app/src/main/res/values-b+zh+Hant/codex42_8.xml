@@ -29,4 +29,7 @@
     <string name="wake_overlay_42">允許 PANG 顯示在其他應用程式上層，就能在使用其他應用程式時叫出懸浮助理。</string>
     <string name="wake_widget_42">桌面小工具</string>
     <string name="wake_widget_manual_42">長按桌面空白處，選擇「小工具 › PANG」。</string>
+    <string name="simulated_touch_denied_42">系統不允許模擬點擊，請查看開發人員選項裡有沒有與「USB 偵錯」「模擬點擊」相關的安全開關。</string>
+    <string name="accessibility_lost_title_42">PANG 的無障礙服務已關閉</string>
+    <string name="accessibility_lost_42">未能自動恢復，點此到無障礙設定檢查。</string>
 </resources>

@@ -29,4 +29,7 @@
     <string name="wake_overlay_42">Allow PANG to appear over other apps so the floating assistant can open.</string>
     <string name="wake_widget_42">Home screen widget</string>
     <string name="wake_widget_manual_42">Hold a blank area on the Home screen and select Widgets › PANG.</string>
+    <string name="simulated_touch_denied_42">The system blocked simulated taps. In Developer options, look for security switches related to USB debugging or simulated taps.</string>
+    <string name="accessibility_lost_title_42">PANG accessibility is off</string>
+    <string name="accessibility_lost_42">Automatic recovery failed. Tap to check Accessibility settings.</string>
 </resources>
