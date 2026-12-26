@@ -42,7 +42,12 @@ export struct PangProjectsHubTab {
   }
   private saveProject():void{if(!this.validName()||this.busy)return;const id=this.activeId,name=this.name.trim();void this.perform(()=>id?this.onRename(id,name):this.onCreate(name),true);}
   private moveChat(chat:ProjectHubChat):void{if(chat.running||this.busy||!this.cards.some(c=>c.id===this.activeId))return;const id=this.activeId;void this.perform(()=>this.onMove(chat.id,chat.projectId===id?null:id),false);}
-  private countText(count:number):ResourceStr{try{return this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync($r('app.plural.project_conversation_count').id,count,count);}catch(_){return $r('app.string.pang_project_count',count);}}
+  private countText(count:number):ResourceStr{
+    // Official Previewer can return an empty string without throwing (actual tree rect 0,0,0,0).
+    // Keep the native locale plural when it produces text; fallback uses the exact pinned Android quantities.
+    try{const value=this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync($r('app.plural.project_conversation_count').id,count,count);if(typeof value==='string'&&value.trim().length>0)return value;}catch(_){}
+    return count===1?$r('app.string.project_conversation_count_fallback_one',count):$r('app.string.project_conversation_count_fallback_other',count);
+  }
   @Builder private titleRow(){Row(){Text($r('app.string.hub_tab_projects')).fontSize(T.Title2).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.project_create')).id('project-hub-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
     }.width('100%').padding({left:4})}

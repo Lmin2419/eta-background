@@ -24,3 +24,15 @@ test('dedicated synthetic Previewer fixture exercises real local storage, same A
  const {ProjectHubPreviewFixture}=await import('../../../entry/src/main/ets/core/pang/library/projectHubPreviewFixture');const f=new ProjectHubPreviewFixture();await f.initialize();const first=projectHubCards(f.snapshot()!)[0];assert.equal(first.id,'project-preview-1');assert.equal(first.name,'工作');assert.equal(first.rows[0].id,'project-preview-2');assert.equal(first.rows[0].title,'季度复盘提纲');
  assert.equal(await f.create('fixture project'),true);const newCard=projectHubCards(f.snapshot()!)[1];assert.equal(newCard.id,'project-preview-4');assert.equal(await f.move(first.rows[0].id,newCard.id),true);assert.equal(projectHubCards(f.snapshot()!)[0].count,0);assert.equal(projectHubCards(f.snapshot()!)[1].rows[0].title,'季度复盘提纲');assert.equal(await f.select(first.rows[0].id),true);assert.equal(f.snapshot()!.selectedId,first.rows[0].id);
 });
+
+test('blank native plural fallback is exact pinned Android quantity in every app locale',async()=>{
+ const {readFileSync}=await import('node:fs');
+ for(const lang of ['base','en_US','zh_Hant']){
+  const prefix=new URL(`../../../entry/src/main/resources/${lang}/element/`,import.meta.url);
+  const plural=JSON.parse(readFileSync(new URL('pang_projects_hub_plural.json',prefix),'utf8')).plural[0].value as {quantity:string;value:string}[];
+  const fallback=JSON.parse(readFileSync(new URL('pang_projects_hub_string.json',prefix),'utf8')).string as {name:string;value:string}[];
+  const other=plural.find(x=>x.quantity==='other')!.value,one=plural.find(x=>x.quantity==='one')?.value??other;
+  assert.equal(fallback.find(x=>x.name==='project_conversation_count_fallback_one')?.value,one);
+  assert.equal(fallback.find(x=>x.name==='project_conversation_count_fallback_other')?.value,other);
+ }
+});

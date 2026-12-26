@@ -63,6 +63,14 @@
     {
       "name": "project_working_dir_none_hint",
       "value": "No folder; the project just keeps related chats together"
+    },
+    {
+      "name": "project_conversation_count_fallback_one",
+      "value": "%1$d chat"
+    },
+    {
+      "name": "project_conversation_count_fallback_other",
+      "value": "%1$d chats"
     }
   ]
 }

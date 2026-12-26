@@ -63,6 +63,14 @@
     {
       "name": "project_working_dir_none_hint",
       "value": "不绑定文件夹，只把相关对话收在一起"
+    },
+    {
+      "name": "project_conversation_count_fallback_one",
+      "value": "%1$d 条对话"
+    },
+    {
+      "name": "project_conversation_count_fallback_other",
+      "value": "%1$d 条对话"
     }
   ]
 }

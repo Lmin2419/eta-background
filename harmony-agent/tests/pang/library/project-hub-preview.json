@@ -14,6 +14,14 @@
       }
     },
     {
+      "expect": {
+        "text": "1 条对话",
+        "within": {
+          "id": "project-card-project-preview-1"
+        }
+      }
+    },
+    {
       "screenshot": "projects-hub-reference"
     },
     {
@@ -72,6 +80,22 @@
       }
     },
     {
+      "expect": {
+        "text": "1 条对话",
+        "within": {
+          "id": "project-card-project-preview-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "0 条对话",
+        "within": {
+          "id": "project-card-project-preview-4"
+        }
+      }
+    },
+    {
       "screenshot": "projects-created"
     },
     {
@@ -126,6 +150,22 @@
         "id": "project-hub-chat-project-preview-2",
         "within": {
           "id": "project-card-project-preview-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "0 条对话",
+        "within": {
+          "id": "project-card-project-preview-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "1 条对话",
+        "within": {
+          "id": "project-card-project-preview-4"
         }
       }
     },

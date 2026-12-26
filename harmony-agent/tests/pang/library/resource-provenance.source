@@ -32,5 +32,9 @@
     "project_save_failed",
     "project_working_dir_none_hint"
   ],
-  "plural": "project_conversation_count"
+  "plural": "project_conversation_count",
+  "plural_fallbacks": {
+    "project_conversation_count_fallback_one": "exact Android quantity one when present, otherwise quantity other",
+    "project_conversation_count_fallback_other": "exact Android quantity other; use only if native resolver absent/blank"
+  }
 }
