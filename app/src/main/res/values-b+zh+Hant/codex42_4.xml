@@ -4,4 +4,5 @@
     <string name="summarizer_err_content_filter">模型產生摘要時觸發內容審核限制，已保留原始上下文。</string>
     <string name="summarizer_err_empty">模型未回傳有效摘要內容，已保留原始上下文。</string>
     <string name="summarizer_err_too_long">模型產生的摘要超出長度上限（%1$d/%2$d 字元），已保留原始上下文。</string>
+    <string name="skill_i18n_unreadable_or_corrupted">讀不出來，請重新安裝這個技能。</string>
 </resources>
