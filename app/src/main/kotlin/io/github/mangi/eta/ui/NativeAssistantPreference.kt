@@ -168,6 +168,8 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
     }
+    val probe by io.github.mangi.eta.assistant.PowerProbe.state.collectAsState()
+    val busy = state.busy || probe.running
     val status = state.status
     val confirmed = status == "CONFIRMED_BY_USER"
     val awaiting = status == "AWAITING_KEY_TEST"
@@ -188,6 +190,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
     val subtitle = when {
         state.busy -> stringResource(R.string.native_assistant_busy)
         confirmed -> stringResource(R.string.native_assistant_confirmed)
+        vivo && awaiting && !switchOff -> stringResource(R.string.power_vivo_next)
         awaiting -> stringResource(R.string.native_assistant_pending)
         status == "OFF" -> stringResource(R.string.native_assistant_off)
         else -> wakeMessage(resources, status)
@@ -246,10 +249,10 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             if (vivo) {
                 val verified = checks?.let { it.mapped && it.overlay } == true
                 StepRow(1, stringResource(R.string.power_wake_step_enable), verified, !verified,
-                    if (enabled && !verified) stringResource(R.string.wake37_unverified)
+                    if (enabled && !verified) stringResource(R.string.power_vivo_check_missing)
                     else stringResource(R.string.power_wake_step_enable_summary))
                 StepDivider()
-                StepRow(2, stringResource(R.string.power_vivo_title), switchOff, enabled && !switchOff,
+                StepRow(2, stringResource(R.string.power_vivo_title), switchOff, verified && !switchOff,
                     stringResource(R.string.vivo_assistant_guide)) {
                     if (enabled && !switchOff) Footnote(stringResource(R.string.power_vivo_verify))
                     if (enabled) EtaButton(stringResource(if (switchOff) R.string.power_vivo_reset else R.string.power_vivo_off), {
@@ -289,17 +292,18 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             else -> null
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (probe.running) Notice(stringResource(R.string.power_pending_result), null, false)
             primary?.let { (label, onClick) ->
-                EtaButton(stringResource(label), onClick, Modifier.fillMaxWidth(), enabled = !state.busy,
+                EtaButton(stringResource(label), onClick, Modifier.fillMaxWidth(), enabled = !busy,
                     kind = EtaButtonKind.Primary, loading = state.busy)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 if (primary?.second !== actions.onCheck) {
-                    EtaButton(stringResource(R.string.native_assistant_refresh), actions.onCheck, enabled = !state.busy,
+                    EtaButton(stringResource(R.string.native_assistant_refresh), actions.onCheck, enabled = !busy,
                         kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
                 }
                 if (state.backupExists) {
-                    EtaButton(stringResource(R.string.native_assistant_restore), actions.onRestore, enabled = !state.busy,
+                    EtaButton(stringResource(R.string.native_assistant_restore), actions.onRestore, enabled = !busy,
                         kind = EtaButtonKind.Destructive, size = EtaButtonSize.Small)
                 }
             }
@@ -310,7 +314,6 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
         var learned by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         PowerComparisonPanel { learned = true }
         if (!legacy) {
-            val probe by io.github.mangi.eta.assistant.PowerProbe.state.collectAsState()
             PowerWatchPanel(available = state.configured && !confirmed,
                 show = learned || probe.finding == io.github.mangi.eta.assistant.PowerFinding.MENU,
                 disabled = state.busy || probe.running)

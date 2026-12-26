@@ -73,7 +73,8 @@ internal fun Context.powerLines(report: PowerReport, share: Boolean): List<Strin
 internal fun PowerProbePanel(busy: Boolean) {
     val ctx = LocalContext.current
     val report by PowerProbe.state.collectAsState()
-    EtaButton(stringResource(R.string.power_probe), { PowerProbe.start(ctx) }, Modifier.fillMaxWidth(),
+    Text(stringResource(R.string.power_probe), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+    EtaButton(stringResource(R.string.power_probe_go), { PowerProbe.start(ctx) }, Modifier.fillMaxWidth(),
         enabled = !busy && !report.running, kind = EtaButtonKind.Tonal)
     if (report == PowerReport()) {
         Text(stringResource(R.string.power_probe_note), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)

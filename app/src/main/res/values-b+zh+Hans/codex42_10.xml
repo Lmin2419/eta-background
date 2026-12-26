@@ -62,4 +62,7 @@
     <string name="power_vol_yes">只换这一项</string>
     <string name="power_vol_done">已核对快捷方式，试试同时按住两个音量键。</string>
     <string name="power_vol_lost">快捷键可能关掉了无障碍服务。请改选「叫出 PANG」，再重新开启服务。</string>
+    <string name="power_vivo_next">先关掉蓝心小V 的按键唤醒，再回来试一次。</string>
+    <string name="power_vivo_check_missing">请你确认默认助理是 PANG，并允许显示悬浮窗。</string>
+    <string name="power_pending_result">正在检查，请保持页面打开。</string>
 </resources>
