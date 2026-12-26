@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.core.compat.UnlockActionActivity
 import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
 import android.app.NotificationChannel
@@ -301,9 +302,12 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         }
         val channel = if (summary.lowPriority && !summary.fluidCloud) CHANNEL_ONGOING_LOW else CHANNEL_ONGOING
         // 断开要先解锁：锁屏上别人按不了。
+        val disconnect = PendingIntent.getService(this, REQUEST_DISABLE,
+            Intent(this, DesktopLinkService::class.java).setAction(ACTION_DISABLE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val disable = Notification.Action.Builder(null, getString(R.string.desktop_link_disable),
-            PendingIntent.getService(this, REQUEST_DISABLE, Intent(this, DesktopLinkService::class.java).setAction(ACTION_DISABLE),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).setAuthenticationRequired(true).build()
+            UnlockActionActivity.protect(this, "desktop-disable", disconnect))
+            .apply { if (Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(true) }.build()
         val builder = privateNotification(this, channel, R.string.desktop_link_subtext)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -312,7 +316,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .setContentIntent(DesktopLinkNav.openIntent(this, null, REQUEST_OPEN_LIST))
             .addAction(disable)
         if (summary.fluidCloud && Build.VERSION.SDK_INT >= 36) {

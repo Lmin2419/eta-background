@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.core.compat.UnlockActionActivity
 import androidx.compose.ui.graphics.toArgb
 import android.app.Notification
 import android.app.NotificationChannel
@@ -891,9 +892,14 @@ internal class AgentExecutionService : Service() {
                 }
                 if (!task.targetPackage.isNullOrBlank() && pendingConfirm == null) {
                     actions.add(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_view),
-                        context.getString(R.string.background_open_app), destination(context, task, id)).build())
+                        context.getString(R.string.background_open_app), UnlockActionActivity.protect(context,
+                            "app-${task.runId}", destination(context, task, id))).build())
                 }
-                if (!task.conversationId.isNullOrBlank() && pendingConfirm == null) {
+                if (android.os.Build.VERSION.SDK_INT < 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
+                    actions.add(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
+                        context.getString(R.string.open_reply_42), UnlockActionActivity.protect(context,
+                            "compose-${task.runId}", conversationIntent(context, task.conversationId, compose = true))).build())
+                } else if (android.os.Build.VERSION.SDK_INT >= 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
                     val replyIntent = Intent(context, AgentExecutionService::class.java).setAction(ACTION_REPLY)
                         .setData(Uri.Builder().scheme("eta-task").authority("reply").appendPath(task.runId).build())
                         .putExtra(EXTRA_RUN_ID, task.runId).putExtra(EXTRA_CONVERSATION_ID, task.conversationId)
@@ -954,7 +960,8 @@ internal class AgentExecutionService : Service() {
             val pending = PendingIntent.getForegroundService(context, if (requireUnlock) 1 else 2, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             return Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
-                context.getString(label), pending).setAuthenticationRequired(requireUnlock).build()
+                context.getString(label), UnlockActionActivity.protect(context, intent.dataString!!, pending))
+                .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(requireUnlock) }.build()
         }
 
         private fun runAction(context: Context, runId: String, id: Int, action: String, label: Int, icon: Int): Notification.Action {
@@ -962,7 +969,8 @@ internal class AgentExecutionService : Service() {
                 .setData(Uri.Builder().scheme("eta-task").authority("control").appendPath(runId).appendPath(action).build())
                 .putExtra(EXTRA_RUN_ID, runId).putExtra(EXTRA_NOTIFICATION_ID, id)
             val pending = PendingIntent.getService(context, 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            return Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), pending).build()
+            return Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label),
+                UnlockActionActivity.protect(context, intent.dataString!!, pending)).build()
         }
 
         /**
