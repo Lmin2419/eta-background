@@ -27,6 +27,6 @@ export function headersRecord(headers:ProviderHeaderDraft[]):Record<string,strin
 export function contextWindowInputError(value:string,errorMessage='Context window must be a positive integer'):string|null{
  const v=value.trim();return /^\+?\d+$/.test(v)&&Number(v)>0&&Number(v)<=2147483647?null:errorMessage;
 }
-export const contextWindowPresets=[128000,200000,256000,1000000];
+export const contextWindowPresets=[128000,200000,256000,512000,1000000];
 export interface ProviderModelUi {id:string;modelId:string;displayName:string;sortOrder:number;enabled:boolean;metadata?:ModelMetadata;contextWindow?:number;vision?:boolean}
 export function filterProviderModels(models:ProviderModelUi[],query:string):ProviderModelUi[]{const search=new ModelSearchQuery(query);return models.slice().sort((a,b)=>a.sortOrder-b.sortOrder).filter(m=>search.matches([m.displayName,m.modelId]));}
