@@ -2,7 +2,8 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../core/conversations';
 import { ArtifactKind, CatalogResult, CatalogEntry, localArtifactCatalog, previewLocalArtifact } from '../../core/eta/presentation/localArtifactCatalog';
-import { localGalleryView, localGallerySourceId, GalleryView } from '../../core/eta/presentation/localGalleryView';
+import { localGallerySourceId } from '../../core/eta/presentation/localGalleryView';
+import { GalleryConversationDate, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../core/pang/data/galleryDisplayLayout';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { localChartView, PreviewChartView } from '../../core/eta/presentation/localArtifactPreview';
 import { PangLocalArtifactPreview } from './PangLocalArtifactPreview';
@@ -19,6 +20,8 @@ export struct PangGalleryScreen {
   onBack: () => void = () => {};
   attachFullOwner: (back:()=>boolean,sync:()=>void)=>GalleryFullAccess|null = (_back:()=>boolean,_sync:()=>void)=>null;
   @State private catalog: CatalogResult = { entries: [], complete: true };
+  @State private displayDates:GalleryConversationDate[]=[];
+  @State private widthVp:number=0;
   @State private query: string = '';
   @State private kind: ArtifactKind | null = null;
   @State private pages: number = 1;
@@ -74,16 +77,17 @@ export struct PangGalleryScreen {
   }
 
   aboutToAppear(): void { this.generation++; this.opening = false; this.fullAccess=this.attachFullOwner(()=>this.localBack(),()=>this.syncFullOwner());this.syncFullOwner();this.refresh(); }
-  aboutToDisappear(): void { this.generation++; this.fullAccess?.release();this.fullAccess=null;this.fullAllowed=false;this.catalog = { entries: [], complete: true }; this.query = ''; this.closePreview(); }
+  aboutToDisappear(): void { this.generation++; this.fullAccess?.release();this.fullAccess=null;this.fullAllowed=false;this.catalog = { entries: [], complete: true };this.displayDates=[];this.widthVp=0; this.query = ''; this.closePreview(); }
 
   private refresh(): void {
     this.closePreview();
     const document = this.readSnapshot();
     this.available = document !== null;
     this.catalog = document ? localArtifactCatalog(document) : { entries: [], complete: true };
+    this.displayDates=galleryConversationDates(document);
     this.pages = 1;
   }
-  private view(): GalleryView { return localGalleryView(this.catalog, this.query, this.kind, this.pages); }
+  private view(): GalleryDisplayLayout { return galleryDisplayLayout(this.catalog,this.displayDates,this.query,this.kind,this.pages,this.widthVp,this.previewId); }
   private async open(entry: CatalogEntry): Promise<void> {
     if (this.opening) return;
     this.failed = false;
@@ -154,6 +158,32 @@ export struct PangGalleryScreen {
     }.width('100%')
   }
 
+  @Builder private displayRows(){
+    if(this.view().total===0){
+      Text($r('app.string.pang_gallery_empty')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
+    }
+    ForEach(this.view().days,(day:GalleryDisplayDay)=>{
+      Column({space:S.Md}){
+        if(day.time!==null){Text(new Date(day.time).toLocaleDateString()).id('pang-gallery-date-'+day.key)
+          .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
+        ForEach(day.rows,(row:GalleryDisplayRow)=>{
+          Row({space:S.Md}){
+            ForEach(row.entries,(entry:CatalogEntry)=>{
+              Column(){this.item(entry)}.layoutWeight(1).id('pang-gallery-grid-card-'+entry.id)
+            },(entry:CatalogEntry)=>entry.id)
+            if(!row.selected&&row.entries.length<row.columns){Blank().layoutWeight(1)}
+            if(!row.selected&&row.entries.length+1<row.columns){Blank().layoutWeight(1)}
+          }.width('100%').alignItems(VerticalAlign.Top)
+        },(row:GalleryDisplayRow)=>galleryDisplayRowKey(row))
+      }.width('100%').alignItems(HorizontalAlign.Start)
+    },(day:GalleryDisplayDay)=>galleryDisplayDayKey(day))
+    if(this.view().more){
+      Button($r('app.string.pang_gallery_more')).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})
+        .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
+        .onClick(()=>{this.pages++;})
+    }
+  }
+
   @Builder private content() {
     Column({space:S.Md}) {
       Text($r('app.string.pang_gallery_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
@@ -177,20 +207,13 @@ export struct PangGalleryScreen {
         if (this.failed) {
           Text($r('app.string.pang_gallery_missing')).fontSize(T.Body).fontColor($r('app.color.pang_danger'))
         }
-        if (this.view().entries.length === 0) {
-          Text($r('app.string.pang_gallery_empty')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
-        }
-        ForEach(this.view().entries,(entry:CatalogEntry) => {this.item(entry)},(entry:CatalogEntry) => entry.id)
-        if (this.view().more) {
-          Button($r('app.string.pang_gallery_more')).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})
-            .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
-            .onClick(() => { this.pages++; })
-        }
+        this.displayRows()
       }
       Button($r('app.string.pang_gallery_refresh')).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})
         .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
         .enabled(!this.opening).onClick(() => { this.failed=false; this.refresh(); })
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
+      .onAreaChange((_old,area)=>{const measured=Number(area.width),width=Number.isFinite(measured)?Math.max(0,measured-2*S.Lg):0;if(this.widthVp!==width)this.widthVp=width;})
   }
   build() {
     if(this.fullArtifact!==null){SelectedCsvArtifactViewer({artifact:this.fullArtifact,onClose:()=>this.closeFull()})}
