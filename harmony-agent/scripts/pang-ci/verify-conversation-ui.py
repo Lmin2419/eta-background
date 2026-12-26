@@ -46,12 +46,40 @@ def exact_absent(report):
         raise ValueError("selector not strictly absent")
     return "absent"
 
+def diagnostic(report, kind):
+    # Fixed-selector counts and booleans only; no node text, id, raw content,
+    # foreign identity, window value, or fault message.
+    matches = report.get("matches") if isinstance(report, dict) else None
+    if not isinstance(matches, list) or not all(isinstance(node, dict) for node in matches):
+        return {"report_valid":False}
+    own = [node for node in matches if node.get("window") == BUNDLE]
+    visible = [node for node in own if type(node.get("windowId")) is int and node["windowId"] >= 0
+               and not node.get("hidden") and not node.get("covered")]
+    enabled = [node for node in visible if not node.get("disabled")]
+    row = [node for node in enabled if isinstance(node.get("id"), str)
+           and node["id"].startswith("eta-conversation-row-") and node.get("longClickable") is True]
+    try:
+        exact_absent(report) if kind == "absent" else checked_window(report, kind)
+        gate = True
+    except (ValueError, TypeError, KeyError):
+        gate = False
+    return {"report_valid":True,"match_count":len(matches),"own_count":len(own),
+            "visible_own_count":len(visible),"enabled_own_count":len(enabled),
+            "own_window_count":len({node["windowId"] for node in visible}),
+            "long_row_own_count":len(row),"gate":gate}
+
 def main(args):
     mode, *rest = args
     if mode == "original":
         rounds, smoke, pid = rest
         with open(rounds, encoding="utf-8") as r, open(smoke, encoding="utf-8") as s:
             print(original_completed(r.read(), s.read(), int(pid)))
+        return
+    if mode == "diagnostic":
+        kind, path = rest
+        with open(path, encoding="utf-8") as f:
+            report = json.load(f)
+        print(json.dumps(diagnostic(report, kind), separators=(",", ":")))
         return
     path, = rest
     with open(path, encoding="utf-8") as f:
