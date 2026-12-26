@@ -115,6 +115,7 @@ printf 'image=%s sdk=%s abi=%s\n' "$image" "$sdk" "$abis" | tee "$report/device.
 [[ "$sdk" == "$api" ]] || { echo "::error::snapshot API mismatch"; exit 1; }
 [[ ",$abis," == *,arm64-v8a,* ]] || { echo "::error::image lacks arm64-v8a translation"; exit 1; }
 adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$report/power-button-long-press.txt"
+adb -s "$ANDROID_SERIAL" shell dumpsys window policy | grep -i LongPressOnPowerBehavior >> "$report/power-button-long-press.txt" || true
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
 if [[ ${snap[0]} == -no-snapshot-load ]]; then

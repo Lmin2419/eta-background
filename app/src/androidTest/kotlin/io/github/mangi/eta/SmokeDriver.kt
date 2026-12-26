@@ -912,7 +912,7 @@ class SmokeDriver : Instrumentation() {
             snap("vivo-permissions")
             checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
             snap("vivo-permissions-bottom")
-            open(AppRoute.AssistantSettings)
+            open(AppRoute.SettingsCategory("Assistant"))
             val wake = checkNotNull(find(host.getString(R.string.native_assistant_title), 6))
             command("input tap ${wake.centerX()} ${wake.centerY()}")
             SystemClock.sleep(1500)
