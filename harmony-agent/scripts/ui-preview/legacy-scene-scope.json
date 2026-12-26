@@ -4,7 +4,7 @@
     "01-home.json": {
       "name": "01-home",
       "original_sha256": "ac7f7cde392ccd42352552bdc0dfa7fee3feba6be0fd0268251cfa0173ccf61f",
-      "accepted_sha256": "ac7f7cde392ccd42352552bdc0dfa7fee3feba6be0fd0268251cfa0173ccf61f",
+      "accepted_sha256": "ec391280e6306a520273266b75e98ff7f2800f0a99f26eaa58faca9af4120eaa",
       "lines": [
         "desktop",
         "shell"
@@ -127,7 +127,7 @@
     "16-new-conversation.json": {
       "name": "16-new-conversation",
       "original_sha256": "1e9ea8e1bfefec750d50c50c5f43a5fd57dd73d09754e8fb7af316c9b4b825b6",
-      "accepted_sha256": "1e9ea8e1bfefec750d50c50c5f43a5fd57dd73d09754e8fb7af316c9b4b825b6",
+      "accepted_sha256": "460d0325b414805dfeea846e863cfe159f6e4902f55dfc0cd5331019682d7758",
       "lines": [
         "chat"
       ]
@@ -175,7 +175,7 @@
     "22-settings-summary.json": {
       "name": "22-settings-summary",
       "original_sha256": "cd8d979729f6c16f7410451d527dc523f6c05aefd77dca18cad0871a4161b5a4",
-      "accepted_sha256": "cd8d979729f6c16f7410451d527dc523f6c05aefd77dca18cad0871a4161b5a4",
+      "accepted_sha256": "35e6afe01af98b599affb600fac1cc2f06ec763106ee9779304dc0ca879e2914",
       "lines": [
         "model",
         "shell"
