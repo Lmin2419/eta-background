@@ -178,6 +178,29 @@ export class ConversationRepository {
       await this.commit(next);return id;
     });
   }
+  /** Explicit local project compose, with the same empty-history policy as
+   * normal PANG chat. No project file access, instructions or model execution. */
+  async createInLocalProject(projectId:string,profileId='',preferredModel=''):Promise<string> {
+    return this.queue(async()=>{
+      this.requireLoaded();
+      if(!this.skipEmpty)throw Error('空对话仅可在当前聊天流程中新建');
+      if(typeof projectId!=='string'||!projectId||!this.state.projects?.some(project=>project.id===projectId))throw Error('项目不存在');
+      if(typeof profileId!=='string'||profileId.length>128||typeof preferredModel!=='string'||preferredModel.length>256||(preferredModel.length>0&&!profileId))throw Error('会话模型标记无效');
+      if(this.state.conversations.length>=CHAT_LIMITS.conversations)throw Error('最多保留 50 个会话，请先导出或删除旧会话');
+      const id=this.id(),now=time(this.now());
+      if(typeof id!=='string'||!id||id.length>128||this.state.projects?.some(project=>project.id===id)||
+        this.state.conversations.some(c=>c.id===id||c.turns.some(turn=>turn.id===id)))throw Error('无法分配会话标记');
+      const next=clone(this.state);
+      next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,preferredModel,mode:'chat',turns:[],projectId});
+      next.selectedId=id;
+      // Preserve any previously persisted empty imports. The new draft remains
+      // memory-only until the user explicitly submits the first turn.
+      const previousRaw=await this.storage.read();
+      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      await this.commit(next,previousDurable);
+      return id;
+    });
+  }
   /** Explicitly confirmed local text import. One normal serialized durable
    * commit, no task admission, no credentials or model binding, no auto-send. */
   async appendImportedText(preview:ImportTextPreview,confirmed:boolean):Promise<number>{
