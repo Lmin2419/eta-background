@@ -58,6 +58,40 @@
       "timeout": 10
     },
     {
+      "longPress": {
+        "id": "provider-row-provider41-beta"
+      },
+      "expectChange": false
+    },
+    {
+      "dump": "provider-delete-confirm-again-dark"
+    },
+    {
+      "tapAt": [
+        0.715,
+        0.54
+      ]
+    },
+    {
+      "waitFor": {
+        "id": "provider-row-provider41-alpha"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "provider-row-provider41-beta"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture Beta"
+      }
+    },
+    {
+      "dump": "provider-deleted-dark"
+    },
+    {
       "tap": {
         "text": "OpenAI"
       }
@@ -131,6 +165,73 @@
     },
     {
       "dump": "provider-reset-cancelled-dark"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.7,
+        "on": {
+          "type": "Scroll"
+        },
+        "duration": 0.4
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-reset-built-in",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "provider-reset-built-in"
+      },
+      "expectChange": false
+    },
+    {
+      "dump": "provider-address-change-confirm-again-dark"
+    },
+    {
+      "tapAt": [
+        0.715,
+        0.551
+      ]
+    },
+    {
+      "wait": 1
+    },
+    {
+      "swipe": {
+        "direction": "down",
+        "distance": 0.7,
+        "on": {
+          "type": "Scroll"
+        },
+        "duration": 0.4
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://api.openai.com/v1"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "provider-api-key",
+        "text": ""
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "provider-base-url",
+        "text": "https://provider-moved.invalid/v1"
+      }
+    },
+    {
+      "dump": "provider-reset-confirmed-dark"
     }
   ]
 }

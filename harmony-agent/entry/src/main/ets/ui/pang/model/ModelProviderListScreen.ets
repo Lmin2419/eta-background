@@ -149,7 +149,7 @@ export struct ModelProviderListScreen {
   @Builder private title(p:ModelProfile) {
     Column({space:S.Dp2}){
       Text(p.name).fontSize(F.Headline1).fontColor(p.isEnabled!==false?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
-        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
       if(!this.ordering){
         this.listSummary(p)
       }else if(p.isEnabled===false){
@@ -159,7 +159,7 @@ export struct ModelProviderListScreen {
   }
   @Builder private select(p:ModelProfile) {
     Button({type:ButtonType.Normal}){
-      Image(p.id===this.state.selectedProviderId?$r('app.media.pang_symbol_check_circle'):$r('app.media.ic_rounded_radio_button_unchecked'))
+      Image(p.id===this.state.selectedProviderId?$r('app.media.pang_symbol_check_circle_filled'):$r('app.media.ic_rounded_radio_button_unchecked'))
         .width(S.Dp22).height(S.Dp22)
         .fillColor(p.id===this.state.selectedProviderId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_actions'))
     }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))

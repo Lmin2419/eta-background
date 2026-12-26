@@ -180,13 +180,13 @@
       "expectChange": false
     },
     {
-      "type": "Fixture Created",
+      "type": "fixture created",
       "delay": 0.08
     },
     {
       "waitFor": {
         "id": "provider-name",
-        "text": "Fixture Created"
+        "text": "fixture created"
       },
       "timeout": 10
     },
@@ -230,7 +230,7 @@
     {
       "waitFor": {
         "id": "provider-name",
-        "text": "Fixture Created"
+        "text": "fixture created"
       },
       "timeout": 10
     },
@@ -244,13 +244,13 @@
       "expectChange": false
     },
     {
-      "type": " X",
+      "type": " x",
       "delay": 0.08
     },
     {
       "waitFor": {
         "id": "provider-name",
-        "text": "Fixture Created X"
+        "text": "fixture created x"
       },
       "timeout": 10
     },
@@ -296,13 +296,13 @@
     },
     {
       "waitFor": {
-        "text": "Fixture Created X"
+        "text": "fixture created x"
       },
       "timeout": 10
     },
     {
       "expectMissing": {
-        "text": "Fixture Created"
+        "text": "fixture created"
       }
     },
     {
