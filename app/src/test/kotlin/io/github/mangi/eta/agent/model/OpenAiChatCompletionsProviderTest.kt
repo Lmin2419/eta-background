@@ -779,6 +779,38 @@ class OpenAiChatCompletionsProviderTest {
             openRouterClaude.getJSONArray("tools").getJSONObject(0)
                 .getJSONObject("cache_control").getString("type"),
         )
+
+        // OpenRouter Anthropic 路由发起 COMPACTION 时，断点落在历史末条，不给一次性压缩指令写入 cache_control。
+        val openRouterCompaction = OpenAiChatCompletionsProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerSourceType = "openrouter",
+                baseUrl = "https://openrouter.ai/api/v1",
+                apiKey = "test-key",
+                model = "anthropic/claude-sonnet-5",
+                systemPrompt = "系统指令",
+            ),
+            messages = listOf(
+                AgentMessage.system("系统指令"),
+                AgentMessage.userText("分析代码"),
+                AgentMessage.assistant(content = "分析完成"),
+                AgentMessage.userText(
+                    "请生成摘要",
+                    origin = AgentUserTurnOrigin.COMPACTION_PROMPT,
+                ),
+            ),
+            tools = listOf(
+                AgentToolDefinition.of(
+                    name = "read_file",
+                    description = "读取文件",
+                    parameters = JSONObject().put("type", "object"),
+                ),
+            ),
+            purpose = ProviderRequestPurpose.COMPACTION,
+        )
+        val compactMessages = openRouterCompaction.getJSONArray("messages")
+        val historyAssistantContent = compactMessages.getJSONObject(2).getJSONArray("content").getJSONObject(0)
+        assertEquals("ephemeral", historyAssistantContent.getJSONObject("cache_control").getString("type"))
+        assertTrue(compactMessages.getJSONObject(3).opt("content") is String)
     }
 
     @Test

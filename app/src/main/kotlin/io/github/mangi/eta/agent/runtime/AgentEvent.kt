@@ -34,6 +34,8 @@ internal sealed interface AgentEvent {
         /** 压缩完成时的摘要正文与覆盖轮数，界面点「已压缩」时看（上游 8e59bee1）。 */
         val summaryText: String = "",
         val coveredUserTurns: Int = 0,
+        /** 失败时携带受控错误文案（仅来自内部错误类型，不进入日志），自动压缩失败也可直接展示具体原因。 */
+        val errorDetail: String = "",
     ) : AgentEvent {
         val displayMessage: String get() = when (phase) {
             PHASE_STARTED -> AppStrings.get(R.string.compaction_notice_running, "正在压缩上下文…")
@@ -46,7 +48,7 @@ internal sealed interface AgentEvent {
                     AppStrings.get(R.string.compaction_notice_done, "上下文已压缩，用量将在下一次模型响应后更新。")
                 }
             }
-            else -> AppStrings.get(R.string.compaction_notice_failed, "上下文压缩失败，原始上下文已保留。")
+            else -> errorDetail.takeIf(String::isNotBlank) ?: AppStrings.get(R.string.compaction_notice_failed, "上下文压缩失败，原始上下文已保留。")
         }
         override fun toLogLine(): String = buildString {
             append("context_compaction phase=").append(phase.toSafeLogToken())
@@ -71,6 +73,7 @@ internal sealed interface AgentEvent {
             /** 后台结果作废（被压范围被编辑/删除，或后台失败）；只用于收起界面上的后台小点。 */
             const val PHASE_BACKGROUND_DISCARDED = "background_discarded"
             fun isBackgroundPhase(phase: String) = phase == PHASE_BACKGROUND_STARTED || phase == PHASE_BACKGROUND_DISCARDED
+            const val PHASE_FAILED = "failed"
             /** 进行中的展示文案同时是 UI 判定运行态的依据，改动必须与 UI 侧同步。 */
             const val RUNNING_DETAIL = "正在压缩上下文…"
         }

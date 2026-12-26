@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summarizer_err_truncated">The summary output was truncated before completion; the original context was kept.</string>
+    <string name="summarizer_err_content_filter">Summary generation was blocked by content filtering; the original context was kept.</string>
+    <string name="summarizer_err_empty">The model returned an empty summary; the original context was kept.</string>
+    <string name="summarizer_err_too_long">The generated summary exceeded the length limit (%1$d/%2$d chars); the original context was kept.</string>
+</resources>

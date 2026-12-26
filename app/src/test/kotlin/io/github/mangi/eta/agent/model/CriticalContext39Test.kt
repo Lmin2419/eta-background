@@ -25,7 +25,7 @@ class CriticalContext39Test {
 
     private fun fold(messages: List<AgentMessage>, roleplay: Boolean = false) =
         AgentContextCompactor(config, forgetful, AgentRunController(), roleplay = roleplay)
-            .compactWithOutcome(messages, 1, emptySet(), protectLatestUser = false)
+            .compactWithOutcome(messages, 1, emptySet(), protectLatestUser = false, retainRecentTail = false)
 
     private fun lines(outcome: AgentContextCompactor.CompactionOutcome): List<String> =
         CriticalContext39.split(outcome.summaryText).first
@@ -119,6 +119,27 @@ class CriticalContext39Test {
             assertEquals("chronological", kept.sortedBy { line -> if (line == rule) -1 else line.substringAfter("第 ").substringBefore(" 个").let { it.substringBefore('-').toInt() * 100 + it.substringAfter('-').toInt() } }, kept)
             assertTrue(CriticalContext39.encode(kept).length <= CriticalContext39.MAX_BLOCK_CHARS)
             input = result.messages
+        }
+    }
+
+    @Test fun twoHundredTurnsKeepTheFirstRestrictionAndTheLatestVerbatimAcrossThreeFolds() {
+        val constraint = "不要把草稿发出去"
+        var history = buildList<AgentMessage> {
+            add(AgentMessage.system("fixture"))
+            for (n in 1..200) {
+                add(AgentMessage.userText(if (n == 1) constraint else "示例第 $n 轮  保留空格\n第二行"))
+                add(AgentMessage.assistant("答复 $n\n" + "示例文字 ".repeat(40)))
+            }
+        }
+        val latest = history.takeLast(6)
+        repeat(3) { index ->
+            val folded = AgentContextCompactor(config, forgetful, AgentRunController())
+                .compactWithOutcome(history, 1, emptySet())
+            assertTrue("fold $index", constraint in lines(folded))
+            assertEquals(latest, folded.messages.takeLast(6))
+            assertTrue(folded.messages.size < history.size)
+            assertEquals(200, folded.coveredUserTurns + folded.messages.count { it is AgentMessage.User })
+            history = folded.messages
         }
     }
 

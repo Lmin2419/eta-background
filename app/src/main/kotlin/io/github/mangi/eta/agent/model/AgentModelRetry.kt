@@ -8,6 +8,7 @@ import io.github.mangi.eta.agent.runtime.AgentRunController
 
 /** 重试只包围模型请求；完整响应返回前不提交历史或执行本地工具。 */
 internal class AgentModelRetry(
+    private val maxRetries: Int = MAX_RETRIES,
     private val waitBeforeRetry: (AgentRunController, Long) -> Unit = { controller, delay ->
         controller.awaitRetryDelay(delay)
     },
@@ -56,11 +57,13 @@ internal class AgentModelRetry(
                         AppStrings.get(R.string.refine37_retry_later, "%1\$d 秒后再试，已保留此前的工具结果。", seconds),
                         classified, serverDelay)
                 }
-                if (retries == MAX_RETRIES) {
+                val retryLimit = maxRetries.coerceAtLeast(0)
+                if (retries == retryLimit) {
+                    if (retryLimit == 0) throw classified
                     throw AgentModelFailure(
                         classified.code, false,
                         AppStrings.get(R.string.refine37_exhausted,
-                            "%1\$s 已重试 %2\$d 次仍未恢复，已保留此前完成的工具结果。", classified.message.orEmpty(), MAX_RETRIES),
+                            "%1\$s 已重试 %2\$d 次仍未恢复，已保留此前完成的工具结果。", classified.message.orEmpty(), retryLimit),
                         classified,
                     )
                 }
@@ -69,7 +72,7 @@ internal class AgentModelRetry(
                 val delayMs = serverDelay ?: minOf(BASE_DELAY_MS shl (retries - 1), MAX_DELAY_MS)
                 val window = RetryWindows.open(controller, round, delayMs)
                 try {
-                    onEvent(AgentEvent.ModelRetryScheduled(round, retries, MAX_RETRIES, delayMs.toInt(), classified.code))
+                    onEvent(AgentEvent.ModelRetryScheduled(round, retries, retryLimit, delayMs.toInt(), classified.code))
                     waitBeforeRetry(controller, delayMs)
                 } finally {
                     window.close()
