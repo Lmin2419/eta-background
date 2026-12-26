@@ -51,7 +51,7 @@ node "$ROOT/hvigor/node_modules/@ohos/hvigor/bin/hvigor.js" --mode module \
 mapfile -t hap < <(find entry/build/emulator/outputs/emulator -maxdepth 1 -type f -name '*-unsigned.hap' -print)
 [[ "${#hap[@]}" = 1 ]]
 "$ROOT/cli/node_modules/.bin/oniro-app" sign --hap "${hap[0]}" \
-  --out "$ROOT/emulator-test.hap" --product emulator --apl normal
+  --out "$ROOT/emulator-test.hap" --apl normal
 test -s "$ROOT/emulator-test.hap"
 sha256sum "$ROOT/emulator-test.hap" > "$ROOT/report/emulator-hap.sha256"
 echo "Public normal development test HAP built; not a phone deliverable."
