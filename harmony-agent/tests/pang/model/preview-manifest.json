@@ -30,5 +30,9 @@
   {
     "file": "model41-usage-preview.json",
     "page": "pages/PangUsagePreview"
+  },
+  {
+    "file": "model41-catalog-preview.json",
+    "page": "pages/PangModelCatalogPreview"
   }
 ]

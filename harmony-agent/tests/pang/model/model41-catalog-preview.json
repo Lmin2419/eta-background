@@ -1,0 +1,175 @@
+{
+  "name": "model41-catalog-preview",
+  "page": "pages/PangModelCatalogPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "text": "内置目录快照"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "可导入提供商（173）"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "302.AI"
+      },
+      "timeout": 15
+    },
+    {
+      "dump": "catalog-fixed-local-list"
+    },
+    {
+      "tap": {
+        "text": "302.AI"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "API 协议",
+        "within": {
+          "id": "catalog41-protocol-row"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "OpenAI Chat Completions",
+        "within": {
+          "id": "catalog41-protocol-row"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "https://api.302.ai/v1"
+      }
+    },
+    {
+      "expect": {
+        "text": "已选 0 / 113 个模型"
+      }
+    },
+    {
+      "expect": {
+        "text": "导入后需填写 API Key 并启用；模型请求将发送到上方 Base URL"
+      }
+    },
+    {
+      "dump": "catalog-fixed-provider-detail"
+    },
+    {
+      "waitFor": {
+        "text": "DeepSeek V4.1 Flash"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "text": "DeepSeek V4.1 Flash"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "已选 1 / 113 个模型"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "导入（1）"
+      },
+      "timeout": 15
+    },
+    {
+      "dump": "catalog-selected-before-import"
+    },
+    {
+      "tap": {
+        "text": "导入（1）"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "302.AI"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "provider-base-url",
+        "text": "https://api.302.ai/v1"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-api-key",
+        "text": ""
+      }
+    },
+    {
+      "dump": "catalog-imported-local-draft"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "从目录添加"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "catalog41-disabled-empty-key",
+        "text": "true"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "catalog41-imported-models",
+        "text": "deepseek-flash"
+      }
+    },
+    {
+      "expect": {
+        "id": "catalog41-fetch-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "catalog41-request-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "catalog41-secret-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "dump": "catalog-isolated-local-import-receipt"
+    }
+  ]
+}

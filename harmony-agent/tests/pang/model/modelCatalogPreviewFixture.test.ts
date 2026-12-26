@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {modelCatalogPreviewFixture} from '../../../entry/src/main/ets/core/pang/model/modelCatalogPreviewFixture';
+test('actual bundled local catalog fixture, explicit disabled empty-key import and zero refresh/model/secret attempts',async()=>{
+ const raw=readFileSync('entry/src/main/resources/rawfile/catalog/models-dev-api.json','utf8');
+ const f=modelCatalogPreviewFixture(async()=>raw),c=f.controller;
+ await f.initializeLocal();
+ assert.equal(c.snapshot().screen,'community');
+ assert.equal(c.snapshot().catalog.catalog?.source,'snapshot');
+ assert.equal(c.snapshot().catalog.catalog?.providers.length,173);
+ c.community?.search('302.AI');assert.deepEqual(c.community?.providers().map(p=>p.id),['302ai']);
+ c.chooseCommunity('302ai');assert.equal(c.snapshot().screen,'communityProvider');
+ assert.equal(c.snapshot().catalog.selection?.models.length,113);
+ assert.equal(c.snapshot().catalog.selection?.models[0].modelId,'deepseek-flash');
+ assert.equal(c.snapshot().providers.length,0);
+ c.community?.toggle('deepseek-flash');
+ await c.importCommunity();
+ assert.equal(c.snapshot().screen,'provider');
+ assert.equal(c.snapshot().editor.draft.apiKey,'');assert.equal(c.snapshot().editor.draft.isEnabled,false);
+ assert.equal(f.importedDisabledEmptyKey(),true);assert.equal(f.importedModels(),'deepseek-flash');
+ assert.equal(f.fetchAttempts(),0);assert.equal(f.requestAttempts(),0);assert.equal(f.secretAttempts(),0);
+ await c.flush();
+});
