@@ -12,8 +12,9 @@ test('fixture source is exclusively emulator target; default uses original produ
  const targets=JSON.parse(read('build-profile.json5')).targets;
  assert.deepEqual(targets.find((x:{name:string})=>x.name==='default').source.sourceRoots,['./src/default']);
  assert.deepEqual(targets.find((x:{name:string})=>x.name==='emulator').source.sourceRoots,['./src/emulator']);
- assert.equal(existsSync(new URL('src/main/ets/platform/ChatProduct.ets',root)),false);
- const normal=read('src/default/ets/platform/ChatProduct.ets');assert.match(normal,/new HarmonyHttpTransport\(\)/);assert.doesNotMatch(normal,/SyntheticChat|PANG-Q|synthetic.invalid|profiles.save/);
+ assert.equal(existsSync(new URL('src/default/ets/platform/ChatProduct.ets',root)),false);
+ assert.equal(existsSync(new URL('src/main/ets/platform/SyntheticChatFixture.ts',root)),false);
+ const normal=read('src/main/ets/platform/ChatProduct.ets');assert.match(normal,/new HarmonyHttpTransport\(\)/);assert.doesNotMatch(normal,/SyntheticChat|PANG-Q|synthetic.invalid|profiles.save/);
  const emulator=read('src/emulator/ets/platform/ChatProduct.ets');assert.match(emulator,/new SyntheticChatFixture\(\)/);assert.doesNotMatch(emulator,/HarmonyHttpTransport|ModelHttp/);
  const host=read('src/main/ets/platform/FoundationHost.ets');assert.match(host,/new DatabaseConversationStorage\(db, context.filesDir\)/);assert.match(host,/new DatabaseProfileStorage\(db, context.filesDir\)/);assert.match(host,/await chats.load\(\); await prepareProductChat\(profiles,chats\)/);
 });

@@ -1,26 +1,23 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/TopBarBackdrop.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { EtaBlurDefaults as B, EtaComponentSizes as S } from '../../../core/eta/tokens';
-import { pangTopBarTint } from '../../../core/eta/pangTopBarTint';
 import { EmptyEtaSlot } from './EtaCard';
 @Component
 export struct TopBarBackdrop {
   @Prop isEnabled: boolean = true;
-  @Prop pageColor:Resource|undefined=undefined;
+  @Prop pageKind:'chat'|'grouped'|'legacy'='legacy';
   // Progressive blur is applied to the underlying content by the scaffold, never to toolbar text.
   @Prop progressive: boolean = false;
   @Prop progressiveContentReady: boolean = false;
   @BuilderParam content: () => void = EmptyEtaSlot;
   private backdropColor():ResourceColor {
-    const canvas=this.pageColor;
-    if(!canvas)return this.isEnabled ? (this.progressive ? (this.progressiveContentReady ? $r('app.color.eta_top_bar_progressive_surface') : $r('app.color.miuix_surface')) : $r('app.color.eta_top_bar_surface')) : $r('app.color.miuix_surface');
-    if(!this.isEnabled||(this.progressive&&!this.progressiveContentReady))return canvas;
-    // Preserve the original backdrop opacity; only replace its old black/grey hue with the real page canvas.
-    try {
-      const resources=this.getUIContext().getHostContext()?.resourceManager;
-      if(resources)return pangTopBarTint(resources.getColorSync(canvas.id),this.progressive);
-    }catch(_){}
-    return canvas;
+    if(this.pageKind==='legacy')return this.isEnabled ? (this.progressive ? (this.progressiveContentReady ? $r('app.color.eta_top_bar_progressive_surface') : $r('app.color.miuix_surface')) : $r('app.color.eta_top_bar_surface')) : $r('app.color.miuix_surface');
+    const grouped=this.pageKind==='grouped';
+    if(!this.isEnabled||(this.progressive&&!this.progressiveContentReady))return grouped?$r('app.color.pang_grouped_canvas'):$r('app.color.pang_canvas');
+    // The hue and original blur alpha are declared as native Android-reference-derived resources.
+    // Do not resolve and reconstruct color strings in ArkUI; the previewer returned a black tint.
+    if(this.progressive)return grouped?$r('app.color.pang_grouped_bar_progressive'):$r('app.color.pang_chat_bar_progressive');
+    return grouped?$r('app.color.pang_grouped_bar_gaussian'):$r('app.color.pang_chat_bar_gaussian');
   }
   build() {
     Column() { this.content() }.width('100%')

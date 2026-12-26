@@ -234,6 +234,7 @@ jobs:
           path: |
             ${{ runner.temp }}/pang40-ci/report/sdk-verified.txt
             ${{ runner.temp }}/pang40-ci/report/build-wrapper.log
+            ${{ runner.temp }}/pang40-ci/report/chat-product-stage.txt
             ${{ runner.temp }}/pang40-ci/report/build.log
             ${{ runner.temp }}/pang40-ci/report/emulator-hap.sha256
           if-no-files-found: ignore

@@ -102,6 +102,7 @@ export class FoundationController {
   private modelQuery = '';
   private inputVersion = 0;
   private queueStates=new Map<string,QueuedMessageUi[]>();
+  private queuedHandoffs=new Map<string,{cancelled:boolean}>();
   private edits=new Map<string,MessageEditUiState>();
   private mutation:MessageMutation|null=null;
   private paneMutation:PaneMutation|null=null;
@@ -363,9 +364,12 @@ export class FoundationController {
     state.journal=state.history;return state;
   }
   private queueState(id:string,state:AgentChatUiState):void {this.queueStates.set(id,state.queuedMessages);this.changed();}
-  private async submit(id:string,text:string,reviseFromTurnId=''):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean}):Promise<void>{
+    if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     const choice=this.selection(id);if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
     await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
+    // Stop/background may occur while the durable model preference write is pending.
+    if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     this.runtime.start(id,text,choice.profileId,choice.model,reviseFromTurnId);
     await this.runtime.admitted(id);
     this.ports.drafts.setViewport(id,0,true);
@@ -374,6 +378,7 @@ export class FoundationController {
     await this.action(async()=>{
       const id=this.ports.chats.selectedId,text=this.ports.drafts.message(id).text;
       if(!text.trim()||text.length>8000)throw new Error('请输入消息，最多 8000 字符');
+      if(this.queuedHandoffs.has(id)&&!this.runtime.active(id))throw Error('排队消息正在准备，请先停止或等待');
       if(this.runtime.active(id)){
         const state=Queue.enqueue(this.etaState(id),queuedMessage('queue-'+this.ports.uuid(),text,[],[],immediateInterrupt));
         this.queueState(id,state);if(immediateInterrupt)this.runtime.stop(id,undefined,false);
@@ -388,17 +393,22 @@ export class FoundationController {
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
     if(!saved||!this.isForeground)return;
-    const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);this.queueState(id,next.state);
-    if(next.item)await this.submitQueued(id,next.item);
+    const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);
+    if(next.item)await this.submitQueued(id,next.state,next.item);else this.queueState(id,next.state);
   }
-  private async submitQueued(id:string,item:QueuedMessageUi):Promise<void>{
-    try{await this.submit(id,item.content);}
+  private async submitQueued(id:string,state:AgentChatUiState,item:QueuedMessageUi):Promise<void>{
+    // Register before publishing the dequeued state, so even a synchronous Stop listener
+    // can invalidate this handoff. A foreground return never clears its cancellation.
+    const handoff={cancelled:!this.isForeground};this.queuedHandoffs.set(id,handoff);this.queueState(id,state);
+    try{await this.submit(id,item.content,'',handoff);}
     catch(e){this.queueStates.set(id,[{...item,immediateInterrupt:false},...(this.queueStates.get(id)||[])]);this.error=e instanceof Error?e.message:'排队消息未发送';this.changed();}
+    finally{if(this.queuedHandoffs.get(id)===handoff)this.queuedHandoffs.delete(id);}
   }
   async steerQueued(id:string):Promise<void>{await this.action(async()=>{
     const conversationId=this.ports.chats.selectedId,state=this.etaState(conversationId);
-    const next=Queue.promoteToInterrupt(state,id);this.queueState(conversationId,next.state);
-    if(!next.item)return;if(state.isStreaming)this.runtime.stop(conversationId,undefined,false);else await this.submitQueued(conversationId,next.item);
+    if(this.queuedHandoffs.has(conversationId)&&!state.isStreaming)throw Error('排队消息正在准备，请先停止或等待');
+    const next=Queue.promoteToInterrupt(state,id);
+    if(!next.item)return;if(state.isStreaming){this.queueState(conversationId,next.state);this.runtime.stop(conversationId,undefined,false);}else await this.submitQueued(conversationId,next.state,next.item);
   });}
   recallQueued(id:string,currentDraft:string):void{
     if(this.busy)return;const conversationId=this.ports.chats.selectedId;
@@ -443,7 +453,7 @@ export class FoundationController {
       this.mutation=null;
     });
   }
-  stop(): void { const id=this.ports.chats.selectedId;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
+  stop(): void { const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
   reuse(text: string): void { this.draft(text); this.inputVersion++; this.changed(); }
   async openProvider(id = '',protocol?:import('../protocols').ModelProtocol): Promise<void> {
     if (this.busy) return;
@@ -464,6 +474,7 @@ export class FoundationController {
   /** Lifecycle from EntryAbility. Only the explicit text policy may preserve an in-flight reply. */
   foreground(value: boolean): void {
     this.isForeground=value;
+    if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
     this.runtime.setForeground(value, this.ports.continueCurrentTextInBackground === true);
     if(!value) { this.pickerSession.cancel(); if(this.navigation.sheet==='models') {this.navigation.sheet='none';this.changed();} }

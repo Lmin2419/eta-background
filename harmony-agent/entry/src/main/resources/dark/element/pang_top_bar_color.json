@@ -1,0 +1,20 @@
+{
+  "color": [
+    {
+      "name": "pang_chat_bar_gaussian",
+      "value": "#CC1F1E1D"
+    },
+    {
+      "name": "pang_chat_bar_progressive",
+      "value": "#4D1F1E1D"
+    },
+    {
+      "name": "pang_grouped_bar_gaussian",
+      "value": "#CC161615"
+    },
+    {
+      "name": "pang_grouped_bar_progressive",
+      "value": "#4D161615"
+    }
+  ]
+}

@@ -23,11 +23,11 @@
 | A3 ★ | 流式回复、停止和断线保留 | 自动测试过 | 合成文本/断线保留，包含40号新增回归；未装包 |
 | A4 ★ | Markdown 表格、代码、公式、链接 | 自动测试过 | Markdown表格键修复/现有代码与链接测试；公式仍源码、未渲染 |
 | A5 | 思考和工具过程折叠卡 | 没做 | 尚无40号此项的安装包实际验收 |
-| A6 ★ | 排队、插话、改了重发、重新生成、删除 | 没做 | 尚无40号此项的安装包实际验收 |
+| A6 ★ | 排队、插话、改了重发、重新生成、删除 | 没做 | 已有真实controller队列；慢保存交接Stop/后台竞态修补，合成回归；实际安装、动作待验 |
 | A7 ★ | 附件：图片、文件、拍照 | 没做 | 仅合成元数据/文件前缀预检；无实际文件选择、拍照、发送 |
 | A8 ★ | 切后台继续回复 | 自动测试过 | 仅已发出的合成文本请求，后台不新发；实际系统挂起和持续运行未验 |
 | A9 ★ | 杀掉重开不丢 | 自动测试过 | 合成存储重建及中断恢复；真RDB、进程重启未验 |
-| A10 | 自动起标题 | 没做 | 尚无40号此项的安装包实际验收 |
+| A10 | 自动起标题 | 没做 | 本地首条文本确定性标题，手动改名及首轮编辑不再覆写；合成回归，未装包 |
 | A11 | 上下文压缩和用量 | 没做 | 尚无40号此项的安装包实际验收 |
 | A12 | 每轮统计 | 没做 | 合成已落盘token/终态时长投影；未接显示或真实模型 |
 | A13 | 项目分组 | 没做 | 尚无40号此项的安装包实际验收 |
@@ -148,3 +148,9 @@
 - 2026-12-26 19:33 UTC+08：公共SDK真实目标检查和emulator fixture `045daaae979a999a86c4b0753ee3c0a26a7f24a6`（含9620e8）分别临时物化实际sourceRoots；default原真实HTTP、无测试 seed；emulator固定本应用三条合成文本/严格前序校验、无外网 fallback、不覆写非fixture；真实同原存储路径但设备持久化待验，原preview fixture不变。D2及试验包仍不能算完成。CI `3749ee68c43f09f7df8ae4a04190d7ef48df7c66`提前保留SDK/build日志并加入一次实际安装、连续三轮真实本应用Q/A后stop/relaunch不同PID及真实历史元素验证（这不等于三次独立安装；后续同一SHA三fresh实例才算）。本地全量1085/1085通过，合成守护5/5。A2 `be6cc2ca6a4c6fefd09b3ca728acf0ba4083e83d`新增真实可选本地置顶/取消、归档/恢复及可搜索末组，未删数据/变更发送确认，原旧库v1兼容且写失败不发布；合成后全量1087/1087、tsc、diff-check通过。尚无真实安装或新UI验收。
 - 2026-12-26 19:34 UTC+08：f74ec真实预览23/30，原6失败+29服务商创建输入URL时预览器 `TextFieldPattern::GetInspectorId` SIGSEGV 0xb、Broken pipe两次，不能判产品排序完成或真机崩溃。27本机空成品页、28不支持模型隐藏档位、30四路五张实际图均通过，30返回聊天图与初始SHA完全一致（不证明原PANG项目/电脑、真宽屏/IME/动效或安装包）。真实原ZIP17909059068 SHA256 0d138e0e01463b63deed8d4da94f112db80b3aef824428bcdb118167e1104121，CRC核验。已看实际深浅色/窄屏/四路，成品/任务短内容居中及非Chat底栏色差后续修。
 - 2026-12-26 19:34 UTC+08：CI `b25f8ebf199e0cc666230dc989daa1aa389dc551` 对00303060按官方Oniro文档仅专用emulator临时工程manifest的deviceTypes原phone/tablet改为OpenHarmony实际支持default，真实SDK default.json非空校验，其余字段/权限原样、原Huawei清单与签名不变，不改任何SDK capability或跳过检查。纯mapping2/2和own-smoke5/5通过，下一根推送验证正式HAP。官方参考 https://docs.oniroproject.org/application-development/create-your-first-app/project-structure/ 。
+
+- 2026-12-26 19:46 UTC+08：d85真CI run51941924497完整结果：TS1087/1087、公开SDK emulator ArkTS 0错误/115警告/2既有提示、2320资源、真实预览29/30；旧六失败07/12/14/19/20/21全实测过，唯一29服务商排序创建后已到详情但原保存按键在下方。定位实际树后候选 6ac658cbbf119c56af35f29f7c0f324a2f7af347 补实际创建标题/URL及原保存下滑，固定合成小写（runner实际输入），保原顺序、保存、回访和锁定断言。原ZIP17908959488 SHA256 fcaa19c595b3d8f8d839da3379b1b3b7c6df404530d54089e9565fa2a4f2c9be CRC核验，实际14/23等图通过；新浅色顶栏黑灰回归已定位，另窄修待合。f74实拍成品/任务短内容居中及非Chat底栏白条，d9748837abcbc3654e86f7be01ec2cb5afbfe1e4 使用固定PANG页面背景与顶部对齐，真实新界面仍待验。
+- 2026-12-26 19:47 UTC+08：d85真HAP SDK官方缓存全SHA重验，实际232cap的default.json，26项构建任务真实运行，设备类型SyscapTransform过。本次新根因00305015/10505001 Could not resolve ./ChatProduct from FoundationHost.ets，early build artifact17908749466 SHA256 d3c7576688dcfd2813d775ae94b2834dd7452e8ac70cd14a71943102b4831a9c，CRC完整原日志。最终smoke17909362823 SHA256 a20299a7b9863eaa416aad40ff92be5cf3a7eb268a4f14b247f639ea1461b1da，boot黑帧，不能算真正app打开。候选95221fa5fa0e5cb11a80c93592e944dbf3bf2b52将默认真实HTTP/no-op seed shim置main，官方模拟器测试仅在已校验临时归档选择两个合成文件，独立f6ac44f8c2355981977492b95aaabbac24ff0e5f负责调用/证明原main bytes、default不含fake；合成首次测试1093/1094因本机空.git占位目录误认为真实仓库，窄修6c1ac3f5e1d75960c45a51c57f6e83e02c78c7ba保真实git仓库/链接拒绝、新增真实负例，定向8/8；真实HAP待新CI。
+- 2026-12-26 19:47 UTC+08：ccf20e33e2428874c2c6acfabfacd94dcf28db36本地首标题保手动名称即使同“新会话”、首轮revision不覆写，安全截断Unicode。5c725e8a4539dcbed88f228e82761714cb411037队列交接慢持久化竞态修前两项真实合成断言失败（错误3次发送vs预期1次），修后明确停止/前后台不会让还未开始交接的下一条发出，放回原顺序，不自动重放，旧发送/确认保留。
+
+- 2026-12-26 19:49 UTC+08：空.git环境占位修复后根真实合成1095/1095；追加浅色顶栏真实图证回归窄修 b1779b767f80f4bdbe6ec543b356835caafeff5f，替换动态取色为真实base/dark资源，原PANG角色RGB和CC/4D透明度逐字节测试，不改旧模糊规则/旧默认调用。合成tsc、最终全量1096/1096通过（0失败/跳过，原测试保留），CI guard7/7、脚本语法、diff-check通过。真实HAP仍待下一次构建，浅深色修复必须实际新图再核，不提前标完成。

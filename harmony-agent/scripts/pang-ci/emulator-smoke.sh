@@ -58,8 +58,9 @@ run_local timeout 120 "$cli" app verify "$ROOT/emulator-test.hap" --json > "$ROO
 python3 "$(dirname "$0")/verify-own-smoke.py" signature "$ROOT/hap-verification.json" | tee "$ROOT/report/signature-status.txt"
 run_local timeout 120 "$cli" app install "$ROOT/emulator-test.hap" --device 127.0.0.1:55555 2>&1 | tee "$ROOT/report/install.log"
 echo "APP_INSTALL_OK installations=1" | tee -a "$ROOT/report/smoke-status.txt"
-fixture="$ROOT/project/entry/src/emulator/ets/platform/SyntheticChatFixture.ts"
-if [[ -f "$fixture" ]] && [[ -f "$ROOT/project/entry/src/emulator/ets/platform/ChatProduct.ets" ]]; then
+fixture="$ROOT/project/entry/src/main/ets/platform/SyntheticChatFixture.ts"
+if [[ -f "$fixture" ]] && [[ -f "$ROOT/project/entry/src/main/ets/platform/ChatProduct.ets" ]] && \
+   [[ -f "$ROOT/report/chat-product-stage.txt" ]] && grep -Fxq "emulator_chat_staged=true" "$ROOT/report/chat-product-stage.txt"; then
   # The tested fixture is part of this very HAP, never injected into the default product.
   source "$(dirname "$0")/chat-smoke.sh"
   echo "APP_CHAT_RESTART_SMOKE_OK installations=1 chat_restart_rounds=3" | tee -a "$ROOT/report/smoke-status.txt"

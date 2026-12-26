@@ -115,7 +115,7 @@ export struct PangTaskCenter {
 
   build() {
     MiuixScaffoldPage({
-      title: $r('app.string.pang_tasks_title'), blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
+      title: $r('app.string.pang_tasks_title'), alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
       content: () => { this.content(); }, onBack: this.onBack,
     })
   }
