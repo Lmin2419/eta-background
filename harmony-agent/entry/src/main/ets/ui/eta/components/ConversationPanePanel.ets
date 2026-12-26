@@ -20,7 +20,7 @@ struct RenameConversationDialog {
   @State private saving:boolean=false;
   aboutToAppear():void{this.text=this.initial;}
   @Builder private body(){Column({space:S.Dp16}){
-    TextInput({text:this.text,placeholder:$r('app.string.conversation_rename_hint')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_high')).onChange((value:string)=>{this.text=value;this.owner?.paneRenameInput(value);})
+    TextInput({text:this.text,placeholder:$r('app.string.conversation_rename_hint')}).id('eta-conversation-rename-input').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_high')).onChange((value:string)=>{this.text=value;this.owner?.paneRenameInput(value);})
     if(this.error){Text(this.error).fontSize(F.Body2).fontColor($r('app.color.miuix_error'))}
     MiuixDialogActions({confirmText:$r('app.string.action_save'),cancelEnabled:!this.saving,confirmEnabled:!this.saving&&this.text.trim().length>0,onCancel:()=>{this.owner?.dismissPaneMutation();this.controller?.close();},onConfirm:()=>{this.saving=true;void this.owner?.confirmPaneMutation().then(()=>{this.saving=false;if(!this.owner?.snapshot().paneMutation)this.controller?.close();else this.error=this.owner.snapshot().error;});}})
   }}
@@ -61,9 +61,9 @@ export struct ConversationPanePanel {
       MenuItem({content:item.isPinned?$r('app.string.pang_conversation_unpin'):$r('app.string.pang_conversation_pin')}).enabled(!item.isActiveRun&&!this.state.busy).onClick(()=>{void this.controller?.setConversationListFlag(item.id,'pinned',!item.isPinned);})
     }
     MenuItem({content:item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!item.isActiveRun&&!this.state.busy).onClick(()=>{void this.controller?.setConversationListFlag(item.id,'archived',!item.isArchived);})
-    MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).onClick(()=>this.controller?.requestPaneMutation(item.id,'rename'))
+    MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).id('eta-conversation-menu-rename').onClick(()=>this.controller?.requestPaneMutation(item.id,'rename'))
     MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.state.busy).onClick(()=>{this.confirmMarkdown(item);})
-    MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(item.id,'delete'))
+    MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).id('eta-conversation-menu-delete').contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(item.id,'delete'))
   }}
   @Builder private row(item:ConversationSummaryUi){Row(){Column(){
     Text(item.title.trim()||item.preview).fontSize(F.Body1).fontColor(item.id===this.state.chat.id?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(item.id===this.state.chat.id?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
@@ -71,7 +71,7 @@ export struct ConversationPanePanel {
   }.layoutWeight(1).alignItems(HorizontalAlign.Start)
     if(item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
   }.width('100%').constraintSize({minHeight:M.RowMinHeight}).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.RowVerticalPadding,bottom:M.RowVerticalPadding})
-    .borderRadius(M.RowCornerRadius).backgroundColor(item.id===this.state.chat.id?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
+    .id('eta-conversation-row-'+item.id).borderRadius(M.RowCornerRadius).backgroundColor(item.id===this.state.chat.id?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
     .onClick(()=>{void this.controller?.selectConversation(item.id);}).bindContextMenu(this.menu.bind(this,item),ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
   }
   @Builder private section(group:ConversationDrawerGroup){Row(){
@@ -87,7 +87,7 @@ export struct ConversationPanePanel {
     Row(){
       Text('PANG').fontFamily('serif').fontSize(T.BrandTitle).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
     }.width('100%').padding({left:M.PaneHorizontalPadding+S.Dp8,right:M.PaneHorizontalPadding,top:S.Dp16,bottom:S.Dp4})
-    Search({value:this.state.search,placeholder:$r('app.string.conversation_search_hint')}).searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(value))
+    Search({value:this.state.search,placeholder:$r('app.string.conversation_search_hint')}).id('eta-conversation-search').searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(value))
       .margin({top:M.TopInset,bottom:M.AfterActionBar,left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding})
     List({space:M.RowGap}){
       if(this.state.paneGroups.length===0){ListItem(){Text(this.state.search.trim()?$r('app.string.conversation_no_results'):$r('app.string.conversation_empty')).fontSize(F.Body2).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.EmptyVerticalPadding,bottom:M.EmptyVerticalPadding})}}

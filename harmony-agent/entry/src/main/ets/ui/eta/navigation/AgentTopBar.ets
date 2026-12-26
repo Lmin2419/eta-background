@@ -25,13 +25,13 @@ export struct AgentTopBar {
         Image($r('app.media.pang_native_topbar_history')).width(S.Dp24).height(S.Dp24)
           .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.pang_bar_button_fill')).accessibilityText($r('app.string.action_conversation_history'))
+        .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
   }
   @Builder private menu() {
     Menu() {
-      MenuItem({ content: $r('app.string.action_new_conversation'), startIcon: $r('app.media.ic_rounded_add_comment') })
+      MenuItem({ content: $r('app.string.action_new_conversation'), startIcon: $r('app.media.ic_rounded_add_comment') }).id('eta-new-conversation-menu')
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = false; this.onNewConversation(); })
       // Terminal / Kimi Web require the C-class Linux environment and are hidden.
       // Auto-read only exists when a speech provider is configured; speech is not connected yet.
@@ -42,7 +42,7 @@ export struct AgentTopBar {
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.pang_native_topbar_more')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.pang_bar_button_fill')).accessibilityText($r('app.string.action_more'))
+        .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
     }
