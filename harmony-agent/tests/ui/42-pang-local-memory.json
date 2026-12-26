@@ -1,0 +1,253 @@
+{
+  "name": "42-pang-local-memory",
+  "page": "pages/PangLocalMemoryPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-memory-preview-open",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-memory-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "仅在本机手动保存记忆"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "开启或关闭都不会发送记忆"
+      }
+    },
+    {
+      "expect": {
+        "text": "预留的记忆预算"
+      }
+    },
+    {
+      "expect": {
+        "contains": "尚未用于模型请求"
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextArea"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "memory-local-scope"
+    },
+    {
+      "tap": {
+        "type": "TextArea"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "Synthetic memory fixture"
+    },
+    {
+      "waitFor": {
+        "text": "未保存的更改"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "memory-draft"
+    },
+    {
+      "tap": {
+        "text": "保存"
+      }
+    },
+    {
+      "wait": 1
+    },
+    {
+      "screenshot": "memory-save-receipt"
+    },
+    {
+      "tapAt": [
+        0.5,
+        0.54
+      ],
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "a11y": "返回"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-memory-preview-open"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-memory-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "memory-reopened"
+    },
+    {
+      "tap": {
+        "text": "编辑"
+      }
+    },
+    {
+      "tap": {
+        "type": "TextArea"
+      },
+      "expectChange": false
+    },
+    {
+      "type": " discarded"
+    },
+    {
+      "waitFor": {
+        "text": "未保存的更改"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "放弃"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "未保存的更改"
+      }
+    },
+    {
+      "tap": {
+        "text": "预览"
+      }
+    },
+    {
+      "expect": {
+        "contains": "Synthetic memory fixture"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "discarded"
+      }
+    },
+    {
+      "screenshot": "memory-discarded"
+    },
+    {
+      "tap": {
+        "a11y": "清空全部记忆？"
+      }
+    },
+    {
+      "screenshot": "memory-clear-confirmation"
+    },
+    {
+      "tapAt": [
+        0.35,
+        0.55
+      ],
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "清空全部记忆？"
+      }
+    },
+    {
+      "screenshot": "memory-clear-confirmation-again"
+    },
+    {
+      "tapAt": [
+        0.65,
+        0.55
+      ],
+      "expectChange": false
+    },
+    {
+      "wait": 1
+    },
+    {
+      "screenshot": "memory-clear-receipt"
+    },
+    {
+      "tapAt": [
+        0.5,
+        0.54
+      ],
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "还没有记忆"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "Synthetic memory fixture"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-memory-preview-open"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-memory-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextArea"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "Synthetic memory fixture"
+      }
+    },
+    {
+      "screenshot": "memory-cleared-reopened"
+    }
+  ]
+}
