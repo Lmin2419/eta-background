@@ -92,7 +92,7 @@ internal fun SkillSwitchRow(
                 !skill.readable -> MiuixTheme.colorScheme.error
                 else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
             },
-            maxLines = 2,
+            maxLines = if (skill.readable) 1 else 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )
