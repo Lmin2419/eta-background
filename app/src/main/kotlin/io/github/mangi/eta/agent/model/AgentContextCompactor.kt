@@ -51,13 +51,14 @@ internal class AgentContextCompactor(
         sensitiveIds: Set<String> = emptySet(),
         protectLatestUser: Boolean = true,
         retainRecentTail: Boolean = true,
+        latestTurnOnly: Boolean = false,
     ): CompactionOutcome {
         controller.throwIfCancelled()
         if (SignedToolContext.hasPendingResponse(messages)) {
             throw SignedToolContext.compactionFailure(messages)
         }
         val history = messages.subList(systemCount, messages.size)
-        val plan = selectSplitPlan(history, retainRecentTail)
+        val plan = selectSplitPlan(history, retainRecentTail, latestTurnOnly)
         val end = plan.end
         val protectedUser = plan.protectedUser.takeIf { protectLatestUser }
         val foldedSlice = history.take(end)
@@ -221,6 +222,7 @@ internal class AgentContextCompactor(
     private fun selectSplitPlan(
         history: List<AgentMessage>,
         retainRecentTail: Boolean,
+        latestTurnOnly: Boolean,
     ): SplitPlan {
         val candidates = (1..history.size).filter { canSplit(history, it) }
         if (candidates.isEmpty()) {
@@ -257,6 +259,8 @@ internal class AgentContextCompactor(
                 var prevSplit = maxEnd
                 for (candidateIndex in candidates.lastIndex - 1 downTo 0) {
                     val split = candidates[candidateIndex]
+                    // 手动压缩最多保留末轮原文，仍遵守容量和整批工具调用的边界。
+                    if (latestTurnOnly && split < latestUserIndex) break
                     for (i in split until prevSplit) {
                         retainedChars += messageSizes[i]
                     }
