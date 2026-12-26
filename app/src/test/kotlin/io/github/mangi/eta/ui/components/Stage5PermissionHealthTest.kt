@@ -250,18 +250,21 @@ class Stage5PermissionHealthTest {
         panel.advance(180)
     }
 
-    private fun scrollToText(panel: Stage3TestPanel, text: String): SemanticsNode? {
+    private fun scrollToText(panel: Stage3TestPanel, text: String): SemanticsNode? =
+        scrollTo(panel) { findNode(text, panel) }
+
+    private fun scrollTo(panel: Stage3TestPanel, find: () -> SemanticsNode?): SemanticsNode? {
         repeat(20) {
-            if (findNode(text, panel) != null) {
+            if (find() != null) {
                 // COUI 2.1.0 的惯性滚动停稳后再取位置，否则点下去只会让列表停住。
                 panel.advance(180)
-                findNode(text, panel)?.let { return it }
+                find()?.let { return it }
             }
             panel.dragFinger(810f, 1300f, 810f, 700f, 30)
             panel.advance(1)
         }
         panel.advance(180)
-        return findNode(text, panel)
+        return find()
     }
 
     private fun collectTitles(panel: Stage3TestPanel, expected: Set<String>): Set<String> {
@@ -340,12 +343,16 @@ class Stage5PermissionHealthTest {
             // Shizuku 备选：开关关着时不给下一步，打开后没装 → 下载。
             val fallback = activity.getString(R.string.wireless_adb_fallback_title)
             assertNotNull(scrollToText(p, fallback))
+            // Android 11 上标题刚露出来时，96px 高的开关可能只露出 12px。要让开关完整进入视口再点中心。
+            val switch = scrollTo(p) {
+                p.nodes().singleOrNull { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(fallback) == true &&
+                        node.config.getOrNull(SemanticsProperties.Role) == Role.Switch &&
+                        node.size.height > 0 && node.boundsInRoot.height == node.size.height.toFloat()
+                }
+            } ?: error("Shizuku switch never fully visible")
+            assertEquals(androidx.compose.ui.state.ToggleableState.Off, switch.config[SemanticsProperties.ToggleableState])
             assertNull("开关关着时不给下一步", findNode(activity.getString(R.string.shizuku_action_download), p))
-            val switch = p.nodes().firstOrNull { node ->
-                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(fallback) == true ||
-                    node.config.getOrNull(SemanticsProperties.ToggleableState) != null && node.boundsInRoot.center.y in
-                        (findNode(fallback, p)!!.boundsInRoot.top - 40f)..(findNode(fallback, p)!!.boundsInRoot.bottom + 40f)
-            } ?: error("no switch")
             p.tapFinger(switch.boundsInRoot.center.x, switch.boundsInRoot.center.y)
             p.advance(10)
             assertTrue(io.github.mangi.eta.config.Prefs.shizukuChannelEnabled())
@@ -353,7 +360,7 @@ class Stage5PermissionHealthTest {
             p.advance(10)
             assertEquals(io.github.mangi.eta.agent.device.ShizukuStatus.NOT_INSTALLED, io.github.mangi.eta.agent.device.ShizukuAccess.status.value)
             assertNotNull(scrollToText(p, activity.getString(R.string.shizuku_action_download)))
-            p.capture("permissions-no-root-card-shizuku")
+            p.capture("permissions-no-root-card-shizuku-${android.os.Build.VERSION.SDK_INT}")
 
             state = allIdsState(emptySet())
             p.advance(10)
