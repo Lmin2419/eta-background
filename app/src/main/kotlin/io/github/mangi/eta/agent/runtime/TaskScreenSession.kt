@@ -31,6 +31,7 @@ internal class TaskScreenSession(
     private val rootAvailable: () -> Boolean = { true },
     /** 主屏关闭或锁定（前台操作会被拒绝）。 */
     private val mainDisplayLocked: () -> Boolean = { false },
+    private val pauseOnLock: Boolean = false,
 ) {
     private data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         val width: Int get() = (right - left).coerceAtLeast(0)
@@ -140,6 +141,22 @@ internal class TaskScreenSession(
 
     fun currentLocation(): TaskExecutionLocation = location
 
+    // 安卓 11 的虚拟屏与主屏同组。沿用手动恢复机制，解锁不能自动重放上次输入。
+    @Volatile private var pausedAtGeneration: Long? = null
+
+    fun pausedForLock(): Boolean = controller.isPaused && !controller.isCancelled &&
+        pausedAtGeneration == controller.resumeGeneration
+
+    fun onScreenOff() {
+        if (pauseOnLock && location == TaskExecutionLocation.BACKGROUND) pauseForLock()
+    }
+
+    private fun pauseForLock() {
+        if (controller.isPaused || controller.isCancelled) return
+        pausedAtGeneration = controller.resumeGeneration
+        controller.pause()
+    }
+
     /** Only a live observation belonging to this run may identify its final task window. */
     fun evidenceWindow(): Pair<Int, String>? = synchronized(lock) {
         val last = observation ?: return null
@@ -197,6 +214,13 @@ internal class TaskScreenSession(
 
         if (toolCall.name == "observe_screen" && args.optBoolean("status_only", false) &&
             target == TaskExecutionLocation.BACKGROUND) return backgroundStatus()
+
+        if (pauseOnLock && toolCall.name != "release_gui" &&
+            (target == TaskExecutionLocation.BACKGROUND || toolCall.name == "launch_app") && mainDisplayLocked()
+        ) {
+            pauseForLock()
+            return error("SCREEN_LOCKED", "安卓 11 上锁屏后会暂停，打开手机后点继续。本次未执行，请先重新观察，不要重放输入。", toolCall.name)
+        }
 
         // 主屏锁着时前台打不开应用：有 Root、给了包名就直接改在后台屏打开，任务不用等解锁（锁屏也能执行）。
         if (target == TaskExecutionLocation.FOREGROUND && toolCall.name == "launch_app" &&
@@ -710,6 +734,7 @@ internal class TaskScreenSession(
                 is Live.Found -> { liveNodes = live.nodes; target = liveNodes.firstOrNull { it.editable && it.focused } }
             }
         }
+        if (target?.password == true) return error("SENSITIVE_INPUT", "密码框不能由助手填写", "type_text")
         var text = args.optString("text")
         // 这一屏一个输入框节点都没有（应用不给节点树）：读不到原来的字，让后端在光标处接着写。
         val blind = mode == "append" && target == null && liveNodes.none { it.editable }

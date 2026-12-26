@@ -159,7 +159,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val ambientState = mutableStateOf(AgentOverlayState.Initial)
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_USER_PRESENT && TaskPreviewRegistry.hasPausedForLock()) {
+                android.widget.Toast.makeText(this@AgentRuntimeService, R.string.runtime_lock_pause_android11,
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                if (Build.VERSION.SDK_INT == 30) TaskPreviewRegistry.onScreenOff()
                 if (finishingCapsule != null) dismissAndStop() else removeAmbientWindows()
             }
             publishExecutionState() // Screen-on never resumes work without the user's action.
@@ -225,6 +230,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         androidx.core.content.ContextCompat.registerReceiver(this, screenReceiver, android.content.IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
+            if (Build.VERSION.SDK_INT == 30) addAction(Intent.ACTION_USER_PRESENT)
         }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         AgentOverlayClearance.attach(clearanceHost)
         Prefs.localAgentPreferences()?.let { prefs ->
@@ -1413,6 +1419,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (selected != null) {
             if (displayedRun !== selected) bindDisplayedRun(selected)
             state.value = selected.overlayState.copy(status = taskStatus(selected),
+                detailText = if (TaskPreviewRegistry.pausedForLock(selected.runId))
+                    getString(R.string.runtime_lock_pause_android11) else selected.overlayState.detailText,
                 // The foreground permission pause outlives a cancelled owner. Keep its
                 // resume control visible; it is not a second terminal state for that task.
                 phase = if (guiControl.state.value.userPaused) AgentOverlayPhase.PAUSED else selected.presentationPhase())

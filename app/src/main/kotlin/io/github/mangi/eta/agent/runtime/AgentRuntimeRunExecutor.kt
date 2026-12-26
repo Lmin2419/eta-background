@@ -267,7 +267,9 @@ internal class AgentRuntimeRunExecutor(
                             AgentOverlayVisibilityPolicy.requiresEntrySurfaceDismissal(toolName)) &&
                         !TaskPreviewRegistry.mainDisplayAvailable(appContext)) {
                         return@before ToolExecutionDecision.Reject("SCREEN_LOCKED",
-                            if (io.github.mangi.eta.agent.device.RootAccess.isGranted) {
+                            if (android.os.Build.VERSION.SDK_INT == 30) {
+                                "安卓 11 上锁屏后会暂停，打开手机后点继续。本次前台操作未执行，不要重放输入。"
+                            } else if (io.github.mangi.eta.agent.device.RootAccess.isGranted) {
                                 "主屏已关闭或锁定，前台操作没有执行。要继续这件事，改用后台虚拟屏：launch_app 传 " +
                                     "execution_location=\"background\" 和精确 package_name 打开应用，再 observe_screen 重新观察，" +
                                     "之后的界面操作都在后台执行；不用等用户解锁，不要唤醒主屏，也不要重放已执行的输入。"
@@ -331,6 +333,7 @@ internal class AgentRuntimeRunExecutor(
                 // 31.1d：免 Root 后台屏（实验）打开时，后台屏的引擎经内置无线调试以 shell 身份部署。
                 rootAvailable = { executor.isRootAvailable() || io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.enabled() },
                 mainDisplayLocked = { !TaskPreviewRegistry.mainDisplayAvailable(appContext) },
+                pauseOnLock = android.os.Build.VERSION.SDK_INT == 30,
             )
             evidenceScreen = taskScreen
             TaskPreviewRegistry.register(request.runId, runController, taskScreen)

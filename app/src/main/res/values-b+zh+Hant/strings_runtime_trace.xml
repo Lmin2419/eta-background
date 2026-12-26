@@ -732,6 +732,7 @@
     <string name="runtime_err_finished_recover">任務已結束，請還原完整結果</string>
     <string name="runtime_err_fgs_start_failed">無法啟動背景執行服務，請返回 PANG 後重試</string>
     <string name="runtime_err_result_transfer_failed">完整結果傳輸失敗，已儲存的記錄未刪除。請重新開啟對話以還原。</string>
+    <string name="runtime_lock_pause_android11">Android 11 鎖定螢幕後會暫停，解鎖手機後點選繼續。</string>
     <string name="runtime_detail_gui_paused">手機操作已暫停</string>
     <string name="runtime_err_rewrite_roleplay_only">僅角色對話可改寫角色回覆</string>
     <string name="runtime_err_rewrite_target_missing">缺少有效的角色回覆目標</string>
