@@ -2,7 +2,6 @@
 <resources>
   <string name="phone_system_android">安卓</string>
   <string name="phone_system_harmony">鸿蒙</string>
-  <string name="phone_system_android_note">已按这台手机选好。如果是鸿蒙手机，在这里换</string>
   <string name="phone_system_harmony_note">适合在卓易通里用 PANG 的鸿蒙手机</string>
   <string name="onboarding_intro_harmony">三步把 PANG 用起来。用不到的可以跳过，之后在设置里随时回来。</string>
   <string name="onboarding_step_permissions_harmony_summary">在权限页打开悬浮窗，离开 PANG 也能看任务进度。</string>
