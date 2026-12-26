@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { EtaPreferenceDefaults, EtaCardDefaults, EtaControlDefaults, EtaChatDefaults, MiuixFontSizes, MiuixDialogDefaults } from '../../entry/src/main/ets/core/eta/tokens';
@@ -49,9 +49,15 @@ test('Material SVG geometry and style are copied from the pinned npm package', (
   for (const icon of report.icons as { source: string; origin: string; output: string; autoMirrored: boolean }[]) {
     if (!icon.source.startsWith('Icons.')) continue;
     const original = readFileSync('node_modules/' + icon.origin.replace('@0.14.15', ''), 'utf8').trimEnd();
-    assert.equal(readFileSync(icon.output, 'utf8').replace(/^<!--[^]*?-->\n/, '').trimEnd(), original);
+    assert.equal(readFileSync(icon.output, 'utf8').replace(/(?<=^<svg[^>]*>)<!--[^]*?-->\n?/, '').trimEnd(), original);
     assert.equal(icon.autoMirrored, icon.source.includes('.AutoMirrored.'));
   }
+});
+test('every SVG starts with its root tag, because the device decoder draws nothing otherwise', () => {
+  const folder = 'entry/src/main/resources/base/media/';
+  const files = readdirSync(folder).filter(name => name.endsWith('.svg'));
+  assert.ok(files.length > 200);
+  for (const name of files) assert.match(readFileSync(folder + name, 'utf8'), /^<svg[\s>]/, name);
 });
 test('Miuix ArrowRight retains its 10 by 16 viewport and even-odd path', () => {
   const svg = readFileSync('entry/src/main/resources/base/media/ic_miuix_basic_arrow_right.svg', 'utf8');
