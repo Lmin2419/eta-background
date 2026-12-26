@@ -1,5 +1,7 @@
 # 鸿蒙助手：源码、进度和验证资料
 
+> **2026-12-26 起按 [40 号工单](etax/design/40-harmony-native.md) 做鸿蒙原生版 PANG。** 这个分支里的 `harmony-agent/` 是旧的 0.9.0；最新代码（0.9.39）在 `harmony/checkpoint-b`，新的开发在 `harmony/pang`。
+
 当前版本为 **0.9 交互框架预览**。先建立清晰的聊天、会话、模型服务和页面导航，再逐项接回设备执行等能力；不是已经完成 Eta 全功能对齐的上线版。
 
 - [鸿蒙工程源码与构建说明](harmony-agent/README.md)
