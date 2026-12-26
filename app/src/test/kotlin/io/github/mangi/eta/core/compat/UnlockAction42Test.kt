@@ -12,6 +12,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowKeyguardManager
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30], application = Application::class)
@@ -23,7 +25,12 @@ class UnlockAction42Test {
         shadowOf(action).setCreatorUid(creatorUid)
         return shadowOf(UnlockActionActivity.protect(app, "open", action)).savedIntent
     }
-    @Test fun lockedScreenNeverRunsActionOnLaunchOrCancel() {
+
+    // Robolectric 在解锁后清空回调，保留原回调以重放迟到或重复的系统通知。
+    private fun pendingCallback(): KeyguardManager.KeyguardDismissCallback =
+        ReflectionHelpers.getStaticField(ShadowKeyguardManager::class.java, "callback")
+
+    @Test fun lockedScreenNeverRunsActionOnLaunchOrAfterDestruction() {
         val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
         keyguard.setKeyguardLocked(true)
         val activity = Robolectric.buildActivity(UnlockActionActivity::class.java, gate()).create()
@@ -32,6 +39,54 @@ class UnlockAction42Test {
         keyguard.setKeyguardLocked(false)
         assertNull(shadowOf(app).nextStartedActivity)
     }
+
+    @Test fun cancelledDismissalFinishesWithoutDispatch() {
+        val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val activity = Robolectric.buildActivity(UnlockActionActivity::class.java, gate()).create()
+        assertFalse(activity.get().isFinishing)
+        keyguard.setKeyguardLocked(true) // Robolectric 在仍锁定时回调 onDismissCancelled。
+        assertTrue(activity.get().isFinishing)
+        keyguard.setKeyguardLocked(false)
+        assertNull(shadowOf(app).nextStartedActivity)
+        activity.destroy()
+    }
+
+    @Test fun dismissalErrorIgnoresLateSuccess() {
+        val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val activity = Robolectric.buildActivity(UnlockActionActivity::class.java, gate()).create()
+        pendingCallback().onDismissError()
+        assertTrue(activity.get().isFinishing)
+        keyguard.setKeyguardLocked(false)
+        assertNull(shadowOf(app).nextStartedActivity)
+        activity.destroy()
+    }
+
+    @Test fun repeatedDismissSuccessOnlyDispatchesOnce() {
+        val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val activity = Robolectric.buildActivity(UnlockActionActivity::class.java, gate()).create()
+        val callback = pendingCallback()
+        keyguard.setKeyguardLocked(false)
+        assertEquals("local.test.OPEN", shadowOf(app).nextStartedActivity?.action)
+        callback.onDismissSucceeded()
+        assertNull(shadowOf(app).nextStartedActivity)
+        activity.destroy()
+    }
+
+    @Test fun dismissSuccessStillRequiresDeviceUnlock() {
+        val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        keyguard.setIsDeviceLocked(true)
+        keyguard.setKeyguardLocked(true)
+        val activity = Robolectric.buildActivity(UnlockActionActivity::class.java, gate()).create()
+        keyguard.setKeyguardLocked(false)
+        assertTrue(activity.get().isFinishing)
+        keyguard.setIsDeviceLocked(false)
+        assertNull(shadowOf(app).nextStartedActivity)
+        activity.destroy()
+    }
+
     @Test fun unlockedForeignActionStillCannotDispatch() {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
         Robolectric.buildActivity(UnlockActionActivity::class.java, gate(android.os.Process.myUid() + 1)).create().destroy()
