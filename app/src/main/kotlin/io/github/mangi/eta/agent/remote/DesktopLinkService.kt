@@ -188,7 +188,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     }
 
     private fun startInForeground(notification: Notification) {
-        startForeground(ONGOING_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        if (Build.VERSION.SDK_INT >= 34) startForeground(ONGOING_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(ONGOING_ID, notification)
         started = true
     }
 

@@ -62,11 +62,10 @@ internal class McpServerForegroundService : Service() {
     private fun ensureForeground() {
         if (foregroundActive) return
         try {
-            startForeground(
-                NOTIFICATION_ID,
-                buildNotification(this, EtaMcpServerHost.status.value),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-            )
+            val notification = buildNotification(this, EtaMcpServerHost.status.value)
+            if (android.os.Build.VERSION.SDK_INT >= 34)
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(NOTIFICATION_ID, notification)
             foregroundActive = true
         } catch (failure: RuntimeException) {
             AndroidAgentLogger.warn("MCP foreground service start failed: type=${failure.safeLogType()}")

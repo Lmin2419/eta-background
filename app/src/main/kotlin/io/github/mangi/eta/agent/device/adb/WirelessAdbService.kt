@@ -204,7 +204,11 @@ class WirelessAdbService : Service() {
     }
 
     private fun promote(notification: Notification) {
-        runCatching { startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 34)
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(NOTIFICATION_ID, notification)
+        }
             .onSuccess { foreground = true }
             .onFailure { AndroidAgentLogger.warn("Wireless ADB service could not go foreground: ${it.javaClass.simpleName}") }
     }
