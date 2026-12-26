@@ -53,6 +53,77 @@ class ScheduledTaskRepositoryTest {
     }
 
     @Test
+    fun claimingOneOccurrenceAdvancesOnceEvenAfterReopeningDuringExecution() = runBlocking {
+        val at = ZonedDateTime.of(2026, 12, 21, 9, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val hour = 3_600_000L
+        val schedules = mapOf(
+            ScheduledTaskSchedule(ScheduledTaskTriggerKind.DAILY) to at + 24 * hour,
+            ScheduledTaskSchedule(ScheduledTaskTriggerKind.WEEKLY, daysOfWeek = setOf(1)) to at + 168 * hour,
+            ScheduledTaskSchedule(ScheduledTaskTriggerKind.INTERVAL, intervalMinutes = 60) to at + hour,
+            ScheduledTaskSchedule(ScheduledTaskTriggerKind.ONCE, triggerAtEpochMs = at) to null,
+        )
+        for ((schedule, _) in schedules) {
+            val id = schedule.kind.name
+            val task = ScheduledTaskRepository.saveTask(
+                ScheduledTask(id, "提醒", "检查", schedule = schedule.copy(timezoneId = zone.id)),
+                nowMs = at - hour, defaultZone = zone, rescheduleAlarm = false, context = context,
+            )
+            assertEquals(at, task.nextRunAt)
+            // 不同闹钟回调各有自己的 runId，但领取的是同一个时间点。
+            val claims = (1..3).map { index ->
+                async(Dispatchers.Default) {
+                    ScheduledTaskRepository.recordRunStarted(
+                        ScheduledTaskRun("run-$id-$index", id, ScheduledTaskTriggerSource.SCHEDULE, at, at,
+                            status = ScheduledTaskRunStatus.RUNNING), context,
+                    )
+                }
+            }.awaitAll()
+            assertEquals(1, claims.count { it })
+            assertTrue(ScheduledTaskRepository.dueTasks(at + 5_000, context).isEmpty())
+        }
+        EtaDatabase.closeForTests(context)
+        EtaDatabase.openForTests(context, databaseName)
+        ScheduledTaskRepository.reconcileAfterRestartOrClockChange(
+            nowMs = at + 15_000, defaultZone = zone, rescheduleAlarm = false, context = context,
+            isActiveRun = { _, _ -> false },
+        )
+        assertTrue(ScheduledTaskRepository.dueTasks(at + 15_000, context).isEmpty())
+        for ((schedule, next) in schedules) {
+            val id = schedule.kind.name
+            val task = requireNotNull(ScheduledTaskRepository.getTask(id, context))
+            assertEquals(next, task.nextRunAt)
+            assertEquals(next != null, task.enabled)
+            assertEquals(ScheduledTaskRunStatus.FAILED,
+                ScheduledTaskRepository.listRuns(id, context = context).single().status)
+            if (next != null) assertTrue(ScheduledTaskRepository.dueTasks(next, context).any { it.id == id })
+        }
+    }
+
+    @Test
+    fun anElapsedHourIsCountedFromClaimNotFromCompletionAndManualRunsKeepTheDate() = runBlocking {
+        val at = 1_800_000_000_000L
+        val hour = 3_600_000L
+        val task = ScheduledTaskRepository.saveTask(
+            ScheduledTask("hour", "检查", "查看",
+                schedule = ScheduledTaskSchedule(ScheduledTaskTriggerKind.INTERVAL, intervalMinutes = 60)),
+            nowMs = at - hour, rescheduleAlarm = false, context = context,
+        )
+        for (manual in listOf(true, false)) {
+            val source = if (manual) ScheduledTaskTriggerSource.MANUAL else ScheduledTaskTriggerSource.MISFIRE_CATCHUP
+            val run = ScheduledTaskRun("run-$source", task.id, source, if (manual) null else at, at,
+                status = ScheduledTaskRunStatus.RUNNING)
+            assertTrue(ScheduledTaskRepository.recordRunStarted(run, context))
+            val expected = if (manual) at else at + hour
+            assertEquals(expected, ScheduledTaskRepository.getTask(task.id, context)?.nextRunAt)
+            val finish = ScheduledTaskRepository.recordRunFinished(
+                run.copy(status = ScheduledTaskRunStatus.CANCELLED, finishedAt = at + 15_000),
+                advanceSchedule = false, nowMs = at + 15_000, rescheduleAlarm = false, context = context,
+            )
+            assertEquals(expected, finish?.task?.nextRunAt)
+        }
+    }
+
+    @Test
     fun oneRunCanBeClaimedAndFinishedOnlyOnceAcrossConcurrentCallbacks() = runBlocking {
         val task = ScheduledTaskRepository.saveTask(
             ScheduledTask(id = "task-duplicate", name = "Reminder", prompt = "Summarize my notes"),
