@@ -60,6 +60,11 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
     }
 
     override fun onLaunchVoiceAssistFromKeyguard() {
+        if (Build.VERSION.SDK_INT >= 37 && getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
+            // Re-enter through the active assistant session, not a background Activity launch.
+            showSession(Bundle(), 0)
+            return
+        }
         startActivity(
             Intent(this, EtaVoiceAssistActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

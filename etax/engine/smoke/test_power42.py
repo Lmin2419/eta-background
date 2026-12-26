@@ -20,7 +20,7 @@ class PowerTest(unittest.TestCase):
     def test_console_down_and_up(self):
         # Same pairing and SYN assertion after switching the console writer to evdev.
         with patch.object(lab, "shell", side_effect=[self.descriptor, "", self.descriptor.replace("74", "74*"),
-                                                      "", self.descriptor]) as sh, patch.object(lab.time, "sleep"), \
+                                                      "", self.descriptor]) as sh, \
              patch.object(lab, "input_writer"):
             lab.press(116, .8)
             self.assertEqual([c.args[4] for c in sh.call_args_list if c.args[:4] == ("su", "0", "sh", "-c")],
@@ -86,3 +86,49 @@ class PowerTest(unittest.TestCase):
         self.assertFalse(lab.drawn_launcher(window, "com.example"))
         self.assertFalse(lab.drawn_launcher(window.replace("u0 ", "u0 Starting "), "com.example.home"))
         self.assertFalse(lab.drawn_launcher(window.replace("HAS_DRAWN", "DRAW_PENDING"), "com.example.home"))
+
+    def test_keyguard_requires_lit_screen_and_interactivity(self):
+        policy = ("  showing=true\n  screenState=SCREEN_STATE_ON\n"
+                  "  interactiveState=INTERACTIVE_STATE_AWAKE\n")
+        self.assertTrue(lab.lock_ready(policy))
+        self.assertFalse(lab.lock_ready(policy.replace("true", "false")))
+        self.assertFalse(lab.lock_ready(policy.replace("STATE_ON", "STATE_TURNING_ON")))
+        self.assertFalse(lab.lock_ready(policy.replace("AWAKE", "WAKING")))
+
+    def test_only_fixed_diagnostics_not_raw_text(self):
+        with patch.object(lab, "shell", side_effect=["Active session: private", "EtaAssistantOverlay",
+                                                    " showing=true\n occluded=false\n app-private"]):
+            self.assertEqual(lab.diagnostic_state(), dict(assistantSession=True, overlayAllocated=True,
+                                                        lockShowing=True, lockOccluded=False))
+
+    def test_slow_state_reader_cannot_postpone_release(self):
+        import threading
+        released = threading.Event()
+        scanning = threading.Event()
+        def state(*args):
+            if len(args) == 2 or scanning.is_set():
+                return self.descriptor
+            scanning.set()
+            self.assertTrue(released.wait(2), "key-up blocked on slow evdev read")
+            return self.descriptor.replace("74", "74*")
+        def send(device, down):
+            if not down:
+                released.set()
+        with patch.object(lab, "input_writer"), patch.object(lab, "shell", side_effect=state), \
+             patch.object(lab, "power_event", side_effect=send), \
+             patch.object(lab.time, "sleep", side_effect=lambda s: self.assertTrue(scanning.wait(1))):
+            lab.press(116, .8)
+        self.assertTrue(released.is_set())
+
+    def test_wake_help_must_be_one_drawn_allowlisted_activity(self):
+        help_window = ("  Window #2 Window{12ac u0 io.github.mangi.etax/"
+                       "io.github.mangi.eta.agent.voice.AssistantWakeHelpActivity}:\n"
+                       "  mHasSurface=true isOnScreen=true isVisible=true mDrawState=HAS_DRAWN\n")
+        self.assertEqual(lab.wake_help_windows(help_window), {"12ac"})
+        for original, replacement in [("u0 ", "u0 Starting "), ("u0 ", "u1 "),
+                                      ("u0 ", "u0 Splash Screen "), ("isOnScreen=true", "isOnScreen=false"),
+                                      ("AssistantWakeHelpActivity", "MainActivity"),
+                                      ("HAS_DRAWN", "DRAW_PENDING"), ("mangi.etax", "other.etax")]:
+            self.assertFalse(lab.wake_help_windows(help_window.replace(original, replacement)))
+        duplicate = help_window + help_window.replace("12ac", "12ad")
+        self.assertEqual(lab.wake_help_windows(duplicate), {"12ac", "12ad"})

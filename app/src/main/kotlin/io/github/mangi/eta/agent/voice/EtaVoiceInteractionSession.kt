@@ -43,10 +43,17 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
 
     override fun onCreateContentView(): View = View(context)
 
+    private fun lockedOnAndroid17() = android.os.Build.VERSION.SDK_INT >= 37 &&
+        context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         super.onPrepareShow(args, showFlags)
         shown = false
-        if (PowerProbe.testing) return
+        if (PowerProbe.testing || lockedOnAndroid17()) {
+            EtaAssistantScreenContexts.release(screenContext?.id)
+            screenContext = null
+            return
+        }
         screenContext = EtaAssistantScreenContexts.begin(
             showFlags,
             if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -59,6 +66,10 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
         super.onShow(args, showFlags)
         shown = true
         PowerProbe.reached(WakeStage.SESSION)
+        if (lockedOnAndroid17()) {
+            if (!PowerProbe.testing) showExplanation(permission = false, locked = true)
+            return
+        }
         if (!android.provider.Settings.canDrawOverlays(context)) {
             if (!PowerProbe.testing) showExplanation(true)
             return
@@ -77,11 +88,12 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
         if (!PowerProbe.testing) showExplanation(false)
     }
 
-    private fun showExplanation(permission: Boolean) {
+    private fun showExplanation(permission: Boolean, locked: Boolean = false) {
         // Use the current voice session only for a failed launch. Never start a second
         // activity alongside an accepted overlay, or open Settings without a user tap.
         val intent = Intent(context, AssistantWakeHelpActivity::class.java)
             .putExtra(AssistantWakeHelpActivity.PERMISSION, permission)
+            .putExtra(AssistantWakeHelpActivity.LOCKED, locked)
         runCatching { startAssistantActivity(intent) }.onFailure {
             android.widget.Toast.makeText(context, if (permission)
                 io.github.mangi.eta.R.string.native_assistant_overlay_required

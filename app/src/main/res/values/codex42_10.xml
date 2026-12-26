@@ -65,4 +65,5 @@
     <string name="power_vivo_next">Turn off BlueLM wake-up, then test the power button.</string>
     <string name="power_vivo_check_missing">Please check the default assistant and allow PANG to display over other apps.</string>
     <string name="power_pending_result">Keep this page open while PANG checks the shortcut.</string>
+    <string name="power_wake_locked">PANG is here. Unlock your phone, then press and hold the power button again.</string>
 </resources>
