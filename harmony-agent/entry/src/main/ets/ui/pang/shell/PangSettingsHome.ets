@@ -1,0 +1,203 @@
+// SettingsHome.kt, SettingsCategory.kt, SettingsCategoryRows.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableSettingsCategories, settingsHomeCards, searchSettings } from '../../../core/pang/shell/settingsCategories';
+import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
+import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
+import { EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { EtaCard } from '../../eta/components/EtaCard';
+import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
+import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
+import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
+
+@Component
+export struct PangSettingsHome {
+  @Prop state:ShellState=emptyShellState();
+  @Prop category:PangSettingsCategoryKey|''='';
+  onOpenCategory:((key:PangSettingsCategoryKey)=>void)|undefined=undefined;
+  onBack:(()=>void)|undefined=undefined;
+  controller:FoundationController|undefined=undefined;
+  @State private localCategory:PangSettingsCategoryKey|''='';
+  @State private query:string='';
+  @State private contentWidth:number=360;
+  private about:CustomDialogController=new CustomDialogController({builder:ItemDescriptionDialog({title:$r('app.string.eta_port_about_title'),description:$r('app.string.eta_about_details')}),customStyle:true});
+  private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
+  private available():string[]{
+    const rows:string[]=['ui_model_provider_e8c7f5','ui_about_version_title'];
+    if(this.controller?.memory)rows.push('ui_memory_b55ff5');
+    if(this.controller?.ports.appearance)rows.push('appearance_title');
+    if(this.controller?.ports.setLanguage)rows.push('settings_language');
+    return rows;
+  }
+  private rowTitle(key:string):ResourceStr{
+    switch(key){
+      case 'ui_model_provider_e8c7f5':return $r('app.string.ui_model_provider_e8c7f5');
+      case 'ui_memory_b55ff5':return $r('app.string.ui_memory_b55ff5');
+      case 'appearance_title':return $r('app.string.appearance_title');
+      case 'settings_language':return $r('app.string.settings_language');
+      case 'ui_about_version_title':return $r('app.string.ui_about_version_title');
+      case 'settings_sec_data':return $r('app.string.settings_sec_data');
+      case 'settings_sec_diagnostics':return $r('app.string.settings_sec_diagnostics');
+      case 'ui_about_bed172':return $r('app.string.ui_about_bed172');
+      default:return '';
+    }
+  }
+  private categoryLabel(key:PangSettingsCategoryKey|string):ResourceStr{
+    switch(key){
+      case 'Models':case 'settings_cat_models':return $r('app.string.settings_cat_models');
+      case 'Conversation':case 'settings_conversation_memory':return $r('app.string.settings_conversation_memory');
+      case 'Tools':case 'settings_cat_tools':return $r('app.string.settings_cat_tools');
+      case 'PhoneTasks':case 'settings_cat_phone':return $r('app.string.settings_cat_phone');
+      case 'Assistant':case 'settings_cat_assistant':return $r('app.string.settings_cat_assistant');
+      case 'Permissions':case 'settings_cat_permissions':return $r('app.string.settings_cat_permissions');
+      case 'General':case 'settings_cat_general':return $r('app.string.settings_cat_general');
+      case 'About':case 'settings_cat_about':return $r('app.string.settings_cat_about');
+      default:return '';
+    }
+  }
+  private localized(key:string):string{
+    const title=this.categoryLabel(key)||this.rowTitle(key);
+    if(typeof title==='string')return title;
+    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(title.id)||'';}catch(_){return '';}
+  }
+  private categories():PangSettingsCategory[]{return availableSettingsCategories(this.available());}
+  private filtered():PangSettingsCategory[]{return searchSettings(this.available(),this.query,(key:string)=>this.localized(key));}
+  private categoryRows(key:PangSettingsCategoryKey|''):PangSettingsCategory[]{return this.categories().filter(category=>category.key===key);}
+  private modelName():string{
+    const document=this.controller?.ports.profiles.document;
+    const selected=document?.selectedId;
+    const profile=document?.profiles.find(item=>item.id===selected);
+    return profile?.model||'';
+  }
+  private providerName():ResourceStr{
+    const document=this.controller?.ports.profiles.document;
+    const selected=document?.selectedId;
+    return document?.profiles.find(item=>item.id===selected)?.name||$r('app.string.hub_me_no_model');
+  }
+  private languageName():Resource{
+    switch(this.state.language){
+      case 'en':return $r('app.string.eta_language_english');
+      case 'zh-Hans':return $r('app.string.eta_language_hans');
+      case 'zh-Hant':return $r('app.string.eta_language_hant');
+      default:return $r('app.string.settings_language_system');
+    }
+  }
+  private categoryValue(key:PangSettingsCategoryKey):ResourceStr{
+    if(key==='Models')return this.providerName();
+    if(key==='General')return this.languageName();
+    if(key==='About')return this.state.appVersion;
+    return '';
+  }
+  private categoryIcon(key:PangSettingsCategoryKey):Resource{
+    if(key==='Models')return $r('app.media.pang_symbol_neurology_filled');
+    if(key==='Conversation')return $r('app.media.pang_symbol_chat_filled');
+    if(key==='General')return $r('app.media.pang_symbol_palette_filled');
+    return $r('app.media.pang_symbol_info_filled');
+  }
+  private tileSoft(key:PangSettingsCategoryKey):ResourceColor{
+    if(key==='Models')return $r('app.color.pang_shell_coral_soft');
+    if(key==='Conversation')return $r('app.color.pang_shell_blue_soft');
+    if(key==='General')return $r('app.color.pang_shell_rose_soft');
+    return $r('app.color.pang_shell_slate_soft');
+  }
+  private tileInk(key:PangSettingsCategoryKey):ResourceColor{
+    if(key==='Models')return $r('app.color.pang_shell_coral_ink');
+    if(key==='Conversation')return $r('app.color.pang_shell_blue_ink');
+    if(key==='General')return $r('app.color.pang_shell_rose_ink');
+    return $r('app.color.pang_shell_slate_ink');
+  }
+  private stacked():boolean{
+    return this.contentWidth-2*G.Lg<288||this.getUIContext().fp2px(1)/Math.max(this.getUIContext().vp2px(1),0.01)>1.3;
+  }
+  private open(key:PangSettingsCategoryKey):void{
+    if(this.categories().some(category=>category.key===key)){
+      this.query='';
+      if(this.onOpenCategory)this.onOpenCategory(key);else this.localCategory=key;
+    }
+  }
+  private back():void{
+    if(this.onBack)this.onBack();
+    else if(this.localCategory!==''){this.localCategory='';this.query='';}
+    else this.controller?.back();
+  }
+  @Builder private categoryTile(key:PangSettingsCategoryKey){
+    Button({type:ButtonType.Normal}){
+      Row({space:G.Md}){
+        Stack(){Image(this.categoryIcon(key)).width(G.Xl).height(G.Xl).fillColor(this.tileInk(key)).accessibilityLevel('no')}
+          .width(G.Xxxl).height(G.Xxxl).borderRadius(SH.Sm).backgroundColor(this.tileSoft(key))
+        if(this.stacked()){
+          Column({space:G.Xxs}){
+            Text(this.categoryLabel(key)).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+            if(this.categoryValue(key)!==''){Text(this.categoryValue(key)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        }else{
+          Row({space:G.Sm}){
+            Text(this.categoryLabel(key)).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+            if(this.categoryValue(key)!==''){Text(this.categoryValue(key)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).constraintSize({maxWidth:this.contentWidth*.42}).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}
+          }.layoutWeight(1)
+        }
+      }.width('100%').constraintSize({minHeight:G.RowMinHeight}).padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Sm})
+    }.width('100%').padding(0).backgroundColor($r('app.color.eta_transparent')).id('pang-settings-category-'+key)
+      .accessibilityText(this.categoryLabel(key)).onClick(()=>this.open(key))
+  }
+  @Builder private glyph(source:Resource){
+    EtaPreferenceIcon({icon:source,color:$r('app.color.pang_text_secondary')})
+  }
+  @Builder private settingsRow(key:string){
+    if(key==='ui_model_provider_e8c7f5'){
+      EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+this.state.chat.model:$r('app.string.settings_not_configured'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_cloud'))},onAction:()=>this.controller?.navigate('providers')})
+    }else if(key==='ui_memory_b55ff5'){
+      EtaArrowPreference({title:$r('app.string.ui_memory_b55ff5'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.openMemory()})
+    }else if(key==='appearance_title'){
+      EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
+    }else if(key==='settings_language'){
+      EtaDropdownPreference({title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
+        items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:['default','en','zh-Hans','zh-Hant'].indexOf(this.state.language),onSelectedIndexChange:(index:number)=>{void this.controller?.setLanguage(['default','en','zh-Hans','zh-Hant'][index]);}})
+    }else if(key==='ui_about_version_title'){
+      EtaArrowPreference({title:$r('app.string.ui_about_version_title'),summary:this.state.appVersion,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_info'))},onAction:()=>this.about.open()})
+    }
+  }
+  @Builder private categorySections(category:PangSettingsCategory){
+    ForEach(category.sections,(section:PangSettingsSection,index:number)=>{
+      if(section.titleKey!==''){EtaPreferenceGroupTitle({title:this.rowTitle(section.titleKey)})}
+      EtaPreferenceGroup({content:()=>{Column(){
+        ForEach(section.rows,(key:string,index:number)=>{
+          if(index>0){EtaPreferenceDivider()}
+          this.settingsRow(key)
+        },(key:string)=>key)
+      }}})
+    },(section:PangSettingsSection,index:number)=>category.key+'-'+index)
+  }
+  @Builder private home(){
+    Search({value:this.query,placeholder:$r('app.string.hub_settings_search')}).searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onChange((value:string)=>{this.query=value;}).margin({left:G.Lg,right:G.Lg,bottom:G.Lg}).id('pang-settings-search')
+    if(this.query.trim().length===0){
+      // Display only the actual configured default; the existing providers page is the real setup entry.
+      if(this.modelName().length>0){
+        Column({space:G.Xxs}){
+          Text($r('app.string.hub_me_default_model')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')
+          Text(this.modelName()).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+        }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({left:G.Lg,right:G.Lg,bottom:G.Lg}).alignItems(HorizontalAlign.Start).onClick(()=>this.controller?.navigate('providers'))
+      }
+      ForEach(settingsHomeCards(this.available()),(card:PangSettingsCategoryKey[],index:number)=>{
+        Column(){EtaCard({color:$r('app.color.pang_surface'),content:()=>{Column(){ForEach(card,(key:PangSettingsCategoryKey)=>{this.categoryTile(key)},(key:PangSettingsCategoryKey)=>key)}}})}
+          .width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
+      },(card:PangSettingsCategoryKey[])=>card.join('|'))
+      EtaPreferenceGroup({content:()=>{EtaArrowPreference({title:$r('app.string.pang_usage_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.controller?.navigate('localUsage')})}})
+    }else{
+      ForEach(this.filtered(),(category:PangSettingsCategory)=>{
+        EtaPreferenceGroupTitle({title:this.categoryLabel(category.key)})
+        EtaPreferenceGroup({content:()=>{Column(){ForEach(category.sections.flatMap(group=>group.rows),(key:string,index:number)=>{if(index>0){EtaPreferenceDivider()}
+          this.settingsRow(key)},(key:string)=>key)}}})
+      },(category:PangSettingsCategory)=>category.key+':'+category.sections.map(group=>group.rows.join('/')).join('|'))
+      if(this.filtered().length===0){Text($r('app.string.hub_settings_search_empty')).fontColor($r('app.color.pang_text_secondary')).width('100%').textAlign(TextAlign.Center).padding(G.Xl)}
+    }
+  }
+  @Builder private body(){
+    Column(){
+      if(this.current()===''){this.home()}
+      else {ForEach(this.categoryRows(this.current()),(category:PangSettingsCategory)=>{this.categorySections(category)},(category:PangSettingsCategory)=>category.key)}
+    }.width('100%').onAreaChange((_old,area)=>{this.contentWidth=Number(area.width);})
+  }
+  build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.ui_set_up_7debf9'):this.categoryLabel(this.current()),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
+}
