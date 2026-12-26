@@ -1,0 +1,100 @@
+{
+  "string": [
+    {
+      "name": "pang_probe_title",
+      "value": "试一试"
+    },
+    {
+      "name": "pang_trial_intro",
+      "value": "这里试三件事：能不能连上这台手机、能不能看和点、切到后台会不会停。报告里没有地址、屏幕文字和应用名单。"
+    },
+    {
+      "name": "pang_trial_preview",
+      "value": "预览里是假手机，不算真机结果。"
+    },
+    {
+      "name": "pang_trial_no_library",
+      "value": "连接库没有加载，连不了手机。"
+    },
+    {
+      "name": "pang_trial_link_title",
+      "value": "1. 连手机自己"
+    },
+    {
+      "name": "pang_trial_address_hint",
+      "value": "无线调试页上的 IP 地址和端口"
+    },
+    {
+      "name": "pang_trial_address_bad",
+      "value": "请照无线调试页填写，例如 192.168.1.2:12345"
+    },
+    {
+      "name": "pang_trial_link",
+      "value": "连接"
+    },
+    {
+      "name": "pang_trial_linking",
+      "value": "正在连…"
+    },
+    {
+      "name": "pang_trial_trust",
+      "value": "等你在弹窗上点「允许」"
+    },
+    {
+      "name": "pang_trial_act_title",
+      "value": "2. 看和点"
+    },
+    {
+      "name": "pang_trial_act_note",
+      "value": "会打开系统设置，点一栏只能查看的内容，再返回这里。不会改动设置。"
+    },
+    {
+      "name": "pang_trial_act",
+      "value": "开始试"
+    },
+    {
+      "name": "pang_trial_acting",
+      "value": "正在操作，请不要碰屏幕…"
+    },
+    {
+      "name": "pang_trial_back_title",
+      "value": "3. 切后台会不会停"
+    },
+    {
+      "name": "pang_trial_back_note",
+      "value": "点开始后切到桌面 10 分钟，再锁屏 10 分钟，然后回来点结束。"
+    },
+    {
+      "name": "pang_trial_back_start",
+      "value": "开始计时"
+    },
+    {
+      "name": "pang_trial_back_starting",
+      "value": "正在申请后台运行…"
+    },
+    {
+      "name": "pang_trial_back_stop",
+      "value": "结束"
+    },
+    {
+      "name": "pang_trial_back_other",
+      "value": "从通知里删掉任务，计时可能会停。"
+    },
+    {
+      "name": "pang_trial_ball",
+      "value": "闪控球在另一个单独的试验包里试。"
+    },
+    {
+      "name": "pang_trial_copy",
+      "value": "复制报告"
+    },
+    {
+      "name": "pang_trial_copied",
+      "value": "报告已复制"
+    },
+    {
+      "name": "pang_trial_copy_failed",
+      "value": "没有复制成功，请再点一次"
+    }
+  ]
+}

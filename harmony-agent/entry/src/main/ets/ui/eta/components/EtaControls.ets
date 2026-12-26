@@ -12,6 +12,10 @@ export struct EtaTextButton {
   @Prop isEnabled: boolean = true;
   @Prop primary: boolean = false;
   @Prop destructive: boolean = false;
+  /** 撑满一整行；默认按文字宽度。 */
+  @Prop fill: boolean = false;
+  /** 界面测试用的编号，要落在按钮本身上。 */
+  buttonId: string = '';
   onAction: () => void = () => {};
   private containerColor(): ResourceColor {
     if (!this.isEnabled) return this.primary ? $r('app.color.miuix_disabled_primary_button') : $r('app.color.miuix_disabled_secondary_variant');
@@ -28,6 +32,7 @@ export struct EtaTextButton {
       .padding({ left: C.ButtonPadding.horizontal, right: C.ButtonPadding.horizontal,
         top: C.ButtonPadding.vertical, bottom: C.ButtonPadding.vertical })
       .backgroundColor(this.containerColor()).enabled(this.isEnabled)
+      .width(this.fill ? '100%' : undefined).id(this.buttonId)
       .onClick(() => { if (this.isEnabled) { this.onAction(); } })
   }
 }

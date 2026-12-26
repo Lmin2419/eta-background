@@ -3,7 +3,7 @@
 import { UIAbility, Want, AbilityConstant, errorManager, Configuration } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { StartupContentHost } from '../core/eta/startupSplash';
-import { PangProbeRuntime } from '../ui/harmony/PangProbeRuntime';
+import { TrialPlatform } from '../platform/TrialPlatform';
 import { FoundationHost } from '../platform/FoundationHost';
 
 export default class EntryAbility extends UIAbility {
@@ -14,7 +14,8 @@ export default class EntryAbility extends UIAbility {
       void FoundationHost.get(this.context).route(want).catch(() => {});
     }
   }
-  onCreate(want: Want, _launch: AbilityConstant.LaunchParam): void {
+  onCreate(want: Want, launch: AbilityConstant.LaunchParam): void {
+    TrialPlatform.launched(launch);
     // Unhandled exceptions go to the local diagnostic log so a device report can show them after restart.
     const context = this.context;
     const observer: errorManager.ErrorObserver = {
@@ -34,10 +35,10 @@ export default class EntryAbility extends UIAbility {
     if (this.errorObserver >= 0) { try { void errorManager.off('error', this.errorObserver); } catch (_) {} this.errorObserver = -1; }
   }
   onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { this.receive(want); }
-  onForeground(): void { FoundationHost.get(this.context).controller.foreground(true); PangProbeRuntime.foreground(true); }
+  onForeground(): void { FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
   onBackground(): void {
     const controller = FoundationHost.get(this.context).controller;
-    controller.foreground(false); PangProbeRuntime.foreground(false); void controller.flush();
+    controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();
   }
   onConfigurationUpdate(_configuration:Configuration):void{void FoundationHost.get(this.context).appearance.refreshSystemBars().catch(()=>{});}
   onWindowStageCreate(stage: window.WindowStage): void { void this.prepare(stage); }

@@ -1,0 +1,100 @@
+{
+  "string": [
+    {
+      "name": "pang_probe_title",
+      "value": "Try it out"
+    },
+    {
+      "name": "pang_trial_intro",
+      "value": "This page checks three things: connecting to this phone, reading and tapping, and staying alive in the background. The report has no addresses, screen text or app list."
+    },
+    {
+      "name": "pang_trial_preview",
+      "value": "Preview uses a fake phone. This is not a device result."
+    },
+    {
+      "name": "pang_trial_no_library",
+      "value": "The connection library did not load, so this phone cannot be reached."
+    },
+    {
+      "name": "pang_trial_link_title",
+      "value": "1. Connect to this phone"
+    },
+    {
+      "name": "pang_trial_address_hint",
+      "value": "IP address and port from Wireless debugging"
+    },
+    {
+      "name": "pang_trial_address_bad",
+      "value": "Enter it as shown there, for example 192.168.1.2:12345"
+    },
+    {
+      "name": "pang_trial_link",
+      "value": "Connect"
+    },
+    {
+      "name": "pang_trial_linking",
+      "value": "Connecting…"
+    },
+    {
+      "name": "pang_trial_trust",
+      "value": "Waiting for you to tap Allow"
+    },
+    {
+      "name": "pang_trial_act_title",
+      "value": "2. Read and tap"
+    },
+    {
+      "name": "pang_trial_act_note",
+      "value": "Opens Settings, taps one view-only row, then comes back. No setting is changed."
+    },
+    {
+      "name": "pang_trial_act",
+      "value": "Start"
+    },
+    {
+      "name": "pang_trial_acting",
+      "value": "Working, please do not touch the screen…"
+    },
+    {
+      "name": "pang_trial_back_title",
+      "value": "3. Staying alive in the background"
+    },
+    {
+      "name": "pang_trial_back_note",
+      "value": "Tap Start, stay on the home screen for 10 minutes, lock the screen for 10 minutes, then come back and tap Finish."
+    },
+    {
+      "name": "pang_trial_back_start",
+      "value": "Start timing"
+    },
+    {
+      "name": "pang_trial_back_starting",
+      "value": "Requesting background time…"
+    },
+    {
+      "name": "pang_trial_back_stop",
+      "value": "Finish"
+    },
+    {
+      "name": "pang_trial_back_other",
+      "value": "Removing the task notification may stop the timer."
+    },
+    {
+      "name": "pang_trial_ball",
+      "value": "The floating ball is tested in a separate package."
+    },
+    {
+      "name": "pang_trial_copy",
+      "value": "Copy report"
+    },
+    {
+      "name": "pang_trial_copied",
+      "value": "Report copied"
+    },
+    {
+      "name": "pang_trial_copy_failed",
+      "value": "Copy failed, please try again"
+    }
+  ]
+}

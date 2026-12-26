@@ -1,0 +1,100 @@
+{
+  "string": [
+    {
+      "name": "pang_probe_title",
+      "value": "試一試"
+    },
+    {
+      "name": "pang_trial_intro",
+      "value": "這裡試三件事：能不能連上這部手機、能不能看和點、切到背景會不會停。報告裡沒有位址、螢幕文字和應用程式名單。"
+    },
+    {
+      "name": "pang_trial_preview",
+      "value": "預覽裡是假手機，不算真機結果。"
+    },
+    {
+      "name": "pang_trial_no_library",
+      "value": "連線程式庫沒有載入，連不了手機。"
+    },
+    {
+      "name": "pang_trial_link_title",
+      "value": "1. 連手機自己"
+    },
+    {
+      "name": "pang_trial_address_hint",
+      "value": "無線偵錯頁上的 IP 位址和連接埠"
+    },
+    {
+      "name": "pang_trial_address_bad",
+      "value": "請照無線偵錯頁填寫，例如 192.168.1.2:12345"
+    },
+    {
+      "name": "pang_trial_link",
+      "value": "連線"
+    },
+    {
+      "name": "pang_trial_linking",
+      "value": "正在連線…"
+    },
+    {
+      "name": "pang_trial_trust",
+      "value": "等你在彈窗上點「允許」"
+    },
+    {
+      "name": "pang_trial_act_title",
+      "value": "2. 看和點"
+    },
+    {
+      "name": "pang_trial_act_note",
+      "value": "會開啟系統設定，點一欄只能查看的內容，再返回這裡。不會改動設定。"
+    },
+    {
+      "name": "pang_trial_act",
+      "value": "開始試"
+    },
+    {
+      "name": "pang_trial_acting",
+      "value": "正在操作，請不要碰螢幕…"
+    },
+    {
+      "name": "pang_trial_back_title",
+      "value": "3. 切到背景會不會停"
+    },
+    {
+      "name": "pang_trial_back_note",
+      "value": "點開始後切到桌面 10 分鐘，再鎖定螢幕 10 分鐘，然後回來點結束。"
+    },
+    {
+      "name": "pang_trial_back_start",
+      "value": "開始計時"
+    },
+    {
+      "name": "pang_trial_back_starting",
+      "value": "正在申請背景執行…"
+    },
+    {
+      "name": "pang_trial_back_stop",
+      "value": "結束"
+    },
+    {
+      "name": "pang_trial_back_other",
+      "value": "從通知裡刪除任務，計時可能會停。"
+    },
+    {
+      "name": "pang_trial_ball",
+      "value": "閃控球在另一個單獨的試驗包裡試。"
+    },
+    {
+      "name": "pang_trial_copy",
+      "value": "複製報告"
+    },
+    {
+      "name": "pang_trial_copied",
+      "value": "報告已複製"
+    },
+    {
+      "name": "pang_trial_copy_failed",
+      "value": "沒有複製成功，請再點一次"
+    }
+  ]
+}

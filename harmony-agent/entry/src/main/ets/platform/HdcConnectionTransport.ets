@@ -4,6 +4,7 @@ import { common } from '@kit.AbilityKit';
 import nativeHdc from 'libagent_hdc.so';
 import { HdcConnectionSnapshot, HdcConnectOutcome, HdcTransport, HdcTransportEvent, validateHdcTarget } from '../core/eta/device/hdcConnection';
 import { PhoneOpsTransport } from '../core/eta/device/phoneOpsController';
+import { TrustAnswer, connectAccepted, trustAnswer } from '../core/trial/hdcAnswers';
 
 interface NativeHdcModule {
   start(path: string): Promise<void>;
@@ -32,6 +33,22 @@ function native(): NativeHdcModule {
 
 const CONNECT_TIMEOUT_MS = 20000;
 const SHELL_TIMEOUT_MS = 15000;
+const TRUST_WAIT_MS = 60000;
+
+/** 整个应用只有一个连接服务，谁先用谁启动。 */
+export function startHdc(context: common.UIAbilityContext): Promise<void> {
+  if (startPromise === undefined) {
+    startPromise = native().start(context.filesDir + '/hdc').catch((error: Object) => {
+      startPromise = undefined;
+      console.error('[phoneOps] start error: ' + String(error));
+      throw error as Error;
+    });
+  }
+  return startPromise;
+}
+export function hdcCommand(command: string, target: string, timeoutMs: number): Promise<string> {
+  return native().command(command, target, timeoutMs);
+}
 
 /** 连接结果分类：HDC 的错误是以文本返回的，不抛异常。 */
 export function classifyHdcFailure(output: string): HdcConnectOutcome {
@@ -68,13 +85,11 @@ export class HdcConnectionTransport implements PhoneOpsTransport {
       const valid = validateHdcTarget(target);
       if (valid === null) return 'refused';
       const connected = await native().command('tconn ' + valid, '', CONNECT_TIMEOUT_MS);
-      const first = (connected.split('\n')[0] ?? '').toLowerCase();
-      if (!first.includes('connected')) {
-        return classifyHdcFailure(connected);
-      }
+      if (!connectAccepted(connected)) return classifyHdcFailure(connected);
       this.target = valid;
-      this.identity = await this.shell('id');
-      if (!/uid=\d+/.test(this.identity)) return classifyHdcFailure(this.identity);
+      const trust = await this.waitForTrust(attempt);
+      if (trust === 'denied' || trust === 'waiting') { this.target = ''; return 'unauthorized'; }
+      if (trust === 'lost') { const said = this.identity; this.target = ''; return classifyHdcFailure(said); }
       const help = await this.shell('uitest help');
       this.uitestReady = help.includes('dumpLayout') && help.includes('uiInput');
       if (!this.uitestReady) return 'protocol';
@@ -84,6 +99,21 @@ export class HdcConnectionTransport implements PhoneOpsTransport {
       console.error('[phoneOps] hdc error: ' + String(error));
       return 'unknown';
     }
+  }
+
+  /** 手机弹出授权时等用户点，最多 60 秒；断开或重新连接会把 target 换掉，等待随即结束。 */
+  private async waitForTrust(attempt: number): Promise<TrustAnswer> {
+    const target = this.target;
+    const deadline = Date.now() + TRUST_WAIT_MS;
+    while (this.target === target) {
+      this.identity = await native().command('shell id', target, SHELL_TIMEOUT_MS);
+      const answer = trustAnswer(this.identity);
+      if (answer !== 'waiting') return answer;
+      if (Date.now() >= deadline) return 'waiting';
+      this.emit({ attempt: attempt, kind: 'authorizing' });
+      await new Promise<void>((resolve) => { setTimeout(resolve, 1500); });
+    }
+    return 'lost';
   }
 
   async close(): Promise<void> {
@@ -124,20 +154,11 @@ export class HdcConnectionTransport implements PhoneOpsTransport {
     return this.shell('uitest dumpLayout -p ' + path + ' >/dev/null && cat ' + path + '; rm -f ' + path, 20000);
   }
 
-  private ensureStarted(): Promise<void> {
-    if (startPromise === undefined) {
-      startPromise = native().start(this.context.filesDir + '/hdc').catch((error: Object) => {
-        startPromise = undefined;
-        console.error('[phoneOps] start error: ' + String(error));
-        throw error as Error;
-      });
-    }
-    return startPromise;
-  }
+  private ensureStarted(): Promise<void> { return startHdc(this.context); }
 
   private emit(event: HdcTransportEvent): void { this.listener?.(event); }
 }
 
-function quote(value: string): string {
+export function quote(value: string): string {
   return "'" + value.replace(/'/g, "'\\''") + "'";
 }
