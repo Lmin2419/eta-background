@@ -10,5 +10,9 @@
   {
     "file": "character-original-layout-preview.json",
     "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "memory-seeded-lifecycle-preview.json",
+    "page": "pages/PangMemorySeededLifecyclePreview"
   }
 ]

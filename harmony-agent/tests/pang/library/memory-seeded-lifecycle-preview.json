@@ -1,0 +1,304 @@
+{
+  "name": "41-library-memory-seeded-lifecycle",
+  "page": "pages/PangMemorySeededLifecyclePreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-memory-preview-open",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-memory-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "24 B / 1 MiB"
+      }
+    },
+    {
+      "expectMissing": {
+        "type": "TextArea"
+      }
+    },
+    {
+      "expect": {
+        "contains": "仅在本机手动保存记忆"
+      }
+    },
+    {
+      "expect": {
+        "contains": "开启或关闭都不会发送记忆"
+      }
+    },
+    {
+      "expect": {
+        "contains": "尚未用于模型请求"
+      }
+    },
+    {
+      "screenshot": "seeded-memory-original"
+    },
+    {
+      "tap": {
+        "id": "pang-memory-mode-edit",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextArea",
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "type": "TextArea"
+      },
+      "expectChange": false
+    },
+    {
+      "key": "End"
+    },
+    {
+      "type": " discarded"
+    },
+    {
+      "waitFor": {
+        "text": "未保存的更改"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "type": "TextArea",
+        "text": "synthetic memory fixture discarded"
+      }
+    },
+    {
+      "expect": {
+        "text": "34 B / 1 MiB"
+      }
+    },
+    {
+      "screenshot": "seeded-memory-unsaved-append"
+    },
+    {
+      "tap": {
+        "text": "放弃",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextArea",
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "未保存的更改"
+      }
+    },
+    {
+      "expect": {
+        "text": "24 B / 1 MiB"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-memory-mode-preview"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "discarded"
+      }
+    },
+    {
+      "expectMissing": {
+        "type": "TextArea"
+      }
+    },
+    {
+      "screenshot": "seeded-memory-discarded"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-memory-preview-open"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-memory-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "24 B / 1 MiB"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "discarded"
+      }
+    },
+    {
+      "expectMissing": {
+        "type": "TextArea"
+      }
+    },
+    {
+      "screenshot": "seeded-memory-reopened"
+    },
+    {
+      "tap": {
+        "a11y": "清空全部记忆？",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "seeded-memory-clear-confirmation"
+    },
+    {
+      "tapAt": [
+        0.35,
+        0.55
+      ],
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "24 B / 1 MiB"
+      }
+    },
+    {
+      "screenshot": "seeded-memory-clear-cancelled"
+    },
+    {
+      "tap": {
+        "a11y": "清空全部记忆？",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "seeded-memory-clear-confirmation-again"
+    },
+    {
+      "tapAt": [
+        0.65,
+        0.55
+      ],
+      "expectChange": false
+    },
+    {
+      "wait": 1
+    },
+    {
+      "screenshot": "seeded-memory-clear-receipt"
+    },
+    {
+      "tapAt": [
+        0.5,
+        0.54
+      ],
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "还没有记忆"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "0 B / 1 MiB"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "synthetic memory fixture"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "discarded"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-memory-preview-open"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-memory-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextArea"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "0 B / 1 MiB"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "synthetic memory fixture"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "discarded"
+      }
+    },
+    {
+      "screenshot": "seeded-memory-cleared-reopened"
+    }
+  ]
+}
