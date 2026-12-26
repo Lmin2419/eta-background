@@ -307,6 +307,171 @@
         "id": "preset41-fixture-requests",
         "text": "0"
       }
+    },
+    {
+      "tap": {
+        "id": "preset41-fixture-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Example Model daily",
+        "within": {
+          "id": "model-preset-row-preset41-1"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "model-preset-row-preset41-1"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "删除"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "删除"
+      },
+      "expectChange": false
+    },
+    {
+      "dump": "preset-delete-confirm-again"
+    },
+    {
+      "tapAt": [
+        0.715,
+        0.54
+      ]
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-create"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "保存模型和默认思考强度"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "model-preset-row-preset41-1"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Example Model daily"
+      }
+    },
+    {
+      "dump": "preset-deleted-empty"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "preset41-fixture-selected",
+        "text": "Example Model"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-profile",
+        "text": "model41-preview"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-model",
+        "text": "fixture-reasoning"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-override",
+        "text": "null"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-requests",
+        "text": "0"
+      }
+    },
+    {
+      "tap": {
+        "id": "preset41-fixture-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "model-preset-create"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "保存模型和默认思考强度"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "model-preset-row-preset41-1"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Example Model daily"
+      }
+    },
+    {
+      "dump": "preset-deleted-reopened-empty"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "preset41-fixture-selected",
+        "text": "Example Model"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-profile",
+        "text": "model41-preview"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-model",
+        "text": "fixture-reasoning"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-override",
+        "text": "null"
+      }
+    },
+    {
+      "expect": {
+        "id": "preset41-fixture-requests",
+        "text": "0"
+      }
     }
   ]
 }
