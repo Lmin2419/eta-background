@@ -190,7 +190,8 @@ internal object AgentRuntimeWire {
     private const val MAX_RESULT_REASONING_CHARS = 32_000
     private const val MAX_DRAIN_CONTENT_CHARS = 16_000
     private const val MAX_DRAIN_REASONING_CHARS = 4_000
-    private const val MAX_COMPACTION_SUMMARY_WIRE_CHARS = 32_000
+    // 跨进程事件只传展示用摘要。模型上下文和本地归档另有自己的容量预算。
+    private const val MAX_COMPACTION_SUMMARY_WIRE_CHARS = 12_000
     private const val MAX_COMPACTION_ERROR_WIRE_CHARS = 512
     private const val TRUNCATED_SUFFIX = "\n\n[跨进程结果过长，已截断]"
     private const val MAX_START_REQUEST_PARCEL_BYTES = 768 * 1024

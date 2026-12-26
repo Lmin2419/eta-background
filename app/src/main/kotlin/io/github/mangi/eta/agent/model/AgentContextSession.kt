@@ -119,6 +119,7 @@ internal class AgentContextSession(
                 systemCount,
                 sensitiveIds(),
                 retainRecentTail = retainRecentTail,
+                latestTurnOnly = force,
             )
             val candidate = outcome.messages
             runController.throwIfCancelled()
