@@ -58,12 +58,33 @@ class OnboardingTest {
     @Test fun stepsFollowPermissionsAndEngine() {
         val none = Onboarding.steps(modelReady = false, permissions = permissions(), engineReady = null)
         assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.ENGINE, Onboarding.TRY), none.map { it.key })
+        assertEquals(R.string.onboarding_step_permissions_summary, none[1].summary)
         assertTrue(none.none { it.done })
         val some = Onboarding.steps(modelReady = true, permissions = permissions("accessibility", "root"), engineReady = false)
         // 无障碍和悬浮窗都开了，「开权限」才算完成。
         assertEquals(listOf(true, false, false, false), some.map { it.done })
         val all = Onboarding.steps(modelReady = true, permissions = permissions("accessibility", "overlay", "root"), engineReady = true)
         assertEquals(listOf(true, true, true, false), all.map { it.done })
+    }
+
+    @Test
+    @Config(sdk = [30])
+    fun android11ExplainsManualSetupWithoutChangingTheHarmonySteps() {
+        val steps = Onboarding.steps(modelReady = true, permissions = permissions(), engineReady = false)
+        assertEquals(R.string.onboarding_permissions_legacy_42, steps[1].summary)
+        val manual = Onboarding.steps(true, permissions("accessibility", "overlay"), false)
+        assertTrue(manual[1].done)
+        assertFalse(manual[2].done)
+        val harmony = Onboarding.steps(true, permissions("overlay"), false, harmony = true)
+        assertEquals(R.string.onboarding_step_permissions_harmony_summary, harmony[1].summary)
+        assertTrue(harmony[1].done)
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val shot = DeviceModeScreens.capture("onboarding-manual-30", deviceMode = false, act = { panel ->
+            assertTrue(context.getString(R.string.onboarding_permissions_legacy_42) in panel.texts())
+        }) {
+            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps, onStep = {}, onFinish = {}, onBack = {}) }
+        }
+        assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
     }
 
     @Test fun harmonyPhonesGetTheirOwnSteps() {

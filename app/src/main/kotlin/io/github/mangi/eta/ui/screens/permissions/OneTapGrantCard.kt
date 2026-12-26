@@ -8,6 +8,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -131,12 +132,16 @@ internal fun OneTapGrantCard(
                     else -> R.string.wireless_adb_status_unpaired
                 }), good = channel != null && !working)
             }
-            Text(stringResource(when {
-                channel == null -> R.string.layout_one_tap_summary_pair
-                missing == 0 && wireless -> R.string.layout_one_tap_summary_all_on_adb
-                missing == 0 -> R.string.one_tap_summary_all_on
-                else -> R.string.one_tap_summary
-            }), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
+            val summary = when {
+                channel == null && precheck == WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF &&
+                    Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2 ->
+                    stringResource(R.string.pairing_return_legacy_42, stringResource(R.string.wireless_adb_action_pair))
+                channel == null -> stringResource(R.string.layout_one_tap_summary_pair)
+                missing == 0 && wireless -> stringResource(R.string.layout_one_tap_summary_all_on_adb)
+                missing == 0 -> stringResource(R.string.one_tap_summary_all_on)
+                else -> stringResource(R.string.one_tap_summary)
+            }
+            Text(summary, style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
 
             if (wireless) PairingNotes(adb, precheck, canAutoToggle, notificationsOn, missing)
             if (!working && results.isNotEmpty()) {
