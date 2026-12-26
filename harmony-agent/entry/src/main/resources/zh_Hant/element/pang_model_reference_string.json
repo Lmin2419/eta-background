@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_enabled_count",
+      "value": "已啟用 (%1$d)"
+    },
+    {
+      "name": "provider_i18n_disabled_count",
+      "value": "未啟用 (%1$d)"
+    },
+    {
+      "name": "provider_i18n_add_custom",
+      "value": "新增自訂供應商"
+    },
+    {
+      "name": "provider_i18n_add_custom_summary",
+      "value": "支援 Messages、Responses、Chat 與 Gemini 協定"
+    },
+    {
+      "name": "provider_i18n_reorder",
+      "value": "調整順序"
+    },
+    {
+      "name": "provider_i18n_reorder_done",
+      "value": "完成排序"
+    },
+    {
+      "name": "provider_i18n_reorder_hint",
+      "value": "拖曳右側手把或點擊箭頭調整順序"
+    },
+    {
+      "name": "provider_i18n_move_up",
+      "value": "上移"
+    },
+    {
+      "name": "provider_i18n_move_down",
+      "value": "下移"
+    },
+    {
+      "name": "provider_i18n_drag_handle",
+      "value": "拖曳排序"
+    },
+    {
+      "name": "catalog_add_from_catalog",
+      "value": "從目錄新增"
+    },
+    {
+      "name": "catalog_add_from_catalog_summary",
+      "value": "瀏覽可用供應商並選擇模型"
+    },
+    {
+      "name": "form_required",
+      "value": "必填"
+    },
+    {
+      "name": "provider_i18n_api_protocol",
+      "value": "API 協定"
+    },
+    {
+      "name": "provider_i18n_protocol_responses_summary",
+      "value": "主流標準協定"
+    },
+    {
+      "name": "provider_i18n_protocol_messages_summary",
+      "value": "主流標準協定"
+    },
+    {
+      "name": "provider_i18n_protocol_chat_summary",
+      "value": "傳統相容協定"
+    },
+    {
+      "name": "provider_i18n_protocol_gemini_summary",
+      "value": "新版協定"
+    },
+    {
+      "name": "provider_i18n_base_url_example",
+      "value": "範例：%1$s"
+    }
+  ]
+}

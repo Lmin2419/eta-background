@@ -1,0 +1,296 @@
+{
+  "reference": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "locales": {
+    "base": {
+      "catalog_add_from_catalog": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "从目录添加"
+      },
+      "catalog_add_from_catalog_summary": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "浏览可用提供商并选择模型"
+      },
+      "provider_i18n_reorder": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "调整顺序"
+      },
+      "provider_i18n_reorder_done": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "完成排序"
+      },
+      "provider_i18n_reorder_hint": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "拖动右侧手柄或点击箭头调整顺序"
+      },
+      "provider_i18n_move_up": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "上移"
+      },
+      "provider_i18n_move_down": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "下移"
+      },
+      "provider_i18n_drag_handle": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "拖动排序"
+      },
+      "provider_i18n_enabled_count": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "已启用 (%1$d)"
+      },
+      "provider_i18n_disabled_count": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "未启用 (%1$d)"
+      },
+      "provider_i18n_add_custom": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "添加自定义提供商"
+      },
+      "provider_i18n_add_custom_summary": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "支持 Messages、Responses、Chat 与 Gemini 协议"
+      },
+      "form_required": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "必填"
+      },
+      "provider_i18n_api_protocol": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "API 协议"
+      },
+      "provider_i18n_protocol_responses_summary": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "主流标准协议"
+      },
+      "provider_i18n_protocol_messages_summary": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "主流标准协议"
+      },
+      "provider_i18n_protocol_chat_summary": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "传统兼容协议"
+      },
+      "provider_i18n_protocol_gemini_summary": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "新版协议"
+      },
+      "provider_i18n_base_url_example": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
+        "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
+        "value": "示例：%1$s"
+      }
+    },
+    "en_US": {
+      "catalog_add_from_catalog": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Add from catalog"
+      },
+      "catalog_add_from_catalog_summary": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Browse available providers and pick models"
+      },
+      "provider_i18n_reorder": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Reorder providers"
+      },
+      "provider_i18n_reorder_done": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Done reordering"
+      },
+      "provider_i18n_reorder_hint": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Drag handle or tap arrows to reorder"
+      },
+      "provider_i18n_move_up": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Move up"
+      },
+      "provider_i18n_move_down": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Move down"
+      },
+      "provider_i18n_drag_handle": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Drag to reorder"
+      },
+      "provider_i18n_enabled_count": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Enabled (%1$d)"
+      },
+      "provider_i18n_disabled_count": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Disabled (%1$d)"
+      },
+      "provider_i18n_add_custom": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Add custom provider"
+      },
+      "provider_i18n_add_custom_summary": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Supports Messages, Responses, Chat, and Gemini APIs"
+      },
+      "form_required": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Required"
+      },
+      "provider_i18n_api_protocol": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "API protocol"
+      },
+      "provider_i18n_protocol_responses_summary": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Standard protocol"
+      },
+      "provider_i18n_protocol_messages_summary": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Standard protocol"
+      },
+      "provider_i18n_protocol_chat_summary": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Legacy protocol"
+      },
+      "provider_i18n_protocol_gemini_summary": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Modern API"
+      },
+      "provider_i18n_base_url_example": {
+        "path": "app/src/main/res/values/strings_ui_misc.xml",
+        "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
+        "value": "Example: %1$s"
+      }
+    },
+    "zh_Hant": {
+      "catalog_add_from_catalog": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "從目錄新增"
+      },
+      "catalog_add_from_catalog_summary": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "瀏覽可用供應商並選擇模型"
+      },
+      "provider_i18n_reorder": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "調整順序"
+      },
+      "provider_i18n_reorder_done": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "完成排序"
+      },
+      "provider_i18n_reorder_hint": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "拖曳右側手把或點擊箭頭調整順序"
+      },
+      "provider_i18n_move_up": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "上移"
+      },
+      "provider_i18n_move_down": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "下移"
+      },
+      "provider_i18n_drag_handle": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "拖曳排序"
+      },
+      "provider_i18n_enabled_count": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "已啟用 (%1$d)"
+      },
+      "provider_i18n_disabled_count": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "未啟用 (%1$d)"
+      },
+      "provider_i18n_add_custom": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "新增自訂供應商"
+      },
+      "provider_i18n_add_custom_summary": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "支援 Messages、Responses、Chat 與 Gemini 協定"
+      },
+      "form_required": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "必填"
+      },
+      "provider_i18n_api_protocol": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "API 協定"
+      },
+      "provider_i18n_protocol_responses_summary": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "主流標準協定"
+      },
+      "provider_i18n_protocol_messages_summary": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "主流標準協定"
+      },
+      "provider_i18n_protocol_chat_summary": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "傳統相容協定"
+      },
+      "provider_i18n_protocol_gemini_summary": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "新版協定"
+      },
+      "provider_i18n_base_url_example": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
+        "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
+        "value": "範例：%1$s"
+      }
+    }
+  }
+}

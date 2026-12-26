@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_enabled_count",
+      "value": "Enabled (%1$d)"
+    },
+    {
+      "name": "provider_i18n_disabled_count",
+      "value": "Disabled (%1$d)"
+    },
+    {
+      "name": "provider_i18n_add_custom",
+      "value": "Add custom provider"
+    },
+    {
+      "name": "provider_i18n_add_custom_summary",
+      "value": "Supports Messages, Responses, Chat, and Gemini APIs"
+    },
+    {
+      "name": "provider_i18n_reorder",
+      "value": "Reorder providers"
+    },
+    {
+      "name": "provider_i18n_reorder_done",
+      "value": "Done reordering"
+    },
+    {
+      "name": "provider_i18n_reorder_hint",
+      "value": "Drag handle or tap arrows to reorder"
+    },
+    {
+      "name": "provider_i18n_move_up",
+      "value": "Move up"
+    },
+    {
+      "name": "provider_i18n_move_down",
+      "value": "Move down"
+    },
+    {
+      "name": "provider_i18n_drag_handle",
+      "value": "Drag to reorder"
+    },
+    {
+      "name": "catalog_add_from_catalog",
+      "value": "Add from catalog"
+    },
+    {
+      "name": "catalog_add_from_catalog_summary",
+      "value": "Browse available providers and pick models"
+    },
+    {
+      "name": "form_required",
+      "value": "Required"
+    },
+    {
+      "name": "provider_i18n_api_protocol",
+      "value": "API protocol"
+    },
+    {
+      "name": "provider_i18n_protocol_responses_summary",
+      "value": "Standard protocol"
+    },
+    {
+      "name": "provider_i18n_protocol_messages_summary",
+      "value": "Standard protocol"
+    },
+    {
+      "name": "provider_i18n_protocol_chat_summary",
+      "value": "Legacy protocol"
+    },
+    {
+      "name": "provider_i18n_protocol_gemini_summary",
+      "value": "Modern API"
+    },
+    {
+      "name": "provider_i18n_base_url_example",
+      "value": "Example: %1$s"
+    }
+  ]
+}
