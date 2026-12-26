@@ -9,6 +9,7 @@ import { CalendarDate, ConversationDateFormat } from '../core/eta/conversationTi
 import { PaneDateContext, conversationCaseFold } from '../core/eta/conversationDrawer';
 import { ExportLabels, ConversationMarkdownExporter } from '../core/eta/conversationMarkdownExporter';
 import { SystemNoticeCode } from '../core/eta/model/conversation';
+import { writeMarkdownBytes } from '../core/eta/markdownExportWriter';
 class HarmonyConversationDates implements ConversationDateFormat {
   calendarDate(timestamp:number,timeZone:string):CalendarDate {
     const calendar=i18n.getCalendar(timeZone,'gregory');calendar.setTime(timestamp);
@@ -49,8 +50,8 @@ export class EtaConversations {
     if(!uris.length)return false;
     const file=await fileIo.open(uris[0],fileIo.OpenMode.READ_WRITE|fileIo.OpenMode.CREATE|fileIo.OpenMode.TRUNC);
     try{
-      const bytes=new util.TextEncoder().encodeInto(markdown);let offset=0;
-      while(offset<bytes.byteLength){const chunk=bytes.slice(offset);const written=await fileIo.write(file.fd,chunk.buffer);if(written<=0)throw new Error(this.string($r('app.string.conversation_export_failed')));offset+=written;}
+      const bytes=new util.TextEncoder().encodeInto(markdown);
+      await writeMarkdownBytes(bytes,(chunk:Uint8Array)=>fileIo.write(file.fd,chunk.buffer),this.string($r('app.string.conversation_export_failed')));
     }finally{await fileIo.close(file);}
     return true;
   }
