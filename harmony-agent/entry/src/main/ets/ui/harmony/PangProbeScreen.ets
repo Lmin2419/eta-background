@@ -89,6 +89,7 @@ export struct PangProbeScreen {
       case 'background': return $r('app.string.pang_probe_paused_background');
       case 'page-left': return $r('app.string.pang_probe_paused_page');
       case 'sample-limit': return $r('app.string.pang_probe_paused_limit');
+      case 'time-limit': return $r('app.string.pang_probe_paused_time_limit');
       case 'interrupted': return $r('app.string.pang_probe_interrupted');
       case 'sampler-unavailable': return $r('app.string.pang_probe_sampler_unavailable');
       default: return $r('app.string.pang_probe_idle');
@@ -150,6 +151,10 @@ export struct PangProbeScreen {
           else this.controller?.start();
         },
       }).width('100%')
+      Text($r('app.string.pang_probe_background_samples', this.snapshot.backgroundSamples)).fontSize(F.Body2)
+        .fontColor($r('app.color.miuix_on_surface')).width('100%')
+      Text($r('app.string.pang_probe_last_gap', this.snapshot.lastSampleGapMs)).fontSize(F.Body2)
+        .fontColor($r('app.color.miuix_on_surface')).width('100%')
       Text($r('app.string.pang_probe_background_limit')).fontSize(F.Footnote1)
         .fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
     }.width('100%')

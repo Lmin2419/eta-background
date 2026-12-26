@@ -38,7 +38,7 @@
     },
     {
       "name": "pang_probe_running",
-      "value": "正在前景計時"
+      "value": "正在觀察回呼"
     },
     {
       "name": "pang_probe_paused",
@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_probe_paused_background",
-      "value": "切背景時主動暫停"
+      "value": "舊記錄：切背景時主動暫停"
     },
     {
       "name": "pang_probe_paused_page",
@@ -86,7 +86,7 @@
     },
     {
       "name": "pang_probe_start",
-      "value": "開始前景計時"
+      "value": "開始觀察回呼"
     },
     {
       "name": "pang_probe_pause",
@@ -94,7 +94,7 @@
     },
     {
       "name": "pang_probe_background_limit",
-      "value": "切背景即主動暫停，返回後手動繼續；無法據此判斷系統停止程序的原因，也不證明背景持續執行。"
+      "value": "僅觀察本應用程式既有的一般計時回呼，切背景不主動停止；沒有回呼就不補計。離開本頁、手動暫停、達到1200次採樣或可測25分鐘上限時結束。不證明背景持續執行或真實傳輸。"
     },
     {
       "name": "pang_probe_notice_test",
@@ -171,6 +171,18 @@
     {
       "name": "pang_probe_copy_failed",
       "value": "未能複製報告。"
+    },
+    {
+      "name": "pang_probe_background_samples",
+      "value": "實際背景採樣：%d 次"
+    },
+    {
+      "name": "pang_probe_last_gap",
+      "value": "最後一次採樣間隔：%d 毫秒"
+    },
+    {
+      "name": "pang_probe_paused_time_limit",
+      "value": "達到可測時間上限，已暫停"
     }
   ]
 }

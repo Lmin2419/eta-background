@@ -66,28 +66,44 @@ test('only explicit foreground page interaction starts samples or counts manual 
   assert.equal(probe.snapshot().stop, 'manual');
 });
 
-test('actual background/foreground callbacks pause and record away gap, never infer samples', async () => {
+// User changed the previous pause-on-background contract. The original negative
+// assertions are now replaced by exact passive observations and no auto restart.
+test('actual background/foreground callbacks observe only delivered timer callbacks, never infer samples', async () => {
   const { probe, sampler, advance } = setup();
   await open(probe);
   probe.start();
   advance(1000);
   sampler.emit();
   probe.setForeground(false);
-  advance(600000);
-  sampler.late?.();
+  advance(1000);
+  sampler.emit();
+  advance(599000);
+  // No timer callback in the remaining real interval: do not fabricate 599 samples.
+  assert.equal(probe.snapshot().samples, 2);
+  assert.equal(probe.snapshot().backgroundSamples, 1);
+  assert.equal(probe.manualClick(), false);
   probe.setForeground(true);
   const s = probe.snapshot();
-  assert.equal(s.samples, 1);
-  assert.equal(s.running, false);
-  assert.equal(s.stop, 'background');
+  assert.equal(s.samples, 2);
+  assert.equal(s.running, true);
+  assert.equal(s.stop, 'none');
   assert.equal(s.foregroundEvents, 1);
   assert.equal(s.backgroundEvents, 1);
   assert.equal(s.lastAwayMs, 600000);
   assert.equal(s.maxSampleGapMs, 1000);
   assert.equal(sampler.starts, 1);
+  assert.equal(sampler.stops, 0);
+  sampler.emit(); // actual next callback measures the gap; still not a count estimate
+  assert.equal(probe.snapshot().samples, 3);
+  assert.equal(probe.snapshot().lastSampleGapMs, 599000);
+  assert.equal(probe.snapshot().maxSampleGapMs, 599000);
+  assert.equal(probe.snapshot().backgroundSamples, 1);
   assert.match(probe.report(), /continuous_background=not-tested/);
+  assert.match(probe.report(), /real_transfer=not-tested/);
   assert.match(probe.report(), /system_stop_reason=unavailable/);
   assert.match(probe.report(), /float_ball=unavailable/);
+  probe.pause();
+  assert.equal(sampler.stops, 1);
 });
 
 test('departing page stops; returning requires a new explicit start', async () => {
@@ -196,4 +212,46 @@ test('flush coalesces pending saves and keeps latest actual counters', async () 
   await probe.flush();
   assert.equal(JSON.parse(store.raw).manualClicks, 100);
   assert.ok(store.writes < 100);
+});
+
+test('no delivered background callback until return: observed time limit stops without inventing samples', async () => {
+  const { probe, sampler, advance } = setup();
+  await open(probe);
+  probe.start();
+  advance(1000); sampler.emit();
+  probe.setForeground(false);
+  advance(25 * 60 * 1000);
+  assert.equal(probe.snapshot().running, true); // no process callback means no claim of a stop
+  probe.setForeground(true);
+  assert.equal(probe.snapshot().running, false);
+  assert.equal(probe.snapshot().stop, 'time-limit');
+  assert.equal(probe.snapshot().samples, 1);
+  assert.equal(probe.snapshot().backgroundSamples, 0);
+  sampler.late?.();
+  assert.equal(probe.snapshot().samples, 1);
+});
+
+test('background interruption persists only actually observed samples; legacy v1 reads without replay', async () => {
+  const first = setup();
+  await open(first.probe);
+  first.probe.start();
+  first.probe.setForeground(false);
+  first.advance(1000); first.sampler.emit();
+  await first.probe.flush();
+  const second = setup(first.store);
+  await open(second.probe);
+  assert.equal(second.probe.snapshot().previousInterrupted, true);
+  assert.equal(second.probe.snapshot().backgroundSamples, 1);
+  assert.equal(second.probe.snapshot().running, false);
+  assert.equal(second.sampler.starts, 0);
+  first.probe.pause();
+
+  const legacy = new Memory();
+  legacy.raw = JSON.stringify({ ...JSON.parse(first.store.raw), version: 1, backgroundSamples: undefined, running: false, stop: 'background' });
+  const restored = setup(legacy);
+  await open(restored.probe);
+  assert.equal(restored.probe.snapshot().restored, true);
+  assert.equal(restored.probe.snapshot().stop, 'background');
+  assert.equal(restored.probe.snapshot().backgroundSamples, 0);
+  assert.equal(restored.sampler.starts, 0);
 });

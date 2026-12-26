@@ -38,7 +38,7 @@
     },
     {
       "name": "pang_probe_running",
-      "value": "Sampling in foreground"
+      "value": "Observing callbacks"
     },
     {
       "name": "pang_probe_paused",
@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_probe_paused_background",
-      "value": "Paused on backgrounding"
+      "value": "Previous policy: paused on backgrounding"
     },
     {
       "name": "pang_probe_paused_page",
@@ -86,7 +86,7 @@
     },
     {
       "name": "pang_probe_start",
-      "value": "Start foreground sampling"
+      "value": "Start observing callbacks"
     },
     {
       "name": "pang_probe_pause",
@@ -94,7 +94,7 @@
     },
     {
       "name": "pang_probe_background_limit",
-      "value": "Pauses when backgrounded; resume manually. This does not establish continuous background execution or a system stop reason."
+      "value": "Observes ordinary app timer callbacks only. Backgrounding does not stop it deliberately; missing callbacks are never estimated. Stops on leaving this page, manual pause, 1200 samples or an observed 25-minute limit. Does not prove continuous background execution or actual transfer."
     },
     {
       "name": "pang_probe_notice_test",
@@ -171,6 +171,18 @@
     {
       "name": "pang_probe_copy_failed",
       "value": "Could not copy the report."
+    },
+    {
+      "name": "pang_probe_background_samples",
+      "value": "Observed background samples: %d"
+    },
+    {
+      "name": "pang_probe_last_gap",
+      "value": "Last sample gap: %d ms"
+    },
+    {
+      "name": "pang_probe_paused_time_limit",
+      "value": "Observed time limit reached; paused"
     }
   ]
 }

@@ -3,7 +3,7 @@
 export type ProbeEnvironment = 'app' | 'preview';
 export type ProbeForeground = 'unknown' | 'foreground' | 'background';
 export type ProbeStorageStatus = 'loading' | 'ready' | 'invalid' | 'unavailable' | 'write-failed';
-export type ProbeStop = 'none' | 'manual' | 'background' | 'page-left' | 'sample-limit' | 'interrupted' | 'sampler-unavailable';
+export type ProbeStop = 'none' | 'manual' | 'background' | 'page-left' | 'sample-limit' | 'time-limit' | 'interrupted' | 'sampler-unavailable';
 export type ProbeNotification = 'not-run' | 'disabled' | 'request-accepted' | 'failed' | 'unavailable';
 
 export interface ProbeStorage {
@@ -11,7 +11,7 @@ export interface ProbeStorage {
   write(raw: string): Promise<void>;
 }
 
-/** A visible-page timer, never a background service. */
+/** Ordinary in-process timer; observations only, never a background service. */
 export interface ProbeSampler {
   start(observe: () => void): void;
   stop(): void;
@@ -26,6 +26,7 @@ export interface PangProbeSnapshot {
   running: boolean;
   manualClicks: number;
   samples: number;
+  backgroundSamples: number;
   lastSampleGapMs: number;
   maxSampleGapMs: number;
   foregroundEvents: number;
@@ -40,9 +41,10 @@ export interface PangProbeSnapshot {
 }
 
 interface ProbeDocument {
-  version: 1;
+  version: 1 | 2;
   manualClicks: number;
   samples: number;
+  backgroundSamples?: number;
   lastSampleGapMs: number;
   maxSampleGapMs: number;
   foregroundEvents: number;
@@ -57,11 +59,12 @@ interface ProbeDocument {
 const MAX_COUNT = 1000000;
 const MAX_GAP_MS = 24 * 60 * 60 * 1000;
 const MAX_RUN_SAMPLES = 1200;
+const MAX_RUN_MS = 25 * 60 * 1000;
 
 export function emptyPangProbe(environment: ProbeEnvironment = 'app'): PangProbeSnapshot {
   return {
     environment, ready: false, storage: 'loading', foreground: 'unknown',
-    pageVisible: false, running: false, manualClicks: 0, samples: 0,
+    pageVisible: false, running: false, manualClicks: 0, samples: 0, backgroundSamples: 0,
     lastSampleGapMs: 0, maxSampleGapMs: 0, foregroundEvents: 0, backgroundEvents: 0,
     lastAwayMs: 0, maxAwayMs: 0, clockUncertain: false, restored: false,
     previousInterrupted: false, stop: 'none', notification: 'not-run',
@@ -73,16 +76,18 @@ function integerIn(value: number, max: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= max;
 }
 function validDocument(d: ProbeDocument): boolean {
-  return d !== null && typeof d === 'object' && d.version === 1 &&
+  return d !== null && typeof d === 'object' && (d.version === 1 || d.version === 2) &&
+    (d.version === 1 || (d.backgroundSamples !== undefined && integerIn(d.backgroundSamples, d.samples))) &&
     [d.manualClicks, d.samples, d.foregroundEvents, d.backgroundEvents].every(n => integerIn(n, MAX_COUNT)) &&
     [d.lastSampleGapMs, d.maxSampleGapMs, d.lastAwayMs, d.maxAwayMs].every(n => integerIn(n, MAX_GAP_MS)) &&
     typeof d.clockUncertain === 'boolean' && typeof d.running === 'boolean' &&
-    ['none', 'manual', 'background', 'page-left', 'sample-limit', 'interrupted', 'sampler-unavailable'].includes(d.stop);
+    ['none', 'manual', 'background', 'page-left', 'sample-limit', 'time-limit', 'interrupted', 'sampler-unavailable'].includes(d.stop);
 }
 
 /**
- * Counts actual local button presses and observed timer callbacks only. Returning from the
- * background never restarts sampling. A stored active flag is an interrupted run, not success.
+ * Counts actual local button presses and observed timer callbacks only. Existing ordinary
+ * callbacks may arrive in background; no keepalive or restart is requested. A stored active
+ * flag from another process is an interrupted run, not success.
  * Only fixed numeric/boolean fields are persisted; reports never consume arbitrary text.
  */
 export class PangProbeController {
@@ -90,6 +95,7 @@ export class PangProbeController {
   private listeners: Array<() => void> = [];
   private loading: Promise<void> | undefined;
   private lastObservedAt = 0;
+  private runStartedAt = 0;
   private runSamples = 0;
   private generation = 0;
   private backgroundAt = 0;
@@ -125,6 +131,8 @@ export class PangProbeController {
           if (!validDocument(d)) throw new Error('invalid');
           this.state.manualClicks = d.manualClicks;
           this.state.samples = d.samples;
+          // v1 explicitly paused on backgrounding, so it could not collect background samples.
+          this.state.backgroundSamples = d.version === 2 ? (d.backgroundSamples || 0) : 0;
           this.state.lastSampleGapMs = d.lastSampleGapMs;
           this.state.maxSampleGapMs = d.maxSampleGapMs;
           this.state.foregroundEvents = d.foregroundEvents;
@@ -162,8 +170,9 @@ export class PangProbeController {
     } else {
       if (this.state.ready) this.state.backgroundEvents = boundedCount(this.state.backgroundEvents);
       this.backgroundAt = this.now();
-      this.stopRunning('background');
+      // User opted into observing the normal process timer. Do not pause or restart it here.
     }
+    this.checkElapsedLimit(this.now());
     this.changed();
     this.persist();
   }
@@ -190,6 +199,7 @@ export class PangProbeController {
     this.state.running = true;
     this.state.stop = 'none';
     this.lastObservedAt = this.now();
+    this.runStartedAt = this.lastObservedAt;
     this.runSamples = 0;
     try {
       const generation = ++this.generation;
@@ -234,8 +244,17 @@ export class PangProbeController {
     return gap;
   }
 
+  private checkElapsedLimit(current: number): void {
+    if (!this.state.running) return;
+    // Evaluated only when a real callback arrives; suspended processes cannot run
+    // a timer or claim an exact stop time. The separate sample cap bounds writes.
+    const rawElapsed = current - this.runStartedAt;
+    if (!Number.isFinite(rawElapsed) || rawElapsed < 0 || rawElapsed > MAX_GAP_MS) this.state.clockUncertain = true;
+    if (rawElapsed >= MAX_RUN_MS) this.stopRunning('time-limit');
+  }
+
   private observe(): void {
-    if (!this.state.running || !this.canInteract()) return;
+    if (!this.state.running || !this.state.ready || !this.state.pageVisible) return;
     const current = this.now();
     const gap = this.duration(this.lastObservedAt, current);
     if (gap !== undefined) {
@@ -244,8 +263,10 @@ export class PangProbeController {
     }
     this.lastObservedAt = current;
     this.state.samples = boundedCount(this.state.samples);
+    if (this.state.foreground === 'background') this.state.backgroundSamples = boundedCount(this.state.backgroundSamples);
     this.runSamples++;
     if (this.runSamples >= MAX_RUN_SAMPLES) this.stopRunning('sample-limit');
+    else this.checkElapsedLimit(current);
     this.changed();
     // Bound preference traffic. Explicit pause, leave, background and start also persist.
     if (!this.state.running || this.runSamples % 5 === 0) this.persist();
@@ -261,7 +282,7 @@ export class PangProbeController {
   private persist(): void {
     if (!this.state.ready) return;
     const document: ProbeDocument = {
-      version: 1, manualClicks: this.state.manualClicks, samples: this.state.samples,
+      version: 2, manualClicks: this.state.manualClicks, samples: this.state.samples, backgroundSamples: this.state.backgroundSamples,
       lastSampleGapMs: this.state.lastSampleGapMs, maxSampleGapMs: this.state.maxSampleGapMs,
       foregroundEvents: this.state.foregroundEvents, backgroundEvents: this.state.backgroundEvents,
       lastAwayMs: this.state.lastAwayMs, maxAwayMs: this.state.maxAwayMs,
@@ -299,16 +320,18 @@ export class PangProbeController {
   report(): string {
     const s = this.snapshot();
     return [
-      'PANG local probe v1', 'environment=' + s.environment,
+      'PANG local probe v2', 'environment=' + s.environment,
       'storage=' + s.storage, 'foreground=' + s.foreground,
       'manual_clicks=' + s.manualClicks, 'observed_samples=' + s.samples,
+      'observed_background_samples=' + s.backgroundSamples,
       'last_sample_gap_ms=' + s.lastSampleGapMs, 'max_sample_gap_ms=' + s.maxSampleGapMs,
       'foreground_callbacks=' + s.foregroundEvents, 'background_callbacks=' + s.backgroundEvents,
       'last_away_ms=' + s.lastAwayMs, 'max_away_ms=' + s.maxAwayMs,
       'clock_uncertain=' + s.clockUncertain, 'restored=' + s.restored,
       'previous_run_interrupted=' + s.previousInterrupted, 'running=' + s.running,
       'stop=' + s.stop, 'notification=' + s.notification,
-      'continuous_background=not-tested (explicitly paused)',
+      'continuous_background=not-tested (passive callbacks only)',
+      'real_transfer=not-tested',
       'system_stop_reason=unavailable', 'float_ball=unavailable (no qualified permission)',
       'cross_app_control=unavailable (not included)',
     ].join('\n');
