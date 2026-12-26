@@ -25,6 +25,10 @@
       "value": "傳送訊息"
     },
     {
+      "name": "hig_settings_search",
+      "value": "搜尋設定"
+    },
+    {
       "name": "hub_bar_none",
       "value": "不顯示"
     },
