@@ -20,7 +20,7 @@ class PowerTest(unittest.TestCase):
     def test_console_down_and_up(self):
         # Same pairing and SYN assertion after switching the console writer to evdev.
         with patch.object(lab, "shell", side_effect=[self.descriptor, "", self.descriptor.replace("74", "74*"),
-                                                      "", self.descriptor]) as sh, patch.object(lab.time, "sleep"), \
+                                                      "", self.descriptor]) as sh, \
              patch.object(lab, "input_writer"):
             lab.press(116, .8)
             self.assertEqual([c.args[4] for c in sh.call_args_list if c.args[:4] == ("su", "0", "sh", "-c")],
@@ -100,3 +100,22 @@ class PowerTest(unittest.TestCase):
                                                     " showing=true\n occluded=false\n app-private"]):
             self.assertEqual(lab.diagnostic_state(), dict(assistantSession=True, overlayAllocated=True,
                                                         lockShowing=True, lockOccluded=False))
+
+    def test_slow_state_reader_cannot_postpone_release(self):
+        import threading
+        released = threading.Event()
+        scanning = threading.Event()
+        def state(*args):
+            if len(args) == 2 or scanning.is_set():
+                return self.descriptor
+            scanning.set()
+            self.assertTrue(released.wait(2), "key-up blocked on slow evdev read")
+            return self.descriptor.replace("74", "74*")
+        def send(device, down):
+            if not down:
+                released.set()
+        with patch.object(lab, "input_writer"), patch.object(lab, "shell", side_effect=state), \
+             patch.object(lab, "power_event", side_effect=send), \
+             patch.object(lab.time, "sleep", side_effect=lambda s: self.assertTrue(scanning.wait(1))):
+            lab.press(116, .8)
+        self.assertTrue(released.is_set())

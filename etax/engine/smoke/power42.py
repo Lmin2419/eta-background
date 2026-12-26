@@ -145,17 +145,25 @@ def press(key, duration):
     devices = power_sources(shell("getevent", "-p"))
     require(devices and not any(devices.values()), "power-source-unavailable")
     device = next(iter(devices))
-    start = time.monotonic()
-    try:
-        power_event(device, True)
-        if duration >= .8:
-            # Verify actual EVIOCGKEY state during the hold, no event logging.
-            require(power_sources(shell("getevent", "-p")).get(device) is True, "power-down-unconfirmed")
-        time.sleep(max(0., start + duration - time.monotonic()))
-    finally:
-        released = time.monotonic()
-        power_event(device, False)
-    require(power_sources(shell("getevent", "-p")).get(device) is False, "power-up-unconfirmed")
+    def held_state():
+        # Query only the selected evdev source. A slow capability scan of all
+        # devices must not extend an 800ms physical hold or delay the key-up.
+        return power_sources(shell("getevent", "-p", device)).get(device)
+
+    with ThreadPoolExecutor(max_workers=1) as reader:
+        down = None
+        start = time.monotonic()
+        try:
+            power_event(device, True)
+            if duration >= .8:
+                down = reader.submit(held_state)
+            time.sleep(max(0., start + duration - time.monotonic()))
+        finally:
+            released = time.monotonic()
+            power_event(device, False)
+        if down is not None:
+            require(down.result() is True, "power-down-unconfirmed")
+    require(held_state() is False, "power-up-unconfirmed")
     return start, round((released - start) * 1000)
 
 
@@ -264,7 +272,7 @@ def trial(group, number, short=False):
            beforeOn=initial, afterOn=final, passed=ok, released=True, **evidence)
     if not short and (number == 1 or not ok):
         capture("%s-%02d" % (group, number))
-        if group in ("locked", "no-mic", "no-overlay"):
+        if group in ("locked", "no-mic", "no-overlay", "foreground", "background", "boot", "killed"):
             # Keep the early image and also capture the settled contents.
             time.sleep(1.8)
             capture("%s-%02d-settled" % (group, number))
