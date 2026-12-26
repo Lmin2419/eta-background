@@ -29,3 +29,10 @@ test('existing local metadata maps only implemented native local screen callback
   }
   assert.equal(PANG_ROUTE_DECLARATIONS.find(x=>x.name==='SettingsCategory')?.argument,'category');
 });
+
+import { PANG_REFERENCE_PAGE_KEYS,PANG_REFERENCE_SCREEN_COUNTS,PANG_REGISTERED_WITHOUT_EXACT_PAGE_REFERENCE } from '../../../entry/src/main/ets/core/pang/base/routeReferenceScreens';
+test('exact Android reference page filenames classify evidence without equating metadata to implemented UI',()=>{
+  assert.deepEqual(PANG_REFERENCE_SCREEN_COUNTS,{routeNames:61,registeredMetadata:49,excludedMetadata:12,exactPageReferences:56,registeredExactPageReferences:44,excludedExactPageReferences:12});
+  assert.equal(new Set(PANG_REFERENCE_PAGE_KEYS).size,56);
+  assert.deepEqual([...PANG_REGISTERED_WITHOUT_EXACT_PAGE_REFERENCE].sort(),['ArtifactLibrary','DesktopChat','Home','McpServerCalls','McpServerHost']);
+});

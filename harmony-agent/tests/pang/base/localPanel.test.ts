@@ -1,0 +1,61 @@
+// Own-app transient navigation only. No device, external route or network.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EtaShellNavigation } from '../../../entry/src/main/ets/core/eta/etaShellNavigation';
+import { PangSettingsCategoryKey } from '../../../entry/src/main/ets/core/pang/base/routeContract';
+import { FoundationController } from '../../../entry/src/main/ets/core/foundation/controller';
+import { ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
+import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
+import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
+
+class Storage {raw='';async read(){return this.raw;}async write(value:string){this.raw=value;}}
+async function fixture(){
+  let next=0,calls=0;const id=()=>`local-${++next}`;
+  const chats=new ConversationRepository(new Storage(),id);
+  const profiles=new ProfileRepository(new Storage(),{get:async()=>'',put:async()=>{},remove:async()=>{}},id);
+  const drafts=new DraftRepository(new Storage());
+  const reject=async()=>{calls++;throw new Error('unexpected synthetic request');};
+  const c=new FoundationController({chats,profiles,drafts,load:async()=>{await profiles.load();await chats.load();await drafts.load();},transport:()=>({get:reject,post:reject,cancel:()=>{}}),uuid:id});
+  await c.initialize();return {c,chats,requests:()=>calls};
+}
+test('History/archive returns to original pane or home without adding serialized routes',()=>{
+  for(const origin of [false,true]){
+    const n=new EtaShellNavigation();n.drawer=origin;const before=n.eta.saveStack();
+    assert.equal(n.openArchive(),false);assert.equal(n.openHistory(),true);assert.equal(n.drawer,false);
+    assert.deepEqual(n.localPanel,{kind:'history'});assert.equal(n.openLocalSearch(),false);
+    assert.equal(n.openArchive(),true);assert.deepEqual(n.localPanel,{kind:'archive'});
+    n.sheet='models';assert.equal(n.back(),true);assert.equal(n.sheet,'none');assert.deepEqual(n.localPanel,{kind:'archive'});
+    assert.equal(n.back(),true);assert.deepEqual(n.localPanel,{kind:'history'});
+    assert.equal(n.back(),true);assert.equal(n.localPanel,null);assert.equal(n.drawer,origin);assert.equal(n.eta.saveStack(),before);
+    if(origin)assert.equal(n.back(),true);assert.equal(n.back(),false);
+  }
+});
+test('Typed own Settings category and local Search reject unknown keys and restore only existing stack',()=>{
+  const n=new EtaShellNavigation();assert.equal(n.openSettingsCategory('General'),false);
+  assert.equal(n.openLocalSearch(),true);assert.deepEqual(n.localPanel,{kind:'localSearch'});
+  assert.equal(n.openSettingsCategory('file:///not-a-category' as PangSettingsCategoryKey),false);
+  assert.equal(n.openSettingsCategory('Models'),true);assert.equal(n.screen,'settings');assert.deepEqual(n.localPanel,{kind:'settingsCategory',category:'Models'});
+  assert.equal(n.openHistory(),false);assert.equal(n.openSettingsCategory('General'),false);
+  const saved=n.eta.saveStack();assert.equal(saved.includes('settingsCategory'),false);assert.equal(saved.includes('Models'),false);
+  assert.equal(n.back(),true);assert.equal(n.screen,'settings');assert.equal(n.localPanel,null);
+  assert.equal(n.openSettingsCategory('General'),true);assert.equal(n.restore(saved),true);assert.equal(n.localPanel,null);assert.equal(n.screen,'settings');
+  assert.equal(n.back(),true);assert.equal(n.screen,'chat');n.drawer=true;assert.equal(n.openLocalSearch(),true);assert.equal(n.back(),true);assert.equal(n.drawer,true);
+});
+test('Existing native route transitions close transient panel without changing old route or sheet back',()=>{
+  const n=new EtaShellNavigation();n.openHistory();n.push('providers');assert.equal(n.localPanel,null);assert.equal(n.screen,'providers');
+  n.provider('local-test');n.sheet='catalog';assert.equal(n.back(),true);assert.equal(n.screen,'provider');assert.equal(n.back(),true);assert.equal(n.screen,'providers');assert.equal(n.back(),true);assert.equal(n.screen,'chat');
+});
+test('Controller cancels owning confirmation before History/Archive and never commits delete',async()=>{
+  const {c,chats,requests}=await fixture();const id=c.snapshot().chat.id;
+  c.drawer(true);assert.equal(c.openHistory(),true);assert.equal(c.openArchive(),true);
+  c.requestPaneMutation(id,'delete');assert.equal(c.openSettingsCategory('General'),false);assert.ok(c.snapshot().paneMutation);
+  assert.equal(c.back(),true);assert.equal(c.snapshot().paneMutation,null);assert.deepEqual(c.snapshot().localPanel,{kind:'archive'});assert.ok(chats.get(id));
+  assert.equal(c.back(),true);assert.deepEqual(c.snapshot().localPanel,{kind:'history'});assert.equal(c.back(),true);assert.equal(c.snapshot().drawer,true);assert.equal(requests(),0);
+});
+test('Controller selection and explicit new conversation clear transient panel, failed selection stays put',async()=>{
+  const {c,chats,requests}=await fixture();const first=c.snapshot().chat.id;
+  c.drawer(true);c.openHistory();await c.selectConversation('missing-local');assert.deepEqual(c.snapshot().localPanel,{kind:'history'});assert.equal(c.snapshot().chat.id,first);
+  await c.selectConversation(first);assert.equal(c.snapshot().localPanel,null);assert.equal(c.snapshot().drawer,false);assert.equal(c.snapshot().screen,'chat');
+  c.openLocalSearch();await c.newConversation();assert.equal(c.snapshot().localPanel,null);assert.ok(chats.get(first));assert.equal(requests(),0);
+  c.navigate('settings');assert.equal(c.openSettingsCategory('General'),true);assert.equal(c.snapshot().screen,'settings');assert.equal(c.back(),true);assert.equal(c.snapshot().localPanel,null);assert.equal(c.snapshot().screen,'settings');
+});

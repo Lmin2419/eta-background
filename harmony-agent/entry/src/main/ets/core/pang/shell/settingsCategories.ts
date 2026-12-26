@@ -38,11 +38,18 @@ export const PANG_SETTINGS_CATEGORIES: readonly PangSettingsCategory[] = [
 export const PANG_SETTINGS_HOME_CARDS: readonly (readonly PangSettingsCategoryKey[])[] = [
   ['Models','Conversation','Tools'], ['PhoneTasks','Computer','Assistant','Permissions'], ['General','About']
 ];
+// Temporary, real legacy local pages at the exact Android destination slot.
+// Once the actual Android-equivalent route is available the old page is not duplicated.
+const MIGRATION_ROWS:Record<string,string[]> = {
+  'data_backup_title':['pang_backup_inventory_title','pang_import_title'],
+  'local_crashes_title':['pang_local_diag_title'],
+  'eta_characters':['pang_role_title'],
+};
 export function availableSettingsCategories(available: readonly string[]): PangSettingsCategory[] {
   const rows=new Set(available);
   const result:PangSettingsCategory[]=[];
   for(const category of PANG_SETTINGS_CATEGORIES) {
-    const sections=category.sections.map(group=>section(group.titleKey,...group.rows.filter(key=>rows.has(key)))).filter(group=>group.rows.length>0);
+    const sections=category.sections.map(group=>section(group.titleKey,...group.rows.flatMap(key=>rows.has(key)?[key]:(MIGRATION_ROWS[key]||[]).filter(legacy=>rows.has(legacy))))).filter(group=>group.rows.length>0);
     if(sections.length>0)result.push({...category,sections});
   }
   return result;
@@ -62,11 +69,17 @@ export interface PangSettingsAvailability {
   readonly memory: boolean;
   readonly appearance: boolean;
   readonly language: boolean;
+  readonly localData?: boolean;
+  readonly localDiagnostics?: boolean;
+  readonly localRoles?: boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
   if(value.memory)rows.push('ui_memory_b55ff5');
   if(value.appearance)rows.push('appearance_title');
   if(value.language)rows.push('settings_language');
+  if(value.localData)rows.push('pang_backup_inventory_title','pang_import_title');
+  if(value.localDiagnostics)rows.push('pang_local_diag_title');
+  if(value.localRoles)rows.push('pang_role_title');
   return rows;
 }

@@ -14,3 +14,11 @@ export function localConversationSearch(conversations: readonly ConversationSumm
 export function visibleLocalSearchRows(rows:readonly ConversationSummary[],expanded:boolean):ConversationSummary[]{
   return expanded?rows.slice():rows.slice(0,3);
 }
+
+/** Existing controller full-text matches are authoritative for the exact manual query.
+ * Do not display a stale result or re-filter it by title/summary.
+ */
+export function authoritativeLocalSearchRows(conversations:readonly ConversationSummary[],query:string,resultQuery:string,ready:boolean):ConversationSummary[]{
+  if(!ready||!query.trim()||query!==resultQuery)return [];
+  return conversations.slice().sort((a,b)=>b.updatedAt-a.updatedAt||a.id.localeCompare(b.id));
+}

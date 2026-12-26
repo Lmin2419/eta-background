@@ -26,3 +26,12 @@ test('search returns individual available rows, ordered by category, never unava
   assert.deepEqual(searchSettings(enabled,'presets',label),[]);
   assert.deepEqual(searchSettings(enabled,'missing',label),[]);
 });
+
+test('safe existing local pages occupy only their fixed Android slot until the actual replacement is ready',()=>{
+  const available=['pang_backup_inventory_title','pang_import_title','pang_local_diag_title','pang_role_title'];
+  const list=availableSettingsCategories(available);
+  assert.deepEqual(list.map(c=>c.key),['Tools','About']);
+  assert.deepEqual(list[0].sections,[{titleKey:'settings_extensions',rows:['pang_role_title']}]);
+  assert.deepEqual(list[1].sections,[{titleKey:'settings_sec_data',rows:['pang_backup_inventory_title','pang_import_title']},{titleKey:'settings_sec_diagnostics',rows:['pang_local_diag_title']}]);
+  assert.deepEqual(availableSettingsCategories([...available,'data_backup_title','local_crashes_title','eta_characters']).flatMap(c=>c.sections.flatMap(g=>g.rows)),['eta_characters','data_backup_title','local_crashes_title']);
+});
