@@ -10,7 +10,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
   for(const row of rows){
     add(userMessage(row.id+'-user',row.request));
     if(row.reasoning||(row.active&&!row.reply))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
-    if(row.reply)add(agentMessage(row.id+'-assistant',row.reply,row.active));
+    if(row.reply)add({...agentMessage(row.id+'-assistant',row.reply,row.active),usage:row.usage||null});
     if(row.notice)add(noticeMessage(row.id+'-notice',row.resultStatus==='stopped'?'Stopped':row.resultStatus==='interrupted'?'Interrupted':'RuntimeFailed',row.notice));
     else if(!row.active&&!row.reply)add(noticeMessage(row.id+'-notice','EmptyResult'));
   }
