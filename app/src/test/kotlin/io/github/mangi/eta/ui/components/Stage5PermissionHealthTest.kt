@@ -308,6 +308,9 @@ class Stage5PermissionHealthTest {
             val title = activity.getString(R.string.one_tap_title)
             assertNotNull(scrollToText(p, title))
             assertNotNull(findNode(activity.getString(R.string.wireless_adb_status_unpaired), p))
+            val returnToPair = activity.getString(R.string.pairing_return_legacy_42, activity.getString(R.string.wireless_adb_action_pair))
+            val expectedSummary = if (android.os.Build.VERSION.SDK_INT in 30..32) returnToPair else activity.getString(R.string.layout_one_tap_summary_pair)
+            assertNotNull(findNode(expectedSummary, p))
             // 有 Root 的人在同一张卡里直接去开 Root。
             val haveRoot = findNode(activity.getString(R.string.one_tap_have_root), p) ?: error("no root button")
             p.tapFinger(haveRoot.boundsInRoot.center.x, haveRoot.boundsInRoot.center.y)
@@ -316,6 +319,7 @@ class Stage5PermissionHealthTest {
             // 开发者选项没开：先教怎么开，不给「开始配对」。
             assertNotNull(scrollToText(p, activity.getString(R.string.wireless_adb_action_fix_dev)))
             assertNull(findNode(activity.getString(R.string.wireless_adb_action_pair), p))
+            p.capture("permissions-developer-options-${android.os.Build.VERSION.SDK_INT}")
             p.capture("permissions-no-root-card")
 
             // 配对过：给「全部开启」和「重新配对」。
@@ -324,6 +328,7 @@ class Stage5PermissionHealthTest {
             android.provider.Settings.Global.putInt(activity.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
             p.advance(10)
             assertNotNull(findNode(activity.getString(R.string.one_tap_channel_adb), p))
+            assertNull(findNode(returnToPair, p))
 
             // 从下拉栏打开 Wi-Fi 不会让页面重新 resume：按钮也要跟着亮起来。
             fun ready() = p.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == activity.getString(R.string.wireless_adb_action_repair) } == true }

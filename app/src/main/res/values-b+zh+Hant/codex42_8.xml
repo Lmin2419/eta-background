@@ -1,4 +1,6 @@
 <resources>
+    <string name="onboarding_permissions_legacy_42">在主螢幕試跑範例，手動打開「無障礙輔助權限」和「懸浮窗權限」就好，不用配對。一鍵開啟需要 Root、已配對的無線偵錯或已連線的 Shizuku。</string>
+    <string name="pairing_return_legacy_42">要用無線偵錯，先打開開發人員選項，連上 Wi‑Fi，再回到這裡點「%1$s」。</string>
     <string name="vivo_start">自啟動</string>
     <string name="vivo_start_reason">關閉時，重新啟動後排程可能停止，無障礙也無法恢復。</string>
     <string name="vivo_start_path">設定 › 應用程式 › 權限管理 › 自啟動</string>

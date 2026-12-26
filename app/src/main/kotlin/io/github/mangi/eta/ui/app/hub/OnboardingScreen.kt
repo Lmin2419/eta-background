@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import android.os.Build
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.EtaButton
@@ -87,8 +88,9 @@ internal object Onboarding {
         )
         return listOf(
             model,
-            // 33 号方案第 5 节：无障碍、悬浮窗不再各跳一次系统设置，权限页里一键全部开启。
-            OnboardingStep(PERMISSIONS, R.string.onboarding_step_permissions_title, R.string.onboarding_step_permissions_summary,
+            OnboardingStep(PERMISSIONS, R.string.onboarding_step_permissions_title,
+                if (Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2)
+                    R.string.onboarding_permissions_legacy_42 else R.string.onboarding_step_permissions_summary,
                 R.string.onboarding_action_open, ok("accessibility") && ok("overlay")),
             OnboardingStep(ENGINE, R.string.onboarding_step_engine_title, R.string.onboarding_step_engine_summary,
                 R.string.onboarding_action_open, ok("root") && engineReady == true),
