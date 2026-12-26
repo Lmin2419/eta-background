@@ -4,8 +4,32 @@ import { ProfileRepository } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { FoundationController } from './controller';
 import { HttpTransport } from '../model';
+import { array, object } from '../eta/protocol/providerTypes';
 import { FakePhoneOpsTransport } from '../eta/device/phoneOpsController';
 import { setPhoneOpsPreviewTransport } from '../eta/device/phoneOpsPreview';
+
+// This exact command is a Previewer fixture only. Inspect the last message,
+// never older history or a substring; all other requests retain the old bytes.
+export const LOCAL_ARTIFACT_FIXTURE_REQUEST = 'artifact-fixture-40';
+export function previewReplyChunks(body:string):string[] {
+  let matches=false;
+  try {
+    const messages=array(object(JSON.parse(body))?.messages);
+    const last=object(messages[messages.length-1]);
+    const parts=array(last?.content);
+    const part=parts.length===1?object(parts[0]):null;
+    matches=last?.role==='user' && (last.content===LOCAL_ARTIFACT_FIXTURE_REQUEST ||
+      (part?.type==='text' && part.text===LOCAL_ARTIFACT_FIXTURE_REQUEST));
+  } catch (_) {}
+  if(matches) return [
+    'Local artifact fixture.\n\n',
+    '```chart\n{"kind":"bar","title":"Local bar fixture","data":[["Loss",-25],["Gain",50],["Zero",0]]}\n```\n\n',
+    '```csv\nColumn A,Column B,Column C,Outside column\nSample A,1,2,3\nSample B,4,5,6\nSample C,7,8,9\nExcluded fixture row,10,11,12\nF,13,14,15\nG,16,17,18\nH,19,20,21\nI,22,23,24\n```\n\n',
+    '| Item | Count | Note |\n| --- | ---: | --- |\n| Native row A | 12 | plain text |\n| Native row B | 34 | plain text |\n\n',
+    'Artifact fixture complete.'
+  ];
+  return ['这是预览数据。', '\n\n', '回复会逐段显示，', '也可以点击停止。', '\n\n**可以继续切换会话、编辑模型或查看侧栏。**', '\n\n1. 列表第一项\n', '2. 列表第二项'];
+}
 
 /** Preview-only data and transport. The production entry does not import this module. */
 export function previewController(): FoundationController {
@@ -21,7 +45,7 @@ export function previewController(): FoundationController {
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
       get: async () => JSON.stringify({ data: ['示例模型', '示例推理模型', '新增模型 A', '新增模型 B', '新增模型 C'].map(id => ({ id })) }),
       stream: async (_url, _headers, _body, chunk) => {
-        for (const text of ['这是预览数据。', '\n\n', '回复会逐段显示，', '也可以点击停止。', '\n\n**可以继续切换会话、编辑模型或查看侧栏。**', '\n\n1. 列表第一项\n', '2. 列表第二项']) {
+        for (const text of previewReplyChunks(_body)) {
           await new Promise(resolve => setTimeout(resolve, 300)); if (cancelled) throw new Error('CANCELLED');
           chunk('data: ' + JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] }) + '\n\n');
         }

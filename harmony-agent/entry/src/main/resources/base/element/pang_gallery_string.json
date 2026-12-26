@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_gallery_scope",
-      "value": "仅列出已完成对话中的受支持图表、CSV/TSV 表格、HTML 和 SVG。只打开原对话，不在此运行网页或脚本。"
+      "value": "仅列出已完成对话中的受支持图表、CSV/TSV 表格、HTML 和 SVG。图表和表格可本地预览；网页和矢量图只打开原对话，不执行网页或脚本。"
     },
     {
       "name": "pang_gallery_unavailable",
@@ -63,6 +63,30 @@
     {
       "name": "pang_gallery_refresh",
       "value": "刷新目录"
+    },
+    {
+      "name": "pang_artifact_preview",
+      "value": "预览本地数据"
+    },
+    {
+      "name": "pang_artifact_close_preview",
+      "value": "收起预览"
+    },
+    {
+      "name": "pang_artifact_values_only",
+      "value": "此类型只显示原始数值，尚未绘图。"
+    },
+    {
+      "name": "pang_artifact_zero_axis",
+      "value": "中央为零：负数向左，正数向右。"
+    },
+    {
+      "name": "pang_artifact_chart_sample",
+      "value": "仅显示前 16 项。打开原对话查看其余数据。"
+    },
+    {
+      "name": "pang_artifact_table_sample",
+      "value": "表格样本：仅显示前 4 行、前 3 列，每格最多 72 字符。打开原对话查看完整内容。"
     }
   ]
 }

@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_gallery_scope",
-      "value": "Lists supported charts, CSV/TSV tables, HTML and SVG from completed chats. Opens the original chat only; pages and scripts are not run here."
+      "value": "Lists supported charts, CSV/TSV tables, HTML and SVG from completed chats. Charts and tables have local previews; pages and vector graphics open the original chat only and do not run pages or scripts."
     },
     {
       "name": "pang_gallery_unavailable",
@@ -63,6 +63,30 @@
     {
       "name": "pang_gallery_refresh",
       "value": "Refresh library"
+    },
+    {
+      "name": "pang_artifact_preview",
+      "value": "Preview local data"
+    },
+    {
+      "name": "pang_artifact_close_preview",
+      "value": "Close preview"
+    },
+    {
+      "name": "pang_artifact_values_only",
+      "value": "Only source values are shown for this type; no chart is drawn."
+    },
+    {
+      "name": "pang_artifact_zero_axis",
+      "value": "Zero is in the middle: negative values left, positive values right."
+    },
+    {
+      "name": "pang_artifact_chart_sample",
+      "value": "First 16 values only. Open the original chat for the rest."
+    },
+    {
+      "name": "pang_artifact_table_sample",
+      "value": "Table sample: first 4 rows, first 3 columns, up to 72 characters per cell. Open the original chat for the full content."
     }
   ]
 }

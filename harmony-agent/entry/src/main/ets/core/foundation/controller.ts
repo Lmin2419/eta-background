@@ -202,15 +202,19 @@ export class FoundationController {
       this.paneMutation=null;
     });
   }
-  async exportConversation(id:string):Promise<void>{
-    await this.action(async()=>{
+  canExportConversation():boolean{return Boolean(this.ports.exportMarkdown&&this.ports.exportLabels);}
+  async exportConversation(id:string):Promise<'saved'|'cancelled'|'failed'|'unavailable'>{
+    if(!this.canExportConversation())return 'unavailable';
+    let saved=false;
+    const ok=await this.action(async()=>{
       const c=this.ports.chats.get(id);if(!c)throw new Error('会话不存在');
       if(!this.ports.exportMarkdown||!this.ports.exportLabels)throw new Error('导出服务尚未初始化');
       // Snapshot before the picker; later selection or streaming cannot export a different conversation.
       const labels=this.ports.exportLabels(),markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id).messages,labels);
       const name=this.ports.exportName?.(c.title)||ConversationMarkdownExporter.defaultFileName(c.title,'conversation');
-      await this.ports.exportMarkdown(name,markdown);
+      saved=await this.ports.exportMarkdown(name,markdown);
     });
+    return !ok?'failed':saved?'saved':'cancelled';
   }
   private async action(work: () => Promise<void>): Promise<boolean> {
     if (this.busy) return false;

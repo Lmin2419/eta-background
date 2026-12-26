@@ -93,10 +93,18 @@ struct MarkdownTableView {
   private available:number=0;
   aboutToAppear():void {this.measureColumns();}
   private measureColumns():void {
-    const intrinsic:number[]=this.table.header.map((_cell:MarkdownTableCell,column:number)=>Math.max(...[this.table.header,...this.table.rows].map((row:MarkdownTableCell[])=>{
-      const size=this.getUIContext().getMeasureUtils().measureTextSize({textContent:row[column]?.text.text||'',fontSize:(this.tone==='Answer'?F.Fp14:F.Fp13)+'fp'});
-      return this.getUIContext().px2vp(Number(size.width))+S.Dp24;
-    })));
+    const intrinsic:number[]=this.table.header.map((_cell:MarkdownTableCell,column:number):number=>{
+      let maximum:number=0;
+      // Once the established cap is met, additional measures cannot change
+      // the column width. Avoid a spread call proportional to row count.
+      for(let index:number=-1;index<this.table.rows.length;index++){
+        const row:MarkdownTableCell[]=index<0?this.table.header:this.table.rows[index];
+        const size=this.getUIContext().getMeasureUtils().measureTextSize({textContent:row[column]?.text.text||'',fontSize:(this.tone==='Answer'?F.Fp14:F.Fp13)+'fp'});
+        maximum=Math.max(maximum,this.getUIContext().px2vp(Number(size.width))+S.Dp24);
+        if(maximum>=M.TableMaxColumnWidth) return M.TableMaxColumnWidth;
+      }
+      return maximum;
+    });
     this.widths=tableColumnWidths(intrinsic,this.available);
   }
   @Builder private row(cells:MarkdownTableCell[],header:boolean) {

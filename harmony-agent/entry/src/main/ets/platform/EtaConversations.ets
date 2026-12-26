@@ -9,7 +9,7 @@ import { CalendarDate, ConversationDateFormat } from '../core/eta/conversationTi
 import { PaneDateContext, conversationCaseFold } from '../core/eta/conversationDrawer';
 import { ExportLabels, ConversationMarkdownExporter } from '../core/eta/conversationMarkdownExporter';
 import { SystemNoticeCode } from '../core/eta/model/conversation';
-import { writeMarkdownBytes } from '../core/eta/markdownExportWriter';
+import { MARKDOWN_EXPORT_MAX_BYTES, selectedMarkdownDocument, writeVerifiedMarkdown, MarkdownDestinationState } from '../core/eta/markdownExportWriter';
 class HarmonyConversationDates implements ConversationDateFormat {
   calendarDate(timestamp:number,timeZone:string):CalendarDate {
     const calendar=i18n.getCalendar(timeZone,'gregory');calendar.setTime(timestamp);
@@ -46,13 +46,24 @@ export class EtaConversations {
     return keys.filter((_code,index)=>conversationCaseFold(values[index]).includes(conversationCaseFold(query.trim())));
   }
   async exportMarkdown(fileName:string,markdown:string):Promise<boolean>{
-    const uris=await new picker.DocumentViewPicker(this.context).save({newFileNames:[fileName],fileSuffixChoices:['Markdown|.md']});
-    if(!uris.length)return false;
-    const file=await fileIo.open(uris[0],fileIo.OpenMode.READ_WRITE|fileIo.OpenMode.CREATE|fileIo.OpenMode.TRUNC);
+    const message=this.string($r('app.string.pang_markdown_export_failed'));
+    // Stage only in memory before opening a destination; no hidden temporary file.
+    const bytes=new util.TextEncoder().encodeInto(markdown);
+    if(bytes.byteLength===0||bytes.byteLength>MARKDOWN_EXPORT_MAX_BYTES)throw Error(message);
     try{
-      const bytes=new util.TextEncoder().encodeInto(markdown);
-      await writeMarkdownBytes(bytes,(chunk:Uint8Array)=>fileIo.write(file.fd,chunk.buffer),this.string($r('app.string.conversation_export_failed')));
-    }finally{await fileIo.close(file);}
-    return true;
+      const uris=await new picker.DocumentViewPicker(this.context).save({newFileNames:[fileName],fileSuffixChoices:['Markdown|.md']});
+      const uri=selectedMarkdownDocument(uris);if(uri===null)return false;
+      // The system picker precreates the chosen document. Never CREATE or TRUNC an
+      // existing destination. Refuse a nonempty file before the first byte.
+      const file=await fileIo.open(uri,fileIo.OpenMode.READ_WRITE|fileIo.OpenMode.NOFOLLOW);
+      try{
+        await writeVerifiedMarkdown(bytes,{
+          stat:async():Promise<MarkdownDestinationState>=>{const state=await fileIo.stat(file.fd);return {size:state.size,regular:state.isFile()};},
+          write:(chunk:Uint8Array)=>fileIo.write(file.fd,chunk.buffer),
+          flush:()=>fileIo.fsync(file.fd)
+        },message);
+      }finally{await fileIo.close(file);}
+      return true;
+    }catch(_){throw Error(message);} // no URI or platform data in controller diagnostics
   }
 }

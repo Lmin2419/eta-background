@@ -42,13 +42,27 @@ export struct ConversationPanePanel {
       primaryButton:{value:$r('app.string.action_cancel'),action:()=>this.controller?.dismissPaneMutation()},
       secondaryButton:{value:target.active?$r('app.string.conversation_stop_and_delete'):$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.controller?.confirmPaneMutation().then(()=>{this.controller?.dismissPaneMutation();});}},cancel:()=>this.controller?.dismissPaneMutation()});
   }
+  private confirmMarkdown(item:ConversationSummaryUi):void{
+    const owner=this.controller;
+    if(!owner||!owner.canExportConversation()||this.state.busy)return;
+    this.getUIContext().showAlertDialog({title:$r('app.string.pang_markdown_export_title'),
+      message:$r('app.string.pang_markdown_export_confirm',item.title||item.preview),
+      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.pang_markdown_export_choose'),action:()=>{
+        void owner.exportConversation(item.id).then(status=>{
+          const message=status==='saved'?$r('app.string.pang_markdown_export_saved'):status==='cancelled'?$r('app.string.pang_markdown_export_cancelled'):
+            status==='unavailable'?$r('app.string.pang_markdown_export_unavailable'):$r('app.string.pang_markdown_export_failed');
+          this.getUIContext().getPromptAction().showToast({message});
+        });
+      }}});
+  }
   @Builder private menu(item:ConversationSummaryUi){Menu(){
     if(!item.isArchived){
       MenuItem({content:item.isPinned?$r('app.string.pang_conversation_unpin'):$r('app.string.pang_conversation_pin')}).enabled(!item.isActiveRun&&!this.state.busy).onClick(()=>{void this.controller?.setConversationListFlag(item.id,'pinned',!item.isPinned);})
     }
     MenuItem({content:item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!item.isActiveRun&&!this.state.busy).onClick(()=>{void this.controller?.setConversationListFlag(item.id,'archived',!item.isArchived);})
     MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).onClick(()=>this.controller?.requestPaneMutation(item.id,'rename'))
-    MenuItem({content:$r('app.string.action_export'),startIcon:$r('app.media.ic_rounded_download')}).onClick(()=>{void this.controller?.exportConversation(item.id);})
+    MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.state.busy).onClick(()=>{this.confirmMarkdown(item);})
     MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(item.id,'delete'))
   }}
   @Builder private row(item:ConversationSummaryUi){Row(){Column(){
