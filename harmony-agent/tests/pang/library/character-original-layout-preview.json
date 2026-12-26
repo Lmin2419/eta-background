@@ -10,6 +10,11 @@
     },
     {
       "expect": {
+        "id": "character-search-icon"
+      }
+    },
+    {
+      "expect": {
         "text": "观测员"
       }
     },
