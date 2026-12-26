@@ -24,3 +24,23 @@ test('four real local hub tabs preserve selected conversation and draft without 
   assert.equal(c.snapshot().chat.input,'synthetic unsent draft');
   await c.flush();
 });
+
+test('read-only usage and explicit diagnostics return to actual settings without changing chat or draft', async () => {
+  const c=previewController();
+  await c.initialize();
+  c.draft('synthetic local draft');
+  const before=c.ports.chats.snapshot();
+  c.navigate('settings');
+  for (const page of ['localUsage','localDiagnostics'] as const) {
+    c.navigate(page);
+    assert.equal(c.snapshot().screen,page);
+    assert.equal(c.back(),true);
+    assert.equal(c.snapshot().screen,'settings');
+    assert.deepEqual(c.ports.chats.snapshot(),before);
+    assert.equal(c.snapshot().chat.input,'synthetic local draft');
+    assert.equal(c.runtime.active(),false);
+  }
+  c.navigate('localDiagnostics');
+  c.navigate('chat');
+  assert.equal(c.snapshot().screen,'chat');
+});

@@ -81,6 +81,7 @@ export class FoundationChatRuntime {
     const projection=new FoundationRunProjection(activity.id,this.clock,this.changed);
     const run = new ConversationRun(this.chats, {
       runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId,
+      contextUsageSource:{profileId,contextWindow:typeof snapshot.contextWindow==='number'&&Number.isSafeInteger(snapshot.contextWindow)&&snapshot.contextWindow>0?snapshot.contextWindow:null},
       onAdmitted:()=>{admitted=true;resolveAdmission();}
     }, (context, journal) => ({
       stop: () => { stopped = true; loop?.stop(); },

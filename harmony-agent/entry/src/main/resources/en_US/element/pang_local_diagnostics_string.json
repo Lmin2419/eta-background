@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "pang_local_diag_locale",
+      "value": "en"
+    },
+    {
+      "name": "pang_local_diag_title",
+      "value": "Local diagnostics"
+    },
+    {
+      "name": "pang_local_diag_intro",
+      "value": "Check only this app version and its current initialization and operation state. No logs, device information or history are read."
+    },
+    {
+      "name": "pang_local_diag_check",
+      "value": "Check this app"
+    },
+    {
+      "name": "pang_local_diag_preview",
+      "value": "Preview before copying"
+    },
+    {
+      "name": "pang_local_diag_copy",
+      "value": "Copy local report"
+    },
+    {
+      "name": "pang_local_diag_ready",
+      "value": "Report generated. Review it before copying."
+    },
+    {
+      "name": "pang_local_diag_version_unavailable",
+      "value": "Version unavailable. The report says so and can still be copied."
+    },
+    {
+      "name": "pang_local_diag_copied",
+      "value": "Report copied"
+    },
+    {
+      "name": "pang_local_diag_copy_failed",
+      "value": "Copy failed. No report was sent."
+    },
+    {
+      "name": "pang_local_diag_limits",
+      "value": "Repeated-crash safe mode is not implemented. The report is copied to the local clipboard, not sent automatically."
+    }
+  ]
+}

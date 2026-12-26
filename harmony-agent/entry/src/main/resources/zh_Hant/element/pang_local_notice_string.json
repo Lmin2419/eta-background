@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_local_notice_title",
+      "value": "PANG 聊天狀態"
+    },
+    {
+      "name": "pang_local_notice_preparing",
+      "value": "正在準備"
+    },
+    {
+      "name": "pang_local_notice_organizing",
+      "value": "正在整理上下文"
+    },
+    {
+      "name": "pang_local_notice_replying",
+      "value": "聊天回覆中"
+    },
+    {
+      "name": "pang_local_notice_stopping",
+      "value": "正在停止"
+    },
+    {
+      "name": "pang_local_notice_preview",
+      "value": "預覽環境不發布系統通知。"
+    },
+    {
+      "name": "pang_local_notice_closing",
+      "value": "正在結束通知請求，清理結果尚未確認。"
+    },
+    {
+      "name": "pang_local_notice_checking",
+      "value": "正在檢查系統是否已允許一般通知。"
+    },
+    {
+      "name": "pang_local_notice_accepted",
+      "value": "系統已接受通知請求；不代表通知已顯示。"
+    },
+    {
+      "name": "pang_local_notice_disabled",
+      "value": "系統未允許通知；未傳送，不請求權限。"
+    },
+    {
+      "name": "pang_local_notice_dismissed",
+      "value": "通知已不在系統活動清單；已停止更新。"
+    },
+    {
+      "name": "pang_local_notice_failed",
+      "value": "通知請求失敗；未確認顯示，不自動重試。"
+    },
+    {
+      "name": "pang_local_notice_cleanup_failed",
+      "value": "清理未確認；不再發布，請從系統通知欄手動移除此 PANG 聊天狀態通知。"
+    },
+    {
+      "name": "pang_local_notice_off",
+      "value": "一般通知預設關閉。僅顯示目前聊天狀態，不含聊天內容；離開聊天或切背景即停止。"
+    },
+    {
+      "name": "pang_local_notice_close",
+      "value": "關閉本次通知"
+    },
+    {
+      "name": "pang_local_notice_enable",
+      "value": "開啟本次狀態通知"
+    },
+    {
+      "name": "pang_local_notice_refresh",
+      "value": "檢查通知狀態"
+    }
+  ]
+}

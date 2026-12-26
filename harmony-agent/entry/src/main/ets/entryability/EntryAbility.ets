@@ -4,6 +4,7 @@ import { UIAbility, Want, AbilityConstant, errorManager, Configuration } from '@
 import { window } from '@kit.ArkUI';
 import { StartupContentHost } from '../core/eta/startupSplash';
 import { PangProbeRuntime } from '../ui/harmony/PangProbeRuntime';
+import { PangLocalChatNoticeRuntime } from '../ui/harmony/PangLocalChatNotice';
 import { FoundationHost } from '../platform/FoundationHost';
 
 export default class EntryAbility extends UIAbility {
@@ -30,12 +31,14 @@ export default class EntryAbility extends UIAbility {
     return AbilityConstant.OnSaveResult.ALL_AGREE;
   }
   onDestroy(): void {
+    PangLocalChatNoticeRuntime.foreground(false);
     this.startup.destroy();
     if (this.errorObserver >= 0) { try { void errorManager.off('error', this.errorObserver); } catch (_) {} this.errorObserver = -1; }
   }
   onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { this.receive(want); }
-  onForeground(): void { FoundationHost.get(this.context).controller.foreground(true); PangProbeRuntime.foreground(true); }
+  onForeground(): void { FoundationHost.get(this.context).controller.foreground(true); PangProbeRuntime.foreground(true); PangLocalChatNoticeRuntime.foreground(true); }
   onBackground(): void {
+    PangLocalChatNoticeRuntime.foreground(false);
     const controller = FoundationHost.get(this.context).controller;
     controller.foreground(false); PangProbeRuntime.foreground(false); void controller.flush();
   }

@@ -88,7 +88,13 @@ export struct PangProjectsScreen {
         Text($r('app.string.pang_project_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
       }else if(!this.selected){
         this.nameInput()
-        this.action($r('app.string.pang_project_create'),this.name.trim().length>0,()=>{void this.perform(()=>this.onCreate(this.name),true);})
+        // Keep the observable name read inside the Button's own update closure.
+        // A primitive enabled argument to @Builder is evaluated only on first branch render.
+        Button($r('app.string.pang_project_create')).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary'))
+          .backgroundColor($r('app.color.pang_surface_raised')).borderRadius(R.Md)
+          .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget})
+          .enabled(this.name.trim().length>0&&!this.busy)
+          .onClick(()=>{if(this.name.trim().length>0&&!this.busy){void this.perform(()=>this.onCreate(this.name),true);}})
         TextInput({placeholder:$r('app.string.pang_project_search'),text:this.query}).fontSize(T.Body)
           .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface')).constraintSize({minHeight:S.MinTouchTarget})
           .borderRadius(R.Lg).onChange((value:string)=>{this.query=value})
@@ -97,7 +103,13 @@ export struct PangProjectsScreen {
       }else{
         Text(this.projectName(this.selected)).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
         this.nameInput()
-        this.action($r('app.string.pang_project_rename'),this.name.trim().length>0,()=>{void this.perform(()=>this.onRename(this.selected,this.name));})
+        // Keep the observable name read inside the Button's own update closure.
+        // A primitive enabled argument to @Builder is evaluated only on first branch render.
+        Button($r('app.string.pang_project_rename')).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary'))
+          .backgroundColor($r('app.color.pang_surface_raised')).borderRadius(R.Md)
+          .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget})
+          .enabled(this.name.trim().length>0&&!this.busy)
+          .onClick(()=>{if(this.name.trim().length>0&&!this.busy){void this.perform(()=>this.onRename(this.selected,this.name));}})
         Text($r('app.string.pang_project_members')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
         if(!this.chats.some(item=>item.projectId===this.selected)){Text($r('app.string.pang_project_no_members')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
         ForEach(this.chats.filter(item=>item.projectId===this.selected),(item:LocalProjectConversation)=>{this.chatRow(item,true)},(item:LocalProjectConversation)=>JSON.stringify(item))

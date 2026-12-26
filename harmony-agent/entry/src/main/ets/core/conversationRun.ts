@@ -1,9 +1,9 @@
 import { AgentTask } from './session';
-import { ConversationContext, ConversationMode, ConversationRepository, redactSecrets } from './conversations';
+import { ConversationContext, ConversationMode, ConversationRepository, ContextUsageSource, redactSecrets } from './conversations';
 import { RunEvent } from './types';
 
 export type RunJournal = (event:RunEvent)=>Promise<void>;
-export interface TurnRequest { conversationId:string; text:string; modelLabel:string; profileId:string; mode:ConversationMode; secrets:string[]; runId?:string;reviseFromTurnId?:string;onAdmitted?:()=>void;revisionOf?:string;attachments?:string[] }
+export interface TurnRequest { conversationId:string; text:string; modelLabel:string; profileId:string; mode:ConversationMode; secrets:string[]; runId?:string;reviseFromTurnId?:string;onAdmitted?:()=>void;revisionOf?:string;attachments?:string[];contextUsageSource?:ContextUsageSource }
 
 /** One-shot lifetime: durable user turn first, then execution, then durable outcome. */
 export class ConversationRun {
@@ -50,7 +50,7 @@ export class ConversationRun {
       if(this.request.revisionOf||this.request.attachments?.length)await this.repository.annotate(this.request.conversationId,turnId,{revisionOf:this.request.revisionOf,attachments:this.request.attachments});
       if(this.cancelled) throw new Error('CANCELLED');
       this.task=this.factory(begun.context,async event=>{
-        if(event.kind==='usage'&&event.usage){await this.repository.annotate(this.request.conversationId,turnId,{usage:event.usage});return;}
+        if(event.kind==='usage'&&event.usage){await this.repository.annotate(this.request.conversationId,turnId,{usage:event.usage,contextUsageSource:this.request.contextUsageSource});return;}
         if(event.kind==='context'){await this.repository.annotate(this.request.conversationId,turnId,{contextNote:event.text});return;}
         if(event.kind==='reply') {
           partial=this.clean(event.text);this.partial=partial;
