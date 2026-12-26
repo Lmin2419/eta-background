@@ -252,14 +252,29 @@ def pid():
     return result
 
 
-def home():
-    # Generic.kl maps Linux code 102 to MOVE_HOME, not Android Home. Launch
-    # the selected launcher explicitly and confirm it is actually resumed.
+def launcher_package():
     launcher = shell("cmd", "package", "resolve-activity", "--brief", "-a",
                      "android.intent.action.MAIN", "-c", "android.intent.category.HOME").splitlines()[-1]
     require("/" in launcher and launcher.split("/")[0] != APP, "no-independent-launcher")
+    return launcher.split("/")[0]
+
+
+def drawn_launcher(raw, package):
+    for block in re.split(r"(?m)^\s*Window #\d+ ", raw)[1:]:
+        title = block.splitlines()[0]
+        if (" " + package + "/" in title and "Starting " not in title and
+                "mHasSurface=true" in block and "mDrawState=HAS_DRAWN" in block and
+                "isVisible=true" in block and "isOnScreen=true" in block):
+            return True
+    return False
+
+
+def home():
+    # Generic.kl maps Linux code 102 to MOVE_HOME, not Android Home. Launch
+    # the selected launcher explicitly and confirm it is actually resumed.
+    launcher = launcher_package()
     shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
-    wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(launcher.split("/")[0]),
+    wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(launcher),
                            shell("dumpsys", "activity", "activities")), 8, "background-failed")
     time.sleep(.6)
 
@@ -277,7 +292,12 @@ def prepare(group):
         require(int(setting("global", "boot_count")) > int(prev), "unchanged-boot")
         unlocked()
         wait(lambda: configured("5"), 30, "assistant-lost-on-reboot")
-        record(stage="unopened-boot", boot=int(setting("global", "boot_count")))
+        # sys.boot_completed can precede the end of the unlock animation.
+        # Observe only, never launch PANG or send a second press.
+        launcher = launcher_package()
+        wait(lambda: drawn_launcher(shell("dumpsys", "window", "windows"), launcher),
+             60, "boot-launcher-not-visible")
+        record(stage="unopened-boot", boot=int(setting("global", "boot_count")), launcherVisible=True)
     elif group in ("foreground", "background", "killed"):
         require("Status: ok" in shell("am", "start", "-W", "-n", MAIN, timeout=45), "start-failed")
         wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(APP),
