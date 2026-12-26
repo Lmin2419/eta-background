@@ -66,12 +66,17 @@ launch_pid() {
   # --smoke is the official CLI's noncredential emulator wake/launch test.
   # Its JSON has the process PID and real nonblank check; retain only the
   # screenshot and fixed booleans/PID, not raw fault data.
+  local rc=0
   run_local timeout 120 "$cli" app launch --bundle "$bundle" --ability EntryAbility \
     --device "$device" --smoke --smoke-delay 5000 \
     --smoke-screenshot "$ROOT/report/$stage.jpeg" --json \
-    > "$ROOT/own-launch.json" 2> "$ROOT/own-launch.log" || {
-      printf 'launch_failed=%s\n' "$stage" >> "$receipt"; return 1;
-    }
+    > "$ROOT/own-launch.json" 2> "$ROOT/own-launch.log" || rc=$?
+  printf 'launch_stage=%s cli_rc=%s ' "$stage" "$rc" >> "$receipt"
+  python3 "$verifier" launch-diagnostic "$ROOT/own-launch.json" >> "$receipt" 2>/dev/null ||
+    printf 'malformed_launch_report=true\n' >> "$receipt"
+  if [[ "$rc" != 0 ]]; then
+    printf 'launch_failed=%s\n' "$stage" >> "$receipt"; return 1
+  fi
   test -s "$ROOT/report/$stage.jpeg" || return 1
   python3 "$verifier" launch "$ROOT/own-launch.json"
 }
