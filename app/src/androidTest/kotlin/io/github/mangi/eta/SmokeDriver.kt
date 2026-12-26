@@ -907,6 +907,8 @@ class SmokeDriver : Instrumentation() {
             open(AppRoute.Permissions)
             val title = text("vivo_title")
             check(find(title, 7) == null)
+            open(AppRoute.Settings)
+            awaitPageContent(AppRoute.Settings)
             inject("OriginOS 1.0")
             open(AppRoute.Permissions)
             checkNotNull(find(title, 9)) { "vivo group missing" }
