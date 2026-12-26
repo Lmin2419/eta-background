@@ -1,1 +1,100 @@
-{"name":"22-settings-summary","page":"pages/FoundationPreview","steps":[{"waitFor":{"a11yContains":"切换模型"},"timeout":20},{"tap":{"a11yContains":"切换模型"}},{"waitFor":{"contains":"示例推理模型"},"timeout":10},{"tap":{"contains":"示例推理模型"}},{"wait":1},{"tap":{"a11y":"会话历史"}},{"waitFor":{"a11y":"设置"},"timeout":10},{"tap":{"a11y":"设置"}},{"wait":1},{"expect":{"contains":"示例推理模型"}},{"screenshot":"settings-summary"}]}
+{
+  "name": "22-settings-summary",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11yContains": "切换模型"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11yContains": "切换模型"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "示例推理模型"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "contains": "示例推理模型"
+      }
+    },
+    {
+      "wait": 1
+    },
+    {
+      "waitFor": {
+        "a11yContains": "示例推理模型"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "wait": 1
+    },
+    {
+      "expect": {
+        "text": "默认模型"
+      }
+    },
+    {
+      "expect": {
+        "text": "示例模型"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "示例推理模型"
+      }
+    },
+    {
+      "screenshot": "settings-summary"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "a11yContains": "示例推理模型"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "screenshot": "settings-summary-return-current"
+    }
+  ]
+}
