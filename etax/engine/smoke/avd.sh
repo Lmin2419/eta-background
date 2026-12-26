@@ -360,37 +360,71 @@ PYTHON
     adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
     driver verify
     mv "$report/verify.txt" "$report/after-upgrade.txt"
+    # Only an explicit device-side "no match" is absence. A broken transport,
+    # missing pidof or empty reply must never satisfy the process-loss checks.
+    recovery_pid() {
+      local value
+      value=$(adb shell "pidof '$pkg' || { test \$? -eq 1 && echo absent; }" | tr -d '\r') || return 1
+      [[ "$value" == absent || "$value" =~ ^[1-9][0-9]*$ ]] || return 1
+      printf '%s' "$value"
+    }
+    interrupt_recovery_app() {
+      local target=$1 current name signal=9 masks mask n qemu
+      [[ "$target" =~ ^[1-9][0-9]*$ && "$target" != 1 ]]
+      [[ "$ANDROID_SERIAL" == emulator-5554 && "$pkg" == io.github.mangi.etax && "$sdk" == "$api" ]]
+      qemu=$(adb shell getprop ro.kernel.qemu | tr -d '\r')
+      [[ "$qemu" == 1 ]]
+      current=$(recovery_pid)
+      [[ "$current" == "$target" ]]
+      if [[ "$sdk" == 30 ]]; then
+        # Android 11 runas_app permits signal but lacks sigkill. Use the default
+        # terminating disposition only: no handler, ignored or blocked SIGTERM.
+        signal=15
+        masks=$(adb shell run-as "$pkg" cat "/proc/$target/status" | tr -d '\r' |
+          awk '$1 == "SigCgt:" || $1 == "SigIgn:" || $1 == "SigBlk:" { seen[$1] = $2 }
+            END { print seen["SigCgt:"], seen["SigIgn:"], seen["SigBlk:"] }')
+        [[ "$masks" =~ ^[[:xdigit:]]+[[:space:]][[:xdigit:]]+[[:space:]][[:xdigit:]]+$ ]]
+        for mask in $masks; do
+          [[ ${#mask} -ge 4 ]]
+          (( (16#${mask: -4} & 0x4000) == 0 )) || { stage recovery-term-not-default; return 1; }
+        done
+      fi
+      name=$(adb exec-out run-as "$pkg" cat "/proc/$target/cmdline" | tr '\000' '\n' | sed -n '1p')
+      current=$(recovery_pid)
+      [[ "$name" == "$pkg" && "$current" == "$target" ]]
+      stage "process-loss-signal-$target"
+      stage "recovery-signal-$signal"
+      adb shell run-as "$pkg" kill "-$signal" "$target"
+      for n in {1..25}; do
+        current=$(recovery_pid)
+        [[ "$current" == absent ]] && return 0
+        [[ "$current" == "$target" ]] || { stage unexpected-restart; return 1; }
+        sleep 0.2
+      done
+      stage recovery-process-still-alive
+      return 1
+    }
     # Instrumentation.finish reports OK before its MainActivity necessarily exits.
     # Do not deliver the launch to that dying activity or kill a replacement process.
     stage wait-for-verify-exit
     for n in {1..50}; do
-      # Handle pidof's "no match" on the device. Transport failures must still fail.
-      active=$(adb shell "pidof '$pkg' || test \$? -eq 1" | tr -d '\r')
-      [[ -z "$active" ]] && break
+      active=$(recovery_pid)
+      [[ "$active" == absent ]] && break
       sleep 0.2
     done
-    if [[ -n "$active" ]]; then stage verify-still-running; exit 1; fi
+    if [[ "$active" != absent ]]; then stage verify-still-running; exit 1; fi
     stage process-loss
     adb shell am start -W -n "$component" | tee "$report/loss-start.txt"
     grep -Eq '^LaunchState: COLD[[:space:]]*$' "$report/loss-start.txt"
-    previous=$(adb shell pidof "$pkg" | tr -d '\r')
+    previous=$(recovery_pid)
     [[ "$previous" =~ ^[1-9][0-9]*$ ]]
     sleep 2
     adb shell input keyevent HOME
-    [[ "$(adb shell pidof "$pkg" | tr -d '\r')" == "$previous" ]]
-    # Only the debug app on this disposable device. am kill skips foreground services.
-    name=$(adb exec-out run-as "$pkg" cat "/proc/$previous/cmdline" | tr '\000' '\n' | sed -n '1p')
-    [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
-    stage "process-loss-signal-$previous"
-    adb shell run-as "$pkg" kill -9 "$previous"
-    for n in {1..25}; do
-      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]] && break
-      sleep 0.2
-    done
-    [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]]
+    interrupt_recovery_app "$previous"
     stage process-loss-confirmed
     sleep 2
-    if adb shell pidof "$pkg"; then stage unexpected-restart; exit 1; fi
+    active=$(recovery_pid)
+    if [[ "$active" != absent ]]; then stage unexpected-restart; exit 1; fi
     stage relaunch-after-loss
     adb shell am start -W -n "$component"
     sleep 3
@@ -404,17 +438,15 @@ PYTHON
       adb shell am instrument -w -e suite "$kind" "$pkg.test/io.github.mangi.eta.SmokeDriver" > "$report/$kind.txt" &
       session=$!
       for n in {1..120}; do
-        owner=$(adb exec-out run-as "$pkg" cat "files/$kind.ready" 2>/dev/null || true)
-        [[ "$owner" =~ ^[1-9][0-9]*$ ]] && break
+        owner=$(adb shell "run-as '$pkg' sh -c 'if [ -s files/$kind.ready ]; then cat files/$kind.ready; fi'" | tr -d '\r')
         kill -0 "$session"
+        [[ "$owner" =~ ^[1-9][0-9]*$ ]] && break
         sleep 0.25
       done
-      [[ "$owner" =~ ^[1-9][0-9]*$ && "$(adb shell pidof "$pkg" | tr -d '\r')" == "$owner" ]]
-      name=$(adb exec-out run-as "$pkg" cat "/proc/$owner/cmdline" | tr '\000' '\n' | sed -n '1p')
-      [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
-      adb shell run-as "$pkg" kill -9 "$owner"
-      wait "$session" || true
-      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$owner" ]]
+      interrupt_recovery_app "$owner"
+      wait "$session"
+      active=$(recovery_pid)
+      [[ "$active" == absent ]]
       adb shell am start -W -n "$component"
       sleep 4
       adb exec-out screencap -p > "$report/$kind.png"
