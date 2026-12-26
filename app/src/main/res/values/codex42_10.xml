@@ -46,4 +46,20 @@
     <string name="power_learn_done">Turned off and checked. Try a long press now.</string>
     <string name="power_learn_many">Cannot safely pick one. Copy the list to get help.</string>
     <string name="power_learn_failed">Could not verify the setting. Check wireless debugging and the current switch.</string>
+    <string name="power_watch">Watch the power button (trial)</string>
+    <string name="power_watch_terms">Requires paired wireless debugging and leaves it on. After a restart it needs Wi-Fi to recover. Power + Volume Up may open the power menu, depending on your phone.</string>
+    <string name="power_watch_enable">Try watching the power button</string>
+    <string name="power_watch_stop">Stop and remove shortcut</string>
+    <string name="power_watch_retry">Cleanup did not finish. Reconnect wireless debugging and try stopping again.</string>
+    <string name="power_watch_failed">This phone may not allow replacing the power shortcut. Try both volume buttons or add the Quick Settings tile.</string>
+    <string name="power_watch_more">I tried both methods. It still does not open.</string>
+    <string name="power_watch_resume">Reconnect the shortcut</string>
+    <string name="power_vol_title">Both volume buttons</string>
+    <string name="power_vol_activity">Open PANG</string>
+    <string name="power_vol_hint">Select “Open PANG” for both volume buttons or the accessibility button. Selecting the PANG service toggles accessibility instead.</string>
+    <string name="power_vol_set">Add via wireless debugging</string>
+    <string name="power_vol_replace">This shortcut toggles the PANG accessibility service. Replace only that item with Open PANG?</string>
+    <string name="power_vol_yes">Replace this item</string>
+    <string name="power_vol_done">Shortcut checked. Try holding both volume buttons.</string>
+    <string name="power_vol_lost">The shortcut may have switched off accessibility. Choose Open PANG instead, then turn the service back on.</string>
 </resources>

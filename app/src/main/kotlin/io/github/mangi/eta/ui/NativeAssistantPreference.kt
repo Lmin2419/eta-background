@@ -305,7 +305,14 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
 
         if (vivo && !awaiting) EtaButton(stringResource(R.string.power_vivo_go), openVivo, kind = EtaButtonKind.Ghost)
         if (!legacy) PowerProbePanel(state.busy)
-        PowerComparisonPanel()
+        var learned by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        PowerComparisonPanel { learned = true }
+        if (!legacy) {
+            val probe by io.github.mangi.eta.assistant.PowerProbe.state.collectAsState()
+            PowerWatchPanel(available = state.configured && !confirmed,
+                show = learned || probe.finding == io.github.mangi.eta.assistant.PowerFinding.MENU,
+                disabled = state.busy || probe.running)
+        }
         if (!legacy && !confirmed) OtherWakeMethods()
         // 说明
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

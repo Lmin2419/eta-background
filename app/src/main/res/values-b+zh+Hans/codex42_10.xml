@@ -46,4 +46,20 @@
     <string name="power_learn_done">已关掉并核对。现在长按试一次。</string>
     <string name="power_learn_many">无法确定该改哪一项。可以复制清单，暂时不改。</string>
     <string name="power_learn_failed">没能核对设置，请检查无线调试和当前开关。</string>
+    <string name="power_watch">守着电源键（试用）</string>
+    <string name="power_watch_terms">需先配对，运行期间会保持无线调试开启。重启后要连上 Wi-Fi 才恢复。电源菜单通常用电源键加音量上键，以你手机为准。</string>
+    <string name="power_watch_enable">开始试用</string>
+    <string name="power_watch_stop">关闭并清理</string>
+    <string name="power_watch_retry">清理没完成。请连接无线调试，再点一次关闭。</string>
+    <string name="power_watch_failed">这台手机可能不让换。请试两个音量键，或在下拉面板添加 PANG。</string>
+    <string name="power_watch_more">两种办法都试过了，仍然叫不出</string>
+    <string name="power_watch_resume">重新连接快捷方式</string>
+    <string name="power_vol_title">两个音量键</string>
+    <string name="power_vol_activity">叫出 PANG</string>
+    <string name="power_vol_hint">在无障碍快捷方式里选「叫出 PANG」，就能同时按住两个音量键或点悬浮按钮唤醒。别选 PANG 无障碍服务，那会开关服务。</string>
+    <string name="power_vol_set">用无线调试设好</string>
+    <string name="power_vol_replace">现在的快捷键会开关 PANG 无障碍服务。只把这一项换成「叫出 PANG」吗？</string>
+    <string name="power_vol_yes">只换这一项</string>
+    <string name="power_vol_done">已核对快捷方式，试试同时按住两个音量键。</string>
+    <string name="power_vol_lost">快捷键可能关掉了无障碍服务。请改选「叫出 PANG」，再重新开启服务。</string>
 </resources>

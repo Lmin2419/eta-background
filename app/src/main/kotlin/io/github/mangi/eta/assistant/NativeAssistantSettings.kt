@@ -290,6 +290,11 @@ internal object NativeAssistantSettings {
         scope.launch {
             try {
                 // 自动检查（打开面板、回到页面）不去连 ADB：那可能要临时开关无线调试。只有 Root 时照旧核对。
+                if ((action == "restore" || action == "reapply") && PowerWatch.enabled(app) &&
+                    !PowerWatch.setEnabled(app, false)) {
+                    mutableState.value = mutableState.value.copy(busy = false, error = "COMMAND_RESULT_UNKNOWN")
+                    return@launch
+                }
                 val explicit = action != "refresh"
                 if (explicit) RootAccess.request(app).join()
                 val adbPaired = Prefs.builtinAdbPaired()
