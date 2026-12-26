@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ConversationRepository, parseConversationDocument, type ConversationDocument} from '../../../entry/src/main/ets/core/conversations';
+import {projectHubCards,projectHubChats,projectHubVisibleRows} from '../../../entry/src/main/ets/core/pang/library/projectHub';
+async function fixture(){let raw='',seq=0,now=1,fail=false;const storage={read:async()=>raw,write:async(v:string)=>{if(fail)throw Error('synthetic failure');raw=v;}};const repo=new ConversationRepository(storage,()=>`local-${++seq}`,()=>++now);repo.useEtaEmptyConversationPolicy();await repo.load();async function chat(title:string){const id=await repo.create(),turn=await repo.begin(id,title,'fixture','','chat');await repo.finish(id,turn.turnId,'completed','local reply');return id;}return {repo,chat,storage,fail:(v:boolean)=>{fail=v;}};}
+test('real local repository project cards track counts, explicit move, open identity, rename and reload without editing chat content',async()=>{
+ const f=await fixture(),p=await f.repo.createLocalProject('Work'),q=await f.repo.createLocalProject('Reading');const a=await f.chat('first synthetic'),b=await f.chat('second synthetic');const before=f.repo.get(a)!;const beforePersisted=parseConversationDocument(await f.storage.read()).conversations.find(c=>c.id===a)!;
+ await f.repo.moveLocalConversation(a,p);await f.repo.moveLocalConversation(b,p);
+ let cards=projectHubCards(f.repo.snapshot());assert.deepEqual(cards.map(x=>[x.id,x.count]),[[p,2],[q,0]]);assert.deepEqual(cards[0].rows.map(x=>x.id),[b,a]);
+ await f.repo.renameLocalProject(p,'work revised');await f.repo.moveLocalConversation(b,q);cards=projectHubCards(f.repo.snapshot());assert.deepEqual(cards.map(x=>[x.name,x.count]),[['work revised',1],['Reading',1]]);
+ await f.repo.moveLocalConversation(a,null);
+ const reopened=new ConversationRepository(f.storage,()=> 'restart');reopened.useEtaEmptyConversationPolicy();await reopened.load();assert.deepEqual(f.repo.get(a),before);assert.equal(JSON.stringify(reopened.get(a)),JSON.stringify(beforePersisted));assert.equal(projectHubCards(reopened.snapshot())[0].count,0);assert.equal(projectHubCards(reopened.snapshot())[1].rows[0].id,b);
+});
+test('cards filter archived and never-saved empty rows; three newest first and expansion stable',async()=>{
+ const f=await fixture(),p=await f.repo.createLocalProject('Local fixture');for(let i=0;i<5;i++){const id=await f.chat('chat '+i);await f.repo.moveLocalConversation(id,p);}
+ const document=f.repo.snapshot() as ConversationDocument;document.conversations[0].archived=true;document.conversations.push({...document.conversations[1],id:'empty',turns:[],projectId:p});
+ const before=JSON.stringify(document),card=projectHubCards(document)[0];assert.equal(card.count,4);assert.equal(projectHubVisibleRows(card,false).length,3);assert.equal(projectHubVisibleRows(card,true).length,4);assert.ok(card.rows[0].updatedAt>=card.rows[1].updatedAt);assert.equal(JSON.stringify(document),before);assert.equal(projectHubChats(document).some(c=>c.id==='empty'),false);
+});
+test('failed local save does not publish speculative card, nor delete or rewrite old history',async()=>{
+ const f=await fixture(),p=await f.repo.createLocalProject('Original');const id=await f.chat('synthetic');await f.repo.moveLocalConversation(id,p);const before=JSON.stringify(f.repo.snapshot());f.fail(true);await assert.rejects(f.repo.renameLocalProject(p,'Changed'));await assert.rejects(f.repo.createLocalProject('New'));assert.equal(JSON.stringify(f.repo.snapshot()),before);assert.equal(projectHubCards(f.repo.snapshot())[0].name,'Original');
+});
+
+test('dedicated synthetic Previewer fixture exercises real local storage, same Android sample and move, no fake selection',async()=>{
+ const {ProjectHubPreviewFixture}=await import('../../../entry/src/main/ets/core/pang/library/projectHubPreviewFixture');const f=new ProjectHubPreviewFixture();await f.initialize();const first=projectHubCards(f.snapshot()!)[0];assert.equal(first.id,'project-preview-1');assert.equal(first.name,'工作');assert.equal(first.rows[0].id,'project-preview-2');assert.equal(first.rows[0].title,'季度复盘提纲');
+ assert.equal(await f.create('fixture project'),true);const newCard=projectHubCards(f.snapshot()!)[1];assert.equal(newCard.id,'project-preview-4');assert.equal(await f.move(first.rows[0].id,newCard.id),true);assert.equal(projectHubCards(f.snapshot()!)[0].count,0);assert.equal(projectHubCards(f.snapshot()!)[1].rows[0].title,'季度复盘提纲');assert.equal(await f.select(first.rows[0].id),true);assert.equal(f.snapshot()!.selectedId,first.rows[0].id);
+});

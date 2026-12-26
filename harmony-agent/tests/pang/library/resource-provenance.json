@@ -1,0 +1,36 @@
+{
+  "commit": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "source_files": {
+    "base": {
+      "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+      "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6"
+    },
+    "en_US": {
+      "path": "app/src/main/res/values/strings.xml",
+      "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562"
+    },
+    "zh_Hant": {
+      "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+      "blob": "e31e81e139c07925f55574f9ff9bf225d388e019"
+    }
+  },
+  "resource_names": [
+    "projects_empty_title",
+    "projects_show_all",
+    "projects_more_actions",
+    "project_create",
+    "project_edit",
+    "project_name_label",
+    "project_name_placeholder",
+    "project_create_confirm",
+    "project_new_chat_desc",
+    "project_show_less",
+    "project_empty_topic_hint",
+    "project_move_action",
+    "project_remove_action",
+    "project_move_sheet_title",
+    "project_save_failed",
+    "project_working_dir_none_hint"
+  ],
+  "plural": "project_conversation_count"
+}

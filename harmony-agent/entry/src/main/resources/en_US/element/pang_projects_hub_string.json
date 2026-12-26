@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "projects_empty_title",
+      "value": "No projects yet"
+    },
+    {
+      "name": "projects_show_all",
+      "value": "Show all %1$d"
+    },
+    {
+      "name": "projects_more_actions",
+      "value": "More for %1$s"
+    },
+    {
+      "name": "project_create",
+      "value": "New project"
+    },
+    {
+      "name": "project_edit",
+      "value": "Edit project"
+    },
+    {
+      "name": "project_name_label",
+      "value": "Project name"
+    },
+    {
+      "name": "project_name_placeholder",
+      "value": "Enter project name…"
+    },
+    {
+      "name": "project_create_confirm",
+      "value": "Create"
+    },
+    {
+      "name": "project_new_chat_desc",
+      "value": "New chat in %1$s"
+    },
+    {
+      "name": "project_show_less",
+      "value": "Show less"
+    },
+    {
+      "name": "project_empty_topic_hint",
+      "value": "Related conversations stay organized together here"
+    },
+    {
+      "name": "project_move_action",
+      "value": "Move to project"
+    },
+    {
+      "name": "project_remove_action",
+      "value": "Remove from project"
+    },
+    {
+      "name": "project_move_sheet_title",
+      "value": "Move to project"
+    },
+    {
+      "name": "project_save_failed",
+      "value": "Could not save project"
+    },
+    {
+      "name": "project_working_dir_none_hint",
+      "value": "No folder; the project just keeps related chats together"
+    }
+  ]
+}

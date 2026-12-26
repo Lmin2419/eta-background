@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "projects_empty_title",
+      "value": "还没有项目"
+    },
+    {
+      "name": "projects_show_all",
+      "value": "全部 %1$d 个"
+    },
+    {
+      "name": "projects_more_actions",
+      "value": "%1$s 的更多操作"
+    },
+    {
+      "name": "project_create",
+      "value": "新建项目"
+    },
+    {
+      "name": "project_edit",
+      "value": "编辑项目"
+    },
+    {
+      "name": "project_name_label",
+      "value": "项目名称"
+    },
+    {
+      "name": "project_name_placeholder",
+      "value": "输入项目名称…"
+    },
+    {
+      "name": "project_create_confirm",
+      "value": "创建"
+    },
+    {
+      "name": "project_new_chat_desc",
+      "value": "在「%1$s」中新建对话"
+    },
+    {
+      "name": "project_show_less",
+      "value": "收起"
+    },
+    {
+      "name": "project_empty_topic_hint",
+      "value": "相关对话集中收纳在这里，随时切换继续"
+    },
+    {
+      "name": "project_move_action",
+      "value": "移动到项目"
+    },
+    {
+      "name": "project_remove_action",
+      "value": "移出项目"
+    },
+    {
+      "name": "project_move_sheet_title",
+      "value": "移动到项目"
+    },
+    {
+      "name": "project_save_failed",
+      "value": "保存项目失败"
+    },
+    {
+      "name": "project_working_dir_none_hint",
+      "value": "不绑定文件夹，只把相关对话收在一起"
+    }
+  ]
+}

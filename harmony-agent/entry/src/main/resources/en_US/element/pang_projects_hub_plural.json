@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "project_conversation_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%1$d chat"
+        },
+        {
+          "quantity": "other",
+          "value": "%1$d chats"
+        }
+      ]
+    }
+  ]
+}

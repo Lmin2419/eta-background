@@ -1,0 +1,136 @@
+{
+  "name": "41-library-project-hub",
+  "page": "pages/PangProjectHubPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "text": "工作"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "text": "季度复盘提纲"
+      }
+    },
+    {
+      "screenshot": "projects-hub-reference"
+    },
+    {
+      "tap": {
+        "id": "project-hub-create"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "project-hub-save",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "project-hub-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "fixture project"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-save",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "projects-create-ready"
+    },
+    {
+      "tap": {
+        "id": "project-hub-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "fixture project"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "季度复盘提纲",
+        "within": {
+          "id": "project-card-project-preview-1"
+        }
+      }
+    },
+    {
+      "screenshot": "projects-created"
+    },
+    {
+      "tap": {
+        "id": "project-hub-menu-project-preview-4"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-edit"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-move"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move-project-preview-2"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-move-project-preview-2"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "移出项目"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "季度复盘提纲",
+        "within": {
+          "id": "project-card-project-preview-4"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-chat-project-preview-2",
+        "within": {
+          "id": "project-card-project-preview-1"
+        }
+      }
+    },
+    {
+      "screenshot": "projects-moved"
+    }
+  ]
+}

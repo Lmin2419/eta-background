@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "project_conversation_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "%1$d 則對話"
+        }
+      ]
+    }
+  ]
+}

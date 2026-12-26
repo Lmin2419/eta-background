@@ -1,0 +1,91 @@
+// Android ProjectsHubTab.kt @ bc970716, theme-only local projects. No filesystem or model actions.
+import { ConversationDocument } from '../../../core/conversations';
+import { ProjectHubCard,ProjectHubChat,projectHubCards,projectHubChats,projectHubVisibleRows } from '../../../core/pang/library/projectHub';
+import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
+@Component
+export struct PangProjectsHubTab {
+  readSnapshot:()=>ConversationDocument|null=()=>null;
+  onCreate:(name:string)=>Promise<boolean>=async (_name:string)=>false;
+  onRename:(id:string,name:string)=>Promise<boolean>=async (_id:string,_name:string)=>false;
+  onMove:(id:string,projectId:string|null)=>Promise<boolean>=async (_id:string,_projectId:string|null)=>false;
+  onOpenSource:(id:string)=>Promise<boolean>=async (_id:string)=>false;
+  @Prop newChatAvailable:boolean=false;
+  onNewConversationInProject:(id:string)=>Promise<boolean>=async (_id:string)=>false;
+  @State private cards:ProjectHubCard[]=[];
+  @State private chats:ProjectHubChat[]=[];
+  @State private expanded:string[]=[];
+  @State private available:boolean=false;
+  @State private failed:boolean=false;
+  @State private busy:boolean=false;
+  @State private sheetVisible:boolean=false;
+  @State private sheetMode:string='';
+  @State private activeId:string='';
+  @State private name:string='';
+  private generation:number=0;
+  aboutToAppear():void{this.generation++;this.busy=false;this.refresh();}
+  aboutToDisappear():void{this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';}
+  private refresh():void{
+    const d=this.readSnapshot();this.available=d!==null;this.cards=d?projectHubCards(d):[];this.chats=d?projectHubChats(d):[];
+    this.expanded=this.expanded.filter(id=>this.cards.some(c=>c.id===id));
+  }
+  private toggle(id:string):void{this.expanded=this.expanded.includes(id)?this.expanded.filter(item=>item!==id):this.expanded.concat([id]);}
+  private showCreate():void{if(!this.available||this.busy)return;this.activeId='';this.name='';this.failed=false;this.sheetMode='editor';this.sheetVisible=true;}
+  private showMenu(card:ProjectHubCard):void{if(this.busy)return;this.activeId=card.id;this.name=card.name;this.failed=false;this.sheetMode='menu';this.sheetVisible=true;}
+  private cancelSheet():void{if(this.busy)return;this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.failed=false;}
+  private validName():boolean{return this.name.trim().length>0&&this.name.trim().length<=80;}
+  private async perform(action:()=>Promise<boolean>,close:boolean):Promise<void>{
+    if(this.busy||!this.available)return; const generation=this.generation;
+    this.busy=true;this.failed=false;
+    try{const ok=await action();if(generation!==this.generation)return;this.failed=!ok;if(ok){this.refresh();if(close){this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';}}}
+    catch(_){if(generation===this.generation)this.failed=true;}
+    finally{if(generation===this.generation)this.busy=false;}
+  }
+  private saveProject():void{if(!this.validName()||this.busy)return;const id=this.activeId,name=this.name.trim();void this.perform(()=>id?this.onRename(id,name):this.onCreate(name),true);}
+  private moveChat(chat:ProjectHubChat):void{if(chat.running||this.busy||!this.cards.some(c=>c.id===this.activeId))return;const id=this.activeId;void this.perform(()=>this.onMove(chat.id,chat.projectId===id?null:id),false);}
+  private countText(count:number):ResourceStr{try{return this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync($r('app.plural.project_conversation_count').id,count,count);}catch(_){return $r('app.string.pang_project_count',count);}}
+  @Builder private titleRow(){Row(){Text($r('app.string.hub_tab_projects')).fontSize(T.Title2).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+      Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.project_create')).id('project-hub-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
+    }.width('100%').padding({left:4})}
+  @Builder private empty(){Column({space:8}){
+      Row(){Image($r('app.media.pang_symbol_folder')).width(26).height(26).fillColor($r('app.color.pang_text_secondary'))}.width(56).height(56).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+      Text($r('app.string.projects_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+      Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+      Button($r('app.string.project_create')).fontSize(T.Body).backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button')).height(44).id('project-hub-empty-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
+    }.width('100%').padding({top:48,left:24,right:24})}
+  @Builder private chatRow(row:ProjectHubChat){Row(){Text(row.title).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').constraintSize({minHeight:44}).padding({left:62,right:16,top:8,bottom:8}).id('project-hub-chat-'+row.id).onClick(()=>{if(!this.busy)void this.perform(()=>this.onOpenSource(row.id),false);})}
+  @Builder private card(card:ProjectHubCard){Column(){
+      Row({space:12}){
+        Row(){Image($r('app.media.pang_symbol_folder')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(36).height(36).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
+        Column(){Text(card.name).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
+          Text(this.countText(card.count)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).maxLines(1).width('100%')}.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        if(this.newChatAvailable){Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_edit')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface_sunken')).accessibilityText($r('app.string.project_new_chat_desc',card.name)).enabled(!this.busy).id('project-hub-new-'+card.id).onClick(()=>{void this.perform(()=>this.onNewConversationInProject(card.id),false);})}
+        Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_more_horiz')).width(20).height(20).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface_sunken')).accessibilityText($r('app.string.projects_more_actions',card.name)).enabled(!this.busy).id('project-hub-menu-'+card.id).onClick(()=>{this.showMenu(card)})
+      }.width('100%').padding({left:14,right:4,top:6,bottom:6})
+      if(card.rows.length===0){Text($r('app.string.project_empty_topic_hint')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:62,right:16,bottom:14})}
+      else{ForEach(projectHubVisibleRows(card,this.expanded.includes(card.id)),(row:ProjectHubChat)=>{this.chatRow(row)},(row:ProjectHubChat)=>row.id)
+        if(card.rows.length>3){Text(this.expanded.includes(card.id)?$r('app.string.project_show_less'):$r('app.string.projects_show_all',card.rows.length)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').constraintSize({minHeight:44}).padding({left:62,right:16,top:12,bottom:12}).id('project-hub-expand-'+card.id).onClick(()=>{this.toggle(card.id)})}else{Blank().height(6)}}
+    }.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md).id('project-card-'+card.id)}
+  @Builder private editor(){
+    Text(this.activeId?$r('app.string.project_edit'):$r('app.string.project_create')).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+    Text($r('app.string.project_name_label')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+    TextInput({text:this.name,placeholder:$r('app.string.project_name_placeholder')}).fontSize(T.Body).height(48).maxLength(80).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md).id('project-hub-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
+    Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+    Button(this.activeId?$r('app.string.action_save'):$r('app.string.project_create_confirm')).fontSize(T.Body).height(48).width('100%').fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).enabled(this.name.trim().length>0&&!this.busy).id('project-hub-save').onClick(()=>{this.saveProject()})
+  }
+  @Builder private sheetContent(){Scroll(){Column({space:12}){
+      if(this.sheetMode==='editor'){this.editor()}
+      else if(this.sheetMode==='menu'){
+        Text(this.name).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        Button($r('app.string.project_edit')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary')).enabled(!this.busy).id('project-hub-edit').onClick(()=>{this.sheetMode='editor'})
+        Button($r('app.string.project_move_action')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary')).enabled(!this.busy).id('project-hub-move').onClick(()=>{this.sheetMode='move'})
+      }else if(this.sheetMode==='move'){
+        Text($r('app.string.project_move_sheet_title')).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        ForEach(this.chats,(row:ProjectHubChat)=>{Row({space:8}){Column(){Text(row.title).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%').maxLines(2);if(row.projectId){Text(this.cards.find(c=>c.id===row.projectId)?.name||'').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))}}.layoutWeight(1)
+          Button(row.projectId===this.activeId?$r('app.string.project_remove_action'):$r('app.string.project_move_action')).fontSize(T.Footnote).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary')).enabled(!row.running&&!this.busy).id('project-hub-move-'+row.id).onClick(()=>{this.moveChat(row)})}.width('100%').padding(8)},(row:ProjectHubChat)=>row.id+'-'+(row.projectId||''))}
+      if(this.failed){Text($r('app.string.project_save_failed')).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))}
+      Button($r('app.string.action_cancel')).height(44).width('100%').backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_secondary')).enabled(!this.busy).id('project-hub-cancel').onClick(()=>{this.cancelSheet()})
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(16)}.width('100%')}
+  build(){Scroll(){Column({space:12}){this.titleRow();if(!this.available){Text($r('app.string.pang_project_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))}else if(this.cards.length===0){this.empty()}else{ForEach(this.cards,(card:ProjectHubCard)=>{this.card(card)},(card:ProjectHubCard)=>JSON.stringify(card))}
+    if(this.failed&&!this.sheetVisible){Text($r('app.string.project_save_failed')).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))}
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:8,bottom:24})}.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_grouped_canvas')).bindSheet($$this.sheetVisible,this.sheetContent,{height:'65%',showClose:false,backgroundColor:$r('app.color.pang_grouped_canvas')})}
+}
