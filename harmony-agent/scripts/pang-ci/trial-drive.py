@@ -36,8 +36,11 @@ def nodes():
             if r - l > 2 and b - t > 2: found.append({**a, 'box': (l, t, r, b)})
     return found
 def words(tree=None): return [n['text'] for n in (nodes() if tree is None else tree) if n.get('text')]
+# 模拟器是英文界面；页面标题和按钮跟着系统语言走。
+ENGLISH = {'会话历史': 'Conversation history', '设置': 'Settings', '试一试': 'Try it out', '报告已复制': 'Report copied', '允许': 'Allow'}
 def match(n, want):
-    return want in (n.get('text'), n.get('description'), n.get('id'), n.get('key'), n.get('accessibilityText'))
+    seen = (n.get('text'), n.get('description'), n.get('id'), n.get('key'), n.get('accessibilityText'))
+    return want in seen or ENGLISH.get(want, want) in seen
 def find(want, seconds=20):
     end = time.time() + seconds
     while True:
@@ -70,6 +73,7 @@ def step(name, action):
     except Exception as error:  # noqa: BLE001 每一步都要留下结果，再接着看后面的
         note(name, False, str(error))
     shot('%02d' % len(results))
+    if not results[-1]['ok']: (REPORT / ('%02d-tree.json' % len(results))).write_text(json.dumps(nodes(), ensure_ascii=False, indent=1))
     return results[-1]['ok']
 
 def boot():
@@ -79,7 +83,7 @@ def boot():
         if 'true' in sh('param get bootevent.boot.completed', 10): break
         time.sleep(5)
     else: raise RuntimeError('没开完机')
-    time.sleep(15); wake()
+    time.sleep(8); wake()
     info = {k: sh(c) for k, c in {
         'port': 'param get persist.hdc.port; netstat -ltn', 'net': 'ifconfig', 'id': 'id', 'os': 'param get const.product.software.version; param get const.ohos.apiversion',
         'settings': 'bm dump -a | grep -i settings'}.items()}
@@ -104,7 +108,7 @@ def address():
     ips = [i for i in re.findall(r'inet addr:([\d.]+)', guest['net']) if not i.startswith('127.')]
     return (ips[0] if ips else '127.0.0.1') + ':' + port
 def bad_address():
-    tap('pang-trial-link'); return wait_text('请照无线调试页填写', 8)[0]
+    tap('pang-trial-link'); return wait_text('请照无线调试页填写|Enter it as shown', 8)[0]
 def link():
     n = find('pang-trial-address'); l, t, r, b = n['box']
     sh(f"uitest uiInput inputText {(l + r) // 2} {(t + b) // 2} {address()}"); time.sleep(2)
@@ -139,15 +143,19 @@ def background():
     if '结束：你点了结束' not in text or '切到后台：' not in text or '锁屏：' not in text: raise RuntimeError(text or ' | '.join(words())[:600])
     return text
 def copy():
-    scroll_to('pang-trial-copy'); tap('pang-trial-copy'); return wait_text('报告已复制', 8)[0]
+    scroll_to('pang-trial-copy'); tap('pang-trial-copy'); return wait_text('报告已复制|Report copied', 8)[0]
 def ball():
     launch(BALL); lines = []
     tap('1. 显示闪控球'); time.sleep(3); shot('ball-shown')
     if find('2. 换文字', 2): tap('2. 换文字')
-    sh('uitest uiInput keyEvent Home'); time.sleep(4); shot('ball-home'); launch(BALL)
-    if find('4. 关掉闪控球', 2): tap('4. 关掉闪控球')
+    sh('uitest uiInput keyEvent Home'); time.sleep(4); shot('ball-home')
+    # 球停在右上角（两行字的中间），点它应该回到试验页。
+    sh('uitest uiInput click 324 116'); time.sleep(4); shot('ball-tapped'); back = bool(find('2. 换文字', 3))
+    if not back: launch(BALL)
+    if find('4. 关掉闪控球', 2): tap('4. 关掉闪控球'); time.sleep(6)
+    shot('ball-closed')
     text = next((w for w in words() if '秒）' in w), '')
-    if not text or '✕' in text: raise RuntimeError(text or '没有结果')
+    if not text or '✕' in text or '✓ 点球回到应用' not in text: raise RuntimeError(text or '没有结果')
     return text
 
 if step('开机', boot):
@@ -158,7 +166,7 @@ if step('开机', boot):
         step('复制报告', copy)
     step('闪控球：普通签名安装', lambda: install('trial-ball-normal.hap', BALL))
     if step('闪控球：带许可的签名安装', lambda: install('trial-ball-allowed.hap', BALL)): step('闪控球：显示、换字、关掉', ball)
-    (REPORT / 'faults.txt').write_text(sh('ls -t /data/log/faultlog/faultlogger | head; cat $(ls -t /data/log/faultlog/faultlogger/*harmonyagent* | head -1) | head -80'))
+    (REPORT / 'faults.txt').write_text(sh('ls -t /data/log/faultlog/faultlogger | head; for f in $(ls -t /data/log/faultlog/faultlogger | grep harmonyagent | head -2); do head -80 /data/log/faultlog/faultlogger/$f; done'))
     (REPORT / 'hilog.txt').write_text(sh('hilog -x | grep -iE "harmonyagent|trial|BgTask|FloatingBall|floating_ball" | tail -400', 60))
 summary = '| 步骤 | 结果 | 看到的 |\n| --- | --- | --- |\n' + ''.join(
     f"| {r['name']} | {'走通' if r['ok'] else '**没走通**'} | {r['detail'].replace(chr(10), '<br>').replace('|', '／')} |\n" for r in results)

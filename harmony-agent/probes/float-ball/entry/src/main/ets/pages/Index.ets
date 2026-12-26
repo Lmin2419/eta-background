@@ -80,11 +80,15 @@ struct Index {
     try { await this.ball.restoreMainWindow(want); this.note('✓ 点球回到应用'); }
     catch (error) { this.note('✕ 点球回到应用：' + said(error as Object)); }
   }
+  /** 接口答应了不等于球真没了：要等系统说「关了」才算。 */
   private async close(): Promise<void> {
     if (this.busy || this.ball === undefined) return;
     this.busy = true;
-    try { await this.ball.stopFloatingBall(); this.note('✓ 关掉'); this.shown = false; this.release(); }
-    catch (error) { this.note('✕ 关掉：' + said(error as Object)); }
+    try {
+      await this.ball.stopFloatingBall();
+      for (let i = 0; i < 25 && this.shown; i++) await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 200); });
+      this.note(this.shown ? '✕ 关掉：接口答应了，5 秒里系统没说球关了' : '✓ 关掉');
+    } catch (error) { this.note('✕ 关掉：' + said(error as Object)); }
     this.busy = false;
   }
   private async copy(): Promise<void> {
