@@ -20,7 +20,7 @@ internal data class IslandSpan(val left: Int, val right: Int) {
 
 /**
  * 灵动岛的尺寸（2026122206）：状态栏里一颗围着摄像头的黑色小岛，左右两翼一样宽，左边圆环、右边步数；
- * 需要你处理或者点开时，从岛里滴下一滴，落在状态栏下面。状态栏里永远只有这颗小岛，时间和系统图标不会被盖住。
+ * 点开时卡片停在状态栏下面。状态栏里永远只有这颗小岛，时间和系统图标不会被盖住。
  *
  * 所有位置都从「窗口中线」量起。摄像头在正中时中线就是它；内屏的摄像头偏右时，中线往左让，卡片才放得下。
  * 中线从收起到展开都不变，窗口只改大小不改位置，内容在屏幕上就不会跳。
@@ -46,7 +46,10 @@ internal data class IslandPlan(
     val card: IslandSpan get() = IslandSpan(-cardWidth / 2, cardWidth - cardWidth / 2)
 
     /** 一翼多宽：放得下圆环，也放得下 [tail] 宽的字。两边取同一个数，岛才始终以摄像头为中心。 */
-    fun wing(tail: Int): Int = maxOf(px(RING_DP), minOf(tail, px(TAIL_MAX_DP))) + px(WING_INSET_DP)
+    fun wing(tail: Int, attention: Boolean = false): Int {
+        val extra = if (attention && !covered) px(WING_INSET_DP) else 0
+        return minOf(px(TAIL_MAX_DP), maxOf(px(RING_DP), tail) + extra) + px(WING_INSET_DP)
+    }
 
     fun small(wing: Int): IslandSpan = IslandSpan(holeX - gap / 2 - wing, holeX + gap / 2 + wing)
 
@@ -167,8 +170,7 @@ internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHe
     if (covered && level != CapsuleLevel.Card)
         return IntSize(maxOf(under(lineRoom + 2 * px(IslandPlan.LINE_SIDE_DP)).windowWidth, widest) + 2 * slack, line)
     return IntSize(maxOf(cardWidth, widest) + 2 * slack, when (level) {
-        CapsuleLevel.Small -> band + px(2)
-        CapsuleLevel.Line -> line
+        CapsuleLevel.Small, CapsuleLevel.Line -> band + px(2)
         CapsuleLevel.Card -> cardHeight + slack
     })
 }

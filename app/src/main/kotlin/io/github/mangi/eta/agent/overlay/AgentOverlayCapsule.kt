@@ -231,7 +231,8 @@ internal fun AgentOverlayCapsule(
     val trailing = key(selectedTaskId) { heldUnless(!completed, copy.trailing) }
     val plan = state.plan?.takeIf { state.phase == AgentOverlayPhase.RUNNING && it.total > 0 }
     val title = tasks.firstOrNull { it.id == selectedTaskId }?.title
-    val spoken = if (plan != null) stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
+    val spoken = if (plan != null && !(attention && island?.covered == false))
+        stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
     val description = listOfNotNull(title, visualStatus.label(), stringResource(R.string.overlay_capsule_toggle, spoken)).joinToString(", ")
 
     val expansion = rememberCapsuleDrag(expanded, onIslandPress, onCollapsedSettled)
@@ -391,7 +392,8 @@ internal fun AgentOverlayCapsule(
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
         val tail = key(selectedTaskId) { heldUnless(!completed, words.tail) }
-        TaskIsland(island, words.copy(tail = tail, title = main, detail = detail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
+        val heading = if (attention && !island.covered) stringResource(R.string.island_open_chat_to_continue) else main
+        TaskIsland(island, words.copy(tail = tail, title = heading, detail = detail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { maxOf(clearance, .22f * dim.value) }, busy = visualStatus == TaskVisualStatus.Running && !yielded && !stale, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
             taskKey = selectedTaskId, expansion = expansion, trim = trim, onTouchable = { areas -> view.limitTouches(areas, island); onIslandTouchable(areas) }, body = controls)
