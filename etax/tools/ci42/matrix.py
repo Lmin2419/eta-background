@@ -11,6 +11,8 @@ def jobs(branch, suites):
         result += [{"api": 30, "suite": suite} for suite in ANDROID_11 if suite in suites]
         if "pages" in suites:
             result.append({"api": 30, "suite": "vivo"})
+        if "root" in suites and "shell" in suites:
+            result.extend({"api": api, "suite": "accessibility"} for api in (30, 36))
     return result
 
 

@@ -115,7 +115,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "vivo", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("pages", "vivo", "accessibility", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -130,6 +130,7 @@ class SmokeDriver : Instrumentation() {
                 "overlay" -> overlay()
                 "pages" -> pages()
                 "vivo" -> vivo42()
+                "accessibility" -> accessibility42()
                 "stress" -> stress()
                 "leak39" -> stressMemory39()
                 "endurance39" -> endurance39()
@@ -913,7 +914,7 @@ class SmokeDriver : Instrumentation() {
             checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
             snap("vivo-permissions-bottom")
             open(AppRoute.SettingsCategory("Assistant"))
-            val wake = checkNotNull(find(host.getString(R.string.native_assistant_title), 6))
+            val wake = checkNotNull(find(text("wake_methods_42"), 6))
             command("input tap ${wake.centerX()} ${wake.centerY()}")
             SystemClock.sleep(1500)
             checkNotNull(find(text("wake_methods_42"), 3)) { "Missing Android 11 wake methods" }
@@ -924,6 +925,77 @@ class SmokeDriver : Instrumentation() {
             inject(null)
             runOnMainSync { repo.selectLocale(original) }
         }
+    }
+
+    /** Only the app's accessibility service interacts with the synthetic target. */
+    private fun accessibility42() {
+        check(BuildConfig.DEBUG)
+        val fixture = "io.github.mangi.etax.smoke"
+        val start = SystemClock.elapsedRealtime()
+        var last = start
+        var passed = 0
+        fun mark(stage: String) {
+            val now = SystemClock.elapsedRealtime()
+            sendStatus(1, Bundle().apply { putString("access42", "$stage ms=${now - last} total=${now - start} lookups=$passed/10") })
+            last = now
+        }
+        command("settings put secure enabled_accessibility_services " +
+            targetContext.packageName + "/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService")
+        command("settings put secure accessibility_enabled 1")
+        val until = SystemClock.uptimeMillis() + 12000
+        while (AgentAccessibilityService.current() == null && SystemClock.uptimeMillis() < until) {
+            SystemClock.sleep(100)
+        }
+        val service = checkNotNull(AgentAccessibilityService.current())
+        mark("connected")
+        command("am start -W -n $fixture/.SmokeActivity")
+        fun read(verify: (AgentAccessibilityService.NodeSnapshot) -> Boolean): AgentAccessibilityService.NodeSnapshot {
+            val end = SystemClock.uptimeMillis() + 6000
+            do {
+                val tree = service.captureNodeSnapshot(120)
+                if (tree != null && tree.packageName == fixture && verify(tree)) return tree
+                SystemClock.sleep(120)
+            } while (SystemClock.uptimeMillis() < end)
+            error("Fixture not ready after $passed successful lookups")
+        }
+        val first = read { tree -> tree.nodes.any { it.desc == "Arm smoke input" } }
+        mark("launch")
+        check(service.clickNode(first, first.nodes.first { it.desc == "Arm smoke input" }.index).ok)
+        val focus = read { tree -> tree.nodes.any { it.focused && it.editable && !it.password } }
+        val field = focus.nodes.first { it.focused && it.editable && !it.password }
+        mark("focus")
+        check(service.setTextNode(focus, field.index, "测试中文").ok)
+        read { tree -> tree.nodes.any { it.editable && it.text == "测试中文" } }
+        mark("chinese")
+        val items = listOf("字号", "刷新率", "亮度", "休眠", "护眼", "小陈", "小陈同事", "接龙群", "家人", "项目组")
+        val answers = listOf("默认", "120 Hz", "64%", "一分钟", "已开启", "周五见", "下午开会", "还剩三名", "到了", "已归档")
+        for ((i, label) in items.withIndex()) {
+            val tree = read { s -> s.nodes.any { it.text == label } }
+            val node = tree.nodes.first { it.text == label }
+            check(service.clickNode(tree, node.index).ok)
+            read { s -> s.nodes.any { it.text == "$label · " + answers[i] } }
+            passed++
+            mark("lookup-$i")
+        }
+        repeat(2) { i ->
+            // No root or adb screenshot fallback. Verify real pixels in the app path.
+            val shot = checkNotNull(service.javaClass.methods.first {
+                it.name.substringBefore('$') == "captureDisplayForMasking"
+            }.invoke(service) as? android.graphics.Bitmap)
+            try {
+                val sample = shot.getPixel(shot.width / 2, shot.height / 4)
+                check((sample and 0xffffff) == (("项目组 · 已归档").hashCode() and 0xffffff))
+                File(targetContext.filesDir, "access-$i.png").outputStream().use {
+                    check(shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally { shot.recycle() }
+            mark("capture-$i")
+        }
+        check(service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+        val back = SystemClock.uptimeMillis() + 6000
+        while (SystemClock.uptimeMillis() < back && !host.hasWindowFocus()) SystemClock.sleep(100)
+        check(host.hasWindowFocus())
+        mark("back")
     }
 
     private fun pages() {

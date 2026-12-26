@@ -256,6 +256,18 @@ case "$SUITE" in
       done
     done
     exit "$failures" ;;
+  accessibility)
+    adb install -t "$1"
+    adb install -t build/fixture.apk
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage accessibility-only
+    ok=0
+    adb shell am instrument -w -e suite accessibility "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK' || ok=1
+    for file in access-0.png access-1.png; do
+      adb exec-out run-as "$pkg" cat "files/$file" > "$report/$file"
+      test -s "$report/$file" || ok=1
+    done
+    exit "$ok" ;;
   vivo)
     [[ "$api" == 30 ]]
     adb install -t "$1"
