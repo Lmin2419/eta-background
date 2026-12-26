@@ -17,8 +17,10 @@ class PowerWatchTest {
         val app: Context = RuntimeEnvironment.getApplication()
         val file = File(app.noBackupFilesDir, "power_shortcut")
         assertFalse(PowerWatch.enabled(app))
+        assertFalse(PowerWatch.permitted(app))
         file.writeText("broken")
         assertFalse(PowerWatch.enabled(app))
+        assertFalse(PowerWatch.permitted(app))
         assertFalse(PowerWatch.pendingStop(app))
     }
 
@@ -28,12 +30,15 @@ class PowerWatchTest {
         val state = WatchConsent(AtomicFile(file))
         assertTrue(state.write(WatchChoice.START))
         assertTrue(PowerWatch.enabled(app))
+        assertTrue(PowerWatch.permitted(app))
         assertFalse(PowerWatch.pendingStop(app))
         assertTrue(state.write(WatchChoice.STOP))
         assertEquals(WatchChoice.STOP, WatchConsent(AtomicFile(file)).read())
         assertTrue(PowerWatch.pendingStop(app))
+        assertFalse(PowerWatch.permitted(app))
         assertTrue(state.write(WatchChoice.OFF))
         assertFalse(PowerWatch.enabled(app))
+        assertFalse(PowerWatch.permitted(app))
         assertFalse(file.exists())
     }
 }

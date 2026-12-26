@@ -79,6 +79,10 @@ internal object PowerWatch {
 
     fun enabled(context: Context): Boolean = consent(context).read() != WatchChoice.OFF
 
+    // Read independently from :voice at each long press. A pending stop must also work
+    // when the user has lost Wi-Fi and cannot send a shell command to clean up yet.
+    fun permitted(context: Context): Boolean = consent(context).read() == WatchChoice.START
+
     fun pendingStop(context: Context): Boolean = consent(context).read() == WatchChoice.STOP
 
     /** Clicking off persists a stop intent even if the PC-free ADB connection has gone away. */
@@ -142,12 +146,12 @@ internal object PowerWatch {
         val app = context.applicationContext
         if (!enabled(app)) return
         val cm = app.getSystemService(ConnectivityManager::class.java)
-        if (!WirelessAdb.onWifi(app)) {
+        if (action != WIFI && !WirelessAdb.onWifi(app)) {
             val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
             if (runCatching { cm.registerNetworkCallback(request, intent(app, WIFI)) }.isFailure) remindOnce(app)
             return
         }
-        runCatching { cm.unregisterNetworkCallback(intent(app, WIFI)) }
+        runCatching { cm.unregisterNetworkCallback(intent(app, WIFI)) }.getOrNull()
         WorkManager.getInstance(app).enqueueUniqueWork(WORK, ExistingWorkPolicy.KEEP,
             OneTimeWorkRequest.Builder(PowerWatchWorker::class.java).build())
     }
@@ -161,8 +165,8 @@ internal object PowerWatch {
 
     private fun clearReminder(app: Context) {
         app.powerPrefs().edit { remove(NOTIFIED) }
-        runCatching { app.getSystemService(NotificationManager::class.java).cancel(NOTICE) }
-        runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(intent(app, WIFI)) }
+        runCatching { app.getSystemService(NotificationManager::class.java).cancel(NOTICE) }.getOrNull()
+        runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(intent(app, WIFI)) }.getOrNull()
     }
 
     private fun remindOnce(app: Context) {
@@ -179,7 +183,7 @@ internal object PowerWatch {
                 .setContentTitle(title).setContentText(app.getString(R.string.power_watch_reconnect))
                 .setContentIntent(intent(app, RETRY)).setOnlyAlertOnce(true).setAutoCancel(true).build())
             app.powerPrefs().edit { putBoolean(NOTIFIED, true) }
-        }
+        }.getOrNull()
     }
 }
 
