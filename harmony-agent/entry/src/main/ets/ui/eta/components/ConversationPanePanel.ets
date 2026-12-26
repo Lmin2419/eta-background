@@ -43,6 +43,10 @@ export struct ConversationPanePanel {
       secondaryButton:{value:target.active?$r('app.string.conversation_stop_and_delete'):$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.controller?.confirmPaneMutation().then(()=>{this.controller?.dismissPaneMutation();});}},cancel:()=>this.controller?.dismissPaneMutation()});
   }
   @Builder private menu(item:ConversationSummaryUi){Menu(){
+    if(!item.isArchived){
+      MenuItem({content:item.isPinned?$r('app.string.pang_conversation_unpin'):$r('app.string.pang_conversation_pin')}).enabled(!item.isActiveRun&&!this.state.busy).onClick(()=>{void this.controller?.setConversationListFlag(item.id,'pinned',!item.isPinned);})
+    }
+    MenuItem({content:item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!item.isActiveRun&&!this.state.busy).onClick(()=>{void this.controller?.setConversationListFlag(item.id,'archived',!item.isArchived);})
     MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).onClick(()=>this.controller?.requestPaneMutation(item.id,'rename'))
     MenuItem({content:$r('app.string.action_export'),startIcon:$r('app.media.ic_rounded_download')}).onClick(()=>{void this.controller?.exportConversation(item.id);})
     MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(item.id,'delete'))
@@ -58,7 +62,7 @@ export struct ConversationPanePanel {
   }
   @Builder private section(group:ConversationDrawerGroup){Row(){
     Image($r('app.media.ic_rounded_schedule')).width(M.SectionIconSize).height(M.SectionIconSize).fillColor($r('app.color.miuix_on_surface_variant_actions'))
-    Text(group.section==='Pinned'?$r('app.string.conversation_section_pinned'):group.section==='Today'?$r('app.string.conversation_section_today'):group.label).fontSize(F.Footnote1).fontWeight(W.SemiBold).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({left:M.SectionIconGap})
+    Text(group.section==='Archived'?$r('app.string.pang_conversation_archived'):group.section==='Pinned'?$r('app.string.conversation_section_pinned'):group.section==='Today'?$r('app.string.conversation_section_today'):group.label).fontSize(F.Footnote1).fontWeight(W.SemiBold).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({left:M.SectionIconGap})
     Text(String(group.items.length)).fontSize(F.Footnote1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface_variant_actions')).margin({left:M.SectionCountGap})
   }.width('100%').padding({top:M.SectionTopPadding,bottom:M.SectionBottomPadding})}
   @Builder private dock(icon:Resource,label:Resource,enabled:boolean,action:()=>void){Button({type:ButtonType.Normal}){

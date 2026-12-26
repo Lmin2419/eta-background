@@ -12,6 +12,8 @@ mkdir -p "$WORK"
 REPO="$(git -C "$PROJECT" rev-parse --show-toplevel)"
 git -C "$REPO" archive HEAD:harmony-agent | tar xf - -C "$WORK"
 test -f "$WORK/build-profile.json5" && test -f "$WORK/entry/hvigorfile.ts"
+# This is the official OpenHarmony device category, not a syscap override.
+python3 "$PROJECT/scripts/pang-ci/prepare-emulator-manifest.py"
 export PATH="$ROOT/node/bin:$PATH"
 export OHOS_BASE_SDK_HOME="$ROOT/sdk/linux"
 export ONIRO_SDK_ROOT_DIR="$ROOT/sdk"

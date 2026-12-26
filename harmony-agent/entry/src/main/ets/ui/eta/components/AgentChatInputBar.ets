@@ -91,7 +91,7 @@ export struct AgentChatInputBar {
           ))
       }.width('100%')
     }.width('100%').padding({left:S.Dp10,right:S.Dp10,top:S.Dp8,bottom:S.Dp8})
-      .backgroundColor($r('app.color.miuix_surface_container')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).borderRadius(PangComposerShapes.Xl)
+      .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
       .onAreaChange((_old,area)=>{const top=Number(area.globalPosition.y);if(this.inputTop!==top)this.inputTop=top;})
       .bindPopup(this.quickVisible,{builder:this.quickModels,placement:Placement.TopRight,enableArrow:false,

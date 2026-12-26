@@ -1,4 +1,5 @@
 // Local PANG gallery: only committed app-local artifact metadata, never webpage execution.
+import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../core/conversations';
 import { ArtifactKind, CatalogResult, CatalogEntry, localArtifactCatalog } from '../../core/eta/presentation/localArtifactCatalog';
 import { localGalleryView, localGallerySourceId, GalleryView } from '../../core/eta/presentation/localGalleryView';
@@ -89,7 +90,7 @@ export struct PangGalleryScreen {
           .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
           .constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Lg)
           .onChange((value:string) => { this.query=value; this.pages=1; })
-        Flex({wrap:FlexWrap.Wrap,space:{ main:S.Sm, cross:S.Sm }}) {
+        Flex({wrap:FlexWrap.Wrap,space:{ main:LengthMetrics.vp(S.Sm), cross:LengthMetrics.vp(S.Sm) }}) {
           this.filter($r('app.string.pang_gallery_all'),null)
           this.filter($r('app.string.pang_gallery_chart'),'chart')
           this.filter($r('app.string.pang_gallery_table'),'table')

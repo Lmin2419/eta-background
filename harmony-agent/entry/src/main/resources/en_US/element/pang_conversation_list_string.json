@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_conversation_pin",
+      "value": "Pin"
+    },
+    {
+      "name": "pang_conversation_unpin",
+      "value": "Unpin"
+    },
+    {
+      "name": "pang_conversation_archive",
+      "value": "Archive"
+    },
+    {
+      "name": "pang_conversation_restore",
+      "value": "Unarchive"
+    },
+    {
+      "name": "pang_conversation_archived",
+      "value": "Archived"
+    }
+  ]
+}

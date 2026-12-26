@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const root=new URL('../',import.meta.url);
+const read=(path:string)=>readFileSync(new URL(path,root),'utf8');
+const probe='experiments/floatball-probe/';
+test('float ball declaration and signing settings are isolated from normal app and use distinct app identity',()=>{
+ const regular=JSON.parse(read('entry/src/main/module.json5'));
+ const probeManifest=JSON.parse(read(probe+'entry/src/main/module.json5'));
+ assert.ok(!regular.module.requestPermissions.some((p:{name:string})=>p.name==='ohos.permission.USE_FLOAT_BALL'));
+ assert.deepEqual(probeManifest.module.requestPermissions,[{name:'ohos.permission.USE_FLOAT_BALL'}]);
+ assert.equal(probeManifest.module.extensionAbilities,undefined);
+ assert.equal(probeManifest.module.abilities[0].backgroundModes,undefined);
+ const regularApp=JSON.parse(read('AppScope/app.json5'));
+ const probeApp=JSON.parse(read(probe+'AppScope/app.json5'));
+ assert.notEqual(probeApp.app.bundleName,regularApp.app.bundleName);
+ assert.equal(probeApp.app.bundleName,'com.example.harmonyagent.floatballprobe');
+ const profile=JSON.parse(read(probe+'build-profile.json5'));
+ assert.deepEqual(profile.app.signingConfigs,[]);
+ assert.equal(profile.app.products.length,1);
+ assert.equal(profile.app.products[0].runtimeOS,'HarmonyOS');
+});
+test('self-only probe is disabled by default and return is exclusively the documented actual click callback',()=>{
+ const code=read(probe+'entry/src/main/ets/pages/Index.ets');
+ assert.match(code,/@State enabled: boolean = false/);
+ assert.match(code,/if \(!this.foreground \|\| !this.enabled/);
+ assert.match(code,/floatingBall\.isFloatingBallEnabled\(\)/);
+ assert.match(code,/controller\.on\('click',/);
+ assert.equal((code.match(/\.restoreMainWindow\(/g)||[]).length,1);
+ assert.match(code,/bundleName:'com.example.harmonyagent.floatballprobe',abilityName:'EntryAbility'/);
+ assert.match(code,/FloatingBallState\.STARTED/);
+ assert.match(code,/FloatingBallState\.STOPPED/);
+ assert.match(code,/\.off\('click'\)/);
+ assert.match(code,/\.off\('stateChange'\)/);
+ assert.doesNotMatch(code,/startAbility\(|@kit\.NetworkKit|requestPermissionsFromUser|AUTO_RESTORE_MAIN_WINDOW|setInterval\(/);
+});
