@@ -1,0 +1,56 @@
+"""Validate only fixed, app-owned synthetic emulator smoke observations."""
+import json
+import sys
+
+BUNDLE = "com.example.harmonyagent"
+
+def own_window(report, action):
+    matches = [
+        node for node in report["matches"]
+        if node.get("window") == BUNDLE
+        and type(node.get("windowId")) is int and node["windowId"] >= 0
+        and not node.get("hidden") and not node.get("covered")
+    ]
+    if action:
+        matches = [node for node in matches if not node.get("disabled")]
+        if len(matches) != 1:
+            raise ValueError("ambiguous/missing enabled app-owned element")
+    if not matches or len({node["windowId"] for node in matches}) != 1:
+        raise ValueError("visible exact app-owned element not in a single window")
+    return matches[0]["windowId"]
+
+def launch_pid(report):
+    smoke = report["smoke"]
+    if report["bundle"] != BUNDLE or smoke["passed"] is not True or (
+        smoke["alive"] is not True or smoke["blankScreen"] is not False
+    ) or type(smoke["pid"]) is not int or smoke["pid"] <= 0:
+        raise ValueError("no verified live, nonblank own-app process")
+    return smoke["pid"]
+
+def signature_valid(report):
+    profile = report["profile"]
+    if (report["status"] != "valid" or report["signatureValid"] is not True
+        or report["signer"] != "openharmony-dev" or report["hapBundleName"] != BUNDLE
+        or profile["issuer"] != "pki_internal" or profile["bundleName"] != BUNDLE
+        or profile["apl"] != "normal"
+        or report.get("hapCompileSdkType") not in (None, "OpenHarmony")):
+        raise ValueError("own-app normal public OpenHarmony signature not verified")
+    return "Verified exact own bundle with valid normal OpenHarmony development signature."
+
+def main():
+    action, path = sys.argv[1:]
+    with open(path) as f:
+        report = json.load(f)
+    if action == "window-action":
+        print(own_window(report, True))
+    elif action == "window-read":
+        print(own_window(report, False))
+    elif action == "launch":
+        print(launch_pid(report))
+    elif action == "signature":
+        print(signature_valid(report))
+    else:
+        raise ValueError("unknown validation mode")
+
+if __name__ == "__main__":
+    main()

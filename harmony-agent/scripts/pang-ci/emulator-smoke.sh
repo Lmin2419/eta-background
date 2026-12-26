@@ -52,10 +52,21 @@ done
 [[ "$ready" == 1 ]] || { echo "Guest screenshot not obtained within boot budget" | tee "$ROOT/report/smoke-status.txt"; exit 1; }
 echo "BOOT_SCREEN_CAPTURED" | tee "$ROOT/report/smoke-status.txt"
 [[ -s "$ROOT/emulator-test.hap" ]] || { echo "No app HAP; install and chat unverified" | tee -a "$ROOT/report/smoke-status.txt"; exit 1; }
+# Verify the normal public emulator certificate and the exact bundle before
+# making an installation. The official verifier is not modified.
+run_local timeout 120 "$cli" app verify "$ROOT/emulator-test.hap" --json > "$ROOT/hap-verification.json"
+python3 "$(dirname "$0")/verify-own-smoke.py" signature "$ROOT/hap-verification.json" | tee "$ROOT/report/signature-status.txt"
 run_local timeout 120 "$cli" app install "$ROOT/emulator-test.hap" --device 127.0.0.1:55555 2>&1 | tee "$ROOT/report/install.log"
-run_local timeout 120 "$cli" app launch --bundle com.example.harmonyagent --ability EntryAbility \
-  --device 127.0.0.1:55555 --smoke --smoke-delay 5000 --smoke-screenshot "$ROOT/report/app-launch.jpeg" \
-  2>&1 | tee "$ROOT/report/launch.log"
-echo "APP_LAUNCH_SMOKE_OK; CHAT_PERSISTENCE_NOT_RUN" | tee -a "$ROOT/report/smoke-status.txt"
-# A launch is not acceptance: a dedicated, fixed local chat fixture is still required.
-exit 1
+echo "APP_INSTALL_OK installations=1" | tee -a "$ROOT/report/smoke-status.txt"
+fixture="$ROOT/project/entry/src/emulator/ets/platform/SyntheticChatFixture.ts"
+if [[ -f "$fixture" ]] && [[ -f "$ROOT/project/entry/src/emulator/ets/platform/ChatProduct.ets" ]]; then
+  # The tested fixture is part of this very HAP, never injected into the default product.
+  source "$(dirname "$0")/chat-smoke.sh"
+  echo "APP_CHAT_RESTART_SMOKE_OK installations=1 chat_restart_rounds=3" | tee -a "$ROOT/report/smoke-status.txt"
+else
+  run_local timeout 120 "$cli" app launch --bundle com.example.harmonyagent --ability EntryAbility \
+    --device 127.0.0.1:55555 --smoke --smoke-delay 5000 --smoke-screenshot "$ROOT/report/app-launch.jpeg" \
+    2>&1 | tee "$ROOT/report/launch.log"
+  echo "APP_LAUNCH_SMOKE_OK; CHAT_PERSISTENCE_NOT_RUN" | tee -a "$ROOT/report/smoke-status.txt"
+  exit 1
+fi

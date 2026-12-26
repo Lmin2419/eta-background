@@ -18,7 +18,9 @@ printf '%s  %s\n' "$sha" "$archive" | sha256sum --check
 export PATH="$ROOT/node/bin:$PATH"
 export ONIRO_SDK_ROOT_DIR="$ROOT/sdk"
 "$ROOT/cli/node_modules/.bin/oniro-app" sdk install --from-archive "$archive"
-python3 - "$ROOT/sdk/linux/26.0.0" <<'PYTHON'
+mkdir -p "$ROOT/report"
+printf 'archive_sha256=%s verified=true\n' "$sha" > "$ROOT/report/sdk-verified.txt"
+python3 - "$ROOT/sdk/linux/26.0.0" <<'PYTHON' | tee -a "$ROOT/report/sdk-verified.txt"
 from pathlib import Path
 import json
 import sys
@@ -33,4 +35,4 @@ for component in ("ets", "js", "native", "toolchains"):
 PYTHON
 test -x "$ROOT/sdk/linux/26.0.0/toolchains/restool"
 test -x "$ROOT/sdk/linux/26.0.0/toolchains/hdc"
-echo "OpenHarmony SDK API 26.0.0.38-Beta archive verified; official dotted layout installed"
+echo "OpenHarmony SDK API 26.0.0.38-Beta archive verified; official dotted layout installed" | tee -a "$ROOT/report/sdk-verified.txt"
