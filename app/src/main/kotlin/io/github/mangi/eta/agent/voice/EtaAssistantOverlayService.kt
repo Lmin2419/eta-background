@@ -161,7 +161,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         )
     }
     private var conversationKey = "eta_assistant_${UUID.randomUUID()}"
-    private var conversationHistory = emptyList<AgentModelClient.ConversationMessage>()
+    private var conversationHistory = AssistantTurnHistory()
 
     private var windowManager: WindowManager? = null
     private var windowView: ComposeView? = null
@@ -298,7 +298,6 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         dismissalJob = null
         detachCurrentRun()   // 独立唤醒不替换仍在后台执行的会话
         conversationKey = "eta_assistant_${UUID.randomUUID()}"
-        conversationHistory = emptyList()
         if (entryScreenContext?.id != screenContextId) {
             EtaAssistantScreenContexts.release(entryScreenContext?.id)
             entryScreenContext = EtaAssistantScreenContexts.find(screenContextId)
@@ -675,7 +674,13 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         speechInput.cancel()
         speechState = EtaSpeechState()
         playback.stop()
-        val capture = entryScreenContext
+        val sessionKey = conversationKey
+        val priorHistory = conversationHistory
+        val capture = entryScreenContext?.also { entryScreenContext = null }?.takeIf {
+            val first = shouldAttachEntryScreenContext(uiState.messages.isNotEmpty(), priorHistory.messages.isNotEmpty())
+            if (!first) EtaAssistantScreenContexts.release(it.id)
+            first
+        }
         inputText = ""
         activeRunId = UUID.randomUUID().toString()
         val runId = activeRunId ?: return
@@ -692,12 +697,12 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         )
         updateSoftInput(visible = false)
         runJob = scope.launch {
-            val screen = capture?.snapshot() ?: EtaAssistantScreenContext.Snapshot()
+            val screen = consumeEntryScreenContext(capture)
             val runImages = listOfNotNull(screen.image)
             val config = AgentModelClient.loadConfig()
             val payload = AgentExternalArchivePayload(
                 userText = normalized,
-                conversationKey = conversationKey,
+                conversationKey = sessionKey,
                 title = normalized.take(40),
             )
             val result = runtimeClient.run(
@@ -707,10 +712,10 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     assistantScreenContext = screen.text,
                     config = config,
                     images = runImages,
-                    history = conversationHistory,
-                    modelSessionId = conversationKey,
+                    history = priorHistory.messages,
+                    modelSessionId = sessionKey,
                     handoff = AgentRuntimeWire.EntryHandoff(
-                        id = "$conversationKey:$runId",
+                        id = "$sessionKey:$runId",
                         source = AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE,
                         payload = payload.toJson(),
                         dismissEntrySurfaceOnForegroundOperation = true,
@@ -724,10 +729,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 activeRunId = null
                 runJob = null
                 if (result.contextSnapshot != null) {
-                    conversationHistory = result.contextSnapshot.messages
+                    conversationHistory = AssistantTurnHistory(result.contextSnapshot.messages, priorHistory.entryImage ?: screen.image)
                 } else if (result.ok) {
-                    conversationHistory = conversationHistory +
-                        AgentModelClient.buildUserHistoryMessage(normalized, runImages) + result.transcript
+                    conversationHistory = priorHistory.append(normalized, screen.image, result.transcript)
                 }
                 if (result.ok) {
                     uiState = uiState.copy(
@@ -757,6 +761,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     }
                 }
             }
+        }.also { job ->
+            // 协程尚未进入 snapshot 就被取消时，也要释放这一次唤醒的采集器。
+            if (capture != null) job.invokeOnCompletion { EtaAssistantScreenContexts.release(capture.id) }
         }
     }
 
@@ -932,6 +939,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
      * 进度/结果走通知；用户要停用通知里的「停止」。runJob 不 cancel，让它自然收尾并 ack。
      */
     private fun detachCurrentRun() {
+        conversationHistory = AssistantTurnHistory()
         endFollowUp()
         stopAutoReading()
         playback.stop()
@@ -1151,6 +1159,18 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     internal companion object {
+        internal fun shouldAttachEntryScreenContext(hasMessages: Boolean, hasHistory: Boolean) =
+            !hasMessages && !hasHistory
+
+        internal suspend fun consumeEntryScreenContext(capture: EtaAssistantScreenContext?): EtaAssistantScreenContext.Snapshot {
+            if (capture == null) return EtaAssistantScreenContext.Snapshot()
+            return try {
+                capture.snapshot()
+            } finally {
+                EtaAssistantScreenContexts.release(capture.id)
+            }
+        }
+
         const val ACTION_SHOW = "io.github.mangi.eta.agent.voice.SHOW"
         const val ACTION_OPEN_CONVERSATION = "io.github.mangi.eta.agent.voice.OPEN_CONVERSATION"
         const val EXTRA_CONVERSATION_KEY = "io.github.mangi.eta.agent.voice.extra.CONVERSATION_KEY"
@@ -1230,4 +1250,19 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             )
         }
     }
+}
+
+/** 首轮截图仅随当前浮窗历史留在内存；追问和持久会话沿用已脱敏的原话、图片占位与回答。 */
+internal class AssistantTurnHistory(
+    val messages: List<AgentModelClient.ConversationMessage> = emptyList(),
+    val entryImage: AgentModelClient.ModelImage? = null,
+) {
+    fun append(
+        prompt: String,
+        image: AgentModelClient.ModelImage?,
+        transcript: List<AgentModelClient.ConversationMessage>,
+    ) = AssistantTurnHistory(
+        messages + AgentModelClient.buildUserHistoryMessage(prompt, listOfNotNull(image)) + transcript,
+        entryImage ?: image,
+    )
 }
