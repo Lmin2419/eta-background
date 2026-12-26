@@ -143,12 +143,12 @@ pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
   ops-root|ops-shell)
-    [[ "$api" == 30 ]]
+    [[ "$sdk" == "$api" ]]
     stage "$SUITE"
-    /usr/bin/python3 etax/engine/smoke/operations42.py --identity "${SUITE#ops-}" --serial "$ANDROID_SERIAL" \
+    /usr/bin/python3 etax/engine/smoke/operations42.py --api "$api" --identity "${SUITE#ops-}" --serial "$ANDROID_SERIAL" \
       --apk "$1" --fixture build/fixture.apk --out "$report/$SUITE" ;;
   accessops)
-    [[ "$api" == 30 ]]
+    [[ "$sdk" == "$api" ]]
     adb install -t "$1"
     adb install -t build/fixture.apk
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
