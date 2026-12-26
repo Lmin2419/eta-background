@@ -122,7 +122,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "vivo", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("pages", "vivo", "wake-ui", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -152,7 +152,7 @@ class SmokeDriver : Instrumentation() {
                 }
                 "overlay" -> overlay()
                 "pages" -> pages()
-                "vivo" -> vivo42()
+                "vivo", "wake-ui" -> vivo42()
                 "wireless" -> wireless42()
                 "accessibility" -> accessibility42()
                 "accessops" -> accessibility42(operations = true)
@@ -1011,8 +1011,62 @@ class SmokeDriver : Instrumentation() {
             }
             return null
         }
+        fun wakeMatrix() {
+            check(sdk == 37 && host.resources.configuration.fontScale == 2f)
+            inject("OriginOS 7")
+            // Each real screen is entered again from the settings route. Do not
+            // substitute a screenshot fixture or compose an isolated row.
+            for ((tag, width, height) in listOf(Triple("outer", 1172, 2748), Triple("inner", 2200, 2480))) {
+                command("wm size ${width}x$height")
+                val until = SystemClock.uptimeMillis() + 12000
+                while (host.windowManager.currentWindowMetrics.bounds.width() != width &&
+                    SystemClock.uptimeMillis() < until) SystemClock.sleep(120)
+                check(host.windowManager.currentWindowMetrics.bounds.width() == width)
+                for (locale in repo.supportedLocales) {
+                    switchLanguage(locale)
+                    for (dark in listOf(false, true)) {
+                        val mode = if (dark) io.github.mangi.eta.data.model.AppearanceThemeMode.DARK
+                            else io.github.mangi.eta.data.model.AppearanceThemeMode.LIGHT
+                        val observed = java.util.concurrent.atomic.AtomicReference<Boolean>()
+                        val applied = java.util.concurrent.atomic.AtomicReference<androidx.compose.ui.unit.Density>()
+                        val id = ++pageId
+                        runOnMainSync {
+                            host.setContent {
+                                key(id) {
+                                    AgentAppTheme(AppearanceSettings(themeMode = mode), true,
+                                        onResolvedDarkModeChange = observed::set) {
+                                        val density = androidx.compose.ui.platform.LocalDensity.current
+                                        androidx.compose.runtime.SideEffect { applied.set(density) }
+                                        AgentAppRoot(initialRoute = AppRoute.SettingsCategory("Assistant"))
+                                    }
+                                }
+                            }
+                        }
+                        waitForIdleSync()
+                        SystemClock.sleep(1550)
+                        val label = "wake-" + locale.toLanguageTag() + "-" + mode.name + "-" + tag
+                        val wake = checkNotNull(find(text("native_assistant_title"), 9))
+                        command("input tap ${wake.centerX()} ${wake.centerY()}")
+                        SystemClock.sleep(1750)
+                        check(observed.get() == dark)
+                        val actual = checkNotNull(applied.get())
+                        check(host.resources.configuration.fontScale == 2f && actual.fontScale == 2f)
+                        check(host.resources.displayMetrics.density == actual.density)
+                        check(host.windowManager.currentWindowMetrics.bounds.width() == width)
+                        check(host.resources.configuration.locales[0] == locale)
+                        snap(label)
+                        checkNotNull(find(text("vivo_assistant_guide"), 12))
+                        snap("$label-guide")
+                        sendStatus(1, Bundle().apply {
+                            putString("wakeUi42", "$label width=$width density=${actual.density} font=${actual.fontScale}")
+                        })
+                    }
+                }
+            }
+        }
         try {
             check(repo.supportedLocales.map { it.toLanguageTag() }.toSet() == setOf("en", "zh-Hans", "zh-Hant"))
+            if (args.getString("suite") == "wake-ui") return wakeMatrix()
             for (locale in repo.supportedLocales) {
                 switchLanguage(locale)
                 open(AppRoute.Settings)

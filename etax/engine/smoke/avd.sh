@@ -37,7 +37,7 @@ if [[ "$api" == 30 || ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/s
   sed -i -E '/^(hw.lcd.(width|height)|skin.(name|path)) *=/d' "$config"
   if [[ "$api" == 30 ]]; then
     printf 'hw.lcd.width=900\nhw.lcd.height=1600\nskin.name=900x1600\nskin.path=900x1600\n' >> "$config"
-  elif [[ "$api" == 37 && "$SUITE" == overlay ]]; then
+  elif [[ "$api" == 37 && ( "$SUITE" == overlay || "$SUITE" == wake-ui ) ]]; then
     printf 'hw.lcd.width=1100\nhw.lcd.height=1600\nskin.name=1100x1600\nskin.path=1100x1600\n' >> "$config"
   else
     printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
@@ -322,6 +322,35 @@ case "$SUITE" in
     for file in access-0.png access-1.png; do
       adb exec-out run-as "$pkg" cat "files/$file" > "$report/$file"
       test -s "$report/$file" || ok=1
+    done
+    exit "$ok" ;;
+  wake-ui)
+    [[ "$api" == 37 ]]
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage wake-ui
+    adb shell settings put system font_scale 2.0
+    adb shell settings get system font_scale | tr -d '\r' | grep -Fx 2.0
+    adb shell wm user-rotation lock 0
+    sleep 2
+    ok=0
+    adb shell am instrument -w -e suite wake-ui "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK' || ok=1
+    for locale in en zh-Hans zh-Hant; do
+      for mode in LIGHT DARK; do
+        for size in outer inner; do
+          label="wake-$locale-$mode-$size"
+          grep -F "wakeUi42=$label " "$report/result.txt" | grep -F 'font=2.0' || ok=1
+          for variant in "$label" "$label-guide"; do
+            if adb shell run-as "$pkg" test -s "files/$variant.png"; then
+              adb exec-out run-as "$pkg" cat "files/$variant.png" > "$report/$variant.png"
+              test -s "$report/$variant.png" || ok=1
+            else
+              echo "::error::Missing $variant"
+              ok=1
+            fi
+          done
+        done
+      done
     done
     exit "$ok" ;;
   wireless)
