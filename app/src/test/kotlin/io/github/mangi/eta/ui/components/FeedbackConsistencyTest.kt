@@ -12,7 +12,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import org.junit.After
 
 /** 20 号方案 20.5：菜单、提示条、首次加载在各页长得一样。 */
@@ -30,6 +32,22 @@ class FeedbackConsistencyTest {
         val raw = sources().filter { it.name != "EtaToast.kt" && Regex("""(?<![\w.])Toast\.makeText\(""").containsMatchIn(it.readText()) }
             .map { it.relativeTo(ui).path }.toList()
         assertTrue("还在直接弹系统 Toast：$raw", raw.isEmpty())
+    }
+
+    @Test fun leavingForSettingsShowsTheHintEvenBeforeTheHostStops() {
+        val context = RuntimeEnvironment.getApplication()
+        EtaToastCenter.hostVisible(true)
+        try {
+            EtaToastCenter.show(context, R.string.copy_copied)
+            val notice = requireNotNull(EtaToastCenter.current.value)
+            assertEquals(context.getString(R.string.copy_copied), notice.text)
+            EtaToastCenter.show(context, "settings hint", leavingApp = true)
+            assertEquals("settings hint", ShadowToast.getTextOfLatestToast())
+            assertEquals(notice, EtaToastCenter.current.value)
+        } finally {
+            EtaToastCenter.current.value?.let { EtaToastCenter.dismiss(it.id) }
+            EtaToastCenter.hostVisible(false)
+        }
     }
 
     /** 弹出菜单都是同一套玻璃小窗（T10）：不再用 Miuix 普通下拉菜单。 */

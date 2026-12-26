@@ -6,9 +6,11 @@ import android.content.ContextWrapper
 import io.github.mangi.eta.config.Prefs
 import java.io.File
 import java.nio.file.Files
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -29,7 +31,16 @@ class LegacyDebugCleanupTest {
     private val desktop = "harmony_link_via_desktop"
 
     @Before fun setUp() {
+        resetProcessCache()
         Prefs.initLocal(context)
+        assertSame(prefs, Prefs.localAgentPreferences())
+    }
+
+    // Robolectric 每个用例会换 Application，但进程单例仍可能持有上个用例的「已清理」标记。
+    @After fun resetProcessCache() {
+        val field = Prefs::class.java.getDeclaredField("localAgent")
+        field.isAccessible = true
+        field.set(Prefs, null)
     }
 
     private fun clean() {

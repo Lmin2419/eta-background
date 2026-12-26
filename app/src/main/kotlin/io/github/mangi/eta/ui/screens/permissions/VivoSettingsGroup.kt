@@ -24,6 +24,7 @@ import io.github.mangi.eta.ui.components.EtaButtonSize
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -54,8 +55,8 @@ internal fun VivoSettingsGroup() {
                         val result = VendorSettings.open(context, item)
                         val tip = VendorSettings.hint(context, item, result)
                         hint = item to tip
-                        // 跳转后 PANG 已经在后台，系统提示才显示在刚打开的设置页上。
-                        Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
+                        EtaToastCenter.show(context, tip, Toast.LENGTH_LONG,
+                            leavingApp = result != VendorSettings.Destination.UNAVAILABLE)
                     }, Modifier.testTag("vivo_open_${item.name}"), kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
                     EtaButton(stringResource(if (checked) R.string.vivo_reset else R.string.vivo_confirm), {
                         VendorSettings.confirm(context, item, !checked)
