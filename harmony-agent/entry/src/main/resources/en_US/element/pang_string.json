@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "context_usage_ring",
+      "value": "Context %1$d%% used"
+    },
+    {
       "name": "eta_clear_search",
       "value": "Clear search"
     },

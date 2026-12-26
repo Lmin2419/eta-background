@@ -85,6 +85,7 @@
         "voice_running_tool"
       ],
       "newShellKeys": [
+        "context_usage_ring",
         "eta_clear_search",
         "eta_good_afternoon",
         "eta_good_evening",
@@ -385,6 +386,7 @@
         "voice_running_tool"
       ],
       "newShellKeys": [
+        "context_usage_ring",
         "eta_clear_search",
         "eta_good_afternoon",
         "eta_good_evening",
@@ -687,6 +689,7 @@
         "voice_running_tool"
       ],
       "newShellKeys": [
+        "context_usage_ring",
         "eta_clear_search",
         "eta_good_afternoon",
         "eta_good_evening",

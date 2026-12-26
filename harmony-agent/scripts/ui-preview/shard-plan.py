@@ -21,7 +21,7 @@ SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/PangLocalMemoryPreview")
 # Only explicitly reviewed own-app preview wrappers; no production or device route.
 LINE_PAGES = {
-    "base": (), "shell": (), "chat": ("pages/PangThinkingPreview", "pages/PangCodeViewportPreview"), "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview"), "data": ("pages/PangSelectedCsvArtifactPreview",),
+    "base": (), "shell": (), "chat": ("pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangContextRingPreview"), "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview"), "data": ("pages/PangSelectedCsvArtifactPreview",),
     "media": ("pages/PangSelectedPngPreview",), "tasks": (), "tools": (),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview"),

@@ -21,3 +21,18 @@ export function pangContextRing(usage: AgentContextUsageUi): PangContextRing | n
   const progress=Math.min(1,ratio);
   return {progress,percent:Math.floor(progress*100)};
 }
+
+/** Local decimal fallback only if the locale formatter is unavailable; no
+ * inferred usage or counter is ever substituted. */
+export function contextNumberFallback(value:number,minimum:number,maximum:number,grouping:boolean):string{
+  if(!Number.isFinite(value)||!Number.isInteger(minimum)||!Number.isInteger(maximum)||minimum<0||maximum<minimum||maximum>2)return '';
+  let text=value.toFixed(maximum);
+  while(text.includes('.')&&text.length-text.indexOf('.')-1>minimum&&text.endsWith('0'))text=text.slice(0,-1);
+  if(text.endsWith('.'))text=text.slice(0,-1);
+  if(grouping){
+    const pieces=text.split('.');
+    pieces[0]=pieces[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    text=pieces.join('.');
+  }
+  return text;
+}

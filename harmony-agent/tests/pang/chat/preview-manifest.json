@@ -6,5 +6,9 @@
   {
     "file": "54-pang-code-viewport.json",
     "page": "pages/PangCodeViewportPreview"
+  },
+  {
+    "file": "56-pang-context-ring.json",
+    "page": "pages/PangContextRingPreview"
   }
 ]

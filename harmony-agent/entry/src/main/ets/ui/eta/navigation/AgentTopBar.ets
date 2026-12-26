@@ -1,6 +1,9 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AppRouteName } from '../../../core/eta/routes';
+import { AgentContextUsageUi } from '../../../core/eta/modelPicker';
+import { pangContextRing } from '../../../core/pang/chat/contextRing';
+import { AgentContextUsageButton } from '../components/AgentChatModelControls';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangSpacing as G } from '../../../core/eta/pangTokens';
 import { AdaptiveTopAppBar } from '../components/AdaptiveTopAppBar';
@@ -11,6 +14,7 @@ import { etaRouteTitle } from './RouteTitles';
 @Component
 export struct AgentTopBar {
   @Prop conversationTitle: string = '';
+  @Prop contextUsage:AgentContextUsageUi={contextTokens:null,contextWindow:null};
   @Prop route: AppRouteName = AppRouteName.Home;
   @Prop isWide: boolean = false;
   @Prop diagnostics: boolean = false;
@@ -39,6 +43,9 @@ export struct AgentTopBar {
   }
   @Builder private actions() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
+      if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
+        AgentContextUsageButton({usage:this.contextUsage})
+      }
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.pang_native_topbar_more')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
