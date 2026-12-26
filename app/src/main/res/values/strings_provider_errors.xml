@@ -8,7 +8,6 @@
     <string name="provider_url_vertex_official_path">Official Vertex AI endpoint must be the API root URL or a project and location path.</string>
     <string name="provider_url_vertex_project_required">Official Vertex AI endpoint requires a standard project. Enter a Project ID or project number.</string>
     <string name="provider_url_vertex_mismatch">Project and location in the Vertex AI endpoint URL must match the configuration.</string>
-    <string name="provider_url_vertex_gemini4_only">Vertex AI chat only supports Gemini 4 series models.</string>
 
     <string name="provider_err_vertex_thinking_unsupported">Vertex AI protocol does not support the selected reasoning effort. Choose Default or a supported effort.</string>
     <string name="provider_err_vertex_tool_call_id_missing">Vertex AI tool call is missing a PANG call ID.</string>

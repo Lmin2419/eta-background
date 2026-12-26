@@ -8,7 +8,6 @@
     <string name="provider_url_vertex_official_path">Vertex AI 官方位址應填寫 API 根位址或專案與區域路徑。</string>
     <string name="provider_url_vertex_project_required">Vertex AI 官方位址需要標準專案，請填寫 Project ID 或專案編號。</string>
     <string name="provider_url_vertex_mismatch">Vertex AI 接口位址中的專案與區域必須與設定一致。</string>
-    <string name="provider_url_vertex_gemini4_only">Vertex AI 對話僅支援 Gemini 4 系列模型。</string>
 
     <string name="provider_err_vertex_thinking_unsupported">Vertex AI 協定不支援所選思考檔位，請使用 Default 或協定支援的檔位。</string>
     <string name="provider_err_vertex_tool_call_id_missing">Vertex AI 工具呼叫缺少 PANG 呼叫識別碼。</string>

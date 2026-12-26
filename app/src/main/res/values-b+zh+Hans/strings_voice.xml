@@ -218,11 +218,9 @@
     <string name="speech_model_summary_doubao_icl">seed-icl-2.0 · 使用账号复刻音色 ID</string>
     <string name="speech_voice_multilingual_female">多语种女声</string>
     <string name="speech_voice_multilingual_male">多语种男声</string>
-    <string name="speech_voice_doubao_v3_vv">Vivi 3.0</string>
     <string name="speech_voice_doubao_v3_xiaohe">小何 3.0</string>
     <string name="speech_voice_doubao_v3_tuanzi">团子 3.0</string>
     <string name="speech_voice_doubao_v3_dacey">Dacey 3.0</string>
-    <string name="speech_voice_doubao_v3_alex">Alex 3.0</string>
     <string name="speech_account_voices_action">从账号获取音色</string>
     <string name="speech_account_voices_summary">拉取当前 API Key 下的复刻、设计与系统音色</string>
     <string name="speech_account_voices_title">账号可用音色</string>

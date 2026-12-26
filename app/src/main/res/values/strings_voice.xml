@@ -218,11 +218,9 @@
     <string name="speech_model_summary_doubao_icl">seed-icl-2.0 · account cloned speaker ID</string>
     <string name="speech_voice_multilingual_female">Multilingual, female</string>
     <string name="speech_voice_multilingual_male">Multilingual, male</string>
-    <string name="speech_voice_doubao_v3_vv">Vivi 3.0</string>
     <string name="speech_voice_doubao_v3_xiaohe">Xiaohe 3.0</string>
     <string name="speech_voice_doubao_v3_tuanzi">Tuanzi 3.0</string>
     <string name="speech_voice_doubao_v3_dacey">Dacey 3.0</string>
-    <string name="speech_voice_doubao_v3_alex">Alex 3.0</string>
     <string name="speech_voice_openai_alloy" translatable="false">Alloy</string>
     <string name="speech_voice_openai_ash" translatable="false">Ash</string>
     <string name="speech_voice_openai_ballad" translatable="false">Ballad</string>
