@@ -28,7 +28,7 @@ internal object AdbKeyStore {
         cached?.let { return it to false }
         val file = AtomicFile(File(File(context.applicationContext.noBackupFilesDir, "adb"), "adbkey.bin"))
         val existing = if (file.baseFile.exists()) {
-            runCatching { AdbKey.fromPkcs8(decrypt(file.readFully())) }
+            runCatching { AdbKey.fromPkcs8(open(file.readFully(), AAD)) }
                 .onFailure { AndroidAgentLogger.warn("ADB key unreadable, generating a new one: ${it.javaClass.simpleName}") }
                 .getOrNull()
         } else null
@@ -41,7 +41,7 @@ internal object AdbKeyStore {
             file.baseFile.parentFile?.mkdirs()
             val stream = file.startWrite()
             try {
-                stream.write(encrypt(key.privateKeyPkcs8()))
+                stream.write(seal(key.privateKeyPkcs8(), AAD))
                 file.finishWrite(stream)
             } catch (e: Exception) {
                 file.failWrite(stream)
@@ -52,18 +52,19 @@ internal object AdbKeyStore {
         return key to true
     }
 
-    private fun encrypt(plain: ByteArray): ByteArray {
+    /** 用系统 KeyStore 里的密钥加密；[purpose] 写明是哪把钥匙，拿错了解不开。鸿蒙通道的钥匙也用它。 */
+    internal fun seal(plain: ByteArray, purpose: String): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, wrapKey(create = true))
-        cipher.updateAAD(AAD.toByteArray())
+        cipher.updateAAD(purpose.toByteArray())
         return cipher.iv + cipher.doFinal(plain).also { plain.fill(0) }
     }
 
-    private fun decrypt(payload: ByteArray): ByteArray {
+    internal fun open(payload: ByteArray, purpose: String): ByteArray {
         check(payload.size > IV_SIZE + 16)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, wrapKey(create = false), GCMParameterSpec(128, payload, 0, IV_SIZE))
-        cipher.updateAAD(AAD.toByteArray())
+        cipher.updateAAD(purpose.toByteArray())
         return cipher.doFinal(payload, IV_SIZE, payload.size - IV_SIZE)
     }
 

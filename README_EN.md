@@ -8,9 +8,10 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122603 · Faster background operation, card menus that move, the floating window on HarmonyOS**
+**3.3.5 · 2026122604 · HarmonyOS: the island sits around the camera, 120 Hz is requested, and a debug link**
 
-- **HarmonyOS NEXT (Android container)**: task progress uses the floating capsule, since HarmonyOS does not show Android live updates.
+- **HarmonyOS NEXT (Android container)**: the island is black and sits around the camera, PANG asks for 120 Hz, and the permission page has a debug link that lets PANG see the screen, tap, type and open HarmonyOS apps (not yet verified on a real phone).
+- Phones with high refresh rates: the high refresh rate request, which had stopped working, is back.
 - **Faster background operation**: a tap no longer waits for the screen to go fully still, and a covering keyboard, the end of a list or a loading page is handled on the spot.
 - **Floating card and island**: the three-dot menu, the stop confirmation and adding a note now flow into each other, and can be reversed halfway.
 - The action history, the library and the long-image preview no longer switch abruptly.

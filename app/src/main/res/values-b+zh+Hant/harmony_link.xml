@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="harmony_link_title">鴻蒙除錯通道</string>
+  <string name="harmony_link_summary">連上以後，PANG 能看到鴻蒙的螢幕，替你點按、滑動、打字、開啟鴻蒙應用。它只連這台手機自己。</string>
+  <string name="harmony_link_steps">1. 鴻蒙「設定 › 關於本機」裡連點 7 次軟體版本號，打開開發者選項。\n2. 連著 Wi-Fi，到「設定 › 系統 › 開發者選項」打開「無線除錯」。\n3. 回到這裡點「連線」，手機彈出「是否信任」時選「一律信任」。</string>
+  <string name="harmony_link_trust">手機正在問「是否信任」，請選「一律信任」</string>
+  <string name="harmony_link_working">正在連線…</string>
+  <string name="harmony_link_status_busy">連線中</string>
+  <string name="harmony_link_status_ready">已連線</string>
+  <string name="harmony_link_status_off">未連線</string>
+  <string name="harmony_link_port_label">IP 和連接埠（可不填）</string>
+  <string name="harmony_link_action_connect">連線</string>
+  <string name="harmony_link_action_check">再檢查一遍</string>
+  <string name="harmony_link_action_forget">中斷連線</string>
+  <string name="harmony_link_problem_port">沒找到連接埠。請看鴻蒙的無線除錯頁，把上面顯示的 IP 和連接埠填到這裡</string>
+  <string name="harmony_link_problem_refused">連不上這個連接埠。每次重新打開無線除錯，連接埠都會變，請按現在顯示的重新填</string>
+  <string name="harmony_link_problem_denied">手機沒有允許。再點一次「連線」，彈窗裡選「一律信任」</string>
+  <string name="harmony_link_problem_timeout">手機沒有回應。請確認無線除錯還開著；彈出「是否信任」時要點一下</string>
+  <string name="harmony_link_problem_failed">連線斷了，再試一次</string>
+  <string name="harmony_check_system">系統版本</string>
+  <string name="harmony_check_screenshot">看螢幕</string>
+  <string name="harmony_check_layout">讀介面</string>
+  <string name="harmony_check_input">點按和打字</string>
+  <string name="harmony_check_apps">鴻蒙應用</string>
+  <string name="harmony_check_ok">能用</string>
+  <string name="harmony_check_failed">不能用</string>
+</resources>

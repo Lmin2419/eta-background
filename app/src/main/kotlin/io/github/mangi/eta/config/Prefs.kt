@@ -63,6 +63,7 @@ internal object Prefs {
         /** Shizuku 降级通道开关（31.1）：打开后可以用 Shizuku 一键补齐权限。 */
         const val SHIZUKU_CHANNEL_ENABLED = "shizuku_channel_enabled"
         const val BUILTIN_ADB_PAIRED = "builtin_adb_paired"
+        const val HARMONY_LINK_ENDPOINT = "harmony_link_endpoint"
         /** 免 Root 后台屏（31.1d，实验）：没有 Root 时经内置无线调试以 shell 身份跑后台引擎。 */
         const val SHELL_ENGINE_ENABLED = "shell_engine_enabled"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
@@ -233,6 +234,13 @@ internal object Prefs {
         val target = preferences ?: return false
         return runCatching { target.edit().putBoolean(Keys.BUILTIN_ADB_PAIRED, paired).commit() }.getOrDefault(false)
     }
+
+    /** 鸿蒙调试通道上次连上的地址；空的就是没连过。每次重开无线调试端口都会变，只当线索用。 */
+    fun harmonyLinkEndpoint(preferences: SharedPreferences? = localAgent): String =
+        runCatching { preferences?.getString(Keys.HARMONY_LINK_ENDPOINT, null) }.getOrNull().orEmpty()
+
+    fun setHarmonyLinkEndpoint(value: String, preferences: SharedPreferences? = localAgent): Boolean =
+        runCatching { preferences?.edit()?.putString(Keys.HARMONY_LINK_ENDPOINT, value)?.commit() }.getOrNull() ?: false
 
     fun shellEngineEnabled(preferences: SharedPreferences? = localAgent): Boolean =
         runCatching { preferences?.getBoolean(Keys.SHELL_ENGINE_ENABLED, false) }.getOrNull() ?: false

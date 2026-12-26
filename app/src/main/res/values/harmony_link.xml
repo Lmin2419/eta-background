@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="harmony_link_title">HarmonyOS debug link</string>
+  <string name="harmony_link_summary">Once connected, PANG can see the HarmonyOS screen, tap, swipe, type, and open HarmonyOS apps for you. It only connects to this phone.</string>
+  <string name="harmony_link_steps">1. In HarmonyOS Settings › About phone, tap the software version 7 times to turn on Developer options.\n2. Stay on Wi-Fi, then turn on Wireless debugging in Settings › System › Developer options.\n3. Come back and tap Connect. When the phone asks whether to trust PANG, choose Always trust.</string>
+  <string name="harmony_link_trust">The phone is asking whether to trust PANG. Choose Always trust</string>
+  <string name="harmony_link_working">Connecting…</string>
+  <string name="harmony_link_status_busy">Connecting</string>
+  <string name="harmony_link_status_ready">Connected</string>
+  <string name="harmony_link_status_off">Not connected</string>
+  <string name="harmony_link_port_label">IP and port (optional)</string>
+  <string name="harmony_link_action_connect">Connect</string>
+  <string name="harmony_link_action_check">Check again</string>
+  <string name="harmony_link_action_forget">Disconnect</string>
+  <string name="harmony_link_problem_port">Couldn\'t find the port. Open Wireless debugging in HarmonyOS and enter the IP and port shown there</string>
+  <string name="harmony_link_problem_refused">Couldn\'t reach that port. It changes each time wireless debugging is turned on, so enter the one shown now</string>
+  <string name="harmony_link_problem_denied">The phone didn\'t allow it. Tap Connect again and choose Always trust</string>
+  <string name="harmony_link_problem_timeout">The phone didn\'t respond. Check that wireless debugging is still on, and answer the trust prompt when it appears</string>
+  <string name="harmony_link_problem_failed">The connection dropped. Try again</string>
+  <string name="harmony_check_system">System version</string>
+  <string name="harmony_check_screenshot">See the screen</string>
+  <string name="harmony_check_layout">Read the interface</string>
+  <string name="harmony_check_input">Tap and type</string>
+  <string name="harmony_check_apps">HarmonyOS apps</string>
+  <string name="harmony_check_ok">Works</string>
+  <string name="harmony_check_failed">Doesn\'t work</string>
+</resources>

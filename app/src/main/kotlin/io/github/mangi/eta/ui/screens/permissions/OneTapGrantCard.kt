@@ -360,7 +360,7 @@ private fun ShizukuFallback(onGranted: () -> Unit) {
 }
 
 @Composable
-private fun StatusChip(text: String, good: Boolean) {
+internal fun StatusChip(text: String, good: Boolean) {
     Text(text,
         Modifier.background(if (good) EtaTheme.colors.successSoft else EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusFull)
             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -368,7 +368,7 @@ private fun StatusChip(text: String, good: Boolean) {
 }
 
 @Composable
-private fun Note(text: String, color: androidx.compose.ui.graphics.Color = EtaTheme.colors.textSecondary) {
+internal fun Note(text: String, color: androidx.compose.ui.graphics.Color = EtaTheme.colors.textSecondary) {
     Text(text, style = EtaTheme.type.footnote, color = color)
 }
 

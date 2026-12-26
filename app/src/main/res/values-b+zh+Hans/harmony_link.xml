@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="harmony_link_title">鸿蒙调试通道</string>
+  <string name="harmony_link_summary">连上以后，PANG 能看到鸿蒙的屏幕，替你点按、滑动、打字、打开鸿蒙应用。它只连这台手机自己。</string>
+  <string name="harmony_link_steps">1. 鸿蒙「设置 › 关于本机」里连点 7 次软件版本号，打开开发者选项。\n2. 连着 Wi-Fi，到「设置 › 系统 › 开发者选项」打开「无线调试」。\n3. 回到这里点「连接」，手机弹出「是否信任」时选「始终信任」。</string>
+  <string name="harmony_link_trust">手机正在问「是否信任」，请选「始终信任」</string>
+  <string name="harmony_link_working">正在连接…</string>
+  <string name="harmony_link_status_busy">连接中</string>
+  <string name="harmony_link_status_ready">已连接</string>
+  <string name="harmony_link_status_off">未连接</string>
+  <string name="harmony_link_port_label">IP 和端口（可不填）</string>
+  <string name="harmony_link_action_connect">连接</string>
+  <string name="harmony_link_action_check">再检查一遍</string>
+  <string name="harmony_link_action_forget">断开</string>
+  <string name="harmony_link_problem_port">没找到端口。请看鸿蒙的无线调试页，把上面显示的 IP 和端口填到这里</string>
+  <string name="harmony_link_problem_refused">连不上这个端口。每次重新打开无线调试，端口都会变，请按现在显示的重新填</string>
+  <string name="harmony_link_problem_denied">手机没有允许。再点一次「连接」，弹窗里选「始终信任」</string>
+  <string name="harmony_link_problem_timeout">手机没有回应。请确认无线调试还开着；弹出「是否信任」时要点一下</string>
+  <string name="harmony_link_problem_failed">连接断了，再试一次</string>
+  <string name="harmony_check_system">系统版本</string>
+  <string name="harmony_check_screenshot">看屏幕</string>
+  <string name="harmony_check_layout">读界面</string>
+  <string name="harmony_check_input">点按和打字</string>
+  <string name="harmony_check_apps">鸿蒙应用</string>
+  <string name="harmony_check_ok">能用</string>
+  <string name="harmony_check_failed">不能用</string>
+</resources>

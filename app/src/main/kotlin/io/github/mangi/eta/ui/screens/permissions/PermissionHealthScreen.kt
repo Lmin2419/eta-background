@@ -69,8 +69,10 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             else -> startEngine()
         }
     }
+    // 卓易通里没有安卓的 Root、无线调试和 Shizuku，换成鸿蒙自己的调试通道。
+    val harmony = remember { io.github.mangi.eta.agent.device.HarmonyContainer.active(context) }
     // 引擎是 App 自己的后台程序，不是一项权限；没有 Root 时 Root 也只是可选项（引擎那一行就能去开），都不算进「还没开」的数。
-    val (granted, missing) = state.items.filterNot { it.id == "engine" || it.id == "root" && !rootReady }.partition { it.status == PermissionStatusUi.Available }
+    val (granted, missing) = state.items.filterNot { it.id == "engine" || it.id == "root" && !rootReady || harmony && it.id == "accessibility" }.partition { it.status == PermissionStatusUi.Available }
     var showGranted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
@@ -86,7 +88,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         }
         // 原有授权流程保持不变。
         item(key = "one_tap") {
-            OneTapGrantCard(
+            if (harmony) HarmonyLinkCard() else OneTapGrantCard(
                 rootReady = rootReady,
                 missing = missing.size,
                 onGranted = { onAction(PermissionHealthAction.Refresh) },
@@ -101,7 +103,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             }
             item(key = "group-missing-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
         }
-        item(key = "engine") {
+        // 后台引擎要 Root 或安卓的无线调试，卓易通里都没有，不摆一个点不开的按钮。
+        if (!harmony) item(key = "engine") {
             EtaListGroup(title = stringResource(R.string.permission_group_engine)) {
                 PermissionRow(engine, checking = engineReady == null || startingEngine,
                     busyLabel = if (startingEngine) stringResource(R.string.eta_engine_starting) else null, onActionClick = { onEngine() })
@@ -140,7 +143,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             }
             item(key = "group-granted-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
         }
-        if (!rootReady) item(key = "shizuku-fallback") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
+        if (!rootReady && !harmony) item(key = "shizuku-fallback") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
         item(key = "permission_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }
 }
