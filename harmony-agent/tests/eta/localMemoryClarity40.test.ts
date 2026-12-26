@@ -41,3 +41,13 @@ test('new memory-only resource set covers all three locales and specifically sta
  assert.ok(screen.includes('ui_the_entire_contents_of_memory_md_will_be_deleted_and_83a8ac'));
  assert.ok(screen.includes('secondaryButton:{value:$r(\'app.string.memory_clear\')'));
 });
+
+test('mixed-case memory text survives exact manual save and repository reread',async()=>{
+ const controller=localMemoryPreviewController();await controller.initialize();controller.openMemory();await controller.memory!.refresh(null);
+ const text='MiXeD Case\nUPPER and lower\nLine Two';
+ controller.memory!.draft(text);await controller.memory!.save();
+ assert.equal(controller.snapshot().memory.savedContent,text);
+ controller.back();controller.openMemory();await controller.memory!.refresh(null);
+ assert.equal(controller.snapshot().memory.draft,text);
+ assert.equal(controller.snapshot().memory.savedContent,text);
+});
