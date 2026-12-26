@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.overlay
 
 import android.app.Application
+import android.content.pm.PackageManager
 import android.graphics.Insets
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
@@ -54,7 +55,15 @@ class VivoCutout42Test {
         val saved = CameraHoles.corrected(screen)
         val around = Prefs.capsuleAroundCamera()
         val center = screen.size.width / 2
+        val receiverPermission = "${activity.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        val alreadyGranted = activity.checkSelfPermission(receiverPermission) == PackageManager.PERMISSION_GRANTED
         try {
+            // Robolectric 4.17 在 API 30 没把 AndroidX 自签名权限同步到进程。先核对合并清单，
+            // 再给动画时钟注册亮灭屏广播，否则重组会在药丸落下之前中断。
+            assertEquals(receiverPermission, PackageManager.PERMISSION_GRANTED,
+                activity.packageManager.checkPermission(receiverPermission, activity.packageName))
+            if (!alreadyGranted) shadowOf(activity.application).grantPermissions(receiverPermission)
+            assertEquals(PackageManager.PERMISSION_GRANTED, activity.checkSelfPermission(receiverPermission))
             HarmonyContainer.forTest = false
             Prefs.setCapsuleAroundCamera(true)
             CameraHoles.save(screen, null)
@@ -100,7 +109,7 @@ class VivoCutout42Test {
                     panel.advance(44)
                     val pill = panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == TASK_CAPSULE_TAG }
                     if (island != null) assertEquals(cutout!!.exactCenterX(), pill.boundsInRoot.center.x, 2f)
-                    else assertTrue(pill.boundsInRoot.top >= place.y)
+                    else assertTrue("$name top=${pill.boundsInRoot.top}, safeTop=${place.y}", pill.boundsInRoot.top >= place.y)
                     panel.capture("vivo-shape-$name")
                 } finally { panel.close() }
             }
@@ -110,6 +119,7 @@ class VivoCutout42Test {
             assertNotNull(place(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY).island)
             assertNull(place(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).island)
         } finally {
+            if (!alreadyGranted) shadowOf(activity.application).denyPermissions(receiverPermission)
             shadowOf(display).setDisplayCutout(null)
             CameraHoles.save(screen, saved)
             Prefs.setCapsuleAroundCamera(around)
