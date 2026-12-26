@@ -30,4 +30,7 @@
     <string name="speech_voice_doubao_v3_yichen">Yichen 3.0</string>
     <string name="speech_voice_doubao_v3_podcast">Late-Night Podcast 3.0</string>
     <string name="speech_voice_doubao_v3_jamie">Jamie 3.0</string>
+    <string name="provider_url_vertex_model_invalid">Invalid Vertex AI model ID. Only letters, numbers, dots, underscores, and hyphens are allowed.</string>
+    <string name="imagegen_resolution_8k">8K Ultra</string>
+    <string name="imagegen_preset_note_gemini_nano_banana_3">Latest flagship · 1K–8K &amp; multi-image editing</string>
 </resources>

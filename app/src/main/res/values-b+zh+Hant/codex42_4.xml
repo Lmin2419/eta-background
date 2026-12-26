@@ -30,4 +30,7 @@
     <string name="speech_voice_doubao_v3_yichen">儒雅逸辰 3.0</string>
     <string name="speech_voice_doubao_v3_podcast">深夜播客 3.0</string>
     <string name="speech_voice_doubao_v3_jamie">Jamie 3.0</string>
+    <string name="provider_url_vertex_model_invalid">Vertex AI 模型 ID 無效，僅允許字母、數字、點、底線和連字號。</string>
+    <string name="imagegen_resolution_8k">8K 極致高畫質</string>
+    <string name="imagegen_preset_note_gemini_nano_banana_3">最新主力 · 支援 1K~8K 與多圖編輯</string>
 </resources>
