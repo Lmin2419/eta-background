@@ -1,0 +1,88 @@
+package io.github.mangi.eta.ui.components
+
+import android.app.Application
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
+import io.github.mangi.eta.agent.overlay.AgentOverlayState
+import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
+import io.github.mangi.eta.ui.app.DeviceModeScreens
+import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.ThinkingMessageUi
+import io.github.mangi.eta.ui.model.UserMessageUi
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h896dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LoopRedraw42Test {
+    @Test
+    fun fiveSecondsOfWindowDraws() {
+        DeviceModeScreens.initEnvironment()
+        val page = mutableStateOf("idle")
+        val text = mutableStateOf("第一行")
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val panel = Stage3TestPanel(controller.get(), reduceMotion = false, blur = false) {
+            when (page.value) {
+                "glow" -> AgentOverlayGlow(AgentOverlayState(), ScreenCornerRadii(30f, 30f, 30f, 30f))
+                "skeleton" -> EtaSkeletonChat()
+                else -> {
+                    val message = when (page.value) {
+                        "thinking" -> ThinkingMessageUi("t", "先核对时间。", isStreaming = true)
+                        "streaming" -> AgentMessageUi("a", text.value, isStreaming = true)
+                        else -> AgentMessageUi("a", text.value)
+                    }
+                    DeviceModeScreens.Home(listOf(UserMessageUi("u", "整理记录"), message), "笔记",
+                        streaming = page.value != "idle")
+                }
+            }
+        }
+        try {
+            panel.advance(30)
+            val window = shadowOf(panel.root() as View)
+            var before = panel.bitmap()
+            var after = panel.bitmap()
+            val counts = linkedMapOf<String, Int>()
+            for (scene in listOf("idle", "thinking", "streaming", "glow", "skeleton")) {
+                page.value = scene
+                panel.advance(100)
+                var draws = 0
+                var changed = 0
+                before.eraseColor(0)
+                panel.draw(before)
+                repeat(312) { frame ->
+                    window.clearWasInvalidated()
+                    if (scene == "streaming" && frame % 8 == 0) text.value += "字"
+                    panel.advance()
+                    if (window.wasInvalidated()) draws++
+                    after.eraseColor(0)
+                    panel.draw(after)
+                    if (!after.sameAs(before)) changed++
+                    val swap = before
+                    before = after
+                    after = swap
+                }
+                counts[scene] = draws
+                println("Scene $scene, draws=$draws, changed=$changed")
+            }
+            before.recycle()
+            after.recycle()
+            println("Window draws in 4,992 ms: $counts")
+            assertTrue("idle draws: $counts", counts.getValue("idle") == 0)
+            for (scene in listOf("glow", "skeleton")) {
+                assertTrue("$scene draws: $counts", counts.getValue(scene) in 100..155)
+            }
+        } finally {
+            panel.close()
+            controller.pause().stop().destroy()
+        }
+    }
+}
