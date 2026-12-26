@@ -1,0 +1,52 @@
+{
+  "android": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "keys": [
+    "eta_tasks_completed",
+    "eta_tasks_no_completed",
+    "eta_task_elapsed",
+    "task_visual_success",
+    "task_visual_failed",
+    "eta_tasks"
+  ],
+  "sources": [
+    {
+      "locale": "en_US",
+      "path": "app/src/main/res/values/strings.xml",
+      "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+      "values": [
+        "Completed",
+        "No completed tasks yet",
+        "Elapsed %1$s",
+        "Completed",
+        "Not completed",
+        "Tasks"
+      ]
+    },
+    {
+      "locale": "base",
+      "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+      "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+      "values": [
+        "已完成",
+        "还没有已完成的任务",
+        "用时 %1$s",
+        "已完成",
+        "未完成",
+        "任务"
+      ]
+    },
+    {
+      "locale": "zh_Hant",
+      "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+      "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+      "values": [
+        "已完成",
+        "還沒有已完成的任務",
+        "耗時 %1$s",
+        "已完成",
+        "未完成",
+        "任務"
+      ]
+    }
+  ]
+}

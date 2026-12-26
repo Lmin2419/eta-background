@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "eta_tasks_completed",
+      "value": "Completed"
+    },
+    {
+      "name": "eta_tasks_no_completed",
+      "value": "No completed tasks yet"
+    },
+    {
+      "name": "eta_task_elapsed",
+      "value": "Elapsed %1$s"
+    },
+    {
+      "name": "task_visual_success",
+      "value": "Completed"
+    },
+    {
+      "name": "task_visual_failed",
+      "value": "Not completed"
+    },
+    {
+      "name": "eta_tasks",
+      "value": "Tasks"
+    }
+  ]
+}
