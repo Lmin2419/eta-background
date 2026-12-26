@@ -288,7 +288,14 @@ class Smoke:
         # Double-check the public engine binary only. Credentials never leave the AVD.
         check(self.shell("sha256sum", stage + "/vdrive.dex").split()[0] == digest, "staged dex mismatch")
         self.record("deploy uid=" + self.shell("id", "-u"))
-        self.shell("sh", stage + "/install_vdrive.sh", stage)
+        try:
+            self.shell("sh", stage + "/install_vdrive.sh", stage)
+        except subprocess.CalledProcessError as exc:
+            # Never print the shell transcript, environment, token, or argv.
+            data = (exc.stdout or b"").decode(errors="replace")
+            codes = re.findall(r"^ETA_ENGINE_ERROR=([A-Z_]{1,48})\r?$", data, re.MULTILINE)
+            self.record(f"install exit={exc.returncode} errors={','.join(codes) or 'unreported'}")
+            raise
         if not root:
             self.shell("rm", "-rf", stage)
         status = self.rpc("status")

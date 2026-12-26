@@ -142,7 +142,7 @@ class SmokeDriver : Instrumentation() {
                 val pdf = io.github.mangi.eta.agent.document.documentSmoke38(targetContext)
                 sendStatus(1, Bundle().apply { putString("document", pdf) })
                 resumePageHost()
-                artifactPageSmoke(driver, host, { command("wm user-rotation lock $it") }, ::snap)
+                artifactPageSmoke(driver, host, { rotateProbe(it) }, ::snap)
                 val returnedBy = SystemClock.uptimeMillis() + 10_000
                 while (!host.hasWindowFocus() && SystemClock.uptimeMillis() < returnedBy) SystemClock.sleep(80)
                 check(host.hasWindowFocus())
@@ -173,6 +173,19 @@ class SmokeDriver : Instrumentation() {
             }
         }
     }
+    private fun rotateProbe(rotation: Int) {
+        // Android 11 lacks the newer wm user-rotation spelling. Ask the framework
+        // directly and wait for the actual display, not just shell command exit.
+        if (android.os.Build.VERSION.SDK_INT == 30) {
+            check(driver.setRotation(rotation))
+            val end = SystemClock.uptimeMillis() + 10_000
+            while (host.display?.rotation != rotation && SystemClock.uptimeMillis() < end) {
+                SystemClock.sleep(80)
+            }
+            check(host.display?.rotation == rotation)
+        } else command("wm user-rotation lock $rotation")
+    }
+
     private fun command(cmd: String) {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(driver.executeShellCommand(cmd)).use { it.readBytes() }
     }
@@ -972,9 +985,19 @@ class SmokeDriver : Instrumentation() {
         val items = listOf("字号", "刷新率", "亮度", "休眠", "护眼", "小陈", "小陈同事", "接龙群", "家人", "项目组")
         val answers = listOf("默认", "120 Hz", "64%", "一分钟", "已开启", "周五见", "下午开会", "还剩三名", "到了", "已归档")
         for ((i, label) in items.withIndex()) {
-            val tree = read { s -> s.nodes.any { it.text == label } }
-            val node = tree.nodes.first { it.text == label }
-            check(service.clickNode(tree, node.index).ok)
+            // Arrival of the answer can precede the accessibility content event. Require
+            // a fresh, stable target before a single dispatch. Never replay a click.
+            var previous: android.graphics.Rect? = null
+            val tree = read { s ->
+                val node = s.nodes.singleOrNull { it.text == label && it.clickable && it.enabled }
+                val stable = node != null && !node.bounds.isEmpty && node.bounds == previous
+                previous = node?.bounds?.let { android.graphics.Rect(it) }
+                stable
+            }
+            val node = tree.nodes.single { it.text == label }
+            val outcome = service.clickNode(tree, node.index)
+            if (!outcome.ok) mark("click-$i-" + outcome.code)
+            check(outcome.ok)
             read { s -> s.nodes.any { it.text == "$label · " + answers[i] } }
             passed++
             mark("lookup-$i")
@@ -1056,8 +1079,8 @@ class SmokeDriver : Instrumentation() {
                     command("settings put system font_scale 2.0")
                     awaitScaledHost(old)
                 }
-                28 -> command("wm user-rotation lock 1")
-                36 -> command("wm user-rotation lock 0")
+                28 -> rotateProbe(1)
+                36 -> rotateProbe(0)
                 44 -> command("wm size 1768x2208")
             }
             if (i == 10 || i == 20 || i == 28 || i == 36 || i == 44) awaitPageWindow(i)
@@ -1315,7 +1338,7 @@ class SmokeDriver : Instrumentation() {
         SystemClock.sleep(1000)
         check(at("restored") == start)
         for (rotation in listOf(1,0)) {
-            command("wm user-rotation lock $rotation")
+            rotateProbe(rotation)
             SystemClock.sleep(900)
             runOnMainSync { capsule.refit() }
             at("rotate$rotation")
