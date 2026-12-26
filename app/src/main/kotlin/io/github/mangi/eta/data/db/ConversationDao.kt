@@ -265,6 +265,22 @@ internal interface ConversationDao : ChunkedTextDao {
     @Insert
     suspend fun insertSearchEntry(entry: MessageSearchEntry)
 
+    /** 输入框的 @ 菜单需要窗口外的附件，但不应把整个会话及所有分块读进内存。 */
+    @Query("""
+        SELECT m.id, m.content
+        FROM conversation_messages m JOIN conversations c ON c.id = m.conversation_id
+        WHERE m.conversation_id = :conversationId AND c.deleted_at IS NULL AND m.type = 'user'
+          AND (substr(m.content, 1, length(:prefix)) = :prefix OR
+            (substr(m.content, 1, length(:chunks)) = :chunks AND EXISTS (
+                SELECT 1 FROM agent_text_chunks t
+                WHERE t.owner_table = 'conversation_messages' AND t.owner_id = m.id
+                  AND t.field = 'content' AND t.chunk_index = 0
+                  AND substr(t.content, 1, length(:prefix)) = :prefix
+            )))
+        ORDER BY m.sort_index DESC
+    """)
+    suspend fun filePromptRows(conversationId: String, prefix: String, chunks: String): List<ConversationMessageContent>
+
     @Query("SELECT id, content FROM conversation_messages WHERE conversation_id = :conversationId AND id IN (:messageIds)")
     suspend fun messageContents(conversationId: String, messageIds: List<String>): List<ConversationMessageContent>
 
