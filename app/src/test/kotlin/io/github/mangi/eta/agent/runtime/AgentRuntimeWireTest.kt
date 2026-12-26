@@ -145,7 +145,11 @@ class AgentRuntimeWireTest {
         val event = AgentEvent.ContextCompaction("long", "completed", archiveId = "fold-1", summaryText = "摘".repeat(20_000), coveredUserTurns = 3)
         val decoded = AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(event)) as AgentEvent.ContextCompaction
         assertEquals(12_000, decoded.summaryText.length)
+        assertEquals(event.summaryText.take(12_000), decoded.summaryText)
+        assertEquals(20_000, event.summaryText.length)
         assertEquals(3, decoded.coveredUserTurns)
+        val boundary = event.copy(summaryText = "摘".repeat(11_999) + "末")
+        assertEquals(boundary, AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(boundary)))
     }
 
     @Test
