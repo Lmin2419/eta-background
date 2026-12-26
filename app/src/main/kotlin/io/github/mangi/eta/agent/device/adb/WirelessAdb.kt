@@ -174,6 +174,14 @@ internal object WirelessAdb {
             }
         }
 
+    /** 仅复用已配对、已开启的本机调试通道。观察和打字均不主动打开无线调试。 */
+    fun <T> whenConnected(context: Context, block: (AdbConnection) -> T): T? {
+        if (!Prefs.builtinAdbPaired() || !WirelessDebuggingSwitch(context).isOn()) return null
+        val port = kotlinx.coroutines.runBlocking { AdbMdns.find(context, AdbMdns.CONNECT, 1_200L) } ?: return null
+        val key = AdbKeyStore.loadOrCreate(context.applicationContext).first
+        return AdbConnection.connect(LOOPBACK, port, key).use(block)
+    }
+
     private const val LOOPBACK = "127.0.0.1"
 
     private class AdbShellSession(private val connection: AdbConnection) : AdbGrantRunner.ShellSession {

@@ -29,4 +29,7 @@
     <string name="wake_overlay_42">允许 PANG 显示在其他应用上层，就能在使用其他应用时叫出悬浮助理。</string>
     <string name="wake_widget_42">桌面小组件</string>
     <string name="wake_widget_manual_42">长按桌面空白处，选择「小组件 › PANG」。</string>
+    <string name="simulated_touch_denied_42">系统不让模拟点击：看看开发者选项里有没有和「USB 调试」「模拟点击」有关的安全开关。</string>
+    <string name="accessibility_lost_title_42">PANG 的无障碍服务已关闭</string>
+    <string name="accessibility_lost_42">没能自动恢复，点这里去无障碍设置里检查。</string>
 </resources>

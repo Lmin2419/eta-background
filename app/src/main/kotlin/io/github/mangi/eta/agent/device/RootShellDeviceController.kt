@@ -26,6 +26,7 @@ internal class RootShellDeviceController(
     private val logger: AgentLogger,
     private val screenshotExcludedPackages: () -> Set<String> = { emptySet() },
     private val rootAvailable: () -> Boolean = { RootAccess.isGranted },
+    private val context: Context? = null,
 ) : AutoCloseable {
     private val processSupervisor = ShellProcessSupervisor(rootAvailable = rootAvailable)
 
@@ -269,38 +270,17 @@ internal class RootShellDeviceController(
     fun tap(x: Int, y: Int): String {
         if (AgentAccessibilityService.current() == null && !rootAvailable()) return accessibilityUnavailable()
         validatePoint(x, y)
-        AgentAccessibilityService.current()?.let { service ->
-            val settleAnchor = service.currentUiActivitySequence()
-            val result = service.gestureTap(x.toFloat(), y.toFloat())
-            if (result.ok) {
-                waitForUiSettle("tap", service, settleAnchor)
-                return nodeActionJson("tap", result)
-            }
-            if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
-                return nodeActionJson("tap", result)
-            }
-            if (!rootAvailable()) return nodeActionJson("tap", result)
-        }
-        return inputCommand("input tap $x $y", "tap")
+        return gesture("tap", "input tap $x $y") { it.gestureTap(x.toFloat(), y.toFloat()) }
     }
 
     fun longPress(x: Int, y: Int, durationMs: Int): String {
         if (AgentAccessibilityService.current() == null && !rootAvailable()) return accessibilityUnavailable()
         validatePoint(x, y)
         val duration = durationMs.coerceIn(300, 3_000)
-        AgentAccessibilityService.current()?.let { service ->
-            val settleAnchor = service.currentUiActivitySequence()
-            val result = service.gestureTap(x.toFloat(), y.toFloat(), duration.toLong())
-            if (result.ok) {
-                waitForUiSettle("long_press", service, settleAnchor)
-                return nodeActionJson("long_press", result.copy(method = "GESTURE_LONG_PRESS"))
-            }
-            if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
-                return nodeActionJson("long_press", result)
-            }
-            if (!rootAvailable()) return nodeActionJson("long_press", result)
+        return gesture("long_press", "input swipe $x $y $x $y $duration") {
+            val result = it.gestureTap(x.toFloat(), y.toFloat(), duration.toLong())
+            if (result.ok) result.copy(method = "GESTURE_LONG_PRESS") else result
         }
-        return inputCommand("input swipe $x $y $x $y $duration", "long_press")
     }
 
     fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int): String {
@@ -308,25 +288,53 @@ internal class RootShellDeviceController(
         validatePoint(x1, y1)
         validatePoint(x2, y2)
         val duration = durationMs.coerceIn(100, 2_000)
-        AgentAccessibilityService.current()?.let { service ->
-            val settleAnchor = service.currentUiActivitySequence()
-            val result = service.gestureSwipe(
-                x1.toFloat(),
-                y1.toFloat(),
-                x2.toFloat(),
-                y2.toFloat(),
-                duration.toLong(),
-            )
-            if (result.ok) {
-                waitForUiSettle("swipe", service, settleAnchor)
-                return nodeActionJson("swipe", result)
-            }
-            if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
-                return nodeActionJson("swipe", result)
-            }
-            if (!rootAvailable()) return nodeActionJson("swipe", result)
+        return gesture("swipe", "input swipe $x1 $y1 $x2 $y2 $duration") {
+            it.gestureSwipe(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), duration.toLong())
         }
-        return inputCommand("input swipe $x1 $y1 $x2 $y2 $duration", "swipe")
+    }
+
+    private fun gesture(
+        tool: String,
+        command: String,
+        send: (AgentAccessibilityService) -> AgentAccessibilityService.NodeActionResult,
+    ): String {
+        val service = AgentAccessibilityService.current() ?: return inputCommand(command, tool)
+        fun perform(): AgentAccessibilityService.NodeActionResult {
+            val anchor = service.currentUiActivitySequence()
+            return send(service).also { if (it.ok) waitForUiSettle(tool, service, anchor) }
+        }
+        val first = perform()
+        if (first.ok || !GestureFallbackPolicy.mayFallbackToRoot(first.code)) return nodeActionJson(tool, first)
+        val rejected = nodeActionJson(tool, first)
+        if (Build.VERSION.SDK_INT >= 33) return if (rootAvailable()) inputCommand(command, tool) else rejected
+        val layout = service.inputLayout()
+        fun retry(hint: String): String {
+            if (layout == null || AgentAccessibilityService.current() !== service || processSupervisor.isClosing ||
+                Thread.currentThread().isInterrupted) return errorJson(InputPermission.CODE, hint)
+            coordinateLayoutError(layout)?.let { return it }
+            return JSONObject(nodeActionJson(tool, perform())).put("hint", hint).toString()
+        }
+        if (rootAvailable()) return inputCommand(command, tool, ::retry)
+        // 仅在无障碍明确没提交手势、无线调试已配对且开着时走一次 shell。不自动开调试。
+        if (layout == null || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return rejected
+        var sent = false
+        val anchor = service.currentUiActivitySequence()
+        val shell = try {
+            io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
+                if (processSupervisor.isClosing || Thread.currentThread().isInterrupted ||
+                    AgentAccessibilityService.current() !== service || service.inputLayout() != layout) return@whenConnected null
+                sent = true
+                connection.shell(command, timeoutMs = 8_000)
+            }
+        } catch (_: Exception) { null }
+        if (!sent) return rejected
+        if (shell == null || shell.exitCode < 0) return nodeActionJson(tool, AgentAccessibilityService.NodeActionResult.outcomeUnknown())
+        if (InputPermission.denied(shell.exitCode, shell.stdout + "\n" + shell.stderr)) {
+            return retry(InputPermission.explain(service))
+        }
+        if (shell.exitCode != 0) return errorJson("COMMAND_FAILED", "exit=${shell.exitCode}")
+        waitForUiSettle(tool, service, anchor)
+        return okJson(tool, "adb")
     }
 
     fun scroll(
@@ -1058,6 +1066,11 @@ internal class RootShellDeviceController(
             timeoutSeconds = 8,
         )
         if (result.output == "ROOT_REQUIRED" && result.exitCode == -1) return rootRequired()
+        if (InputPermission.denied(result.exitCode, result.output)) {
+            val hint = InputPermission.explain(context)
+            // 没有最初的无障碍快照，不能把滚动指定节点改成滚动整个窗口。
+            return scrollErrorJson(tool, direction, InputPermission.CODE, hint)
+        }
         val commandOutcome = ShellActionOutcomePolicy.classify(result.exitCode)
         if (commandOutcome == ShellActionOutcomePolicy.Outcome.FAILED) {
             return scrollErrorJson(
@@ -1193,12 +1206,16 @@ internal class RootShellDeviceController(
                 "${node.desc}|${node.bounds.toShortString()}"
         }
 
-    private fun inputCommand(command: String, tool: String): String {
+    private fun inputCommand(command: String, tool: String, onDenied: ((String) -> String)? = null): String {
         if (!rootAvailable()) return rootRequired()
         val service = AgentAccessibilityService.current()
         val settleAnchor = service?.currentUiActivitySequence()
         val result = runSuText(command, timeoutSeconds = 8)
         if (result.output == "ROOT_REQUIRED" && result.exitCode == -1) return rootRequired()
+        if (command.startsWith("input ") && InputPermission.denied(result.exitCode, result.output)) {
+            val hint = InputPermission.explain(context ?: service)
+            return onDenied?.invoke(hint) ?: errorJson(InputPermission.CODE, hint)
+        }
         return when (ShellActionOutcomePolicy.classify(result.exitCode)) {
             ShellActionOutcomePolicy.Outcome.SUCCEEDED -> {
                 waitForUiSettle(tool, service, settleAnchor)
