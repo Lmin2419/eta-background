@@ -46,10 +46,18 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
   const result = settings.contextCompaction ? (await runTextContext(request, control, (r, c, e) => complete(r, c, wire, e), receive, settings.contextCompaction)).assistant! : await complete(request, control, wire, receive);
   const finalText = string(result.content), finalReasoning = string(result.reasoning_content);
   if (finalText !== lastText) onText?.(finalText); if (finalReasoning !== lastReasoning) onReasoning?.(finalReasoning);
-  const parts = gemini?geminiSteps(result):anthropic?anthropicContentBlocks(result):outputItems(result), input = usage?.inputTokens || 0, output = usage?.outputTokens || 0;
+  const parts = gemini?geminiSteps(result):anthropic?anthropicContentBlocks(result):outputItems(result);
+  // The legacy durable TokenUsage requires both integer counts. Missing counters
+  // cannot be recorded as zero; an explicit provider zero is still a real value.
+  // Keep the separate Provider Usage events (including partial context information)
+  // for context management. Do not claim a complete durable record from them.
+  const validCounter=(value:number|null|undefined):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
+  const input=usage?.inputTokens,output=usage?.outputTokens;
+  const total=validCounter(usage?.contextTokens)?usage!.contextTokens:validCounter(input)&&validCounter(output)?input+output:null;
+  const durableUsage=validCounter(input)&&validCounter(output)&&validCounter(total)?{input,output,total}:undefined;
   return { message: { role: 'assistant', content: finalText, ...(Array.isArray(result.tool_calls) ? { tool_calls: result.tool_calls as ToolCall[] } : {}), ...(parts ? { providerProtocol: gemini?'gemini':anthropic?'anthropic':'responses', providerParts: parts as JsonObject[],...(gemini?{providerSuggestions:pendingGeminiSuggestions(result) as string[]}:{}) } : {}) },
     finishReason: foundationFinishReason(string(result.finish_reason)), reasoning: finalReasoning,
-    ...(usage ? { usage: { input, output, total: usage.contextTokens ?? input + output } } : {}) };
+    ...(durableUsage ? { usage: durableUsage } : {}) };
 }
 export function implementedProtocol(protocol?: string): boolean { return !protocol || protocol === 'chat_completions' || protocol === 'responses' || protocol === 'anthropic' || protocol === 'gemini'; }
 
