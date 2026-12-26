@@ -59,6 +59,7 @@ for (const match of moduleJson.matchAll(/"srcEntry"\s*:\s*"\.\/ets\/([^"]+)"/g))
   entries['srcEntry:' + match[1]] = path.join(src, match[1]);
 }
 entries.preview = path.join(src, 'pages/FoundationPreview.ets');
+entries.previewLocalRoles = path.join(src, 'pages/PangLocalRolePreview.ets');
 entries.etaGallery = path.join(src, 'pages/EtaGallery.ets');
 // Keep direct core entries as additional checks; Index and EntryAbility now use these ports.
 entries.etaNavigationCore = path.join(src, 'core/eta/etaNavigation.ts');

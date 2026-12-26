@@ -32,6 +32,18 @@ class ConversationUiTests(unittest.TestCase):
             with self.subTest(report=report), self.assertRaises(ValueError):
                 v.exact_absent(report)
 
+    def test_diagnostic_counts_without_disclosing_content(self):
+        report = {"matches":[self.good(text="private synthetic text")["matches"][0],
+                             self.good(window="synthetic-other",id="foreign")["matches"][0]]}
+        result=v.diagnostic(report,"row")
+        self.assertEqual(result,{"report_valid":True,"match_count":2,"own_count":1,"visible_own_count":1,
+                                 "enabled_own_count":1,"own_window_count":1,"long_row_own_count":1,"gate":False})
+        self.assertNotIn("private",str(result))
+        self.assertEqual(v.diagnostic({"matches":None},"row"),{"report_valid":False})
+        self.assertTrue(v.diagnostic({"matches":[]},"absent")["gate"])
+        self.assertFalse(v.diagnostic(self.good(hidden=True),"row")["gate"])
+        self.assertTrue(v.diagnostic(self.good(),"row")["gate"])
+
     def test_original_rounds_required(self):
         rounds=["installations=1","completed_chat_restart_rounds=0","fixture_exact_model_and_badge_same_window=true"]
         for i in range(1,4):

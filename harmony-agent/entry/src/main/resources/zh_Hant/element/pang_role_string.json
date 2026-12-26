@@ -1,0 +1,84 @@
+{
+  "string": [
+    {
+      "name": "pang_role_title",
+      "value": "角色資料庫"
+    },
+    {
+      "name": "pang_role_scope",
+      "value": "僅在本機手動儲存角色名稱和簡介。不會綁定對話、自動生成或傳送給模型。"
+    },
+    {
+      "name": "pang_role_name",
+      "value": "角色名稱"
+    },
+    {
+      "name": "pang_role_description",
+      "value": "角色簡介"
+    },
+    {
+      "name": "pang_role_save",
+      "value": "儲存角色資料"
+    },
+    {
+      "name": "pang_role_cancel",
+      "value": "取消編輯"
+    },
+    {
+      "name": "pang_role_saved",
+      "value": "角色資料已儲存"
+    },
+    {
+      "name": "pang_role_removed",
+      "value": "角色資料已刪除"
+    },
+    {
+      "name": "pang_role_failed",
+      "value": "操作未完成，未顯示成功。請返回清單重新整理後再試。"
+    },
+    {
+      "name": "pang_role_unavailable",
+      "value": "暫時無法讀取本機角色資料。"
+    },
+    {
+      "name": "pang_role_retry",
+      "value": "重新讀取"
+    },
+    {
+      "name": "pang_role_create",
+      "value": "新增角色"
+    },
+    {
+      "name": "pang_role_empty",
+      "value": "尚無本機角色資料。"
+    },
+    {
+      "name": "pang_role_no_description",
+      "value": "沒有簡介"
+    },
+    {
+      "name": "pang_role_edit",
+      "value": "編輯資料"
+    },
+    {
+      "name": "pang_role_delete",
+      "value": "刪除角色資料"
+    },
+    {
+      "name": "pang_role_list",
+      "value": "返回角色清單"
+    },
+    {
+      "name": "pang_role_delete_confirm",
+      "value": "確定刪除此角色資料？此操作無法復原。"
+    },
+    {
+      "name": "pang_role_cancel_delete",
+      "value": "取消刪除"
+    },
+    {
+      "name": "pang_role_confirm_delete",
+      "value": "確認刪除此資料"
+    }
+  ]
+}

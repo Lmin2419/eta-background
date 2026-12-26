@@ -44,3 +44,20 @@ test('read-only usage and explicit diagnostics return to actual settings without
   c.navigate('chat');
   assert.equal(c.snapshot().screen,'chat');
 });
+
+test('local backup inventory and role library remain settings destinations without model activity', async () => {
+  const c=previewController();
+  await c.initialize();
+  c.draft('synthetic draft retained');
+  const before=c.ports.chats.snapshot();
+  c.navigate('settings');
+  for (const page of ['localRoles','backupInventory'] as const) {
+    c.navigate(page);
+    assert.equal(c.snapshot().screen,page);
+    assert.equal(c.back(),true);
+    assert.equal(c.snapshot().screen,'settings');
+    assert.equal(c.snapshot().chat.input,'synthetic draft retained');
+    assert.deepEqual(c.ports.chats.snapshot(),before);
+    assert.equal(c.runtime.active(),false);
+  }
+});

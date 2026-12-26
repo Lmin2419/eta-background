@@ -6,6 +6,7 @@ import { EmptyEtaSlot } from './EtaCard';
 
 @Component
 export struct EtaPreferenceRow {
+  @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
   @Prop isEnabled: boolean = true;
@@ -55,7 +56,7 @@ export struct EtaPreferenceRow {
       }
     }.width('100%')
       .backgroundColor(this.holding || this.pressed ? $r('app.color.eta_preference_held') : $r('app.color.eta_transparent'))
-      .enabled(this.isEnabled)
+      .enabled(this.isEnabled).id(this.controlId)
       .onTouch((event: TouchEvent) => {
         if (event.type === TouchType.Down) this.pressed = true;
         else if (event.type === TouchType.Up || event.type === TouchType.Cancel) this.pressed = false;
@@ -84,6 +85,7 @@ export struct EtaPreference {
 }
 @Component
 export struct EtaArrowPreference {
+  @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
   @Prop isEnabled: boolean = true;
@@ -104,7 +106,7 @@ export struct EtaArrowPreference {
     }
   }
   build() {
-    EtaPreferenceRow({ title: this.title, summary: this.summary, isEnabled: this.isEnabled, holding: this.holding,
+    EtaPreferenceRow({ controlId: this.controlId, title: this.title, summary: this.summary, isEnabled: this.isEnabled, holding: this.holding,
       hasLeading: this.hasLeading, hasBottom: this.hasBottom, hasActions: true,
       startAction: () => { this.startAction(); }, bottomAction: () => { this.bottomAction(); }, endActions: () => { this.trailing(); }, onAction: this.onAction })
   }

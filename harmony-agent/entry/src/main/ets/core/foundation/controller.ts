@@ -5,6 +5,7 @@ import {McpServerRepository} from '../eta/mcp/mcpRepository';
 import {McpTransport} from '../eta/mcp/mcpHttpClient';
 import {AgentMemoryUiStore,MemoryUiState,emptyMemoryState} from '../eta/memory/agentMemoryStore';
 import {AgentMemoryRepository} from '../eta/memory/agentMemoryRepository';
+import { PangLocalRoleRepository } from '../role/localRoleLibrary';
 import { RuntimePreferences, RuntimePreferencesRepository, defaultRuntimePreferences } from '../eta/runtimePreferences';
 // Ported interaction adapter from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -72,7 +73,7 @@ export interface FoundationDependencies {
   load(): Promise<void>; transport(): HttpTransport; uuid(): string;
   /** Optional so tests and the preview can run without a persistent log. */
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
-  memory?:AgentMemoryRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
+  memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
   paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
   elapsed?:()=>number; diagnostics?: DiagnosticLog; environment?: () => Promise<DiagnosticEnvironment>;
   /** Foreground lifecycle may let only an already-issued text request finish. */

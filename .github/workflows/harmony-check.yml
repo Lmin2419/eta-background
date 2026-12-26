@@ -190,6 +190,8 @@ jobs:
         run: |
           python3 -B scripts/pang-ci/test-verify-own-smoke.py
           python3 -B scripts/pang-ci/test-prepare-emulator-manifest.py
+          python3 -B scripts/pang-ci/test-verify-conversation-ui.py
+          python3 -B scripts/pang-ci/test-audit-transfer-sdk.py
       - name: 校验并运行固定工具链
         id: tools
         run: bash scripts/pang-ci/toolchain.sh
@@ -209,6 +211,9 @@ jobs:
         id: sdk
         if: always() && steps.tools.outcome == 'success'
         run: bash scripts/pang-ci/fetch-sdk.sh
+      - name: 只读确认已校验 SDK 文件传输能力声明（非运行时验收）
+        if: always() && steps.sdk.outcome == 'success'
+        run: python3 -B scripts/pang-ci/audit-transfer-sdk.py > "$PANG_CI_ROOT/report/transfer-sdk-capability.json"
       - name: 保存已校验的官方压缩包
         if: always() && steps.sdk.outcome == 'success' && steps.oniro-sdk-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
@@ -233,6 +238,7 @@ jobs:
           name: oniro-build-report-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/pang40-ci/report/sdk-verified.txt
+            ${{ runner.temp }}/pang40-ci/report/transfer-sdk-capability.json
             ${{ runner.temp }}/pang40-ci/report/build-wrapper.log
             ${{ runner.temp }}/pang40-ci/report/chat-product-stage.txt
             ${{ runner.temp }}/pang40-ci/report/build.log

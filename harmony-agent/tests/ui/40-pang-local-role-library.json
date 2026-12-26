@@ -1,0 +1,256 @@
+{
+  "name": "40-pang-local-role-library",
+  "page": "pages/PangLocalRolePreview",
+  "steps": [
+    {
+      "waitFor": {
+        "text": "新建角色"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "text": "尚无本机角色资料。"
+      }
+    },
+    {
+      "expect": {
+        "contains": "不会绑定对话、自动生成或发送给模型"
+      }
+    },
+    {
+      "tap": {
+        "text": "新建角色"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-role-name"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-role-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "Cancelled fixture"
+    },
+    {
+      "tap": {
+        "text": "取消编辑"
+      }
+    },
+    {
+      "expect": {
+        "text": "尚无本机角色资料。"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Cancelled fixture"
+      }
+    },
+    {
+      "tap": {
+        "text": "新建角色"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-role-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "Local botanist"
+    },
+    {
+      "tap": {
+        "id": "pang-role-description"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "Synthetic gardening notes"
+    },
+    {
+      "screenshot": "role-edit-draft"
+    },
+    {
+      "tap": {
+        "text": "保存角色资料"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已保存"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Local botanist"
+      }
+    },
+    {
+      "expect": {
+        "text": "Synthetic gardening notes"
+      }
+    },
+    {
+      "screenshot": "role-detail-saved"
+    },
+    {
+      "tap": {
+        "text": "返回角色列表"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Local botanist"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "role-library"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-role-preview-open"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-role-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Local botanist"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "Local botanist"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "编辑资料"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "编辑资料"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-role-description"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-role-description"
+      },
+      "expectChange": false
+    },
+    {
+      "type": " revised"
+    },
+    {
+      "tap": {
+        "text": "保存角色资料"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已保存"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "revised"
+      }
+    },
+    {
+      "screenshot": "role-edited"
+    },
+    {
+      "tap": {
+        "text": "删除角色资料"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "确定删除此角色资料"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Local botanist"
+      }
+    },
+    {
+      "screenshot": "role-delete-confirmation"
+    },
+    {
+      "tap": {
+        "text": "取消删除"
+      }
+    },
+    {
+      "expect": {
+        "text": "Local botanist"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "确认删除此资料"
+      }
+    },
+    {
+      "tap": {
+        "text": "删除角色资料"
+      }
+    },
+    {
+      "tap": {
+        "text": "确认删除此资料"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已删除"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "尚无本机角色资料。"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Local botanist"
+      }
+    },
+    {
+      "screenshot": "role-deleted"
+    }
+  ]
+}
