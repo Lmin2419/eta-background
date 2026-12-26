@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
+import androidx.core.graphics.createBitmap
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -111,7 +112,7 @@ internal class ShadowStamp private constructor(
 
         private fun render(path: Path, width: Int, height: Int, blur: Float, left: Int, right: Int, top: Int, bottom: Int): ShadowStamp {
             val pad = ceil(blur).toInt()
-            val bitmap = Bitmap.createBitmap(width + 2 * pad, height + 2 * pad, Bitmap.Config.ALPHA_8)
+            val bitmap = createBitmap(width + 2 * pad, height + 2 * pad, Bitmap.Config.ALPHA_8)
             Canvas(bitmap).apply {
                 translate(pad.toFloat(), pad.toFloat())
                 drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { if (blur > 0f) maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL) })

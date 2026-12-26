@@ -8,10 +8,10 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122605 · Choose Android or HarmonyOS, the debug link finds the right address, smoother scrolling**
+**3.3.5 · 2026122605 · Choose Android or HarmonyOS, the debug link can go through your computer, smoother scrolling**
 
 - **Choose your phone system**: pick Android or HarmonyOS at the top of the permission page and the setup guide, and only the matching permissions and steps are shown.
-- **HarmonyOS NEXT (Android container)**: the island sits around the camera, and the debug link now uses the address that reaches the phone from inside the container; a computer on the same Wi-Fi can pass it on if that fails (not yet verified on a real phone).
+- **HarmonyOS NEXT (Android container)**: the island sits around the camera, and when the debug link can't connect directly, a computer on the same Wi-Fi passes it on (not yet working on a real phone).
 - **Smoother scrolling**: card shadows are no longer computed one by one, and collapsing the title no longer rebuilds the whole list.
 - Phones with high refresh rates: the high refresh rate request, which had stopped working, is back.
 - **Faster background operation**: a tap no longer waits for the screen to go fully still, and a covering keyboard, the end of a list or a loading page is handled on the spot.
