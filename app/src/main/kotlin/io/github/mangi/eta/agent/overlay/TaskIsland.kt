@@ -2,7 +2,9 @@ package io.github.mangi.eta.agent.overlay
 
 import io.github.mangi.eta.ui.components.EtaRollingNumber
 import android.graphics.Region
+import android.os.Build
 import android.view.View
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -52,10 +54,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -83,7 +87,7 @@ import top.yukonga.miuix.kmp.basic.Text
 internal data class IslandCopy(
     /** 摄像头右边的步数或个数；没有数字可写时为 null，画三个小点。 */
     val tail: String?,
-    /** 需要用户处理时滴下来的那句话。 */
+    /** 读屏提示。只有卓易通把它挂在岛下。 */
     val line: String,
     /** 卡片的标题和说明。 */
     val title: String,
@@ -96,8 +100,7 @@ internal data class IslandCopy(
  * 灵动岛（2026122206）。三星这类系统不给第三方显示实况的手机，用它代替。
  *
  * - 平时：状态栏里一颗纯黑小岛，围着摄像头左右对称，左边圆环、右边步数，不写多余的字；
- * - 换步骤、来了新任务都不出声，看圆环和步数；只有需要用户处理时才滴下一句话，停在状态栏下面，一直留到处理完
- *   （2026-12-22 用户反馈自己冒出来的标题碍事；iPhone 也只在提醒时才自己展开）；
+ * - 需要用户处理时两翼略微加宽，换成静止的提醒图标。只有卓易通在状态栏下面留一句能点的短话；
  * - 点开：岛往下伸过状态栏，化开成一张卡片，和岛始终是同一块（2026122301）。时间、系统图标都不动。
  *
  * 底色永远是黑的（和孔一样），里面的字按深色配色来。位置来自 [IslandPlan]，每一帧的形状见 [shape]，窗口的三档大小见 [windowSize]。
@@ -153,20 +156,20 @@ internal fun TaskIsland(
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
     // 往下划点开，往上划收起。窗口要等点开才变大时，卡片不跟着手指走：窗口外面的部分画不出来。
-    val swipe = modifier.dragCapsule(expansion, expanded, { toggle() }, follow = expanded || !plan.covered)
+    val swipe = modifier.dragCapsule(expansion, expanded, { toggle() }, follow = expanded || (!plan.covered && !plan.compactWindow))
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
 
-    // 需要用户处理时滴一句话。收回去的路上还显示原来那句，不会半路换字。岛本身点不到的地方一直挂着一句。
-    val speaking = attention || plan.covered
+    // 只有卓易通会被状态栏截走点击。普通安卓无论什么状态，提示只留在读屏和展开的卡片里。
+    val speaking = plan.covered
     val words = if (attention) copy.line else copy.hint
-    var line by remember { mutableStateOf(onTop && speaking && !tucked) }
+    var line by remember(speaking) { mutableStateOf(onTop && speaking && !tucked) }
     var said by remember(taskKey) { mutableStateOf(words) }
     val report by rememberUpdatedState(onLineShown)
-    LaunchedEffect(taskKey, words, speaking, expanded, tucked) {
+    LaunchedEffect(taskKey, words, plan, tucked) {
         // 一直挂着的那句，卡片开着时也留在卡片后面：收起来时黑底直接停在它的大小，不会先瘪下去再鼓起来。
-        if (speaking && (!expanded || plan.covered) && !tucked) {
+        if (speaking && !tucked) {
             said = words
             // 刚冒出来时等岛长全了再滴。
             if (birth.value < 1f) snapshotFlow { birth.value }.first { it >= 1f }
@@ -174,8 +177,6 @@ internal fun TaskIsland(
             line = true
             return@LaunchedEffect
         }
-        // 点开时等卡片接过去了再收，这一滴不会先缩一下。
-        if (expanded && line) snapshotFlow { expansion.value }.first { it > 0.8f }
         line = false
         report(false)
     }
@@ -208,7 +209,7 @@ internal fun TaskIsland(
     val requestedTextPx = with(tailDensity) { IslandTailStyle.fontSize.toPx() }.coerceAtLeast(1f)
     val readableScale = (normalTextPx / requestedTextPx).coerceAtMost(1f)
     val tailText = rawTail?.takeIf { fittedTail + .01f >= readableScale }
-    val fullWing = plan.wing(if (tailText == null) 0 else ceil(targetTailSize.width * fittedTail).toInt())
+    val fullWing = plan.wing(if (tailText == null) 0 else ceil(targetTailSize.width * fittedTail).toInt(), attention)
     val wing = animateFloatAsState(fullWing.toFloat(), motion.morph(), label = "island_wing")
     // 等岛长出来以后再排卡片，不和它抢那几帧。
     var warm by remember { mutableStateOf(onTop) }
@@ -252,12 +253,13 @@ internal fun TaskIsland(
                     if (!tucked) Box(Modifier.testTag(tag).then(swipe).clickable(interactionSource = press, indication = null,
                         role = Role.Button) { toggle() }.semantics {
                             contentDescription = if (rawTail != null && tailText == null) "$description, $rawTail" else description
+                            if (attention && !speaking) liveRegion = LiveRegionMode.Polite
                             this[IslandShapeKey] = shape::value
                         })
                 },
                 {
                     // 卡片自己有按钮，这一层只接那句话的点击。
-                    if (line || lineVisible || showing) Box(Modifier.testTag(ISLAND_DROP_TAG).then(if (plan.covered && !expanded) swipe else Modifier)) {
+                    if (speaking && (line || lineVisible)) Box(Modifier.testTag(ISLAND_DROP_TAG).then(if (!expanded) swipe else Modifier)) {
                         if (!expanded) Box(Modifier.fillMaxSize().clearAndSetSemantics { }.clickable(
                             interactionSource = press, indication = null) { toggle() })
                     }
@@ -265,13 +267,13 @@ internal fun TaskIsland(
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
                 { androidx.compose.runtime.key(taskKey, busy) { IslandTail(tailText, ink) } },
                 {
-                    if (line || lineVisible) Text(said, if (showing) Modifier.clearAndSetSemantics { } else Modifier, color = ink, maxLines = 1, style = EtaTypography.footnote,
+                    if (speaking && (line || lineVisible)) Text(said, if (showing) Modifier.clearAndSetSemantics { } else Modifier, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
                 },
                 {
                     // 收着时只排好、不画，读屏也读不到。
                     if (showing || warm) RevealRegion({ h -> h * CapsuleGrowth.height(expansion.value) }) { anchor ->
-                        Column(if (showing) anchor else anchor.clearAndSetSemantics { }) {
+                        Column(if (showing) anchor.testTag(ISLAND_CARD_TAG) else anchor.clearAndSetSemantics { }) {
                             PageHeader(pages) { IslandCardHead(copy, attention, swipe, taskInk, links) { toggle() } }
                             body()
                         }
@@ -311,22 +313,25 @@ internal fun TaskIsland(
             fun below(size: IntSize) = plan.under(size.width).let {
                 IntRect(middle + it.left, plan.dropTop, middle + it.right, plan.dropTop + size.height)
             }
-            val drop = if (showing && content != null) below(card) else if (sentence != null) below(spoken) else null
+            val hintTouch = if (sentence != null) {
+                below(IntSize(spoken.width, maxOf(spoken.height, IslandPlan.LINE_TOUCH_DP.dp.roundToPx())))
+            } else null
+            val drop = if (showing && content != null) below(card) else hintTouch
             val island = IntRect(middle + small.left, 0, middle + small.right, plan.band)
             // 触摸的范围按停稳以后算，动画里不跟着变：每变一次系统都要重新登记一遍窗口。
-            val hanging = drop?.takeIf { if (expanded) content != null else speaking && sentence != null }?.let { if (expanded) it else below(spoken) }
+            val hanging = if (expanded) drop else hintTouch
             // 岛和下面那块之间连着的一截也算：点在黑色上，不该点到后面的应用。
             val wantedTouch = if (tucked) emptyList() else listOfNotNull(if (hanging != null) island.copy(bottom = plan.dropTop) else island, hanging)
             if (touch.value != wantedTouch) touch.value = wantedTouch
 
             fun fixed(size: IntSize) = Constraints.fixed(size.width.coerceAtLeast(0), size.height.coerceAtLeast(0))
             val islandTouch = slots[0].firstOrNull()?.measure(fixed(island.size))
-            val dropTouch = drop?.let { slots[1].firstOrNull()?.measure(fixed(it.size)) }
+            val dropTouch = hintTouch?.let { slots[1].firstOrNull()?.measure(fixed(it.size)) }
             // 报的高度必须是窗口要求的高度：窗口比内容高（手指按下就先放高了）或者矮的时候，报别的数，
             // Compose 会把内容摆到窗口正中间，岛就从摄像头掉下去了（2026122208 真机）。
             layout(constraints.maxWidth, constraints.constrainHeight(maxOf(plan.band, drop?.bottom ?: 0))) {
                 islandTouch?.place(island.topLeft)
-                if (drop != null) dropTouch?.place(drop.topLeft)
+                if (hintTouch != null) dropTouch?.place(hintTouch.topLeft)
                 // 圆环和步数一开始就停在长全以后的地方，岛从摄像头往两边长开把它们露出来，不从摄像头底下穿过去。
                 fun middle(height: Int) = plan.holeY - height / 2
                 val inset = IslandPlan.WING_INSET_DP.dp.toPx()
@@ -442,10 +447,19 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
 internal fun View.limitTouches(areas: List<IntRect>, plan: IslandPlan? = null) {
     // 卓易通把窗口交给鸿蒙去摆，这几块地方能不能原样传过去没人保证，传错了就点不到。窗口本来就只有看得见的那么大，
     // 所以不划范围，只在收起来的时候整个让开。
-    if (plan?.covered == true && areas.isNotEmpty()) { runCatching { rootSurfaceControl?.setTouchableRegion(null) }; return }
+    if (plan?.compactWindow == true) return
+    if (plan?.covered == true && areas.isNotEmpty()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) runCatching { rootSurfaceControl?.setTouchableRegion(null) }
+        return
+    }
     val region = Region()
     for (area in areas) region.op(area.left, area.top, area.right, area.bottom, Region.Op.UNION)
-    runCatching { rootSurfaceControl?.setTouchableRegion(region) }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        runCatching { rootSurfaceControl?.setTouchableRegion(region) }
+    } else if (plan?.covered != true &&
+        (rootView.layoutParams as? WindowManager.LayoutParams)?.type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+        LegacyIslandInsets.update(this, region)
+    }
 }
 
 /** 岛长出来多久以后把卡片的内容先排好。 */
@@ -453,4 +467,5 @@ private const val WARM_UP_MS = 600L
 /** 这一刻画出来的样子（横坐标从窗口中线量起），给测试逐帧核对：动画只在绘制里，节点的位置看不出来。 */
 internal val IslandShapeKey = SemanticsPropertyKey<() -> IslandShape>("IslandShape")
 internal const val ISLAND_DROP_TAG = "island_drop"
+internal const val ISLAND_CARD_TAG = "island_card"
 private const val CARD_RADIUS_DP = 28

@@ -105,6 +105,9 @@ class TaskIslandTest {
     /** 每一帧都要成立：岛包住摄像头、什么都没被窗口切掉、看得见的字不压在摄像头上、状态栏里除了小岛没有别的。 */
     private fun check(tag: String, at: String) {
         val box = runCatching { assertTrue("岛不见了", panel.nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == tag }); island() }.getOrElse { throw AssertionError("$at ${it.message}", it) }
+        if (!plan.covered) assertTrue("$at 安卓岛任何一帧都没有短话", panel.nodes().none {
+            it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG
+        })
         val camera = Rect(hole.centerX - hole.width / 2f, hole.centerY - hole.height / 2f, hole.centerX + hole.width / 2f, hole.centerY + hole.height / 2f)
         assertTrue("$at 岛要包住摄像头：$box", box.left <= camera.left && box.right >= camera.right && box.top <= camera.top && box.bottom >= camera.bottom)
         assertEquals("$at 左右对称", camera.center.x, box.center.x, 1f)
@@ -142,6 +145,7 @@ class TaskIslandTest {
     private val open = mutableStateOf(false)
     /** 从卡片里发出去的话。 */
     private val sent = mutableListOf<String>()
+    private var openedChat = 0
     private val fullscreen = mutableStateOf(false)
     private val tasks = listOf(OverlayTaskItem("a", "帮我点一杯冰拿铁送到公司"))
 
@@ -159,6 +163,7 @@ class TaskIslandTest {
         content.value = {
             AgentOverlayCapsule(state.value, open.value, false, { if (!open.value) frame.open(); open.value = !open.value },
                 { if (!open.value) frame.settled() }, {}, {}, {}, {}, { sent += it }, tasks = tasks, selectedTaskId = "a",
+                onOpenConversation = { openedChat++ },
                 onExpandedHeight = { cardHeight = it; if (open.value) frame.fit() }, island = plan, onIslandLine = frame::line, onIslandPress = { if (!plan.covered) frame.prime() }, onIslandTouchable = { touch.value = it }, onCalibrate = {},
                 fullscreen = fullscreen.value, onTucked = { hidden -> if (hidden) open.value = false; frame.tuck(hidden) })
         }
@@ -222,12 +227,16 @@ class TaskIslandTest {
         walk(TASK_CAPSULE_TAG, "harmony-rest", 200, listOf(8, 14, 20, 200))
         val line = drop()!!
         assertTrue("看得见、点得到的一截至少 28dp 高：$line", line.bottom - maxOf(line.top, BAR.toFloat()) >= 28 * 2)
+        val hit = touch.value.last()
+        assertTrue("状态栏下能点的区域至少 44dp", hit.top + plan.top >= BAR && hit.height >= 44 * 2)
+        assertTrue("点击区在窗口之内", hit.bottom <= window.value.height)
         joined("平时")
         val rest = window.value
         assertTrue("收着时窗口不横在整条标题栏上：$rest", rest.width < plan.cardWidth * 0.7f)
         assertEquals("从出现到停稳没改过窗口", 1, sizes.size)
 
-        val at = belowTheBar()
+        // 最下面一格也要点得到，黑底本身只有约 35dp 高。
+        val at = Offset(line.center.x, (hit.bottom + plan.top - 1).toFloat())
         val down = android.os.SystemClock.uptimeMillis()
         panel.touch(android.view.MotionEvent.ACTION_DOWN, at.x, at.y, down)
         walk(TASK_CAPSULE_TAG, "harmony-press", 6, listOf(6))
@@ -311,7 +320,7 @@ class TaskIslandTest {
         tap(TASK_CAPSULE_TAG, "tap")
         walk(TASK_CAPSULE_TAG, "tap-open", 60, listOf(10, 60))
         assertTrue("一点就展开", open.value && drop() != null)
-        assertEquals("卡片画在哪，按钮就在哪", drop()!!.top, panel.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG }.positionInRoot.y, 1f)
+        assertEquals("卡片画在哪，按钮就在哪", drop()!!.top, panel.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_CARD_TAG }.positionInRoot.y, 1f)
         tap(TASK_CAPSULE_TAG, "tap-again")
         walk(TASK_CAPSULE_TAG, "tap-close", 90, listOf(90))
         assertTrue("再点收起", !open.value && drop() == null)
@@ -377,11 +386,28 @@ class TaskIslandTest {
     }
 
     @Test fun waitingForYouStaysOnScreenAndCanBeTapped() {
-        state.value = AgentOverlayState.Initial.copy(status = AgentOverlayStatus.ContinuationUnavailable)
         phone()
-        walk(TASK_CAPSULE_TAG, "attention", 300, listOf(300))
-        assertTrue("一直留着", drop() != null)
-        assertEquals("这句话能点", 2, touch.value.size)
+        walk(TASK_CAPSULE_TAG, "attention-before", 100, listOf(100))
+        val before = island()
+        val size = window.value
+        state.value = AgentOverlayState.Initial.copy(status = AgentOverlayStatus.ContinuationUnavailable)
+        walk(TASK_CAPSULE_TAG, "attention", 40, (1..24).toList() + 40)
+        val waiting = island()
+        assertTrue("两边都变宽了", waiting.left < before.left && waiting.right > before.right)
+        walk(TASK_CAPSULE_TAG, "attention-still", 260, listOf(260))
+        assertEquals("一直留着，不反复跳", waiting, island())
+        assertEquals("短话不占窗口高度", size, window.value)
+        assertEquals("没有垂下来的黑底", null, drop())
+        assertEquals("只有小岛能点", 1, touch.value.size)
+        val node = panel.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == TASK_CAPSULE_TAG }
+        assertTrue(node.config[SemanticsProperties.ContentDescription].any { "需要你处理" in it })
+        tap(TASK_CAPSULE_TAG, "attention")
+        walk(TASK_CAPSULE_TAG, "attention-open", 60, listOf(60))
+        assertTrue("点开就看到处理办法", open.value && panel.nodes().any { n -> n.layoutInfo.isPlaced &&
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "请打开对话补充内容" } })
+        panel.click(panel.nodes().first { n -> n.layoutInfo.isPlaced &&
+            n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("打开会话") })
+        assertEquals("从卡片直接打开对话", 1, openedChat)
     }
 
     /** 2026-12-22 用户要求：应用全屏时收起来。缩回摄像头里、窗口只剩一像素、不接触摸；退出全屏再长出来，不重说那句话。 */

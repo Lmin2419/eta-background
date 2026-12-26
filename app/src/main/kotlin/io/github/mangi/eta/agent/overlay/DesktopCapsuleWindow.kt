@@ -7,11 +7,15 @@ import android.view.View
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import kotlin.math.ceil
 
 /**
@@ -37,7 +41,7 @@ internal class DesktopCapsuleWindow(
     private var view: View? = null
     private var params: WindowManager.LayoutParams? = null
     private var place = CapsulePlacement(null, 0, 0)
-    private val split = HarmonyContainer.active(context)
+    private var split = false
     private val card = CapsuleCardWindow(onOutside = ::collapse)
     /** 灵动岛的卡片展开后实际多高；没量到之前先给够。 */
     private var cardHeight = 0
@@ -50,6 +54,7 @@ internal class DesktopCapsuleWindow(
         if (next.isEmpty()) { remove(); return }
         if (view != null) { frame.fit(); card.fit(sizeFor(CapsuleLevel.Card)); return }
         place = placement()
+        split = place.island?.compactWindow == true || HarmonyContainer.active(context)
         val initial = frame.start(expanded.value && !split)
         val created = createView(context) {
             val part = if (!split) CapsulePart.Whole else if (expanded.value && card.ready) CapsulePart.Covered else CapsulePart.Rest
@@ -60,7 +65,7 @@ internal class DesktopCapsuleWindow(
             if (event.actionMasked == MotionEvent.ACTION_OUTSIDE && !split) collapse()
             false
         }
-        val layout = layoutFor(initial)
+        val layout = layoutFor(initial, onCard = false)
         runCatching { windowManager.addView(created, layout) }.onSuccess { view = created; params = layout }
     }
 
@@ -68,14 +73,24 @@ internal class DesktopCapsuleWindow(
     private fun Capsule(open: Boolean, onCard: Boolean) {
         // 每次点开重看一遍要不要提醒校正：任务跑着的时候校正过，提示就不再出现。
         val calibrate = remember(open) { onCalibrate?.takeIf { CameraHoles.needsCheck(context) } }
+        // 只有普通安卓的岛看待处理事项。卓易通、药丸和系统通知沿用原来的内容。
+        val pending = if (place.island?.covered == false) {
+            val approvals by DesktopBridge.approvals.collectAsState()
+            val questions by DesktopBridge.questions.collectAsState()
+            val prefs by DesktopLinkSettings.state.collectAsState()
+            remember(tasks.value, approvals, questions, prefs) {
+                desktopIslandPrompt(tasks.value, approvals, questions, prefs)
+            }
+        } else null
         DesktopTaskCapsule(
             tasks = tasks.value,
+            pending = pending,
             expanded = open,
             onToggleExpanded = ::toggle,
             onOpenTask = { id -> collapse(); onOpen(id) },
             onOpenList = { collapse(); onOpen(null) },
             onCollapsedSettled = ::onCollapsedSettled,
-            island = place.island,
+            island = place.forWindow(onCard).island,
             onIslandLine = { if (!onCard) frame.line(it) },
             onIslandPress = { if (!split) frame.prime() },
             onExpandedHeight = { px -> cardHeight = px; if (split) card.fit(sizeFor(CapsuleLevel.Card)) else if (expanded.value) frame.fit() },
@@ -85,7 +100,7 @@ internal class DesktopCapsuleWindow(
         )
     }
 
-    private fun layoutFor(size: IntSize) = WindowManager.LayoutParams(
+    private fun layoutFor(size: IntSize, onCard: Boolean) = WindowManager.LayoutParams(
         size.width,
         size.height,
         windowType,
@@ -95,9 +110,9 @@ internal class DesktopCapsuleWindow(
             WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT,
-    ).also(place::applyTo)
+    ).also(place.forWindow(onCard)::applyTo)
 
-    private fun showCard(): Boolean = card.show(windowManager, open = false, layoutFor(sizeFor(CapsuleLevel.Card))) {
+    private fun showCard(): Boolean = card.show(windowManager, open = false, layoutFor(sizeFor(CapsuleLevel.Card), onCard = true)) {
         createView(context) {
             card.Content(wanted = expanded.value, onSettled = ::onCollapsedSettled) { Capsule(expanded.value && card.ready, onCard = true) }
         }

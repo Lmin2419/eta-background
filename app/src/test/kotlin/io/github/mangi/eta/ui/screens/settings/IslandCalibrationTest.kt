@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import io.github.mangi.eta.agent.overlay.CameraHole
 import io.github.mangi.eta.agent.overlay.CameraHoles
+import io.github.mangi.eta.agent.overlay.ISLAND_CARD_TAG
 import io.github.mangi.eta.agent.overlay.ISLAND_DROP_TAG
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
@@ -112,7 +113,8 @@ class IslandCalibrationTest {
         panel.click(byDescription("帮我点一杯冰拿铁"))
         panel.advance(60)
         panel.capture("calibrate-preview-open")
-        assertTrue("点开是一张卡片", drop()!!.boundsInRoot.height > 150)
+        assertNull("点开也没有短话", drop())
+        assertTrue("点开是一张卡片", byTag(ISLAND_CARD_TAG).boundsInRoot.height > 150)
         assertTrue(hasText("把常点的那杯加进购物车"))
     }
 

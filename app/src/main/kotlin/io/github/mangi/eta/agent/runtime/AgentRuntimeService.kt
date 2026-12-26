@@ -1577,7 +1577,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // ── 状态胶囊窗口：围着摄像头（或状态栏下方居中），收起时一句状态，点击展开控制 ─────
         rotationWatcher.start()
         capsulePlace = CapsulePlacement.resolve(this, wm, overlayType())
-        capsuleSplit = HarmonyContainer.active(this)
+        capsuleSplit = HarmonyContainer.active(this) || capsulePlace.island?.compactWindow == true
         val capsule = createOverlayComposeView {
             val part = if (!capsuleSplit) CapsulePart.Whole
                 else if (capsuleExpanded.value && capsuleCard.ready) CapsulePart.Covered else CapsulePart.Rest
@@ -1605,7 +1605,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     /** 胶囊的界面，两个窗口用同一份。[onCard]：画在另开的卡片窗口里。 */
     @Composable
     private fun Capsule(open: Boolean, onCard: Boolean) {
-        val island = capsulePlace.island
+        val island = capsulePlace.forWindow(onCard).island
         val controlRun = displayedRun
         val controlRunId = controlRun?.runId
         // 每次点开重看一遍：任务跑着的时候校正过，提示就不再出现。
@@ -1648,7 +1648,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     /** 卓易通里点开胶囊：在它正上方盖一个够大的窗口，在里面张开。[open]：已经是张开的样子。 */
     private fun showCapsuleCard(open: Boolean = false): Boolean {
         val wm = windowManager ?: return false
-        return capsuleCard.show(wm, open, capsuleLayoutParams(capsuleSize(CapsuleLevel.Card))) {
+        return capsuleCard.show(wm, open, capsuleLayoutParams(capsuleSize(CapsuleLevel.Card), onCard = true)) {
             createOverlayComposeView {
                 capsuleCard.Content(wanted = capsuleExpanded.value, onSettled = ::onCapsuleCollapsedSettled) { Capsule(capsuleExpanded.value && capsuleCard.ready, onCard = true) }
             }
@@ -1901,7 +1901,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             minOf(tallest, dpToPx(CapsuleMetrics.collapsedHeightDp(fontScale))))
     }
 
-    private fun capsuleLayoutParams(size: androidx.compose.ui.unit.IntSize): WindowManager.LayoutParams =
+    private fun capsuleLayoutParams(size: androidx.compose.ui.unit.IntSize, onCard: Boolean = false): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             size.width,
             size.height,
@@ -1913,7 +1913,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            capsulePlace.applyTo(this)
+            capsulePlace.forWindow(onCard).applyTo(this)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
 

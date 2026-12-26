@@ -83,7 +83,7 @@ internal object PowerKeyAdapterSettings {
         }.isSuccess
     }
 
-    private fun property(name: String): String = runCatching {
+    internal fun property(name: String): String = runCatching {
         Class.forName("android.os.SystemProperties").getMethod("get", String::class.java, String::class.java)
             .invoke(null, name, "") as String
     }.getOrDefault("")

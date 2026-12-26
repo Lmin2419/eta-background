@@ -918,6 +918,33 @@ class SmokeDriver : Instrumentation() {
     private fun relativeTiming39(event: Long, start: Long): Long =
         if (event < 0 || event < start) -1 else event - start
 
+    /** API 30–32 在中间挖孔岛显示时，通知栏必须能从时钟处拉下来。 */
+    private fun verifyIslandShade(top: Int, height: Int) {
+        val density = host.resources.displayMetrics.density
+        val x = (36 * density).toInt()
+        val statusHeight = CapsulePlacement.statusBarHeight(host.windowManager, density)
+        val y = (top + (minOf(top + height, statusHeight) - top) / 2).coerceIn(1, statusHeight - 1)
+        val bottom = host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4
+        fun awaitActive(packageName: String) {
+            val end = SystemClock.uptimeMillis() + 4000
+            while (SystemClock.uptimeMillis() < end) {
+                if (driver.rootInActiveWindow?.packageName?.toString() == packageName) return
+                SystemClock.sleep(80)
+            }
+            error("Notification shade focus did not change")
+        }
+        awaitActive(targetContext.packageName)
+        try {
+            command("input swipe $x $y $x $bottom 450")
+            awaitActive("com.android.systemui")
+            snap("island-shade")
+            sendStatus(1, Bundle().apply { putString("islandShade42", "systemui from clock x=$x y=$y") })
+        } finally {
+            command("cmd statusbar collapse")
+        }
+        awaitActive(targetContext.packageName)
+    }
+
     private fun overlay() {
         lateinit var view: ComposeView
         lateinit var capsule: DesktopCapsuleWindow
@@ -1048,6 +1075,7 @@ class SmokeDriver : Instrumentation() {
         val start = at("appear")
         val point = IntArray(2)
         runOnMainSync { view.getLocationOnScreen(point) }
+        if (island && android.os.Build.VERSION.SDK_INT < 33) verifyIslandShade(point[1], start)
         fun tap() = command("input tap " + (point[0]+view.width/2+tapOffset) + " " + (point[1]+start/2))
         tap()
         check(at("expanded") > start)
