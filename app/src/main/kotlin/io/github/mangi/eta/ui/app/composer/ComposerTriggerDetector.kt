@@ -186,7 +186,16 @@ internal object ComposerTriggerDetector {
         val before = text.substring(0, index)
         val word = before.takeLastWhile { !it.isWhitespace() }
         if ("://" in word || word.startsWith("www.") || "](" in word) return true
-        if (before.windowed(3).count { it == "```" || it == "~~~" } % 2 != 0) return true
+        var fence: Char? = null
+        var at = 0
+        while (at + 2 < before.length) {
+            val ch = before[at]
+            if ((ch == '`' || ch == '~') && before[at + 1] == ch && before[at + 2] == ch) {
+                if (fence == null) fence = ch else if (fence == ch) fence = null
+                do { at++ } while (at < before.length && before[at] == ch)
+            } else at++
+        }
+        if (fence != null) return true
         return before.substringAfterLast('\n').count { it == '`' } % 2 != 0
     }
 

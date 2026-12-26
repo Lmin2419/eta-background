@@ -1,4 +1,6 @@
 package io.github.mangi.eta.ui.app
+import io.github.mangi.eta.ui.components.composer.LocalReferenceHost
+import io.github.mangi.eta.ui.components.composer.ReferenceHost
 import io.github.mangi.eta.ui.layout.*
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.app.hub.HubTab
@@ -1119,6 +1121,15 @@ fun AgentAppRoot(
         if (imagePreviewer?.request != null) imagePreviewer.closeImmediately()
     }
     androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalEtaChrome provides chatChrome,
+        LocalReferenceHost provides remember(agentState) {
+            ReferenceHost(
+                sources = agentState::referenceSources,
+                dispatch = agentState::withReferences,
+                restored = { agentState.homeState.draftReferences },
+                openChat = ::selectConversation,
+                openMcp = { pushRoute(AppRoute.McpServers) },
+            )
+        },
         LocalModelSettings37 provides { pushRoute(AppRoute.ModelProviders) },
         LocalReviewModelFailure37 provides { id ->
             agentState.homeState.roleplay == null &&

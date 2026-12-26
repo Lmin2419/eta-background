@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
+import io.github.mangi.eta.ui.components.ChatCommandPanel
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -153,6 +157,9 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
     var draft by rememberSaveable(stateSaver = TextFieldState.Saver) { mutableStateOf(TextFieldState()) }
     val relay = LocalHomeDraft.current
     val place = remember(draft) { DraftPlace(draft) }
+    var focused by remember { mutableStateOf(false) }
+    val refs = rememberReferenceEditor(draft, focused, home = true)
+    SideEffect { place.references = refs }
     val colors = EtaTheme.colors
     val returning = LocalReturningDraft.current
     val reduced = EtaTheme.motion.reduceMotion
@@ -164,11 +171,16 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
         }
     }
     val submit: () -> Unit = {
-        val typed = place.state.text.toString().trim()
-        if (typed.isNotEmpty()) open(action = {
-            place.state.clearText()
-            actions.onSendPrompt(typed)
-        }, sending = true)
+        val typed = place.state.text.toString()
+        val send: (String) -> Unit = { text ->
+            open(action = {
+                place.state.clearText()
+                actions.onSendPrompt(text.trim())
+            }, sending = true)
+        }
+        if (typed.isNotBlank()) {
+            if (refs != null) refs.submit(typed, send) else send(typed)
+        }
     }
     Column(modifier.fillMaxWidth().onGloballyPositioned { place.card = it.boundsInRoot() }
         .graphicsLayer {
@@ -177,7 +189,9 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
             } else if (relay?.trip != null) 0f else 1f
         }
         .composerCard().testTag("home-composer")) {
-        val keys = Modifier.onPreviewKeyEvent { event ->
+        refs?.menu?.let { ChatCommandPanel(it) }
+        val keys = Modifier.onFocusChanged { focused = it.hasFocus }.onPreviewKeyEvent { event ->
+            if (refs?.menu?.handle(event, place.state.composition != null) == true) return@onPreviewKeyEvent true
             val key = event.nativeKeyEvent
             if (!submitOnEnter(key.keyCode, key.hasNoModifiers(), key.flags, place.state.composition != null)) false
             else {
@@ -192,7 +206,9 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
             if (relay != null) place.Anchor(relay, true, keys, 6, hint, submit)
             else BasicTextField(
                 state = draft,
-                modifier = Modifier.fillMaxWidth().testTag("home-composer-field").then(keys),
+                inputTransformation = refs?.input,
+                outputTransformation = refs?.output,
+                modifier = (refs?.semantics ?: Modifier).fillMaxWidth().testTag("home-composer-field").then(keys),
                 textStyle = EtaTheme.type.body.copy(color = colors.textPrimary),
                 cursorBrush = SolidColor(EtaTheme.colors.accent),
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
