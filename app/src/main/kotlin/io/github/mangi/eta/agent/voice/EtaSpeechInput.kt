@@ -27,6 +27,7 @@ internal enum class EtaSpeechDownloadStatus { DOWNLOADING, SCHEDULED, READY, FAI
 
 internal enum class EtaSpeechSupportDecision { START, DOWNLOAD, PENDING }
 
+@androidx.annotation.RequiresApi(33)
 internal fun speechSupportDecision(support: RecognitionSupport, languageTag: String): EtaSpeechSupportDecision {
     val requested = Locale.forLanguageTag(languageTag)
     fun List<String>.containsLanguage() = any { offered ->
@@ -192,6 +193,10 @@ internal class EtaSpeechInput(
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
             listenerSet = true
+            if (Build.VERSION.SDK_INT < 33) {
+                begin()
+                return
+            }
             preflightTimeout = Runnable {
                 if (current() && !listeningStarted) {
                     AndroidAgentLogger.info("Eta speech support timed out: source=${source.label}")
@@ -229,6 +234,7 @@ internal class EtaSpeechInput(
     }
 
     fun downloadModel() {
+        if (Build.VERSION.SDK_INT < 33) return
         val source = downloadSource ?: return
         releaseDownload()
         val delegate = try {

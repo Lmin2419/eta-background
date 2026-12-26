@@ -48,6 +48,7 @@ internal object SystemSpeechRecognizer {
 
     fun create(context: Context, source: Source): SpeechRecognizer =
         if (source.component == null) {
+            require(android.os.Build.VERSION.SDK_INT >= 33)
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context.applicationContext)
         } else {
             SpeechRecognizer.createSpeechRecognizer(context.applicationContext, source.component)
@@ -57,7 +58,7 @@ internal object SystemSpeechRecognizer {
     fun sources(context: Context, preferred: String? = null): List<Source> {
         val appContext = context.applicationContext
         val ordered = orderSources(candidates(appContext), preferred?.let(ComponentName::unflattenFromString))
-        val onDevice = runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }.getOrDefault(false)
+        val onDevice = android.os.Build.VERSION.SDK_INT >= 33 && runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }.getOrDefault(false)
         return ordered.map(::Source) + if (onDevice) listOf(Source(null)) else emptyList()
     }
 

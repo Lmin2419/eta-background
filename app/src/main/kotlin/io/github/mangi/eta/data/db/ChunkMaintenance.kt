@@ -96,7 +96,7 @@ internal class OrphanChunkJob : JobService() {
     override fun onStopJob(params: JobParameters): Boolean {
         work?.cancel()
         work = null
-        return params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CHARGING ||
+        return android.os.Build.VERSION.SDK_INT < 31 || params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CHARGING ||
             params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_DEVICE_IDLE
     }
 }

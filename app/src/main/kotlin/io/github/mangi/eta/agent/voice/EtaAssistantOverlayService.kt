@@ -8,7 +8,7 @@ import io.github.mangi.eta.ui.voice.SpeechPlaybackErrors
 import io.github.mangi.eta.ui.voice.LocalSpeechPlayback
 import io.github.mangi.eta.ui.voice.LocalSpeechPlaybackEnabled
 import android.os.PowerManager
-import android.animation.ValueAnimator
+import io.github.mangi.eta.core.compat.animationScale
 import android.Manifest
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -28,8 +28,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
+import io.github.mangi.eta.core.compat.installOverlayBack
 import androidx.compose.runtime.Composable
 import androidx.core.content.edit
 import androidx.compose.runtime.CompositionLocalProvider
@@ -168,8 +167,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private var windowParams: WindowManager.LayoutParams? = null
     private var detachingWindowView: View? = null
     private val windowDetachCallbacks = mutableListOf<(Boolean) -> Unit>()
-    private var backInvokedDispatcher: OnBackInvokedDispatcher? = null
-    private var backInvokedCallback: OnBackInvokedCallback? = null
+    private var closeBack: AutoCloseable? = null
     private var runJob: Job? = null
     private var dismissalJob: Job? = null
     private var activeRunId: String? = null
@@ -349,10 +347,28 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     private val audio by lazy { getSystemService(android.media.AudioManager::class.java) }
-    private val modeListener = android.media.AudioManager.OnModeChangedListener { mode ->
-        if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) {
-            releaseVoice(busy = true)
+    private var modeListener: AutoCloseable? = null
+    private fun watchCalls(): AutoCloseable {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val listener = android.media.AudioManager.OnModeChangedListener { mode ->
+                if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION)
+                    releaseVoice(busy = true)
+            }
+            audio.addOnModeChangedListener(mainExecutor, listener)
+            return AutoCloseable { audio.removeOnModeChangedListener(listener) }
         }
+        // R also checks MODE_RINGTONE / MODE_IN_CALL in the existing capture watchdog.
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                if (intent.action == android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED &&
+                    intent.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE) !=
+                    android.telephony.TelephonyManager.EXTRA_STATE_IDLE) releaseVoice(busy = true)
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(this, receiver,
+            android.content.IntentFilter(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+        return AutoCloseable { unregisterReceiver(receiver) }
     }
     private val recordingListener = object : android.media.AudioManager.AudioRecordingCallback() {
         override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>) {
@@ -372,7 +388,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 windowView?.isShown == true && !hiddenForForegroundOperation,
             interactive = getSystemService(PowerManager::class.java).isInteractive,
             locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked,
-            calling = audio.mode == android.media.AudioManager.MODE_IN_CALL ||
+            calling = (android.os.Build.VERSION.SDK_INT < 31 && audio.mode == android.media.AudioManager.MODE_RINGTONE) ||
+                audio.mode == android.media.AudioManager.MODE_IN_CALL ||
                 audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION,
             busy = if (capturing) recordings.size > 1 || recordings.any { it.isClientSilenced }
                 else monitoringPlayback || recordings.isNotEmpty(),
@@ -592,7 +609,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         windowManager = wm
         windowView = view
         windowParams = params
-        audio.addOnModeChangedListener(mainExecutor, modeListener)
+        modeListener = watchCalls()
         audio.registerAudioRecordingCallback(recordingListener, mainHandler)
         voicePrefs.registerOnSharedPreferenceChangeListener(prefListener)
         privacyJob = scope.launch(Dispatchers.Main.immediate) {
@@ -621,28 +638,13 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     private fun registerSystemBackCallback(view: View) {
         unregisterSystemBackCallback()
-        val dispatcher = view.findOnBackInvokedDispatcher()
-        if (dispatcher == null) {
-            AndroidAgentLogger.warn("Eta assistant overlay back dispatcher unavailable")
-            return
-        }
-        val callback = OnBackInvokedCallback(::dismissAndStop)
-        dispatcher.registerOnBackInvokedCallback(
-            OnBackInvokedDispatcher.PRIORITY_OVERLAY,
-            callback,
-        )
-        backInvokedDispatcher = dispatcher
-        backInvokedCallback = callback
+        closeBack = view.installOverlayBack(::dismissAndStop)
+        if (closeBack == null) AndroidAgentLogger.warn("Eta assistant overlay back dispatcher unavailable")
     }
 
     private fun unregisterSystemBackCallback() {
-        val dispatcher = backInvokedDispatcher
-        val callback = backInvokedCallback
-        backInvokedDispatcher = null
-        backInvokedCallback = null
-        if (dispatcher != null && callback != null) {
-            dispatcher.unregisterOnBackInvokedCallback(callback)
-        }
+        closeBack?.close()
+        closeBack = null
     }
 
     private fun showKeyboard(status: EtaVoiceStatus = EtaVoiceStatus.InputRequest) {
@@ -969,7 +971,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         if (privacyJob != null) {
             privacyJob?.cancel()
             privacyJob = null
-            audio.removeOnModeChangedListener(modeListener)
+            modeListener?.close()
+            modeListener = null
             audio.unregisterAudioRecordingCallback(recordingListener)
             voicePrefs.unregisterOnSharedPreferenceChangeListener(prefListener)
         }
@@ -1056,7 +1059,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         // Compose 在实际退出动画结束后关闭窗口。兜底只负责无帧/窗口丢失的情况，
         // 并遵守系统动画倍率；不能固定延时截断慢速动画。
         dismissalJob = scope.launch(Dispatchers.Main.immediate) {
-            delay((ASSISTANT_EXIT_DURATION_MS * ValueAnimator.getDurationScale()).toLong()
+            delay((ASSISTANT_EXIT_DURATION_MS * animationScale()).toLong()
                 .plus(250L).coerceIn(250L, 3_000L))
             finishDismissal(generation)
         }

@@ -444,7 +444,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)
             ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
         val fallback = 32f * context.resources.displayMetrics.density
-        fun radius(position: Int): Float = display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
+        fun radius(position: Int): Float = if (android.os.Build.VERSION.SDK_INT < 31) fallback else display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
         return ScreenCornerRadii(
             topLeft = radius(android.view.RoundedCorner.POSITION_TOP_LEFT),
             topRight = radius(android.view.RoundedCorner.POSITION_TOP_RIGHT),

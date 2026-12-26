@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity() {
             // 应用级 AUTO 清除夜间模式覆盖，恢复跟随系统。
             AppearanceThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
         }
-        getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+        if (android.os.Build.VERSION.SDK_INT >= 31) getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
     }
 
     private fun updateSystemBars(isDark: Boolean) {

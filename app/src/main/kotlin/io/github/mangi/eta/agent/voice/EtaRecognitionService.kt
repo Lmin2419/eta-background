@@ -112,11 +112,11 @@ class EtaRecognitionService : RecognitionService() {
         override fun onEvent(eventType: Int, params: Bundle) = Unit
 
         override fun onSegmentResults(segmentResults: Bundle) {
-            runCatching { callback.segmentResults(segmentResults) }
+            if (Build.VERSION.SDK_INT >= 33) runCatching { callback.segmentResults(segmentResults) }
         }
 
         override fun onEndOfSegmentedSession() {
-            runCatching { callback.endOfSegmentedSession() }
+            if (Build.VERSION.SDK_INT >= 33) runCatching { callback.endOfSegmentedSession() }
             releaseRecognizer(callback)
         }
 

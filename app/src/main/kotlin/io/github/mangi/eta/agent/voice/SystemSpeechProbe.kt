@@ -96,7 +96,7 @@ internal object SystemSpeechProbe {
     suspend fun run(context: Context, onProgress: (Int, Int) -> Unit = { _, _ -> }): Report {
         val app = context.applicationContext
         val candidates = runCatching { SystemSpeechRecognizer.candidates(app) }.getOrDefault(emptyList())
-        val onDevice = runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
+        val onDevice = android.os.Build.VERSION.SDK_INT >= 33 && runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
         val sources = candidates.map { Triple(it.label, SystemSpeechRecognizer.Source(it.component), it) } +
             if (onDevice) listOf(Triple(ON_DEVICE, SystemSpeechRecognizer.Source(null), null)) else emptyList()
         val micGranted = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
