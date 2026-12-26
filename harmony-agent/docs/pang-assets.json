@@ -647,6 +647,7 @@
         "conversation_preview_reasoning",
         "data_backup_import_confirm_title",
         "eta_catalog_key_hint",
+        "eta_language_restart",
         "eta_port_about_license",
         "eta_port_about_title",
         "execution_title",
@@ -928,6 +929,13 @@
         "app/src/main/res/values-b+zh+Hant/strings_web_enhancement.xml": "beee7308d5e742f68e30d99e8dae8fb47c4be82ff6c8f881e62a500950e61214",
         "app/src/main/res/values-b+zh+Hant/task_preview.xml": "e702a673dd34ad4e082c1d80db1f96267d966a8566dea173701358ce00bb1429",
         "app/src/main/res/values-b+zh+Hant/ui_list_details.xml": "6af6c8006a3b5b7a85a2101e72e3b5cfae0152e87b598748882f9de90449751a"
+      },
+      "compatibilityCorrection": {
+        "key": "eta_language_restart",
+        "source": "scripts/eta-port/harmony-strings.json",
+        "sha256": "1142fba0e6b074a35c2b6aabcc203f16d6d888c74619c4cee84a4e2486bf473d",
+        "legacyCommit": "48b7225b832c1cfa5eee158fd2eff71a466a4393",
+        "value": "切換為跟隨系統後，重新開啟應用程式生效"
       }
     }
   },

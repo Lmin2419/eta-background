@@ -1,1 +1,174 @@
-{"name":"07-appearance","page":"pages/FoundationPreview","steps":[{"waitFor":{"a11y":"会话历史"},"timeout":20},{"tap":{"a11y":"会话历史"}},{"waitFor":{"a11y":"设置"},"timeout":10},{"tap":{"a11y":"设置"}},{"wait":1},{"waitFor":{"text":"外观与主题","within":{"type":"Scroll"}},"timeout":10},{"tap":{"text":"外观与主题"}},{"waitFor":{"text":"主题模式"},"timeout":10},{"screenshot":"appearance"},{"tap":{"text":"主题模式"}},{"waitFor":{"text":"深色"},"timeout":10},{"tap":{"text":"深色"}},{"wait":1},{"expect":{"text":"深色"}},{"screenshot":"theme-dark"},{"back":true},{"wait":1},{"back":true},{"wait":1},{"expect":{"contains":"有什么可以帮你"}}]}
+{
+  "name": "07-appearance",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "wait": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "eta-appearance-open"
+      }
+    },
+    {
+      "screenshot": "appearance-settings-root"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "外观与主题",
+        "within": {
+          "type": "Scroll"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "外观与主题"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "主题模式"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "appearance"
+    },
+    {
+      "tap": {
+        "text": "主题模式"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "深色"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "深色"
+      }
+    },
+    {
+      "wait": 1
+    },
+    {
+      "expect": {
+        "text": "深色"
+      }
+    },
+    {
+      "screenshot": "theme-dark"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 10
+    },
+    {
+      "wait": 1
+    },
+    {
+      "back": true
+    },
+    {
+      "wait": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-home-paw"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-home-greeting-title"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "有什么可以帮你"
+      }
+    },
+    {
+      "expect": {
+        "a11y": "发送",
+        "enabled": false
+      }
+    }
+  ]
+}

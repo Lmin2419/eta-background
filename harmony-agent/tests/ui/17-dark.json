@@ -1,1 +1,71 @@
-{"name":"17-dark","page":"pages/FoundationPreview","screen":{"color":"dark"},"steps":[{"waitFor":{"a11y":"会话历史"},"timeout":20},{"screenshot":"dark-home"},{"tap":{"a11y":"会话历史"}},{"waitFor":{"a11y":"设置"},"timeout":10},{"screenshot":"dark-drawer"},{"tap":{"a11y":"设置"}},{"waitFor":{"text":"模型提供商"},"timeout":10},{"screenshot":"dark-settings"}]}
+{
+  "name": "17-dark",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "color": "dark"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "dark-home"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "dark-drawer"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-row-provider"
+      }
+    },
+    {
+      "screenshot": "dark-settings-root"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "模型提供商"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "dark-settings"
+    }
+  ]
+}
