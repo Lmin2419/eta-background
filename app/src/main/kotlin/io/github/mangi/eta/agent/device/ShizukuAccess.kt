@@ -94,18 +94,29 @@ internal object ShizukuAccess {
      * 关掉了（三星省电、更新后常见），就自己写回去。不需要 Root、无线调试或 Shizuku 正开着。
      */
     fun healAccessibility(context: Context): Boolean {
-        if (context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) return false
         val resolver = context.contentResolver
-        val current = runCatching { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) }.getOrNull()
         val component = accessibilityComponent(context)
-        val next = ShellGrants.appendService(current, component)
-        if (next == current?.trim() && Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1) return false
-        return runCatching {
-            Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, next)
-            Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-            AndroidAgentLogger.info("Accessibility service re-enabled with WRITE_SECURE_SETTINGS")
-            true
-        }.getOrDefault(false)
+        fun services() = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        fun enabled(list: String?): Boolean =
+            ShellGrants.appendService(list, component) == list?.trim() &&
+                Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1
+        // 读不出列表就不能安全地追加，避免误删其他无障碍服务。
+        val current = try {
+            val list = services()
+            if (enabled(list)) return false
+            list
+        } catch (_: RuntimeException) {
+            return false
+        }
+        val restored = context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == PackageManager.PERMISSION_GRANTED &&
+            runCatching {
+                Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                    ShellGrants.appendService(current, component)) &&
+                    Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1) && enabled(services())
+            }.getOrDefault(false)
+        if (restored) AndroidAgentLogger.info("Accessibility service re-enabled with WRITE_SECURE_SETTINGS")
+        else runCatching { AccessibilityRecoveryNotice.lost(context) }
+        return restored
     }
 
     private fun accessibilityComponent(context: Context): String =
