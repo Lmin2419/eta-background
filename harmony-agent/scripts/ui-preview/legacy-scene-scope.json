@@ -408,6 +408,13 @@
         "base"
       ],
       "accepted_sha256": "b034eaeeb41342319cd3402a63a219400221bd401be0b5625b5dcc5296682c36"
+    },
+    "58-pang41-existing-gallery-full.json": {
+      "name": "58-pang41-existing-gallery-full",
+      "lines": [
+        "data"
+      ],
+      "accepted_sha256": "a521be892185f69527a78170cf0b191f46622eb94a1b7e9f5014b1c062333777"
     }
   }
 }

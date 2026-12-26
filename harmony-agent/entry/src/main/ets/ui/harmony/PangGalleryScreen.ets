@@ -6,6 +6,9 @@ import { localGalleryView, localGallerySourceId, GalleryView } from '../../core/
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { localChartView, PreviewChartView } from '../../core/eta/presentation/localArtifactPreview';
 import { PangLocalArtifactPreview } from './PangLocalArtifactPreview';
+import { GalleryFullAccess, galleryPreviewBack } from '../../core/pang/data/galleryFullOwner';
+import { SelectedCsvArtifact } from '../../core/pang/data/selectedCsvArtifact';
+import { SelectedCsvArtifactViewer } from '../pang/data/SelectedCsvArtifactViewer';
 import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
 
 @Component
@@ -14,6 +17,7 @@ export struct PangGalleryScreen {
   readSnapshot: () => ConversationDocument | null = () => null;
   onOpenSource: (id: string) => Promise<boolean> = async (_id: string) => false;
   onBack: () => void = () => {};
+  attachFullOwner: (back:()=>boolean,sync:()=>void)=>GalleryFullAccess|null = (_back:()=>boolean,_sync:()=>void)=>null;
   @State private catalog: CatalogResult = { entries: [], complete: true };
   @State private query: string = '';
   @State private kind: ArtifactKind | null = null;
@@ -25,9 +29,34 @@ export struct PangGalleryScreen {
   @State private previewKind: string = '';
   @State private previewChart: PreviewChartView = {kind:'',marks:[],omitted:0,bar:false};
   @State private previewRows: string[][] = [];
+  @State private fullAllowed:boolean=false;
+  @State private fullArtifact:SelectedCsvArtifact|null=null;
+  private fullEntry:CatalogEntry|null=null;
+  private fullAccess:GalleryFullAccess|null=null;
   private generation: number = 0;
 
+  private closeFull():void{this.fullArtifact=null;this.fullEntry=null;}
+  private syncFullOwner():void{
+    this.fullAllowed=this.fullAccess?.allowed()===true;
+    if(!this.fullArtifact||!this.fullEntry)return;
+    const fresh=this.fullAccess?.read(this.fullEntry)??null;
+    if(!fresh||fresh.id!==this.fullArtifact.id||fresh.body!==this.fullArtifact.body||fresh.title!==this.fullArtifact.title||fresh.format!==this.fullArtifact.format)this.closePreview();
+  }
+  private localBack():boolean{
+    const action=galleryPreviewBack(this.fullArtifact!==null,this.previewId!=='');
+    if(action==='full'){this.closeFull();return true;}
+    if(action==='sample'){this.closePreview();return true;}
+    return false;
+  }
+  private showFull(entry:CatalogEntry):void{
+    if(this.opening||this.previewId!==entry.id||this.previewKind!=='table'||this.fullAccess?.allowed()!==true)return;
+    this.closeFull();const artifact=this.fullAccess?.read(entry)??null;
+    if(!artifact){this.refresh();this.failed=true;return;}
+    this.fullEntry=entry;this.fullArtifact=artifact;
+  }
+
   private closePreview(): void {
+    this.closeFull();
     this.previewId=''; this.previewKind=''; this.previewRows=[];
     this.previewChart={kind:'',marks:[],omitted:0,bar:false};
   }
@@ -44,8 +73,8 @@ export struct PangGalleryScreen {
     this.previewId=entry.id;
   }
 
-  aboutToAppear(): void { this.generation++; this.opening = false; this.refresh(); }
-  aboutToDisappear(): void { this.generation++; this.catalog = { entries: [], complete: true }; this.query = ''; this.closePreview(); }
+  aboutToAppear(): void { this.generation++; this.opening = false; this.fullAccess=this.attachFullOwner(()=>this.localBack(),()=>this.syncFullOwner());this.syncFullOwner();this.refresh(); }
+  aboutToDisappear(): void { this.generation++; this.fullAccess?.release();this.fullAccess=null;this.fullAllowed=false;this.catalog = { entries: [], complete: true }; this.query = ''; this.closePreview(); }
 
   private refresh(): void {
     this.closePreview();
@@ -104,13 +133,20 @@ export struct PangGalleryScreen {
       .borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface')).enabled(!this.opening)
       .onClick(() => { void this.open(entry); })
       if (entry.reference.kind==='chart' || entry.reference.kind==='table') {
+        Row({space:S.Sm}){
         Button(this.previewId===entry.id?$r('app.string.pang_artifact_close_preview'):$r('app.string.pang_artifact_preview'))
           .id('pang-artifact-preview-'+entry.id)
-          .constraintSize({minHeight:S.MinTouchTarget}).width('100%')
+          .constraintSize({minHeight:S.MinTouchTarget}).layoutWeight(1)
           .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
           .enabled(!this.opening).onClick(() => {
             if (this.previewId===entry.id) this.closePreview(); else this.showPreview(entry);
           })
+          if(this.previewId===entry.id&&this.previewKind==='table'&&this.fullAllowed){
+            Button($r('app.string.artifact_open')).id('pang-artifact-full-open-'+entry.id)
+              .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary'))
+              .backgroundColor($r('app.color.pang_surface_raised')).enabled(!this.opening).onClick(()=>this.showFull(entry))
+          }
+        }.width('100%')
         if (this.previewId===entry.id) {
           PangLocalArtifactPreview({kind:this.previewKind,chart:this.previewChart,table:this.previewRows})
         }
@@ -157,6 +193,7 @@ export struct PangGalleryScreen {
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
   }
   build() {
-    MiuixScaffoldPage({title:$r('app.string.pang_gallery_title'),alignContentTop:true,onBack:this.onBack,content:():void => {this.content();}})
+    if(this.fullArtifact!==null){SelectedCsvArtifactViewer({artifact:this.fullArtifact,onClose:()=>this.closeFull()})}
+    else{MiuixScaffoldPage({title:$r('app.string.pang_gallery_title'),alignContentTop:true,onBack:()=>{if(!this.localBack())this.onBack();},content:():void => {this.content();}})}
   }
 }
