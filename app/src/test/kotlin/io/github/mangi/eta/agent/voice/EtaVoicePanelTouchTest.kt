@@ -479,6 +479,10 @@ class EtaVoicePanelTouchTest {
                 if (node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true) node
                 else node.children.firstNotNullOfOrNull(::find)
             val node = requireNotNull(find(root().semanticsOwner.unmergedRootSemanticsNode)) { description }
+            if (resource == R.string.action_stop) {
+                val bounds = node.boundsInRoot
+                assertTrue("停止按钮应保留完整触摸区：$bounds", bounds.width >= dp(48f) && bounds.height >= dp(48f))
+            }
             val point = node.boundsInRoot.center
             val down = SystemClock.uptimeMillis()
             for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
