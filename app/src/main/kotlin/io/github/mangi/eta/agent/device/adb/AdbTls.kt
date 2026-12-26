@@ -1,6 +1,8 @@
 package io.github.mangi.eta.agent.device.adb
 
 import android.net.ssl.SSLSockets
+import android.os.Build
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.net.Socket
 import java.security.Principal
 import java.security.PrivateKey
@@ -19,7 +21,13 @@ internal fun interface KeyingMaterialExporter {
 
     companion object {
         val Android = KeyingMaterialExporter { socket, label, length ->
-            checkNotNull(SSLSockets.exportKeyingMaterial(socket, label, null, length)) { "keying material export failed" }
+            pairingMaterial(Build.VERSION.SDK_INT, length, publicApi = {
+                if (Build.VERSION.SDK_INT >= 31) SSLSockets.exportKeyingMaterial(socket, label, null, length) else null
+            }, android11 = {
+                // Android 11 同一 TLS 会话的系统 Conscrypt 导出器。不可用时必须终止配对。
+                val provider = Class.forName("com.android.org.conscrypt.Conscrypt")
+                HiddenApiBypass.invoke(provider, null, "exportKeyingMaterial", socket, label, null, length) as? ByteArray
+            })
         }
     }
 }
@@ -72,4 +80,22 @@ internal object AdbTls {
         private fun refuse(): Nothing = throw CertificateException("client role only")
     }
 
+}
+
+internal class PairingUnavailable : java.security.GeneralSecurityException()
+
+internal fun pairingMaterial(
+    sdk: Int,
+    length: Int,
+    publicApi: () -> ByteArray?,
+    android11: () -> ByteArray?,
+): ByteArray {
+    val material = try {
+        if (sdk >= 31) publicApi() else android11()
+    } catch (_: Exception) {
+        null
+    } catch (_: LinkageError) {
+        null
+    }
+    return material?.takeIf { it.size == length } ?: throw PairingUnavailable()
 }
