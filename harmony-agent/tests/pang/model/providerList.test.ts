@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { ModelProfile } from '../../../entry/src/main/ets/core/profiles';
-import { moveProviderOrder, providerCustomHost, providerSections, providerDragTarget } from '../../../entry/src/main/ets/core/pang/model/providerList';
+import { moveProviderOrder, providerCustomHost, providerSections, providerDragTarget, providerMembershipKey } from '../../../entry/src/main/ets/core/pang/model/providerList';
 
 const profile = (id: string, isEnabled = true): ModelProfile => ({
   id, name: id, baseUrl: 'https://example.invalid/v1', model: '',
@@ -52,4 +52,14 @@ test('drag crosses adjacent midpoint only and rejects unavailable geometry',()=>
   assert.equal(providerDragTarget([60,80,100],0,131),2);
   assert.equal(providerDragTarget([60,80,100],2,-41),1);
   assert.equal(providerDragTarget([60,0,100],0,100),0);
+});
+
+test('enabled section identity changes exactly when ordered visible member IDs change',()=>{
+  const a=profile('a'),b=profile('b'),c=profile('c');
+  const original=providerMembershipKey([a,b,c]);
+  assert.notEqual(providerMembershipKey([a,c]),original);
+  assert.notEqual(providerMembershipKey([a,c,b]),original);
+  assert.notEqual(providerMembershipKey([a,b,profile('replacement')]),original);
+  assert.equal(providerMembershipKey([{...a,name:'not-in-key',baseUrl:'https://private.invalid/?fake=secret'},b,c]),original);
+  assert.equal(original,'providers-enabled:["a","b","c"]');
 });

@@ -29,6 +29,11 @@ export function providerSections(
     disabledExpanded: showDisabled || !!normalized
   };
 }
+/** Rebuild a captured section body when its ordered member identities change.
+ * The identity includes no provider name, endpoint, secret, model metadata or selected state. */
+export function providerMembershipKey(providers: readonly ModelProfile[]): string {
+  return 'providers-enabled:'+JSON.stringify(providers.map(provider=>provider.id));
+}
 /** A reorder operation consumes the complete unfiltered list and returns a new stable-ID permutation. */
 export function moveProviderOrder(ids: readonly string[], from: number, to: number): string[] {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 ||
