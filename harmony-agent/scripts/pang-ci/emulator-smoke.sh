@@ -45,12 +45,17 @@ while (( SECONDS < deadline )); do
     exit 1
   fi
   if run_local timeout 15 "$cli" emulator connect --address 127.0.0.1:55555 > "$ROOT/report/connect.log" 2>&1; then
-    if run_local timeout 20 "$cli" screenshot --device 127.0.0.1:55555 -o "$ROOT/report/boot.jpeg" > "$ROOT/report/boot-screen.log" 2>&1 && [[ -s "$ROOT/report/boot.jpeg" ]]; then ready=1; break; fi
+    rm -f "$ROOT/report/boot.jpeg"
+    if run_local timeout 20 "$cli" screenshot --device 127.0.0.1:55555 -o "$ROOT/report/boot.jpeg" > "$ROOT/report/boot-screen.log" 2>&1 &&
+       [[ -s "$ROOT/report/boot.jpeg" ]] &&
+       /usr/bin/python3 "$(dirname "$0")/verify-boot-frame.py" "$ROOT/report/boot.jpeg" >> "$ROOT/report/boot-observations.txt"; then
+      ready=1; break
+    fi
   fi
   sleep 10
 done
-[[ "$ready" == 1 ]] || { echo "Guest screenshot not obtained within boot budget" | tee "$ROOT/report/smoke-status.txt"; exit 1; }
-echo "BOOT_SCREEN_CAPTURED" | tee "$ROOT/report/smoke-status.txt"
+[[ "$ready" == 1 ]] || { echo "Guest nonblank screenshot not obtained within boot budget" | tee "$ROOT/report/smoke-status.txt"; exit 1; }
+printf 'BOOT_SCREEN_CAPTURED\nBOOT_SCREEN_CAPTURED_NONBLANK\n' | tee "$ROOT/report/smoke-status.txt"
 [[ -s "$ROOT/emulator-test.hap" ]] || { echo "No app HAP; install and chat unverified" | tee -a "$ROOT/report/smoke-status.txt"; exit 1; }
 # Verify the normal public emulator certificate and the exact bundle before
 # making an installation. The official verifier is not modified.

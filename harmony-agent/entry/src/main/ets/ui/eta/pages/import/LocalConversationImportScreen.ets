@@ -7,7 +7,8 @@ import { CHAT_LIMITS } from '../../../../core/conversations';
 import { ConversationImportSource, ImportTextPreview, ImportTextConversation, previewSelectedConversationJson } from '../../../../core/import/conversationPreview';
 import { planLocalTextImport } from '../../../../core/import/localConversationImport';
 import { chooseLocalConversationJson } from '../../../../platform/LocalConversationJsonPicker';
-import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../../core/eta/tokens';
+import { EtaComponentSizes as S } from '../../../../core/eta/tokens';
+import { PangSpacing as P, PangShapes as R, PangTypography as T } from '../../../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../../components/MiuixScaffoldPage';
 
 @Component
@@ -75,40 +76,63 @@ export struct LocalConversationImportScreen {
       secondaryButton:{value:$r('app.string.pang_import_append'),action:()=>{void this.save(token,preview);}}});
   }
   @Builder private sourceButton(value:ConversationImportSource,label:ResourceStr){
-    Button({type:ButtonType.Normal}){Text(label).fontSize(F.Body1)
-      .fontColor($r('app.color.miuix_on_surface')).width('100%').textAlign(TextAlign.Center)}
-      .width('100%').constraintSize({minHeight:S.Dp44})
-      .backgroundColor(this.source===value?$r('app.color.miuix_secondary_container'):$r('app.color.miuix_secondary'))
+    Button({type:ButtonType.Normal}){
+      Row({space:P.Sm}){
+        Text(label).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Image(this.source===value?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_radio_button_unchecked'))
+          .width(S.Dp20).height(S.Dp20).fillColor(this.source===value?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
+          .accessibilityLevel('no')
+      }.width('100%')
+    }.width('100%').constraintSize({minHeight:P.MinTouchTarget})
+      .padding({left:P.Lg,right:P.Lg,top:P.Sm,bottom:P.Sm}).borderRadius(R.Md)
+      .backgroundColor(this.source===value?$r('app.color.pang_surface_raised'):$r('app.color.pang_surface'))
+      .border({width:S.Dp1,color:this.source===value?$r('app.color.pang_outline_strong'):$r('app.color.pang_outline')})
+      .accessibilityRole(AccessibilityRoleType.RADIO).accessibilitySelected(this.source===value)
       .enabled(!this.selecting&&!this.saving).onClick(()=>this.selectSource(value))
   }
   @Builder private card(c:ImportTextConversation){
-    Column({space:S.Dp8}){
-      Text(c.title).fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).width('100%')
-      Text($r('app.string.pang_import_message_count',c.messages.length)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-      if(c.messages.length){Text(c.messages[0].text.slice(0,180)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%').maxLines(4).textOverflow({overflow:TextOverflow.Ellipsis})}
-    }.width('100%').padding(S.Dp12).borderRadius(S.Dp12).backgroundColor($r('app.color.miuix_secondary'))
+    Column({space:P.Sm}){
+      Text(c.title).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+      Text($r('app.string.pang_import_message_count',c.messages.length)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+      if(c.messages.length){Text(c.messages[0].text.slice(0,180)).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).width('100%').maxLines(4).textOverflow({overflow:TextOverflow.Ellipsis})}
+    }.width('100%').padding(P.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
   }
   @Builder private content(){
-    Column({space:S.Dp12}){
-      Text($r('app.string.pang_import_intro')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).width('100%')
-      this.sourceButton('chatgpt','ChatGPT JSON')
-      this.sourceButton('claude','Claude JSON')
-      this.sourceButton('pang','PANG JSON (v6)')
-      Button($r('app.string.pang_import_choose')).width('100%').constraintSize({minHeight:S.Dp44})
+    Column({space:P.Lg}){
+      Text($r('app.string.pang_import_intro')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      Column({space:P.Sm}){
+        this.sourceButton('chatgpt','ChatGPT JSON')
+        this.sourceButton('claude','Claude JSON')
+        this.sourceButton('pang','PANG JSON (v6)')
+      }.width('100%')
+      Button({type:ButtonType.Normal}){
+        Text($r('app.string.pang_import_choose')).fontSize(T.Body)
+          .fontColor(this.selecting||this.saving?$r('app.color.pang_text_tertiary'):$r('app.color.pang_on_primary_button')).textAlign(TextAlign.Center)
+      }.width('100%').constraintSize({minHeight:P.MinTouchTarget})
+        .padding({left:P.Lg,right:P.Lg,top:P.Sm,bottom:P.Sm}).borderRadius(R.Xl)
+        .backgroundColor(this.selecting||this.saving?$r('app.color.pang_surface_sunken'):$r('app.color.pang_primary_button'))
         .enabled(!this.selecting&&!this.saving).onClick(()=>{void this.pick();})
       if(this.preview){
         Text($r('app.string.pang_import_summary',this.preview.counts.conversations,this.preview.counts.messages,this.preview.counts.omitted))
-          .fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).width('100%')
-        Text($r('app.string.pang_import_preview_hint')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
+          .fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).width('100%')
+        Text($r('app.string.pang_import_preview_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
         ForEach(this.preview.conversations.slice(0,50),(c:ImportTextConversation)=>{this.card(c)},(c:ImportTextConversation)=>c.candidateId+'-'+this.generation)
-        Button($r('app.string.pang_import_append')).width('100%').constraintSize({minHeight:S.Dp44})
+        Button({type:ButtonType.Normal}){
+          Text($r('app.string.pang_import_append')).fontSize(T.Body).textAlign(TextAlign.Center)
+            .fontColor(this.eligible&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_tertiary'))
+        }.width('100%').constraintSize({minHeight:P.MinTouchTarget}).borderRadius(R.Xl)
+          .padding({left:P.Lg,right:P.Lg,top:P.Sm,bottom:P.Sm})
+          .backgroundColor(this.eligible&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_sunken'))
           .enabled(this.eligible&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy).onClick(()=>this.confirm())
-        Button($r('app.string.action_cancel')).width('100%').constraintSize({minHeight:S.Dp44})
+        Button({type:ButtonType.Normal}){
+          Text($r('app.string.action_cancel')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+        }.width('100%').constraintSize({minHeight:P.MinTouchTarget}).borderRadius(R.Xl)
+          .padding({left:P.Lg,right:P.Lg,top:P.Sm,bottom:P.Sm}).backgroundColor($r('app.color.pang_surface_raised'))
           .enabled(!this.saving).onClick(()=>this.invalidate())
       }
-      if(this.status){Text(this.status).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')}
-      if(this.problem){Text(this.problem).fontSize(F.Body2).fontColor($r('app.color.miuix_error')).width('100%')}
-    }.width('100%').padding(S.Dp16).alignItems(HorizontalAlign.Start)
+      if(this.status){Text(this.status).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).width('100%')}
+      if(this.problem){Text(this.problem).fontSize(T.Subhead).fontColor($r('app.color.pang_danger')).width('100%')}
+    }.width('100%').padding(P.Lg).alignItems(HorizontalAlign.Start)
   }
   build(){
     MiuixScaffoldPage({title:$r('app.string.pang_import_title'),alignContentTop:true,

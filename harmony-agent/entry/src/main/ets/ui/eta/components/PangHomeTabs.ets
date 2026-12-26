@@ -1,8 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/hub/MainHub.kt and PangTabBar.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-// The local prototype offers four real local destinations, not placeholder computer/project routes.
+// Three actual PANG routes plus the local gallery in place of the unavailable desktop route. Settings remains in the sidebar.
 import { PangSpacing as G } from '../../../core/eta/pangTokens';
-export type PangHubTab='chat'|'gallery'|'tasks'|'settings';
+export type PangHubTab='chat'|'projects'|'gallery'|'tasks';
 export class PangHomeTabMetrics {
   static readonly BarHeight:number=64;
   static readonly PillWidth:number=56;
@@ -21,15 +21,15 @@ export struct PangHomeTabs {
   onSelect:(target:PangHubTab)=>void=()=>{};
   private icon(target:PangHubTab):Resource{
     if(target==='chat')return this.active===target?$r('app.media.pang_symbol_chat_filled'):$r('app.media.pang_symbol_chat');
+    if(target==='projects')return $r('app.media.pang_symbol_folder');
     if(target==='gallery')return this.active===target?$r('app.media.pang_symbol_image_filled'):$r('app.media.pang_symbol_image');
-    if(target==='tasks')return $r('app.media.pang_symbol_task_alt');
-    return $r('app.media.pang_symbol_settings');
+    return $r('app.media.pang_symbol_task_alt');
   }
   private label(target:PangHubTab):Resource{
     if(target==='chat')return $r('app.string.hub_tab_chat');
+    if(target==='projects')return $r('app.string.pang_project_title');
     if(target==='gallery')return $r('app.string.library39_title');
-    if(target==='tasks')return $r('app.string.hub_tab_tasks');
-    return $r('app.string.action_settings');
+    return $r('app.string.hub_tab_tasks');
   }
   @Builder private cell(target:PangHubTab){
     Button({type:ButtonType.Normal}){
@@ -49,18 +49,18 @@ export struct PangHomeTabs {
     if(this.vertical){
       Column({space:G.Sm}){
         this.cell('chat')
+        this.cell('projects')
         this.cell('gallery')
         this.cell('tasks')
-        this.cell('settings')
       }.width(PangHomeTabMetrics.RailWidth).height('100%').padding({top:G.Lg,bottom:G.Lg})
         .backgroundColor(this.active==='chat'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
     }else{
       Row(){
         Row(){
           this.cell('chat')
+          this.cell('projects')
           this.cell('gallery')
           this.cell('tasks')
-          this.cell('settings')
         }.width('100%').constraintSize({maxWidth:PangHomeTabMetrics.MaxBarWidth}).height(PangHomeTabMetrics.BarHeight)
       }.width('100%').padding({left:G.Sm,right:G.Sm}).justifyContent(FlexAlign.Center)
         .backgroundColor(this.active==='chat'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))

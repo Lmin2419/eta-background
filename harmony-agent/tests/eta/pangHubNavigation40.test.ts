@@ -7,7 +7,7 @@ test('four real local hub tabs preserve selected conversation and draft without 
   await c.initialize();
   const id=c.snapshot().chat.id;
   c.draft('synthetic unsent draft');
-  for (const tab of ['gallery','tasks','settings','chat'] as const) {
+  for (const tab of ['projects','gallery','tasks','settings','chat'] as const) {
     c.navigateHub(tab);
     assert.equal(c.snapshot().screen, tab);
     assert.equal(c.snapshot().chat.id,id);

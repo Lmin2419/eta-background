@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_project_title",
+      "value": "專案"
+    },
+    {
+      "name": "pang_project_scope",
+      "value": "僅將本應用程式的既有對話按主題整理，不繫結資料夾或模型，也不會傳送訊息。"
+    },
+    {
+      "name": "pang_project_name",
+      "value": "專案名稱"
+    },
+    {
+      "name": "pang_project_create",
+      "value": "新增專案"
+    },
+    {
+      "name": "pang_project_search",
+      "value": "搜尋專案"
+    },
+    {
+      "name": "pang_project_count",
+      "value": "%d 個對話"
+    },
+    {
+      "name": "pang_project_empty",
+      "value": "沒有相符的專案。"
+    },
+    {
+      "name": "pang_project_unavailable",
+      "value": "本機對話尚未載入。"
+    },
+    {
+      "name": "pang_project_failed",
+      "value": "尚未完成操作，原記錄保留。"
+    },
+    {
+      "name": "pang_project_rename",
+      "value": "儲存名稱"
+    },
+    {
+      "name": "pang_project_members",
+      "value": "專案中的對話"
+    },
+    {
+      "name": "pang_project_no_members",
+      "value": "此專案尚無對話。"
+    },
+    {
+      "name": "pang_project_other",
+      "value": "其他對話（可移入）"
+    },
+    {
+      "name": "pang_project_unassigned",
+      "value": "未歸入專案"
+    },
+    {
+      "name": "pang_project_move_in",
+      "value": "移入此專案"
+    },
+    {
+      "name": "pang_project_move_out",
+      "value": "移出專案"
+    },
+    {
+      "name": "pang_project_open",
+      "value": "開啟原對話"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 // Compatibility intents for unported 0.9 pages; EtaNavigation owns the only page stack.
 import { EtaNavigation } from './etaNavigation';
 import { AppRoute, AppRouteName, NewProviderType, decodeRoutes, encodeRoutes } from './routes';
-export type Screen = 'chat' | 'providers' | 'provider' | 'settings' | 'diagnostics' | 'appearance' | 'community' | 'communityProvider' | 'memory' | 'mcp' | 'mcpDetail' | 'phoneOps' | 'probe' | 'tasks' | 'gallery' | 'localImport';
+export type Screen = 'chat' | 'providers' | 'provider' | 'settings' | 'diagnostics' | 'appearance' | 'community' | 'communityProvider' | 'memory' | 'mcp' | 'mcpDetail' | 'phoneOps' | 'probe' | 'tasks' | 'gallery' | 'localImport' | 'projects';
 export type Sheet = 'none' | 'models' | 'catalog';
 export class EtaShellNavigation {
   readonly eta = new EtaNavigation();
@@ -15,10 +15,12 @@ export class EtaShellNavigation {
   private tasksOpen = false;
   private galleryOpen = false;
   private localImportOpen = false;
+  private projectsOpen = false;
   get drawer(): boolean { return this.eta.snapshot().conversationPaneOpen; }
   set drawer(value: boolean) { this.eta.setConversationPaneOpen(value); }
   get routes(): AppRoute[] { return this.eta.snapshot().routes; }
   get screen(): Screen {
+    if (this.projectsOpen) return 'projects';
     if (this.localImportOpen) return 'localImport';
     if (this.galleryOpen) return 'gallery';
     if (this.tasksOpen) return 'tasks';
@@ -40,23 +42,24 @@ export class EtaShellNavigation {
     }
   }
   push(screen: Screen): void {
-    this.sheet = 'none'; this.diagnostics = screen === 'diagnostics'; this.phoneOpsOpen = screen === 'phoneOps'; this.probeOpen = screen === 'probe'; this.tasksOpen = screen === 'tasks'; this.galleryOpen = screen === 'gallery'; this.localImportOpen = screen === 'localImport';
+    this.sheet = 'none'; this.diagnostics = screen === 'diagnostics'; this.phoneOpsOpen = screen === 'phoneOps'; this.probeOpen = screen === 'probe'; this.tasksOpen = screen === 'tasks'; this.galleryOpen = screen === 'gallery'; this.localImportOpen = screen === 'localImport'; this.projectsOpen = screen === 'projects';
     if (screen === 'chat') this.eta.home();
     else if (screen === 'providers') this.eta.push(new AppRoute(AppRouteName.ModelProviders));
     else if (screen === 'settings') this.eta.push(new AppRoute(AppRouteName.Settings));
     else if (screen === 'provider') this.provider('');
   }
-  community(id=''):void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.eta.push(new AppRoute(id?AppRouteName.CommunityCatalogProvider:AppRouteName.CommunityCatalog,id||null));}
-  mcp(id=''):void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.eta.push(new AppRoute(id?AppRouteName.McpServerDetail:AppRouteName.McpServers,id||null));}
-  memory():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
-  appearance():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
-  phoneOps():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.phoneOpsOpen=true;}
+  community(id=''):void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.eta.push(new AppRoute(id?AppRouteName.CommunityCatalogProvider:AppRouteName.CommunityCatalog,id||null));}
+  mcp(id=''):void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.eta.push(new AppRoute(id?AppRouteName.McpServerDetail:AppRouteName.McpServers,id||null));}
+  memory():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
+  appearance():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
+  phoneOps():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;this.phoneOpsOpen=true;}
   provider(id: string): void {
-    this.sheet = 'none'; this.diagnostics = false; this.probeOpen = false; this.tasksOpen = false; this.galleryOpen = false; this.localImportOpen = false;
+    this.sheet = 'none'; this.diagnostics = false; this.probeOpen = false; this.tasksOpen = false; this.galleryOpen = false; this.localImportOpen = false; this.projectsOpen = false;
     this.eta.push(id ? new AppRoute(AppRouteName.ModelProviderDetail,id) : new AppRoute(AppRouteName.ModelProviderNew,null,NewProviderType.OpenAiCompatible));
   }
   back(): boolean {
     if(this.sheet !== 'none') { this.sheet = 'none'; return true; }
+    if(this.projectsOpen) { this.projectsOpen = false; return true; }
     if(this.localImportOpen) { this.localImportOpen = false; return true; }
     if(this.galleryOpen) { this.galleryOpen = false; return true; }
     if(this.tasksOpen) { this.tasksOpen = false; return true; }
@@ -66,7 +69,7 @@ export class EtaShellNavigation {
     return this.eta.back();
   }
   providersAfterDelete(): void {
-    this.sheet='none'; this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;
+    this.sheet='none'; this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false;
     this.eta.replace(new AppRoute(AppRouteName.ModelProviders));
   }
   restore(encoded: string): boolean {
@@ -75,6 +78,6 @@ export class EtaShellNavigation {
     try {
       if(!this.eta.restoreStack(encodeRoutes(decodeRoutes(encoded).filter(route=>supported.includes(route.name))))) return false;
     } catch { return false; }
-    this.sheet='none'; this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false; return true;
+    this.sheet='none'; this.diagnostics=false;this.probeOpen=false;this.tasksOpen=false;this.galleryOpen=false;this.localImportOpen=false;this.projectsOpen=false; return true;
   }
 }

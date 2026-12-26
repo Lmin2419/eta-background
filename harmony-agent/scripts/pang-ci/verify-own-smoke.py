@@ -38,6 +38,17 @@ def fixture_diagnostic(report):
                        "visible_own_window_count":len({n["windowId"] for n in visible}),
                        "read_gate":gate}, separators=(",",":"))
 
+def launch_diagnostic(report):
+    smoke = report.get("smoke")
+    if not isinstance(smoke, dict):
+        smoke = {}
+    return json.dumps({"bundle_exact": report.get("bundle") == BUNDLE,
+                       "smoke_passed": smoke.get("passed") is True,
+                       "alive": smoke.get("alive") is True,
+                       "nonblank": smoke.get("blankScreen") is False,
+                       "pid_valid": type(smoke.get("pid")) is int and smoke["pid"] > 0},
+                      separators=(",", ":"))
+
 def launch_pid(report):
     smoke = report["smoke"]
     if report["bundle"] != BUNDLE or smoke["passed"] is not True or (
@@ -66,6 +77,8 @@ def main():
         print(own_window(report, False))
     elif action == "fixture-diagnostic":
         print(fixture_diagnostic(report))
+    elif action == "launch-diagnostic":
+        print(launch_diagnostic(report))
     elif action == "launch":
         print(launch_pid(report))
     elif action == "signature":

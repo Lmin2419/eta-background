@@ -244,7 +244,7 @@ jobs:
         if: always() && steps.image.outcome == 'success' && steps.sdk.outcome == 'success'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q qemu-system-x86 qemu-utils acl iproute2
+          sudo apt-get install -y -q qemu-system-x86 qemu-utils acl iproute2 python3-pil
           if [[ -c /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
           qemu-system-x86_64 --version
       - name: 一次真实安装与固定三轮聊天重启（不是三次安装）

@@ -231,7 +231,7 @@ export class FoundationController {
     this.navigation.push(screen); this.error = ''; this.changed();
   }
   /** Explicit hub tab changes reset only the page stack, not the current chat or draft. */
-  navigateHub(target: 'chat' | 'gallery' | 'tasks' | 'settings'): void {
+  navigateHub(target: 'chat' | 'projects' | 'gallery' | 'tasks' | 'settings'): void {
     if (!this.ready || this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return;
     if (this.navigation.screen === target) return;
     if (this.navigation.screen === 'provider') this.editor.close();

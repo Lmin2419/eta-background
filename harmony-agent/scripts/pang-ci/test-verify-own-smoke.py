@@ -37,6 +37,13 @@ class SmokeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             v.fixture_diagnostic({"matches":{}})
 
+    def test_launch_diagnostic_only_booleans(self):
+        report={"bundle":v.BUNDLE, "smoke":{"passed":False,"alive":True,"blankScreen":True,"pid":42,
+                                           "raw":"private synthetic error"}}
+        result=v.launch_diagnostic(report)
+        self.assertEqual(result,'{"bundle_exact":true,"smoke_passed":false,"alive":true,"nonblank":false,"pid_valid":true}')
+        self.assertNotIn("private",result)
+
     def test_launch_requires_live_nonblank_process(self):
         report={"bundle":v.BUNDLE,"smoke":{"passed":True,"alive":True,"blankScreen":False,"pid":42}}
         self.assertEqual(v.launch_pid(report),42)
