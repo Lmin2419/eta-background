@@ -20,6 +20,8 @@ import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, stat
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
 import { HttpTransport } from '../model';
+import { foundationReasoningChoices } from '../eta/foundationReasoningConfig';
+import { ReasoningEffort } from '../eta/protocol/providerTypes';
 import { FoundationChatRuntime } from './chatRuntime';
 import { ProviderEditor, ProviderEditorState } from './providerEditor';
 import { EtaShellNavigation, Screen, Sheet } from '../eta/etaShellNavigation';
@@ -318,6 +320,19 @@ export class FoundationController {
       this.navigation.sheet = 'none'; this.pickerSession.cancel();
     });
     if(!saved) {this.pickerSession.cancel();this.changed();}
+  }
+  reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{
+    const c=this.ports.chats.get(id),choice=this.selection(id),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
+    const efforts=c&&choice&&profile&&modelCatalog(profile.models,profile.model).includes(choice.model)?foundationReasoningChoices(profile,choice.model):[];
+    const override=c?.reasoningOverride;
+    return {efforts,override:override&&c?.profileId===choice?.profileId&&c?.preferredModel===choice?.model&&efforts.includes(override)?override:null,locked:this.busy||this.runtime.active(id)};
+  }
+  async setConversationReasoning(id:string,effort:ReasoningEffort|null):Promise<boolean>{
+    return this.action(async()=>{
+      const choice=this.selection(id);if(!choice||!this.ports.chats.get(id)||this.runtime.active(id))throw Error('生成结束后再选择思考档位');
+      if(effort!==null&&!this.reasoningChoices(id).efforts.includes(effort))throw Error('当前模型不支持所选思考档位');
+      await this.ports.chats.setReasoningOverride(id,choice.profileId,choice.model,effort);
+    });
   }
   private etaState(id:string):AgentChatUiState {
     const c=this.ports.chats.get(id),state=emptyChatState();
