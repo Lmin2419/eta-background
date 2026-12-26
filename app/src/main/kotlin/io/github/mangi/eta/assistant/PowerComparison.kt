@@ -22,7 +22,7 @@ internal data class PowerComparison(
     }
 
     companion object {
-        private val words = listOf("power", "assist", "voice", "key")
+        private val words = listOf("power", "assist", "voice", "key", "jovi")
         private val plainName = Regex("[a-zA-Z_][a-zA-Z0-9_]{0,95}")
         private val sensitive = Regex("token|password|secret|account|private|credential|api_key|ssid|android_id|\\d{6}", RegexOption.IGNORE_CASE)
         fun isRelevant(key: String): Boolean = plainName.matches(key) && !sensitive.containsMatchIn(key) &&

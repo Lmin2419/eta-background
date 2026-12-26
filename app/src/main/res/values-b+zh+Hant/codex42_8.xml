@@ -19,4 +19,14 @@
     <string name="vivo_go">去開啟</string>
     <string name="vivo_confirm">我開好了</string>
     <string name="vivo_reset">撤銷確認</string>
+    <string name="wake_methods_42">怎麼叫出 PANG</string>
+    <string name="wake_methods_summary_42">預設助理、下拉快捷開關與桌面捷徑</string>
+    <string name="vivo_assistant_guide">長按電源鍵叫出了 Jovi？在設定裡搜尋「電源鍵」，關閉「長按電源鍵喚醒 Jovi」。如果仍叫不出 PANG，請改用這裡的其他方式。</string>
+    <string name="wake_assistant_42">把 PANG 設為預設助理。手勢導覽從底部任一角往裡滑，三鍵導覽長按主畫面鍵。</string>
+    <string name="wake_tile_42">下拉快捷開關</string>
+    <string name="wake_icon_42">桌面圖示</string>
+    <string name="wake_long_press_42">長按 PANG 圖示，點「%1$s」。</string>
+    <string name="wake_overlay_42">允許 PANG 顯示在其他應用程式上層，就能在使用其他應用程式時叫出懸浮助理。</string>
+    <string name="wake_widget_42">桌面小工具</string>
+    <string name="wake_widget_manual_42">長按桌面空白處，選擇「小工具 › PANG」。</string>
 </resources>
