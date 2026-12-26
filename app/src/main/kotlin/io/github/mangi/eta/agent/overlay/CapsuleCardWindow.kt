@@ -58,11 +58,11 @@ internal class CapsuleCardWindow(private val onOutside: () -> Unit) {
         if (view != null) return true
         ready = open
         val created = create()
-        created.setOnTouchListener { _, event ->
+        created.setOnTouchListener { touched, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_OUTSIDE -> { onOutside(); false }
-                // 走到这里说明没点在任何按钮上。
-                MotionEvent.ACTION_DOWN -> outside(event).also { if (it) onOutside() }
+                // 走到这里说明没点在任何按钮上。performClick 只用来告诉读屏「这里点了一下」。
+                MotionEvent.ACTION_DOWN -> outside(event).also { if (it) { touched.performClick(); onOutside() } }
                 else -> false
             }
         }
