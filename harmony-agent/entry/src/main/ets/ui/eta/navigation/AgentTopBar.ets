@@ -27,10 +27,18 @@ export struct AgentTopBar {
   @Builder private navigationIcon() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.pang_symbol_menu')).width(S.Dp24).height(S.Dp24)
-          .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+        if(this.conversationTitle.length===0){
+          Stack({alignContent:Alignment.Center}){
+            Image($r('app.media.pang_symbol_menu')).width(S.Dp22).height(S.Dp22)
+              .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+          }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
+        }else{
+          Image($r('app.media.pang_symbol_menu')).width(S.Dp24).height(S.Dp24)
+            .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+        }
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
+        .backgroundColor(this.conversationTitle.length===0?$r('app.color.eta_transparent'):$r('app.color.pang_bar_button_fill'))
+        .id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
   }
@@ -48,9 +56,12 @@ export struct AgentTopBar {
         AgentContextUsageButton({usage:this.contextUsage})
       }
       if(this.conversationTitle.length===0&&this.onOpenLocalSearch){
-        Button({type:ButtonType.Normal}){Image($r('app.media.pang_symbol_search')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))}
-          .width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-          .backgroundColor($r('app.color.pang_bar_button_fill')).id('pang-home-local-search').accessibilityText($r('app.string.hub_settings_search'))
+        Button({type:ButtonType.Normal}){
+          Stack({alignContent:Alignment.Center}){
+            Image($r('app.media.pang_symbol_search')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_primary'))
+          }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
+        }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
+          .backgroundColor($r('app.color.eta_transparent')).id('pang-home-local-search').accessibilityText($r('app.string.hub_settings_search'))
           .enabled(this.isEnabled).onClick(()=>this.onOpenLocalSearch?.())
       }else{
       Button({ type: ButtonType.Normal }) {
