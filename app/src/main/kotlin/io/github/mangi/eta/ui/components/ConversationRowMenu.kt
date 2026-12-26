@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -52,6 +51,6 @@ private fun copyConversationId(context: Context, id: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.copy_conversation_id), id))
     if (Build.VERSION.SDK_INT < 33) {
-        Toast.makeText(context, R.string.copy_copied, Toast.LENGTH_SHORT).show()
+        EtaToastCenter.show(context, R.string.copy_copied)
     }
 }
