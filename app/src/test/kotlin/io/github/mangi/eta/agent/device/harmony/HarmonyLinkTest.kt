@@ -20,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.concurrent.thread
 
 /** 对着假的鸿蒙调试服务，从「点连接」一直走到「替你点按、打字、开应用」。 */
 @RunWith(RobolectricTestRunner::class)
@@ -35,12 +36,63 @@ class HarmonyLinkTest {
         HarmonyLink.resetForTest()
         HarmonyLink.keyForTest = KEY
         HarmonyLink.findPort = { phone?.let { HdcEndpoint("127.0.0.1", it.port) } }
+        HarmonyLink.desktop = { null }
     }
 
     @After fun tearDown() {
         phone?.close()
         HarmonyLink.resetForTest()
         HarmonyContainer.forTest = null
+        Prefs.setPhoneSystem("")
+    }
+
+    /** 扮演电脑插件：按真插件的规矩回话，把字节搬到假手机那边（或者按 [refuse] 拒绝）。 */
+    private inner class FakeDesktop(private val refuse: String? = null) : java.io.Closeable {
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+        private val server = java.net.ServerSocket(0, 5, java.net.InetAddress.getLoopbackAddress())
+        val config = io.github.mangi.eta.agent.remote.DesktopBridgeConfig("http://127.0.0.1:${server.localPort}", "test-token-0123456789abcdef")
+
+        init { thread(isDaemon = true) { while (true) { val app = runCatching { server.accept() }.getOrNull() ?: break; thread(isDaemon = true) { runCatching { serve(app) }; app.close() } } } }
+
+        private fun serve(app: java.net.Socket) {
+            val input = java.io.DataInputStream(app.getInputStream())
+            val head = StringBuilder().apply { while (!endsWith("\r\n\r\n")) append(input.readByte().toInt().toChar()) }.toString()
+            check("Authorization: Bearer test-token-0123456789abcdef" in head)
+            val target = java.net.URLDecoder.decode(Regex("GET /v1/hdc\\?to=(\\S+)").find(head)!!.groupValues[1], "UTF-8").also { asked += it }
+            val output = app.getOutputStream()
+            val stale = target.endsWith(":$STALE_PORT")
+            if (refuse != null || stale) return output.write("HTTP/1.1 ${refuse ?: "424 Phone Refused"}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+            val key = Regex("Sec-WebSocket-Key: (\\S+)").find(head)!!.groupValues[1]
+            val accept = java.util.Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-1")
+                .digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").toByteArray()))
+            output.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+                "Sec-WebSocket-Accept: $accept\r\nX-Hdc-Port: ${phone!!.port}\r\n\r\n").toByteArray())
+            val far = java.net.Socket("127.0.0.1", phone!!.port)
+            thread(isDaemon = true) {
+                val buffer = ByteArray(70_000)
+                runCatching {
+                    while (true) {
+                        val size = far.getInputStream().read(buffer).takeIf { it >= 0 } ?: break
+                        val header = java.nio.ByteBuffer.allocate(10).put(0x82.toByte()).put(127).putLong(size.toLong()).array()
+                        output.write(header + buffer.copyOf(size))
+                    }
+                }
+                app.close()
+            }
+            while (true) {
+                val opcode = input.readUnsignedByte() and 0x0f
+                val short = input.readUnsignedByte() and 0x7f
+                val size = when (short) { 126 -> input.readUnsignedShort(); 127 -> input.readLong().toInt(); else -> short }
+                val mask = ByteArray(4).also(input::readFully)
+                val body = ByteArray(size).also(input::readFully)
+                body.indices.forEach { body[it] = (body[it].toInt() xor mask[it and 3].toInt()).toByte() }
+                if (opcode == 8) break
+                far.getOutputStream().write(body)
+            }
+            far.close()
+        }
+
+        override fun close() = server.close()
     }
 
     private fun connect(address: String = ""): HarmonyLink.State {
@@ -177,7 +229,62 @@ class HarmonyLinkTest {
         assertTrue("包名不对就不发命令", phone!!.commands.isEmpty())
     }
 
+    /** 用户真机上的样子：端口和手机显示的一样，PANG 这边却没人在听。 */
+    @Test fun whenTheContainerIsCutOffTheComputerPassesItOn() {
+        HarmonyLink.findPort = { null }
+        HarmonyLink.ownHosts = { listOf("127.0.0.1", OWN) }
+        val free = java.net.ServerSocket(0).use { it.localPort }
+        val alone = connect("127.0.0.1:$free")
+        assertEquals("没配电脑时要说清不是填错了", HarmonyLink.Problem.ISOLATED, alone.problem)
+
+        phone = FakeHdcd(trustDelayMs = 2_300, execute = ::answer)
+        FakeDesktop().use { desktop ->
+            HarmonyLink.desktop = { desktop.config }
+            // 端口是旧的：电脑先按填的试，不通就去问手机。
+            val linked = connect("127.0.0.1:$STALE_PORT")
+            assertEquals(linked.toString(), HarmonyLink.Phase.READY, linked.phase)
+            assertTrue(linked.viaDesktop && linked.checks.all { it.ok })
+            assertEquals(listOf("$OWN:$STALE_PORT", OWN), desktop.asked)
+            assertEquals("$OWN:${phone!!.port}", Prefs.harmonyLinkEndpoint())
+            // 断了再连，直接走电脑，手机不再问。
+            desktop.asked.clear()
+            phone!!.dropConnections()
+            Thread.sleep(50)
+            HarmonyLink.screen()!!.key(HarmonyScreen.KEY_BACK)
+            assertTrue(AgentAccessibilityKeeper.ensureEnabledForGuiOperation(context).available)
+            assertEquals(listOf("$OWN:${phone!!.port}"), desktop.asked)
+            assertEquals(1, phone!!.prompts.get())
+            assertEquals(0, HarmonyLink.screen()!!.key(HarmonyScreen.KEY_BACK).exitCode)
+        }
+    }
+
+    @Test fun whatTheComputerSaysIsPassedOn() {
+        HarmonyLink.findPort = { null }
+        HarmonyLink.ownHosts = { listOf("127.0.0.1", OWN) }
+        val cases = mapOf("404 Not Found" to HarmonyLink.Problem.DESKTOP_OLD, "502 Bad Gateway" to HarmonyLink.Problem.DESKTOP_OFFLINE,
+            "424 Phone Unreachable" to HarmonyLink.Problem.DESKTOP_ELSEWHERE, "428 Port Unknown" to HarmonyLink.Problem.PORT_NOT_FOUND)
+        cases.forEach { (answer, problem) ->
+            FakeDesktop(refuse = answer).use { desktop ->
+                HarmonyLink.desktop = { desktop.config }
+                assertEquals(answer, problem, connect().problem)
+            }
+        }
+        // 电脑整个连不上。
+        assertEquals(HarmonyLink.Problem.DESKTOP_OFFLINE, connect().problem)
+    }
+
+    @Test fun thePhoneSystemCanBeChosenByHand() {
+        HarmonyContainer.forTest = null
+        assertFalse(HarmonyContainer.active(context))
+        HarmonyContainer.choose(harmony = true)
+        assertTrue(HarmonyContainer.active(context) && HarmonyContainer.known)
+        HarmonyContainer.choose(harmony = false)
+        assertFalse(HarmonyContainer.active(context) || HarmonyContainer.known)
+    }
+
     private companion object {
+        const val OWN = "192.168.5.20"
+        const val STALE_PORT = 1
         val KEY = HdcKey.generate()
         val SHOT: ByteArray by lazy {
             java.io.ByteArrayOutputStream().also {

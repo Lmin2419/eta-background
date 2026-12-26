@@ -1542,12 +1542,17 @@ fun AgentAppRoot(
                 LaunchedEffect(resumed) { if (resumed) permissionHealth.refreshPermissionHealth() }
                 val modelReady by androidx.compose.runtime.produceState(false, resumed) { if (resumed) value = onboardingModelReady() }
                 val engineReady = io.github.mangi.eta.ui.components.rememberEngineReadiness(permissionHealth.permissionHealthState)
+                val phoneSystem = io.github.mangi.eta.ui.components.rememberPhoneSystem()
+                val harmonyLink by io.github.mangi.eta.agent.device.harmony.HarmonyLink.state.collectAsState()
                 io.github.mangi.eta.ui.app.hub.OnboardingScreen(
-                    steps = io.github.mangi.eta.ui.app.hub.Onboarding.steps(modelReady, permissionHealth.permissionHealthState, engineReady),
+                    steps = io.github.mangi.eta.ui.app.hub.Onboarding.steps(modelReady, permissionHealth.permissionHealthState, engineReady,
+                        harmony = phoneSystem.harmony, harmonyLinked = harmonyLink.phase == io.github.mangi.eta.agent.device.harmony.HarmonyLink.Phase.READY),
+                    system = phoneSystem,
                     onStep = { key ->
                         when (key) {
                             io.github.mangi.eta.ui.app.hub.Onboarding.MODELS -> pushRoute(AppRoute.ModelProviders)
                             io.github.mangi.eta.ui.app.hub.Onboarding.PERMISSIONS,
+                            io.github.mangi.eta.ui.app.hub.Onboarding.HARMONY,
                             io.github.mangi.eta.ui.app.hub.Onboarding.ENGINE -> pushRoute(AppRoute.Permissions)
                             io.github.mangi.eta.ui.app.hub.Onboarding.TRY -> runSampleTask()
                         }

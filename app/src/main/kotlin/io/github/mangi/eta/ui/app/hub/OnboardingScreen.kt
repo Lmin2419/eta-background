@@ -57,6 +57,7 @@ internal object Onboarding {
     const val MODELS = "models"
     const val PERMISSIONS = "permissions"
     const val ENGINE = "engine"
+    const val HARMONY = "harmony"
     const val TRY = "try"
 
     /** 有一个启用的服务商填了密钥（或登录了账号）就算「模型可用」。 */
@@ -66,11 +67,23 @@ internal object Onboarding {
     /** 只在第一次打开、而且还没有可用模型时自动弹出；老用户升级上来不打扰。 */
     fun shouldAutoShow(seen: Boolean, modelReady: Boolean): Boolean = !seen && !modelReady
 
-    fun steps(modelReady: Boolean, permissions: PermissionHealthUiState, engineReady: Boolean?): List<OnboardingStep> {
+    /** [harmonyLinked] 只在鸿蒙上有意义：调试通道连着没有。 */
+    fun steps(modelReady: Boolean, permissions: PermissionHealthUiState, engineReady: Boolean?, harmony: Boolean = false, harmonyLinked: Boolean = false): List<OnboardingStep> {
         fun ok(id: String) = permissions.items.firstOrNull { it.id == id }?.status == PermissionStatusUi.Available
+        val model = OnboardingStep(MODELS, R.string.onboarding_step_model_title, R.string.onboarding_step_model_summary,
+            R.string.onboarding_action_setup, modelReady)
+        // 鸿蒙上没有安卓的无障碍、Root 和后台屏：换成悬浮窗和鸿蒙自己的调试通道。
+        if (harmony) return listOf(
+            model,
+            OnboardingStep(PERMISSIONS, R.string.onboarding_step_permissions_title, R.string.onboarding_step_permissions_harmony_summary,
+                R.string.onboarding_action_open, ok("overlay")),
+            OnboardingStep(HARMONY, R.string.harmony_link_title, R.string.onboarding_step_harmony_summary,
+                R.string.onboarding_action_open, harmonyLinked),
+            OnboardingStep(TRY, R.string.onboarding_step_try_title, R.string.onboarding_step_try_harmony_summary,
+                R.string.onboarding_action_try, false),
+        )
         return listOf(
-            OnboardingStep(MODELS, R.string.onboarding_step_model_title, R.string.onboarding_step_model_summary,
-                R.string.onboarding_action_setup, modelReady),
+            model,
             // 33 号方案第 5 节：无障碍、悬浮窗不再各跳一次系统设置，权限页里一键全部开启。
             OnboardingStep(PERMISSIONS, R.string.onboarding_step_permissions_title, R.string.onboarding_step_permissions_summary,
                 R.string.onboarding_action_open, ok("accessibility") && ok("overlay")),
@@ -83,12 +96,14 @@ internal object Onboarding {
 }
 
 @Composable
-internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> Unit, onFinish: () -> Unit, onBack: () -> Unit) {
+internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> Unit, onFinish: () -> Unit, onBack: () -> Unit,
+    system: io.github.mangi.eta.ui.components.PhoneSystemChoice = io.github.mangi.eta.ui.components.rememberPhoneSystem()) {
     MiuixScaffoldPage(title = stringResource(R.string.onboarding_title), onBack = onBack) {
         item(key = "intro") {
             Text(stringResource(R.string.onboarding_intro), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                 style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
         }
+        item(key = "phone_system") { io.github.mangi.eta.ui.components.PhoneSystemPicker(system) }
         steps.forEachIndexed { index, step ->
             item(key = step.key) { StepCard(index + 1, step) { onStep(step.key) } }
         }

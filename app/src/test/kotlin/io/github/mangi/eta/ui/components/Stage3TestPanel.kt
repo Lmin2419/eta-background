@@ -33,7 +33,7 @@ internal class Stage3TestPanel(activity: ComponentActivity, dark: Boolean = fals
     private val clock = BroadcastFrameClock()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + clock)
     private val recomposer = Recomposer(scope.coroutineContext)
-    private val view = ComposeView(activity)
+    internal val view = ComposeView(activity)
     init {
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         view.setParentCompositionContext(recomposer)

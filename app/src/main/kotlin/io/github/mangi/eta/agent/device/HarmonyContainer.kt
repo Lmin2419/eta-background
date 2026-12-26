@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.device
 
 import android.content.Context
 import android.os.Build
+import io.github.mangi.eta.config.Prefs
 
 /**
  * 纯血鸿蒙上的安卓兼容容器（卓易通、出境易）。
@@ -14,12 +15,20 @@ internal object HarmonyContainer {
     /** 卓易通自己的两个包，在容器里看得到。 */
     private val HOSTS = listOf("com.zhuoyi.appstore.lite", "com.zhuoyi.browser")
 
+    private const val ANDROID = "android"
+    private const val HARMONY = "harmony"
+
     @Volatile private var detected: Boolean? = null
 
-    /** 手上没有 Context 时用：以前查过、确实在容器里。 */
-    val known: Boolean get() = (forTest ?: detected) == true
+    /** 用户自己选的手机系统；没选过是 null，按认出来的。 */
+    private val chosen: Boolean? get() = when (Prefs.phoneSystem()) { HARMONY -> true; ANDROID -> false; else -> null }
 
-    fun active(context: Context): Boolean = forTest ?: detected ?: detect(Build.MANUFACTURER, Build.VERSION.SDK_INT) { name ->
+    /** 手上没有 Context 时用：选过，或者以前查过、确实在容器里。 */
+    val known: Boolean get() = (forTest ?: chosen ?: detected) == true
+
+    fun choose(harmony: Boolean) { Prefs.setPhoneSystem(if (harmony) HARMONY else ANDROID) }
+
+    fun active(context: Context): Boolean = forTest ?: chosen ?: detected ?: detect(Build.MANUFACTURER, Build.VERSION.SDK_INT) { name ->
         runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess
     }.also { detected = it }
 

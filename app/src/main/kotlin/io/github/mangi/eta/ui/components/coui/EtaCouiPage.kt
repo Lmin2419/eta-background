@@ -152,7 +152,8 @@ internal fun EtaCouiScaffold(
     val glassActive by remember(barState, scrolledUnderBar) {
         derivedStateOf { scrolledUnderBar?.invoke() == true || barState.contentOffset < -1f || barState.overscrollOffset < -1f }
     }
-    val capture = glassActive || demand?.isActive == true
+    // 没有玻璃时不去读「滚没滚到顶栏下面」：读了，每次开始滑和滑回顶部整页都要重来一遍。
+    val capture = pageBackdrop != null && (glassActive || demand?.isActive == true)
     if (demand != null) SideEffect { demand.setDelegateAttached(capture) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -182,7 +183,7 @@ internal fun EtaCouiScaffold(
                 // 宽屏、矮窗口（小折叠外屏、横屏）不放大标题，标题固定在顶栏一行。
                 expandable = !compact && !rememberIsWideScreen() && !io.github.mangi.eta.ui.layout.rememberIsShortWindow(),
                 progressiveBlur = pageBackdrop != null,
-                backdrop = if (glassActive) pageBackdrop else null,
+                backdrop = if (pageBackdrop != null && glassActive) pageBackdrop else null,
                 scrollBehavior = behavior,
                 backgroundAlpha = { 0f },
                 defaultWindowInsetsPadding = !inWindow,
@@ -208,6 +209,17 @@ internal fun EtaCouiScaffold(
             overlay(padding)
         }
     }
+}
+
+/**
+ * 大标题收起时顶栏高度每帧都在变。边距留到排版时再读，这几帧只重排，不把整个列表重新组合一遍。
+ */
+@androidx.compose.runtime.Stable
+private class LazyPagePadding(private val page: PaddingValues, private val side: Dp) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = side
+    override fun calculateRightPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = side
+    override fun calculateTopPadding() = page.calculateTopPadding()
+    override fun calculateBottomPadding() = page.calculateBottomPadding()
 }
 
 /** 列表二级页：[EtaCouiScaffold] 里放一个 LazyColumn（Miuix 的越界回弹和到边触感）。 */
@@ -239,12 +251,7 @@ internal fun EtaCouiLazyPage(
                 .scrollEndHaptic()
                 .overScrollVertical()
                 .nestedScroll(nestedScroll),
-            contentPadding = PaddingValues(
-                start = sidePadding,
-                top = padding.calculateTopPadding(),
-                end = sidePadding,
-                bottom = padding.calculateBottomPadding(),
-            ),
+            contentPadding = remember(padding, sidePadding) { LazyPagePadding(padding, sidePadding) },
         ) {
             content()
             // 底部留白不给 key：数据异步到达时（用量页等）新行插在它前面，带 key 的话 LazyColumn 会把

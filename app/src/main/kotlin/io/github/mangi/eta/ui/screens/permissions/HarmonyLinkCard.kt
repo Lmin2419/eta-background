@@ -67,7 +67,8 @@ internal fun HarmonyLinkCard(modifier: Modifier = Modifier) {
             Text(stringResource(R.string.harmony_link_summary), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
             when {
                 link.phase == HarmonyLink.Phase.TRUST -> Note(stringResource(R.string.harmony_link_trust), color = EtaTheme.colors.attentionText)
-                link.busy -> Note(stringResource(R.string.harmony_link_working))
+                link.busy -> Note(stringResource(if (link.viaDesktop) R.string.harmony_link_working_desktop else R.string.harmony_link_working))
+                ready && link.viaDesktop -> Note(stringResource(R.string.harmony_link_via_desktop))
                 !ready -> Note(stringResource(R.string.harmony_link_steps))
             }
             if (failed) link.problem?.let { Note(harmonyProblemText(resources, it, link.detail), color = EtaTheme.colors.attentionText) }
@@ -118,6 +119,11 @@ internal fun harmonyProblemText(resources: Resources, problem: HarmonyLink.Probl
         HarmonyLink.Problem.DENIED -> R.string.harmony_link_problem_denied
         HarmonyLink.Problem.TIMEOUT -> R.string.harmony_link_problem_timeout
         HarmonyLink.Problem.FAILED -> R.string.harmony_link_problem_failed
+        HarmonyLink.Problem.ISOLATED -> R.string.harmony_link_problem_isolated
+        HarmonyLink.Problem.DESKTOP_OFFLINE -> R.string.harmony_link_problem_desktop_offline
+        HarmonyLink.Problem.DESKTOP_OLD -> R.string.harmony_link_problem_desktop_old
+        HarmonyLink.Problem.DESKTOP_ELSEWHERE -> R.string.harmony_link_problem_desktop_elsewhere
     })
-    return if (detail.isBlank() || problem == HarmonyLink.Problem.PORT_NOT_FOUND) text else "$text\n$detail"
+    // 这两种原因已经说全了，后面再跟一句英文只会添乱。
+    return if (detail.isBlank() || problem == HarmonyLink.Problem.PORT_NOT_FOUND || problem == HarmonyLink.Problem.DESKTOP_OLD) text else "$text\n$detail"
 }

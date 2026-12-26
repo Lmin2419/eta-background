@@ -48,6 +48,12 @@ internal object HdcDiscovery {
             .filter { it.isSiteLocalAddress }.mapNotNull { it.hostAddress }
     }.getOrDefault(emptyList())).distinct()
 
+    /**
+     * 这个网络里没人在听 [port]：手机的调试服务听的是所有地址，端口又确实开着，那 PANG 就是被关在另一个网络里。
+     * 自己去占一下这个端口就知道，占得到说明没人用。
+     */
+    fun nobodyListens(port: Int): Boolean = runCatching { java.net.ServerSocket(port).close() }.isSuccess
+
     fun find(timeoutMs: Int = 1_200, askPort: Int = HdcProtocol.DISCOVERY_PORT, answerPort: Int = HdcProtocol.DISCOVERY_PORT): HdcEndpoint? =
         runCatching {
             DatagramSocket(null).use { socket ->

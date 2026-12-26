@@ -2,6 +2,10 @@ package io.github.mangi.eta.agent.device.harmony
 
 import android.content.Context
 import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.model.AgentHttpClient
+import io.github.mangi.eta.agent.remote.DesktopBridgeConfig
+import io.github.mangi.eta.agent.remote.DesktopBridgeConfigStore
+import io.github.mangi.eta.agent.remote.pinnedTo
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.io.IOException
@@ -19,11 +23,20 @@ import org.json.JSONObject
  * 纯血鸿蒙上的「高权限通道」：PANG 在卓易通里连手机自己的 hdc 调试服务，拿到鸿蒙的 shell，用它看屏幕、点按、打字、开应用。
  * 安卓的无线调试（[io.github.mangi.eta.agent.device.adb.WirelessAdb]）在鸿蒙上不存在，这是对应的东西。
  *
- * 只连本机；手机第一次会弹「是否信任」，由用户点。鸿蒙重启、关掉无线调试后就断了，要重新打开。
+ * 只连这台手机；第一次会弹「是否信任」，由用户点。鸿蒙重启、关掉无线调试后就断了，要重新打开。
+ *
+ * 先直接连。卓易通把应用关在单独的网络里时（用户真机，2026-12-26：地址端口都对，马上被拒绝），
+ * 改由同一个 Wi-Fi 下的电脑转接，见 [RelayPipe]。
  */
 internal object HarmonyLink {
     enum class Phase { IDLE, SEARCHING, CONNECTING, TRUST, CHECKING, READY, FAILED }
-    enum class Problem { PORT_NOT_FOUND, REFUSED, DENIED, TIMEOUT, FAILED }
+    enum class Problem {
+        PORT_NOT_FOUND, REFUSED, DENIED, TIMEOUT, FAILED,
+        /** PANG 和手机不在一个网络里，又没有配过电脑。 */
+        ISOLATED,
+        /** 要请电脑转接：电脑没开、插件太旧、电脑也连不到手机。 */
+        DESKTOP_OFFLINE, DESKTOP_OLD, DESKTOP_ELSEWHERE,
+    }
 
     /** 连上以后逐项试一遍的结果；[detail] 是看到了什么（几个控件、多大的图），不含屏幕内容。 */
     data class Check(val id: String, val ok: Boolean, val detail: String)
@@ -34,6 +47,8 @@ internal object HarmonyLink {
         val detail: String = "",
         val endpoint: String = "",
         val checks: List<Check> = emptyList(),
+        /** 经电脑转接。 */
+        val viaDesktop: Boolean = false,
     ) {
         val busy: Boolean get() = phase in setOf(Phase.SEARCHING, Phase.CONNECTING, Phase.TRUST, Phase.CHECKING)
     }
@@ -50,6 +65,13 @@ internal object HarmonyLink {
     @Volatile internal var keyForTest: HdcKey? = null
     @androidx.annotation.VisibleForTesting
     @Volatile internal var findPort: () -> HdcEndpoint? = { HdcDiscovery.find() }
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var desktop: (Context) -> DesktopBridgeConfig? = ::savedDesktop
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var ownHosts: () -> List<String> = HdcDiscovery::localHosts
+
+    private fun savedDesktop(context: Context): DesktopBridgeConfig? =
+        runCatching { DesktopBridgeConfigStore(context).load() }.getOrNull()?.takeIf { it.isComplete }
 
     /** 连着的时候才有。 */
     fun screen(): HarmonyScreen? = screen.takeIf { connection?.usable == true }
@@ -81,7 +103,7 @@ internal object HarmonyLink {
     fun forget() {
         connection?.close()
         connection = null
-        Prefs.setHarmonyLinkEndpoint("")
+        Prefs.setHarmonyLink("", viaDesktop = false)
         mutableState.value = State()
     }
 
@@ -97,46 +119,101 @@ internal object HarmonyLink {
         open(context.applicationContext, Prefs.harmonyLinkEndpoint(), TRUST_IN_TASK_MS)
     }
 
+    /** 一次没连成。[final]：手机明确说不，或者等人点「信任」超时，换条路也一样，别再弹第二次。 */
+    private class Failure(val problem: Problem, val detail: String, val endpoint: String, val viaDesktop: Boolean, val final: Boolean = false)
+
     private fun open(context: Context, address: String, trustTimeoutMs: Int): Boolean {
         connection?.close()
         connection = null
         val given = HdcEndpoint.parse(address)
-        val hosts = HdcDiscovery.localHosts()
-        fun spread(endpoint: HdcEndpoint) = if (endpoint.host.isNotEmpty()) listOf(endpoint) else hosts.map { HdcEndpoint(it, endpoint.port) }
+        val key = keyForTest ?: HdcKey.loadOrCreate(context)
+        val direct = { openDirect(given, key, trustTimeoutMs) }
+        val desktop = { openViaDesktop(context, given, key, trustTimeoutMs) }
+        // 上次就是电脑转接的，先走那条；电脑这会儿不在再试直接连。
+        val failures = ArrayList<Failure>()
+        for (route in if (Prefs.harmonyLinkViaDesktop()) listOf(desktop, direct) else listOf(direct, desktop)) {
+            failures += route()
+            if (connection != null) return true
+            if (failures.any { it.final }) break
+        }
+        // 两条路都不通时说电脑那边的原因：配了电脑的人，能动手改的是那一头。
+        val shown = failures.firstOrNull { it.final } ?: failures.firstOrNull { it.viaDesktop } ?: failures.first()
+        mutableState.value = State(Phase.FAILED, shown.problem, shown.detail, shown.endpoint, viaDesktop = shown.viaDesktop)
+        return false
+    }
+
+    /** 直接连。返回没连成的原因，连上了就是空的。 */
+    private fun openDirect(given: HdcEndpoint?, key: HdcKey, trustTimeoutMs: Int): List<Failure> {
         val tried = LinkedHashSet<HdcEndpoint>()
-        var failure: Pair<Problem, String> = Problem.PORT_NOT_FOUND to ""
+        var last: Failure? = null
+        fun spread(endpoint: HdcEndpoint) = if (endpoint.host.isNotEmpty()) listOf(endpoint) else ownHosts().map { HdcEndpoint(it, endpoint.port) }
         // 手填的（或上次的）先试，不行再问手机现在开在哪个端口。
         for (candidates in sequenceOf({ given?.let(::spread).orEmpty() }, { findPort()?.let(::listOf).orEmpty() })) {
             for (endpoint in candidates()) {
                 if (!tried.add(endpoint)) continue
-                mutableState.value = State(Phase.CONNECTING, endpoint = endpoint.toString())
-                try {
-                    val opened = HdcConnection.open(endpoint.host, endpoint.port, keyForTest ?: HdcKey.loadOrCreate(context), trustTimeoutMs) {
-                        mutableState.value = State(Phase.TRUST, endpoint = endpoint.toString())
-                    }
-                    connection = opened
-                    lastUsedAt = System.nanoTime()
-                    Prefs.setHarmonyLinkEndpoint(endpoint.toString())
-                    mutableState.value = State(Phase.READY, endpoint = endpoint.toString())
-                    AndroidAgentLogger.info("Harmony link outcome=connected")
-                    return true
-                } catch (error: Exception) {
-                    failure = problemOf(error) to error.message.orEmpty().take(200)
-                    AndroidAgentLogger.warn("Harmony link outcome=failed problem=${failure.first} type=${error.javaClass.simpleName}")
-                    // 手机明确说不，或者等人点「信任」超时：换地址也一样，别再弹第二次。
-                    if (failure.first == Problem.DENIED || failure.first == Problem.TIMEOUT && mutableState.value.phase == Phase.TRUST) {
-                        mutableState.value = State(Phase.FAILED, failure.first, failure.second, endpoint.toString())
-                        return false
-                    }
-                }
+                last = tryOnce(endpoint.toString(), viaDesktop = false, key, trustTimeoutMs) {
+                    DirectPipe(endpoint.host, endpoint.port, CONNECT_TIMEOUT_MS) to endpoint.toString()
+                } ?: return emptyList()
+                if (last.final) return listOf(last)
             }
         }
-        mutableState.value = State(Phase.FAILED, failure.first, failure.second, tried.lastOrNull()?.toString().orEmpty())
-        return false
+        val failure = last ?: Failure(Problem.PORT_NOT_FOUND, "", "", viaDesktop = false)
+        // 端口没填错、只是走不通时把话说清楚：PANG 连到的是卓易通自己，不是手机。
+        val isolated = failure.problem == Problem.REFUSED && given != null && HdcDiscovery.nobodyListens(given.port)
+        return listOf(if (isolated) Failure(Problem.ISOLATED, "", failure.endpoint, viaDesktop = false) else failure)
+    }
+
+    /** 请电脑转接。没配过电脑时什么都不做。 */
+    private fun openViaDesktop(context: Context, given: HdcEndpoint?, key: HdcKey, trustTimeoutMs: Int): List<Failure> {
+        val config = desktop(context) ?: return emptyList()
+        val url = config.webSocketUrl?.let { it.removeSuffix("/v1/ws") + "/v1/hdc" } ?: return emptyList()
+        // 电脑要的是手机在 Wi-Fi 里的地址；没填就用 PANG 自己看到的，卓易通里两者一样。
+        val host = given?.host?.takeIf { it.isNotEmpty() && !it.startsWith("127.") } ?: ownHosts().firstOrNull { !it.startsWith("127.") }
+            ?: return listOf(Failure(Problem.PORT_NOT_FOUND, "", "", viaDesktop = true))
+        val http = AgentHttpClient.client.newBuilder().pinnedTo(config.pin).build()
+        val failures = ArrayList<Failure>()
+        // 端口可能已经变了：填的（或上次的）不通，就让电脑去问手机。
+        for (target in listOfNotNull(given?.let { "$host:${it.port}" }, host)) {
+            val failure = tryOnce(target, viaDesktop = true, key, trustTimeoutMs) {
+                RelayPipe(http, url, config.token, target).let { pipe -> pipe to (pipe.port?.let { "$host:$it" } ?: target) }
+            } ?: return emptyList()
+            failures += failure
+            if (failure.final || failure.problem == Problem.DESKTOP_OLD || failure.problem == Problem.DESKTOP_OFFLINE) break
+        }
+        // 填的端口没连上、再问又问不到：前一个原因更有用。
+        return listOf(failures.lastOrNull { it.problem != Problem.PORT_NOT_FOUND } ?: failures.first())
+    }
+
+    /** 连一次。[connect] 给出字节流和实际连上的地址；成功返回 null 并记下地址，失败返回原因。 */
+    private fun tryOnce(target: String, viaDesktop: Boolean, key: HdcKey, trustTimeoutMs: Int, connect: () -> Pair<HdcPipe, String>): Failure? {
+        var reached = target
+        var asked = false
+        mutableState.value = State(Phase.CONNECTING, endpoint = target, viaDesktop = viaDesktop)
+        return try {
+            connection = HdcConnection.open(target, key, trustTimeoutMs, onTrustNeeded = {
+                asked = true
+                mutableState.value = State(Phase.TRUST, endpoint = reached, viaDesktop = viaDesktop)
+            }) { connect().also { reached = it.second }.first }
+            lastUsedAt = System.nanoTime()
+            Prefs.setHarmonyLink(reached, viaDesktop)
+            mutableState.value = State(Phase.READY, endpoint = reached, viaDesktop = viaDesktop)
+            AndroidAgentLogger.info("Harmony link outcome=connected desktop=$viaDesktop")
+            null
+        } catch (error: Exception) {
+            val problem = problemOf(error)
+            AndroidAgentLogger.warn("Harmony link outcome=failed desktop=$viaDesktop problem=$problem type=${error.javaClass.simpleName}")
+            Failure(problem, error.message.orEmpty().take(200), reached, viaDesktop, final = problem == Problem.DENIED || asked && problem == Problem.TIMEOUT)
+        }
     }
 
     private fun problemOf(error: Exception) = when (error) {
         is HdcDeniedException -> Problem.DENIED
+        is RelayException -> when (error.status) {
+            404 -> Problem.DESKTOP_OLD
+            424 -> Problem.DESKTOP_ELSEWHERE
+            428 -> Problem.PORT_NOT_FOUND
+            else -> Problem.DESKTOP_OFFLINE
+        }
         is ConnectException, is NoRouteToHostException -> Problem.REFUSED
         is SocketTimeoutException -> Problem.TIMEOUT
         else -> Problem.FAILED
@@ -174,7 +251,7 @@ internal object HarmonyLink {
     fun snapshot(context: Context): JSONObject {
         val now = mutableState.value
         return JSONObject().put("paired", paired(context)).put("connected", connection?.usable == true)
-            .put("phase", now.phase.name).put("problem", now.problem?.name ?: JSONObject.NULL).put("detail", now.detail)
+            .put("phase", now.phase.name).put("problem", now.problem?.name ?: JSONObject.NULL).put("detail", now.detail).put("viaDesktop", now.viaDesktop)
             .put("checks", JSONArray(now.checks.map { JSONObject().put("id", it.id).put("ok", it.ok).put("detail", it.detail) }))
     }
 
@@ -183,8 +260,11 @@ internal object HarmonyLink {
         forget()
         keyForTest = null
         findPort = { HdcDiscovery.find() }
+        desktop = ::savedDesktop
+        ownHosts = HdcDiscovery::localHosts
     }
 
+    private const val CONNECT_TIMEOUT_MS = 2_500
     private const val TRUST_BY_HAND_MS = 60_000
     private const val TRUST_IN_TASK_MS = 20_000
     private const val PROBE_TIMEOUT_MS = 2_500

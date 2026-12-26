@@ -65,6 +65,19 @@ class OnboardingTest {
         assertEquals(listOf(true, true, true, false), all.map { it.done })
     }
 
+    @Test fun harmonyPhonesGetTheirOwnSteps() {
+        fun steps(linked: Boolean) = Onboarding.steps(modelReady = true, permissions = permissions("overlay"), engineReady = null, harmony = true, harmonyLinked = linked)
+        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.HARMONY, Onboarding.TRY), steps(false).map { it.key })
+        // 卓易通里没有安卓的无障碍，开了悬浮窗就算数。
+        assertEquals(listOf(true, true, false, false), steps(false).map { it.done })
+        assertTrue(steps(true)[2].done)
+        val shot = DeviceModeScreens.capture("onboarding-harmony", dark = false, fontScale = 1f, deviceMode = false) {
+            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps(false), onStep = {}, onFinish = {}, onBack = {},
+                system = io.github.mangi.eta.ui.components.PhoneSystemChoice(true) {}) }
+        }
+        assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+    }
+
     private fun Stage3TestPanel.texts(): List<String> = nodes().flatMap { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
     }

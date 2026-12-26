@@ -2,7 +2,7 @@
 <resources>
   <string name="harmony_link_title">鴻蒙除錯通道</string>
   <string name="harmony_link_summary">連上以後，PANG 能看到鴻蒙的螢幕，替你點按、滑動、打字、開啟鴻蒙應用。它只連這台手機自己。</string>
-  <string name="harmony_link_steps">1. 鴻蒙「設定 › 關於本機」裡連點 7 次軟體版本號，打開開發者選項。\n2. 連著 Wi-Fi，到「設定 › 系統 › 開發者選項」打開「無線除錯」。\n3. 回到這裡點「連線」，手機彈出「是否信任」時選「一律信任」。</string>
+  <string name="harmony_link_steps">1. 鴻蒙「設定 › 關於本機」裡連點 7 次軟體版本號，打開開發者選項。\n2. 連著 Wi-Fi，到「設定 › 系統 › 開發者選項」打開「無線除錯」。\n3. 回到這裡點「連線」，手機彈出「是否信任」時選「一律信任」。\n4. 直接連不上時，PANG 會請你的電腦轉接：電腦上開著 DSH，和手機在同一個 Wi-Fi。</string>
   <string name="harmony_link_trust">手機正在問「是否信任」，請選「一律信任」</string>
   <string name="harmony_link_working">正在連線…</string>
   <string name="harmony_link_status_busy">連線中</string>
@@ -24,4 +24,17 @@
   <string name="harmony_check_apps">鴻蒙應用</string>
   <string name="harmony_check_ok">能用</string>
   <string name="harmony_check_failed">不能用</string>
+  <string name="harmony_link_working_desktop">正在請你的電腦轉接…</string>
+  <string name="harmony_link_via_desktop">經你的電腦轉接。用的時候電腦要開著，和手機在同一個 Wi-Fi</string>
+  <string name="harmony_link_problem_isolated">連接埠沒填錯。卓易通把應用程式關在單獨的網路裡，PANG 碰不到手機自己的連接埠，要請你的電腦轉接：把電腦上 DSH 的 PANG 外掛更新到 1.1.3，電腦和手機連同一個 Wi-Fi，在「設定 › 電腦」裡連上，再點一次「連線」</string>
+  <string name="harmony_link_problem_desktop_offline">要請電腦轉接，但現在連不上電腦。請打開電腦上的 DSH，看到 PANG 裡顯示電腦已連線後，再點一次「連線」</string>
+  <string name="harmony_link_problem_desktop_old">電腦上 DSH 的 PANG 外掛太舊。更新到 1.1.3，重新啟動 DSH，再點一次「連線」</string>
+  <string name="harmony_link_problem_desktop_elsewhere">電腦也連不到手機。請確認電腦和手機在同一個 Wi-Fi，無線除錯還開著，連接埠和手機上現在顯示的一樣</string>
+  <string name="phone_system_android">安卓</string>
+  <string name="phone_system_harmony">鴻蒙</string>
+  <string name="phone_system_android_note">已按這台手機選好。如果是鴻蒙手機，在這裡換</string>
+  <string name="phone_system_harmony_note">適合在卓易通裡用 PANG 的鴻蒙手機</string>
+  <string name="onboarding_step_permissions_harmony_summary">懸浮窗、通知這些，在權限頁裡逐個打開。</string>
+  <string name="onboarding_step_harmony_summary">連上以後，PANG 才能看到鴻蒙的螢幕，替你點按和打字。</string>
+  <string name="onboarding_step_try_harmony_summary">打開系統設定讀出手機型號，只看不改。</string>
 </resources>

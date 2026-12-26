@@ -3,10 +3,7 @@ package io.github.mangi.eta.ui.theme
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /** Page, card, floating surface. Fill is applied by the caller inside the shadow. */
@@ -33,10 +30,8 @@ fun Modifier.etaElevation(level: EtaElevation, shape: Shape): Modifier {
     val colors = EtaTheme.colors
     if (colors.increasedContrast) return border(1.dp, colors.outline, shape)
     if (colors.isDark) return border(.5.dp, colors.surfaceEdge, shape)
-    if (level == EtaElevation.E1) return dropShadow(
-        shape, Shadow(2.dp, colors.shadow.copy(alpha = .055f), offset = DpOffset(0.dp, 1.dp)),
-    )
-    return dropShadow(shape, Shadow(16.dp, colors.shadowFar, offset = DpOffset(0.dp, 6.dp)))
-        .dropShadow(shape, Shadow(3.dp, colors.shadowNear, offset = DpOffset(0.dp, 1.dp)))
+    if (level == EtaElevation.E1) return etaDropShadow(shape, 2.dp, colors.shadow.copy(alpha = .055f), offsetY = 1.dp)
+    return etaDropShadow(shape, 16.dp, colors.shadowFar, offsetY = 6.dp)
+        .etaDropShadow(shape, 3.dp, colors.shadowNear, offsetY = 1.dp)
         .border(.5.dp, colors.surfaceEdge, shape)
 }

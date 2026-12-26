@@ -12,9 +12,10 @@ const MAX_MESSAGE_BYTES = 16 * 1024 * 1024
  * Complete the HTTP upgrade handshake.
  * @param {import('node:http').IncomingMessage} req
  * @param {import('node:stream').Duplex} socket
+ * @param {Record<string, string>} [extraHeaders]
  * @returns {WsConnection | null}
  */
-export function acceptUpgrade(req, socket) {
+export function acceptUpgrade(req, socket, extraHeaders = {}) {
   const key = req.headers['sec-websocket-key']
   const version = req.headers['sec-websocket-version']
   const upgrade = String(req.headers.upgrade ?? '').toLowerCase()
@@ -27,7 +28,9 @@ export function acceptUpgrade(req, socket) {
     'HTTP/1.1 101 Switching Protocols\r\n'
     + 'Upgrade: websocket\r\n'
     + 'Connection: Upgrade\r\n'
-    + `Sec-WebSocket-Accept: ${accept}\r\n\r\n`,
+    + `Sec-WebSocket-Accept: ${accept}\r\n`
+    + Object.entries(extraHeaders).map(([name, value]) => `${name}: ${value}\r\n`).join('')
+    + '\r\n',
   )
   return new WsConnection(socket)
 }
@@ -63,6 +66,13 @@ export class WsConnection extends EventEmitter {
   sendText(text) {
     if (!this.open) return false
     this.socket.write(frame(0x1, Buffer.from(text, 'utf8')))
+    return true
+  }
+
+  /** @param {Buffer} data */
+  sendBinary(data) {
+    if (!this.open) return false
+    this.socket.write(frame(0x2, data))
     return true
   }
 

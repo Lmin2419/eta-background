@@ -7,8 +7,6 @@ import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.Socket
 import java.net.SocketTimeoutException
 import java.security.SecureRandom
 
@@ -20,10 +18,10 @@ internal class HdcOutput(val exitCode: Int?, val bytes: ByteArray) {
 /** 手机不让连。[message] 是手机自己说的原因。 */
 internal class HdcDeniedException(message: String) : IOException(message)
 
-/** 和本机 hdc 服务的一条连接：握手、等用户在手机上点「信任」、逐条跑命令。一次只跑一条。 */
-internal class HdcConnection private constructor(private val socket: Socket) : Closeable {
-    private val input = DataInputStream(BufferedInputStream(socket.getInputStream(), 64 * 1024))
-    private val output = socket.getOutputStream()
+/** 和手机 hdc 服务的一条连接：握手、等用户在手机上点「信任」、逐条跑命令。一次只跑一条。 */
+internal class HdcConnection private constructor(private val pipe: HdcPipe) : Closeable {
+    private val input = DataInputStream(BufferedInputStream(pipe.input, 64 * 1024))
+    private val output = pipe.output
     private var nextChannel = SecureRandom().nextInt(0x3fffffff) + 1
 
     /** 这条连接还能不能用；命令超时或断开以后就不能了，要重新连。 */
@@ -34,7 +32,7 @@ internal class HdcConnection private constructor(private val socket: Socket) : C
         val session = SecureRandom().nextInt(0x7ffffffe) + 1
         fun reply(authType: Int, body: ByteArray) = HdcProtocol.write(output, Frame(0, HdcProtocol.CMD_HANDSHAKE,
             Handshake(authType = authType, sessionId = session, connectKey = address, body = body).encode()))
-        socket.soTimeout = HANDSHAKE_TIMEOUT_MS
+        pipe.readTimeoutMs = HANDSHAKE_TIMEOUT_MS
         reply(HdcProtocol.AUTH_NONE, if (legacy) ByteArray(0) else HdcProtocol.tlv(HdcProtocol.TAG_AUTH_TYPE to HdcProtocol.AUTH_TYPE_PSS))
         var pss = false
         while (true) {
@@ -48,18 +46,18 @@ internal class HdcConnection private constructor(private val socket: Socket) : C
                     pss = !legacy && HdcProtocol.parseTlv(step.body)?.get(HdcProtocol.TAG_AUTH_TYPE) == HdcProtocol.AUTH_TYPE_PSS
                     reply(HdcProtocol.AUTH_PUBLIC_KEY, (HOST_NAME + HdcProtocol.KEY_SEPARATOR + key.publicPem).toByteArray())
                     // 第一次连：手机弹出「是否信任」，要等人点。信任过的马上就回。
-                    socket.soTimeout = TRUST_QUIET_MS
+                    pipe.readTimeoutMs = TRUST_QUIET_MS
                     awaitTrust(trustTimeoutMs, onTrustNeeded)
                 }
                 HdcProtocol.AUTH_SIGNATURE -> {
-                    socket.soTimeout = HANDSHAKE_TIMEOUT_MS
+                    pipe.readTimeoutMs = HANDSHAKE_TIMEOUT_MS
                     reply(HdcProtocol.AUTH_SIGNATURE, key.sign(step.body, pss))
                 }
                 HdcProtocol.AUTH_OK, HdcProtocol.AUTH_FAIL -> {
                     val said = HdcProtocol.parseTlv(step.body)?.values?.joinToString("\n") ?: step.body.decodeToString()
                     when {
                         // 「请在手机上确认」：还没完，接着等用户点。
-                        WAITING_CODE in said -> { onTrustNeeded(); socket.soTimeout = trustTimeoutMs }
+                        WAITING_CODE in said -> { onTrustNeeded(); pipe.readTimeoutMs = trustTimeoutMs }
                         ERROR_CODE.containsMatchIn(said) || "UNAUTH" in said || step.authType == HdcProtocol.AUTH_FAIL ->
                             throw HdcDeniedException(said.lineSequence().firstOrNull { ERROR_CODE.containsMatchIn(it) } ?: said.take(200))
                         else -> { usable = true; return }
@@ -78,7 +76,7 @@ internal class HdcConnection private constructor(private val socket: Socket) : C
             input.reset()
         } catch (_: SocketTimeoutException) {
             onTrustNeeded()
-            socket.soTimeout = timeoutMs
+            pipe.readTimeoutMs = timeoutMs
         }
     }
 
@@ -95,7 +93,7 @@ internal class HdcConnection private constructor(private val socket: Socket) : C
             while (true) {
                 val left = (deadline - System.nanoTime()) / 1_000_000L
                 if (left <= 0) throw SocketTimeoutException("hdc command timed out")
-                socket.soTimeout = left.toInt().coerceAtLeast(1)
+                pipe.readTimeoutMs = left.toInt().coerceAtLeast(1)
                 val frame = HdcProtocol.read(input)
                 if (frame.command == HdcProtocol.CMD_CHANNEL_CLOSE) acknowledgeClose(frame)
                 if (frame.channel != channel) continue
@@ -122,7 +120,7 @@ internal class HdcConnection private constructor(private val socket: Socket) : C
 
     override fun close() {
         usable = false
-        runCatching { socket.close() }
+        runCatching { pipe.close() }
     }
 
     companion object {
@@ -131,7 +129,6 @@ internal class HdcConnection private constructor(private val socket: Socket) : C
         private const val EXIT_MARK = "PANG_EXIT:"
         private const val WAITING_CODE = "E000002"
         private val ERROR_CODE = Regex("\\[E\\d{6}]")
-        private const val CONNECT_TIMEOUT_MS = 2_500
         private const val HANDSHAKE_TIMEOUT_MS = 8_000
         private const val TRUST_QUIET_MS = 2_000
         private const val MAX_OUTPUT = 48 * 1024 * 1024
@@ -146,18 +143,16 @@ internal class HdcConnection private constructor(private val socket: Socket) : C
         }
 
         /**
-         * 连上并完成授权。[trustTimeoutMs] 是等人在手机上点「信任」的时间。
-         * 先用新的签名办法；手机说签名不对时换老办法再来一次。
+         * 连上并完成授权。[connect] 每次开一条新的到手机的字节流，[address] 是手机的「IP:端口」，
+         * [trustTimeoutMs] 是等人在手机上点「信任」的时间。先用新的签名办法；手机说签名不对时换老办法再来一次。
          */
-        fun open(host: String, port: Int, key: HdcKey, trustTimeoutMs: Int, onTrustNeeded: () -> Unit = {}): HdcConnection {
+        fun open(address: String, key: HdcKey, trustTimeoutMs: Int, onTrustNeeded: () -> Unit = {}, connect: () -> HdcPipe): HdcConnection {
             fun attempt(legacy: Boolean): HdcConnection {
-                val socket = Socket()
+                val pipe = connect()
                 try {
-                    socket.tcpNoDelay = true
-                    socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-                    return HdcConnection(socket).apply { handshake("$host:$port", key, legacy, trustTimeoutMs, onTrustNeeded) }
+                    return HdcConnection(pipe).apply { handshake(address, key, legacy, trustTimeoutMs, onTrustNeeded) }
                 } catch (error: Exception) {
-                    runCatching { socket.close() }
+                    runCatching { pipe.close() }
                     throw error
                 }
             }

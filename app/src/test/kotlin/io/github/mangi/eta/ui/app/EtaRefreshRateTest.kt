@@ -70,4 +70,15 @@ class EtaRefreshRateTest {
         val main = java.io.File("src/main/kotlin/io/github/mangi/eta/ui/MainActivity.kt").readText()
         assertTrue(main.contains("EtaRefreshRate.Apply()"))
     }
+
+    @Test fun slowFramesSayWhereTheTimeWent() {
+        val slow = EtaRefreshRate.SlowFrames(listOf("layout", "gpu"))
+        assertEquals(0, slow.json().getInt("count"))
+        slow.add(longArrayOf(1_000_000, 2_000_000), 5_000_000) // 赶得上的不记
+        slow.add(longArrayOf(12_000_000, 1_000_000), 15_000_000)
+        slow.add(longArrayOf(6_000_000, 3_000_000), 12_000_000)
+        assertEquals(2, slow.json().getInt("count"))
+        assertEquals(9.0, slow.json().getDouble("layout"), .01)
+        assertEquals(2.0, slow.json().getDouble("gpu"), .01)
+    }
 }

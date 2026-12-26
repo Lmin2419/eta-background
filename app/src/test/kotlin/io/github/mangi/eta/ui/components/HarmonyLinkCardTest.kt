@@ -45,6 +45,7 @@ class HarmonyLinkCardTest {
         phone?.close()
         HarmonyLink.resetForTest()
         HarmonyContainer.forTest = null
+        Prefs.setPhoneSystem("")
         flushMainLooperAfterTest()
     }
 
@@ -84,5 +85,28 @@ class HarmonyLinkCardTest {
         })
         assertFalse("后台引擎在这里用不了", shown(R.string.permission_group_engine))
         page.capture("harmony-link-ready")
+    }
+
+    /** 用户自己选手机系统，整页当场换成那一套。 */
+    @Test fun choosingThePhoneSystemSwitchesThePage() {
+        HarmonyContainer.forTest = null
+        panel = Stage3TestPanel(activity) { PermissionHealthScreen(io.github.mangi.eta.ui.preview.FakeAgentUiStates.permissionHealth, {}) }
+        val page = panel!!
+        page.advance(30)
+        assertTrue(shown(R.string.one_tap_title) && !shown(R.string.harmony_link_title))
+        page.capture("phone-system-android")
+        fun choose(id: Int) { page.click(page.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == activity.getString(id) } }); page.advance(40) }
+        choose(R.string.phone_system_harmony)
+        assertTrue(shown(R.string.harmony_link_title) && !shown(R.string.one_tap_title))
+        assertTrue(HarmonyContainer.active(activity))
+
+        // 用户真机上的情形：端口没填错，PANG 却碰不到。要说清楚，并告诉他找电脑转接。
+        HarmonyLink.desktop = { null }
+        HarmonyLink.connect(activity, "127.0.0.1:" + java.net.ServerSocket(0).use { it.localPort })
+        waitFor("isolated") { shown(R.string.harmony_link_problem_isolated) }
+        page.capture("phone-system-harmony")
+
+        choose(R.string.phone_system_android)
+        assertTrue(shown(R.string.one_tap_title) && !HarmonyContainer.active(activity))
     }
 }

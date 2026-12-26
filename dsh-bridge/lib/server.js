@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
 import { acceptUpgrade, rejectUpgrade } from './ws.js'
 import { PROTOCOL_VERSION, RUNTIME } from './bridge.js'
+import { HdcRelay } from './hdc-relay.js'
 
 // Each connection pings at its own interval (15 s by default; a phone in the
 // background asks for a longer one) and is dropped after three silent intervals.
@@ -29,10 +30,10 @@ function bearerOf(req) {
 }
 
 /**
- * @param {{ bridge: import('./bridge.js').Bridge, token: string, host: string, port: number, logger: any }} options
+ * @param {{ bridge: import('./bridge.js').Bridge, token: string, host: string, port: number, logger: any, hdcRelay?: HdcRelay }} options
  * @returns {Promise<{ server: import('node:http').Server, port: number, close: () => Promise<void> }>}
  */
-export function startServer({ bridge, token, host, port, logger }) {
+export function startServer({ bridge, token, host, port, logger, hdcRelay = new HdcRelay({ logger }) }) {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://bridge')
     if (req.method === 'GET' && url.pathname === '/v1/health') {
@@ -54,17 +55,22 @@ export function startServer({ bridge, token, host, port, logger }) {
   /** @type {Set<import('./ws.js').WsConnection>} */
   const connections = new Set()
 
+  const track = (conn) => {
+    connections.add(conn)
+    conn.on('close', () => connections.delete(conn))
+  }
+
   server.on('upgrade', (req, socket) => {
     const url = new URL(req.url ?? '/', 'http://bridge')
-    if (url.pathname !== '/v1/ws') return rejectUpgrade(socket, 404, 'Not Found')
+    if (url.pathname !== '/v1/ws' && url.pathname !== '/v1/hdc') return rejectUpgrade(socket, 404, 'Not Found')
     if (!tokenMatches(bearerOf(req), token)) {
       logger.warn(`dsh-bridge: rejected connection with a bad token from ${req.headers['x-forwarded-for'] ?? req.socket.remoteAddress}`)
       return rejectUpgrade(socket, 401, 'Unauthorized')
     }
+    if (url.pathname === '/v1/hdc') return void hdcRelay.open(req, socket, url.searchParams.get('to'), track)
     const conn = acceptUpgrade(req, socket)
     if (conn === null) return
-    connections.add(conn)
-    conn.on('close', () => connections.delete(conn))
+    track(conn)
     bridge.attach(conn)
   })
 

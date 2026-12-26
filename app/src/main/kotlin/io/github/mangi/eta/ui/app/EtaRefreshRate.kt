@@ -90,12 +90,45 @@ internal object EtaRefreshRate {
         else -> 3
     }
 
+    private val PHASES = listOf(
+        "wait" to FrameMetrics.UNKNOWN_DELAY_DURATION, "input" to FrameMetrics.INPUT_HANDLING_DURATION,
+        "animation" to FrameMetrics.ANIMATION_DURATION, "layout" to FrameMetrics.LAYOUT_MEASURE_DURATION,
+        "draw" to FrameMetrics.DRAW_DURATION, "sync" to FrameMetrics.SYNC_DURATION,
+        "commands" to FrameMetrics.COMMAND_ISSUE_DURATION, "swap" to FrameMetrics.SWAP_BUFFERS_DURATION,
+        "gpu" to FrameMetrics.GPU_DURATION,
+    )
+
+    /** 赶不上 120 帧的那些帧，时间花在了哪一步：平均各多少毫秒。只留在诊断报告里。 */
+    internal class SlowFrames(private val names: List<String>) {
+        private val sums = LongArray(names.size)
+        private var count = 0
+
+        @Synchronized fun add(phases: LongArray, totalNs: Long) {
+            if (totalNs < 9_700_000L || totalNs > 1_000_000_000L) return
+            count++
+            phases.forEachIndexed { index, value -> sums[index] += value.coerceAtLeast(0) }
+        }
+
+        @Synchronized fun json(): JSONObject = JSONObject().put("count", count).apply {
+            if (count > 0) names.forEachIndexed { index, name -> put(name, sums[index] / count / 100_000 / 10.0) }
+        }
+    }
+
+    private val slow = SlowFrames(PHASES.map { it.first })
+
+    /** 系统有没有把代码提前编译好：没编译的话，每个页面第一次滑动都会慢一截。 */
+    private fun compiledBytes(context: Context): Long = runCatching {
+        java.io.File(java.io.File(context.applicationInfo.sourceDir).parentFile, "oat").walkTopDown().maxDepth(2)
+            .filter { it.extension == "odex" }.sumOf { it.length() }
+    }.getOrDefault(-1L)
+
     private fun paceListener(): Window.OnFrameMetricsAvailableListener {
         var last = 0L
         return Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
             val at = metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP)
             if (last != 0L) pace(at - last)?.let(paces::incrementAndGet)
             last = at
+            slow.add(LongArray(PHASES.size) { metrics.getMetric(PHASES[it].second) }, metrics.getMetric(FrameMetrics.TOTAL_DURATION))
         }
     }
 
@@ -108,6 +141,8 @@ internal object EtaRefreshRate {
             .put("modes", JSONArray(runCatching { display?.supportedModes?.map { "${it.physicalWidth}x${it.physicalHeight}@${it.refreshRate.toInt()}" } }
                 .getOrNull().orEmpty()))
             .put("drawn", JSONObject().put("120", paces[0]).put("90", paces[1]).put("60", paces[2]).put("slower", paces[3]))
+            .put("slowFrames", slow.json())
+            .put("compiledBytes", compiledBytes(context))
     }
 
     private tailrec fun Context.findActivity(): Activity? = when (this) {
