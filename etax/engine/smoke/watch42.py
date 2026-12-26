@@ -104,7 +104,8 @@ def exercise(apk):
         pid = watch("start")
         require(watch("start") == pid, "duplicate-instance")
         original, _ = identity(pid)
-        record(stage="single-watcher")
+        require(shell("stat", "-c", "%u", "/proc/" + pid) == "2000", "watch-uid-changed")
+        record(stage="single-watcher", watchUid=2000)
         for n in range(1, 31):
             clear_ui()
             home()

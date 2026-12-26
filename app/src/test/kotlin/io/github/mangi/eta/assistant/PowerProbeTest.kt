@@ -52,6 +52,14 @@ class PowerProbeTest {
         assertFalse(output.toString().contains("token"))
     }
 
+    @Test fun realtimeKernelAndUptimeEvidenceShareOneWindow() {
+        val sample = "K 1700000010.100 DOWN\nK 1700000010.900 UP\nA 10.50 app.other/.Wake\nEND"
+        val result = PowerSample.finish(PowerReport(), sample, "test.pang", 10500L, false, 1700000000000L)
+        assertEquals(PowerFinding.OK, result.finding)
+        assertEquals(listOf("app.other/.Wake"), result.components)
+        assertEquals(800L, result.held)
+    }
+
     @Test fun settingsCannotClaimAnotherUsersAssistant() {
         val snapshot = AssistantSnapshot(0, listOf("example"), mapOf(AssistantSetting.LONG_PRESS to "sensitive"))
         assertEquals(PowerReadback(false, false, "—", false), PowerReadback.from(snapshot, "test.pang", false))

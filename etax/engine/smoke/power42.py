@@ -1,6 +1,6 @@
 """Power-key lab. Only ever run on this job's blank, offline hosted emulator.
 
-The emulator console sends Linux EV_KEY (power=116) followed by SYN_REPORT.
+Only the disposable emulator receives EV_KEY (power=116) and SYN_REPORT.
 Do not replace this with a framework key injection, an intent or showSession().
 Only synthetic screenshots and numeric / allowlisted evidence leave the runner.
 """
@@ -102,20 +102,60 @@ def setup(mode):
     record(stage="default-assistant", longPress=int(mode), serviceBound=True)
 
 
-def event(key, down):
-    # Numeric triples are the console form (EV_KEY, code, value), (EV_SYN, 0, 0).
-    reply = adb("emu", "event", "send", "1:%d:%d" % (key, int(down)), "0:0:0")
-    require(b"OK" in reply.splitlines(), "console-event-rejected")
+def power_sources(descriptor):
+    # Only capabilities, not the live stream. Prefer a dedicated power button.
+    paths = []
+    for part in re.split(r"(?m)^add device \d+: ", descriptor)[1:]:
+        path = part.splitlines()[0].strip()
+        if not re.fullmatch(r"/dev/input/event[0-9]+", path):
+            continue
+        match = re.search(r"(?m)^\s*KEY\s+\(0001\):((?:\s+[0-9a-fA-F]{4}\*?)+)", part)
+        if not match:
+            continue
+        codes = match[1].split()
+        if "0074" in codes or "0074*" in codes:
+            paths.append((len(codes), path, "0074*" in codes))
+    return {path: down for _, path, down in sorted(paths)}
+
+
+def input_writer():
+    # On Android 11+, restarting adbd can kill its child processes, including
+    # the watcher under test. Keep adb and the watcher at shell UID 2000. Only
+    # the two fixed sendevent commands use the userdebug guest's test utility.
+    require(shell("id", "-u") == "2000" and
+            shell("getprop", "ro.kernel.qemu") == "1" and
+            shell("getprop", "ro.build.type") == "userdebug" and
+            adb("emu", "avd", "name").splitlines()[0] == b"eta_smoke", "emulator-lost")
+    require(shell("su", "0", "id", "-u", optional=True) == "0", "guest-writer-unavailable")
+
+
+def power_event(device, down):
+    require(re.fullmatch(r"/dev/input/event[0-9]+", device), "not-input-device")
+    shell("su", "0", "sh", "-c", "sendevent " + device + " 1 116 " + ("1" if down else "0") +
+          " && sendevent " + device + " 0 0 0")
 
 
 def press(key, duration):
+    if key != POWER:
+        require(key == 158, "unexpected-test-key")
+        # Dismiss via Back only. Never issue a framework power key event.
+        shell("input", "keyevent", "BACK")
+        return time.monotonic(), 0
+    input_writer()
+    devices = power_sources(shell("getevent", "-p"))
+    require(devices and not any(devices.values()), "power-source-unavailable")
+    device = next(iter(devices))
     start = time.monotonic()
     try:
-        event(key, True)
+        power_event(device, True)
+        if duration >= .8:
+            # Verify actual EVIOCGKEY state during the hold, no event logging.
+            require(power_sources(shell("getevent", "-p")).get(device) is True, "power-down-unconfirmed")
         time.sleep(max(0., start + duration - time.monotonic()))
     finally:
         released = time.monotonic()
-        event(key, False)
+        power_event(device, False)
+    require(power_sources(shell("getevent", "-p")).get(device) is False, "power-up-unconfirmed")
     return start, round((released - start) * 1000)
 
 
@@ -212,14 +252,29 @@ def pid():
     return result
 
 
-def home():
-    # Generic.kl maps Linux code 102 to MOVE_HOME, not Android Home. Launch
-    # the selected launcher explicitly and confirm it is actually resumed.
+def launcher_package():
     launcher = shell("cmd", "package", "resolve-activity", "--brief", "-a",
                      "android.intent.action.MAIN", "-c", "android.intent.category.HOME").splitlines()[-1]
     require("/" in launcher and launcher.split("/")[0] != APP, "no-independent-launcher")
+    return launcher.split("/")[0]
+
+
+def drawn_launcher(raw, package):
+    for block in re.split(r"(?m)^\s*Window #\d+ ", raw)[1:]:
+        title = block.splitlines()[0]
+        if (" " + package + "/" in title and "Starting " not in title and
+                "mHasSurface=true" in block and "mDrawState=HAS_DRAWN" in block and
+                "isVisible=true" in block and "isOnScreen=true" in block):
+            return True
+    return False
+
+
+def home():
+    # Generic.kl maps Linux code 102 to MOVE_HOME, not Android Home. Launch
+    # the selected launcher explicitly and confirm it is actually resumed.
+    launcher = launcher_package()
     shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
-    wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(launcher.split("/")[0]),
+    wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(launcher),
                            shell("dumpsys", "activity", "activities")), 8, "background-failed")
     time.sleep(.6)
 
@@ -237,7 +292,12 @@ def prepare(group):
         require(int(setting("global", "boot_count")) > int(prev), "unchanged-boot")
         unlocked()
         wait(lambda: configured("5"), 30, "assistant-lost-on-reboot")
-        record(stage="unopened-boot", boot=int(setting("global", "boot_count")))
+        # sys.boot_completed can precede the end of the unlock animation.
+        # Observe only, never launch PANG or send a second press.
+        launcher = launcher_package()
+        wait(lambda: drawn_launcher(shell("dumpsys", "window", "windows"), launcher),
+             60, "boot-launcher-not-visible")
+        record(stage="unopened-boot", boot=int(setting("global", "boot_count")), launcherVisible=True)
     elif group in ("foreground", "background", "killed"):
         require("Status: ok" in shell("am", "start", "-W", "-n", MAIN, timeout=45), "start-failed")
         wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(APP),

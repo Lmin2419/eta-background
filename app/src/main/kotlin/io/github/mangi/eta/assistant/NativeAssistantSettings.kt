@@ -250,7 +250,7 @@ internal object NativeAssistantSettings {
     fun check(context: Context) = run(context, "check")
     fun enable(context: Context) = run(context, "enable")
     fun restore(context: Context) = run(context, "restore")
-    fun confirmWake(context: Context) = run(context, "confirm")
+    fun confirmWake(context: Context, requestRoot: Boolean = true) = run(context, "confirm", requestRoot)
     /** 系统把配置改回去了（HyperOS 重启后常见）：恢复原配置再重新配置一次。 */
     fun reapply(context: Context) = run(context, "reapply")
 
@@ -283,7 +283,7 @@ internal object NativeAssistantSettings {
         return cleared
     }
 
-    private fun run(context: Context, action: String) {
+    private fun run(context: Context, action: String, requestRoot: Boolean = true) {
         if (!working.compareAndSet(false, true)) return
         val app = context.applicationContext
         mutableState.value = mutableState.value.copy(busy = true, error = null)
@@ -296,7 +296,7 @@ internal object NativeAssistantSettings {
                     return@launch
                 }
                 val explicit = action != "refresh"
-                if (explicit) RootAccess.request(app).join()
+                if (explicit && requestRoot) RootAccess.request(app).join()
                 val adbPaired = Prefs.builtinAdbPaired()
                 // 有 su 但还没授权的手机也算 Root 这条（点「开启」时会申请）。
                 val route = when {
