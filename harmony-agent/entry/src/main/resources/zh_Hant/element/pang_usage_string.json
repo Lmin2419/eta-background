@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_usage_title",
+      "value": "用量"
+    },
+    {
+      "name": "pang_usage_scope",
+      "value": "僅統計本應用程式保留的各輪權杖記錄，按請求開始的本機日期彙總。數字可能不完整；不代表帳單、帳戶餘額或每日上限。"
+    },
+    {
+      "name": "pang_usage_unknown",
+      "value": "—"
+    },
+    {
+      "name": "pang_usage_unknown_model",
+      "value": "未記錄模型"
+    },
+    {
+      "name": "pang_usage_recorded_turns",
+      "value": "已記錄 %d 輪"
+    },
+    {
+      "name": "pang_usage_unrecorded_turns",
+      "value": "另有 %d 輪用量未知"
+    },
+    {
+      "name": "pang_usage_today",
+      "value": "今天已記錄的權杖"
+    },
+    {
+      "name": "pang_usage_tokens",
+      "value": "權杖（tokens）"
+    },
+    {
+      "name": "pang_usage_input",
+      "value": "輸入"
+    },
+    {
+      "name": "pang_usage_output",
+      "value": "輸出"
+    },
+    {
+      "name": "pang_usage_cache",
+      "value": "快取命中（尚無記錄）"
+    },
+    {
+      "name": "pang_usage_week",
+      "value": "最近 7 天 · 已記錄"
+    },
+    {
+      "name": "pang_usage_models",
+      "value": "按模型 · 最近 7 天"
+    },
+    {
+      "name": "pang_usage_unavailable",
+      "value": "本機對話尚未載入。"
+    },
+    {
+      "name": "pang_usage_empty",
+      "value": "最近 7 天沒有保留的用量記錄。"
+    },
+    {
+      "name": "pang_usage_refresh",
+      "value": "重新整理用量"
+    }
+  ]
+}

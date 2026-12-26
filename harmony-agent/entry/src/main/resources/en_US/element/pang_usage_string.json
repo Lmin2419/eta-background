@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_usage_title",
+      "value": "Usage"
+    },
+    {
+      "name": "pang_usage_scope",
+      "value": "Summarizes token records retained by this app, by local request start date. Figures may be incomplete and are not bills, account balances or daily limits."
+    },
+    {
+      "name": "pang_usage_unknown",
+      "value": "—"
+    },
+    {
+      "name": "pang_usage_unknown_model",
+      "value": "Model not recorded"
+    },
+    {
+      "name": "pang_usage_recorded_turns",
+      "value": "%d turns with recorded usage"
+    },
+    {
+      "name": "pang_usage_unrecorded_turns",
+      "value": "Usage unknown for %d other turns"
+    },
+    {
+      "name": "pang_usage_today",
+      "value": "Tokens recorded today"
+    },
+    {
+      "name": "pang_usage_tokens",
+      "value": "Tokens"
+    },
+    {
+      "name": "pang_usage_input",
+      "value": "Input"
+    },
+    {
+      "name": "pang_usage_output",
+      "value": "Output"
+    },
+    {
+      "name": "pang_usage_cache",
+      "value": "Cache hits (not recorded)"
+    },
+    {
+      "name": "pang_usage_week",
+      "value": "Last 7 days · recorded"
+    },
+    {
+      "name": "pang_usage_models",
+      "value": "By model · last 7 days"
+    },
+    {
+      "name": "pang_usage_unavailable",
+      "value": "Local chats are not loaded yet."
+    },
+    {
+      "name": "pang_usage_empty",
+      "value": "No retained usage records in the last 7 days."
+    },
+    {
+      "name": "pang_usage_refresh",
+      "value": "Refresh usage"
+    }
+  ]
+}
