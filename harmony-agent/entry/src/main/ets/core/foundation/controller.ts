@@ -174,8 +174,11 @@ export class FoundationController {
   }
   private paneGroups():ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
-    const values:ConversationSummaryUi[]=this.searchedConversations().map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:false}));
+    const values:ConversationSummaryUi[]=this.searchedConversations().map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
     return groupForDrawer(values,context);
+  }
+  async setConversationListFlag(id:string,flag:'pinned'|'archived',enabled:boolean):Promise<boolean>{
+    return this.action(async()=>{await this.ports.chats.setListFlag(id,flag,enabled);});
   }
   requestPaneMutation(id:string,kind:'rename'|'delete'):void{if(this.busy)return;const c=this.ports.chats.get(id);if(!c)return;this.paneMutation={id,kind,title:c.title,input:c.title,active:this.runtime.active(id)};this.changed();}
   paneRenameInput(value:string):void{if(this.paneMutation?.kind==='rename')this.paneMutation={...this.paneMutation,input:value};}

@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_conversation_pin",
+      "value": "置顶"
+    },
+    {
+      "name": "pang_conversation_unpin",
+      "value": "取消置顶"
+    },
+    {
+      "name": "pang_conversation_archive",
+      "value": "归档"
+    },
+    {
+      "name": "pang_conversation_restore",
+      "value": "取消归档"
+    },
+    {
+      "name": "pang_conversation_archived",
+      "value": "已归档"
+    }
+  ]
+}
