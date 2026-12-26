@@ -12,6 +12,7 @@ import { EtaPreferenceDivider, EtaPreferenceIcon } from '../../components/EtaPre
 import { EtaHaptics } from '../../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../../core/eta/hapticFeedback';
 import { renderKey } from '../../../../core/eta/renderKey';
+import { providerCustomHost, providerVisibleRowKey, providerVisibleListKey } from '../../../../core/pang/model/providerListDisplay';
 @Component
 export struct ModelProviderListScreen {
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
@@ -91,8 +92,8 @@ export struct ModelProviderListScreen {
     EtaArrowPreference({title:$r('app.string.eta_provider_gemini'),summary:$r('app.string.eta_provider_gemini_summary'),hasLeading:true,startAction:()=>{this.logo('gemini');},onAction:()=>{void this.controller?.openProvider('','gemini');}})
   }}
   @Builder private title(p:ModelProfile){Column(){
-    Text(p.name).fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-    Text(p.baseUrl).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).margin({top:S.Dp2})
+    Text(p.name).fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+    if(providerCustomHost(p)){Text(providerCustomHost(p)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).margin({top:S.Dp2})}
     Text(this.type(p)+' · '+this.count($r('app.plural.provider_models_count'),p.models?.length||0)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp6})
     if(!implementedProtocol(p.protocol)){Text($r('app.string.eta_port_unavailable')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
     if(p.isEnabled===false){Text($r('app.string.ui_disabled_0fe5a9')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
@@ -100,11 +101,11 @@ export struct ModelProviderListScreen {
   @Builder private selected(p:ModelProfile){Button({type:ButtonType.Normal}){
     Image(p.id===this.state.selectedProviderId?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_radio_button_unchecked')).width(S.Dp24).height(S.Dp24).fillColor(p.id===this.state.selectedProviderId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_actions'))
   }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(p.isEnabled!==false&&implementedProtocol(p.protocol)).accessibilityText(p.id===this.state.selectedProviderId?$r('app.string.provider_selected'):$r('app.string.provider_set_current')).onClick(()=>{void this.controller?.selectDefaultProvider(p.id);})}
-  @Builder private list(){Column(){
-    if(!this.state.providers.length){Text(this.state.providerSearch?$r('app.string.provider_no_matches'):$r('app.string.provider_empty')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({top:S.Dp24,bottom:S.Dp24})}
-    ForEach(this.state.providers,(p:ModelProfile,index:number)=>{if(index>0){EtaPreferenceDivider()}
-      EtaPreferenceRow({hasLeading:true,hasCustomTitle:true,hasActions:true,startAction:()=>{this.logo(resolveProviderSource(p.id,p.baseUrl,p.protocol));},titleAction:()=>{this.title(p);},endActions:()=>{this.selected(p);},onAction:()=>{void this.controller?.openProvider(p.id);},onLongClick:()=>this.remove(p)}).opacity(p.isEnabled===false?P.DisabledAlpha:1)
-    },(p:ModelProfile)=>renderKey(p.id,p))
+  @Builder private list(providers:ModelProfile[]){Column(){
+    if(!providers.length){Text(this.state.providerSearch?$r('app.string.provider_no_matches'):$r('app.string.provider_empty')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({top:S.Dp24,bottom:S.Dp24})}
+    ForEach(providers,(p:ModelProfile,index:number)=>{if(index>0){EtaPreferenceDivider()}
+      EtaPreferenceRow({controlId:'provider-common-row-'+p.id,hasLeading:true,hasCustomTitle:true,hasActions:true,startAction:()=>{this.logo(resolveProviderSource(p.id,p.baseUrl,p.protocol));},titleAction:()=>{this.title(p);},endActions:()=>{this.selected(p);},onAction:()=>{void this.controller?.openProvider(p.id);},onLongClick:()=>this.remove(p)}).opacity(p.isEnabled===false?P.DisabledAlpha:1)
+    },(p:ModelProfile)=>providerVisibleRowKey(p,this.state.selectedProviderId))
   }}
   @Builder private content(){Column(){
     TextInput({text:this.state.providerSearch,placeholder:$r('app.string.ui_search_provider_74e049')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp8}).onChange((value:string)=>this.controller?.searchProviders(value))
@@ -114,7 +115,10 @@ export struct ModelProviderListScreen {
     if(this.ordering&&!this.state.providerSearch.trim()){
       ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); this.orderList(); }})
     }else{
-      ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); this.list(); }})
+      // Count and body consume the same actual filtered array; visible membership or row changes rebuild the captured section.
+      ForEach([this.state.providers],(providers:ModelProfile[])=>{
+        ProviderSection({title:this.count($r('app.plural.provider_configured_count'),providers.length),content:() => { this.orderButton(); this.list(providers); }})
+      },(providers:ModelProfile[])=>providerVisibleListKey(providers,this.state.selectedProviderId,!!this.state.providerSearch))
     }
   }}
   build(){MiuixScaffoldPage({title:$r('app.string.ui_model_provider_e8c7f5'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
