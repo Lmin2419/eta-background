@@ -15,6 +15,7 @@ import io.github.mangi.eta.agent.model.AgentModelFailure
 import io.github.mangi.eta.agent.model.AgentHttpClient
 import io.github.mangi.eta.agent.operate.ScreenOperator
 import io.github.mangi.eta.agent.operate.ScreenOperatorRunner
+import io.github.mangi.eta.agent.imagegen.ImageGenModelCapability
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.imagegen.ImageGenToolExecutor
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
@@ -133,10 +134,16 @@ internal class AgentRuntimeRunExecutor(
                 baseClient = AgentHttpClient.client,
                 sharedCache = PublicGitHubSkillSource.processCache,
             )
-            val skillContext = if (savings != null) SkillContext.EMPTY else SkillContext(
-                installedSkills = skillIndexService.listInstalledSkills()
-                    .filter { SkillCompatibilityChecker.evaluate(it).available },
-            )
+            val skillContext = if (savings != null) SkillContext.EMPTY else runCatching {
+                SkillContext(
+                    installedSkills = skillIndexService.listInstalledSkills()
+                        .filter { SkillCompatibilityChecker.evaluate(it).available },
+                )
+            }.getOrElse { error ->
+                if (error is java.util.concurrent.CancellationException || error is Error) throw error
+                AndroidAgentLogger.warn("Agent skill index load skipped: type=${error.safeLogType()}")
+                SkillContext.EMPTY
+            }
             val memoryEnabled = savings == null && runBlocking { AgentMemoryRepository.isEnabled() }
             val uiPayload = request.handoff
                 ?.takeIf { it.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
@@ -386,9 +393,10 @@ internal class AgentRuntimeRunExecutor(
                 context = appContext,
                 activeRunContext = scheduledRunContext,
             )
-            val imageGenEnabled = runBlocking {
-                runCatching { ImageGenSettingsRepository.settings().enabled }.getOrDefault(false)
-            } && Prefs.isToolEnabled(ImageGenToolCatalog.TOOL_NAME) &&
+            val imageGenSettings = runBlocking {
+                runCatching { ImageGenSettingsRepository.settings() }.getOrNull()
+            }
+            val imageGenEnabled = imageGenSettings?.enabled == true && Prefs.isToolEnabled(ImageGenToolCatalog.TOOL_NAME) &&
                 request.operation == AgentRuntimeWire.OP_CHAT
             val isVoiceOverlay = request.handoff?.source == AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE
             val imageGenToolExecutor = ImageGenToolExecutor(
@@ -436,6 +444,9 @@ internal class AgentRuntimeRunExecutor(
                     supportsHistoryTool(request.operation),
                 includeScheduledSelfRunTools = scheduledRunContext != null,
                 includeImageGenTool = imageGenEnabled,
+                imageGenCapability = imageGenSettings?.takeIf { imageGenEnabled }?.let {
+                    ImageGenModelCapability.resolve(it.backend, it.modelFor(it.backend))
+                },
                 includeScreenOperator = screenOperator != null,
             )
             val scheduledToolFilter: ((JSONArray) -> JSONArray)? =
@@ -906,13 +917,14 @@ internal class AgentRuntimeRunExecutor(
             includeScheduledSelfRunTools: Boolean = false,
             includeImageGenTool: Boolean = false,
             includeScreenOperator: Boolean = false,
+            imageGenCapability: ImageGenModelCapability? = null,
         ): JSONArray = JSONArray(mcpTools.toString()).also { tools ->
             if (includeScreenOperator) tools.put(ScreenOperator.schema())
             if (subagentAllowed) AgentSubagentToolCatalog.appendSchemas(tools)
             if (includeHistoryTool) tools.put(AgentConversationToolCatalog.schema())
             if (includeScheduledManageTool) ScheduledTaskToolCatalog.appendManageTool(tools)
             if (includeScheduledSelfRunTools) ScheduledTaskToolCatalog.appendSelfRunTools(tools)
-            if (includeImageGenTool) ImageGenToolCatalog.appendTo(tools)
+            if (includeImageGenTool) ImageGenToolCatalog.appendTo(tools, imageGenCapability)
             if (includeCharacterMemoryTools) {
                 val temp = JSONArray().also(CharacterMemoryTools::appendSchemas)
                 for (index in 0 until temp.length()) {

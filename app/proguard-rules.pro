@@ -71,3 +71,6 @@
 -keep class io.github.mangi.eta.agent.phone.PhoneCommandMain {
     public static void main(java.lang.String[]);
 }
+-keep class io.github.mangi.eta.agent.context.DmpSqliteQueryMain {
+    public static void main(java.lang.String[]);
+}

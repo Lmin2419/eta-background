@@ -4,9 +4,12 @@ import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
 import io.github.mangi.eta.ui.model.AgentChatMessageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.CompactionOutcome
+import io.github.mangi.eta.ui.model.LiveTurnUsageUi
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
+import io.github.mangi.eta.ui.model.TokenUsageUi
 import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import io.github.mangi.eta.ui.model.UserMessageUi
@@ -96,6 +99,26 @@ class AgentRunMessageProjectorTest {
 
         val empty = AgentRunMessageProjector.applyResult("other", emptyList(), "回答", null)
         assertEquals("assistant-other-1", empty.single().id)
+    }
+
+    @Test
+    fun fourConsecutiveRetriesReplaceOneRowAndLeaveTheLatestResultTarget() {
+        val projector = AgentRunMessageProjector { 1_000L }
+        var messages: List<AgentChatMessageUi> = emptyList()
+        for (attempt in 1..4) {
+            val event = AgentEvent.ModelRetryScheduled(attempt, attempt, 8, 2_000, "MODEL_TIMEOUT")
+            messages = projector.scheduleModelRetry("group", event, messages)
+            val row = messages.single() as SystemNoticeMessageUi
+            assertEquals("assistant-group-retry-1", row.id)
+            assertEquals(attempt, row.retryProgress?.attempt)
+            assertEquals(attempt, row.retryProgress?.round)
+            assertEquals("assistant-group-${attempt + 1}-result", AgentRunMessageProjector.resultFallbackId("group", messages))
+            assertEquals(messages, projector.scheduleModelRetry("group", event, messages))
+        }
+        val partial = projector.appendTextDelta("group", 5, 0, "保留的正文", messages)
+        val next = projector.scheduleModelRetry("group", AgentEvent.ModelRetryScheduled(5, 5, 8, 2_000, "MODEL_TIMEOUT"), partial)
+        assertEquals(2, next.filterIsInstance<SystemNoticeMessageUi>().size)
+        assertEquals("保留的正文", next.filterIsInstance<AgentMessageUi>().single().content)
     }
 
     @Test
@@ -630,20 +653,23 @@ class AgentRunMessageProjectorTest {
         )
         assertEquals(base + completed, success)
 
-        // 失败结果把同一条标记改写为失败原因。
+        // 失败结果把同一条标记改写为明确失败态，并清除残留的成功载荷。
         val failed = AgentRunMessageProjector.mergeCompactionResultNotice(
-            runId, base + completed, ok = false, detail = "上下文压缩失败",
+            runId, base + completed, ok = false, detail = "模型生成摘要时输出被截断，原始上下文已保留。",
         )
-        assertEquals("上下文压缩失败", failed.filterIsInstance<SystemNoticeMessageUi>().single().detail)
+        val failedNotice = failed.filterIsInstance<SystemNoticeMessageUi>().single()
+        assertEquals("模型生成摘要时输出被截断，原始上下文已保留。", failedNotice.detail)
+        assertEquals(CompactionOutcome.Failed, failedNotice.compactionOutcome)
+        assertNull(failedNotice.contextTokens)
+        assertEquals("", failedNotice.archiveId)
 
         // 事件标记缺失时（如断连恢复路径）才补一条结果标记。
         val appended = AgentRunMessageProjector.mergeCompactionResultNotice(
             runId, base, ok = true, detail = "上下文压缩完成",
         )
-        assertEquals(
-            "assistant-$runId-compaction-result",
-            appended.filterIsInstance<SystemNoticeMessageUi>().single().id,
-        )
+        val appendedNotice = appended.filterIsInstance<SystemNoticeMessageUi>().single()
+        assertEquals("assistant-$runId-compaction-result", appendedNotice.id)
+        assertEquals(CompactionOutcome.Succeeded, appendedNotice.compactionOutcome)
 
         // 仍在进行中的标记被结果收尾，不停留在运行态。
         val finalized = AgentRunMessageProjector.mergeCompactionResultNotice(
@@ -652,13 +678,64 @@ class AgentRunMessageProjectorTest {
         val finishedNotice = finalized.filterIsInstance<SystemNoticeMessageUi>().single()
         assertEquals("上下文压缩完成", finishedNotice.detail)
         assertFalse(finishedNotice.running)
+        assertEquals(CompactionOutcome.Succeeded, finishedNotice.compactionOutcome)
 
         // finishContextCompaction 只收尾仍在运行的标记，已完成标记保持 token 信息。
         val interrupted = projector.finishContextCompaction(runId, base + started, "上下文压缩已中断")
         val interruptedNotice = interrupted.filterIsInstance<SystemNoticeMessageUi>().single()
         assertEquals("上下文压缩已中断", interruptedNotice.detail)
         assertFalse(interruptedNotice.running)
+        assertEquals(CompactionOutcome.Failed, interruptedNotice.compactionOutcome)
         assertEquals(base + completed, projector.finishContextCompaction(runId, base + completed, "上下文压缩已中断"))
+    }
+
+    @Test
+    fun compactionEventsOnlyInvalidateLiveContextTokensOnSuccess() {
+        val projector = AgentRunMessageProjector(nowElapsedRealtime = { 1_000L })
+        val runId = "run-live-compact"
+        val initialLive = LiveTurnUsageUi(usage = TokenUsageUi(contextTokens = 180_000, inputTokens = 175_000))
+
+        val started = projector.projectEvent(
+            runId = runId,
+            event = AgentEvent.ContextCompaction("op-1", AgentEvent.ContextCompaction.PHASE_STARTED, tokensBefore = 180_000),
+            messages = emptyList(),
+            liveTurnUsage = initialLive,
+        )
+        assertEquals(false, started.liveTurnUsage?.contextClearedByCompaction)
+        assertNull((started.messages.single() as SystemNoticeMessageUi).compactionOutcome)
+
+        val failed = projector.projectEvent(
+            runId = runId,
+            event = AgentEvent.ContextCompaction(
+                operationId = "op-1",
+                phase = AgentEvent.ContextCompaction.PHASE_FAILED,
+                tokensBefore = 180_000,
+                reasonCode = "CONTEXT_SUMMARY_TRUNCATED",
+                errorDetail = "模型生成摘要时输出被截断，原始上下文已保留。",
+            ),
+            messages = started.messages,
+            liveTurnUsage = started.liveTurnUsage,
+        )
+        assertEquals(false, failed.liveTurnUsage?.contextClearedByCompaction)
+        val failedNotice = failed.messages.single() as SystemNoticeMessageUi
+        assertEquals(CompactionOutcome.Failed, failedNotice.compactionOutcome)
+        assertEquals("模型生成摘要时输出被截断，原始上下文已保留。", failedNotice.detail)
+
+        val completed = projector.projectEvent(
+            runId = runId,
+            event = AgentEvent.ContextCompaction(
+                operationId = "op-2",
+                phase = AgentEvent.ContextCompaction.PHASE_COMPLETED,
+                tokensBefore = 180_000,
+                archiveId = "fold-1",
+                summaryText = "摘要正文",
+                coveredUserTurns = 5,
+            ),
+            messages = failed.messages,
+            liveTurnUsage = failed.liveTurnUsage,
+        )
+        assertEquals(true, completed.liveTurnUsage?.contextClearedByCompaction)
+        assertEquals(CompactionOutcome.Succeeded, (completed.messages.last() as SystemNoticeMessageUi).compactionOutcome)
     }
 
     @Test
@@ -1011,5 +1088,58 @@ class AgentRunMessageProjectorTest {
         )
         assertEquals(22_000, continuousNext.liveTurnUsage?.usage?.inputTokens)
         assertEquals(4, continuousNext.liveTurnUsage?.usage?.stepCount)
+    }
+
+    @Test
+    fun skipsBlankThinkingCreationAndDropsBlankFinalizedThinkingWhilePreservingInternalWhitespace() {
+        val projector = AgentRunMessageProjector { 1_000L }
+        val streamingAnswer = projector.appendTextDelta("run", 1, 0, "正在回答", emptyList())
+        val settledAnswer = projector.finalizeTextBlock("run", 1, 0, null, streamingAnswer)
+
+        // 完整的纯空白思考生命周期（Start → Delta(" \n") → End）不创建思考块、不触发列表变更，且正确清理计时状态。
+        var now = 1_000L
+        val timedProjector = AgentRunMessageProjector { now }
+        val started = timedProjector.applyEvent(
+            "run",
+            AgentEvent.AssistantBlockStart(1, AgentEvent.AssistantBlockKind.THINKING, 2, startedAtEpochMs = 1_000L),
+            settledAnswer,
+        )
+        assertSame(settledAnswer, started)
+        val blankDelta = timedProjector.applyEvent(
+            "run",
+            AgentEvent.AssistantBlockDelta(1, AgentEvent.AssistantBlockKind.THINKING, 2, deltaChars = 2, delta = " \n"),
+            started,
+        )
+        assertSame(settledAnswer, blankDelta)
+        val endedBlank = timedProjector.applyEvent(
+            "run",
+            AgentEvent.AssistantBlockEnd(1, AgentEvent.AssistantBlockKind.THINKING, 2, contentChars = 2),
+            blankDelta,
+        )
+        assertSame(settledAnswer, endedBlank)
+        now = 9_000L
+        // 若后续同索引新建块，起始时间已清理，不会沿用早先空白块的旧时间戳。
+        val fresh = timedProjector.appendReasoningDelta("run", 1, 2, "真实思考", settledAnswer)
+        assertEquals(0, fresh.filterIsInstance<ThinkingMessageUi>().single().elapsedSeconds)
+
+        val afterLeadingBlank = projector.appendReasoningDelta("run", 1, 1, " \n", streamingAnswer)
+        assertSame(streamingAnswer, afterLeadingBlank)
+        assertTrue((afterLeadingBlank.single() as AgentMessageUi).isStreaming)
+
+        // 兜底补录纯空白思考时不生成空壳思考块。
+        val afterBlankFallback = projector.ensureCompletedThinking("run", 1, "   ", streamingAnswer)
+        assertSame(streamingAnswer, afterBlankFallback)
+
+        // 一旦建块，内部空格与换行原样保留。
+        var messages = projector.appendReasoningDelta("run", 1, 1, "第一行", streamingAnswer)
+        messages = projector.appendReasoningDelta("run", 1, 1, " ", messages)
+        messages = projector.appendReasoningDelta("run", 1, 1, "\n", messages)
+        messages = projector.appendReasoningDelta("run", 1, 1, "第二行", messages)
+        val thinking = messages.filterIsInstance<ThinkingMessageUi>().single()
+        assertEquals("第一行 \n第二行", thinking.content)
+
+        // 若终态权威内容被替换为空白，则移除该思考块而非保留空壳。
+        val cleared = projector.finalizeThinkingBlock("run", 1, 1, "   ", messages)
+        assertTrue(cleared.filterIsInstance<ThinkingMessageUi>().isEmpty())
     }
 }

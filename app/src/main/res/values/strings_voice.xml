@@ -214,7 +214,7 @@
     <string name="speech_model_summary_instruct">Expressive style control</string>
     <string name="speech_model_summary_quality">Higher audio fidelity</string>
     <string name="speech_model_summary_doubao_2">seed-tts-2.0 · 2.0 voices</string>
-    <string name="speech_model_summary_doubao_3">seed-tts-3.0 · 3.0 multilingual voices</string>
+    <string name="speech_model_summary_doubao_3">doubao-seed-tts-3.0 · 3.0 multilingual voices</string>
     <string name="speech_model_summary_doubao_icl">seed-icl-2.0 · account cloned speaker ID</string>
     <string name="speech_voice_multilingual_female">Multilingual, female</string>
     <string name="speech_voice_multilingual_male">Multilingual, male</string>

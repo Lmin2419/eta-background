@@ -779,6 +779,38 @@ class OpenAiChatCompletionsProviderTest {
             openRouterClaude.getJSONArray("tools").getJSONObject(0)
                 .getJSONObject("cache_control").getString("type"),
         )
+
+        // OpenRouter Anthropic 路由发起 COMPACTION 时，断点落在历史末条，不给一次性压缩指令写入 cache_control。
+        val openRouterCompaction = OpenAiChatCompletionsProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerSourceType = "openrouter",
+                baseUrl = "https://openrouter.ai/api/v1",
+                apiKey = "test-key",
+                model = "anthropic/claude-sonnet-5",
+                systemPrompt = "系统指令",
+            ),
+            messages = listOf(
+                AgentMessage.system("系统指令"),
+                AgentMessage.userText("分析代码"),
+                AgentMessage.assistant(content = "分析完成"),
+                AgentMessage.userText(
+                    "请生成摘要",
+                    origin = AgentUserTurnOrigin.COMPACTION_PROMPT,
+                ),
+            ),
+            tools = listOf(
+                AgentToolDefinition.of(
+                    name = "read_file",
+                    description = "读取文件",
+                    parameters = JSONObject().put("type", "object"),
+                ),
+            ),
+            purpose = ProviderRequestPurpose.COMPACTION,
+        )
+        val compactMessages = openRouterCompaction.getJSONArray("messages")
+        val historyAssistantContent = compactMessages.getJSONObject(2).getJSONArray("content").getJSONObject(0)
+        assertEquals("ephemeral", historyAssistantContent.getJSONObject("cache_control").getString("type"))
+        assertTrue(compactMessages.getJSONObject(3).opt("content") is String)
     }
 
     @Test
@@ -1114,6 +1146,45 @@ class OpenAiChatCompletionsProviderTest {
             ),
             messages = listOf(AgentMessage.userText("hi")),
         )
+
+    @Test
+    fun ignoresWhitespaceOnlyReasoningWithoutEatingInternalWhitespace() {
+        val blankOnly = buildString {
+            append(sseChunk(JSONObject().put("reasoning_content", " ")))
+            append(sseChunk(JSONObject().put("content", "正文前段")))
+            append(sseChunk(JSONObject().put("reasoning_content", "\n")))
+            append(sseChunk(JSONObject().put("content", "正文后段"), finishReason = "stop"))
+            append("data: [DONE]\n\n")
+        }
+        withSseServer(blankOnly) { baseUrl ->
+            val events = mutableListOf<ProviderEvent>()
+            val response = OpenAiChatCompletionsProvider.complete(providerRequest(baseUrl), AgentRunController(), events::add)
+            assertTrue(events.filterIsInstance<ProviderEvent.BlockStart>().none { it.kind == AssistantBlockKind.THINKING })
+            assertEquals(1, events.filterIsInstance<ProviderEvent.BlockStart>().count { it.kind == AssistantBlockKind.TEXT })
+            assertTrue(response.assistantMessage.reasoningContent.isEmpty())
+            assertEquals("正文前段正文后段", response.assistantMessage.textContent)
+        }
+
+        val withInternalWhitespace = buildString {
+            append(sseChunk(JSONObject().put("reasoning_content", " \n")))
+            append(sseChunk(JSONObject().put("reasoning_content", "第一段")))
+            append(sseChunk(JSONObject().put("reasoning_content", " ")))
+            append(sseChunk(JSONObject().put("reasoning_content", "\n")))
+            append(sseChunk(JSONObject().put("reasoning_content", "第二段")))
+            append(sseChunk(JSONObject().put("content", "完成"), finishReason = "stop"))
+            append("data: [DONE]\n\n")
+        }
+        withSseServer(withInternalWhitespace) { baseUrl ->
+            val events = mutableListOf<ProviderEvent>()
+            OpenAiChatCompletionsProvider.complete(providerRequest(baseUrl), AgentRunController(), events::add)
+            assertEquals(
+                listOf("第一段", " ", "\n", "第二段"),
+                events.filterIsInstance<ProviderEvent.BlockDelta>()
+                    .filter { it.kind == AssistantBlockKind.THINKING }
+                    .map { it.delta },
+            )
+        }
+    }
 
     private fun sseChunk(delta: JSONObject?, finishReason: String? = null): String {
         val choice = JSONObject()

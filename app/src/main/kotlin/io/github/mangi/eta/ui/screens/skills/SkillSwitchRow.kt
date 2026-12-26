@@ -41,6 +41,7 @@ internal fun SkillSwitchRow(
 ) {
     var showDescription by remember(skill.id) { mutableStateOf(false) }
     val description = skill.description.ifBlank { stringResource(R.string.skills_no_description) }
+    val switchEnabled = enabled && skill.readable
     EtaPreference(
         endActions = {
             // 操作菜单用项目统一的 EtaContextMenu（Miuix 的下拉是选择列表，读屏会把每项念成「单选按钮」）。
@@ -59,7 +60,7 @@ internal fun SkillSwitchRow(
             }
             EtaContextMenu(show = menu, onDismiss = { menu = false }, couiAnchor = anchor) {
                 EtaMenuItem(stringResource(R.string.ui_view_description), onClick = { menu = false; showDescription = true })
-                EtaMenuItem(stringResource(R.string.skill_transfer_share), enabled = enabled, onClick = { menu = false; onShare() })
+                EtaMenuItem(stringResource(R.string.skill_transfer_share), enabled = switchEnabled, onClick = { menu = false; onShare() })
                 onDelete?.let { delete ->
                     EtaMenuItem(stringResource(R.string.ui_delete_3755f5), enabled = enabled, destructive = true,
                         onClick = { menu = false; if (enabled) delete() })
@@ -67,9 +68,9 @@ internal fun SkillSwitchRow(
             }
             Spacer(modifier = Modifier.width(4.dp))
             EtaSwitch(
-                checked = skill.enabled,
+                checked = skill.enabled && skill.readable,
                 onCheckedChange = onToggle,
-                enabled = enabled,
+                enabled = switchEnabled,
                 modifier = Modifier.align(Alignment.CenterVertically),
                 label = skill.name,
             )
@@ -86,8 +87,12 @@ internal fun SkillSwitchRow(
         Text(
             text = description,
             style = MiuixTheme.textStyles.body2,
-            color = if (enabled) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.disabledOnSurface,
-            maxLines = 1,
+            color = when {
+                !enabled -> MiuixTheme.colorScheme.disabledOnSurface
+                !skill.readable -> MiuixTheme.colorScheme.error
+                else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+            },
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )

@@ -117,6 +117,8 @@ import io.github.mangi.eta.ui.model.RunTraceMessageUi
 import io.github.mangi.eta.ui.model.SuggestionChipsMessageUi
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
+import io.github.mangi.eta.ui.model.CompactionStatus
+import io.github.mangi.eta.ui.model.compactionStatus
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
@@ -417,8 +419,11 @@ internal fun ChatMessageItem(
         } else if (message.code == SystemNoticeCode.Marker && message.id.startsWith(OfflineTurn37.PREFIX)) {
             WaitingForNetwork37(message.id, modifier)
         } else if (message.code == SystemNoticeCode.ModelRetry) {
-            RetryCountdown37(message.id, modifier) {
-                Text(stringResource(R.string.system_notice_model_retry), modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            val retry = message.retryProgress
+            val progress = retry?.let { " · ${it.attempt}/${it.maxAttempts}" }.orEmpty()
+            val windowId = retry?.let { message.id.substringBeforeLast('-') + "-${it.round}" } ?: message.id
+            RetryCountdown37(windowId, modifier, progress) {
+                Text(stringResource(R.string.system_notice_model_retry) + progress, modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             }
         } else if (message.code == SystemNoticeCode.RuntimeFailed &&
             io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
@@ -649,14 +654,17 @@ private fun ContextCompactionMarker(
 ) {
     val inspectable = message.canInspectCompaction()
     val historyIndex = LocalCompactionHistorySummaries.current
-    val fallback = remember(historyIndex, message.summaryText, message.archiveId) {
-        if (message.summaryText.isNullOrBlank()) historyIndex.resolve(message.archiveId) else null
+    val fallback = remember(inspectable, historyIndex, message.summaryText, message.archiveId) {
+        if (inspectable && message.summaryText.isNullOrBlank()) historyIndex.resolve(message.archiveId) else null
     }
     val summary = message.summaryText?.takeIf(String::isNotBlank) ?: fallback?.summaryText
     val coveredTurns = message.coveredUserTurns ?: fallback?.coveredUserTurns
     var showSheet by rememberSaveable(message.id) { mutableStateOf(false) }
-    val label = if (inspectable) compactionMarkerLabel(message, coveredTurns)
-        else message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.context_compaction)
+    val label = when (message.compactionStatus()) {
+        CompactionStatus.Succeeded -> compactionMarkerLabel(message, coveredTurns)
+        CompactionStatus.Failed -> message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.ui_misc_compaction_failed)
+        CompactionStatus.Running -> message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.context_compaction)
+    }
     val viewSummary = stringResource(R.string.compaction_view_summary_desc)
     Box(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
         Row(Modifier.clip(EtaTheme.shapes.radiusFull).background(EtaTheme.colors.surfaceSunken)

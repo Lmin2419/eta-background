@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summarizer_err_truncated">模型產生摘要時輸出遭截斷，已保留原始上下文。</string>
+    <string name="summarizer_err_content_filter">模型產生摘要時觸發內容審核限制，已保留原始上下文。</string>
+    <string name="summarizer_err_empty">模型未回傳有效摘要內容，已保留原始上下文。</string>
+    <string name="summarizer_err_too_long">模型產生的摘要超出長度上限（%1$d/%2$d 字元），已保留原始上下文。</string>
+    <string name="skill_i18n_unreadable_or_corrupted">讀不出來，請重新安裝這個技能。</string>
+    <string name="voice_i18n_doubao_tts_failed_code_str">豆包語音合成失敗（%1$s）</string>
+    <string name="voice_i18n_doubao_tts_invalid_api_key">豆包 API Key 無效或格式錯誤，請檢查憑據</string>
+    <string name="voice_i18n_doubao_tts_voice_access_denied">目前帳號無權使用該豆包音色（voice_access_denied）</string>
+    <string name="voice_i18n_doubao_tts_model_access_denied">目前帳號未開通該豆包模型權限（model_access_denied）</string>
+    <string name="voice_i18n_doubao_tts_permission_denied">目前帳號無該豆包服務權限（%1$s）</string>
+    <string name="voice_i18n_doubao_tts_insufficient_credits">豆包語音服務餘額不足，請檢查帳號額度</string>
+    <string name="voice_i18n_doubao_tts_voice_not_found">這個音色已無法使用，請重新選擇。</string>
+    <string name="voice_i18n_doubao_tts_model_not_found">目前豆包模型不可用，請檢查模型 ID 設定</string>
+    <string name="voice_i18n_doubao_tts_rate_limited">豆包語音服務請求過於頻繁或並行已達上限，請稍後重試</string>
+    <string name="voice_i18n_doubao_tts_invalid_params_code">豆包語音合成參數無效（%1$s）</string>
+    <string name="voice_i18n_doubao_tts_resource_not_granted">豆包資源未授權或資源 ID 無效（45000030），請檢查服務開通狀態與模型版本</string>
+    <string name="voice_i18n_doubao_tts_voice_permission_denied">豆包音色或資源驗證失敗（45000000），請檢查音色權限與模型版本</string>
+    <string name="voice_i18n_doubao_tts_speaker_mismatch">豆包語音合成失敗（55000000），請檢查音色與模型版本是否相符</string>
+    <string name="speech_doubao_v3_connection_advanced_note">語音合成 3.0 僅支援新版主控台 API Key 驗證，預設連線 voice.cn-beijing.volces.com。</string>
+    <string name="speech_doubao_v3_voice_note">目前模型：%1$s。僅支援豆包語音合成 3.0 音色。</string>
+    <string name="speech_voice_doubao_v3_yunzhou">雲舟 3.0</string>
+    <string name="speech_voice_doubao_v3_xiaotian">小天 3.0</string>
+    <string name="speech_voice_doubao_v3_wenroushunv">溫柔淑女 3.0</string>
+    <string name="speech_voice_doubao_v3_wenrouxiaoya">溫柔小雅 3.0</string>
+    <string name="speech_voice_doubao_v3_zhixingnv">知性女聲 3.0</string>
+    <string name="speech_voice_doubao_v3_youyoujunzi">悠悠君子 3.0</string>
+    <string name="speech_voice_doubao_v3_yangguangqingnian">陽光青年 3.0</string>
+    <string name="speech_voice_doubao_v3_yichen">儒雅逸辰 3.0</string>
+    <string name="speech_voice_doubao_v3_podcast">深夜播客 3.0</string>
+    <string name="speech_voice_doubao_v3_jamie">Jamie 3.0</string>
+    <string name="provider_url_vertex_model_invalid">Vertex AI 模型 ID 無效，僅允許字母、數字、點、底線和連字號。</string>
+    <string name="imagegen_resolution_8k">8K 極致高畫質</string>
+    <string name="imagegen_preset_note_gemini_nano_banana_3">最新主力 · 支援 1K~8K 與多圖編輯</string>
+</resources>

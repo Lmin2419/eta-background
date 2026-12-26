@@ -43,7 +43,11 @@ internal object AnthropicMessagesRequest {
                     appendTurn(
                         turns = turns,
                         role = "user",
-                        blocks = convertUserParts(message.parts, isTransient = message.isTransientObservation),
+                        blocks = convertUserParts(
+                            message.parts,
+                            isTransient = message.isTransientObservation ||
+                                message.origin == AgentUserTurnOrigin.COMPACTION_PROMPT,
+                        ),
                     )
                     index++
                 }
@@ -252,13 +256,15 @@ internal object AnthropicMessagesRequest {
         markCacheBreakpoint: Boolean,
     ): JSONArray {
         if (markCacheBreakpoint && turns.isNotEmpty()) {
-            val lastTurn = turns.last()
-            // 观察截图只活一轮，断点落在它之前才能被下一轮命中；思考块不可标记，空文本标记会被拒绝。
-            val target = lastTurn.blocks.lastOrNull { pending ->
-                !pending.isTransient && when (pending.json.optString("type")) {
-                    "text" -> pending.json.optString("text").isNotEmpty()
-                    "image", "tool_result", "tool_use", "document" -> true
-                    else -> false
+            // 观察截图与一次性压缩指令只活本轮，断点回落到它们之前的最后一个稳定历史块上，
+            // 既命中热缓存又避免为一次性指令支付 cache write 费用；思考块不可标记，空文本标记会被拒绝。
+            val target = turns.asReversed().firstNotNullOfOrNull { turn ->
+                turn.blocks.lastOrNull { pending ->
+                    !pending.isTransient && when (pending.json.optString("type")) {
+                        "text" -> pending.json.optString("text").isNotEmpty()
+                        "image", "tool_result", "tool_use", "document" -> true
+                        else -> false
+                    }
                 }
             }
             target?.let { cacheBreakpoint(it.json) }
