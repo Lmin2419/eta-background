@@ -1,7 +1,7 @@
 // Read-only PANG retained local usage. No billing or limits inferred.
 import { intl, i18n } from '@kit.LocalizationKit';
 import { ConversationDocument } from '../../core/conversations';
-import { LocalUsageSummary, LocalUsageTotals, LocalUsageDay, LocalUsageModel, localUsageSummary, localUsageBarFraction } from '../../core/eta/presentation/localUsage';
+import { LocalUsageSummary, LocalUsageTotals, LocalUsageDay, LocalUsageModel, localUsageSummary, localUsageBarFraction, formatLocalUsageCount } from '../../core/eta/presentation/localUsage';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
 
@@ -16,8 +16,9 @@ export struct PangUsageScreen {
     const document=this.readSnapshot();this.report=document?localUsageSummary(document,Date.now()):null;
   }
   private value(total:number|null):ResourceStr{
-    if(total===null)return $r('app.string.pang_usage_unknown');
-    return new intl.NumberFormat(i18n.System.getAppPreferredLanguage(),{maximumFractionDigits:0,useGrouping:true}).format(total);
+    const text=formatLocalUsageCount(total,(count:number):string=>
+      new intl.NumberFormat(i18n.System.getAppPreferredLanguage(),{maximumFractionDigits:0,useGrouping:true}).format(count));
+    return text===null?$r('app.string.pang_usage_unknown'):text;
   }
   @Builder private count(totals:LocalUsageTotals){
     Text($r('app.string.pang_usage_recorded_turns',totals.knownTurns)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
