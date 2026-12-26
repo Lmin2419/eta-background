@@ -45,7 +45,9 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
         shown = false
         screenContext = EtaAssistantScreenContexts.begin(
             showFlags,
-            args?.parcelsOrNull(KEY_FOREGROUND_ACTIVITIES, ComponentName::class.java).orEmpty(),
+            if (android.os.Build.VERSION.SDK_INT >= 35) {
+                args?.parcelsOrNull(KEY_FOREGROUND_ACTIVITIES, ComponentName::class.java).orEmpty()
+            } else emptyList(),
         )
     }
 
