@@ -248,7 +248,7 @@ def generate(root, output, check):
     write_tokens(root,output,check)
     # PANG's exact Material Symbols source encodes viewport and translateY. No redraw.
     symbols=read(SOURCE_SYMBOLS).decode()
-    selected={'Menu','Search','Chat','ChatFilled','Add','ArrowUpward','Close','MoreHoriz','Settings','Folder','FolderFilled','Computer','ComputerFilled','Check','ChevronLeft','KeyboardArrowDown','KeyboardArrowRight','Description','History','Memory','Smartphone','Mic','Stop','Task','TaskAlt','MenuBook','MenuBookFilled','Code','Image','ImageFilled','Delete','Edit','ContentCopy','CheckCircle','AttachFile','ArrowForward','ArrowDownward','NeurologyFilled','ExtensionFilled','SmartphoneFilled','MicFilled','VerifiedUserFilled','PaletteFilled','InfoFilled','InsightsFilled','EditSquare','Schedule','Bolt'}
+    selected={'Menu','Search','Chat','ChatFilled','Add','ArrowUpward','Close','MoreHoriz','Settings','Folder','FolderFilled','Computer','ComputerFilled','Check','ChevronLeft','KeyboardArrowDown','KeyboardArrowRight','Description','History','Memory','Smartphone','Mic','Stop','Task','TaskAlt','MenuBook','MenuBookFilled','Code','Image','ImageFilled','Delete','Edit','ContentCopy','CheckCircle','AttachFile','ArrowForward','ArrowDownward','NeurologyFilled','ExtensionFilled','SmartphoneFilled','MicFilled','VerifiedUserFilled','PaletteFilled','InfoFilled','InsightsFilled','EditSquare','Schedule','Bolt','CheckCircleFilled'}
     rows=[]
     for name,extent,dy,mirror,paths in re.findall(r'val (\w+): ImageVector by symbol\("\w+", ([\d.]+)f, (-?[\d.]+)f, (true|false), listOf\((.+)\)\)',symbols):
         if name not in selected: continue

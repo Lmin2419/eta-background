@@ -1112,6 +1112,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "CheckCircleFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_check_circle_filled.svg",
+      "sha256": "aae5697f9a07692d4c286737778de6d357b18507a754baac510e417aaa8d385f",
+      "autoMirror": false
+    },
+    {
       "symbol": "ChevronLeft",
       "path": "entry/src/main/resources/base/media/pang_symbol_chevron_left.svg",
       "sha256": "911b3d0f654d4de27ba66f898620d5dd84817b3337bca7a984e58c8cb524586b",

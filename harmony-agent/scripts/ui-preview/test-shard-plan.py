@@ -102,6 +102,10 @@ class ShardTests(unittest.TestCase):
         v.SCOPE_CATALOG["approved_new_root"][extra.name]={"name":"new-root","lines":["chat"]}
         self.assertEqual(sum(len(p["scenes"]) for p in self.plans("chat")),8)
         self.assertEqual(sum(len(p["scenes"]) for p in self.plans()),14)
+        v.SCOPE_CATALOG["approved_new_root"][extra.name]["accepted_sha256"]=hashlib.sha256(extra.read_bytes()).hexdigest()
+        self.assertEqual(sum(len(p["scenes"]) for p in self.plans("chat")),8)
+        extra.write_text(extra.read_text()+" ")
+        with self.assertRaises(ValueError): self.plans("chat")
     def test_complete_actual_pass(self):
         self.artifacts();out=self.root/"report"
         self.assertTrue(v.aggregate(self.project,SHA,RUN,ATTEMPT,self.received,out,"success"))
