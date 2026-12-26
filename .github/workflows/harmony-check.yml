@@ -187,7 +187,9 @@ jobs:
       - name: 设置临时构建目录
         run: echo "PANG_CI_ROOT=$RUNNER_TEMP/pang40-ci" >> "$GITHUB_ENV"
       - name: 验证本应用验收收据解析
-        run: python3 -B scripts/pang-ci/test-verify-own-smoke.py
+        run: |
+          python3 -B scripts/pang-ci/test-verify-own-smoke.py
+          python3 -B scripts/pang-ci/test-prepare-emulator-manifest.py
       - name: 校验并运行固定工具链
         id: tools
         run: bash scripts/pang-ci/toolchain.sh
