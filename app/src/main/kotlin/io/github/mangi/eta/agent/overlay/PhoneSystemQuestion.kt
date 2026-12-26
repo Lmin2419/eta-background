@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
 import androidx.annotation.MainThread
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.findViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.ui.components.EtaCard
@@ -50,12 +55,21 @@ internal class PhoneSystemQuestion {
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
-        view.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) dismiss()
-            false
+        // 窗外触摸只通知窗口收起。窗内的事件和读屏交互仍由原来的按钮处理。
+        val window = object : FrameLayout(view.context) {
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked != MotionEvent.ACTION_OUTSIDE) return super.dispatchTouchEvent(event)
+                dismiss()
+                return false
+            }
+        }.apply {
+            // Compose 在窗口根查找 Recomposer 的生命周期。
+            setViewTreeLifecycleOwner(view.findViewTreeLifecycleOwner())
+            setViewTreeSavedStateRegistryOwner(view.findViewTreeSavedStateRegistryOwner())
+            addView(view, FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         }
-        runCatching { manager.addView(view, layout) }.onSuccess {
-            close = { runCatching { manager.removeView(view) } }
+        runCatching { manager.addView(window, layout) }.onSuccess {
+            close = { runCatching { manager.removeView(window) } }
             HarmonyContainer.markAsked()
         }
     }

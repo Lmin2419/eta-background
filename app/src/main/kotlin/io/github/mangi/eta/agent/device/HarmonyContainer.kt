@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.edit
 import io.github.mangi.eta.config.Prefs
 
 /**
@@ -88,7 +89,7 @@ internal object HarmonyContainer {
 
     /** 确实把问题显示出来才记。没回答就保留未选择，仍按普通安卓。 */
     internal fun markAsked() {
-        Prefs.localAgentPreferences()?.edit()?.putBoolean(ASKED, true)?.apply()
+        Prefs.localAgentPreferences()?.edit { putBoolean(ASKED, true) }
     }
 
     private const val ASKED = "phone_system_asked"

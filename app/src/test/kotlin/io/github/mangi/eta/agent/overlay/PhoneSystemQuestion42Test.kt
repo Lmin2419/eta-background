@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.overlay
 
 import android.app.Application
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -30,7 +31,9 @@ class PhoneSystemQuestion42Test {
     @Test fun manualAndroid() = ask(false)
     @Test fun dismissedWithoutChoosingStaysAndroid() = ask(null)
 
-    private fun ask(answer: Boolean?) {
+    @Test fun touchingOutsideDismissesWithoutChoosingOrConsumingTheTap() = ask(null, outside = true)
+
+    private fun ask(answer: Boolean?, outside: Boolean = false) {
         val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val activity = host.get()
         Prefs.initLocal(activity)
@@ -40,14 +43,17 @@ class PhoneSystemQuestion42Test {
         val asked = prefs.getBoolean("phone_system_asked", false)
         var stage: Stage3TestPanel? = null
         var attached = 0
+        lateinit var window: View
         var reject = true
         lateinit var body: @Composable () -> Unit
         val manager = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(WindowManager::class.java)) { _, method, args ->
             when (method.name) {
                 "addView" -> {
                     if (reject) throw WindowManager.BadTokenException()
+                    window = args[0] as View
                     val flags = (args[1] as WindowManager.LayoutParams).flags
                     assertTrue(flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
+                    assertTrue(flags and WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH != 0)
                     attached++
                     null
                 }
@@ -82,6 +88,16 @@ class PhoneSystemQuestion42Test {
                 stage.click(stage.nodes().first { n ->
                     n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == choice }
                 })
+            } else if (outside) {
+                fun dispatch(action: Int): Boolean {
+                    val event = MotionEvent.obtain(0, 0, action, 0f, 0f, 0)
+                    return try { window.dispatchTouchEvent(event) } finally { event.recycle() }
+                }
+                dispatch(MotionEvent.ACTION_DOWN)
+                dispatch(MotionEvent.ACTION_UP)
+                assertEquals(1, attached)
+                assertFalse(dispatch(MotionEvent.ACTION_OUTSIDE))
+                assertEquals(0, attached)
             } else question.dismiss()
             assertEquals(answer, HarmonyContainer.chosen)
             assertEquals(answer == true, HarmonyContainer.active(activity))
