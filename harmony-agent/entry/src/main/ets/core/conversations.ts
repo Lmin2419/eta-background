@@ -15,9 +15,10 @@ export type ConversationMode = 'chat' | 'device';
 export type TurnStatus = 'running' | 'completed' | 'stopped' | 'failed' | 'interrupted';
 export type StepStatus = 'running' | 'completed' | 'failed' | 'interrupted';
 export interface ChatStep { id: string; tool: string; status: StepStatus; startedAt: number; endedAt?: number; detail?:string }
+export interface ContextUsageSource {profileId:string;contextWindow:number|null}
 export interface ChatTurn {
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
-  modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;
+  modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource;
 }
 export interface Conversation {
   modelCheckpoint?:LegacyContextCheckpoint;
@@ -47,6 +48,10 @@ function isRecord(value:unknown):value is Record<string,unknown> { return Boolea
 function string(value:unknown, max:number):string {
   if (typeof value!=='string' || value.length>max) throw new Error('会话文件格式无效，已保留原文件');
   return value;
+}
+function parseContextUsageSource(value:unknown):ContextUsageSource{
+  if(!isRecord(value)||typeof value.profileId!=='string'||!value.profileId||value.profileId.length>128||!(value.contextWindow===null||typeof value.contextWindow==='number'&&Number.isSafeInteger(value.contextWindow)&&value.contextWindow>0))throw Error('上下文用量来源无效，已保留原文件');
+  return {profileId:value.profileId,contextWindow:value.contextWindow as number|null};
 }
 function time(value:unknown):number {
   if (typeof value!=='number' || !Number.isFinite(value) || value<0) throw new Error('会话时间无效，已保留原文件');
@@ -78,7 +83,7 @@ export function parseConversationDocument(raw:string):ConversationDocument {
         if (!isRecord(s) || !['running','completed','failed','interrupted'].includes(String(s.status)) || typeof s.tool!=='string' || !Object.keys(TOOL_LABELS).includes(s.tool)) throw new Error('步骤格式无效，已保留原文件');
         steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail:s.detail===undefined?'':string(s.detail,2000)});
       }
-      turns.push({id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
+      turns.push({...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning,32000),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
@@ -116,7 +121,13 @@ export class ConversationRepository {
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
   snapshot():ConversationDocument{return clone(this.state);}
   acceptCommitted(raw:string):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state=parseConversationDocument(raw);this.loaded=true;this.changed();}
-  async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage}):Promise<void>{return this.queue(async()=>{const next=clone(this.state),turn=this.find(next,id).turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice(0,5);if(meta.usage)turn.usage=sumUsage(turn.usage,meta.usage);if(meta.contextNote)turn.contextNote=meta.contextNote.slice(0,4000);await this.commit(next);});}
+  async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=clone(this.state),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice(0,5);
+    if(meta.usage){
+      // The per-turn counters may accumulate multiple replies. A context-window comparison
+      // requires one actual text response with its initiating source, not that aggregate.
+      if(!turn.usage&&meta.contextUsageSource&&turn.status==='running'&&turn.mode==='chat'&&meta.contextUsageSource.profileId===c.profileId)turn.contextUsageSource=parseContextUsageSource(meta.contextUsageSource);else delete turn.contextUsageSource;
+      turn.usage=sumUsage(turn.usage,meta.usage);
+    }if(meta.contextNote)turn.contextNote=meta.contextNote.slice(0,4000);await this.commit(next);});}
   get selectedId():string {return this.state.selectedId;}
   get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?clone(c):undefined;}
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {

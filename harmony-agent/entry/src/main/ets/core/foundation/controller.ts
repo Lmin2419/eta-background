@@ -155,11 +155,15 @@ export class FoundationController {
     }
     const picker = projectModelPicker(foundationPickerProviders(this.ports.profiles.document.profiles),choice?.profileId??null,choice?.key??null);
     picker.isChanging=this.busy;
-    let contextTokens: number | null = null;
-    for(let i=(selected?.turns.length||0)-1;i>=0;i--){const usage=selected?.turns[i].usage;if(usage){contextTokens=usage.input;break;}}
+    const contextWindow=picker.selectedModel?.contextWindow??null;
+    const latest=selected?.turns[selected.turns.length-1],source=latest?.contextUsageSource;
+    // The ring is explicitly the previous response's measured input, not a token estimate
+    // for the next request. No fallback to stale history or another provider/model window.
+    const checkpoint=selected?.modelCheckpoint;
+    const contextTokens=latest?.status==='completed'&&!activity?.active&&!messageEdit&&source&&source.profileId===choice?.profileId&&latest.modelLabel===choice?.model&&source.contextWindow===contextWindow&&checkpoint?.sourceTurnIds[checkpoint.sourceTurnIds.length-1]!==latest.id&&latest.usage&&Number.isSafeInteger(latest.usage.input)&&latest.usage.input>=0?latest.usage.input:null;
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
-      contextUsage:{contextTokens,contextWindow:picker.selectedModel?.contextWindow??null},
+      contextUsage:{contextTokens,contextWindow},
       mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet,
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
