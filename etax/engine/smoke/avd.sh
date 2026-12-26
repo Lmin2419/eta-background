@@ -344,7 +344,7 @@ case "$SUITE" in
         for size in outer inner; do
           label="wake-$locale-$mode-$size"
           grep -F "wakeUi42=$label " "$report/result.txt" | grep -F 'font=2.0' || ok=1
-          for variant in "$label" "$label-guide"; do
+          for variant in "$label" "$label-guide" "$label-primary"; do
             if adb shell run-as "$pkg" test -s "files/$variant.png"; then
               adb exec-out run-as "$pkg" cat "files/$variant.png" > "$report/$variant.png"
               test -s "$report/$variant.png" || ok=1

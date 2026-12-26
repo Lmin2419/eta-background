@@ -1017,14 +1017,20 @@ class SmokeDriver : Instrumentation() {
             // A reconstructed window must not receive stale virtual IDs from
             // the previous theme. Wait for the actual text before scrolling;
             // swiping a visible guide away once is enough to miss it forever.
-            fun findFresh(label: String, maxScrolls: Int): android.graphics.Rect {
+            fun findFresh(label: String, maxScrolls: Int, centerLowerRows: Boolean = false): android.graphics.Rect {
                 val dm = host.resources.displayMetrics
                 for (step in 0..maxScrolls) {
                     val deadline = SystemClock.uptimeMillis() + if (step == 0) 3500L else 1000L
                     do {
                         waitForIdleSync()
                         if (android.os.Build.VERSION.SDK_INT >= 34) driver.clearCache()
-                        visibleBounds(label)?.let { return it }
+                        val bounds = visibleBounds(label)
+                        if (bounds != null) {
+                            // Compose exposes partially visible rows in its accessibility tree.
+                            // Keep the complete guide/action clear of the bottom of the sheet.
+                            if (!centerLowerRows || bounds.bottom <= dm.heightPixels * 9 / 10) return bounds
+                            break
+                        }
                         SystemClock.sleep(120)
                     } while (SystemClock.uptimeMillis() < deadline)
                     if (step < maxScrolls) {
@@ -1077,8 +1083,10 @@ class SmokeDriver : Instrumentation() {
                         check(host.windowManager.currentWindowMetrics.bounds.width() == width)
                         check(host.resources.configuration.locales[0] == locale)
                         snap(label)
-                        findFresh(text("vivo_assistant_guide"), 12)
+                        findFresh(text("vivo_assistant_guide"), 12, centerLowerRows = true)
                         snap("$label-guide")
+                        findFresh(text("power_wake_action_pair"), 12, centerLowerRows = true)
+                        snap("$label-primary")
                         sendStatus(1, Bundle().apply {
                             putString("wakeUi42", "$label width=$width density=${actual.density} font=${actual.fontScale}")
                         })
