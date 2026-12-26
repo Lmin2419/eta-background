@@ -696,12 +696,12 @@ fun AgentAppRoot(
         }.getOrDefault(true)
     }
 
-    /** 引导第五步：开一个新对话跑只读的示例任务（打开设置看手机型号）；有 Root 时走后台屏，顺便检查后台屏。 */
-    fun runSampleTask() {
+    /** 引导最后一步：安卓看手机型号，卓易通用一个不需要操作屏幕的对话示例。 */
+    fun runSampleTask(harmony: Boolean) {
         navigator.popToHome()
-        val instruction = resources.getString(
-            if (io.github.mangi.eta.agent.device.RootAccess.isGranted) R.string.onboarding_sample_task_background
-            else R.string.onboarding_sample_task)
+        val instruction = resources.getString(io.github.mangi.eta.ui.app.hub.Onboarding.sampleTask(
+            harmony, io.github.mangi.eta.agent.device.RootAccess.isGranted,
+        ))
         if (agentState.startCommonTask("onboarding_sample", instruction, UUID.randomUUID().toString())) {
             showHub = false
             requestExecutionNotifications()
@@ -1543,18 +1543,16 @@ fun AgentAppRoot(
                 val modelReady by androidx.compose.runtime.produceState(false, resumed) { if (resumed) value = onboardingModelReady() }
                 val engineReady = io.github.mangi.eta.ui.components.rememberEngineReadiness(permissionHealth.permissionHealthState)
                 val phoneSystem = io.github.mangi.eta.ui.components.rememberPhoneSystem()
-                val harmonyLink by io.github.mangi.eta.agent.device.harmony.HarmonyLink.state.collectAsState()
                 io.github.mangi.eta.ui.app.hub.OnboardingScreen(
                     steps = io.github.mangi.eta.ui.app.hub.Onboarding.steps(modelReady, permissionHealth.permissionHealthState, engineReady,
-                        harmony = phoneSystem.harmony, harmonyLinked = harmonyLink.phase == io.github.mangi.eta.agent.device.harmony.HarmonyLink.Phase.READY),
+                        harmony = phoneSystem.harmony),
                     system = phoneSystem,
                     onStep = { key ->
                         when (key) {
                             io.github.mangi.eta.ui.app.hub.Onboarding.MODELS -> pushRoute(AppRoute.ModelProviders)
                             io.github.mangi.eta.ui.app.hub.Onboarding.PERMISSIONS,
-                            io.github.mangi.eta.ui.app.hub.Onboarding.HARMONY,
                             io.github.mangi.eta.ui.app.hub.Onboarding.ENGINE -> pushRoute(AppRoute.Permissions)
-                            io.github.mangi.eta.ui.app.hub.Onboarding.TRY -> runSampleTask()
+                            io.github.mangi.eta.ui.app.hub.Onboarding.TRY -> runSampleTask(phoneSystem.harmony)
                         }
                     },
                     onFinish = ::popRoute,

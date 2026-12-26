@@ -921,7 +921,7 @@ class Client {
             ...(typeof this.host.agentTeams?.setEnabled === 'function' ? ['team'] : []),
             ...(this.canBrowse() ? ['browse'] : []),
             ...(typeof controller.events === 'function' || typeof controller.page === 'function' ? ['ledger'] : []),
-            'context-breakdown', 'hdc-relay'],
+            'context-breakdown'],
           tunnel: this.host.tunnel?.() ?? null,
           reading: this.bridge.readingItems(),
         }

@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui.app
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.Model
 import io.github.mangi.eta.data.model.OpenAiCompatibleProviderSetting
 import io.github.mangi.eta.ui.app.hub.Onboarding
@@ -66,16 +67,31 @@ class OnboardingTest {
     }
 
     @Test fun harmonyPhonesGetTheirOwnSteps() {
-        fun steps(linked: Boolean) = Onboarding.steps(modelReady = true, permissions = permissions("overlay"), engineReady = null, harmony = true, harmonyLinked = linked)
-        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.HARMONY, Onboarding.TRY), steps(false).map { it.key })
+        fun steps(vararg ready: String) = Onboarding.steps(modelReady = true, permissions = permissions(*ready), engineReady = null, harmony = true)
+        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.TRY), steps().map { it.key })
         // 卓易通里没有安卓的无障碍，开了悬浮窗就算数。
-        assertEquals(listOf(true, true, false, false), steps(false).map { it.done })
-        assertTrue(steps(true)[2].done)
-        val shot = DeviceModeScreens.capture("onboarding-harmony", dark = false, fontScale = 1f, deviceMode = false) {
-            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps(false), onStep = {}, onFinish = {}, onBack = {},
+        assertEquals(listOf(true, true, false), steps("overlay").map { it.done })
+        assertEquals(listOf(true, false, false), steps("root", "accessibility").map { it.done })
+        assertEquals(R.string.eta_ready_overlay, steps()[1].title)
+        assertEquals(R.string.onboarding_step_try_harmony_title, steps().last().title)
+        var seen = emptyList<String>()
+        val shot = DeviceModeScreens.capture("onboarding-harmony", dark = false, fontScale = 1f, deviceMode = false,
+            act = { seen = it.texts() }) {
+            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps(), onStep = {}, onFinish = {}, onBack = {},
                 system = io.github.mangi.eta.ui.components.PhoneSystemChoice(true) {}) }
         }
         assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+        assertTrue(seen.toString(), seen.any { it.startsWith("Three steps") })
+        assertTrue(seen.toString(), seen.any { it == "Overlay" })
+        assertFalse(seen.any { it.contains("Four steps") || it.contains("system settings", ignoreCase = true) })
+    }
+
+    @Test fun sampleTaskOnlyUsesPhoneSettingsOnAndroid() {
+        for (root in listOf(false, true)) {
+            assertEquals(R.string.onboarding_sample_task_harmony, Onboarding.sampleTask(harmony = true, rootAvailable = root))
+        }
+        assertEquals(R.string.onboarding_sample_task, Onboarding.sampleTask(harmony = false, rootAvailable = false))
+        assertEquals(R.string.onboarding_sample_task_background, Onboarding.sampleTask(harmony = false, rootAvailable = true))
     }
 
     private fun Stage3TestPanel.texts(): List<String> = nodes().flatMap { node ->

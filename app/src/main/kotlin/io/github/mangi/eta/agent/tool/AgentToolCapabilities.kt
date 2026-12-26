@@ -8,6 +8,9 @@ import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionClient
 import io.github.mangi.eta.agent.device.AgentNotificationHistoryService
+import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.operate.ScreenOperator
 import io.github.mangi.eta.agent.device.RootAccessState
 import io.github.mangi.eta.agent.device.RootAccess
 import java.util.Locale
@@ -33,6 +36,7 @@ internal data class AgentToolCapabilities(
     val nightLightAvailable: Boolean = true,
     /** 没有 Root 但配对过内置无线调试：能直接切 [ShellSwitches.targets] 这几个系统开关。 */
     val shellSwitches: Boolean = false,
+    val harmonyContainer: Boolean = false,
 ) {
     fun unavailableCode(name: String): String? {
         AgentConsolidatedTools.find(name)?.let { spec ->
@@ -135,14 +139,12 @@ internal data class AgentToolCapabilities(
             val root = RootAccess.state.value
             return AgentToolCapabilities(
                 rootAvailable = root.isGranted,
+                harmonyContainer = HarmonyContainer.active(context),
                 rootState = root,
                 lsposedAvailable = EtaApp.serviceInstance != null,
-                accessibilityAvailable = AgentAccessibilityService.isAvailable() ||
-                    io.github.mangi.eta.agent.device.harmony.HarmonyLink.screen() != null,
-                // 鸿蒙通道以前连上过：工具照样给，真要操作时再重连。
+                accessibilityAvailable = AgentAccessibilityService.isAvailable(),
                 accessibilityRecoveryAvailable = EtaApp.serviceInstance != null &&
-                    AccessibilityProtectionClient.isEnabled(context) ||
-                    io.github.mangi.eta.agent.device.harmony.HarmonyLink.paired(context),
+                    AccessibilityProtectionClient.isEnabled(context),
                 notificationsAllowed = AgentNotificationHistoryService.isEnabled(context),
                 usageAllowed = AgentPersonalContextTools.hasUsageAccess(context),
                 locationAllowed = context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
@@ -160,4 +162,16 @@ internal data class AgentToolCapabilities(
             )
         }
     }
+}
+
+/** 只在实际调用时给主会话的工具结果。聊天、图片、文件和电脑工具都不经这里。 */
+internal object ContainerScreenPolicy {
+    fun applies(name: String): Boolean = name == ScreenOperator.NAME ||
+        name == "launch_app" || name == "open_uri" || AgentToolRequirements.requiresAccessibility(name)
+
+    fun denied(): AgentModelClient.ToolResult = AgentModelClient.ToolResult(
+        JSONObject().put("ok", false).put("code", "DEVICE_UNSUPPORTED")
+            .put("message", "这里是鸿蒙上的卓易通，PANG 不能操作手机屏幕。聊天、看图、做文件、操作电脑都可以。")
+            .toString(),
+    )
 }

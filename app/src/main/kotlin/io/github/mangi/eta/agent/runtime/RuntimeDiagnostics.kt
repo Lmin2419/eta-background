@@ -99,7 +99,6 @@ internal object RuntimeDiagnostics {
             .put("physicalDisplayOn", context.getSystemService(android.hardware.display.DisplayManager::class.java)
                 .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_ON)
             .put("harmonyContainer", io.github.mangi.eta.agent.device.HarmonyContainer.active(context))
-            .put("harmonyLink", io.github.mangi.eta.agent.device.harmony.HarmonyLink.snapshot(context))
             .put("overlayAllowed", android.provider.Settings.canDrawOverlays(context))
             .put("capsuleOwnsProgress", AgentExecutionService.capsuleOwnsTaskSurface(context))
             .put("lastCapsule", lastCapsule ?: "never")

@@ -9,7 +9,7 @@ import io.github.mangi.eta.config.Prefs
  *
  * 容器自报安卓 16，`canPostPromotedNotifications` 也可能说行，但鸿蒙不显示安卓的实况通知；安卓的无障碍、无线调试、
  * Root 都没有；应用自己的悬浮窗能盖到鸿蒙桌面和状态栏上（用户真机照片，2026-12-26）。
- * 所以在这里进度靠悬浮胶囊，操作屏幕靠 [io.github.mangi.eta.agent.device.harmony.HarmonyLink]。
+ * 所以在这里进度靠悬浮胶囊。
  */
 internal object HarmonyContainer {
     /** 卓易通自己的两个包，在容器里看得到。 */
