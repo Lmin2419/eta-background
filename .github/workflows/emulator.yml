@@ -1,7 +1,7 @@
 name: Eta disposable Android
 on:
   push:
-    branches: [codex36/a, codex36/all, codex37/1, codex37/7, codex37/9, codex37/all, codex38/1, codex38/4, codex38/7, codex38/10, codex38/all, codex39/0, codex39/1, codex39/2, codex39/5, codex39/12, codex39/all, codex42/1, codex42/2, codex42/6, codex42/7, codex42/8, codex42/9, codex42/all]
+    branches: [codex36/a, codex36/all, codex37/1, codex37/7, codex37/9, codex37/all, codex38/1, codex38/4, codex38/7, codex38/10, codex38/all, codex39/0, codex39/1, codex39/2, codex39/5, codex39/12, codex39/all, codex42/1, codex42/2, codex42/6, codex42/7, codex42/8, codex42/9, codex42/10, codex42/all]
     paths-ignore: ["etax/design/**", "docs/**", "harmony-agent/**", "dsh-bridge/**", "*.md", "etax/README.md"]
 permissions:
   contents: read
@@ -23,7 +23,9 @@ jobs:
         run: |
           # Block 0's final evidence commit may follow several [skip ci]
           # changes. Validate every available suite, not just its last diff.
-          if [[ "$GITHUB_REF_NAME" == codex39/0 || "$GITHUB_REF_NAME" == codex39/all || "$GITHUB_REF_NAME" == codex42/all ]]; then
+          if [[ "$GITHUB_REF_NAME" == codex42/10 ]]; then
+            echo 'suites=["power"]'
+          elif [[ "$GITHUB_REF_NAME" == codex39/0 || "$GITHUB_REF_NAME" == codex39/all || "$GITHUB_REF_NAME" == codex42/all ]]; then
             python3 etax/engine/smoke/select_suites.py --all
           else
             python3 etax/engine/smoke/select_suites.py "$BEFORE"
@@ -143,11 +145,12 @@ jobs:
         working-directory: prior
         run: |
           bash etax/embed_engine.sh
+          cp ../app/src/androidTest/kotlin/io/github/mangi/eta/IslandUpgrade42.kt app/src/androidTest/kotlin/io/github/mangi/eta/
           cp ../etax/engine/smoke/BeforeRetirement42.kt app/src/androidTest/kotlin/io/github/mangi/eta/
           sed -i '/<\/manifest>/i\    <instrumentation android:name="io.github.mangi.eta.BeforeRetirement42" android:targetPackage="io.github.mangi.etax" />' app/src/androidTest/AndroidManifest.xml
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'retirement' || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
+        if: matrix.suite == 'wake-ui' || matrix.suite == 'power-audio' || matrix.suite == 'wireless' || matrix.suite == 'retirement' || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew --offline :app:assembleDebugAndroidTest
@@ -170,6 +173,11 @@ jobs:
             ${{ env.SDK }}/system-images/android-${{ matrix.api }}/google_apis/x86_64
             ${{ runner.temp }}/eta-smoke-avd
           key: smoke-${{ matrix.api }}-v3-${{ runner.os }}-${{ hashFiles('etax/engine/smoke/avd.sh') }}
+      - uses: actions/cache@v4
+        if: matrix.api == 37
+        with:
+          path: ${{ env.SDK }}/system-images/android-37.0/google_apis/x86_64
+          key: smoke-37-0-image-v1-${{ runner.os }}
       - name: Build synthetic offline fixture
         if: startsWith(matrix.suite, 'ops-') || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'root' || matrix.suite == 'shell'
         run: |

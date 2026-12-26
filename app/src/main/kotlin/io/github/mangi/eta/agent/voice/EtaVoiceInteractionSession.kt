@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.assistant.PowerProbe
+import io.github.mangi.eta.assistant.WakeStage
+
 import io.github.mangi.eta.core.compat.parcelsOrNull
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -43,6 +46,7 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         super.onPrepareShow(args, showFlags)
         shown = false
+        if (PowerProbe.testing) return
         screenContext = EtaAssistantScreenContexts.begin(
             showFlags,
             if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -54,7 +58,35 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         shown = true
-        EtaAssistantOverlayService.show(context, screenContext?.id)
+        PowerProbe.reached(WakeStage.SESSION)
+        if (!android.provider.Settings.canDrawOverlays(context)) {
+            if (!PowerProbe.testing) showExplanation(true)
+            return
+        }
+        try {
+            EtaAssistantOverlayService.show(context, screenContext?.id)
+        } catch (_: IllegalStateException) {
+            serviceBlocked()
+        } catch (_: SecurityException) {
+            serviceBlocked()
+        }
+    }
+
+    private fun serviceBlocked() {
+        PowerProbe.reached(WakeStage.BLOCKED)
+        if (!PowerProbe.testing) showExplanation(false)
+    }
+
+    private fun showExplanation(permission: Boolean) {
+        // Use the current voice session only for a failed launch. Never start a second
+        // activity alongside an accepted overlay, or open Settings without a user tap.
+        val intent = Intent(context, AssistantWakeHelpActivity::class.java)
+            .putExtra(AssistantWakeHelpActivity.PERMISSION, permission)
+        runCatching { startAssistantActivity(intent) }.onFailure {
+            android.widget.Toast.makeText(context, if (permission)
+                io.github.mangi.eta.R.string.native_assistant_overlay_required
+            else io.github.mangi.eta.R.string.power_wake_interrupted, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onHandleAssist(state: AssistState) {

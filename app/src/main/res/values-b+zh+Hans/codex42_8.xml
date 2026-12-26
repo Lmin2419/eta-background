@@ -23,7 +23,7 @@
     <string name="vivo_reset">撤销确认</string>
     <string name="wake_methods_42">怎么叫出 PANG</string>
     <string name="wake_methods_summary_42">默认助理、下拉快捷开关和桌面快捷方式</string>
-    <string name="vivo_assistant_guide">长按电源键叫出了 Jovi？在设置里搜索「电源键」，关闭「长按电源键唤醒 Jovi」。如果还是叫不出 PANG，换用这里的其他方式。</string>
+    <string name="vivo_assistant_guide">设置 › 蓝心智能 › 蓝心小V › 按键唤醒 › 电源键唤醒。不同版本的叫法可能不一样。</string>
     <string name="wake_assistant_42">把 PANG 设为默认助理。手势导航从底部任一角往里滑，三键导航长按主页键。</string>
     <string name="wake_tile_42">下拉快捷开关</string>
     <string name="wake_icon_42">桌面图标</string>

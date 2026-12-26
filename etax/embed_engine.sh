@@ -19,7 +19,7 @@ ASSETS="$ROOT/app/src/main/assets"
 mkdir -p "$ASSETS/eta-engine"
 cp "$OUT/classes.dex" "$ASSETS/vdrive.dex"
 printf '%s' "$BUILD" > "$ASSETS/vdrive.version"
-for script in vd.sh install_vdrive.sh check_pair.sh; do
+for script in vd.sh install_vdrive.sh check_pair.sh power.sh; do
   cp "$ROOT/etax/engine/$script" "$ASSETS/eta-engine/$script"
 done
 echo "Embedded engine: $BUILD"

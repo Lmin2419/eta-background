@@ -72,6 +72,14 @@ internal class NativeAssistantBackupFile(context: Context) : AssistantBackupStor
 /** Visible-window evidence only; it does not claim to identify a physical power-key press. */
 internal object NativeAssistantWakeEvidence {
     fun recordVisible(context: Context) {
+        if (PowerProbe.testing) {
+            PowerProbe.reached(WakeStage.VISIBLE)
+            return
+        }
+        recordActualWake(context)
+    }
+
+    fun recordActualWake(context: Context) {
         if (!File(context.filesDir, "native_assistant_backup.json").exists()) return
         runCatching { writeAtomic(file(context), tick(context).toJson()) }
     }
@@ -282,6 +290,11 @@ internal object NativeAssistantSettings {
         scope.launch {
             try {
                 // 自动检查（打开面板、回到页面）不去连 ADB：那可能要临时开关无线调试。只有 Root 时照旧核对。
+                if ((action == "restore" || action == "reapply") && PowerWatch.enabled(app) &&
+                    !PowerWatch.setEnabled(app, false)) {
+                    mutableState.value = mutableState.value.copy(busy = false, error = "COMMAND_RESULT_UNKNOWN")
+                    return@launch
+                }
                 val explicit = action != "refresh"
                 if (explicit) RootAccess.request(app).join()
                 val adbPaired = Prefs.builtinAdbPaired()
@@ -351,6 +364,7 @@ internal object NativeAssistantSettings {
             NativeAssistantWakeEvidence.tick(app)
         }
         fun restoreAll() {
+            PowerLearning.restore(app, via)
             if (HyperPowerBackupFile.exists(app)) hyper.restore()
             if (OplusPowerBackupFile.exists(app)) {
                 if (!oplusReachable) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
