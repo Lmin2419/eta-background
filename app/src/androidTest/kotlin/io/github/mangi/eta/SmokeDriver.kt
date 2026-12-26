@@ -109,6 +109,11 @@ class SmokeDriver : Instrumentation() {
         try {
             check(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.MODEL.contains("sdk"))
             val suite = checkNotNull(args.getString("suite"))
+            if (suite == "power-audio") {
+                powerAudio42()
+                finish(Activity.RESULT_OK, Bundle().apply { putString("result", "OK") })
+                return
+            }
             if (suite == "lossTool" || suite == "lossText") {
                 // The synthetic writer has no registered run. A parallel MainActivity startup
                 // would consume the checkpoint before the shell could interrupt this process.

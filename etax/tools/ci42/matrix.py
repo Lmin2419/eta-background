@@ -8,7 +8,7 @@ ANDROID_11 = ("launch", "pages", "overlay", "root", "shell", "recovery")
 
 ANDROID_17 = ("launch", "pages", "overlay", "accessibility", "wireless", "vivo",
               "root", "shell", "ops-root", "ops-shell", "accessops")
-POWER = ("power", "power-boot", "power-exceptions")
+POWER = ("power", "power-boot", "power-exceptions", "power-audio")
 
 
 def jobs(branch, suites):

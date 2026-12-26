@@ -155,10 +155,11 @@ case "$SUITE" in
     stage watch
     adb install -t "$1"
     python3 etax/engine/smoke/watch42.py "$1" ;;
-  power|power-boot|power-exceptions)
+  power|power-boot|power-exceptions|power-audio)
     [[ "$api" == 37 ]]
     stage "$SUITE"
     adb install -t "$1"
+    if [[ "$SUITE" == power-audio ]]; then adb install -t app/build/outputs/apk/androidTest/debug/*.apk; fi
     python3 etax/engine/smoke/power42.py ;;
   ops-root|ops-shell)
     [[ "$sdk" == "$api" ]]
