@@ -40,7 +40,7 @@ export struct PangUsageScreen {
       this.stat($r('app.string.pang_usage_output'),totals.output)
       this.stat($r('app.string.pang_usage_cache'),null)
       this.count(totals)
-    }.padding(S.Lg).width('100%').alignItems(HorizontalAlign.Start).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
+    }.id('pang-usage-today-card').padding(S.Lg).width('100%').alignItems(HorizontalAlign.Start).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
   }
   @Builder private day(item:LocalUsageDay,days:LocalUsageDay[]){
     Column({space:S.Xs}){
@@ -57,7 +57,7 @@ export struct PangUsageScreen {
     Column({space:S.Sm}){
       Text($r('app.string.pang_usage_week')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
       ForEach(report.days,(item:LocalUsageDay)=>{this.day(item,report.days)},(item:LocalUsageDay)=>JSON.stringify(item))
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
+    }.id('pang-usage-week-card').width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
   }
   @Builder private model(item:LocalUsageModel){
     Column({space:S.Xs}){
@@ -81,7 +81,7 @@ export struct PangUsageScreen {
           Column({space:S.Sm}){
             Text($r('app.string.pang_usage_models')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
             ForEach(this.report.models,(item:LocalUsageModel)=>{this.model(item)},(item:LocalUsageModel)=>JSON.stringify(item))
-          }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
+          }.id('pang-usage-models-card').width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
         }
       }
       Button($r('app.string.pang_usage_refresh')).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget})

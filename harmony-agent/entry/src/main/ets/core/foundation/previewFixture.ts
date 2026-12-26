@@ -31,6 +31,22 @@ export function previewReplyChunks(body:string):string[] {
   return ['这是预览数据。', '\n\n', '回复会逐段显示，', '也可以点击停止。', '\n\n**可以继续切换会话、编辑模型或查看侧栏。**', '\n\n1. 列表第一项\n', '2. 列表第二项'];
 }
 
+// Exact synthetic usage trigger, Previewer only. Valid OpenAI Chat Completions
+// terminal usage event, never inferred from body size or supplied by production transport.
+export const LOCAL_USAGE_FIXTURE_REQUEST = 'usage-fixture-40';
+export function previewTerminalChunk(body:string):string{
+  let matches=false;
+  try{
+    const messages=array(object(JSON.parse(body))?.messages),last=object(messages[messages.length-1]);
+    const parts=array(last?.content),part=parts.length===1?object(parts[0]):null;
+    matches=last?.role==='user'&&(last.content===LOCAL_USAGE_FIXTURE_REQUEST||
+      (part?.type==='text'&&part.text===LOCAL_USAGE_FIXTURE_REQUEST));
+  }catch(_){}
+  const finish='data: '+JSON.stringify({choices:[{delta:{},finish_reason:'stop'}]})+'\n\n';
+  const usage=matches?'data: '+JSON.stringify({choices:[],usage:{prompt_tokens:12,completion_tokens:3,total_tokens:15}})+'\n\n':'';
+  return finish+usage+'data: [DONE]\n\n';
+}
+
 /** Preview-only data and transport. The production entry does not import this module. */
 export function previewController(): FoundationController {
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
@@ -49,7 +65,7 @@ export function previewController(): FoundationController {
           await new Promise(resolve => setTimeout(resolve, 300)); if (cancelled) throw new Error('CANCELLED');
           chunk('data: ' + JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] }) + '\n\n');
         }
-        chunk('data: ' + JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n');
+        chunk(previewTerminalChunk(_body));
       }
     };
   };
