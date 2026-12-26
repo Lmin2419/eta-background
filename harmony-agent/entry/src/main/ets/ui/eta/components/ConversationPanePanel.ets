@@ -20,11 +20,53 @@ struct RenameConversationDialog {
   @State private saving:boolean=false;
   aboutToAppear():void{this.text=this.initial;}
   @Builder private body(){Column({space:S.Dp16}){
-    TextInput({text:this.text,placeholder:$r('app.string.conversation_rename_hint')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_high')).onChange((value:string)=>{this.text=value;this.owner?.paneRenameInput(value);})
+    TextInput({text:this.text,placeholder:$r('app.string.conversation_rename_hint')}).id('eta-conversation-rename-input').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_high')).onChange((value:string)=>{this.text=value;this.owner?.paneRenameInput(value);})
     if(this.error){Text(this.error).fontSize(F.Body2).fontColor($r('app.color.miuix_error'))}
     MiuixDialogActions({confirmText:$r('app.string.action_save'),cancelEnabled:!this.saving,confirmEnabled:!this.saving&&this.text.trim().length>0,onCancel:()=>{this.owner?.dismissPaneMutation();this.controller?.close();},onConfirm:()=>{this.saving=true;void this.owner?.confirmPaneMutation().then(()=>{this.saving=false;if(!this.owner?.snapshot().paneMutation)this.controller?.close();else this.error=this.owner.snapshot().error;});}})
   }}
   build(){EtaDialogContent({title:$r('app.string.conversation_rename_title'),content:() => { this.body(); }})}
+}
+// Row is a real component so the native context-menu binding receives its own
+// named, zero-argument @Builder, just like ChatMessageItem's working userMenu.
+@Component
+struct ConversationPaneRow {
+  @Prop item:ConversationSummaryUi={id:'',title:'',preview:'',updatedAtMillis:0,timeLabel:'',isActiveRun:false,runStatus:null,isPinned:false};
+  @Prop selectedId:string='';
+  @Prop busy:boolean=false;
+  controller:FoundationController|undefined=undefined;
+  private confirmMarkdown():void{
+    const id=this.item.id,title=this.item.title||this.item.preview;
+    const owner=this.controller;
+    if(!owner||!owner.canExportConversation()||this.busy)return;
+    this.getUIContext().showAlertDialog({title:$r('app.string.pang_markdown_export_title'),
+      message:$r('app.string.pang_markdown_export_confirm',title),
+      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.pang_markdown_export_choose'),action:()=>{
+        void owner.exportConversation(id).then(status=>{
+          const message=status==='saved'?$r('app.string.pang_markdown_export_saved'):status==='cancelled'?$r('app.string.pang_markdown_export_cancelled'):
+            status==='unavailable'?$r('app.string.pang_markdown_export_unavailable'):$r('app.string.pang_markdown_export_failed');
+          this.getUIContext().getPromptAction().showToast({message});
+        });
+      }}});
+  }
+  @Builder private menu(){Menu(){
+    if(!this.item.isArchived){
+      MenuItem({content:this.item.isPinned?$r('app.string.pang_conversation_unpin'):$r('app.string.pang_conversation_pin')}).enabled(!this.item.isActiveRun&&!this.busy).onClick(()=>{void this.controller?.setConversationListFlag(this.item.id,'pinned',!this.item.isPinned);})
+    }
+    MenuItem({content:this.item.isArchived?$r('app.string.pang_conversation_restore'):$r('app.string.pang_conversation_archive')}).enabled(!this.item.isActiveRun&&!this.busy).onClick(()=>{void this.controller?.setConversationListFlag(this.item.id,'archived',!this.item.isArchived);})
+    MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).id('eta-conversation-menu-rename').onClick(()=>this.controller?.requestPaneMutation(this.item.id,'rename'))
+    MenuItem({content:this.controller?.canExportConversation()?$r('app.string.pang_markdown_export_title'):$r('app.string.pang_markdown_export_unavailable'),startIcon:$r('app.media.ic_rounded_download')}).enabled(Boolean(this.controller?.canExportConversation())&&!this.busy).onClick(()=>{this.confirmMarkdown();})
+    MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).id('eta-conversation-menu-delete').contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(this.item.id,'delete'))
+  }}
+  build(){Row(){Column(){
+    Text(this.item.title.trim()||this.item.preview).fontSize(F.Body1).fontColor(this.item.id===this.selectedId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(this.item.id===this.selectedId?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
+    if(this.item.runStatus){Text(this.item.runStatus).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')}
+  }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+    if(this.item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
+  }.width('100%').constraintSize({minHeight:M.RowMinHeight}).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.RowVerticalPadding,bottom:M.RowVerticalPadding})
+    .id('eta-conversation-row-'+this.item.id).borderRadius(M.RowCornerRadius).backgroundColor(this.item.id===this.selectedId?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
+    .onClick(()=>{void this.controller?.selectConversation(this.item.id);}).bindContextMenu(this.menu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
+  }
 }
 @Component
 export struct ConversationPanePanel {
@@ -42,46 +84,32 @@ export struct ConversationPanePanel {
       primaryButton:{value:$r('app.string.action_cancel'),action:()=>this.controller?.dismissPaneMutation()},
       secondaryButton:{value:target.active?$r('app.string.conversation_stop_and_delete'):$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.controller?.confirmPaneMutation().then(()=>{this.controller?.dismissPaneMutation();});}},cancel:()=>this.controller?.dismissPaneMutation()});
   }
-  @Builder private menu(item:ConversationSummaryUi){Menu(){
-    MenuItem({content:$r('app.string.action_rename'),startIcon:$r('app.media.ic_rounded_edit')}).onClick(()=>this.controller?.requestPaneMutation(item.id,'rename'))
-    MenuItem({content:$r('app.string.action_export'),startIcon:$r('app.media.ic_rounded_download')}).onClick(()=>{void this.controller?.exportConversation(item.id);})
-    MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')}).contentFontColor($r('app.color.miuix_error')).onClick(()=>this.controller?.requestPaneMutation(item.id,'delete'))
-  }}
-  @Builder private row(item:ConversationSummaryUi){Row(){Column(){
-    Text(item.title.trim()||item.preview).fontSize(F.Body1).fontColor(item.id===this.state.chat.id?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(item.id===this.state.chat.id?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
-    if(item.runStatus){Text(item.runStatus).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')}
-  }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-    if(item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
-  }.width('100%').constraintSize({minHeight:M.RowMinHeight}).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.RowVerticalPadding,bottom:M.RowVerticalPadding})
-    .borderRadius(M.RowCornerRadius).backgroundColor(item.id===this.state.chat.id?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
-    .onClick(()=>{void this.controller?.selectConversation(item.id);}).bindContextMenu(this.menu.bind(this,item),ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
-  }
   @Builder private section(group:ConversationDrawerGroup){Row(){
     Image($r('app.media.ic_rounded_schedule')).width(M.SectionIconSize).height(M.SectionIconSize).fillColor($r('app.color.miuix_on_surface_variant_actions'))
-    Text(group.section==='Pinned'?$r('app.string.conversation_section_pinned'):group.section==='Today'?$r('app.string.conversation_section_today'):group.label).fontSize(F.Footnote1).fontWeight(W.SemiBold).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({left:M.SectionIconGap})
+    Text(group.section==='Archived'?$r('app.string.pang_conversation_archived'):group.section==='Pinned'?$r('app.string.conversation_section_pinned'):group.section==='Today'?$r('app.string.conversation_section_today'):group.label).fontSize(F.Footnote1).fontWeight(W.SemiBold).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({left:M.SectionIconGap})
     Text(String(group.items.length)).fontSize(F.Footnote1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface_variant_actions')).margin({left:M.SectionCountGap})
   }.width('100%').padding({top:M.SectionTopPadding,bottom:M.SectionBottomPadding})}
-  @Builder private dock(icon:Resource,label:Resource,enabled:boolean,action:()=>void){Button({type:ButtonType.Normal}){
+  @Builder private dock(icon:Resource,label:Resource,enabled:boolean,action:()=>void,controlId:string=''){Button({type:ButtonType.Normal}){
     Image(icon).width(M.DockEntryIconSize).height(M.DockEntryIconSize).fillColor(enabled?$r('app.color.miuix_on_surface'):$r('app.color.miuix_disabled_on_surface'))
   }.layoutWeight(1).constraintSize({minHeight:M.RowMinHeight}).borderRadius(M.DockEntryCornerRadius).backgroundColor($r('app.color.eta_transparent')).padding(S.Dp0)
-    .enabled(enabled).accessibilityText(label).bindTips(enabled?label:$r('app.string.eta_port_unavailable')).onClick(action)}
+    .enabled(enabled).id(controlId).accessibilityText(label).bindTips(enabled?label:$r('app.string.eta_port_unavailable')).onClick(action)}
   build(){Column(){
     Row(){
       Text('PANG').fontFamily('serif').fontSize(T.BrandTitle).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
     }.width('100%').padding({left:M.PaneHorizontalPadding+S.Dp8,right:M.PaneHorizontalPadding,top:S.Dp16,bottom:S.Dp4})
-    Search({value:this.state.search,placeholder:$r('app.string.conversation_search_hint')}).searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(value))
+    Search({value:this.state.search,placeholder:$r('app.string.conversation_search_hint')}).id('eta-conversation-search').searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(value))
       .margin({top:M.TopInset,bottom:M.AfterActionBar,left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding})
     List({space:M.RowGap}){
       if(this.state.paneGroups.length===0){ListItem(){Text(this.state.search.trim()?$r('app.string.conversation_no_results'):$r('app.string.conversation_empty')).fontSize(F.Body2).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.EmptyVerticalPadding,bottom:M.EmptyVerticalPadding})}}
       ForEach(this.state.paneGroups,(group:ConversationDrawerGroup)=>{
         ListItem(){this.section(group)}
-        ForEach(group.items,(item:ConversationSummaryUi)=>{ListItem(){this.row(item)}},(item:ConversationSummaryUi)=>renderKey(item.id,item))
+        ForEach(group.items,(item:ConversationSummaryUi)=>{ListItem(){ConversationPaneRow({item:item,selectedId:this.state.chat.id,busy:this.state.busy,controller:this.controller})}},(item:ConversationSummaryUi)=>renderKey(item.id,item))
       },(group:ConversationDrawerGroup)=>renderKey(group.id,group))
     }.layoutWeight(1).width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:S.Dp4,bottom:S.Dp4}).clip(true).scrollBar(BarState.Off).id('eta-conversation-list')
     Row(){
       this.dock($r('app.media.ic_rounded_add_comment'),$r('app.string.action_new_conversation'),true,()=>{this.controller?.drawer(false);void this.controller?.newConversation();})
       this.dock($r('app.media.pang_symbol_task_alt'),$r('app.string.pang_tasks_title'),this.state.ready,()=>this.controller?.navigate('tasks'))
-      this.dock($r('app.media.ic_rounded_settings'),$r('app.string.action_settings'),true,()=>this.controller?.navigate('settings'))
+      this.dock($r('app.media.ic_rounded_settings'),$r('app.string.action_settings'),true,()=>this.controller?.navigate('settings'),'eta-settings-open')
       this.dock($r('app.media.ic_rounded_cloud'),$r('app.string.conversation_dock_models'),true,()=>this.controller?.navigate('providers'))
     }.width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:M.DockTopGap,bottom:M.BottomInset})
   }.width('100%').height('100%').backgroundColor($r('app.color.eta_conversation_pane'))}

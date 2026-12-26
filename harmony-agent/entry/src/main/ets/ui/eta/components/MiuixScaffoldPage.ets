@@ -20,6 +20,8 @@ export struct MiuixScaffoldPage {
   @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
   @Prop title: ResourceStr = '';
   @Prop compactTitle: boolean = false;
+  @Prop alignContentTop:boolean=false;
+  @Prop pageColor:Resource|undefined=undefined;
   @Prop blurEnabled: boolean = true;
   @Prop progressiveBlur: boolean = false;
   // Insets are supplied once by the window host. Do not add a second safe-area margin.
@@ -60,15 +62,15 @@ export struct MiuixScaffoldPage {
         }.width('100%').padding({ top: this.barHeight,
           left: Math.max(S.Dp0, (this.widthVp - P.MaxPageContentWidth) / 2) + this.leftInset,
           right: Math.max(S.Dp0, (this.widthVp - P.MaxPageContentWidth) / 2) + this.rightInset })
-      }.width('100%').height('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      }.width('100%').height('100%').align(this.alignContentTop?Alignment.Top:Alignment.Center).scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .linearGradientBlur(this.blurEnabled && this.progressiveBlur ? B.ProgressiveTopBarBlurRadius : S.Dp0, this.gradient())
         .onDidScroll((_x, y, state) => {
           this.scrollOffset = Math.max(S.Dp0, this.scroller.currentOffset().yOffset);
           if (this.edgeHaptic.update(y, this.scrollOffset, this.scroller.isAtEnd(), state === ScrollState.Fling)) EtaHaptics.perform(EtaHaptic.TextHandleMove);
         })
-      TopBarBackdrop({ isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
+      TopBarBackdrop({ pageKind:this.pageColor?'grouped':'legacy', isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
       this.overlayContent()
-    }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))
+    }.width('100%').height('100%').backgroundColor(this.pageColor??$r('app.color.eta_settings_background'))
       .onAreaChange((_old, area) => { this.widthVp = Number(area.width); this.viewportHeight = Number(area.height); })
   }
 }

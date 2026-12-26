@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "pang_local_diag_locale",
+      "value": "zh-Hant"
+    },
+    {
+      "name": "pang_local_diag_title",
+      "value": "本機診斷"
+    },
+    {
+      "name": "pang_local_diag_intro",
+      "value": "僅檢查本應用版本及目前初始化、操作狀態。不讀取日誌、裝置資訊或歷史記錄。"
+    },
+    {
+      "name": "pang_local_diag_check",
+      "value": "檢查本應用"
+    },
+    {
+      "name": "pang_local_diag_preview",
+      "value": "複製前預覽"
+    },
+    {
+      "name": "pang_local_diag_copy",
+      "value": "複製本機報告"
+    },
+    {
+      "name": "pang_local_diag_ready",
+      "value": "報告已產生，可檢查後複製。"
+    },
+    {
+      "name": "pang_local_diag_version_unavailable",
+      "value": "無法取得版本；報告會如實寫明，仍可複製。"
+    },
+    {
+      "name": "pang_local_diag_copied",
+      "value": "報告已複製"
+    },
+    {
+      "name": "pang_local_diag_copy_failed",
+      "value": "複製失敗，未傳送報告。"
+    },
+    {
+      "name": "pang_local_diag_limits",
+      "value": "連續崩潰安全模式尚未實作。報告僅寫入本機剪貼簿，不會自動傳送。"
+    }
+  ]
+}

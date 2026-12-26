@@ -22,9 +22,9 @@ struct InterfaceScaleDialog {
   private valid():boolean{return /^\d+$/.test(this.input)&&Number(this.input)>=A.MIN_INTERFACE_SCALE*A.Percent&&Number(this.input)<=A.MAX_INTERFACE_SCALE*A.Percent;}
   @Builder private body(){Column({space:S.Dp16}){
     TextInput({text:this.input,placeholder:$r('app.string.appearance_interface_scale_input_label')})
-      .type(InputType.Number).fontColor($r('app.color.miuix_on_background')).backgroundColor($r('app.color.miuix_secondary'))
+      .id('pang-interface-scale-input').type(InputType.Number).fontColor($r('app.color.miuix_on_background')).backgroundColor($r('app.color.miuix_secondary'))
       .onChange((value:string)=>{this.input=value.replace(/\D/g,'').slice(0,3);})
-    MiuixDialogActions({confirmEnabled:this.valid(),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.valid()){this.onConfirm(Number(this.input));this.controller?.close();}}})
+    MiuixDialogActions({confirmId:'pang-interface-scale-confirm',cancelId:'pang-interface-scale-cancel',confirmEnabled:this.valid(),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.valid()){this.onConfirm(Number(this.input));this.controller?.close();}}})
   }}
   build(){EtaDialogContent({title:$r('app.string.appearance_interface_scale_dialog_title'),summary:$r('app.string.appearance_interface_scale_dialog_summary'),content:() => { this.body(); }}).margin(S.Dp24)}
 }
@@ -45,13 +45,14 @@ export struct AppearanceSettingsScreen {
   }
   private themes():EtaDropdownItem[]{return [new EtaDropdownItem('system',$r('app.string.appearance_theme_system')),new EtaDropdownItem('light',$r('app.string.appearance_theme_light')),new EtaDropdownItem('dark',$r('app.string.appearance_theme_dark'))];}
   @Builder private colorGroup(){
-    EtaOverlayDropdownPreference({title:$r('app.string.appearance_theme_mode'),items:this.themes(),selectedIndex:['system','light','dark'].indexOf(this.state.appearance.themeMode),onSelectedIndexChange:(index:number)=>{void this.controller?.updateAppearance({themeMode:['system','light','dark'][index] as AppearanceThemeMode});}})
+    EtaOverlayDropdownPreference({controlId:'pang-appearance-theme',title:$r('app.string.appearance_theme_mode'),items:this.themes(),selectedIndex:['system','light','dark'].indexOf(this.state.appearance.themeMode),onSelectedIndexChange:(index:number)=>{void this.controller?.updateAppearance({themeMode:['system','light','dark'][index] as AppearanceThemeMode});}})
     // Monet and its dependent palette/accent/pure-black controls are C-class.
   }
-  @Builder private scaleLabel(){Text(Math.round(this.scaleDraft)+'%').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_actions'))}
+  @Builder private scaleLabel(){Text(Math.round(this.scaleDraft)+'%').id('pang-interface-scale-value').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_actions'))}
   @Builder private slider(){
     Slider({value:this.scaleDraft,min:A.MIN_INTERFACE_SCALE*A.Percent,max:A.MAX_INTERFACE_SCALE*A.Percent,step:1,style:SliderStyle.OutSet})
-      .width('100%').selectedColor($r('app.color.eta_settings_primary')).showTips(true)
+      .width('100%').selectedColor($r('app.color.eta_settings_primary')).showTips(false)
+      .id('pang-interface-scale-slider').accessibilityText($r('app.string.appearance_interface_scale'))
       .onChange((value:number,mode:SliderChangeMode)=>{
         if(mode===SliderChangeMode.Begin||mode===SliderChangeMode.Moving){this.dragging=true;this.scaleDraft=value;}
         if(mode===SliderChangeMode.End||mode===SliderChangeMode.Click){this.scaleDraft=value;EtaHaptics.perform(EtaHaptic.TextHandleMove);this.commitScale(value);}
@@ -64,11 +65,11 @@ export struct AppearanceSettingsScreen {
       EtaOverlayDropdownPreference({title:$r('app.string.appearance_blur_style'),summary:this.state.appearance.topBarBlurStyle==='progressive'?$r('app.string.appearance_blur_style_progressive_summary'):$r('app.string.appearance_blur_style_gaussian_summary'),items:[new EtaDropdownItem('gaussian',$r('app.string.appearance_blur_style_gaussian')),new EtaDropdownItem('progressive',$r('app.string.appearance_blur_style_progressive'))],selectedIndex:this.state.appearance.topBarBlurStyle==='progressive'?1:0,onSelectedIndexChange:(index:number)=>{void this.controller?.updateAppearance({topBarBlurStyle:['gaussian','progressive'][index] as AppearanceTopBarBlurStyle});}})
     }
     EtaPreferenceDivider({hasLeading:false})
-    EtaArrowPreference({title:$r('app.string.appearance_interface_scale'),summary:$r('app.string.appearance_interface_scale_summary'),hasBottom:true,endActions:() => { this.scaleLabel(); },bottomAction:() => { this.slider(); },onAction:()=>this.showScale()})
+    EtaArrowPreference({controlId:'pang-interface-scale-open',title:$r('app.string.appearance_interface_scale'),summary:$r('app.string.appearance_interface_scale_summary'),hasBottom:true,hasEndActions:true,endActions:() => { this.scaleLabel(); },bottomAction:() => { this.slider(); },onAction:()=>this.showScale()})
   }}
   @Builder private content(){Column(){
     EtaPreferenceGroupTitle({title:$r('app.string.appearance_group_color')});EtaPreferenceGroup({content:() => { this.colorGroup(); }})
     EtaPreferenceGroupTitle({title:$r('app.string.appearance_group_interface')});EtaPreferenceGroup({content:() => { this.interfaceGroup(); }})
   }}
-  build(){MiuixScaffoldPage({title:$r('app.string.appearance_title'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
+  build(){MiuixScaffoldPage({title:$r('app.string.appearance_title'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
 }

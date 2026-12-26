@@ -1,0 +1,55 @@
+// PANG plan 30's theme-only ("NONE" working directory) project organization.
+// Adapted from data/model/Project.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+// No files, instructions, runtime context or model actions, only app-local metadata.
+import type { ConversationDocument } from '../../conversations';
+export interface LocalProject { id: string; name: string; createdAt: number; updatedAt: number }
+export interface LocalProjectSummary { id: string; name: string; updatedAt: number; conversationCount: number }
+export interface LocalProjectConversation { id: string; title: string; projectId: string | null; running: boolean }
+export const LOCAL_PROJECT_LIMIT = 50;
+
+export function validLocalProjectName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > 80 || /[\u0000-\u001f\u007f]/.test(trimmed)) throw Error('项目名称须为 1 至 80 个字符');
+  return trimmed;
+}
+
+/** Optional additive v1 metadata. Never silently discard malformed project membership. */
+export function parseLocalProjects(value: unknown): LocalProject[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > LOCAL_PROJECT_LIMIT) throw Error('项目记录无效，已保留原文件');
+  const result: LocalProject[] = [];
+  const ids = new Set<string>();
+  for (const candidate of value) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) throw Error('项目记录无效，已保留原文件');
+    const item = candidate as Record<string,unknown>;
+    if (Object.keys(item).some(key => !['id','name','createdAt','updatedAt'].includes(key)) ||
+        typeof item.id !== 'string' || !item.id || item.id.length > 128 || ids.has(item.id) ||
+        typeof item.name !== 'string' || validLocalProjectName(item.name) !== item.name ||
+        typeof item.createdAt !== 'number' || !Number.isFinite(item.createdAt) || item.createdAt < 0 ||
+        typeof item.updatedAt !== 'number' || !Number.isFinite(item.updatedAt) || item.updatedAt < 0)
+      throw Error('项目记录无效，已保留原文件');
+    ids.add(item.id);
+    result.push({id:item.id,name:item.name,createdAt:item.createdAt,updatedAt:item.updatedAt});
+  }
+  return result;
+}
+
+/** Existing conversation_meta row, not a new table or schema. Used by ordinary writes and restore. */
+export function localProjectConversationMeta(document: ConversationDocument): string {
+  return JSON.stringify({version:document.version,selectedId:document.selectedId,
+    ...(document.projects!==undefined?{projects:document.projects}:{})});
+}
+
+export function localProjectSummaries(document: ConversationDocument, query = ''): LocalProjectSummary[] {
+  const term = query.trim().toLocaleLowerCase();
+  return (document.projects || []).filter(project => !term || project.name.toLocaleLowerCase().includes(term))
+    .map(project => ({id:project.id,name:project.name,updatedAt:project.updatedAt,
+      conversationCount:document.conversations.filter(c => c.projectId===project.id && c.turns.length>0).length}))
+    .sort((a,b) => b.updatedAt-a.updatedAt);
+}
+export function localProjectConversations(document: ConversationDocument, projectId: string): LocalProjectConversation[] {
+  if (!(document.projects || []).some(project=>project.id===projectId)) return [];
+  return document.conversations.filter(c=>c.turns.length>0).sort((a,b)=>b.updatedAt-a.updatedAt)
+    .map(c=>({id:c.id,title:c.title,projectId:c.projectId??null,running:c.turns.some(t=>t.status==='running')}));
+}

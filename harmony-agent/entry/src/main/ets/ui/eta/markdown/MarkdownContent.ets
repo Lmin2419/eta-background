@@ -93,15 +93,23 @@ struct MarkdownTableView {
   private available:number=0;
   aboutToAppear():void {this.measureColumns();}
   private measureColumns():void {
-    const intrinsic:number[]=this.table.header.map((_cell:MarkdownTableCell,column:number)=>Math.max(...[this.table.header,...this.table.rows].map((row:MarkdownTableCell[])=>{
-      const size=this.getUIContext().getMeasureUtils().measureTextSize({textContent:row[column]?.text.text||'',fontSize:(this.tone==='Answer'?F.Fp14:F.Fp13)+'fp'});
-      return this.getUIContext().px2vp(Number(size.width))+S.Dp24;
-    })));
+    const intrinsic:number[]=this.table.header.map((_cell:MarkdownTableCell,column:number):number=>{
+      let maximum:number=0;
+      // Once the established cap is met, additional measures cannot change
+      // the column width. Avoid a spread call proportional to row count.
+      for(let index:number=-1;index<this.table.rows.length;index++){
+        const row:MarkdownTableCell[]=index<0?this.table.header:this.table.rows[index];
+        const size=this.getUIContext().getMeasureUtils().measureTextSize({textContent:row[column]?.text.text||'',fontSize:(this.tone==='Answer'?F.Fp14:F.Fp13)+'fp'});
+        maximum=Math.max(maximum,this.getUIContext().px2vp(Number(size.width))+S.Dp24);
+        if(maximum>=M.TableMaxColumnWidth) return M.TableMaxColumnWidth;
+      }
+      return maximum;
+    });
     this.widths=tableColumnWidths(intrinsic,this.available);
   }
   @Builder private row(cells:MarkdownTableCell[],header:boolean) {
     Row(){ForEach(cells,(cell:MarkdownTableCell,index:number)=>{
-      Column(){MarkdownTextView({value:cell.text,fontSizeValue:this.tone==='Answer'?F.Fp14:F.Fp13,lineHeightValue:this.tone==='Answer'?F.Fp21:F.Fp19,bold:header,textAlignment:this.table.alignments[index]==='Center'?TextAlign.Center:this.table.alignments[index]==='End'?TextAlign.End:TextAlign.Start,blockKey:cell.offset,reveal:this.reveal})}
+      Column(){MarkdownTextView({value:cell.text,fontSizeValue:this.tone==='Answer'?F.Fp14:F.Fp13,lineHeightValue:this.tone==='Answer'?F.Fp21:F.Fp19,bold:header,fillTableCell:true,textAlignment:this.table.alignments[index]==='Center'?TextAlign.Center:this.table.alignments[index]==='End'?TextAlign.End:TextAlign.Start,blockKey:cell.offset,reveal:this.reveal})}
         .width(this.widths[index]||M.TableMinColumnWidth).alignSelf(ItemAlign.Stretch).padding({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
         .border({width:S.Dp0_5,color:$r('app.color.eta_markdown_divider')})
     },(cell:MarkdownTableCell,index:number)=>tableCellRenderKey(cell,index))}.alignItems(VerticalAlign.Top).backgroundColor(header?$r('app.color.miuix_surface_container'):$r('app.color.eta_transparent'))

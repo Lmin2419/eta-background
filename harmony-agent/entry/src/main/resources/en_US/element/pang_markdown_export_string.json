@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "pang_markdown_export_title",
+      "value": "Export Markdown"
+    },
+    {
+      "name": "pang_markdown_export_confirm",
+      "value": "Export “%s” as a local Markdown text file. Choose a new file name and location in the system picker, without replacing an existing file."
+    },
+    {
+      "name": "pang_markdown_export_choose",
+      "value": "Choose file location"
+    },
+    {
+      "name": "pang_markdown_export_saved",
+      "value": "Markdown saved."
+    },
+    {
+      "name": "pang_markdown_export_cancelled",
+      "value": "Export cancelled."
+    },
+    {
+      "name": "pang_markdown_export_unavailable",
+      "value": "Markdown export unavailable"
+    },
+    {
+      "name": "pang_markdown_export_failed",
+      "value": "Export incomplete. The destination may already exist or contain a partial file. Check it before trying again."
+    }
+  ]
+}

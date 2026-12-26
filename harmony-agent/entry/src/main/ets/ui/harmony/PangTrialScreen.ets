@@ -97,7 +97,7 @@ export struct PangTrialScreen {
       if (this.addressBad) {
         Text($r('app.string.pang_trial_address_bad')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).width('100%')
       }
-      EtaTextButton({ fill: true, buttonId: 'pang-trial-link', text: this.linkText(), primary: true, isEnabled: this.phone !== null && this.phone.available && !this.busy(),
+      EtaTextButton({ fill: true, controlId: 'pang-trial-link', text: this.linkText(), primary: true, isEnabled: this.phone !== null && this.phone.available && !this.busy(),
         onAction: () => { this.connect(); } })
       ForEach(this.phone === null ? [] : this.phone.links, (step: TrialStep) => {
         TrialLine({ text: this.lineOf(step), bad: step.state === 'bad' })
@@ -108,7 +108,7 @@ export struct PangTrialScreen {
     Column({ space: S.Dp12 }) {
       this.title($r('app.string.pang_trial_act_title'))
       this.note($r('app.string.pang_trial_act_note'))
-      EtaTextButton({ fill: true, buttonId: 'pang-trial-act', text: this.phone?.phase === 'operating' ? $r('app.string.pang_trial_acting') : $r('app.string.pang_trial_act'), primary: true,
+      EtaTextButton({ fill: true, controlId: 'pang-trial-act', text: this.phone?.phase === 'operating' ? $r('app.string.pang_trial_acting') : $r('app.string.pang_trial_act'), primary: true,
         isEnabled: this.phone !== null && this.phone.connected && !this.busy(), onAction: () => { void this.platform?.operate(); } })
       ForEach(this.phone === null ? [] : this.phone.actions, (step: TrialStep) => {
         TrialLine({ text: this.lineOf(step), bad: step.state === 'bad' })
@@ -120,7 +120,7 @@ export struct PangTrialScreen {
       this.title($r('app.string.pang_trial_back_title'))
       this.note($r('app.string.pang_trial_back_note'))
       this.note($r('app.string.pang_trial_back_other'))
-      EtaTextButton({ fill: true, buttonId: 'pang-trial-back', text: this.backText(), primary: true, isEnabled: this.alive !== null && this.alive.ready && !this.alive.starting,
+      EtaTextButton({ fill: true, controlId: 'pang-trial-back', text: this.backText(), primary: true, isEnabled: this.alive !== null && this.alive.ready && !this.alive.starting,
         onAction: () => { this.toggleBackground(); } })
       // 每秒都在变：整段放在同一个文字里原地更新，不重建行，才不会闪。
       if (this.aliveLines.length > 0) { TrialLine({ text: this.aliveLines.join('\n') }) }
@@ -134,7 +134,7 @@ export struct PangTrialScreen {
       EtaCard({ insidePadding: S.Dp16, content: () => { this.actCard(); } })
       EtaCard({ insidePadding: S.Dp16, content: () => { this.backCard(); } })
       this.note($r('app.string.pang_trial_ball'))
-      EtaTextButton({ fill: true, buttonId: 'pang-trial-copy', text: $r('app.string.pang_trial_copy'), primary: true, onAction: () => { void this.copy(); } })
+      EtaTextButton({ fill: true, controlId: 'pang-trial-copy', text: $r('app.string.pang_trial_copy'), primary: true, onAction: () => { void this.copy(); } })
       if (this.copied !== '') {
         Text(this.copied === 'ok' ? $r('app.string.pang_trial_copied') : $r('app.string.pang_trial_copy_failed'))
           .fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')

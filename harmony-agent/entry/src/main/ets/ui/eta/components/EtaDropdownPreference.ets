@@ -17,6 +17,7 @@ export class EtaDropdownItem {
 }
 @Component
 export struct EtaDropdownPreference {
+  @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
   @Prop @Watch('availabilityChanged') isEnabled: boolean = true;
@@ -39,7 +40,7 @@ export struct EtaDropdownPreference {
   @Builder private selectedLabel() {
     Row({ space: S.Dp8 }) {
       if (this.selectedIndex >= 0 && this.selectedIndex < this.items.length) {
-        Text(this.items[this.selectedIndex].label).fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
+        Text(this.items[this.selectedIndex].label).id(this.controlId?this.controlId+'-value':'').fontSize(F.Body2).fontColor(this.actionColor()).textAlign(TextAlign.End).flexShrink(1)
       }
       Image($r('app.media.ic_miuix_basic_arrow_up_down')).width(S.Dp10).height(S.Dp16)
         .fillColor(this.actionColor()).accessibilityLevel('no').flexShrink(0)
@@ -48,7 +49,7 @@ export struct EtaDropdownPreference {
   @Builder private choices() {
     Menu() {
       ForEach(this.items, (item: EtaDropdownItem, index: number) => {
-        MenuItem({ content: item.label }).selected(index === this.selectedIndex).enabled(item.isEnabled)
+        MenuItem({ content: item.label }).id(this.controlId?this.controlId+'-'+item.id:'').selected(index === this.selectedIndex).enabled(item.isEnabled)
           .onClick(() => {
             if (!this.isEnabled || !item.isEnabled) return;
             this.expanded = false;
@@ -59,7 +60,7 @@ export struct EtaDropdownPreference {
     }
   }
   build() {
-    EtaPreferenceRow({ title: this.title, summary: this.summary,
+    EtaPreferenceRow({ controlId: this.controlId, title: this.title, summary: this.summary,
       isEnabled: this.isEnabled && this.items.length > 0, holding: this.expanded,
       hasLeading: this.hasLeading, startAction: () => { this.startAction(); }, hasActions: true, hasBottom: this.hasBottom, bottomAction: () => { this.bottomAction(); },
       endActions: () => { this.selectedLabel(); }, onAction: () => { this.expanded = !this.expanded; if (this.expanded) EtaHaptics.perform(EtaHaptic.ContextClick); } })
@@ -86,6 +87,7 @@ export struct EtaWindowSpinnerPreference {
 
 @Component
 export struct EtaOverlayDropdownPreference {
+  @Prop controlId: string = '';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
   @Prop isEnabled: boolean = true;
@@ -95,7 +97,7 @@ export struct EtaOverlayDropdownPreference {
   @BuilderParam startAction: () => void = EmptyEtaSlot;
   onSelectedIndexChange: (index: number) => void = () => {};
   build() {
-    EtaDropdownPreference({ title: this.title, summary: this.summary, isEnabled: this.isEnabled, items: this.items,
+    EtaDropdownPreference({ controlId: this.controlId, title: this.title, summary: this.summary, isEnabled: this.isEnabled, items: this.items,
       selectedIndex: this.selectedIndex, hasLeading: this.hasLeading, startAction: () => { this.startAction(); },
       useWindow: false, onSelectedIndexChange: this.onSelectedIndexChange })
   }

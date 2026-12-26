@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_usage_title",
+      "value": "用量"
+    },
+    {
+      "name": "pang_usage_scope",
+      "value": "仅统计本应用保留的各轮令牌记录，按请求开始的本地日期汇总。数字可能不完整；不代表账单、账户余额或每日限额。"
+    },
+    {
+      "name": "pang_usage_unknown",
+      "value": "—"
+    },
+    {
+      "name": "pang_usage_unknown_model",
+      "value": "未记录模型"
+    },
+    {
+      "name": "pang_usage_recorded_turns",
+      "value": "已记录 %d 轮"
+    },
+    {
+      "name": "pang_usage_unrecorded_turns",
+      "value": "另有 %d 轮用量未知"
+    },
+    {
+      "name": "pang_usage_today",
+      "value": "今天已记录的令牌"
+    },
+    {
+      "name": "pang_usage_tokens",
+      "value": "令牌（tokens）"
+    },
+    {
+      "name": "pang_usage_input",
+      "value": "输入"
+    },
+    {
+      "name": "pang_usage_output",
+      "value": "输出"
+    },
+    {
+      "name": "pang_usage_cache",
+      "value": "缓存命中（暂无记录）"
+    },
+    {
+      "name": "pang_usage_week",
+      "value": "最近 7 天 · 已记录"
+    },
+    {
+      "name": "pang_usage_models",
+      "value": "按模型 · 最近 7 天"
+    },
+    {
+      "name": "pang_usage_unavailable",
+      "value": "本地对话尚未加载。"
+    },
+    {
+      "name": "pang_usage_empty",
+      "value": "最近 7 天没有保留的用量记录。"
+    },
+    {
+      "name": "pang_usage_refresh",
+      "value": "刷新用量"
+    }
+  ]
+}

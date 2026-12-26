@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "pang_provider_order",
+      "value": "调整顺序"
+    },
+    {
+      "name": "pang_provider_order_hint",
+      "value": "点上移或下移立即保存；不改变当前模型。"
+    },
+    {
+      "name": "pang_provider_order_locked",
+      "value": "搜索或运行任务期间无法调整顺序。"
+    },
+    {
+      "name": "pang_provider_order_failed",
+      "value": "未保存顺序，请重试。"
+    },
+    {
+      "name": "pang_provider_order_up",
+      "value": "上移 %1$s"
+    },
+    {
+      "name": "pang_provider_order_down",
+      "value": "下移 %1$s"
+    }
+  ]
+}

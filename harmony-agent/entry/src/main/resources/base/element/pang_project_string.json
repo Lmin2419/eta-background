@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_project_title",
+      "value": "项目"
+    },
+    {
+      "name": "pang_project_scope",
+      "value": "仅将本应用的已有对话按主题整理，不绑定文件夹或模型，也不会发送消息。"
+    },
+    {
+      "name": "pang_project_name",
+      "value": "项目名称"
+    },
+    {
+      "name": "pang_project_create",
+      "value": "新建项目"
+    },
+    {
+      "name": "pang_project_search",
+      "value": "搜索项目"
+    },
+    {
+      "name": "pang_project_count",
+      "value": "%d 个对话"
+    },
+    {
+      "name": "pang_project_empty",
+      "value": "没有匹配项目。"
+    },
+    {
+      "name": "pang_project_unavailable",
+      "value": "本地对话尚未加载。"
+    },
+    {
+      "name": "pang_project_failed",
+      "value": "没有完成操作，原记录保留。"
+    },
+    {
+      "name": "pang_project_rename",
+      "value": "保存名称"
+    },
+    {
+      "name": "pang_project_members",
+      "value": "项目中的对话"
+    },
+    {
+      "name": "pang_project_no_members",
+      "value": "此项目还没有对话。"
+    },
+    {
+      "name": "pang_project_other",
+      "value": "其他对话（可移入）"
+    },
+    {
+      "name": "pang_project_unassigned",
+      "value": "未归入项目"
+    },
+    {
+      "name": "pang_project_move_in",
+      "value": "移入此项目"
+    },
+    {
+      "name": "pang_project_move_out",
+      "value": "移出项目"
+    },
+    {
+      "name": "pang_project_open",
+      "value": "打开原对话"
+    }
+  ]
+}

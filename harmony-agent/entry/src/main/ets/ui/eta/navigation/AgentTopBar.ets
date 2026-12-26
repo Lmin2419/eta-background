@@ -22,16 +22,16 @@ export struct AgentTopBar {
   @Builder private navigationIcon() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.ic_outlined_short_text')).width(S.Dp24).height(S.Dp24)
+        Image($r('app.media.pang_native_topbar_history')).width(S.Dp24).height(S.Dp24)
           .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_conversation_history'))
+        .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
   }
   @Builder private menu() {
     Menu() {
-      MenuItem({ content: $r('app.string.action_new_conversation'), startIcon: $r('app.media.ic_rounded_add_comment') })
+      MenuItem({ content: $r('app.string.action_new_conversation'), startIcon: $r('app.media.ic_rounded_add_comment') }).id('eta-new-conversation-menu')
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = false; this.onNewConversation(); })
       // Terminal / Kimi Web require the C-class Linux environment and are hidden.
       // Auto-read only exists when a speech provider is configured; speech is not connected yet.
@@ -40,9 +40,9 @@ export struct AgentTopBar {
   @Builder private actions() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.ic_outlined_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
+        Image($r('app.media.pang_native_topbar_more')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_more'))
+        .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
     }
@@ -51,5 +51,5 @@ export struct AgentTopBar {
     AdaptiveTopAppBar({ title: this.diagnostics ? $r('app.string.background_diagnostics_title') : (this.route===AppRouteName.Home&&this.conversationTitle?this.conversationTitle:etaRouteTitle(this.route)),
       wide: this.isWide, compact: this.route === AppRouteName.Home && !this.diagnostics, navigationIcon: () => { this.navigationIcon(); }, actions: () => { this.actions(); } })
   }
-  build() { TopBarBackdrop({ content: () => { this.bar(); } }) }
+  build() { TopBarBackdrop({ pageKind:'chat', content: () => { this.bar(); } }) }
 }

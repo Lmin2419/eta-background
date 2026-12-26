@@ -5,13 +5,23 @@ import { EmptyEtaSlot } from './EtaCard';
 @Component
 export struct TopBarBackdrop {
   @Prop isEnabled: boolean = true;
+  @Prop pageKind:'chat'|'grouped'|'legacy'='legacy';
   // Progressive blur is applied to the underlying content by the scaffold, never to toolbar text.
   @Prop progressive: boolean = false;
   @Prop progressiveContentReady: boolean = false;
   @BuilderParam content: () => void = EmptyEtaSlot;
+  private backdropColor():ResourceColor {
+    if(this.pageKind==='legacy')return this.isEnabled ? (this.progressive ? (this.progressiveContentReady ? $r('app.color.eta_top_bar_progressive_surface') : $r('app.color.miuix_surface')) : $r('app.color.eta_top_bar_surface')) : $r('app.color.miuix_surface');
+    const grouped=this.pageKind==='grouped';
+    if(!this.isEnabled||(this.progressive&&!this.progressiveContentReady))return grouped?$r('app.color.pang_grouped_canvas'):$r('app.color.pang_canvas');
+    // The hue and original blur alpha are declared as native Android-reference-derived resources.
+    // Do not resolve and reconstruct color strings in ArkUI; the previewer returned a black tint.
+    if(this.progressive)return grouped?$r('app.color.pang_grouped_bar_progressive'):$r('app.color.pang_chat_bar_progressive');
+    return grouped?$r('app.color.pang_grouped_bar_gaussian'):$r('app.color.pang_chat_bar_gaussian');
+  }
   build() {
     Column() { this.content() }.width('100%')
-      .backgroundColor(this.isEnabled ? (this.progressive ? (this.progressiveContentReady ? $r('app.color.eta_top_bar_progressive_surface') : $r('app.color.miuix_surface')) : $r('app.color.eta_top_bar_surface')) : $r('app.color.miuix_surface'))
+      .backgroundColor(this.backdropColor())
       .backdropBlur(this.isEnabled && !this.progressive ? B.TopBarBlurRadius : S.Dp0)
   }
 }

@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "pang_markdown_export_title",
+      "value": "导出 Markdown"
+    },
+    {
+      "name": "pang_markdown_export_confirm",
+      "value": "将「%s」导出为本机 Markdown 文本。请在系统文件选择器中选择新的文件名和位置，不覆盖已有文件。"
+    },
+    {
+      "name": "pang_markdown_export_choose",
+      "value": "选择文件位置"
+    },
+    {
+      "name": "pang_markdown_export_saved",
+      "value": "Markdown 已保存。"
+    },
+    {
+      "name": "pang_markdown_export_cancelled",
+      "value": "已取消导出。"
+    },
+    {
+      "name": "pang_markdown_export_unavailable",
+      "value": "Markdown 导出暂不可用"
+    },
+    {
+      "name": "pang_markdown_export_failed",
+      "value": "导出未完成。目标可能已存在或留下不完整文件，请检查后再试。"
+    }
+  ]
+}

@@ -65,12 +65,13 @@ export class FoundationChatRuntime {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
     if ([...this.executions.values()].filter(e => e.activity.active).length >= 2) throw new Error('已有两个会话正在回复，请先等待其中一个完成');
-    if (!this.chats.get(conversationId)) throw new Error('会话不存在');
+    const conversation=this.chats.get(conversationId);
+    if (!conversation) throw new Error('会话不存在');
     if (!text.trim() || text.length > 8000) throw new Error('请输入消息，最多 8000 字符');
     const profile = this.profiles.document.profiles.find(p => p.id === profileId);
     if (!profile || profile.isEnabled===false || profile.metadata?.find(m=>m.id===model)?.enabled===false || !model.trim() || !modelCatalog(profile.models,profile.model).includes(model)) throw new Error('请先添加服务并选择模型');
     if(!implementedProtocol(profile.protocol))throw Error('鸿蒙版尚未接入此协议');
-    const snapshot = { ...profile, ...foundationReasoningConfig(profile,model,this.preferences()), model, extraHeaders: { ...profile.extraHeaders } };
+    const snapshot = { ...profile, ...foundationReasoningConfig(profile,model,this.preferences(),conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
     const secrets: string[] = [];
     const activity: ChatActivity = { id: this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
     let loop: AgentLoop | undefined, stopped = false, admitted = false;
@@ -80,6 +81,7 @@ export class FoundationChatRuntime {
     const projection=new FoundationRunProjection(activity.id,this.clock,this.changed);
     const run = new ConversationRun(this.chats, {
       runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId,
+      contextUsageSource:{profileId,contextWindow:typeof snapshot.contextWindow==='number'&&Number.isSafeInteger(snapshot.contextWindow)&&snapshot.contextWindow>0?snapshot.contextWindow:null},
       onAdmitted:()=>{admitted=true;resolveAdmission();}
     }, (context, journal) => ({
       stop: () => { stopped = true; loop?.stop(); },

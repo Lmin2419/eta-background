@@ -186,36 +186,81 @@ jobs:
           persist-credentials: false
       - name: 设置临时构建目录
         run: echo "PANG_CI_ROOT=$RUNNER_TEMP/pang40-ci" >> "$GITHUB_ENV"
+      - name: 验证本应用验收收据解析
+        run: |
+          python3 -B scripts/pang-ci/test-verify-own-smoke.py
+          python3 -B scripts/pang-ci/test-prepare-emulator-manifest.py
+          python3 -B scripts/pang-ci/test-verify-conversation-ui.py
+          python3 -B scripts/pang-ci/test-audit-transfer-sdk.py
       - name: 校验并运行固定工具链
         id: tools
         run: bash scripts/pang-ci/toolchain.sh
       - name: 下载并校验 Oniro v7.0.7 x86_64
         id: image
         run: bash scripts/pang-ci/fetch-image.sh
+      # Cache only the original public archive; fetch-sdk always rechecks its entire
+      # pinned SHA256 before the official install, including cache hits.
+      - name: 恢复固定 SDK 官方压缩包
+        id: oniro-sdk-cache
+        if: always() && steps.tools.outcome == 'success'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pang40-ci/ohos-sdk-26.tar.gz
+          key: pang-sdk-26-130a438cbcddd46a2a5b09ee9925339cddf4cca99223329b860f96a5c72f338f
       - name: 下载并校验公开 API 26 SDK（不登录）
         id: sdk
         if: always() && steps.tools.outcome == 'success'
         run: bash scripts/pang-ci/fetch-sdk.sh
+      - name: 只读确认已校验 SDK 文件传输能力声明（非运行时验收）
+        if: always() && steps.sdk.outcome == 'success'
+        run: python3 -B scripts/pang-ci/audit-transfer-sdk.py > "$PANG_CI_ROOT/report/transfer-sdk-capability.json"
+      - name: 保存已校验的官方压缩包
+        if: always() && steps.sdk.outcome == 'success' && steps.oniro-sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pang40-ci/ohos-sdk-26.tar.gz
+          key: pang-sdk-26-130a438cbcddd46a2a5b09ee9925339cddf4cca99223329b860f96a5c72f338f
+      - name: 释放临时 SDK 压缩包空间
+        if: always() && steps.sdk.outcome == 'success'
+        run: rm -f "$PANG_CI_ROOT/ohos-sdk-26.tar.gz"
       - name: 编译 emulator product（不修改默认签名）
         id: build
         if: always() && steps.tools.outcome == 'success' && steps.sdk.outcome == 'success'
-        run: bash scripts/pang-ci/build-emulator.sh
+        run: |
+          set -o pipefail
+          mkdir -p "$PANG_CI_ROOT/report"
+          bash scripts/pang-ci/build-emulator.sh 2>&1 | tee "$PANG_CI_ROOT/report/build-wrapper.log"
+      - name: 立即上传已验证 SDK 摘要和编译日志
+        if: always()
+        continue-on-error: true # Artifact upload only; build and smoke failures remain red.
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: oniro-build-report-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pang40-ci/report/sdk-verified.txt
+            ${{ runner.temp }}/pang40-ci/report/transfer-sdk-capability.json
+            ${{ runner.temp }}/pang40-ci/report/build-wrapper.log
+            ${{ runner.temp }}/pang40-ci/report/chat-product-stage.txt
+            ${{ runner.temp }}/pang40-ci/report/build.log
+            ${{ runner.temp }}/pang40-ci/report/emulator-hap.sha256
+          if-no-files-found: ignore
+          retention-days: 7
       - name: 准备隔离模拟器的宿主工具
         id: host
         if: always() && steps.image.outcome == 'success' && steps.sdk.outcome == 'success'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q qemu-system-x86 qemu-utils acl iproute2
+          sudo apt-get install -y -q qemu-system-x86 qemu-utils acl iproute2 python3-pil
           if [[ -c /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
           qemu-system-x86_64 --version
-      - name: 一次安装及启动验收（局部证据，不能代替聊天及持久化三次）
+      - name: 一次真实安装与固定三轮聊天重启（不是三次安装）
         if: always() && steps.host.outcome == 'success'
         run: bash scripts/pang-ci/emulator-smoke.sh
       - name: 上传实际模拟器报告（不含 SDK、签名密钥或安装包）
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: oniro-smoke-report
+          name: oniro-smoke-report-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pang40-ci/report/
           if-no-files-found: ignore
           retention-days: 7

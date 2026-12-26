@@ -1,0 +1,208 @@
+{
+  "name": "36-pang-local-usage",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "用量"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "用量"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "不代表账单"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近 7 天没有保留的用量记录。"
+      }
+    },
+    {
+      "screenshot": "local-usage-empty"
+    },
+    {
+      "tap": {
+        "text": "刷新用量"
+      },
+      "expectChange": false
+    },
+    {
+      "expect": {
+        "text": "最近 7 天没有保留的用量记录。"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "用量"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "关闭"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "关闭"
+      }
+    },
+    {
+      "expectMissing": {
+        "a11y": "关闭"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-chat"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "local-usage-chat-return-settled"
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local usage fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "local usage fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "local-usage-chat-draft"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "settle": 0.1
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "用量"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "用量"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "今天已记录的令牌"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "另有 1 轮用量未知"
+      }
+    },
+    {
+      "expect": {
+        "text": "—"
+      }
+    },
+    {
+      "screenshot": "local-usage-unreported"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "用量"
+      },
+      "timeout": 10
+    }
+  ]
+}

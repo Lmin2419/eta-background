@@ -4,15 +4,15 @@
 import { ConversationDateFormat, ConversationTimeLabels } from './conversationTimeLabels';
 import { AgentChatMessageUi, AgentChatUiState, SystemNoticeCode } from './model/conversation';
 import { EtaMessageDefaults } from './tokens';
-export interface ConversationSummaryUi {id:string;title:string;preview:string;updatedAtMillis:number;timeLabel:string;isActiveRun:boolean;runStatus:string|null;isPinned:boolean;}
-export interface ConversationDrawerGroup {id:string;section:'Pinned'|'Today'|'Dated';label:string;items:ConversationSummaryUi[];}
+export interface ConversationSummaryUi {id:string;title:string;preview:string;updatedAtMillis:number;timeLabel:string;isActiveRun:boolean;runStatus:string|null;isPinned:boolean;isArchived?:boolean;}
+export interface ConversationDrawerGroup {id:string;section:'Pinned'|'Today'|'Dated'|'Archived';label:string;items:ConversationSummaryUi[];}
 export interface PaneDateContext {now:number;locale:string;timeZone:string;use24HourClock:boolean;yesterdayLabel:string;recentLabel:string;formatter:ConversationDateFormat;}
 export function groupForDrawer(conversations:ConversationSummaryUi[],context:PaneDateContext):ConversationDrawerGroup[]{
   const groups:ConversationDrawerGroup[]=[];const now=context.formatter.calendarDate(context.now,context.timeZone);
   for(const c of conversations){
     const target=context.formatter.calendarDate(c.updatedAtMillis,context.timeZone);
     const today=c.updatedAtMillis<=0||(target.year===now.year&&target.month===now.month&&target.day===now.day);
-    const section=c.isPinned?'Pinned':c.isActiveRun||today?'Today':'Dated';
+    const section=c.isArchived?'Archived':c.isPinned?'Pinned':c.isActiveRun||today?'Today':'Dated';
     const label=section==='Dated'?c.timeLabel:'';const last=groups[groups.length-1];
     if(last&&last.section===section&&last.label===label)last.items.push(c);
     else groups.push({id:section+'-'+c.id,section,label,items:[c]});

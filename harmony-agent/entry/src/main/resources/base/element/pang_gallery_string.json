@@ -1,0 +1,92 @@
+{
+  "string": [
+    {
+      "name": "pang_gallery_title",
+      "value": "成品库"
+    },
+    {
+      "name": "pang_gallery_scope",
+      "value": "仅列出已完成对话中的受支持图表、CSV/TSV 表格、HTML 和 SVG。图表和表格可本地预览；网页和矢量图只打开原对话，不执行网页或脚本。"
+    },
+    {
+      "name": "pang_gallery_unavailable",
+      "value": "本地对话尚未加载。"
+    },
+    {
+      "name": "pang_gallery_search",
+      "value": "搜索成品标题"
+    },
+    {
+      "name": "pang_gallery_all",
+      "value": "全部"
+    },
+    {
+      "name": "pang_gallery_chart",
+      "value": "图表"
+    },
+    {
+      "name": "pang_gallery_table",
+      "value": "表格"
+    },
+    {
+      "name": "pang_gallery_page",
+      "value": "网页"
+    },
+    {
+      "name": "pang_gallery_graphic",
+      "value": "矢量图"
+    },
+    {
+      "name": "pang_gallery_partial",
+      "value": "记录较多，仅显示已读取的一部分。"
+    },
+    {
+      "name": "pang_gallery_missing",
+      "value": "原对话或成品已不可用。"
+    },
+    {
+      "name": "pang_gallery_empty",
+      "value": "没有匹配的成品。"
+    },
+    {
+      "name": "pang_gallery_untitled",
+      "value": "未命名成品"
+    },
+    {
+      "name": "pang_gallery_open",
+      "value": "打开原对话"
+    },
+    {
+      "name": "pang_gallery_more",
+      "value": "显示更多"
+    },
+    {
+      "name": "pang_gallery_refresh",
+      "value": "刷新目录"
+    },
+    {
+      "name": "pang_artifact_preview",
+      "value": "预览本地数据"
+    },
+    {
+      "name": "pang_artifact_close_preview",
+      "value": "收起预览"
+    },
+    {
+      "name": "pang_artifact_values_only",
+      "value": "此类型只显示原始数值，尚未绘图。"
+    },
+    {
+      "name": "pang_artifact_zero_axis",
+      "value": "中央为零：负数向左，正数向右。"
+    },
+    {
+      "name": "pang_artifact_chart_sample",
+      "value": "仅显示前 16 项。打开原对话查看其余数据。"
+    },
+    {
+      "name": "pang_artifact_table_sample",
+      "value": "表格样本：仅显示前 4 行、前 3 列，每格最多 72 字符。打开原对话查看完整内容。"
+    }
+  ]
+}

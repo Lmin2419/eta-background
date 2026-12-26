@@ -3,12 +3,14 @@
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangShapes as PangComposerShapes } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
+import { productChatModelId, productChatFixtureBadge } from '../../../platform/ChatProduct';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
 import { AgentModelPickerContent, ModelBrandMark } from './AgentModelPicker';
 import { AgentContextUsageButton } from './AgentChatModelControls';
+import { AgentReasoningPicker } from './AgentReasoningPicker';
 
 @Component
 export struct AgentChatInputBar {
@@ -44,7 +46,7 @@ export struct AgentChatInputBar {
   @Builder private sheetModels() { AgentModelPickerContent({state:this.state,isSheet:true,controller:this.controller}) }
   @Builder private stop() {
     Button({type:ButtonType.Normal}) {
-      Stack(){Image($r('app.media.ic_rounded_stop')).width(C.StopIconSize).height(C.StopIconSize).fillColor($r('app.color.miuix_on_surface'))}
+      Stack(){Image($r('app.media.pang_native_stop')).width(C.StopIconSize).height(C.StopIconSize).fillColor($r('app.color.miuix_on_surface'))}
         .width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize).backgroundColor($r('app.color.miuix_surface_container_high'))
     }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityText($r('app.string.chat_stop')).onClick(()=>this.controller?.stop())
@@ -64,23 +66,25 @@ export struct AgentChatInputBar {
           }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
+        AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
         if(this.state.chat.rows.length>0) { AgentContextUsageButton({usage:this.state.contextUsage});Blank().width(S.Dp2) }
         Button({type:ButtonType.Normal}) {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
-          .accessibilityText($r('app.string.model_switch_current',this.state.chat.model)).onClick(()=>this.controller?.chooseModel())
+          .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model)).onClick(()=>this.controller?.chooseModel())
         if(this.state.chat.active&&this.canSend()) { this.stop() }
         Button({type:ButtonType.Normal}) {
           Stack() {
-            Image(this.primaryStop()?$r('app.media.ic_rounded_stop'):$r('app.media.ic_rounded_arrow_upward'))
+            Image(this.primaryStop()?$r('app.media.pang_native_stop'):$r('app.media.pang_native_arrow_upward'))
               .width(this.primaryStop()?C.StopIconSize:C.SendIconSize).height(this.primaryStop()?C.StopIconSize:C.SendIconSize)
               .fillColor(this.primaryStop()?$r('app.color.miuix_surface'):this.canSend()?$r('app.color.miuix_on_primary'):$r('app.color.miuix_on_surface_variant_actions'))
           }.width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize)
             .backgroundColor(this.primaryStop()?$r('app.color.miuix_on_surface'):this.canSend()?$r('app.color.miuix_primary'):$r('app.color.miuix_surface_container_high'))
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(this.primaryStop()||(!this.state.busy&&this.canSend()))
+          .id(this.primaryStop()?'eta-stop':(!this.state.busy&&this.canSend()?'eta-send':'eta-send-disabled'))
           .accessibilityText(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send'))
           .gesture(GestureGroup(GestureMode.Exclusive,
             LongPressGesture().onAction(()=>{if(this.state.chat.active&&this.canSend()&&!this.state.busy){EtaHaptics.perform(EtaHaptic.LongPress);this.send(true);}}),
@@ -88,7 +92,7 @@ export struct AgentChatInputBar {
           ))
       }.width('100%')
     }.width('100%').padding({left:S.Dp10,right:S.Dp10,top:S.Dp8,bottom:S.Dp8})
-      .backgroundColor($r('app.color.miuix_surface_container')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).borderRadius(PangComposerShapes.Xl)
+      .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
       .onAreaChange((_old,area)=>{const top=Number(area.globalPosition.y);if(this.inputTop!==top)this.inputTop=top;})
       .bindPopup(this.quickVisible,{builder:this.quickModels,placement:Placement.TopRight,enableArrow:false,
@@ -101,6 +105,7 @@ export struct AgentChatInputBar {
       onSteer:(id:string)=>{void this.controller?.steerQueued(id);},onRecall:(id:string)=>this.controller?.recallQueued(id,this.text),onRemove:(id:string)=>this.controller?.removeQueued(id)}).margin({bottom:S.Dp8})}
     if(this.state.chat.messageEdit){Text(this.state.chat.messageEdit.hasLaterTurns?$r('app.string.chat_edit_replace_later'):$r('app.string.chat_edit_replace_message'))
       .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:S.Dp18,right:S.Dp18,bottom:S.Dp8}).width('100%')}
+    if(productChatFixtureBadge(this.state).length>0){Text(productChatFixtureBadge(this.state)).id('eta-fixture-model-badge').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({bottom:S.Dp4})}
     this.composer()
   }.width('100%')}
 }

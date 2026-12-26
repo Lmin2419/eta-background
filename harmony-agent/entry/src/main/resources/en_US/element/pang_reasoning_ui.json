@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "pang_reasoning_inherit",
+      "value": "Inherit settings"
+    },
+    {
+      "name": "pang_reasoning_off",
+      "value": "Off"
+    },
+    {
+      "name": "pang_reasoning_default",
+      "value": "Model default"
+    },
+    {
+      "name": "pang_reasoning_minimal",
+      "value": "Minimal"
+    },
+    {
+      "name": "pang_reasoning_low",
+      "value": "Low"
+    },
+    {
+      "name": "pang_reasoning_medium",
+      "value": "Medium"
+    },
+    {
+      "name": "pang_reasoning_high",
+      "value": "High"
+    },
+    {
+      "name": "pang_reasoning_xhigh",
+      "value": "Extra high"
+    },
+    {
+      "name": "pang_reasoning_max",
+      "value": "Maximum"
+    }
+  ]
+}

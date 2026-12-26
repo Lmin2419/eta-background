@@ -1,0 +1,92 @@
+{
+  "string": [
+    {
+      "name": "pang_gallery_title",
+      "value": "Library"
+    },
+    {
+      "name": "pang_gallery_scope",
+      "value": "Lists supported charts, CSV/TSV tables, HTML and SVG from completed chats. Charts and tables have local previews; pages and vector graphics open the original chat only and do not run pages or scripts."
+    },
+    {
+      "name": "pang_gallery_unavailable",
+      "value": "Local chats are not loaded yet."
+    },
+    {
+      "name": "pang_gallery_search",
+      "value": "Search artifact titles"
+    },
+    {
+      "name": "pang_gallery_all",
+      "value": "All"
+    },
+    {
+      "name": "pang_gallery_chart",
+      "value": "Chart"
+    },
+    {
+      "name": "pang_gallery_table",
+      "value": "Table"
+    },
+    {
+      "name": "pang_gallery_page",
+      "value": "Page"
+    },
+    {
+      "name": "pang_gallery_graphic",
+      "value": "Vector graphic"
+    },
+    {
+      "name": "pang_gallery_partial",
+      "value": "Only part of the history is listed due to its size."
+    },
+    {
+      "name": "pang_gallery_missing",
+      "value": "The source chat or artifact is unavailable."
+    },
+    {
+      "name": "pang_gallery_empty",
+      "value": "No matching artifacts."
+    },
+    {
+      "name": "pang_gallery_untitled",
+      "value": "Untitled artifact"
+    },
+    {
+      "name": "pang_gallery_open",
+      "value": "Open original chat"
+    },
+    {
+      "name": "pang_gallery_more",
+      "value": "Show more"
+    },
+    {
+      "name": "pang_gallery_refresh",
+      "value": "Refresh library"
+    },
+    {
+      "name": "pang_artifact_preview",
+      "value": "Preview local data"
+    },
+    {
+      "name": "pang_artifact_close_preview",
+      "value": "Close preview"
+    },
+    {
+      "name": "pang_artifact_values_only",
+      "value": "Only source values are shown for this type; no chart is drawn."
+    },
+    {
+      "name": "pang_artifact_zero_axis",
+      "value": "Zero is in the middle: negative values left, positive values right."
+    },
+    {
+      "name": "pang_artifact_chart_sample",
+      "value": "First 16 values only. Open the original chat for the rest."
+    },
+    {
+      "name": "pang_artifact_table_sample",
+      "value": "Table sample: first 4 rows, first 3 columns, up to 72 characters per cell. Open the original chat for the full content."
+    }
+  ]
+}

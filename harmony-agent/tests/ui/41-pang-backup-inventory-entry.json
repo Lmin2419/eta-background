@@ -1,0 +1,78 @@
+{
+  "name": "41-pang-backup-inventory-entry",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "备份体检"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "备份体检"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "不会恢复或修改任何数据"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "选择一个备份",
+        "enabled": false
+      }
+    },
+    {
+      "expect": {
+        "text": "当前预览不提供系统文件选择器。"
+      }
+    },
+    {
+      "expect": {
+        "contains": "不展开、不解密"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "恢复备份"
+      }
+    },
+    {
+      "screenshot": "backup-inventory-preview-only"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "备份体检"
+      },
+      "timeout": 10
+    }
+  ]
+}

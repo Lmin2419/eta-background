@@ -53,11 +53,11 @@ export struct AgentHomeScreen {
       if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
         Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')
-          .padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp12}).backgroundColor($r('app.color.miuix_surface'))
+          .padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp12}).backgroundColor($r('app.color.pang_canvas'))
       }
       if(this.state.ready&&this.state.chat.rows.length===0&&!this.state.chat.active&&!this.keyboardVisible){
         Blank().layoutWeight(1)
       }
-    }.width('100%').height('100%').backgroundColor($r('app.color.miuix_surface'))
+    }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }
 }

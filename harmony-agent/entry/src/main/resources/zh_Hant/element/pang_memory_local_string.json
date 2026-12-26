@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_memory_local_scope",
+      "value": "僅在本機手動儲存記憶。目前鴻蒙版對話不會讀取、自動注入或由模型改寫此記憶。"
+    },
+    {
+      "name": "pang_memory_local_preference",
+      "value": "記憶開關偏好"
+    },
+    {
+      "name": "pang_memory_preference_only",
+      "value": "僅儲存此開關偏好；開啟或關閉都不會傳送記憶，已有內容會保留。"
+    },
+    {
+      "name": "pang_memory_reserved_budget",
+      "value": "預留的記憶預算"
+    },
+    {
+      "name": "pang_memory_budget_unused",
+      "value": "目前僅計算預留上限 %1$s 個字元，尚未用於模型請求。"
+    }
+  ]
+}

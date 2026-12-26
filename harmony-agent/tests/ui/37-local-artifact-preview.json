@@ -1,0 +1,250 @@
+{
+  "name": "37-local-artifact-preview",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "artifact-fixture-40"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Artifact fixture complete."
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "复制"
+      },
+      "timeout": 15
+    },
+    {
+      "wait": 2
+    },
+    {
+      "expect": {
+        "contains": "Native row A"
+      }
+    },
+    {
+      "expect": {
+        "contains": "Native row B"
+      }
+    },
+    {
+      "screenshot": "native-markdown-table"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Local bar fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "图表"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Local bar fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "Column A · Column B"
+      }
+    },
+    {
+      "tap": {
+        "text": "预览本地数据"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "中央为零"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Loss"
+      }
+    },
+    {
+      "expect": {
+        "text": "-25"
+      }
+    },
+    {
+      "expect": {
+        "text": "Gain"
+      }
+    },
+    {
+      "expect": {
+        "text": "50"
+      }
+    },
+    {
+      "expect": {
+        "text": "Zero"
+      }
+    },
+    {
+      "expect": {
+        "text": "0"
+      }
+    },
+    {
+      "screenshot": "bar-open"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.45
+      },
+      "expectChange": false
+    },
+    {
+      "screenshot": "bar-values"
+    },
+    {
+      "swipe": {
+        "direction": "down",
+        "distance": 0.45
+      },
+      "expectChange": false
+    },
+    {
+      "tap": {
+        "text": "收起预览"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Loss"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "预览本地数据"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "表格"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Column A · Column B · Column C"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "预览本地数据"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "仅显示前 4 行、前 3 列"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "expect": {
+        "text": "Sample C"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Excluded fixture row"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Outside column"
+      }
+    },
+    {
+      "screenshot": "table-open"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.45
+      },
+      "expectChange": false
+    },
+    {
+      "screenshot": "table-sample"
+    },
+    {
+      "swipe": {
+        "direction": "down",
+        "distance": 0.45
+      },
+      "expectChange": false
+    },
+    {
+      "tap": {
+        "text": "收起预览"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "tap": {
+        "text": "打开原对话"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Artifact fixture complete."
+      }
+    },
+    {
+      "screenshot": "source-reopened"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ python3 -c "import websockets" 2>/dev/null || { echo "Python package 'websockets
 
 echo "Building preview…"
 rm -rf "$REPORT"; mkdir -p "$REPORT"
-node "$HERE/build-preview.cjs" "$OUT" pages/FoundationPreview | tee "$REPORT/build.txt"
+node "$HERE/build-preview.cjs" "$OUT" pages/FoundationPreview pages/PangLocalRolePreview pages/PangLocalMemoryPreview | tee "$REPORT/build.txt"
 
 # The Ark runtime only accepts app paths under the sandbox prefix; the directory name must end in .abc.
 ABC_DIR=/data/storage/el1/bundle/entry/ets/modules.abc

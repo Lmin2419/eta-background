@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {createEtaMcpRepository,HarmonyMcpTransport} from './EtaMcp';
 import {createEtaMemoryRepository} from './EtaMemory';
+import {createPangLocalRoleRepository} from './PangLocalRoles';
 import { RuntimePreferencesRepository } from '../core/eta/runtimePreferences';
 import { CommunityCatalogRepository } from '../core/eta/communityCatalog';
 import { EtaCommunityCatalog } from './EtaCommunityCatalog';
@@ -22,7 +23,7 @@ import { TaskLedger } from '../core/runtime';
 import { FoundationController, FoundationDependencies } from '../core/foundation/controller';
 import { RuntimeDatabase, DatabaseConversationStorage, DatabaseDocumentStorage, DatabaseProfileStorage } from './RuntimeStorage';
 import { AssetSecretStorage } from './ProfileStore';
-import { HarmonyHttpTransport } from './ModelHttp';
+import { createProductChatTransport, prepareProductChat, recordProductChatStage } from './ChatProduct';
 import { HttpTransport } from '../core/model';
 import { DiagnosticEnvironment, DiagnosticLog, DiagnosticTransport, emptyEnvironment } from '../core/diagnostics';
 
@@ -56,7 +57,7 @@ export class FoundationHost {
     const etaConversations=new EtaConversations(context);
     const dependencies: FoundationDependencies = {
       mcp:createEtaMcpRepository(db),mcpTransport:()=>new HarmonyMcpTransport(),
-      memory:createEtaMemoryRepository(db),
+      memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),
       communityCatalog:new CommunityCatalogRepository(new EtaCommunityCatalog(context,db)),
       language:():string=>i18n.System.getAppPreferredLanguage(),
       setLanguage:(language:string):void=>{i18n.System.setAppPreferredLanguage(language);if(language!=='default')context.getApplicationContext().setLanguage(language);},
@@ -67,7 +68,7 @@ export class FoundationHost {
       chats, profiles, drafts, uuid, diagnostics,runtimePreferences:this.runtimePreferences,appearance:this.appearance.repository,
       continueCurrentTextInBackground:true,
       elapsed: ():number => systemDateTime.getUptime(systemDateTime.TimeType.STARTUP),
-      transport: (): HttpTransport => new DiagnosticTransport(new HarmonyHttpTransport(), diagnostics),
+      transport: (): HttpTransport => new DiagnosticTransport(createProductChatTransport(), diagnostics),
       load: (): Promise<void> => this.load(chats, profiles, drafts),
       environment: (): Promise<DiagnosticEnvironment> => this.environment()
     };
@@ -77,9 +78,17 @@ export class FoundationHost {
     if (this.loaded) return Promise.resolve();
     if (!this.loading) this.loading = (async (): Promise<void> => {
       // The diagnostic log never throws; a broken log must not block the chat data.
-      await this.diagnostics.load();
-      await this.runtimePreferences.load(); await profiles.load(); await profiles.ensureBuiltInsMerged(); await chats.load(); await drafts.load(); await this.ledger.load(); this.loaded = true;
-    })().catch((error: Error): never => { this.loading = undefined; this.diagnostics.record('storage', '载入数据失败', error.message); throw error; });
+      recordProductChatStage('LOAD_START');
+      await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
+      await this.runtimePreferences.load(); recordProductChatStage('PREFERENCES_READY');
+      await profiles.load(); recordProductChatStage('PROFILES_READY');
+      await profiles.ensureBuiltInsMerged(); recordProductChatStage('CATALOG_READY');
+      await chats.load(); recordProductChatStage('CONVERSATIONS_READY');
+      await prepareProductChat(profiles,chats); recordProductChatStage('FIXTURE_PREPARED');
+      await drafts.load(); recordProductChatStage('DRAFTS_READY');
+      await this.ledger.load(); recordProductChatStage('LEDGER_READY'); this.loaded = true;
+      recordProductChatStage('LOAD_OK');
+    })().catch((error: Error): never => { this.loading = undefined; recordProductChatStage('LOAD_FAILED'); this.diagnostics.record('storage', '载入数据失败', error.message); throw error; });
     return this.loading;
   }
   /** Each probe is independent: one unavailable system field must not hide the others. */

@@ -1,0 +1,112 @@
+{
+  "string": [
+    {
+      "name": "pang_backup_inventory_title",
+      "value": "Backup inventory"
+    },
+    {
+      "name": "pang_backup_inventory_scope",
+      "value": "Inspect a backup you select and own locally. Shows limited structure and record counts, not content, paths, passwords or keys. Nothing is restored or changed."
+    },
+    {
+      "name": "pang_backup_inventory_limit",
+      "value": "Supports plain JSON up to 8 MB. Archives and encrypted backups are not expanded or decrypted. Inventory results do not prove restore compatibility."
+    },
+    {
+      "name": "pang_backup_inventory_choose",
+      "value": "Choose one backup"
+    },
+    {
+      "name": "pang_backup_inventory_reading",
+      "value": "Reading the selected file…"
+    },
+    {
+      "name": "pang_backup_inventory_unavailable",
+      "value": "The system file picker is unavailable in this preview."
+    },
+    {
+      "name": "pang_backup_inventory_cancelled",
+      "value": "Selection cancelled. No data changed."
+    },
+    {
+      "name": "pang_backup_inventory_encrypted",
+      "value": "Encrypted-backup signature detected. Decryption is unsupported; no password was read or verified."
+    },
+    {
+      "name": "pang_backup_inventory_archive",
+      "value": "Archive detected; not expanded. Choose a supported plain JSON backup."
+    },
+    {
+      "name": "pang_backup_inventory_too_large",
+      "value": "The file exceeds the 8 MB inventory limit."
+    },
+    {
+      "name": "pang_backup_inventory_unsupported",
+      "value": "Unsupported backup format or version."
+    },
+    {
+      "name": "pang_backup_inventory_invalid",
+      "value": "Limited structure or file checks failed. No data was changed."
+    },
+    {
+      "name": "pang_backup_inventory_unknown",
+      "value": "Unknown / unchecked"
+    },
+    {
+      "name": "pang_backup_inventory_android",
+      "value": "PANG Android backup"
+    },
+    {
+      "name": "pang_backup_inventory_harmony",
+      "value": "Harmony local backup"
+    },
+    {
+      "name": "pang_backup_inventory_schema",
+      "value": "Format version %d"
+    },
+    {
+      "name": "pang_backup_inventory_conversations",
+      "value": "Conversation records"
+    },
+    {
+      "name": "pang_backup_inventory_messages",
+      "value": "Message records"
+    },
+    {
+      "name": "pang_backup_inventory_turns",
+      "value": "Chat turns"
+    },
+    {
+      "name": "pang_backup_inventory_projects",
+      "value": "Project records"
+    },
+    {
+      "name": "pang_backup_inventory_providers",
+      "value": "Provider records"
+    },
+    {
+      "name": "pang_backup_inventory_models",
+      "value": "Model records"
+    },
+    {
+      "name": "pang_backup_inventory_checkpoints",
+      "value": "Context checkpoints"
+    },
+    {
+      "name": "pang_backup_inventory_characters",
+      "value": "Character records"
+    },
+    {
+      "name": "pang_backup_inventory_assets",
+      "value": "Character asset records (not decoded)"
+    },
+    {
+      "name": "pang_backup_inventory_workspace",
+      "value": "Workspace file records"
+    },
+    {
+      "name": "pang_backup_inventory_crc_bytes",
+      "value": "Workspace bytes checked by CRC"
+    }
+  ]
+}

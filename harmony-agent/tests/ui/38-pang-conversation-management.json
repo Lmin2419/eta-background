@@ -1,0 +1,518 @@
+{
+  "name": "38-pang-conversation-management",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local alpha management"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-conversation-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "first-automatic-title"
+    },
+    {
+      "tap": {
+        "a11y": "新建对话"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local beta separate"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "置顶"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "置顶"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "置顶",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "pinned-with-other-conversation"
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "归档"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "归档"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "已归档",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "archived-with-other-conversation"
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "取消归档"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "取消归档"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "置顶",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "已归档",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "restored-with-pin-retained"
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "取消置顶"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "取消置顶"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "置顶",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "重命名"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "重命名"
+      }
+    },
+    {
+      "waitFor": {
+        "placeholder": "对话名称"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "placeholder": "对话名称"
+      },
+      "expectChange": false
+    },
+    {
+      "key": "End"
+    },
+    {
+      "type": " renamed"
+    },
+    {
+      "waitFor": {
+        "type": "TextInput",
+        "text": "local alpha management renamed"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "rename-before-save"
+    },
+    {
+      "tap": {
+        "text": "保存"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "rename-saved"
+    },
+    {
+      "longPress": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "删除"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "删除"
+      },
+      "expectChange": false
+    },
+    {
+      "screenshot": "delete-confirmation-open"
+    },
+    {
+      "back": true,
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "cancel-delete-preserves-both"
+    },
+    {
+      "tap": {
+        "placeholder": "搜索对话"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "renamed"
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      }
+    },
+    {
+      "screenshot": "search-renamed-only"
+    },
+    {
+      "tap": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "eta-conversation-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "reopen-original-content"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "pang_local_diag_locale",
+      "value": "zh-Hans"
+    },
+    {
+      "name": "pang_local_diag_title",
+      "value": "本机诊断"
+    },
+    {
+      "name": "pang_local_diag_intro",
+      "value": "只检查本应用版本和当前初始化、操作状态。不会读取日志、设备信息或历史记录。"
+    },
+    {
+      "name": "pang_local_diag_check",
+      "value": "检查本应用"
+    },
+    {
+      "name": "pang_local_diag_preview",
+      "value": "复制前预览"
+    },
+    {
+      "name": "pang_local_diag_copy",
+      "value": "复制本机报告"
+    },
+    {
+      "name": "pang_local_diag_ready",
+      "value": "报告已生成，可检查后复制。"
+    },
+    {
+      "name": "pang_local_diag_version_unavailable",
+      "value": "无法取得版本；报告会如实写明，仍可复制。"
+    },
+    {
+      "name": "pang_local_diag_copied",
+      "value": "报告已复制"
+    },
+    {
+      "name": "pang_local_diag_copy_failed",
+      "value": "复制失败，没有发送报告。"
+    },
+    {
+      "name": "pang_local_diag_limits",
+      "value": "连续崩溃安全模式尚未实现。报告只写入本机剪贴板，并不自动发送。"
+    }
+  ]
+}

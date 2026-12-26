@@ -5,6 +5,7 @@ import {McpServerRepository} from '../eta/mcp/mcpRepository';
 import {McpTransport} from '../eta/mcp/mcpHttpClient';
 import {AgentMemoryUiStore,MemoryUiState,emptyMemoryState} from '../eta/memory/agentMemoryStore';
 import {AgentMemoryRepository} from '../eta/memory/agentMemoryRepository';
+import { PangLocalRoleRepository } from '../role/localRoleLibrary';
 import { RuntimePreferences, RuntimePreferencesRepository, defaultRuntimePreferences } from '../eta/runtimePreferences';
 // Ported interaction adapter from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -20,6 +21,8 @@ import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, stat
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
 import { HttpTransport } from '../model';
+import { foundationReasoningChoices } from '../eta/foundationReasoningConfig';
+import { ReasoningEffort } from '../eta/protocol/providerTypes';
 import { FoundationChatRuntime } from './chatRuntime';
 import { ProviderEditor, ProviderEditorState } from './providerEditor';
 import { EtaShellNavigation, Screen, Sheet } from '../eta/etaShellNavigation';
@@ -70,7 +73,7 @@ export interface FoundationDependencies {
   load(): Promise<void>; transport(): HttpTransport; uuid(): string;
   /** Optional so tests and the preview can run without a persistent log. */
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
-  memory?:AgentMemoryRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
+  memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
   paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
   elapsed?:()=>number; diagnostics?: DiagnosticLog; environment?: () => Promise<DiagnosticEnvironment>;
   /** Foreground lifecycle may let only an already-issued text request finish. */
@@ -100,6 +103,7 @@ export class FoundationController {
   private modelQuery = '';
   private inputVersion = 0;
   private queueStates=new Map<string,QueuedMessageUi[]>();
+  private queuedHandoffs=new Map<string,{cancelled:boolean}>();
   private edits=new Map<string,MessageEditUiState>();
   private mutation:MessageMutation|null=null;
   private paneMutation:PaneMutation|null=null;
@@ -152,11 +156,15 @@ export class FoundationController {
     }
     const picker = projectModelPicker(foundationPickerProviders(this.ports.profiles.document.profiles),choice?.profileId??null,choice?.key??null);
     picker.isChanging=this.busy;
-    let contextTokens: number | null = null;
-    for(let i=(selected?.turns.length||0)-1;i>=0;i--){const usage=selected?.turns[i].usage;if(usage){contextTokens=usage.input;break;}}
+    const contextWindow=picker.selectedModel?.contextWindow??null;
+    const latest=selected?.turns[selected.turns.length-1],source=latest?.contextUsageSource;
+    // The ring is explicitly the previous response's measured input, not a token estimate
+    // for the next request. No fallback to stale history or another provider/model window.
+    const checkpoint=selected?.modelCheckpoint;
+    const contextTokens=latest?.status==='completed'&&!activity?.active&&!messageEdit&&source&&source.profileId===choice?.profileId&&latest.modelLabel===choice?.model&&source.contextWindow===contextWindow&&checkpoint?.sourceTurnIds[checkpoint.sourceTurnIds.length-1]!==latest.id&&latest.usage&&Number.isSafeInteger(latest.usage.input)&&latest.usage.input>=0?latest.usage.input:null;
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
-      contextUsage:{contextTokens,contextWindow:picker.selectedModel?.contextWindow??null},
+      contextUsage:{contextTokens,contextWindow},
       mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet,
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
@@ -172,8 +180,11 @@ export class FoundationController {
   }
   private paneGroups():ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
-    const values:ConversationSummaryUi[]=this.searchedConversations().map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:false}));
+    const values:ConversationSummaryUi[]=this.searchedConversations().map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
     return groupForDrawer(values,context);
+  }
+  async setConversationListFlag(id:string,flag:'pinned'|'archived',enabled:boolean):Promise<boolean>{
+    return this.action(async()=>{await this.ports.chats.setListFlag(id,flag,enabled);});
   }
   requestPaneMutation(id:string,kind:'rename'|'delete'):void{if(this.busy)return;const c=this.ports.chats.get(id);if(!c)return;this.paneMutation={id,kind,title:c.title,input:c.title,active:this.runtime.active(id)};this.changed();}
   paneRenameInput(value:string):void{if(this.paneMutation?.kind==='rename')this.paneMutation={...this.paneMutation,input:value};}
@@ -192,15 +203,19 @@ export class FoundationController {
       this.paneMutation=null;
     });
   }
-  async exportConversation(id:string):Promise<void>{
-    await this.action(async()=>{
+  canExportConversation():boolean{return Boolean(this.ports.exportMarkdown&&this.ports.exportLabels);}
+  async exportConversation(id:string):Promise<'saved'|'cancelled'|'failed'|'unavailable'>{
+    if(!this.canExportConversation())return 'unavailable';
+    let saved=false;
+    const ok=await this.action(async()=>{
       const c=this.ports.chats.get(id);if(!c)throw new Error('会话不存在');
       if(!this.ports.exportMarkdown||!this.ports.exportLabels)throw new Error('导出服务尚未初始化');
       // Snapshot before the picker; later selection or streaming cannot export a different conversation.
       const labels=this.ports.exportLabels(),markdown=ConversationMarkdownExporter.export(c.title,this.etaState(id).messages,labels);
       const name=this.ports.exportName?.(c.title)||ConversationMarkdownExporter.defaultFileName(c.title,'conversation');
-      await this.ports.exportMarkdown(name,markdown);
+      saved=await this.ports.exportMarkdown(name,markdown);
     });
+    return !ok?'failed':saved?'saved':'cancelled';
   }
   private async action(work: () => Promise<void>): Promise<boolean> {
     if (this.busy) return false;
@@ -223,6 +238,18 @@ export class FoundationController {
     this.pickerSession.cancel();
     if(this.navigation.screen==='memory')this.memory?.close();
     this.navigation.push(screen); this.error = ''; this.changed();
+  }
+  /** Explicit hub tab changes reset only the page stack, not the current chat or draft. */
+  navigateHub(target: 'chat' | 'projects' | 'gallery' | 'tasks' | 'settings'): void {
+    if (!this.ready || this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return;
+    if (this.navigation.screen === target) return;
+    if (this.navigation.screen === 'provider') this.editor.close();
+    if (this.navigation.screen === 'memory') this.memory?.close();
+    this.pickerSession.cancel();
+    this.navigation.eta.home();
+    this.navigation.push(target);
+    this.error = '';
+    this.changed();
   }
   drawer(value: boolean): void { this.navigation.drawer = value; this.changed(); }
   back(): boolean {
@@ -308,6 +335,10 @@ export class FoundationController {
       if(this.navigation.sheet==='models'&&!this.runtime.active(this.ports.chats.selectedId)) void this.useModel({key:model.id,profileId:model.providerId,provider:model.providerName,model:model.modelId});
     }))this.changed();
   }
+  /** Commit only a confirmed full-list drag order; partial filtered rows are not a permutation. */
+  async reorderProviders(ids:readonly string[],expectedIds?:readonly string[]):Promise<boolean>{
+    return this.action(()=>this.ports.profiles.reorder(ids,expectedIds));
+  }
   async useModel(choice: ModelChoice): Promise<void> {
     const saved = await this.action(async () => {
       const id = this.ports.chats.selectedId;
@@ -319,6 +350,19 @@ export class FoundationController {
     });
     if(!saved) {this.pickerSession.cancel();this.changed();}
   }
+  reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{
+    const c=this.ports.chats.get(id),choice=this.selection(id),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
+    const efforts=c&&choice&&profile&&modelCatalog(profile.models,profile.model).includes(choice.model)?foundationReasoningChoices(profile,choice.model):[];
+    const override=c?.reasoningOverride;
+    return {efforts,override:override&&c?.profileId===choice?.profileId&&c?.preferredModel===choice?.model&&efforts.includes(override)?override:null,locked:this.busy||this.runtime.active(id)};
+  }
+  async setConversationReasoning(id:string,effort:ReasoningEffort|null):Promise<boolean>{
+    return this.action(async()=>{
+      const choice=this.selection(id);if(!choice||!this.ports.chats.get(id)||this.runtime.active(id))throw Error('生成结束后再选择思考档位');
+      if(effort!==null&&!this.reasoningChoices(id).efforts.includes(effort))throw Error('当前模型不支持所选思考档位');
+      await this.ports.chats.setReasoningOverride(id,choice.profileId,choice.model,effort);
+    });
+  }
   private etaState(id:string):AgentChatUiState {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
@@ -329,9 +373,12 @@ export class FoundationController {
     state.journal=state.history;return state;
   }
   private queueState(id:string,state:AgentChatUiState):void {this.queueStates.set(id,state.queuedMessages);this.changed();}
-  private async submit(id:string,text:string,reviseFromTurnId=''):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean}):Promise<void>{
+    if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     const choice=this.selection(id);if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
     await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
+    // Stop/background may occur while the durable model preference write is pending.
+    if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     this.runtime.start(id,text,choice.profileId,choice.model,reviseFromTurnId);
     await this.runtime.admitted(id);
     this.ports.drafts.setViewport(id,0,true);
@@ -340,6 +387,7 @@ export class FoundationController {
     await this.action(async()=>{
       const id=this.ports.chats.selectedId,text=this.ports.drafts.message(id).text;
       if(!text.trim()||text.length>8000)throw new Error('请输入消息，最多 8000 字符');
+      if(this.queuedHandoffs.has(id)&&!this.runtime.active(id))throw Error('排队消息正在准备，请先停止或等待');
       if(this.runtime.active(id)){
         const state=Queue.enqueue(this.etaState(id),queuedMessage('queue-'+this.ports.uuid(),text,[],[],immediateInterrupt));
         this.queueState(id,state);if(immediateInterrupt)this.runtime.stop(id,undefined,false);
@@ -354,17 +402,22 @@ export class FoundationController {
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
     if(!saved||!this.isForeground)return;
-    const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);this.queueState(id,next.state);
-    if(next.item)await this.submitQueued(id,next.item);
+    const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);
+    if(next.item)await this.submitQueued(id,next.state,next.item);else this.queueState(id,next.state);
   }
-  private async submitQueued(id:string,item:QueuedMessageUi):Promise<void>{
-    try{await this.submit(id,item.content);}
+  private async submitQueued(id:string,state:AgentChatUiState,item:QueuedMessageUi):Promise<void>{
+    // Register before publishing the dequeued state, so even a synchronous Stop listener
+    // can invalidate this handoff. A foreground return never clears its cancellation.
+    const handoff={cancelled:!this.isForeground};this.queuedHandoffs.set(id,handoff);this.queueState(id,state);
+    try{await this.submit(id,item.content,'',handoff);}
     catch(e){this.queueStates.set(id,[{...item,immediateInterrupt:false},...(this.queueStates.get(id)||[])]);this.error=e instanceof Error?e.message:'排队消息未发送';this.changed();}
+    finally{if(this.queuedHandoffs.get(id)===handoff)this.queuedHandoffs.delete(id);}
   }
   async steerQueued(id:string):Promise<void>{await this.action(async()=>{
     const conversationId=this.ports.chats.selectedId,state=this.etaState(conversationId);
-    const next=Queue.promoteToInterrupt(state,id);this.queueState(conversationId,next.state);
-    if(!next.item)return;if(state.isStreaming)this.runtime.stop(conversationId,undefined,false);else await this.submitQueued(conversationId,next.item);
+    if(this.queuedHandoffs.has(conversationId)&&!state.isStreaming)throw Error('排队消息正在准备，请先停止或等待');
+    const next=Queue.promoteToInterrupt(state,id);
+    if(!next.item)return;if(state.isStreaming){this.queueState(conversationId,next.state);this.runtime.stop(conversationId,undefined,false);}else await this.submitQueued(conversationId,next.state,next.item);
   });}
   recallQueued(id:string,currentDraft:string):void{
     if(this.busy)return;const conversationId=this.ports.chats.selectedId;
@@ -409,7 +462,7 @@ export class FoundationController {
       this.mutation=null;
     });
   }
-  stop(): void { const id=this.ports.chats.selectedId;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
+  stop(): void { const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
   reuse(text: string): void { this.draft(text); this.inputVersion++; this.changed(); }
   async openProvider(id = '',protocol?:import('../protocols').ModelProtocol): Promise<void> {
     if (this.busy) return;
@@ -430,6 +483,7 @@ export class FoundationController {
   /** Lifecycle from EntryAbility. Only the explicit text policy may preserve an in-flight reply. */
   foreground(value: boolean): void {
     this.isForeground=value;
+    if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
     this.runtime.setForeground(value, this.ports.continueCurrentTextInBackground === true);
     if(!value) { this.pickerSession.cancel(); if(this.navigation.sheet==='models') {this.navigation.sheet='none';this.changed();} }

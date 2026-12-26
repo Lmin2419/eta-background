@@ -1,0 +1,17 @@
+{
+  "name": "33-pang-local-notice-preview",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    { "waitFor": { "id": "eta-composer" }, "timeout": 20 },
+    { "expectMissing": { "id": "pang-local-notice-toggle" } },
+    { "tap": { "id": "eta-composer" }, "expectChange": false },
+    { "type": "local notice fixture" },
+    { "tap": { "a11y": "发送", "enabled": true }, "settle": 0.1 },
+    { "waitFor": { "id": "pang-local-notice-toggle", "enabled": false }, "timeout": 10 },
+    { "expect": { "text": "预览环境不发布系统通知。" } },
+    { "screenshot": "local-notice-preview-disabled" },
+    { "waitFor": { "a11y": "发送", "enabled": false }, "timeout": 10 },
+    { "expectMissing": { "id": "pang-local-notice-toggle" } },
+    { "screenshot": "local-notice-preview-idle" }
+  ]
+}

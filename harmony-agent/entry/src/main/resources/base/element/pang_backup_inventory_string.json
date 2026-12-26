@@ -1,0 +1,112 @@
+{
+  "string": [
+    {
+      "name": "pang_backup_inventory_title",
+      "value": "备份体检"
+    },
+    {
+      "name": "pang_backup_inventory_scope",
+      "value": "只检查您主动选中的本地自有备份，查看部分结构和记录数量。不显示正文、文件路径、密码或密钥；不会恢复或修改任何数据。"
+    },
+    {
+      "name": "pang_backup_inventory_limit",
+      "value": "支持不超过 8 MB 的普通 JSON。压缩包及加密备份不展开、不解密；体检结果不代表备份可以恢复。"
+    },
+    {
+      "name": "pang_backup_inventory_choose",
+      "value": "选择一个备份"
+    },
+    {
+      "name": "pang_backup_inventory_reading",
+      "value": "正在读取所选文件…"
+    },
+    {
+      "name": "pang_backup_inventory_unavailable",
+      "value": "当前预览不提供系统文件选择器。"
+    },
+    {
+      "name": "pang_backup_inventory_cancelled",
+      "value": "已取消选择，没有修改数据。"
+    },
+    {
+      "name": "pang_backup_inventory_encrypted",
+      "value": "识别到加密备份标记，当前不支持解密。没有读取或验证密码。"
+    },
+    {
+      "name": "pang_backup_inventory_archive",
+      "value": "这是压缩文件，未展开。请选择支持的普通 JSON 备份。"
+    },
+    {
+      "name": "pang_backup_inventory_too_large",
+      "value": "文件超过 8 MB 的体检上限。"
+    },
+    {
+      "name": "pang_backup_inventory_unsupported",
+      "value": "备份格式或版本不受支持。"
+    },
+    {
+      "name": "pang_backup_inventory_invalid",
+      "value": "未通过有限结构或文件校验，未修改任何数据。"
+    },
+    {
+      "name": "pang_backup_inventory_unknown",
+      "value": "未知 / 未检查"
+    },
+    {
+      "name": "pang_backup_inventory_android",
+      "value": "PANG Android 备份"
+    },
+    {
+      "name": "pang_backup_inventory_harmony",
+      "value": "Harmony 本地备份"
+    },
+    {
+      "name": "pang_backup_inventory_schema",
+      "value": "格式版本 %d"
+    },
+    {
+      "name": "pang_backup_inventory_conversations",
+      "value": "会话记录"
+    },
+    {
+      "name": "pang_backup_inventory_messages",
+      "value": "消息记录"
+    },
+    {
+      "name": "pang_backup_inventory_turns",
+      "value": "对话轮次"
+    },
+    {
+      "name": "pang_backup_inventory_projects",
+      "value": "项目记录"
+    },
+    {
+      "name": "pang_backup_inventory_providers",
+      "value": "提供商记录"
+    },
+    {
+      "name": "pang_backup_inventory_models",
+      "value": "模型记录"
+    },
+    {
+      "name": "pang_backup_inventory_checkpoints",
+      "value": "上下文检查点"
+    },
+    {
+      "name": "pang_backup_inventory_characters",
+      "value": "角色记录"
+    },
+    {
+      "name": "pang_backup_inventory_assets",
+      "value": "角色资源记录（未解码）"
+    },
+    {
+      "name": "pang_backup_inventory_workspace",
+      "value": "工作区文件记录"
+    },
+    {
+      "name": "pang_backup_inventory_crc_bytes",
+      "value": "通过 CRC 的工作区字节数"
+    }
+  ]
+}

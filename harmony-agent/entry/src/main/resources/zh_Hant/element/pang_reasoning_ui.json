@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "pang_reasoning_inherit",
+      "value": "沿用設定"
+    },
+    {
+      "name": "pang_reasoning_off",
+      "value": "關閉"
+    },
+    {
+      "name": "pang_reasoning_default",
+      "value": "模型預設"
+    },
+    {
+      "name": "pang_reasoning_minimal",
+      "value": "極低"
+    },
+    {
+      "name": "pang_reasoning_low",
+      "value": "低"
+    },
+    {
+      "name": "pang_reasoning_medium",
+      "value": "中"
+    },
+    {
+      "name": "pang_reasoning_high",
+      "value": "高"
+    },
+    {
+      "name": "pang_reasoning_xhigh",
+      "value": "超高"
+    },
+    {
+      "name": "pang_reasoning_max",
+      "value": "最大"
+    }
+  ]
+}

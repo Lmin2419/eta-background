@@ -22,6 +22,9 @@ export struct MarkdownTextView {
   @Prop code:boolean=false;
   @Prop bold:boolean=false;
   @Prop textAlignment:TextAlign=TextAlign.Start;
+  // The table owner knows the exact available cell width. Other content
+  // remains intrinsically measured (in particular horizontally scrolling code).
+  @Prop fillTableCell:boolean=false;
   blockKey:number=0;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   @State private spans:RenderSpan[]=[];
@@ -54,6 +57,7 @@ export struct MarkdownTextView {
           .onClick(()=>{if(span.visible&&span.url)this.link(span.url);})
       },(span:RenderSpan)=>span.key)
     }.fontSize(this.fontSizeValue).lineHeight(this.lineHeightValue).textAlign(this.textAlignment)
+      .constraintSize({minWidth:this.fillTableCell?'100%':undefined,maxWidth:this.fillTableCell?'100%':undefined})
       .fontColor(this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
       .copyOption(CopyOptions.LocalDevice).wordBreak(this.code?WordBreak.NORMAL:WordBreak.BREAK_WORD)
   }

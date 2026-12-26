@@ -15,6 +15,70 @@ import { renderKey } from '../../../../core/eta/renderKey';
 @Component
 export struct ModelProviderListScreen {
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
+  @State private ordering:boolean=false;
+  @State private orderSaving:boolean=false;
+  @State private orderFailed:boolean=false;
+  private orderLocked():boolean{
+    return !this.state.ready||this.state.busy||this.orderSaving||!!this.state.providerSearch.trim()||
+      !!this.state.search.trim()||this.state.chat.active||this.state.paneGroups.some(group=>group.items.some(item=>item.isActiveRun));
+  }
+  private canMove(id:string,direction:number):boolean{
+    if(this.orderLocked()||this.state.providers.length<2)return false;
+    const index=this.state.providers.findIndex(p=>p.id===id),next=index+direction;
+    return index>=0&&(direction===1||direction===-1)&&next>=0&&next<this.state.providers.length;
+  }
+  private async moveProvider(id:string,direction:number):Promise<void>{
+    if(!this.ordering||!this.canMove(id,direction)||!this.controller)return;
+    // The list is unfiltered here; submit the full stable-ID permutation and
+    // its exact old order. Do not mutate/render a speculative new list.
+    const expected=this.state.providers.map(p=>p.id),index=expected.indexOf(id),target=index+direction;
+    const next=expected.slice();next[index]=expected[target];next[target]=id;
+    this.orderSaving=true;this.orderFailed=false;
+    try{this.orderFailed=!(await this.controller.reorderProviders(next,expected));}
+    catch(_){this.orderFailed=true;}
+    finally{this.orderSaving=false;}
+  }
+  @Builder private orderButton(){
+    Column(){
+      Button({type:ButtonType.Normal}){
+        Text(this.ordering?$r('app.string.action_done'):$r('app.string.pang_provider_order')).fontSize(F.Body1)
+          .fontColor($r('app.color.miuix_primary'))
+      }.width('100%').constraintSize({minHeight:S.Dp44}).backgroundColor($r('app.color.eta_transparent'))
+        .enabled(!this.orderSaving&&(this.ordering||(!this.orderLocked()&&this.state.providers.length>1)))
+        .id('provider-order-toggle').onClick(()=>{
+          this.ordering=!this.ordering;this.orderFailed=false;
+        })
+      if(this.ordering){
+        Text(this.orderLocked()?$r('app.string.pang_provider_order_locked'):$r('app.string.pang_provider_order_hint'))
+          .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp8})
+      }
+      if(this.orderFailed){
+        Text($r('app.string.pang_provider_order_failed')).fontSize(F.Footnote1)
+          .fontColor($r('app.color.miuix_error')).width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp8})
+      }
+    }.width('100%')
+  }
+  @Builder private orderMoveButton(id:string,name:string,direction:number){
+    Button({type:ButtonType.Normal}){
+      Image(direction<0?$r('app.media.ic_rounded_arrow_upward'):$r('app.media.ic_rounded_arrow_downward'))
+        .width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface_variant_actions'))
+    }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+      .enabled(this.canMove(id,direction))
+      .accessibilityText(direction<0?$r('app.string.pang_provider_order_up',name):$r('app.string.pang_provider_order_down',name))
+      .onClick(()=>{void this.moveProvider(id,direction);})
+  }
+  @Builder private orderList(){Column(){
+    ForEach(this.state.providers,(p:ModelProfile,index:number)=>{
+      if(index>0){EtaPreferenceDivider({hasLeading:false})}
+      Row({space:S.Dp4}){
+        Text((index+1).toString()).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        Text(p.name).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
+        this.orderMoveButton(p.id,p.name,-1)
+        this.orderMoveButton(p.id,p.name,1)
+      }.width('100%').padding({left:S.Dp16,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
+        .id('provider-order-row-'+index)
+    },(p:ModelProfile)=>renderKey(p.id,p.name+':'+JSON.stringify(this.state.providers.map(item=>item.id))+':'+this.orderLocked()))
+  }.width('100%')}
   private count(resource:Resource,value:number):string{return this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync(resource.id,value,value);}
   private type(p:ModelProfile):string{return this.getUIContext().getHostContext()!.resourceManager.getStringSync((p.protocol==='anthropic'?$r('app.string.eta_provider_type_anthropic'):p.protocol==='gemini'?$r('app.string.eta_provider_type_gemini'):$r('app.string.eta_provider_type_openai')).id);}
   private remove(p:ModelProfile):void{if(p.isBuiltIn)return;EtaHaptics.perform(EtaHaptic.LongPress);this.getUIContext().showAlertDialog({title:$r('app.string.ui_remove_provider_9f848f'),message:$r('app.string.provider_delete_summary',p.name),primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{void this.controller?.removeProviderFromList(p.id);}}});}
@@ -44,8 +108,14 @@ export struct ModelProviderListScreen {
   }}
   @Builder private content(){Column(){
     TextInput({text:this.state.providerSearch,placeholder:$r('app.string.ui_search_provider_74e049')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp8}).onChange((value:string)=>this.controller?.searchProviders(value))
-    ProviderSection({title:$r('app.string.ui_add_new_provider_74df54'),content:() => { this.create(); }})
-    ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.list(); }})
+    if(!this.ordering){ProviderSection({title:$r('app.string.ui_add_new_provider_74df54'),content:() => { this.create(); }})}
+    // Keep the mode branch in this observed owner, not inside a child @BuilderParam.
+    // ArkUI otherwise retained the former normal row subtree after the ordering toggle changed.
+    if(this.ordering&&!this.state.providerSearch.trim()){
+      ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); this.orderList(); }})
+    }else{
+      ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); this.list(); }})
+    }
   }}
   build(){MiuixScaffoldPage({title:$r('app.string.ui_model_provider_e8c7f5'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
 }
