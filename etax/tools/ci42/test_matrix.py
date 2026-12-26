@@ -6,7 +6,7 @@ class DeviceMatrix(unittest.TestCase):
     def test_independent(self):
         suites = list(ANDROID_11) + ["profile", "stress", "leak39"]
         rows = jobs("codex42/all", suites)
-        self.assertEqual([d["suite"] for d in rows if d["api"] == 36], suites + ["accessibility", "ops-root", "ops-shell", "accessops"])
+        self.assertEqual([d["suite"] for d in rows if d["api"] == 36], suites + ["retirement", "accessibility", "ops-root", "ops-shell", "accessops"])
         self.assertEqual([d["suite"] for d in rows if d["api"] == 30], [*ANDROID_11, "vivo", "accessibility", "ops-root", "ops-shell", "accessops"])
         self.assertEqual(len(rows), len({tuple(row.items()) for row in rows}))
 

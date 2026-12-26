@@ -365,6 +365,19 @@ assert len(set(foreground_frames.values())) == len(ready), "duplicate or missing
 print("PNG frames:", len(names))
 PYTHON
     ;;
+  retirement)
+    [[ "$api" == 36 ]]
+    stage retirement-old
+    adb install -t prior/app/build/outputs/apk/debug/*.apk
+    adb install -t prior/app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell am instrument -w "$pkg.test/io.github.mangi.eta.BeforeRetirement42" | tee "$report/seed.txt" | grep 'seed42=OK'
+    stage retirement-upgrade
+    adb install -r -t "$1"
+    adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
+    for pass in first reopen; do
+      stage "retirement-$pass"
+      adb shell am instrument -w -e suite retirement42 "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/$pass.txt" | grep 'result=OK'
+    done ;;
   recovery)
     stage upgrade-old
     adb install -t old/app/build/outputs/apk/debug/*.apk

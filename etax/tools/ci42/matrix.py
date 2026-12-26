@@ -9,6 +9,9 @@ def jobs(branch, suites):
     result = [{"api": 36, "suite": suite} for suite in suites]
     if branch.startswith("codex42/"):
         result += [{"api": 30, "suite": suite} for suite in ANDROID_11 if suite in suites]
+        if "recovery" in suites:
+            # The last pre-retirement app has minSdk 33. Keep the two other upgrade fixtures as well.
+            result.append({"api": 36, "suite": "retirement"})
         if "pages" in suites:
             result.append({"api": 30, "suite": "vivo"})
         if "root" in suites and "shell" in suites:
