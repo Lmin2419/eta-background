@@ -101,7 +101,7 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
     }
 }
 
-class EtaVoiceAssistActivity : Activity() {
+open class EtaVoiceAssistActivity : Activity() {
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
         io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)

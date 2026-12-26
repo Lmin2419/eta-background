@@ -41,9 +41,12 @@ internal object AccessibilityRecoveryNotice {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
         val review = PendingIntent.getActivity(context, NOTICE, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val message = context.getString(if (io.github.mangi.eta.assistant.VolumeShortcut.serviceSelected(context))
+            R.string.power_vol_lost else R.string.accessibility_lost_42)
         manager.notify(NOTICE, Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title).setContentText(context.getString(R.string.accessibility_lost_42))
+            .setContentTitle(title).setContentText(message)
+            .setStyle(Notification.BigTextStyle().bigText(message))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true)
             .setContentIntent(review).setAutoCancel(true).build())
         prefs.edit { putBoolean(EXPECTED, false) }

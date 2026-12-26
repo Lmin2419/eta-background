@@ -49,6 +49,8 @@ import io.github.mangi.eta.agent.voice.AssistantRoleHelper
 import io.github.mangi.eta.assistant.AssistantSetting
 import io.github.mangi.eta.assistant.NativeAssistantSettings
 import io.github.mangi.eta.assistant.powerPrefs
+import io.github.mangi.eta.assistant.VolumeResult
+import io.github.mangi.eta.assistant.VolumeShortcut
 import io.github.mangi.eta.assistant.PowerComparison
 import io.github.mangi.eta.assistant.PowerLearning
 import io.github.mangi.eta.assistant.LearnedPowerSwitch
@@ -313,7 +315,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
                 show = learned || probe.finding == io.github.mangi.eta.assistant.PowerFinding.MENU,
                 disabled = state.busy || probe.running)
         }
-        if (!legacy && !confirmed) OtherWakeMethods()
+        if (!legacy) OtherWakeMethods()
         // 说明
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (state.backupExists) Footnote(stringResource(R.string.native_assistant_restore_summary))
@@ -606,12 +608,33 @@ private fun OtherWakeMethods() {
         EtaButton(stringResource(R.string.wake37_widget), {
             fallback = !pinWidget(context)
         }, kind = EtaButtonKind.Tonal)
+        Text(stringResource(R.string.power_vol_title), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        Footnote(stringResource(R.string.power_vol_hint))
         EtaButton(stringResource(R.string.wake37_key), {
             fallback = runCatching {
                 context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }.isFailure
         }, kind = EtaButtonKind.Tonal)
-        Footnote(stringResource(R.string.wake37_volume))
+        if (io.github.mangi.eta.config.Prefs.builtinAdbPaired()) {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            var busy by remember { mutableStateOf(false) }
+            var result by remember { mutableStateOf<VolumeResult?>(null) }
+            val asking = result == VolumeResult.ASK
+            if (asking) Footnote(stringResource(R.string.power_vol_replace))
+            if (result == VolumeResult.SET) Footnote(stringResource(R.string.power_vol_done))
+            else EtaButton(stringResource(if (asking) R.string.power_vol_yes else R.string.power_vol_set), {
+                busy = true
+                scope.launch {
+                    try { result = VolumeShortcut.add(context.applicationContext, asking) }
+                    catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                    catch (_: Exception) { result = VolumeResult.FAILED }
+                    finally { busy = false }
+                }
+            }, kind = EtaButtonKind.Tonal, enabled = !busy, loading = busy)
+            if (asking) EtaButton(stringResource(android.R.string.cancel), { result = null },
+                kind = EtaButtonKind.Ghost, enabled = !busy)
+            if (result == VolumeResult.FAILED) Footnote(stringResource(R.string.power_learn_failed))
+        }
         if (fallback) Footnote(stringResource(R.string.wake37_other_path))
     }
 }
