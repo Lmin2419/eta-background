@@ -985,9 +985,19 @@ class SmokeDriver : Instrumentation() {
         val items = listOf("字号", "刷新率", "亮度", "休眠", "护眼", "小陈", "小陈同事", "接龙群", "家人", "项目组")
         val answers = listOf("默认", "120 Hz", "64%", "一分钟", "已开启", "周五见", "下午开会", "还剩三名", "到了", "已归档")
         for ((i, label) in items.withIndex()) {
-            val tree = read { s -> s.nodes.any { it.text == label } }
-            val node = tree.nodes.first { it.text == label }
-            check(service.clickNode(tree, node.index).ok)
+            // Arrival of the answer can precede the accessibility content event. Require
+            // a fresh, stable target before a single dispatch. Never replay a click.
+            var previous: android.graphics.Rect? = null
+            val tree = read { s ->
+                val node = s.nodes.singleOrNull { it.text == label && it.clickable && it.enabled }
+                val stable = node != null && !node.bounds.isEmpty && node.bounds == previous
+                previous = node?.bounds?.let { android.graphics.Rect(it) }
+                stable
+            }
+            val node = tree.nodes.single { it.text == label }
+            val outcome = service.clickNode(tree, node.index)
+            if (!outcome.ok) mark("click-$i-" + outcome.code)
+            check(outcome.ok)
             read { s -> s.nodes.any { it.text == "$label · " + answers[i] } }
             passed++
             mark("lookup-$i")
