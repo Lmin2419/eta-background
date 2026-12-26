@@ -80,8 +80,9 @@ export struct ModelProviderListScreen {
         .id('provider-order-row-'+index)
     },(p:ModelProfile)=>renderKey(p.id,p.name+':'+JSON.stringify(this.state.providers.map(item=>item.id))+':'+this.orderLocked()))
   }.width('100%')}
-  private count(resource:Resource,value:number):string{return this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync(resource.id,value,value);}
-  private type(p:ModelProfile):string{return this.getUIContext().getHostContext()!.resourceManager.getStringSync((p.protocol==='anthropic'?$r('app.string.eta_provider_type_anthropic'):p.protocol==='gemini'?$r('app.string.eta_provider_type_gemini'):$r('app.string.eta_provider_type_openai')).id);}
+  private configuredCount(value:number):Resource{return $r('app.string.pang_common_provider_configured_count',value);}
+  private modelCount(value:number):Resource{return value===1?$r('app.string.pang_common_provider_model_count_one',value):$r('app.string.pang_common_provider_model_count_other',value);}
+  private type(p:ModelProfile):Resource{return p.protocol==='anthropic'?$r('app.string.eta_provider_type_anthropic'):p.protocol==='gemini'?$r('app.string.eta_provider_type_gemini'):$r('app.string.eta_provider_type_openai');}
   private remove(p:ModelProfile):void{if(p.isBuiltIn)return;EtaHaptics.perform(EtaHaptic.LongPress);this.getUIContext().showAlertDialog({title:$r('app.string.ui_remove_provider_9f848f'),message:$r('app.string.provider_delete_summary',p.name),primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{void this.controller?.removeProviderFromList(p.id);}}});}
   @Builder private logo(source:string){ProviderBrandIcon({source})}
   @Builder private catalogIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_storefront'),color:$r('app.color.eta_preference_blue')})}
@@ -94,7 +95,11 @@ export struct ModelProviderListScreen {
   @Builder private title(p:ModelProfile){Column(){
     Text(p.name).fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
     if(providerCustomHost(p)){Text(providerCustomHost(p)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).margin({top:S.Dp2})}
-    Text(this.type(p)+' · '+this.count($r('app.plural.provider_models_count'),p.models?.length||0)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp6})
+    Row({space:S.Dp4}){
+      Text(this.type(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+      Text(this.modelCount(p.models?.length||0)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).flexShrink(0)
+    }.width('100%').margin({top:S.Dp6})
     if(!implementedProtocol(p.protocol)){Text($r('app.string.eta_port_unavailable')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
     if(p.isEnabled===false){Text($r('app.string.ui_disabled_0fe5a9')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
   }.alignItems(HorizontalAlign.Start)}
@@ -113,11 +118,11 @@ export struct ModelProviderListScreen {
     // Keep the mode branch in this observed owner, not inside a child @BuilderParam.
     // ArkUI otherwise retained the former normal row subtree after the ordering toggle changed.
     if(this.ordering&&!this.state.providerSearch.trim()){
-      ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); this.orderList(); }})
+      ProviderSection({title:this.configuredCount(this.state.providers.length),content:() => { this.orderButton(); this.orderList(); }})
     }else{
       // Count and body consume the same actual filtered array; visible membership or row changes rebuild the captured section.
       ForEach([this.state.providers],(providers:ModelProfile[])=>{
-        ProviderSection({title:this.count($r('app.plural.provider_configured_count'),providers.length),content:() => { this.orderButton(); this.list(providers); }})
+        ProviderSection({title:this.configuredCount(providers.length),content:() => { this.orderButton(); this.list(providers); }})
       },(providers:ModelProfile[])=>providerVisibleListKey(providers,this.state.selectedProviderId,!!this.state.providerSearch))
     }
   }}

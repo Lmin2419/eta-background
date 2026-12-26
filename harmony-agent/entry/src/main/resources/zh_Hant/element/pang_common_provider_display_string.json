@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "pang_common_provider_configured_count",
+      "value": "已設定供應商（共 %d 個）"
+    },
+    {
+      "name": "pang_common_provider_model_count_one",
+      "value": "%d 個模型"
+    },
+    {
+      "name": "pang_common_provider_model_count_other",
+      "value": "%d 個模型"
+    }
+  ]
+}
