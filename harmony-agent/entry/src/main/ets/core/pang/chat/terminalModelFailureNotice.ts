@@ -1,0 +1,25 @@
+// Fixed notice text from strings_runtime_trace.xml (values-b+zh+Hans)
+// at bc97071646536047e93e2c1f2ca8a19f68e89816.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { AgentModelFailure } from '../../eta/protocol/agentModelFailure';
+import { ContextExecutionFailure } from '../../eta/context/textContextRunner';
+
+/** The existing durable notice is text; append only fixed, typed reasons.
+ * Never retrieve error.message, transcript, arbitrarily shaped cause, or provider body.
+ * Harmony has no trusted billing flag: HTTP 429 without retryable=true stays generic. */
+export function terminalModelFailureNotice(value:unknown):string {
+  const failure=value instanceof AgentModelFailure?value:
+    value instanceof ContextExecutionFailure&&value.cause instanceof AgentModelFailure?value.cause:null;
+  if(!failure)return '';
+  if(failure.code==='HTTP_429')return failure.retryable===true?'模型接口暂时限流（HTTP 429）。':'';
+  if(failure.retryable!==false)return '';
+  switch(failure.code){
+    case 'HTTP_400':return '模型请求参数无效（HTTP 400），请检查模型配置。';
+    case 'HTTP_401':return '模型接口认证失败（HTTP 401），请检查 API Key。';
+    case 'HTTP_403':return '模型接口拒绝访问（HTTP 403），请检查账户与模型权限。';
+    case 'HTTP_404':return '模型接口或模型不存在（HTTP 404），请检查接口地址与模型名称。';
+    case 'PROVIDER_AUTH_FAILED':return '模型接口认证失败，请检查 API Key。';
+    case 'CONTEXT_OVERFLOW':return '模型上下文超过容量限制。';
+    default:return '';
+  }
+}
