@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.device.DisplayOverlay
 import io.github.mangi.eta.agent.overlay.localizedText
 import io.github.mangi.eta.R
 
@@ -1689,6 +1690,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         RuntimeDiagnostics.capsuleTaps++
         // 先把窗口扩到展开档再开始动画；收起由胶囊在动画结束后回调 onCollapsedSettled 缩窗。
         if (expand && !openCapsuleWindow()) return
+        if (expand) DisplayOverlay.touched()
         capsuleExpanded.value = expand
     }
 
@@ -1872,7 +1874,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         // 部分 ROM 会给 TYPE_ACCESSIBILITY_OVERLAY 分配软件 Canvas；Miuix 的
                         // RuntimeShader 只检查系统版本，因此系统浮层统一使用其普通圆角回退。
                         CompositionLocalProvider(LocalSquircleEnabled provides false) {
-                            content()
+                            DisplayOverlay.Watch(content)
                         }
                     }
                 }
@@ -2176,6 +2178,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             Thread(runnable, "eta-entry-persistence").apply { isDaemon = true }
         }
         @Volatile private var notificationOwner: AgentRuntimeService? = null
+
+        internal fun displayOverlay(collapse: Boolean): DisplayOverlay? {
+            val owner = notificationOwner ?: return DisplayOverlay()
+            return with(owner) {
+                val flags = (capsuleCard.params ?: capsuleParams)?.flags ?: WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                DisplayOverlay.snapshot(capsuleView ?: finishingCapsule, capsuleCard.view, resultCardView,
+                    glowView != null && glowWindowVisual || endPulseView != null, capsuleExpanded.value,
+                    flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0,
+                    if (collapse) ({ capsuleExpanded.value = false }) else null)
+            }
+        }
 
         internal fun submitNotificationReply(sourceRunId: String, conversationId: String, text: String,
             pending: () -> Boolean, complete: (Boolean) -> Unit) {

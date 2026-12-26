@@ -26,6 +26,7 @@ internal class RootShellDeviceController(
     private val logger: AgentLogger,
     private val screenshotExcludedPackages: () -> Set<String> = { emptySet() },
     private val rootAvailable: () -> Boolean = { RootAccess.isGranted },
+    private val screenContext: Context? = null,
 ) : AutoCloseable {
     private val processSupervisor = ShellProcessSupervisor(rootAvailable = rootAvailable)
 
@@ -814,10 +815,26 @@ internal class RootShellDeviceController(
 
     private fun captureScreenshot(): ScreenCapture {
         val excludedPackages = screenshotExcludedPackages()
-        // Android 14 起优先逐窗口截图，排除 Eta 浮层；旧系统只保留满足排除合同的 Root 回退。
+        // Android 14 起优先逐窗口截图，排除 Eta 浮层；旧系统先检查排除窗口，整屏截取后遮盖浮层。
         val service = AgentAccessibilityService.current()
         val windowScreenshotSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-        if (service != null && windowScreenshotSupported) {
+        if (!windowScreenshotSupported) {
+            val captured = try {
+                DisplayCapture.capture(screenContext ?: service, service, excludedPackages,
+                    root = if (rootAvailable()) ({
+                        runSuBytes("screencap -p", timeoutSeconds = 8).takeIf { it.exitCode == 0 }?.output
+                    }) else null)
+            } catch (interrupted: InterruptedException) {
+                throw interrupted
+            } catch (_: Exception) {
+                return ScreenCapture.failed("display", "SCREENSHOT_UNAVAILABLE")
+            }
+            val attached = captured.image != null
+            return ScreenCapture(captured.image, captured.source, complete = attached, partial = false,
+                expectedWindows = 1, capturedWindows = if (attached) 1 else 0,
+                code = captured.code, note = captured.note)
+        }
+        if (service != null) {
             val captureStartedAt = SystemClock.elapsedRealtime()
             val result = runCatching {
                 service.captureScreenshotExcludingOverlays(excludedPackages)
@@ -886,11 +903,7 @@ internal class RootShellDeviceController(
                 criticalWindowMissing = false,
             )
         ) {
-            val code = if (!windowScreenshotSupported) {
-                "WINDOW_SCREENSHOT_UNSUPPORTED"
-            } else {
-                "SCREENSHOT_UNAVAILABLE"
-            }
+            val code = "SCREENSHOT_UNAVAILABLE"
             logger.debug {
                 "Agent device action=capture_screenshot outcome=unavailable " +
                     "code=$code excludedPackages=${excludedPackages.size}"
@@ -1508,6 +1521,7 @@ internal class RootShellDeviceController(
         val criticalWindowMissing: Boolean = false,
         val requested: Boolean = true,
         val code: String? = null,
+        val note: String = "",
     ) {
         fun toJson(): JSONObject {
             val failures = JSONArray()
@@ -1520,6 +1534,8 @@ internal class RootShellDeviceController(
             }
             return JSONObject()
                 .put("requested", requested)
+                .also { if (note.isNotEmpty()) it.put("note", note) }
+                .also { if (source == "accessibility" && Build.VERSION.SDK_INT == 30) it.put("slow", true) }
                 .put("source", source)
                 .put(
                     "quality",

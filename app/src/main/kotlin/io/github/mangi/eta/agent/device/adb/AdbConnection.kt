@@ -43,12 +43,21 @@ internal class AdbConnection private constructor(
      * 跑一条 shell 命令。[stdin] 不为空时把它当标准输入写给命令，写完关掉标准输入
      * （31.1d：引擎文件和令牌走这里，不进命令行、不落在别的 App 能读的地方）。
      */
+    fun shell(command: String, timeoutMs: Int = 15_000, stdin: ByteArray? = null): ShellResult =
+        runShell(command, timeoutMs, stdin, null)
+
+    fun screencap(): ByteArray? {
+        val png = ByteArrayOutputStream()
+        val result = runShell("screencap -p", 8_000, null, png)
+        return if (result.exitCode == 0 && png.size() > 0) png.toByteArray() else null
+    }
+
     @Synchronized
-    fun shell(command: String, timeoutMs: Int = 15_000, stdin: ByteArray? = null): ShellResult {
+    private fun runShell(command: String, timeoutMs: Int, stdin: ByteArray?, binary: ByteArrayOutputStream?): ShellResult {
         tls.soTimeout = timeoutMs
         val localId = nextLocalId++
         write(output, Message(A_OPEN, localId, 0, "shell,v2,raw:$command\u0000".toByteArray(Charsets.UTF_8)))
-        val stdout = ByteArrayOutputStream()
+        val stdout = binary ?: ByteArrayOutputStream()
         val stderr = ByteArrayOutputStream()
         val packets = ShellV2Reader()
         var remoteId = 0
@@ -80,7 +89,12 @@ internal class AdbConnection private constructor(
                         if (remoteId == 0) remoteId = m.arg0
                         packets.feed(m.payload) { id, data ->
                             when (id) {
-                                SHELL_STDOUT -> stdout.write(data)
+                                SHELL_STDOUT -> {
+                                    if (binary != null && stdout.size() + data.size > 32 * 1024 * 1024) {
+                                        throw AdbException(AdbException.Kind.PROTOCOL, "oversized screen")
+                                    }
+                                    stdout.write(data)
+                                }
                                 SHELL_STDERR -> stderr.write(data)
                                 SHELL_EXIT -> exit = if (data.isEmpty()) null else data[0].toInt() and 0xff
                             }
@@ -99,7 +113,7 @@ internal class AdbConnection private constructor(
         }
         return ShellResult(
             exitCode = exit ?: -1,
-            stdout = stdout.toString(Charsets.UTF_8.name()),
+            stdout = if (binary != null) "" else stdout.toString(Charsets.UTF_8.name()),
             stderr = stderr.toString(Charsets.UTF_8.name()),
         )
     }
