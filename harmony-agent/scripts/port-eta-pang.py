@@ -133,12 +133,20 @@ def current_strings(root, output, check):
     # Add only the shell surface's new resources, with an explicit three-language match.
     common = set.intersection(*(set(v[0]) for v in maps.values()))
     desired = {key for key in common if key.startswith(SHELL_PREFIXES) or key in SHELL_KEYS}
+    # This restart hint is specific to Harmony's app-language API and has no
+    # current Android resource. Its explicit translator source also feeds the
+    # historical converter; do not hand-edit generated string.json.
+    harmony_restart = json.loads((PROJECT/'scripts/eta-port/harmony-strings.json').read_text())
+    if 'eta_language_restart' in desired:
+        raise ValueError('Harmony-only language hint collides with current PANG resource')
     for locale,_ in LOCALES:
         strings, plurals, excluded, inputs=maps[locale]
         rootPath=f'entry/src/main/resources/{locale}/element/'
         old=legacy_json(rootPath+'string.json')['string']
         oldPlurals=legacy_json(rootPath+'plural.json')['plural']
         existing={item['name'] for item in old}
+        if 'eta_language_restart' not in existing:
+            raise ValueError('Pinned Harmony language hint missing')
         def brand(value): return value.replace('随身助手','PANG').replace('隨身助手','PANG')
         changed=[]
         # Only actual shell keys with verified current PANG translations replace old text.
@@ -146,7 +154,8 @@ def current_strings(root, output, check):
         for item in old:
             key=item['name']
             oldValue=item['value']
-            if key in desired: item['value']=strings[key]
+            if key=='eta_language_restart': item['value']=harmony_restart[locale][key]
+            elif key in desired: item['value']=strings[key]
             else: item['value']=brand(oldValue)
             if key=='eta_port_about_license': item['value']='GPL-3.0'
             if key=='eta_port_about_title': item['value']={'base':'基于 PANG 移植','en_US':'Ported from PANG','zh_Hant':'基於 PANG 移植'}[locale]
