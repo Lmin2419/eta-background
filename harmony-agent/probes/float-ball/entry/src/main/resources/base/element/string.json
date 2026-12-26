@@ -1,0 +1,14 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "PANG 闪控球试验" },
+    { "name": "title", "value": "闪控球试验" },
+    { "name": "intro", "value": "从上往下点。出球后切到桌面，看球还在不在；再点一下球，看能不能回到这里。" },
+    { "name": "show", "value": "1. 显示闪控球" },
+    { "name": "change", "value": "2. 换文字" },
+    { "name": "close", "value": "4. 关掉闪控球" },
+    { "name": "tap_hint", "value": "3. 切到桌面，点一下球回来" },
+    { "name": "copy", "value": "复制报告" },
+    { "name": "copied", "value": "报告已复制" },
+    { "name": "copy_failed", "value": "没有复制成功，请再点一次" }
+  ]
+}

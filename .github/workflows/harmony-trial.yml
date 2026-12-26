@@ -1,0 +1,64 @@
+name: Harmony Trial
+
+# 鸿蒙「试一试」：真的安装包装进公开的 OpenHarmony 模拟器，从头点到尾。只在这条分支上跑。
+on:
+  push:
+    branches:
+      - harmony/pang-claude
+    paths:
+      - 'harmony-agent/**'
+      - '.github/workflows/harmony-trial.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harmony-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trial:
+    name: Harmony / trial on emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: harmony-agent
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          echo "PANG_CI_ROOT=$RUNNER_TEMP/pang-trial" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/pang-trial"
+      - name: 缓存模拟器用的 x86_64 库
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/pang-trial/x86
+          key: trial-x86-${{ hashFiles('harmony-agent/entry/src/main/cpp/**', 'harmony-agent/scripts/native-sources.json', 'harmony-agent/scripts/patch-hdc.py', 'harmony-agent/scripts/no-usb.patch', 'harmony-agent/scripts/build-native-ohos.sh') }}
+      - name: 工具链
+        run: bash scripts/pang-ci/toolchain.sh
+      - name: 模拟器和 SDK（同时下载）
+        run: |
+          bash scripts/pang-ci/fetch-image.sh & image=$!
+          bash scripts/pang-ci/fetch-sdk.sh
+          wait $image
+      - name: 编译并签名
+        run: bash scripts/pang-ci/trial-build.sh
+      - name: 模拟器宿主
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q qemu-system-x86 qemu-utils acl iproute2
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: 从头点到尾
+        run: bash scripts/pang-ci/trial-emulator.sh
+      - name: 摘要
+        if: always()
+        run: if [ -f "$PANG_CI_ROOT/report/summary.md" ]; then cat "$PANG_CI_ROOT/report/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: trial-report
+          path: ${{ runner.temp }}/pang-trial/report/
+          if-no-files-found: ignore
+          retention-days: 7

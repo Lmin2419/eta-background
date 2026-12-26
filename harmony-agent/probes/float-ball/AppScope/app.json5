@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.example.harmonyagent.ball",
+    "vendor": "Independent prototype",
+    "versionCode": 90040,
+    "versionName": "0.9.40",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}

@@ -16,7 +16,7 @@ struct TrialLine {
   @Prop text: string = '';
   @Prop bad: boolean = false;
   build() {
-    Text(this.text).fontSize(F.Body2).width('100%')
+    Text(this.text).fontSize(F.Body2).lineHeight(S.Dp24).width('100%')
       .fontColor(this.bad ? $r('app.color.miuix_error') : $r('app.color.miuix_on_surface'))
   }
 }
