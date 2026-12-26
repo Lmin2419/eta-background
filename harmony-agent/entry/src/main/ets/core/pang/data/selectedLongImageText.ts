@@ -1,0 +1,42 @@
+// Android ConversationLongImage.project and MessageSelectionBottomBar at bc970716.
+// Pure ordinary local terminal text projection ONLY: no renderer, picker, file,
+// clipboard, model, gallery, image, sharing or production message-selection route.
+import type { Conversation, ChatTurn } from '../../conversations';
+import { AgentFileReferencePromptCodec } from '../../eta/model/agentFileReferencePrompt';
+export interface ExplicitLongImageSelection { conversationId:string; messageIds:readonly string[] }
+export interface LongImageTextBlock { speaker:'user'|'assistant';text:string }
+const MAX_BLOCKS=2000,MAX_INPUT_CHARS=300_000,MAX_BLOCK_CHARS=100_000;
+const HEADER='# Files mentioned by the user:';
+function envelope(text:string):boolean{return text===HEADER||text.startsWith(HEADER+'\n')||text.startsWith(HEADER+'\r');}
+function terminal(turn:ChatTurn):boolean{return turn.mode==='chat'&&(turn.status==='completed'||turn.status==='failed'||turn.status==='stopped'||turn.status==='interrupted');}
+/** Use exact existing UI message IDs from durable ordinary chat turn identities
+ * (`<turn>-user`/`<turn>-assistant` in foundationChatMessages). Every explicit
+ * selection must resolve exactly once; never silently export a smaller subset.
+ * There is no reliable persisted image-byte/count port, so attached selections
+ * are unavailable rather than pretending image omission counts or reading paths.
+ * Literal user-authored text stays uninterpreted; internal reference metadata is stripped. */
+export function projectSelectedLongImageText(conversation:Conversation|null,selection:ExplicitLongImageSelection):LongImageTextBlock[]|null {
+  if(!conversation||conversation.mode!=='chat'||!selection||selection.conversationId!==conversation.id||!Array.isArray(selection.messageIds)||!selection.messageIds.length||selection.messageIds.length>MAX_BLOCKS)return null;
+  const requested=new Set<string>();for(const id of selection.messageIds){if(typeof id!=='string'||!id||requested.has(id))return null;requested.add(id);}
+  const found=new Set<string>(),blocks:LongImageTextBlock[]=[];let length=0;
+  for(const turn of conversation.turns){
+    const userId=turn.id+'-user',assistantId=turn.id+'-assistant';
+    for(const speaker of ['user','assistant'] as const){
+      const id=speaker==='user'?userId:assistantId;if(!requested.has(id))continue;
+      if(found.has(id)||!terminal(turn)||(turn.attachments?.length??0)>0)return null;found.add(id);
+      let text=speaker==='user'?turn.request:turn.reply;
+      if(typeof text!=='string'||text.length>MAX_BLOCK_CHARS)return null;
+      if(speaker==='user'){
+        const parsed=AgentFileReferencePromptCodec.parse(text);
+        if(envelope(text)&&parsed.references.length===0)return null;
+        text=parsed.request;
+      }
+      // Malformed or nested envelope (including an assistant echo) is not text
+      // eligible for this narrow projection. Do not emit internal path headers.
+      if(envelope(text)||!text.trim()||text.length>MAX_BLOCK_CHARS)return null;
+      length+=text.length;if(length>MAX_INPUT_CHARS)return null;
+      blocks.push({speaker,text});
+    }
+  }
+  return found.size===requested.size&&blocks.length===requested.size?blocks:null;
+}
