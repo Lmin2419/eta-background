@@ -35,7 +35,7 @@ def checked_window(report, kind="read"):
     if kind != "read" and node.get("disabled"):
         raise ValueError("disabled element")
     if kind == "row":
-        if not isinstance(node.get("id"), str) or not node["id"].startswith("eta-conversation-row-") or node.get("longClickable") is not True:
+        if not isinstance(node.get("id"), str) or not node["id"].startswith("eta-conversation-row-") or node.get("longClick") is not True:
             raise ValueError("not the intended long-clickable conversation row")
     elif kind not in ("read", "action"):
         raise ValueError("unknown verification mode")
@@ -56,8 +56,18 @@ def diagnostic(report, kind):
     visible = [node for node in own if type(node.get("windowId")) is int and node["windowId"] >= 0
                and not node.get("hidden") and not node.get("covered")]
     enabled = [node for node in visible if not node.get("disabled")]
-    row = [node for node in enabled if isinstance(node.get("id"), str)
-           and node["id"].startswith("eta-conversation-row-") and node.get("longClickable") is True]
+    # Pinned @oniroproject/core 0.21.0 LayoutNode serializes longClick. The
+    # selector DSL "longClickable" is only an attribute alias, not a JSON field.
+    has_prefix = [node for node in enabled if isinstance(node.get("id"), str)
+                  and node["id"].startswith("eta-conversation-row-")]
+    long_click = [node for node in enabled if node.get("longClick") is True]
+    row = [node for node in has_prefix if node.get("longClick") is True]
+    # Only known fixed component type names can be recorded; other values are
+    # aggregated, so no raw app labels, ids or foreign data are disclosed.
+    known_types = ("Row","Column","Text","List","ListItem","Button","Search","TextInput","MenuItem")
+    node_types = {kind:sum(node.get("type") == kind for node in own) for kind in known_types}
+    node_types = {kind:count for kind,count in node_types.items() if count}
+    node_types["other_or_missing"] = len(own)-sum(node_types.values())
     try:
         exact_absent(report) if kind == "absent" else checked_window(report, kind)
         gate = True
@@ -66,7 +76,8 @@ def diagnostic(report, kind):
     return {"report_valid":True,"match_count":len(matches),"own_count":len(own),
             "visible_own_count":len(visible),"enabled_own_count":len(enabled),
             "own_window_count":len({node["windowId"] for node in visible}),
-            "long_row_own_count":len(row),"gate":gate}
+            "id_prefix_exact_count":len(has_prefix),"long_clickable_exact_count":len(long_click),
+            "long_row_own_count":len(row),"own_node_type_counts":node_types,"gate":gate}
 
 def main(args):
     mode, *rest = args
