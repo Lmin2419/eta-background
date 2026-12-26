@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "character_library_title",
+      "value": "角色"
+    },
+    {
+      "name": "character_library_empty_title",
+      "value": "還沒有角色"
+    },
+    {
+      "name": "character_library_no_results_title",
+      "value": "找不到相符的角色"
+    },
+    {
+      "name": "character_action_create",
+      "value": "建立角色"
+    },
+    {
+      "name": "character_action_new",
+      "value": "新增角色"
+    },
+    {
+      "name": "character_action_edit",
+      "value": "編輯角色"
+    },
+    {
+      "name": "character_action_save",
+      "value": "儲存角色"
+    },
+    {
+      "name": "character_action_delete",
+      "value": "刪除角色"
+    },
+    {
+      "name": "character_detail_section_manage",
+      "value": "管理"
+    },
+    {
+      "name": "character_section_description",
+      "value": "角色設定"
+    },
+    {
+      "name": "character_field_name",
+      "value": "名稱"
+    },
+    {
+      "name": "character_field_description_label",
+      "value": "外貌、性格與經歷"
+    },
+    {
+      "name": "character_detail_loading",
+      "value": "正在讀取角色…"
+    },
+    {
+      "name": "character_detail_load_failed",
+      "value": "無法讀取角色，請返回後重試"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+// Android CharacterLibraryScreen/CharacterPortraitCard/CharacterHero/CharacterEditorScreen @ bc970716.
+// Only real local name/description records. No avatar, import/export, persona, model or role execution.
+import { common } from '@kit.AbilityKit';
+import { LocalRole,PangLocalRoleRepository,validLocalRoleDraft } from '../../../core/role/localRoleLibrary';
+import { CharacterTile,CharacterTileRow,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters } from '../../../core/pang/library/characterPresentation';
+import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
+import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
+@Component
+export struct PangCharacterScreen {
+ repository:PangLocalRoleRepository|null=null;
+ onBack:()=>void=()=>{};
+ @StorageLink('darkTheme') dark:boolean=false;
+ @State private records:LocalRole[]=[];
+ @State private selected:LocalRole|null=null;
+ @State private editing:boolean=false;
+ @State private descriptionEditing:boolean=false;
+ @State private reading:boolean=false;
+ @State private name:string='';
+ @State private description:string='';
+ @State private busy:boolean=false;
+ @State private available:boolean=false;
+ @State private confirmingDelete:boolean=false;
+ @State private notice:Resource|null=null;
+ @State private query:string='';
+ @State private measuredWidth:number=0;
+ @State private fontScale:number=1;
+ private generation:number=0;
+ aboutToAppear():void{this.generation++;this.refreshScale();void this.load();}
+ aboutToDisappear():void{this.generation++;this.records=[];this.selected=null;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.reading=false;this.confirmingDelete=false;this.available=false;this.notice=null;this.busy=false;this.query='';}
+ private refreshScale():void{try{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;const scale=context.config.fontSizeScale;if(scale!==undefined&&Number.isFinite(scale)&&scale>0&&scale!==this.fontScale)this.fontScale=scale;}catch(_){} }
+ private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');const records=await repository.list();if(token!==this.generation)return;this.records=records;this.available=true;}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_unavailable');}finally{if(token===this.generation)this.busy=false;}}
+ private choose(record:LocalRole):void{if(this.busy||!this.available)return;this.selected={id:record.id,name:record.name,description:record.description};this.notice=null;}
+ private startEdit(record:LocalRole|null):void{if(!this.available||this.busy)return;this.selected=record?{id:record.id,name:record.name,description:record.description}:null;this.name=record?.name??'';this.description=record?.description??'';this.confirmingDelete=false;this.editing=true;this.descriptionEditing=false;this.reading=false;this.notice=null;}
+ private cancelEdit():void{if(this.busy)return;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=null;}
+ private back():void{if(this.busy)return;if(this.confirmingDelete){this.confirmingDelete=false;return;}if(this.descriptionEditing){this.descriptionEditing=false;return;}if(this.reading){this.reading=false;return;}if(this.editing){this.cancelEdit();return;}if(this.selected){this.selected=null;this.notice=null;return;}this.onBack();}
+ private async save():Promise<void>{
+  if(this.busy||!this.repository||!this.editing||this.descriptionEditing||!validLocalRoleDraft({name:this.name,description:this.description}))return;
+  const token=this.generation;this.busy=true;this.notice=null;try{const saved=await this.repository.save({name:this.name,description:this.description},this.selected);if(token!==this.generation)return;this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}
+ }
+ private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const records=await this.repository.remove(this.selected,true);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}}
+ private pageTitle():ResourceStr{if(this.descriptionEditing)return $r('app.string.character_field_description_label');if(this.reading)return $r('app.string.character_section_description');if(this.editing)return this.selected?$r('app.string.character_action_edit'):$r('app.string.character_action_create');if(this.selected)return '';return $r('app.string.character_library_title');}
+ private columns():number{return characterColumns(this.measuredWidth,this.fontScale);}
+ private cardWidth():number{return this.measuredWidth>0?(this.measuredWidth-(this.columns()-1)*12)/this.columns():160;}
+ @Builder private topActions(){if(!this.editing&&!this.selected){Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})}
+ else if(this.descriptionEditing){Button($r('app.string.action_done')).height(44).fontSize(T.Subhead).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).id('character-description-done').enabled(!this.busy).onClick(()=>{this.descriptionEditing=false;})}
+ else if(this.editing){Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_check')).width(24).height(24).fillColor(validLocalRoleDraft({name:this.name,description:this.description})&&!this.busy?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))}.width(44).height(44).backgroundColor(Color.Transparent).enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})).accessibilityText($r('app.string.character_action_save')).id('character-save-top').onClick(()=>{void this.save();})}}
+ @Builder private portrait(record:LocalRole){Stack({alignContent:Alignment.Center}){
+   Text(characterMonogram(record.name)).fontSize(characterMonogramFont(this.cardWidth(),this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White).maxLines(1)
+   Column(){Blank().layoutWeight(1);Text(record.name).fontSize(T.Body).fontWeight(FontWeight.Medium).fontColor(Color.White).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').height('100%').alignItems(HorizontalAlign.Start).padding(12)
+  }.layoutWeight(1).aspectRatio(2/3).borderRadius(20).backgroundColor(characterMonogramColor(record.name,this.dark)).clip(true).accessibilityText(record.name).id('character-card-'+record.id).enabled(!this.busy).onClick(()=>{this.choose(record);})}
+ @Builder private addTile(){Column({space:12}){
+   Row(){Image($r('app.media.pang_symbol_add')).width(24).height(24).fillColor($r('app.color.pang_text_primary'))}.width(48).height(48).justifyContent(FlexAlign.Center).borderRadius(24).backgroundColor($r('app.color.pang_surface_sunken'))
+   Text($r('app.string.character_action_new')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+  }.layoutWeight(1).aspectRatio(2/3).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface')).borderRadius(20).border({width:0.5,color:$r('app.color.pang_surface_sunken')}).enabled(!this.busy).id('character-add-tile').onClick(()=>{this.startEdit(null);})}
+ @Builder private grid(){Column({space:12}){
+    ForEach(characterTileRows(this.records,this.query,this.columns()),(row:CharacterTileRow)=>{Row({space:12}){ForEach(row.tiles,(tile:CharacterTile)=>{if(tile.kind==='create'){this.addTile()}else if(tile.record){this.portrait(tile.record)}else{Blank().layoutWeight(1)}},(tile:CharacterTile)=>tile.key)}.width('100%')},(row:CharacterTileRow)=>row.key+':'+this.columns().toString())
+  }.width('100%').onAreaChange((_old,area)=>{const width=Number(area.width);if(width!==this.measuredWidth)this.measuredWidth=width;this.refreshScale()})}
+ @Builder private empty(){Column({space:12}){Image($r('app.media.pang_paw')).width(56).height(56).objectFit(ImageFit.Contain);Text(this.records.length?$r('app.string.character_library_no_results_title'):$r('app.string.character_library_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'));if(this.records.length){Button($r('app.string.eta_clear_search')).id('character-clear-search').onClick(()=>{this.query='';})}else{Button($r('app.string.character_action_create')).enabled(!this.busy).id('character-create-empty').onClick(()=>{this.startEdit(null);})}}.width('100%').padding(32)}
+ @Builder private library(){
+   TextInput({placeholder:$r('app.string.hub_settings_search'),text:this.query}).fontSize(T.Body).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Xl).constraintSize({minHeight:44}).id('character-search').onChange((v:string)=>{this.query=v;})
+   if(this.available){if(filteredLocalCharacters(this.records,this.query).length===0){this.empty()}else{this.grid()}}
+   else if(this.busy){LoadingProgress().width(24).height(24).color($r('app.color.pang_text_secondary'))}else{Text($r('app.string.pang_role_unavailable')).fontSize(T.Body);Button($r('app.string.pang_role_retry')).onClick(()=>{void this.load();})}
+ }
+ @Builder private profileRow(label:Resource,action:()=>void,destructive:boolean=false){Row(){Text(label).fontSize(T.Body).fontColor(destructive?$r('app.color.pang_danger'):$r('app.color.pang_text_primary')).layoutWeight(1);if(!destructive){Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}}.width('100%').constraintSize({minHeight:48}).padding({left:16,right:16,top:8,bottom:8}).enabled(!this.busy).onClick(action)}
+ @Builder private hero(record:LocalRole){Column({space:24}){Stack(){Text(characterMonogram(record.name)).fontSize(132*0.42/Math.max(1,this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White)}.width(132).height(198).borderRadius(20).backgroundColor(characterMonogramColor(record.name,this.dark));Text(record.name).fontSize(T.Title2).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').padding({top:12,bottom:20})}
+ @Builder private detail(){if(this.selected){this.hero(this.selected);Column(){this.profileRow($r('app.string.character_section_description'),()=>{this.reading=true;});if(this.selected.description){Text(this.selected.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(3).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%').padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+ Text($r('app.string.character_detail_section_manage')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16,top:8})
+ Column(){this.profileRow($r('app.string.character_action_edit'),()=>{this.startEdit(this.selected);});Divider().strokeWidth(0.5).color($r('app.color.pang_surface_sunken')).margin({left:16,right:16});this.profileRow($r('app.string.character_action_delete'),()=>{this.confirmingDelete=true;this.notice=null;},true)}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)}}
+ @Builder private editor(){
+  TextInput({placeholder:$r('app.string.character_field_name'),text:this.name}).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).constraintSize({minHeight:48}).maxLength(80).id('character-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
+  Text($r('app.string.character_section_description')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16})
+  Column(){this.profileRow($r('app.string.character_field_description_label'),()=>{this.descriptionEditing=true;});if(this.description.length){Text(this.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+  Button($r('app.string.character_action_save')).width('100%').constraintSize({minHeight:48}).fontSize(T.Body).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).borderRadius(R.Xl).enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})).opacity(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})?1:0.5).id('character-save').onClick(()=>{void this.save();})
+ }
+ @Builder private descriptionEditor(){TextArea({placeholder:$r('app.string.character_field_description_label'),text:this.description}).width('100%').constraintSize({minHeight:220}).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).maxLength(2000).id('character-description').enabled(!this.busy).onChange((v:string)=>{this.description=v;})}
+ @Builder private descriptionReader(){if(this.selected){Text(this.selected.description||$r('app.string.pang_role_no_description')).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).padding(16).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)}}
+ @Builder private confirmationOverlay(){if(this.confirmingDelete&&this.selected){Stack({alignContent:Alignment.Center}){Column(){}.width('100%').height('100%').backgroundColor('#66000000').onClick(()=>{});Column({space:12}){
+   Text($r('app.string.character_action_delete')).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+   Text($r('app.string.pang_role_delete_confirm')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+   Text(this.selected.name).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+   Row({space:8}){Button($r('app.string.pang_role_cancel_delete')).layoutWeight(1).height(44).backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).enabled(!this.busy).id('character-delete-cancel').onClick(()=>{this.confirmingDelete=false;});Button($r('app.string.pang_role_confirm_delete')).layoutWeight(1).height(44).backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_danger')).enabled(!this.busy).id('character-delete-confirm').onClick(()=>{void this.remove();})}.width('100%')
+   if(this.notice){Text(this.notice).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))}
+ }.width('90%').constraintSize({maxWidth:420}).padding(24).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Xl)}.width('100%').height('100%')}}
+ @Builder private body(){Column({space:12}){
+   if(this.notice&&!this.confirmingDelete){Text(this.notice).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
+   if(this.descriptionEditing){this.descriptionEditor()}else if(this.reading){this.descriptionReader()}else if(this.editing){this.editor()}else if(this.selected){this.detail()}else{this.library()}
+   Text($r('app.string.pang_role_scope')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')
+ }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:4,bottom:16})}
+ build(){MiuixScaffoldPage({title:this.pageTitle(),compactTitle:!!this.selected||this.editing,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>{this.back()},actions:()=>{this.topActions()},content:()=>{this.body()},overlayContent:()=>{this.confirmationOverlay()}})}
+}

@@ -1,0 +1,392 @@
+{
+  "name": "41-library-character-original-layout",
+  "page": "pages/PangCharacterOriginalLayoutPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "character-card-fixture-character-1"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "text": "观测员"
+      }
+    },
+    {
+      "expect": {
+        "id": "character-add-tile"
+      }
+    },
+    {
+      "screenshot": "character-grid-reference"
+    },
+    {
+      "tap": {
+        "id": "character-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "zzzz"
+    },
+    {
+      "waitFor": {
+        "text": "没有找到匹配的角色"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "character-card-fixture-character-1"
+      }
+    },
+    {
+      "tap": {
+        "id": "character-clear-search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-card-fixture-character-1"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-card-fixture-character-1"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "管理"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "character-detail-reference"
+    },
+    {
+      "tap": {
+        "text": "角色设定"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "synthetic role reference"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "character-literal-description-reader"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "管理"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-create-top"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-create-top"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-name"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "character-save",
+        "enabled": false
+      }
+    },
+    {
+      "screenshot": "character-create-empty"
+    },
+    {
+      "tap": {
+        "id": "character-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local botanist"
+    },
+    {
+      "tap": {
+        "text": "外貌、性格与经历"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-description"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-description"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "synthetic gardening notes"
+    },
+    {
+      "tap": {
+        "id": "character-description-done"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-save",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "character-create-ready"
+    },
+    {
+      "tap": {
+        "id": "character-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已保存"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "local botanist"
+      }
+    },
+    {
+      "expect": {
+        "text": "synthetic gardening notes"
+      }
+    },
+    {
+      "screenshot": "character-saved-detail"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-card-fixture-character-2"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-fixture-reopen"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-fixture-reopen"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-card-fixture-character-2"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-card-fixture-character-2"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "编辑角色"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "编辑角色"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-name"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "外貌、性格与经历"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-description"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-description"
+      },
+      "expectChange": false
+    },
+    {
+      "type": " revised"
+    },
+    {
+      "tap": {
+        "id": "character-description-done"
+      }
+    },
+    {
+      "tap": {
+        "id": "character-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已保存"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "revised"
+      }
+    },
+    {
+      "screenshot": "character-edited"
+    },
+    {
+      "tap": {
+        "text": "删除角色"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "确定删除此角色资料"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "local botanist"
+      }
+    },
+    {
+      "screenshot": "character-delete-confirm"
+    },
+    {
+      "tap": {
+        "id": "character-delete-cancel"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "character-delete-confirm"
+      }
+    },
+    {
+      "expect": {
+        "text": "local botanist"
+      }
+    },
+    {
+      "tap": {
+        "text": "删除角色"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-delete-confirm"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-delete-confirm"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已删除"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "character-card-fixture-character-2"
+      }
+    },
+    {
+      "expect": {
+        "id": "character-card-fixture-character-1"
+      }
+    },
+    {
+      "screenshot": "character-deleted"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-fixture-reopen"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-fixture-reopen"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-card-fixture-character-1"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "character-card-fixture-character-2"
+      }
+    },
+    {
+      "screenshot": "character-reopened-after-delete"
+    }
+  ]
+}
