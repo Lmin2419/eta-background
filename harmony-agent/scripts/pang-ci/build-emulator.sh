@@ -15,7 +15,7 @@ test -f "$WORK/build-profile.json5" && test -f "$WORK/entry/hvigorfile.ts"
 export PATH="$ROOT/node/bin:$PATH"
 export OHOS_BASE_SDK_HOME="$ROOT/sdk/linux"
 export ONIRO_SDK_ROOT_DIR="$ROOT/sdk"
-export ONIRO_HDC="$ROOT/sdk/linux/26/toolchains/hdc"
+export ONIRO_HDC="$ROOT/sdk/linux/26.0.0/toolchains/hdc"
 ln -s "$ROOT/hvigor/node_modules" "$WORK/node_modules"
 cd "$WORK"
 # Profiles are strict JSON in this project. Reject nonempty production signing.

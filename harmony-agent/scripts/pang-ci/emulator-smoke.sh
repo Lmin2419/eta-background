@@ -15,7 +15,7 @@ sudo ip netns add "$ns"
 trap 'sudo ip netns pids "$ns" | xargs -r sudo kill -TERM; sudo ip netns del "$ns"' EXIT
 sudo ip netns exec "$ns" ip link set lo up
 # No NIC/route outside this namespace; all listeners are inaccessible to the public network.
-run_local() { sudo ip netns exec "$ns" sudo -u "$runner" env HOME="$HOME" PATH="$ROOT/node/bin:$PATH" ONIRO_SDK_ROOT_DIR="$ROOT/sdk" ONIRO_HDC="$ROOT/sdk/linux/26/toolchains/hdc" "$@"; }
+run_local() { sudo ip netns exec "$ns" sudo -u "$runner" env HOME="$HOME" PATH="$ROOT/node/bin:$PATH" ONIRO_SDK_ROOT_DIR="$ROOT/sdk" ONIRO_HDC="$ROOT/sdk/linux/26.0.0/toolchains/hdc" "$@"; }
 accel=tcg
 if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then accel=kvm; fi
 printf 'acceleration=%s\n' "$accel" | tee "$ROOT/report/host.txt"
@@ -27,7 +27,7 @@ qemu-system-x86_64 --version | head -1 >> "$ROOT/report/host.txt"
 emulator_pid=$!
 # Standard Oniro development commands, fixed localhost target and app bundle.
 cli="$ROOT/cli/node_modules/.bin/oniro-app"
-[[ -x "$cli" && -x "$ROOT/sdk/linux/26/toolchains/hdc" ]] || {
+[[ -x "$cli" && -x "$ROOT/sdk/linux/26.0.0/toolchains/hdc" ]] || {
   echo "SDK/CLI not available: cannot check guest boot or app." | tee "$ROOT/report/smoke-status.txt"
   exit 1
 }

@@ -25,7 +25,7 @@ class PreviewProbeStorage implements ProbeStorage {
   async write(raw: string): Promise<void> { this.raw = raw; }
 }
 
-class VisiblePageSampler implements ProbeSampler {
+class ProcessProbeSampler implements ProbeSampler {
   private timer: number = -1;
   start(observe: () => void): void {
     this.stop();
@@ -46,14 +46,14 @@ export class PangProbeRuntime {
   static get(context: common.UIAbilityContext, preview: boolean): PangProbeController {
     if (preview) {
       if (!PangProbeRuntime.preview) {
-        PangProbeRuntime.preview = new PangProbeController(new PreviewProbeStorage(), new VisiblePageSampler(), Date.now, 'preview');
+        PangProbeRuntime.preview = new PangProbeController(new PreviewProbeStorage(), new ProcessProbeSampler(), Date.now, 'preview');
         // Explicitly labelled preview fixture. Not an actual system foreground callback.
         PangProbeRuntime.preview.setForeground(true);
       }
       return PangProbeRuntime.preview;
     }
     if (!PangProbeRuntime.app) {
-      PangProbeRuntime.app = new PangProbeController(new PreferenceProbeStorage(context), new VisiblePageSampler());
+      PangProbeRuntime.app = new PangProbeController(new PreferenceProbeStorage(context), new ProcessProbeSampler());
       const visible = PangProbeRuntime.appForeground;
       if (visible !== undefined) PangProbeRuntime.app.setForeground(visible);
     }

@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_gallery_title",
+      "value": "Library"
+    },
+    {
+      "name": "pang_gallery_scope",
+      "value": "Lists supported charts, CSV/TSV tables, HTML and SVG from completed chats. Opens the original chat only; pages and scripts are not run here."
+    },
+    {
+      "name": "pang_gallery_unavailable",
+      "value": "Local chats are not loaded yet."
+    },
+    {
+      "name": "pang_gallery_search",
+      "value": "Search artifact titles"
+    },
+    {
+      "name": "pang_gallery_all",
+      "value": "All"
+    },
+    {
+      "name": "pang_gallery_chart",
+      "value": "Chart"
+    },
+    {
+      "name": "pang_gallery_table",
+      "value": "Table"
+    },
+    {
+      "name": "pang_gallery_page",
+      "value": "Page"
+    },
+    {
+      "name": "pang_gallery_graphic",
+      "value": "Vector graphic"
+    },
+    {
+      "name": "pang_gallery_partial",
+      "value": "Only part of the history is listed due to its size."
+    },
+    {
+      "name": "pang_gallery_missing",
+      "value": "The source chat or artifact is unavailable."
+    },
+    {
+      "name": "pang_gallery_empty",
+      "value": "No matching artifacts."
+    },
+    {
+      "name": "pang_gallery_untitled",
+      "value": "Untitled artifact"
+    },
+    {
+      "name": "pang_gallery_open",
+      "value": "Open original chat"
+    },
+    {
+      "name": "pang_gallery_more",
+      "value": "Show more"
+    },
+    {
+      "name": "pang_gallery_refresh",
+      "value": "Refresh library"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "pang_provider_order",
+      "value": "Reorder providers"
+    },
+    {
+      "name": "pang_provider_order_hint",
+      "value": "Move up or down to save immediately; the current model stays selected."
+    },
+    {
+      "name": "pang_provider_order_locked",
+      "value": "Clear search or finish running tasks before reordering."
+    },
+    {
+      "name": "pang_provider_order_failed",
+      "value": "Order was not saved. Try again."
+    },
+    {
+      "name": "pang_provider_order_up",
+      "value": "Move %1$s up"
+    },
+    {
+      "name": "pang_provider_order_down",
+      "value": "Move %1$s down"
+    }
+  ]
+}

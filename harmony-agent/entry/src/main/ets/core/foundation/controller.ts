@@ -20,6 +20,8 @@ import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, stat
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
 import { HttpTransport } from '../model';
+import { foundationReasoningChoices } from '../eta/foundationReasoningConfig';
+import { ReasoningEffort } from '../eta/protocol/providerTypes';
 import { FoundationChatRuntime } from './chatRuntime';
 import { ProviderEditor, ProviderEditorState } from './providerEditor';
 import { EtaShellNavigation, Screen, Sheet } from '../eta/etaShellNavigation';
@@ -224,6 +226,18 @@ export class FoundationController {
     if(this.navigation.screen==='memory')this.memory?.close();
     this.navigation.push(screen); this.error = ''; this.changed();
   }
+  /** Explicit hub tab changes reset only the page stack, not the current chat or draft. */
+  navigateHub(target: 'chat' | 'gallery' | 'tasks' | 'settings'): void {
+    if (!this.ready || this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return;
+    if (this.navigation.screen === target) return;
+    if (this.navigation.screen === 'provider') this.editor.close();
+    if (this.navigation.screen === 'memory') this.memory?.close();
+    this.pickerSession.cancel();
+    this.navigation.eta.home();
+    this.navigation.push(target);
+    this.error = '';
+    this.changed();
+  }
   drawer(value: boolean): void { this.navigation.drawer = value; this.changed(); }
   back(): boolean {
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
@@ -308,6 +322,10 @@ export class FoundationController {
       if(this.navigation.sheet==='models'&&!this.runtime.active(this.ports.chats.selectedId)) void this.useModel({key:model.id,profileId:model.providerId,provider:model.providerName,model:model.modelId});
     }))this.changed();
   }
+  /** Commit only a confirmed full-list drag order; partial filtered rows are not a permutation. */
+  async reorderProviders(ids:readonly string[],expectedIds?:readonly string[]):Promise<boolean>{
+    return this.action(()=>this.ports.profiles.reorder(ids,expectedIds));
+  }
   async useModel(choice: ModelChoice): Promise<void> {
     const saved = await this.action(async () => {
       const id = this.ports.chats.selectedId;
@@ -318,6 +336,19 @@ export class FoundationController {
       this.navigation.sheet = 'none'; this.pickerSession.cancel();
     });
     if(!saved) {this.pickerSession.cancel();this.changed();}
+  }
+  reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{
+    const c=this.ports.chats.get(id),choice=this.selection(id),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
+    const efforts=c&&choice&&profile&&modelCatalog(profile.models,profile.model).includes(choice.model)?foundationReasoningChoices(profile,choice.model):[];
+    const override=c?.reasoningOverride;
+    return {efforts,override:override&&c?.profileId===choice?.profileId&&c?.preferredModel===choice?.model&&efforts.includes(override)?override:null,locked:this.busy||this.runtime.active(id)};
+  }
+  async setConversationReasoning(id:string,effort:ReasoningEffort|null):Promise<boolean>{
+    return this.action(async()=>{
+      const choice=this.selection(id);if(!choice||!this.ports.chats.get(id)||this.runtime.active(id))throw Error('生成结束后再选择思考档位');
+      if(effort!==null&&!this.reasoningChoices(id).efforts.includes(effort))throw Error('当前模型不支持所选思考档位');
+      await this.ports.chats.setReasoningOverride(id,choice.profileId,choice.model,effort);
+    });
   }
   private etaState(id:string):AgentChatUiState {
     const c=this.ports.chats.get(id),state=emptyChatState();

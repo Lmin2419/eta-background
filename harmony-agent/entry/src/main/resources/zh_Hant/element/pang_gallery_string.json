@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_gallery_title",
+      "value": "成品庫"
+    },
+    {
+      "name": "pang_gallery_scope",
+      "value": "僅列出已完成對話中的受支援圖表、CSV/TSV 表格、HTML 和 SVG。只開啟原對話，不在此執行網頁或指令碼。"
+    },
+    {
+      "name": "pang_gallery_unavailable",
+      "value": "本機對話尚未載入。"
+    },
+    {
+      "name": "pang_gallery_search",
+      "value": "搜尋成品標題"
+    },
+    {
+      "name": "pang_gallery_all",
+      "value": "全部"
+    },
+    {
+      "name": "pang_gallery_chart",
+      "value": "圖表"
+    },
+    {
+      "name": "pang_gallery_table",
+      "value": "表格"
+    },
+    {
+      "name": "pang_gallery_page",
+      "value": "網頁"
+    },
+    {
+      "name": "pang_gallery_graphic",
+      "value": "向量圖"
+    },
+    {
+      "name": "pang_gallery_partial",
+      "value": "記錄較多，僅顯示已讀取的一部分。"
+    },
+    {
+      "name": "pang_gallery_missing",
+      "value": "原對話或成品已無法使用。"
+    },
+    {
+      "name": "pang_gallery_empty",
+      "value": "沒有符合的成品。"
+    },
+    {
+      "name": "pang_gallery_untitled",
+      "value": "未命名成品"
+    },
+    {
+      "name": "pang_gallery_open",
+      "value": "開啟原對話"
+    },
+    {
+      "name": "pang_gallery_more",
+      "value": "顯示更多"
+    },
+    {
+      "name": "pang_gallery_refresh",
+      "value": "重新整理目錄"
+    }
+  ]
+}

@@ -38,7 +38,7 @@
     },
     {
       "name": "pang_probe_running",
-      "value": "正在前台计时"
+      "value": "正在观察回调"
     },
     {
       "name": "pang_probe_paused",
@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_probe_paused_background",
-      "value": "切后台时主动暂停"
+      "value": "旧记录：切后台时主动暂停"
     },
     {
       "name": "pang_probe_paused_page",
@@ -86,7 +86,7 @@
     },
     {
       "name": "pang_probe_start",
-      "value": "开始前台计时"
+      "value": "开始观察回调"
     },
     {
       "name": "pang_probe_pause",
@@ -94,7 +94,7 @@
     },
     {
       "name": "pang_probe_background_limit",
-      "value": "切后台即主动暂停，回来手动继续；无法据此判断系统停进程的原因，也不证明后台持续运行。"
+      "value": "仅观察本应用已有普通计时回调，切后台不主动停止；无回调时不补计。退出此页、手动暂停、达到1200次采样或可测25分钟上限时结束。不证明后台持续运行或真实传输。"
     },
     {
       "name": "pang_probe_notice_test",
@@ -171,6 +171,18 @@
     {
       "name": "pang_probe_copy_failed",
       "value": "未能复制报告。"
+    },
+    {
+      "name": "pang_probe_background_samples",
+      "value": "实际后台采样：%d 次"
+    },
+    {
+      "name": "pang_probe_last_gap",
+      "value": "最后一次采样间隔：%d 毫秒"
+    },
+    {
+      "name": "pang_probe_paused_time_limit",
+      "value": "达到可测时间上限，已暂停"
     }
   ]
 }

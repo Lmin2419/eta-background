@@ -9,6 +9,7 @@ import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
 import { AgentModelPickerContent, ModelBrandMark } from './AgentModelPicker';
 import { AgentContextUsageButton } from './AgentChatModelControls';
+import { AgentReasoningPicker } from './AgentReasoningPicker';
 
 @Component
 export struct AgentChatInputBar {
@@ -64,6 +65,7 @@ export struct AgentChatInputBar {
           }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
+        AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
         if(this.state.chat.rows.length>0) { AgentContextUsageButton({usage:this.state.contextUsage});Blank().width(S.Dp2) }
         Button({type:ButtonType.Normal}) {
@@ -81,6 +83,7 @@ export struct AgentChatInputBar {
             .backgroundColor(this.primaryStop()?$r('app.color.miuix_on_surface'):this.canSend()?$r('app.color.miuix_primary'):$r('app.color.miuix_surface_container_high'))
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(this.primaryStop()||(!this.state.busy&&this.canSend()))
+          .id(this.primaryStop()?'eta-stop':(!this.state.busy&&this.canSend()?'eta-send':'eta-send-disabled'))
           .accessibilityText(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send'))
           .gesture(GestureGroup(GestureMode.Exclusive,
             LongPressGesture().onAction(()=>{if(this.state.chat.active&&this.canSend()&&!this.state.busy){EtaHaptics.perform(EtaHaptic.LongPress);this.send(true);}}),

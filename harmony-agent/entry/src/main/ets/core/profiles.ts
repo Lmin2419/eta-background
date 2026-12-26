@@ -110,6 +110,19 @@ export class ProfileRepository {
       throw e;
     } finally { this.busy = false; }
   }
+  /** An explicit user reorder is a complete permutation of stable provider IDs.
+   * Never recreate profiles (or touch their secure references/session keys). */
+  async reorder(orderedIds:readonly string[],expectedCurrentIds?:readonly string[]):Promise<void>{
+    if(this.busy)throw Error('模型配置正在保存');this.busy=true;const release=this.gate?.enter();
+    try{
+      const current=this.document.profiles,byId=new Map(current.map(p=>[p.id,p]));
+      if(expectedCurrentIds!==undefined&&(expectedCurrentIds.length!==current.length||expectedCurrentIds.some((id,index)=>id!==current[index].id)))throw Error('提供商列表已变化，请重新排序');
+      if(orderedIds.length!==current.length||new Set(orderedIds).size!==current.length||orderedIds.some(id=>!byId.has(id)))throw Error('提供商排序无效，请重新排序');
+      if(orderedIds.every((id,index)=>id===current[index].id))return;
+      const next={...this.document,profiles:orderedIds.map(id=>byId.get(id)!)};
+      await this.metadata.write(durableProfiles(next));this.document=next;
+    }finally{release?.();this.busy=false;}
+  }
   async select(id:string):Promise<void>{if(this.busy)throw Error('模型配置正在保存');const profile=this.document.profiles.find(p=>p.id===id);if(!profile||profile.isEnabled===false)throw Error('提供商未启用');this.busy=true;try{const next={...this.document,selectedId:id};await this.metadata.write(durableProfiles(next));this.document=next;}finally{this.busy=false;}}
   async remove(id: string): Promise<void> {const release=this.gate?.enter();try{await this.removeUnlocked(id);}finally{release?.();}}
   private async removeUnlocked(id: string): Promise<void> {
