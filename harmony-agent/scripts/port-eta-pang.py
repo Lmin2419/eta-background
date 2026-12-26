@@ -88,6 +88,115 @@ def write_tokens(root, output, check):
     emit(output/'entry/src/main/ets/core/eta/pangTokens.ts',result,check)
 
 
+LEGACY = '48b7225b832c1cfa5eee158fd2eff71a466a4393'
+LOCALES = [('base','values-b+zh+Hans'), ('en_US','values'), ('zh_Hant','values-b+zh+Hant')]
+SHELL_PREFIXES = ('hub_', 'sidebar_', 'settings_', 'layout_', 'library39_', 'search_')
+SHELL_KEYS = {'eta_good_morning','eta_good_afternoon','eta_good_evening','eta_new_session',
+              'appearance_title','route_settings','route_skills','focus_send','eta_clear_search'}
+
+
+def legacy_json(relative):
+    # Compatibility resources are pinned to the pre-port Harmony baseline, not
+    # whatever previous generated values happen to be on disk.
+    return json.loads(subprocess.check_output(['git','-C',str(PROJECT.parent),'show',
+                     LEGACY+':harmony-agent/'+relative]))
+
+
+def current_strings(root, output, check):
+    spec = importlib.util.spec_from_file_location('legacy_android_decoder', PROJECT/'scripts/port-eta-strings.py')
+    decoder = importlib.util.module_from_spec(spec); spec.loader.exec_module(decoder)
+    report = {}
+    maps={}
+    for locale, directory in LOCALES:
+        strings={}; plurals={}; excluded={}; inputs={}
+        for path in sorted((root/'app/src/main/res'/directory).glob('*.xml')):
+            inputs[path.relative_to(root).as_posix()]=hashlib.sha256(path.read_bytes()).hexdigest()
+            for node in ET.parse(path).getroot():
+                if node.tag not in ('string','plurals'): continue
+                key=node.get('name')
+                if key in strings or key in plurals: raise ValueError('Duplicate PANG string '+str(key))
+                try:
+                    def decode(item):
+                        # Reuse the Android escaping/placeholder rules without the old Eta branding substitution.
+                        value=decoder.android_text(item.text or '')
+                        if len(item): raise ValueError('styled')
+                        if item.get('formatted',node.get('formatted','true'))!='false':
+                            for m in re.finditer('%',value):
+                                if m.start() and value[m.start()-1]=='%': continue
+                                if decoder.FORMAT.match(value,m.start()) is None and re.match(r'%[0-9$+.#-]*[A-Za-z]',value[m.start():]):
+                                    raise ValueError('unsupported format')
+                        return value
+                    if node.tag=='string': strings[key]=decode(node)
+                    else: plurals[key]={item.get('quantity'):decode(item) for item in node}
+                except ValueError as error: excluded[key]=str(error)
+        maps[locale]=(strings,plurals,excluded,inputs)
+    # Add only the shell surface's new resources, with an explicit three-language match.
+    common = set.intersection(*(set(v[0]) for v in maps.values()))
+    desired = {key for key in common if key.startswith(SHELL_PREFIXES) or key in SHELL_KEYS}
+    for locale,_ in LOCALES:
+        strings, plurals, excluded, inputs=maps[locale]
+        rootPath=f'entry/src/main/resources/{locale}/element/'
+        old=legacy_json(rootPath+'string.json')['string']
+        oldPlurals=legacy_json(rootPath+'plural.json')['plural']
+        existing={item['name'] for item in old}
+        def brand(value): return value.replace('随身助手','PANG').replace('隨身助手','PANG')
+        changed=[]
+        # Only actual shell keys with verified current PANG translations replace old text.
+        # Remaining legacy resources stay available to unported pages; brand literals are corrected.
+        for item in old:
+            key=item['name']
+            oldValue=item['value']
+            if key in desired: item['value']=strings[key]
+            else: item['value']=brand(oldValue)
+            if key=='eta_port_about_license': item['value']='GPL-3.0'
+            if key=='eta_port_about_title': item['value']={'base':'基于 PANG 移植','en_US':'Ported from PANG','zh_Hant':'基於 PANG 移植'}[locale]
+            if item['value'] != oldValue: changed.append(key)
+        for item in oldPlurals:
+            for form in item['value']: form['value']=brand(form['value'])
+        additional=sorted(desired-existing-{'app_name'})
+        # Avoid duplicate declarations with platform-specific resource files.
+        for name in ('phone_ops_string.json','a11y_string.json'):
+            path=output/rootPath/name
+            if path.exists():
+                other={r['name'] for r in json.loads(path.read_text())['string']}
+                if other.intersection(additional): raise ValueError('PANG string collision '+name)
+        emit_json(output/(rootPath+'string.json'),{'string':old},check)
+        emit_json(output/(rootPath+'plural.json'),{'plural':oldPlurals},check)
+        emit_json(output/(rootPath+'pang_string.json'),{'string':[{'name':k,'value':strings[k]} for k in additional]},check)
+        report[locale]={'sourceStrings':len(strings),'sourcePlurals':len(plurals),'updatedExisting':sorted(changed),
+                        'newShellKeys':additional,'omittedUnsupported':excluded,'sourceInputs':inputs}
+    return report
+
+
+def bridge_palette(root, output, mode, destination, roles, check):
+    source=(root/(THEME+'EtaMiuixColors.kt')).read_text().split('fun EtaColors.toMiuixColors',1)[1].split('base.copy(',1)[1].split('\n)',1)[0]
+    bridge=dict(re.findall(r'(\w+)\s*=\s*(\w+(?:\.copy\(alpha = [\d.]+f\))?)',source))
+    # These computed EtaColors meanings are read from the fixed source; guard exact expressions.
+    colors=(root/(THEME+'EtaColors.kt')).read_text()
+    assert 'val onStatus: Color get() = Color.White' in colors
+    assert 'val statusGlyph: Color get() = if (isDark) Color(0xFF15161A) else Color.White' in colors
+    assert 'val dangerText: Color get() = if (isDark) Color(0xFFFFADA7) else danger' in colors
+    values=dict(roles,onStatus='#FFFFFFFF',statusGlyph='#FF15161A' if mode=='dark' else '#FFFFFFFF',
+                dangerText='#FFFFADA7' if mode=='dark' else roles['danger'])
+    def resolve(expression):
+        if '.copy(' not in expression: return values[expression]
+        name,alpha=re.fullmatch(r'(\w+)\.copy\(alpha = ([\d.]+)f\)',expression).groups()
+        return '#'+f'{int(float(alpha)*255+.5):02X}'+values[name][3:]
+    relative=f'entry/src/main/resources/{destination}/element/color.json'
+    legacy=legacy_json(relative)
+    translated={'miuix_'+snake(k):resolve(v) for k,v in bridge.items() if k!='base'}
+    # Legacy component roles whose current meaning is explicit in the PANG tokens.
+    translated.update({
+        'eta_settings_background':roles['groupedCanvas'], 'eta_settings_primary':roles['primaryButton'],
+        'eta_settings_chip_selected':roles['surfaceSunken'], 'eta_preference_divider':roles['outline'],
+        'eta_status_success':roles['success'],'eta_status_error':roles['danger'],
+        'eta_status_warning':roles['attention'],'eta_status_running':roles['brand'],'eta_status_idle':roles['textSecondary'],
+    })
+    for item in legacy['color']:
+        if item['name'] in translated: item['value']=translated[item['name']]
+    emit_json(output/relative,legacy,check)
+    return sorted(translated)
+
 def generate(root, output, check):
     pinned(root)
     report={'pangCommit':REF,'inputs':{},'outputs':{}}
@@ -111,6 +220,14 @@ def generate(root, output, check):
     emit(output/'entry/src/main/resources/base/media/pang_paw.svg',paw,check)
     for fname in ('pang_serif_regular.otf','pang_serif_medium.otf'):
         copy('app/src/main/res/font/'+fname,'entry/src/main/resources/rawfile/fonts/'+fname)
+    registration_path = 'entry/src/main/ets/platform/EtaFonts.ets'
+    registration = subprocess.check_output(['git','-C',str(PROJECT.parent),'show',
+        LEGACY+':harmony-agent/'+registration_path],text=True)
+    registration = registration.replace("  static readonly Bold: string = 'EtaMonospaceBold';",
+        "  static readonly Bold: string = 'EtaMonospaceBold';\n  // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaTypography.kt @ " + REF + ".\n  static readonly BrandRegular: string = 'PangSerif';\n  static readonly BrandMedium: string = 'PangSerifMedium';")
+    registration = registration.replace("  fonts.registerFont({ familyName: EtaFontFamilies.Bold, familySrc: $rawfile('fonts/jetbrains_mono_bold.ttf') });",
+        "  fonts.registerFont({ familyName: EtaFontFamilies.Bold, familySrc: $rawfile('fonts/jetbrains_mono_bold.ttf') });\n  fonts.registerFont({ familyName: EtaFontFamilies.BrandRegular, familySrc: $rawfile('fonts/pang_serif_regular.otf') });\n  fonts.registerFont({ familyName: EtaFontFamilies.BrandMedium, familySrc: $rawfile('fonts/pang_serif_medium.otf') });")
+    emit(output/registration_path,registration,check)
     app_names=[]
     for dialect in ('values','values-b+zh+Hans','values-b+zh+Hant'):
         rel=f'app/src/main/res/{dialect}/strings.xml'
@@ -118,11 +235,14 @@ def generate(root, output, check):
     if len(set(app_names))!=1 or not app_names[0]: raise ValueError('Application name differs across locales')
     emit(output/'AppScope/resources/base/element/string.json',
          json.dumps({'string':[{'name':'app_name','value':app_names[0]}]},ensure_ascii=False,separators=(',',':'))+'\n',check)
+    report['strings']=current_strings(root,output,check)
     source=read(THEME+'EtaColors.kt').decode()
+    read(THEME+'EtaMiuixColors.kt')
     for mode,destination in [('light','base'),('dark','dark')]:
         values=palette(source,mode)
         path=output/f'entry/src/main/resources/{destination}/element/pang_color.json'
         emit_json(path,{'color':[{'name':'pang_'+snake(key),'value':value} for key,value in sorted(values.items())]},check)
+        report[mode+'MiuixAliases']=bridge_palette(root,output,mode,destination,values,check)
     for filename in ('EtaShapes.kt','EtaSpacing.kt','EtaTypography.kt','EtaMotion.kt','EtaElevation.kt'):
         read(THEME+filename)
     write_tokens(root,output,check)

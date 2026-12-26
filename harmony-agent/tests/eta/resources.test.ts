@@ -34,7 +34,7 @@ test('all Eta string keys and 22 plural keys are present in each locale', () => 
     assert.equal(values.find(v => v.name === 'module_desc')?.value, '在手机上运行的 AI 助手');
   }
   const scope = json('AppScope/resources/base/element/string.json').string as { name: string; value: string }[];
-  assert.deepEqual(scope.filter(v => v.name === 'app_name'), [{ name: 'app_name', value: '随身助手' }]);
+  assert.deepEqual(scope.filter(v => v.name === 'app_name'), [{ name: 'app_name', value: 'PANG' }]);
 });
 test('all 148 Material, 1 Miuix and 11 drawables have exact checked files', () => {
   const r = json('docs/eta-icons.json');
@@ -83,11 +83,11 @@ test('light and dark resources preserve Miuix roles, Eta overrides and alpha', (
   const palette = (locale: string): Map<string, string> => new Map(json(`entry/src/main/resources/${locale}/element/color.json`).color.map((c: { name: string; value: string }) => [c.name, c.value]));
   const light = palette('base'), dark = palette('dark'); assert.equal(light.size, 86); assert.equal(dark.size, 86);
   assert.deepEqual([...light.keys()], [...dark.keys()]);
-  assert.equal(light.get('miuix_primary'), '#FF3482FF'); assert.equal(dark.get('miuix_primary'), '#FF277AF7');
-  assert.equal(light.get('eta_settings_primary'), '#FF0080FF'); assert.equal(light.get('eta_settings_background'), '#FFF0F1F2');
-  assert.equal(dark.get('eta_settings_background'), '#FF242424');
-  assert.equal(light.get('miuix_window_dimming'), '#4D000000'); assert.equal(dark.get('miuix_window_dimming'), '#99000000');
-  assert.equal(dark.get('eta_preference_divider'), '#1AFFFFFF'); assert.equal(light.get('eta_status_success'), '#FF00BD13');
+  assert.equal(light.get('miuix_primary'), '#FF1A1A19'); assert.equal(dark.get('miuix_primary'), '#FFF2F1EE');
+  assert.equal(light.get('eta_settings_primary'), '#FF1A1A19'); assert.equal(light.get('eta_settings_background'), '#FFF3F2EF');
+  assert.equal(dark.get('eta_settings_background'), '#FF161615');
+  assert.equal(light.get('miuix_window_dimming'), '#33000000'); assert.equal(dark.get('miuix_window_dimming'), '#66000000');
+  assert.equal(dark.get('eta_preference_divider'), '#FF34332F'); assert.equal(light.get('eta_status_success'), '#FF1E8E4E');
 });
 test('font and brand binaries remain byte-identical to Eta assets', () => {
   for (const font of json('docs/eta-fonts.json').fonts as { path: string; sha256: string }[]) {
@@ -98,8 +98,29 @@ test('font and brand binaries remain byte-identical to Eta assets', () => {
   for (const row of json('docs/eta-icons.json').brands as { source: string; output: string }[]) assert.equal(sha(row.output), sha(resolve('..', row.source)));
 });
 test('license and Required Notice survive port and package resources', () => {
-  assert.equal(readFileSync('LICENSE', 'utf8'), readFileSync('../LICENSE', 'utf8'));
+  assert.equal(sha('LICENSE'), json('docs/pang-assets.json').inputs.LICENSE);
+  assert.equal(readFileSync('LICENSE', 'utf8'), readFileSync('entry/src/main/resources/rawfile/licenses/PANG-GPL-3.0.txt', 'utf8'));
   const license = readFileSync('entry/src/main/resources/rawfile/licenses/Eta-PolyForm-Noncommercial-1.0.0.txt', 'utf8');
   assert.match(license, /Required Notice: Copyright © 2026 蛮吉 \(Mangi-11\)\./);
   assert.match(readFileSync('entry/src/main/resources/rawfile/licenses/JetBrainsMono-OFL.txt', 'utf8'), /SIL OPEN FONT LICENSE/);
+});
+
+
+test('pinned PANG generation keeps all new shell resources in three locales with no duplicate keys', () => {
+  const report = json('docs/pang-assets.json');
+  assert.equal(report.pangCommit, 'bc97071646536047e93e2c1f2ca8a19f68e89816');
+  const expected = new Set(report.strings.base.newShellKeys);
+  for (const lang of ['base','en_US','zh_Hant']) {
+    const dir = `entry/src/main/resources/${lang}/element`;
+    const old = json(`${dir}/string.json`).string as { name: string; value: string }[];
+    const fresh = json(`${dir}/pang_string.json`).string as { name: string; value: string }[];
+    assert.deepEqual(new Set(fresh.map(v => v.name)), expected);
+    assert.equal(new Set([...old,...fresh].map(v => v.name)).size, old.length + fresh.length);
+    for (const key of ['eta_good_morning','eta_good_afternoon','eta_good_evening','hub_settings_search_hint','hub_settings_search_empty']) {
+      assert.ok([...old,...fresh].find(v => v.name === key)?.value, key);
+    }
+  }
+  for (const row of report.symbols as { path: string; sha256: string }[]) assert.equal(sha(row.path), row.sha256, row.path);
+  for (const [file,hash] of Object.entries(report.outputs)) assert.equal(sha(file),hash,file);
+  assert.match(readFileSync('entry/src/main/resources/rawfile/licenses/PangSerif-OFL.txt','utf8'), /SIL OPEN FONT LICENSE/);
 });

@@ -1,0 +1,672 @@
+{
+  "string": [
+    {
+      "name": "eta_clear_search",
+      "value": "Clear search"
+    },
+    {
+      "name": "eta_good_afternoon",
+      "value": "Good afternoon"
+    },
+    {
+      "name": "eta_good_evening",
+      "value": "Good evening"
+    },
+    {
+      "name": "eta_good_morning",
+      "value": "Good morning"
+    },
+    {
+      "name": "eta_new_session",
+      "value": "New chat"
+    },
+    {
+      "name": "focus_send",
+      "value": "Send message"
+    },
+    {
+      "name": "hub_bar_none",
+      "value": "Hide"
+    },
+    {
+      "name": "hub_bar_only_fixed",
+      "value": "Only Chats"
+    },
+    {
+      "name": "hub_bar_reset",
+      "value": "Reset"
+    },
+    {
+      "name": "hub_bar_slot",
+      "value": "Slot %1$d"
+    },
+    {
+      "name": "hub_bar_summary",
+      "value": "Chats stays first; pick the other three. You can also long-press the bottom bar to get here."
+    },
+    {
+      "name": "hub_bar_title",
+      "value": "Bottom Bar"
+    },
+    {
+      "name": "hub_compose_hint",
+      "value": "Ask anything, or let me do it on your phone…"
+    },
+    {
+      "name": "hub_compose_voice",
+      "value": "Voice input"
+    },
+    {
+      "name": "hub_effort_on",
+      "value": "Thinking"
+    },
+    {
+      "name": "hub_me_default_model",
+      "value": "Default Model"
+    },
+    {
+      "name": "hub_me_images",
+      "value": "Images"
+    },
+    {
+      "name": "hub_me_mcp",
+      "value": "MCP"
+    },
+    {
+      "name": "hub_me_models",
+      "value": "Models"
+    },
+    {
+      "name": "hub_me_no_model",
+      "value": "No Model Yet"
+    },
+    {
+      "name": "hub_me_onboarding_summary",
+      "value": "Model, permissions, background screen, a sample task"
+    },
+    {
+      "name": "hub_me_permissions_ok",
+      "value": "All Permissions Ready"
+    },
+    {
+      "name": "hub_me_permissions_pending",
+      "value": "%1$d Permissions Need Attention"
+    },
+    {
+      "name": "hub_me_permissions_summary",
+      "value": "Root, accessibility, background screen engine"
+    },
+    {
+      "name": "hub_me_pick_default_model",
+      "value": "Choose the Default Model"
+    },
+    {
+      "name": "hub_me_scheduled_summary",
+      "value": "Run tasks on a schedule"
+    },
+    {
+      "name": "hub_me_settings_summary",
+      "value": "Appearance, notifications, power key, background…"
+    },
+    {
+      "name": "hub_me_tasks_entry_running",
+      "value": "%1$d running · scheduled, completed, saved"
+    },
+    {
+      "name": "hub_me_tasks_entry_summary",
+      "value": "Scheduled, completed and saved tasks"
+    },
+    {
+      "name": "hub_me_tasks_running",
+      "value": "Running tasks"
+    },
+    {
+      "name": "hub_me_today_conversations",
+      "value": "Chats today"
+    },
+    {
+      "name": "hub_me_today_desktop",
+      "value": "Computer sessions today"
+    },
+    {
+      "name": "hub_running_more",
+      "value": "%1$d more"
+    },
+    {
+      "name": "hub_running_step",
+      "value": "Step %1$d"
+    },
+    {
+      "name": "hub_running_title",
+      "value": "In background: %1$s"
+    },
+    {
+      "name": "hub_running_view",
+      "value": "View"
+    },
+    {
+      "name": "hub_settings_search",
+      "value": "Search"
+    },
+    {
+      "name": "hub_settings_search_empty",
+      "value": "No matching settings"
+    },
+    {
+      "name": "hub_settings_search_hint",
+      "value": "Search chats, settings, skills or tasks"
+    },
+    {
+      "name": "hub_tab_characters",
+      "value": "Characters"
+    },
+    {
+      "name": "hub_tab_chat",
+      "value": "Chats"
+    },
+    {
+      "name": "hub_tab_desktop",
+      "value": "Computer"
+    },
+    {
+      "name": "hub_tab_images",
+      "value": "Images"
+    },
+    {
+      "name": "hub_tab_me",
+      "value": "Me"
+    },
+    {
+      "name": "hub_tab_memory",
+      "value": "Memory"
+    },
+    {
+      "name": "hub_tab_projects",
+      "value": "Projects"
+    },
+    {
+      "name": "hub_tab_scheduled",
+      "value": "Scheduled"
+    },
+    {
+      "name": "hub_tab_skills",
+      "value": "Skills"
+    },
+    {
+      "name": "hub_tab_tasks",
+      "value": "Tasks"
+    },
+    {
+      "name": "hub_tab_terminal",
+      "value": "Terminal"
+    },
+    {
+      "name": "layout_appearance_fold_process_summary",
+      "value": "Collapse finished steps. Tap to expand."
+    },
+    {
+      "name": "layout_appearance_render_diagnostics_summary",
+      "value": "Tap the frame rate at the top to copy the report"
+    },
+    {
+      "name": "layout_appearance_turn_stats_summary",
+      "value": "Show speed and time below replies"
+    },
+    {
+      "name": "layout_background_diagnostics_summary",
+      "value": "Export task, screen and crash logs"
+    },
+    {
+      "name": "layout_choose_model",
+      "value": "Choose a model for your first preset"
+    },
+    {
+      "name": "layout_common_tasks_description",
+      "value": "Each run starts a new chat with this model"
+    },
+    {
+      "name": "layout_default_preset",
+      "value": "Save with default reasoning"
+    },
+    {
+      "name": "layout_desktop_settings_entry_summary",
+      "value": "Sync DeepSeek Harness chats"
+    },
+    {
+      "name": "layout_home_short_prompt",
+      "value": "Ask anything"
+    },
+    {
+      "name": "layout_incidents",
+      "value": "Errors recorded · %1$d"
+    },
+    {
+      "name": "layout_incomplete",
+      "value": "Some sizes are unavailable"
+    },
+    {
+      "name": "layout_keep_screen_on_mode_all_summary",
+      "value": "All tasks keep the screen on and use more power"
+    },
+    {
+      "name": "layout_keep_screen_on_mode_foreground_summary",
+      "value": "Only in the app, chat or during main screen actions"
+    },
+    {
+      "name": "layout_largest",
+      "value": "Most space used by %1$s"
+    },
+    {
+      "name": "layout_light_gui_round_effort_setting_summary",
+      "value": "Think less after a successful tap or screen check"
+    },
+    {
+      "name": "layout_memory_budget_summary",
+      "value": "Up to %1$s characters, then read as needed"
+    },
+    {
+      "name": "layout_memory_off",
+      "value": "Off keeps notes and blocks access"
+    },
+    {
+      "name": "layout_memory_per_turn",
+      "value": "Memory per reply"
+    },
+    {
+      "name": "layout_missing",
+      "value": "Missing permissions · %1$d"
+    },
+    {
+      "name": "layout_model_presets_summary",
+      "value": "Switch models and reasoning from the chat title"
+    },
+    {
+      "name": "layout_one_tap_summary_all_on_adb",
+      "value": "Ready. Wireless debugging also controls system switches."
+    },
+    {
+      "name": "layout_one_tap_summary_pair",
+      "value": "Use root or pair once with Wireless debugging"
+    },
+    {
+      "name": "layout_pc_disconnected",
+      "value": "Disconnected"
+    },
+    {
+      "name": "layout_phone_off",
+      "value": "Direct tools off"
+    },
+    {
+      "name": "layout_phone_on",
+      "value": "Direct tools on"
+    },
+    {
+      "name": "layout_recent_start",
+      "value": "Last launch · %1$s s"
+    },
+    {
+      "name": "layout_run_indicators_entry_summary",
+      "value": "Screen edges, capsule or Live Updates"
+    },
+    {
+      "name": "layout_scheduled_ed_health_battery_summary",
+      "value": "Unrestricted battery use keeps tasks online"
+    },
+    {
+      "name": "layout_scheduled_ed_health_exact_alarm_summary",
+      "value": "Off can delay tasks by a few minutes"
+    },
+    {
+      "name": "layout_scheduled_ed_health_notification_summary",
+      "value": "Tasks still run without result alerts"
+    },
+    {
+      "name": "layout_scheduled_intro",
+      "value": "Only important results trigger an alert"
+    },
+    {
+      "name": "layout_settings_haptics_summary",
+      "value": "A short vibration for actions and completed tasks"
+    },
+    {
+      "name": "layout_skills_choose_package",
+      "value": "ZIP with SKILL.md or a QR image"
+    },
+    {
+      "name": "layout_unavailable",
+      "value": "Could not load errors"
+    },
+    {
+      "name": "layout_usage_note",
+      "value": "Chats and tasks on this phone only. No cost estimate."
+    },
+    {
+      "name": "layout_web_off",
+      "value": "Web off"
+    },
+    {
+      "name": "layout_web_on",
+      "value": "Web on"
+    },
+    {
+      "name": "layout_web_tools_deepseek_linked_note",
+      "value": "Using the model key unless you enter another"
+    },
+    {
+      "name": "layout_web_tools_deepseek_note",
+      "value": "Leave blank to try the DeepSeek model key"
+    },
+    {
+      "name": "layout_web_tools_overview_remote_note",
+      "value": "If the service fails, read on this phone"
+    },
+    {
+      "name": "layout_web_tools_overview_resilient_note",
+      "value": "Switch to DuckDuckGo if Bing fails"
+    },
+    {
+      "name": "library39_all",
+      "value": "All"
+    },
+    {
+      "name": "library39_chart",
+      "value": "Charts"
+    },
+    {
+      "name": "library39_empty",
+      "value": "Ask PANG to make a chart. It will appear here."
+    },
+    {
+      "name": "library39_failed",
+      "value": "Could not read the library. Try opening it again."
+    },
+    {
+      "name": "library39_file",
+      "value": "Files"
+    },
+    {
+      "name": "library39_global_search_hint",
+      "value": "Library, chats, settings, skills, tasks"
+    },
+    {
+      "name": "library39_image",
+      "value": "Pictures"
+    },
+    {
+      "name": "library39_missing",
+      "value": "Original file is missing"
+    },
+    {
+      "name": "library39_no_matches",
+      "value": "No matching creations"
+    },
+    {
+      "name": "library39_original",
+      "value": "Go to the original chat"
+    },
+    {
+      "name": "library39_scanning",
+      "value": "Finding your creations…"
+    },
+    {
+      "name": "library39_search",
+      "value": "Search titles"
+    },
+    {
+      "name": "library39_table",
+      "value": "Tables"
+    },
+    {
+      "name": "library39_title",
+      "value": "Library"
+    },
+    {
+      "name": "library39_web",
+      "value": "Pages"
+    },
+    {
+      "name": "search_chats",
+      "value": "Conversations"
+    },
+    {
+      "name": "search_chats_unavailable",
+      "value": "Conversation search is temporarily unavailable"
+    },
+    {
+      "name": "search_no_browser",
+      "value": "No browser can open this link"
+    },
+    {
+      "name": "search_open_failed",
+      "value": "Cannot open this link right now"
+    },
+    {
+      "name": "search_settings_group",
+      "value": "Settings"
+    },
+    {
+      "name": "search_show_all",
+      "value": "Show all (%1$d)"
+    },
+    {
+      "name": "search_skills",
+      "value": "Skills"
+    },
+    {
+      "name": "search_tasks",
+      "value": "Saved tasks"
+    },
+    {
+      "name": "settings_cat_about",
+      "value": "Data & About"
+    },
+    {
+      "name": "settings_cat_about_summary",
+      "value": "Backup, cleanup, diagnostics, updates"
+    },
+    {
+      "name": "settings_cat_assistant",
+      "value": "Wake & Voice"
+    },
+    {
+      "name": "settings_cat_assistant_summary",
+      "value": "Power button, floating assistant, speech"
+    },
+    {
+      "name": "settings_cat_conversation_summary",
+      "value": "Launch, titles, replies, memory"
+    },
+    {
+      "name": "settings_cat_general",
+      "value": "Appearance & General"
+    },
+    {
+      "name": "settings_cat_general_summary",
+      "value": "Colors, dark mode, language, haptics"
+    },
+    {
+      "name": "settings_cat_models",
+      "value": "Models & Thinking"
+    },
+    {
+      "name": "settings_cat_models_summary",
+      "value": "Providers, presets, reasoning effort"
+    },
+    {
+      "name": "settings_cat_permissions",
+      "value": "Permissions & Safety"
+    },
+    {
+      "name": "settings_cat_permissions_summary",
+      "value": "System permissions; ask before paying or sending"
+    },
+    {
+      "name": "settings_cat_phone",
+      "value": "Phone Tasks"
+    },
+    {
+      "name": "settings_cat_phone_summary",
+      "value": "Speed, running indicators, notifications, schedules"
+    },
+    {
+      "name": "settings_cat_tools",
+      "value": "Tools & Extensions"
+    },
+    {
+      "name": "settings_cat_tools_summary",
+      "value": "Web, images, terminal, skills, MCP"
+    },
+    {
+      "name": "settings_conversation_memory",
+      "value": "Conversations & Memory"
+    },
+    {
+      "name": "settings_default_reasoning_effort",
+      "value": "Default Reasoning Effort"
+    },
+    {
+      "name": "settings_extensions",
+      "value": "Extensions"
+    },
+    {
+      "name": "settings_haptics_title",
+      "value": "Haptic Feedback"
+    },
+    {
+      "name": "settings_keep_screen_on",
+      "value": "Keep Screen On While Running"
+    },
+    {
+      "name": "settings_sec_data",
+      "value": "Data"
+    },
+    {
+      "name": "settings_sec_diagnostics",
+      "value": "Diagnostics"
+    },
+    {
+      "name": "settings_sec_files",
+      "value": "Files & Terminal"
+    },
+    {
+      "name": "settings_sec_notify",
+      "value": "Notifications"
+    },
+    {
+      "name": "settings_sec_overlay",
+      "value": "Floating Window & Voice"
+    },
+    {
+      "name": "settings_sec_replies",
+      "value": "Replies"
+    },
+    {
+      "name": "settings_sec_running",
+      "value": "While Running"
+    },
+    {
+      "name": "settings_sec_sensitive",
+      "value": "Sensitive Actions"
+    },
+    {
+      "name": "settings_sec_speed",
+      "value": "Speed"
+    },
+    {
+      "name": "settings_sec_system",
+      "value": "System Permissions"
+    },
+    {
+      "name": "settings_sec_thinking",
+      "value": "Thinking"
+    },
+    {
+      "name": "settings_sec_web",
+      "value": "Web & Images"
+    },
+    {
+      "name": "settings_startup_conversation",
+      "value": "Open at Launch"
+    },
+    {
+      "name": "settings_startup_conversation_new",
+      "value": "New Conversation"
+    },
+    {
+      "name": "settings_startup_conversation_resume",
+      "value": "Last Conversation"
+    },
+    {
+      "name": "settings_words_appearance",
+      "value": "Dark mode, night, colors, accent, dynamic island, capsule, pill, floating, screen glow, edge light, run indicators, live updates, camera cutout, swipe back"
+    },
+    {
+      "name": "settings_words_backup",
+      "value": "Export, import, restore, migrate, new phone, ChatGPT, Claude, chat export"
+    },
+    {
+      "name": "settings_words_computer",
+      "value": "PC, desktop, DeepSeek Harness, DSH, pairing, sessions, team, remote"
+    },
+    {
+      "name": "settings_words_diagnostics",
+      "value": "Crash, startup time, log, safe mode, engine test report"
+    },
+    {
+      "name": "settings_words_models",
+      "value": "API key, sign in, DeepSeek, OpenAI, Claude, Gemini, custom endpoint"
+    },
+    {
+      "name": "settings_words_permissions",
+      "value": "Turn everything on, one tap, wireless debugging, ADB, pairing code, Shizuku, root, accessibility, overlay, notifications, battery, background running, microphone, location, calendar, all files, engine, background screen"
+    },
+    {
+      "name": "settings_words_power_key",
+      "value": "Power button, side key, wake, digital assistant, default assistant, Gemini, Bixby, ColorOS, HyperOS"
+    },
+    {
+      "name": "settings_words_run_indicators",
+      "value": "Dynamic island, capsule, pill, floating, screen glow, edge light, live updates, progress, camera cutout"
+    },
+    {
+      "name": "settings_words_safety",
+      "value": "Payment, pay, transfer, bank, send, delete, blocked apps, activity log"
+    },
+    {
+      "name": "settings_words_scheduled",
+      "value": "Timer, alarm, every day, automation, repeat, cron"
+    },
+    {
+      "name": "settings_words_speech",
+      "value": "Speech recognition, dictation, voice input, read aloud, microphone, TTS, continuous conversation, keep listening, listen again"
+    },
+    {
+      "name": "sidebar_close",
+      "value": "Close sidebar"
+    },
+    {
+      "name": "sidebar_more",
+      "value": "More"
+    },
+    {
+      "name": "sidebar_open",
+      "value": "Open sidebar"
+    },
+    {
+      "name": "sidebar_pin_to_bar",
+      "value": "Pin to bottom bar"
+    },
+    {
+      "name": "sidebar_pinned",
+      "value": "Pinned"
+    },
+    {
+      "name": "sidebar_pinned_to_bar",
+      "value": "%1$s is now in the bottom bar"
+    },
+    {
+      "name": "sidebar_view_all",
+      "value": "View all"
+    }
+  ]
+}

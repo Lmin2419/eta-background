@@ -122,7 +122,7 @@
     },
     {
       "name": "agent_accessibility_label",
-      "value": "随身助手 Agent"
+      "value": "PANG Agent"
     },
     {
       "name": "appearance_accent_blue",
@@ -478,7 +478,7 @@
     },
     {
       "name": "capability_background_failed",
-      "value": "无法开始后台任务，请回到 随身助手 后重试"
+      "value": "无法开始后台任务，请回到 PANG 后重试"
     },
     {
       "name": "capability_coloros_required",
@@ -510,7 +510,7 @@
     },
     {
       "name": "capability_hook_assistants_summary",
-      "value": "通过系统助手入口调用 随身助手 Runtime。需要 LSPosed 启用 随身助手、对应助手作用域，以及支持的 ColorOS 或 HyperOS。"
+      "value": "通过系统助手入口调用 PANG Runtime。需要 LSPosed 启用 PANG、对应助手作用域，以及支持的 ColorOS 或 HyperOS。"
     },
     {
       "name": "capability_hook_google",
@@ -654,7 +654,7 @@
     },
     {
       "name": "capability_root_device_summary",
-      "value": "冻结与停止应用、修改受保护系统设置、读取系统日志。需要 随身助手 获得 Root 授权。"
+      "value": "冻结与停止应用、修改受保护系统设置、读取系统日志。需要 PANG 获得 Root 授权。"
     },
     {
       "name": "capability_root_features",
@@ -786,7 +786,7 @@
     },
     {
       "name": "capability_xposed_connected",
-      "value": "服务已连接，不代表 随身助手 模块已启用"
+      "value": "服务已连接，不代表 PANG 模块已启用"
     },
     {
       "name": "capability_xposed_disconnected",
@@ -798,7 +798,7 @@
     },
     {
       "name": "capability_xposed_help_summary",
-      "value": "在 LSPosed 中启用 随身助手 并检查作用域。服务连接不代表模块已启用，关闭模块后连接仍可能保留；实际生效取决于目标进程是否加载 Hook。"
+      "value": "在 LSPosed 中启用 PANG 并检查作用域。服务连接不代表模块已启用，关闭模块后连接仍可能保留；实际生效取决于目标进程是否加载 Hook。"
     },
     {
       "name": "capability_xposed_service",
@@ -834,7 +834,7 @@
     },
     {
       "name": "chat_eta_working",
-      "value": "随身助手 正在执行…"
+      "value": "PANG 正在执行…"
     },
     {
       "name": "chat_image_attachment",
@@ -842,7 +842,7 @@
     },
     {
       "name": "chat_input_hint",
-      "value": "交给 随身助手 去完成"
+      "value": "交给 PANG 去完成"
     },
     {
       "name": "chat_next_candidate",
@@ -1022,11 +1022,11 @@
     },
     {
       "name": "conversation_preview_empty",
-      "value": "直接输入问题，必要时 随身助手 会操作手机"
+      "value": "直接输入问题，必要时 PANG 会操作手机"
     },
     {
       "name": "conversation_preview_reasoning",
-      "value": "随身助手 正在思考"
+      "value": "PANG 正在思考"
     },
     {
       "name": "conversation_preview_tool_call",
@@ -1126,7 +1126,7 @@
     },
     {
       "name": "data_backup_import_confirm_title",
-      "value": "导入 随身助手 数据？"
+      "value": "导入 PANG 数据？"
     },
     {
       "name": "data_backup_import_summary",
@@ -1202,7 +1202,7 @@
     },
     {
       "name": "eta_catalog_key_hint",
-      "value": "读取目录不会上传随身助手的 API Key"
+      "value": "读取目录不会上传PANG的 API Key"
     },
     {
       "name": "eta_catalog_loading",
@@ -1386,11 +1386,11 @@
     },
     {
       "name": "eta_port_about_license",
-      "value": "PolyForm Noncommercial 1.0.0，仅限非商业用途"
+      "value": "GPL-3.0"
     },
     {
       "name": "eta_port_about_title",
-      "value": "基于 Eta 移植"
+      "value": "基于 PANG 移植"
     },
     {
       "name": "eta_port_required_notice",
@@ -1558,7 +1558,7 @@
     },
     {
       "name": "execution_title",
-      "value": "随身助手 正在运行"
+      "value": "PANG 正在运行"
     },
     {
       "name": "injected_app_tool",
@@ -1570,7 +1570,7 @@
     },
     {
       "name": "injected_breeno_custom_model_disabled",
-      "value": "请先在 随身助手 设置中启用“小布自定义模型”"
+      "value": "请先在 PANG 设置中启用“小布自定义模型”"
     },
     {
       "name": "injected_breeno_failed",
@@ -1578,15 +1578,15 @@
     },
     {
       "name": "injected_completed",
-      "value": "随身助手 已完成本轮任务"
+      "value": "PANG 已完成本轮任务"
     },
     {
       "name": "injected_executing",
-      "value": "随身助手 正在执行任务…"
+      "value": "PANG 正在执行任务…"
     },
     {
       "name": "injected_failed",
-      "value": "随身助手 处理失败，请稍后重试"
+      "value": "PANG 处理失败，请稍后重试"
     },
     {
       "name": "injected_image_cache_limit",
@@ -1610,7 +1610,7 @@
     },
     {
       "name": "injected_reasoning",
-      "value": "随身助手 正在思考…"
+      "value": "PANG 正在思考…"
     },
     {
       "name": "injected_reasoning_label",
@@ -2042,7 +2042,7 @@
     },
     {
       "name": "linux_root_unavailable",
-      "value": "未获得 Root 权限，请在 Root 管理器中授权 随身助手"
+      "value": "未获得 Root 权限，请在 Root 管理器中授权 PANG"
     },
     {
       "name": "linux_sdcard_available",
@@ -2358,7 +2358,7 @@
     },
     {
       "name": "notification_history_service_label",
-      "value": "随身助手 通知历史"
+      "value": "PANG 通知历史"
     },
     {
       "name": "overlay_capsule_toggle",
@@ -2406,7 +2406,7 @@
     },
     {
       "name": "overlay_result_open_eta",
-      "value": "回到 随身助手"
+      "value": "回到 PANG"
     },
     {
       "name": "overlay_result_ready",
@@ -2430,11 +2430,11 @@
     },
     {
       "name": "overlay_settings_choose_app",
-      "value": "请在系统悬浮窗权限列表中选择 随身助手 后台版。"
+      "value": "请在系统悬浮窗权限列表中选择 PANG 后台版。"
     },
     {
       "name": "overlay_settings_unavailable",
-      "value": "无法打开系统设置，请手动进入系统设置 → 应用 → 随身助手 后台版管理悬浮窗权限。"
+      "value": "无法打开系统设置，请手动进入系统设置 → 应用 → PANG 后台版管理悬浮窗权限。"
     },
     {
       "name": "overlay_stop_task",
@@ -2462,7 +2462,7 @@
     },
     {
       "name": "overlay_supplement_hint",
-      "value": "补充指令，随身助手 会继续当前任务"
+      "value": "补充指令，PANG 会继续当前任务"
     },
     {
       "name": "overlay_supplement_received",
@@ -2534,7 +2534,7 @@
     },
     {
       "name": "page_choose_eta_as_your_default_digital_assistant_4a73a9",
-      "value": "选择 随身助手 作为默认数字助理"
+      "value": "选择 PANG 作为默认数字助理"
     },
     {
       "name": "page_clear_84fcd7",
@@ -2630,7 +2630,7 @@
     },
     {
       "name": "page_eta_is_executing_032532",
-      "value": "随身助手 正在执行…"
+      "value": "PANG 正在执行…"
     },
     {
       "name": "page_examine_40ffb3",
@@ -2702,7 +2702,7 @@
     },
     {
       "name": "page_leave_it_to_eta_to_finish_3d378f",
-      "value": "交给 随身助手 去完成"
+      "value": "交给 PANG 去完成"
     },
     {
       "name": "page_linux_tool_environment_is_ready_9b845b",
@@ -2786,11 +2786,11 @@
     },
     {
       "name": "page_please_grant_eta_root_permissions_in_kernelsu_7b1bc8",
-      "value": "请在 KernelSU 中授予 随身助手 root 权限"
+      "value": "请在 KernelSU 中授予 PANG root 权限"
     },
     {
       "name": "page_please_grant_eta_root_permissions_in_magisk_298c7d",
-      "value": "请在 Magisk 中授予 随身助手 root 权限"
+      "value": "请在 Magisk 中授予 PANG root 权限"
     },
     {
       "name": "page_processing_dde1db",
@@ -2858,7 +2858,7 @@
     },
     {
       "name": "page_root_permission_is_not_obtained_please_authorize_eta_fdb6ab",
-      "value": "未获得 Root 权限，请在 Root 管理器中授权 随身助手"
+      "value": "未获得 Root 权限，请在 Root 管理器中授权 PANG"
     },
     {
       "name": "page_save_configuration_817af1",
@@ -3074,7 +3074,7 @@
     },
     {
       "name": "permission_local_network_settings_unavailable",
-      "value": "无法打开设置，请在系统设置中找到 随身助手 的应用权限，允许“附近的设备”。"
+      "value": "无法打开设置，请在系统设置中找到 PANG 的应用权限，允许“附近的设备”。"
     },
     {
       "name": "permission_local_network_summary",
@@ -3214,7 +3214,7 @@
     },
     {
       "name": "read_aloud_notification_title",
-      "value": "随身助手 正在朗读"
+      "value": "PANG 正在朗读"
     },
     {
       "name": "reasoning_collapse",
@@ -3234,7 +3234,7 @@
     },
     {
       "name": "recognition_service_label",
-      "value": "随身助手 语音识别"
+      "value": "PANG 语音识别"
     },
     {
       "name": "remote_model_import_confirm",
@@ -3462,7 +3462,7 @@
     },
     {
       "name": "skill_deleted_message",
-      "value": "“%1$s”已从 随身助手 删除。"
+      "value": "“%1$s”已从 PANG 删除。"
     },
     {
       "name": "skill_enabled_message",
@@ -3690,7 +3690,7 @@
     },
     {
       "name": "speech_mic_permission",
-      "value": "请允许 随身助手 使用麦克风"
+      "value": "请允许 PANG 使用麦克风"
     },
     {
       "name": "speech_minimax_connection_note",
@@ -3738,7 +3738,7 @@
     },
     {
       "name": "speech_preview_default_text",
-      "value": "你好，我是 随身助手。今天下午三点半有一场会议，预计持续 45 分钟。我们也可以用中文聊聊 Android 和 AI。"
+      "value": "你好，我是 PANG。今天下午三点半有一场会议，预计持续 45 分钟。我们也可以用中文聊聊 Android 和 AI。"
     },
     {
       "name": "speech_preview_loading",
@@ -3794,7 +3794,7 @@
     },
     {
       "name": "speech_recognition_enabled_summary",
-      "value": "使用 随身助手 的系统或云端语音输入"
+      "value": "使用 PANG 的系统或云端语音输入"
     },
     {
       "name": "speech_recognition_title",
@@ -4182,7 +4182,7 @@
     },
     {
       "name": "state_deletion_is_not_complete_eta_will_try_to_recover_whe_c4297e",
-      "value": "删除未完成。随身助手 会在刷新 Skills 列表时尝试恢复，请确认状态后再重试。"
+      "value": "删除未完成。PANG 会在刷新 Skills 列表时尝试恢复，请确认状态后再重试。"
     },
     {
       "name": "state_direct_access_to_equipment_eda92c",
@@ -4390,7 +4390,7 @@
     },
     {
       "name": "state_ui_the_installation_failed_and_automatic_recovery_d_0d9e01",
-      "value": "安装失败且自动恢复未完整完成。随身助手 已在应用私有目录保留恢复备份，请先检查 Skills 列表并停止继续安装。"
+      "value": "安装失败且自动恢复未完整完成。PANG 已在应用私有目录保留恢复备份，请先检查 Skills 列表并停止继续安装。"
     },
     {
       "name": "state_ui_the_local_zip_must_contain_only_one_skill_b89daf",
@@ -4590,11 +4590,11 @@
     },
     {
       "name": "systemizer_grant_kernelsu",
-      "value": "请在 KernelSU 中授予 随身助手 root 权限"
+      "value": "请在 KernelSU 中授予 PANG root 权限"
     },
     {
       "name": "systemizer_grant_magisk",
-      "value": "请在 Magisk 中授予 随身助手 root 权限"
+      "value": "请在 Magisk 中授予 PANG root 权限"
     },
     {
       "name": "systemizer_installed",
@@ -5758,7 +5758,7 @@
     },
     {
       "name": "ui_about_github_star_hint",
-      "value": "如果 随身助手 帮到了你，请在 GitHub 点个 Star，这对我们意义重大"
+      "value": "如果 PANG 帮到了你，请在 GitHub 点个 Star，这对我们意义重大"
     },
     {
       "name": "ui_about_github_star_title",
@@ -6222,7 +6222,7 @@
     },
     {
       "name": "ui_this_will_close_the_current_page_and_clear_eta_brows_1cd331",
-      "value": "将关闭当前页面并清除 随身助手 浏览器的 Cookie 与站点数据。外部浏览器不会受到影响。"
+      "value": "将关闭当前页面并清除 PANG 浏览器的 Cookie 与站点数据。外部浏览器不会受到影响。"
     },
     {
       "name": "ui_tool_a72ef1",
@@ -6266,7 +6266,7 @@
     },
     {
       "name": "voice_audio_permission",
-      "value": "请在 随身助手 应用权限中允许麦克风，然后重新唤醒；点击麦克风可打开设置"
+      "value": "请在 PANG 应用权限中允许麦克风，然后重新唤醒；点击麦克风可打开设置"
     },
     {
       "name": "voice_completed",
@@ -6278,7 +6278,7 @@
     },
     {
       "name": "voice_failed",
-      "value": "随身助手 执行失败"
+      "value": "PANG 执行失败"
     },
     {
       "name": "voice_finish_speech",
@@ -6286,7 +6286,7 @@
     },
     {
       "name": "voice_input_hint",
-      "value": "发消息问 随身助手…"
+      "value": "发消息问 PANG…"
     },
     {
       "name": "voice_input_request",
@@ -6294,7 +6294,7 @@
     },
     {
       "name": "voice_interaction_service_label",
-      "value": "随身助手"
+      "value": "PANG"
     },
     {
       "name": "voice_language_not_supported",
@@ -6354,7 +6354,7 @@
     },
     {
       "name": "voice_running_tool",
-      "value": "随身助手 正在执行 %1$s"
+      "value": "PANG 正在执行 %1$s"
     },
     {
       "name": "voice_send",
