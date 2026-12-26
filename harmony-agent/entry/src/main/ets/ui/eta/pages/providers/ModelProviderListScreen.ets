@@ -121,5 +121,5 @@ export struct ModelProviderListScreen {
       },(providers:ModelProfile[])=>providerVisibleListKey(providers,this.state.selectedProviderId,!!this.state.providerSearch))
     }
   }}
-  build(){MiuixScaffoldPage({title:$r('app.string.ui_model_provider_e8c7f5'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
+  build(){MiuixScaffoldPage({title:$r('app.string.ui_model_provider_e8c7f5'),alignContentTop:true,blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
 }
