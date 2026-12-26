@@ -1,0 +1,84 @@
+{
+  "string": [
+    {
+      "name": "pang_role_title",
+      "value": "Local role library"
+    },
+    {
+      "name": "pang_role_scope",
+      "value": "Manually saves role names and descriptions on this device only. Does not bind chats, generate automatically, or send to a model."
+    },
+    {
+      "name": "pang_role_name",
+      "value": "Role name"
+    },
+    {
+      "name": "pang_role_description",
+      "value": "Role description"
+    },
+    {
+      "name": "pang_role_save",
+      "value": "Save role"
+    },
+    {
+      "name": "pang_role_cancel",
+      "value": "Cancel editing"
+    },
+    {
+      "name": "pang_role_saved",
+      "value": "Role saved"
+    },
+    {
+      "name": "pang_role_removed",
+      "value": "Role deleted"
+    },
+    {
+      "name": "pang_role_failed",
+      "value": "Operation not completed. Return to the list, refresh and try again."
+    },
+    {
+      "name": "pang_role_unavailable",
+      "value": "Local roles cannot be read right now."
+    },
+    {
+      "name": "pang_role_retry",
+      "value": "Reload"
+    },
+    {
+      "name": "pang_role_create",
+      "value": "New role"
+    },
+    {
+      "name": "pang_role_empty",
+      "value": "No local role records yet."
+    },
+    {
+      "name": "pang_role_no_description",
+      "value": "No description"
+    },
+    {
+      "name": "pang_role_edit",
+      "value": "Edit role"
+    },
+    {
+      "name": "pang_role_delete",
+      "value": "Delete role"
+    },
+    {
+      "name": "pang_role_list",
+      "value": "Back to role list"
+    },
+    {
+      "name": "pang_role_delete_confirm",
+      "value": "Delete this role record? This cannot be undone."
+    },
+    {
+      "name": "pang_role_cancel_delete",
+      "value": "Cancel deletion"
+    },
+    {
+      "name": "pang_role_confirm_delete",
+      "value": "Confirm deletion"
+    }
+  ]
+}
