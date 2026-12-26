@@ -222,12 +222,16 @@ class TaskIslandTest {
         walk(TASK_CAPSULE_TAG, "harmony-rest", 200, listOf(8, 14, 20, 200))
         val line = drop()!!
         assertTrue("看得见、点得到的一截至少 28dp 高：$line", line.bottom - maxOf(line.top, BAR.toFloat()) >= 28 * 2)
+        val hit = touch.value.last()
+        assertTrue("状态栏下能点的区域至少 44dp", hit.top + plan.top >= BAR && hit.height >= 44 * 2)
+        assertTrue("点击区在窗口之内", hit.bottom <= window.value.height)
         joined("平时")
         val rest = window.value
         assertTrue("收着时窗口不横在整条标题栏上：$rest", rest.width < plan.cardWidth * 0.7f)
         assertEquals("从出现到停稳没改过窗口", 1, sizes.size)
 
-        val at = belowTheBar()
+        // 最下面一格也要点得到，黑底本身只有约 35dp 高。
+        val at = Offset(line.center.x, (hit.bottom + plan.top - 1).toFloat())
         val down = android.os.SystemClock.uptimeMillis()
         panel.touch(android.view.MotionEvent.ACTION_DOWN, at.x, at.y, down)
         walk(TASK_CAPSULE_TAG, "harmony-press", 6, listOf(6))

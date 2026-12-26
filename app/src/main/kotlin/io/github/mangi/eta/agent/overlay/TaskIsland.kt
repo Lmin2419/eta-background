@@ -311,10 +311,14 @@ internal fun TaskIsland(
             fun below(size: IntSize) = plan.under(size.width).let {
                 IntRect(middle + it.left, plan.dropTop, middle + it.right, plan.dropTop + size.height)
             }
-            val drop = if (showing && content != null) below(card) else if (sentence != null) below(spoken) else null
+            val hintTouch = if (sentence != null) {
+                val minHeight = if (plan.covered) IslandPlan.LINE_TOUCH_DP.dp.roundToPx() else 0
+                below(spoken.copy(height = maxOf(spoken.height, minHeight)))
+            } else null
+            val drop = if (showing && content != null) below(card) else hintTouch
             val island = IntRect(middle + small.left, 0, middle + small.right, plan.band)
             // 触摸的范围按停稳以后算，动画里不跟着变：每变一次系统都要重新登记一遍窗口。
-            val hanging = drop?.takeIf { if (expanded) content != null else speaking && sentence != null }?.let { if (expanded) it else below(spoken) }
+            val hanging = drop?.takeIf { if (expanded) content != null else speaking && sentence != null }?.let { if (expanded) it else hintTouch }
             // 岛和下面那块之间连着的一截也算：点在黑色上，不该点到后面的应用。
             val wantedTouch = if (tucked) emptyList() else listOfNotNull(if (hanging != null) island.copy(bottom = plan.dropTop) else island, hanging)
             if (touch.value != wantedTouch) touch.value = wantedTouch

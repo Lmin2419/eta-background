@@ -68,6 +68,8 @@ internal data class IslandPlan(
         /** 一句话左右、上下各留多少。 */
         const val LINE_SIDE_DP = 18
         const val LINE_PAD_DP = 8
+        /** 只给手指多留一点余地，短话的字和黑底仍按原大小画。 */
+        const val LINE_TOUCH_DP = 44
         /** 一直挂着的那句话最多多宽：十来个字。 */
         private const val HINT_MAX_DP = 144
         /** 弹簧到头会冲过一点点再回来，窗口比卡片四周多留这么多，不切到它。 */
@@ -159,8 +161,9 @@ internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHe
     // 弹簧冲过一点点时不切到边。
     val slack = px(IslandPlan.SLACK_DP)
     val widest = small(wing(Int.MAX_VALUE)).windowWidth
-    val line = dropTop + (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
-        2 * px(IslandPlan.LINE_PAD_DP) + slack
+    val line = dropTop + maxOf(px(IslandPlan.LINE_TOUCH_DP),
+        (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
+            2 * px(IslandPlan.LINE_PAD_DP) + slack)
     if (covered && level != CapsuleLevel.Card)
         return IntSize(maxOf(under(lineRoom + 2 * px(IslandPlan.LINE_SIDE_DP)).windowWidth, widest) + 2 * slack, line)
     return IntSize(maxOf(cardWidth, widest) + 2 * slack, when (level) {
