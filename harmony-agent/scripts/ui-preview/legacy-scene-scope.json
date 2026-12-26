@@ -407,6 +407,13 @@
         "data"
       ],
       "accepted_sha256": "a521be892185f69527a78170cf0b191f46622eb94a1b7e9f5014b1c062333777"
+    },
+    "59-pang41-existing-gallery-grid.json": {
+      "name": "59-pang41-existing-gallery-grid",
+      "lines": [
+        "data"
+      ],
+      "accepted_sha256": "429cee9223bdf210901b8985e001accb96b02d7d3d0c9632ae95f08d52f3a0e6"
     }
   }
 }
