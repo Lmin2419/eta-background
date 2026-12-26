@@ -13,7 +13,7 @@ import { hdcCommand, nativeHdcAvailable, quote, startHdc } from './HdcConnection
 
 function said(error: Object): string {
   const e = error as BusinessError;
-  return (e.code ? '错误码 ' + String(e.code) + '，' : '') + String(e.message || '没有说明').slice(0, 100);
+  return (e.code ? '错误码 ' + String(e.code) + '，' : '') + String(e.message || '没有说明').slice(0, 200);
 }
 
 class HdcTrialChannel implements TrialChannel {
@@ -170,6 +170,8 @@ export class TrialPlatform {
   readonly background: BackgroundTrial;
   private listeners: Array<() => void> = [];
   private operateDelay: number = -1;
+  /** 要一直留着，不然会被回收，就收不到锁屏了。 */
+  private screenEvents: commonEventManager.CommonEventSubscriber | undefined = undefined;
   private preview: boolean;
 
   private constructor(context: common.UIAbilityContext, preview: boolean) {
@@ -217,6 +219,7 @@ export class TrialPlatform {
     try {
       const events: string[] = [commonEventManager.Support.COMMON_EVENT_SCREEN_OFF, commonEventManager.Support.COMMON_EVENT_SCREEN_ON];
       const subscriber = commonEventManager.createSubscriberSync({ events: events });
+      this.screenEvents = subscriber;
       commonEventManager.subscribe(subscriber, (error: BusinessError, data: commonEventManager.CommonEventData): void => {
         if (!error) this.background.setLocked(data.event === commonEventManager.Support.COMMON_EVENT_SCREEN_OFF);
       });

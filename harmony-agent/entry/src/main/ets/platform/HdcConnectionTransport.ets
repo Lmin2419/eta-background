@@ -1,5 +1,6 @@
 // 随身助手原创代码（D0b3）：把原生 HDC 客户端包装成 D0b1 的 HdcTransport。
 // 原生库加载失败时绝不抛出：所有调用前检查模块与方法是否存在。
+import { fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import nativeHdc from 'libagent_hdc.so';
 import { HdcConnectionSnapshot, HdcConnectOutcome, HdcTransport, HdcTransportEvent, validateHdcTarget } from '../core/eta/device/hdcConnection';
@@ -36,9 +37,14 @@ const SHELL_TIMEOUT_MS = 15000;
 const TRUST_WAIT_MS = 60000;
 
 /** 整个应用只有一个连接服务，谁先用谁启动。 */
+/** 原生库不会自己建文件夹；文件夹不在时它永远起不来，而且一个进程里只能起一次。 */
+async function startIn(path: string): Promise<void> {
+  if (!fs.accessSync(path)) fs.mkdirSync(path, true);
+  await native().start(path);
+}
 export function startHdc(context: common.UIAbilityContext): Promise<void> {
   if (startPromise === undefined) {
-    startPromise = native().start(context.filesDir + '/hdc').catch((error: Object) => {
+    startPromise = startIn(context.filesDir + '/hdc').catch((error: Object) => {
       startPromise = undefined;
       console.error('[phoneOps] start error: ' + String(error));
       throw error as Error;
