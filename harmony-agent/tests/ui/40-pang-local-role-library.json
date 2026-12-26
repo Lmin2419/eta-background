@@ -30,6 +30,12 @@
       "timeout": 10
     },
     {
+      "expect": {
+        "id": "pang-role-save",
+        "enabled": false
+      }
+    },
+    {
       "tap": {
         "id": "pang-role-name"
       },
@@ -75,6 +81,13 @@
     },
     {
       "type": "Synthetic gardening notes"
+    },
+    {
+      "waitFor": {
+        "id": "pang-role-save",
+        "enabled": true
+      },
+      "timeout": 10
     },
     {
       "screenshot": "role-edit-draft"
