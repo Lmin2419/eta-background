@@ -133,7 +133,13 @@ def link():
     return ' / '.join(lines)
 def operate():
     scroll_to('pang-trial-act'); tap('pang-trial-act')
-    wait_text('回到 PANG：', 120)
+    # 先等它自己跑完回来（按钮恢复可点），中途不碰屏幕；结果在按钮下面，要往上滑才看得全。
+    time.sleep(12); end = time.time() + 120
+    while time.time() < end:
+        button = next((n for n in nodes() if n.get('id') == 'pang-trial-act' or n.get('key') == 'pang-trial-act'), None)
+        if button and button.get('enabled') == 'true': break
+        time.sleep(3)
+    scroll(); wait_text('回到 PANG：', 10)
     lines = [w for w in words() if re.match('[✓✕·] ', w)]
     if any(w.startswith('✕') for w in lines): raise RuntimeError(' / '.join(lines))
     return ' / '.join(lines)
