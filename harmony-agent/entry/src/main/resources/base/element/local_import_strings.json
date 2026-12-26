@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "pang_import_title",
+      "value": "导入聊天记录"
+    },
+    {
+      "name": "pang_import_intro",
+      "value": "选择一个本地 JSON（最多 8 MB）。仅导入用户和助手的文字，不导入附件、工具、配置、密钥或后台任务。不会自动发送。"
+    },
+    {
+      "name": "pang_import_choose",
+      "value": "选择 JSON 文件"
+    },
+    {
+      "name": "pang_import_cancelled",
+      "value": "未选择文件，没有修改历史。"
+    },
+    {
+      "name": "pang_import_incompatible",
+      "value": "文字预览可读，但会话数量、轮次、标题、消息顺序或长度不符合现有库限制；不能完整新增，不会截断。"
+    },
+    {
+      "name": "pang_import_read_failed",
+      "value": "无法读取所选 JSON 或格式不受支持；没有修改历史。"
+    },
+    {
+      "name": "pang_import_save_failed",
+      "value": "本次导入未完成。可能达到本地容量限制，或仍有任务运行；原有历史未修改，可重新尝试。"
+    },
+    {
+      "name": "pang_import_saved",
+      "value": "已新增 %1$d 个本地会话；没有发送消息。"
+    },
+    {
+      "name": "pang_import_confirm_title",
+      "value": "确认新增本地对话"
+    },
+    {
+      "name": "pang_import_confirm_message",
+      "value": "将新增 %1$d 个文字会话，原有历史不覆盖。导入本身不会发送；若以后主动在这些会话发送新消息，历史可能作为上下文。"
+    },
+    {
+      "name": "pang_import_append",
+      "value": "新增到本地历史"
+    },
+    {
+      "name": "pang_import_message_count",
+      "value": "%1$d 条文字消息"
+    },
+    {
+      "name": "pang_import_summary",
+      "value": "%1$d 个会话 · %2$d 条文字 · %3$d 个省略项"
+    },
+    {
+      "name": "pang_import_preview_hint",
+      "value": "只读预览：显示前 50 个会话的标题与首条文字开头。不包含完整正文或非文字内容。"
+    }
+  ]
+}
