@@ -71,6 +71,7 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.overlay.AgentOverlayVisibilityPolicy
+import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.overlay.applyEvent
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunContext
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
@@ -214,6 +215,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
     private val hideToken = Any()
     private var finishingCapsule: ComposeView? = null
+    private val phoneQuestion = PhoneSystemQuestion()
 
     override fun onCreate() {
         super.onCreate()
@@ -1529,6 +1531,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (AgentAccessibilityService.current() == null && !Settings.canDrawOverlays(this)) return
         val wm = overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         windowManager = wm
+        phoneQuestion.showOnce(this, wm, overlayType(), ::createOverlayComposeView)
 
         // ── 氛围光窗口：全屏触摸穿透，彩虹光圈，截图时被 takeScreenshotOfWindow 过滤 ─
         // 2026121102：四周流光只表示「AI 正在动你眼前的屏幕」。后台屏幕、查网页、终端、思考和写回答不拿屏幕操作权，
@@ -2126,6 +2129,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun removeAmbientWindows() {
+        phoneQuestion.dismiss()
         mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = false
         capsuleView?.keepScreenOn = false
@@ -2144,6 +2148,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun removeOverlayWindows() {
+        phoneQuestion.dismiss()
         removeEndPulse()
         mainHandler.removeCallbacksAndMessages(hideToken)
         mainHandler.removeCallbacks(restoreCapsule)

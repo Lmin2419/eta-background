@@ -32,6 +32,7 @@ import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow
+import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.ui.MainActivity
@@ -94,6 +95,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     // ---- 电脑任务胶囊（外观 › 运行提示 › 电脑任务选「悬浮胶囊」，2026122105）----
     private var capsule: DesktopCapsuleWindow? = null
+    private val phoneQuestion = PhoneSystemQuestion()
 
     private var reminders: DesktopReminders? = null
     private var started = false
@@ -385,6 +387,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     /** 有任务就显示（更新列表），没有就收掉。要无障碍浮层或悬浮窗权限，和手机任务的胶囊一样。 */
     private fun updateCapsule(tasks: List<DesktopCapsuleTask>) {
         if (tasks.isEmpty()) {
+            phoneQuestion.dismiss()
             capsule?.update(emptyList())
             capsule = null
             return
@@ -397,6 +400,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val type = if (accessibility != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         rotationWatcher.start()
+        phoneQuestion.showOnce(context, wm, type) { overlayView(context, it) }
         val calibrate = { runCatching { startActivity(MainActivity.islandCalibrationIntent(this)) }; Unit }
         capsule = DesktopCapsuleWindow(context, wm, type, ::overlayView, onOpen = ::openFromCapsule,
             onCalibrate = calibrate).also { it.update(tasks) }
