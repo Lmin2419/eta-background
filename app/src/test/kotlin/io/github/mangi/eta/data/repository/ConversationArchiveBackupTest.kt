@@ -33,12 +33,14 @@ import java.io.ByteArrayOutputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ConversationArchiveBackupTest {
+    private val dbName = "conversation-archive-backup.db"
     private val context = RuntimeEnvironment.getApplication()
 
     @Before
     fun setUp() {
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
+        EtaDatabase.closeForTests(context)
+        context.deleteDatabase(dbName)
+        EtaDatabase.openForTests(context, dbName)
         SettingsDataStore.init(context)
         runBlocking {
             SettingsDataStore.setSelection(null, null)
@@ -50,16 +52,16 @@ class ConversationArchiveBackupTest {
 
     @After
     fun tearDown() {
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
+        EtaDatabase.closeForTests(context)
+        context.deleteDatabase(dbName)
     }
 
     private suspend fun dao() = EtaDatabase.get(context).conversationDao()
 
     private suspend fun freshDatabase() {
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
-        EtaDatabase.get(context)
+        EtaDatabase.closeForTests(context)
+        context.deleteDatabase(dbName)
+        EtaDatabase.openForTests(context, dbName)
         SettingsDataStore.setSelection(null, null)
         SettingsDataStore.setOfficialModelCatalogRevision(0)
     }

@@ -112,24 +112,30 @@ class AgentHttpClientTest {
     fun doesNotSilentlyRetrySlowDropAfterStaleResponseWindowOnPooledConnection() {
         val connections = AtomicInteger(0)
         val clockNanos = AtomicLong(1_000_000_000L)
+        // The server can finish reading the body before OkHttp reports requestBodyEnd.
+        // Advance fake time only after the client has actually recorded the second end time.
+        val requestsStamped = CountDownLatch(2)
         withRawServer(
             onConnection = { _, socket ->
                 connections.incrementAndGet()
                 readHttpRequest(socket)
                 writeKeepAliveOk(socket, "first")
                 readHttpRequest(socket)
+                check(requestsStamped.await(5, TimeUnit.SECONDS))
                 clockNanos.addAndGet(TimeUnit.SECONDS.toNanos(5))
                 socket.close()
             },
         ) { baseUrl ->
             val client = AgentHttpClient.createModelClient(
                 stalePoolResponseWindowMs = 2_000L,
-                nanoTime = clockNanos::get,
+                nanoTime = { clockNanos.get().also { requestsStamped.countDown() } },
             )
             assertEquals("first", postJson(client, baseUrl, """{"turn":1}"""))
             assertThrows(IOException::class.java) {
                 postJson(client, baseUrl, """{"turn":2}""")
             }
+            assertEquals(0L, requestsStamped.count)
+            assertEquals(TimeUnit.SECONDS.toNanos(6), clockNanos.get())
             assertEquals(1, connections.get())
         }
     }
