@@ -51,5 +51,5 @@ export struct AgentTopBar {
     AdaptiveTopAppBar({ title: this.diagnostics ? $r('app.string.background_diagnostics_title') : (this.route===AppRouteName.Home&&this.conversationTitle?this.conversationTitle:etaRouteTitle(this.route)),
       wide: this.isWide, compact: this.route === AppRouteName.Home && !this.diagnostics, navigationIcon: () => { this.navigationIcon(); }, actions: () => { this.actions(); } })
   }
-  build() { TopBarBackdrop({ pageColor:$r('app.color.pang_canvas'), content: () => { this.bar(); } }) }
+  build() { TopBarBackdrop({ pageKind:'chat', content: () => { this.bar(); } }) }
 }

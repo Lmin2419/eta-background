@@ -68,7 +68,7 @@ export struct MiuixScaffoldPage {
           this.scrollOffset = Math.max(S.Dp0, this.scroller.currentOffset().yOffset);
           if (this.edgeHaptic.update(y, this.scrollOffset, this.scroller.isAtEnd(), state === ScrollState.Fling)) EtaHaptics.perform(EtaHaptic.TextHandleMove);
         })
-      TopBarBackdrop({ pageColor:this.pageColor, isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
+      TopBarBackdrop({ pageKind:this.pageColor?'grouped':'legacy', isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
       this.overlayContent()
     }.width('100%').height('100%').backgroundColor(this.pageColor??$r('app.color.eta_settings_background'))
       .onAreaChange((_old, area) => { this.widthVp = Number(area.width); this.viewportHeight = Number(area.height); })
