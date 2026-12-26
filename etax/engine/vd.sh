@@ -76,10 +76,11 @@ engine_pids() {
   done
 }
 
-identity() {
+start_ticks() {
   # Field 22, after the possibly-space-containing comm field.
-  sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | awk '{print $20}'
+  sed 's/.*) //' "$1" 2>/dev/null | awk '{print $20}'
 }
+identity() { start_ticks "/proc/$1/stat"; }
 
 rpc() {
   token=$(cat "$D/engine.token" 2>/dev/null || true)
@@ -147,17 +148,29 @@ for number in 2 1; do
   [ ! -f "$LOG.$number" ] || mv -f "$LOG.$number" "$LOG.$((number + 1))"
 done
 [ ! -f "$LOG" ] || mv -f "$LOG" "$LOG.1"
+# Android 11 Toybox setsid starts a new process group before setsid(), so it
+# forks and $! names the short-lived parent. Snapshot the actual exec process
+# in a private file, before app_process can answer any status requests.
+launch=$(mktemp "$D/.launch.XXXXXX")
+trap 'rm -f "$launch"' EXIT
 # The resident engine must inherit neither the lock's stdin nor its ownership flag.
 (
   unset ETA_ENGINE_LOCKED
-  exec setsid nohup env CLASSPATH="$DEX" /system/bin/app_process /system/bin --nice-name=eta-vdrive-8733 VDrive --tcp="$PORT" --no-mcp </dev/null >"$LOG" 2>&1
+  exec setsid nohup sh -c '
+    cat "/proc/$$/stat" || exit 1
+    exec env CLASSPATH="$1" /system/bin/app_process /system/bin --nice-name=eta-vdrive-8733 VDrive --tcp="$2" --no-mcp >&2
+  ' vd-start "$DEX" "$PORT" </dev/null >"$launch" 2>"$LOG"
 ) &
-started_pid=$!
-started_at=$(identity "$started_pid")
+started_pid=''
 count=0
 startup_deadline=$(( $(cut -d. -f1 /proc/uptime) + 20 ))
 while [ "$count" -lt 35 ] && [ "$(cut -d. -f1 /proc/uptime)" -lt "$startup_deadline" ]; do
-  if response=$(healthy_status); then
+  if [ -z "$started_pid" ] && [ -s "$launch" ]; then
+    read -r started_pid rest < "$launch" || break
+    started_at=$(start_ticks "$launch")
+    [ -n "$started_pid" ] && [ -n "$started_at" ] || break
+  fi
+  if [ -n "$started_pid" ] && response=$(healthy_status); then
     got=$(printf '%s' "$response" | sed -n 's/.*"pid":\([0-9]*\).*/\1/p')
     if [ "$got" = "$started_pid" ] && [ "$(identity "$started_pid")" = "$started_at" ]; then
       printf '%s %s\n' "$started_pid" "$started_at" > "$D/vdrive.pid"
@@ -165,7 +178,7 @@ while [ "$count" -lt 35 ] && [ "$(cut -d. -f1 /proc/uptime)" -lt "$startup_deadl
       exit 0
     fi
   fi
-  [ "$(identity "$started_pid")" = "$started_at" ] || break
+  [ -z "$started_pid" ] || [ "$(identity "$started_pid")" = "$started_at" ] || break
   sleep 0.2
   count=$((count + 1))
 done
