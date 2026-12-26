@@ -1283,10 +1283,17 @@ class SmokeDriver : Instrumentation() {
     /** API 30–32 在中间挖孔岛显示时，通知栏必须能从时钟处拉下来。 */
     private fun verifyIslandShade(top: Int, height: Int) {
         val density = host.resources.displayMetrics.density
-        val x = (36 * density).toInt()
+        val metrics = host.windowManager.currentWindowMetrics
         val statusHeight = CapsulePlacement.statusBarHeight(host.windowManager, density)
+        // Calibrating the app's island leaves the emulated display's physical corner hole intact.
+        // Start at the clock, just beyond that hole, still within the island's vertical touch band.
+        val holes = host.display?.cutout?.boundingRects.orEmpty()
+        val left = holes.filter { it.top < statusHeight && it.left < metrics.bounds.width() / 4 }
+            .maxOfOrNull { it.right } ?: 0
+        val x = maxOf((36 * density).toInt(), left + (22 * density).toInt())
         val y = (top + (minOf(top + height, statusHeight) - top) / 2).coerceIn(1, statusHeight - 1)
-        val bottom = host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4
+        check(x < metrics.bounds.width() / 3 && holes.none { it.contains(x, y) })
+        val bottom = metrics.bounds.height() * 3 / 4
         fun awaitActive(packageName: String) {
             val end = SystemClock.uptimeMillis() + 4000
             while (SystemClock.uptimeMillis() < end) {
@@ -1297,6 +1304,7 @@ class SmokeDriver : Instrumentation() {
         }
         awaitActive(targetContext.packageName)
         try {
+            sendStatus(1, Bundle().apply { putString("shadeStart42", "x=$x y=$y left=$left") })
             command("input swipe $x $y $x $bottom 450")
             awaitActive("com.android.systemui")
             snap("island-shade")
