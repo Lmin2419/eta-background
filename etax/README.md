@@ -67,6 +67,8 @@
 
 协议照 OpenHarmony 公开的 `developtools_hdc` 写，用一个假的调试服务测过整条路。**真机没验证**：卓易通让不让应用连手机自己的调试服务、各条命令在正式版系统上放不放行，都要在真机上看。
 
+签名包：[etax-build run 51924586791](https://github.com/Lmin2419/eta-background/actions/runs/51924586791)，SHA-256 `42a6592c971550fbe13d91012210dca18fa68a3fe8ad2eaf25f995794f9dc2b2`。
+
 <a id="release-2026122603"></a>
 
 ### 2026122603 · 华为纯血鸿蒙（卓易通）里悬浮窗能出来
