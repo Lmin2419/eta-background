@@ -49,6 +49,9 @@ import io.github.mangi.eta.agent.voice.AssistantRoleHelper
 import io.github.mangi.eta.assistant.AssistantSetting
 import io.github.mangi.eta.assistant.NativeAssistantSettings
 import io.github.mangi.eta.assistant.powerPrefs
+import io.github.mangi.eta.assistant.PowerComparison
+import io.github.mangi.eta.assistant.PowerLearning
+import io.github.mangi.eta.assistant.LearnedPowerSwitch
 import io.github.mangi.eta.assistant.AUTO_REPAIR
 import io.github.mangi.eta.assistant.NativeAssistantUiState
 import io.github.mangi.eta.assistant.PowerKeyAdapter
@@ -500,64 +503,77 @@ private fun ColorKeyGuide(state: NativeAssistantUiState) {
 }
 
 @Composable
-private fun PowerComparisonPanel() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+private fun PowerComparisonPanel(onFinished: () -> Unit = {}) {
+    val ctx = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val legacy = Build.VERSION.SDK_INT < 31
     var open by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var before by remember { mutableStateOf<io.github.mangi.eta.assistant.PowerComparison?>(null) }
-    var changes by remember { mutableStateOf<List<String>?>(null) }
-    var partial by remember { mutableStateOf(false) }
+    var samples by remember { mutableStateOf(emptyList<PowerComparison>()) }
     var failed by remember { mutableStateOf(false) }
-    EtaArrowPreference(title = stringResource(R.string.wake37_compare), onClick = { open = !open })
+    var applied by remember { mutableStateOf(PowerLearning.exists(ctx)) }
+    EtaArrowPreference(title = stringResource(if (legacy) R.string.wake37_compare else R.string.power_learn_title),
+        onClick = { open = !open })
     if (!open) return
-    Footnote(stringResource(if (remember { VendorSettings.isVivo() }) R.string.vivo_compare_privacy else R.string.wake37_private))
-    val latest = changes
-    if (before != null && latest == null) {
-        EtaButton(stringResource(R.string.wake37_change), { io.github.mangi.eta.assistant.openSideKey(context) },
-            kind = EtaButtonKind.Tonal)
+    if (applied) {
+        Footnote(stringResource(R.string.power_learn_done))
+        return
     }
-    if (latest == null) {
-        EtaButton(stringResource(if (before == null) R.string.wake37_before else R.string.wake37_after), {
-            busy = true
-            scope.launch {
-                try {
-                    val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        io.github.mangi.eta.assistant.PowerComparison.read(context)
-                    }
-                    partial = partial || now.unavailable.isNotEmpty()
-                    val first = before
-                    if (first == null) before = now else {
-                        changes = first.changes(now)
-                        before = null
-                    }
-                } finally { busy = false }
+    Footnote(stringResource(if (legacy && remember { VendorSettings.isVivo() }) R.string.vivo_compare_privacy
+        else R.string.power_learn_body))
+    val index = samples.size
+    val partial = samples.any { it.unavailable.isNotEmpty() }
+    fun perform(operation: suspend () -> Unit) {
+        busy = true
+        failed = false
+        scope.launch {
+            try { operation() }
+            catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+            catch (_: Exception) { failed = true }
+            finally { busy = false }
+        }
+    }
+    if (index < 3) {
+        if (index > 0) EtaButton(stringResource(R.string.wake37_change), {
+            if (VendorSettings.isVivo()) io.github.mangi.eta.assistant.openVivoPowerSettings(ctx)
+            else io.github.mangi.eta.assistant.openSideKey(ctx)
+        }, enabled = !busy, kind = EtaButtonKind.Tonal)
+        val title = when (index) {
+            0 -> if (legacy) R.string.wake37_before else R.string.power_learn_one
+            1 -> R.string.power_learn_two
+            else -> R.string.power_learn_three
+        }
+        EtaButton(stringResource(title), {
+            perform {
+                samples += kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PowerLearning.read(ctx) }
+                if (samples.size == 3) onFinished()
             }
         }, enabled = !busy, loading = busy, kind = EtaButtonKind.Tonal)
     } else {
-        if (latest.isEmpty()) Footnote(stringResource(R.string.wake37_none))
+        val matches = LearnedPowerSwitch.candidates(samples[0], samples[1], samples[2])
+        if (matches.isEmpty()) Footnote(stringResource(R.string.wake37_none))
         else {
-            val report = latest.joinToString("\n")
-            Text(report, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary)
-            EtaButton(stringResource(R.string.wake37_share), {
-                failed = runCatching {
-                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(android.content.Intent.EXTRA_TEXT, report)
-                    context.startActivity(android.content.Intent.createChooser(send, null))
-                }.isFailure
-            }, kind = EtaButtonKind.Tonal)
-            if (failed) Footnote(stringResource(R.string.wake37_cannot_share))
+            val description = matches.joinToString("\n") { it.display() }
+            Text(description, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary)
+            if (!partial && matches.singleOrNull()?.writable == true &&
+                io.github.mangi.eta.config.Prefs.builtinAdbPaired() && NativeAssistantSettings.state.value.configured) {
+                Footnote(stringResource(R.string.power_learn_question))
+                EtaButton(stringResource(R.string.power_learn_apply), {
+                    perform {
+                        applied = PowerLearning.apply(ctx.applicationContext, matches)
+                        failed = !applied
+                    }
+                }, enabled = !busy, loading = busy, kind = EtaButtonKind.Tonal)
+            } else Footnote(stringResource(R.string.power_learn_many))
+            EtaButton(stringResource(R.string.power_probe_copy), { ctx.copyPowerText(description) }, kind = EtaButtonKind.Ghost)
         }
     }
+    if (failed) Notice(stringResource(R.string.power_learn_failed), null, true)
     if (partial) Footnote(stringResource(R.string.wake37_limited))
-    if (!busy && (before != null || latest != null)) {
-        EtaButton(stringResource(R.string.wake37_clear), {
-            before = null
-            changes = null
-            partial = false
-            failed = false
-        }, kind = EtaButtonKind.Tonal)
-    }
+    if (!busy && index > 0) EtaButton(stringResource(R.string.wake37_clear), {
+        samples = emptyList()
+        failed = false
+    }, kind = EtaButtonKind.Ghost)
 }
 
 @Composable

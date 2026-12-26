@@ -36,4 +36,14 @@
     <string name="power_vivo_off">確認已關</string>
     <string name="power_vivo_reset">再看一次開關</string>
     <string name="power_probe_go">查一下</string>
+    <string name="power_learn_title">讓 PANG 記住這個開關</string>
+    <string name="power_learn_body">只動電源鍵喚醒這一個開關。先開，再關，再開，每次回來記一次。只顯示來回變化的項目。</string>
+    <string name="power_learn_one">1 · 開著時記錄</string>
+    <string name="power_learn_two">2 · 關掉後記錄</string>
+    <string name="power_learn_three">3 · 重新打開後記錄</string>
+    <string name="power_learn_question">以後由 PANG 來關？只改這台手機，可透過「還原原設定」撤銷。</string>
+    <string name="power_learn_apply">備份並關掉</string>
+    <string name="power_learn_done">已關閉並核對。現在長按試一次。</string>
+    <string name="power_learn_many">無法確定該改哪一項。可以複製清單，暫時不改。</string>
+    <string name="power_learn_failed">沒能核對設定，請檢查無線偵錯和目前開關。</string>
 </resources>

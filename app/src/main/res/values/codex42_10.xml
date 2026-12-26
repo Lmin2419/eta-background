@@ -36,4 +36,14 @@
     <string name="power_vivo_off">I checked, it is off</string>
     <string name="power_vivo_reset">Check that switch again</string>
     <string name="power_probe_go">Check now</string>
+    <string name="power_learn_title">Let PANG remember this switch</string>
+    <string name="power_learn_body">Change only power wake-up. Leave it on, turn it off, then back on. Take a reading each time. Only reversible changes are shown.</string>
+    <string name="power_learn_one">1 · Read while on</string>
+    <string name="power_learn_two">2 · Read after turning off</string>
+    <string name="power_learn_three">3 · Read after turning back on</string>
+    <string name="power_learn_question">Let PANG turn this off? Only this phone will change. Restore previous settings to undo.</string>
+    <string name="power_learn_apply">Back up and turn off</string>
+    <string name="power_learn_done">Turned off and checked. Try a long press now.</string>
+    <string name="power_learn_many">Cannot safely pick one. Copy the list to get help.</string>
+    <string name="power_learn_failed">Could not verify the setting. Check wireless debugging and the current switch.</string>
 </resources>

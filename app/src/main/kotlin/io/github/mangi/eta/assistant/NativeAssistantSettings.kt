@@ -359,6 +359,7 @@ internal object NativeAssistantSettings {
             NativeAssistantWakeEvidence.tick(app)
         }
         fun restoreAll() {
+            PowerLearning.restore(app, via)
             if (HyperPowerBackupFile.exists(app)) hyper.restore()
             if (OplusPowerBackupFile.exists(app)) {
                 if (!oplusReachable) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
