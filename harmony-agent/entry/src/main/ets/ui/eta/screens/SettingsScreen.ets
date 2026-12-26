@@ -80,5 +80,5 @@ export struct SettingsScreen {
     if(this.matches(this.aboutTitles())){EtaPreferenceGroupTitle({title:$r('app.string.ui_about_bed172')});EtaPreferenceGroup({content:() => { this.aboutGroup(); }})}
     if(!this.hasResults()){Text($r('app.string.hub_settings_search_empty')).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').textAlign(TextAlign.Center).padding(S.Dp20)}
   }}
-  build(){MiuixScaffoldPage({title:$r('app.string.ui_set_up_7debf9'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
+  build(){MiuixScaffoldPage({title:$r('app.string.ui_set_up_7debf9'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
 }

@@ -55,7 +55,7 @@ export struct ChatMessageItem {
     if(this.message.kind==='user'){
       Row(){Column(){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
         if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
-      }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.miuix_surface_container_high')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})
+      }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})
         .bindContextMenu(this.userMenu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
       }.width('100%').justifyContent(FlexAlign.End)
     }else if(this.message.kind==='assistant'){
