@@ -17,9 +17,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [30], application = Application::class)
 class UnlockAction42Test {
     private val app = RuntimeEnvironment.getApplication()
-    private fun gate(): Intent {
+    private fun gate(creatorUid: Int = android.os.Process.myUid()): Intent {
         val action = PendingIntent.getActivity(app, 88, Intent("local.test.OPEN").setPackage(app.packageName),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        shadowOf(action).setCreatorUid(creatorUid)
         return shadowOf(UnlockActionActivity.protect(app, "open", action)).savedIntent
     }
     @Test fun lockedScreenNeverRunsActionOnLaunchOrCancel() {
@@ -29,6 +30,11 @@ class UnlockAction42Test {
         assertNull(shadowOf(app).nextStartedActivity)
         activity.destroy()
         keyguard.setKeyguardLocked(false)
+        assertNull(shadowOf(app).nextStartedActivity)
+    }
+    @Test fun unlockedForeignActionStillCannotDispatch() {
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
+        Robolectric.buildActivity(UnlockActionActivity::class.java, gate(android.os.Process.myUid() + 1)).create().destroy()
         assertNull(shadowOf(app).nextStartedActivity)
     }
     @Test fun unlockedActionOpensOnlyOnce() {
