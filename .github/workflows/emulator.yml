@@ -132,8 +132,22 @@ jobs:
             cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
           fi
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: matrix.suite == 'retirement'
+        with:
+          ref: 5d72742521255eb95e630e8091c3a8d1f4ea300e
+          path: prior
+          persist-credentials: false
+      - name: Compile 2026122607 with an isolated upgrade fixture
+        if: matrix.suite == 'retirement'
+        working-directory: prior
+        run: |
+          bash etax/embed_engine.sh
+          cp ../etax/engine/smoke/BeforeRetirement42.kt app/src/androidTest/kotlin/io/github/mangi/eta/
+          sed -i '/<\/manifest>/i\    <instrumentation android:name="io.github.mangi.eta.BeforeRetirement42" android:targetPackage="io.github.mangi.etax" />' app/src/androidTest/AndroidManifest.xml
+          ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
+        if: matrix.suite == 'retirement' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew --offline :app:assembleDebugAndroidTest

@@ -127,6 +127,20 @@ class SmokeDriver : Instrumentation() {
             host = startActivitySync(Intent(targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
             when (suite) {
+                "retirement42" -> {
+                    check(BuildConfig.DEBUG)
+                    val prefs = targetContext.getSharedPreferences("eta_agent_preferences", 0)
+                    val until = SystemClock.uptimeMillis() + 15000L
+                    while (!prefs.getBoolean("legacy_debug_cleanup_v1", false) && SystemClock.uptimeMillis() < until) {
+                        SystemClock.sleep(100)
+                    }
+                    // Normal app startup has to perform the migration.
+                    check(prefs.getBoolean("legacy_debug_cleanup_v1", false))
+                    check(!prefs.contains("harmony_link_endpoint") && !prefs.contains("harmony_link_via_desktop"))
+                    check(!targetContext.noBackupFilesDir.resolve("hdc").exists())
+                    check(prefs.getBoolean("builtin_adb_paired", false))
+                    check(targetContext.noBackupFilesDir.resolve("adb/adbkey.bin").readText() == "fixture-adb/adbkey.bin")
+                }
                 "overlay" -> overlay()
                 "pages" -> pages()
                 "vivo" -> vivo42()
