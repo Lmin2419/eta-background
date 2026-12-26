@@ -21,7 +21,7 @@ def build(output):
         def run(*args):
             subprocess.run(list(map(str, args)), cwd=work, check=True)
 
-        run("javac", "--release", "8", "-cp", android, "-d", work, src / "SmokeActivity.java")
+        run("javac", "--release", "8", "-cp", android, "-d", work, *sorted(src.glob("*.java")))
         run("java", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "30",
             "--lib", android, "--output", work, *sorted(work.rglob("*.class")))
         def sdk_tool(name):
