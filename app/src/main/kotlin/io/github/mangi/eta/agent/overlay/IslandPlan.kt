@@ -118,7 +118,18 @@ internal data class IslandPlan(
  * 纯血鸿蒙的卓易通里没有无障碍，悬浮窗照样画得到鸿蒙的状态栏后面（2026-12-26 用户真机照片）：也做成围着摄像头的岛。
  * 状态栏抢走了点击，点岛没反应（同一天的真机反馈），所以下面一直挂着一句能点的话（[IslandPlan.covered]）。
  */
-internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y: Int) {
+internal data class CapsulePlacement(
+    val island: IslandPlan?,
+    val x: Int,
+    val y: Int,
+    val reason: Reason = Reason.BELOW,
+) {
+    enum class Reason {
+        ACCESSIBILITY, HARMONY, UNRECOGNIZED, ANDROID_CHOSEN, BELOW, NO_CAMERA, TOO_NARROW,
+    }
+
+    fun diagnostic(windowType: Int): String = "added type=$windowType reason=${reason.name}"
+
     /** 窄窗口以摄像头为中心，展开的卡片仍以能放下整张卡片的中线为准。 */
     fun forWindow(onCard: Boolean): CapsulePlacement {
         val plan = island ?: return this
@@ -146,14 +157,18 @@ internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y:
             val screen = CameraHoles.screen(context)
             val statusBar = statusBarHeight(windowManager, density)
             val covered = windowType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            if ((!covered || HarmonyContainer.active(context)) && Prefs.capsuleAroundCamera() && screen != null) {
-                CameraHoles.current(context)?.let { IslandPlan.of(it, screen.size.width, density, statusBar, covered) }?.let { plan ->
-                    val compact = !covered && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
-                        !LegacyIslandInsets.available(context)
-                    return CapsulePlacement(plan.copy(compactWindow = compact), plan.windowCenterX - screen.size.width / 2, plan.top)
-                }
+            fun below(reason: Reason) = CapsulePlacement(null, 0, statusBar, reason)
+            if (!Prefs.capsuleAroundCamera()) return below(Reason.BELOW)
+            if (covered && !HarmonyContainer.active(context)) {
+                return below(if (HarmonyContainer.chosen == false) Reason.ANDROID_CHOSEN else Reason.UNRECOGNIZED)
             }
-            return CapsulePlacement(null, 0, statusBar)
+            val hole = screen?.let { CameraHoles.current(context) } ?: return below(Reason.NO_CAMERA)
+            val plan = IslandPlan.of(hole, screen.size.width, density, statusBar, covered)
+                ?: return below(Reason.TOO_NARROW)
+            val compact = !covered && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+                !LegacyIslandInsets.available(context)
+            return CapsulePlacement(plan.copy(compactWindow = compact), plan.windowCenterX - screen.size.width / 2,
+                plan.top, if (covered) Reason.HARMONY else Reason.ACCESSIBILITY)
         }
 
         fun statusBarHeight(windowManager: WindowManager?, density: Float): Int = runCatching {

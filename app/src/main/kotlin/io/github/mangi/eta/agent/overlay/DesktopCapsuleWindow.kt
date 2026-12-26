@@ -16,6 +16,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.remote.DesktopBridge
 import io.github.mangi.eta.agent.remote.DesktopLinkSettings
+import io.github.mangi.eta.agent.runtime.RuntimeDiagnostics
 import kotlin.math.ceil
 
 /**
@@ -66,7 +67,11 @@ internal class DesktopCapsuleWindow(
             false
         }
         val layout = layoutFor(initial, onCard = false)
-        runCatching { windowManager.addView(created, layout) }.onSuccess { view = created; params = layout }
+        runCatching { windowManager.addView(created, layout) }.onSuccess {
+            view = created
+            params = layout
+            RuntimeDiagnostics.desktopPlacement = place.diagnostic(windowType)
+        }.onFailure { RuntimeDiagnostics.desktopPlacement = "add_failed" }
     }
 
     @Composable

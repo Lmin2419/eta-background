@@ -1603,9 +1603,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             AndroidAgentLogger.warnThrottled("runtime_capsule_add_view_failed") {
                 "Agent runtime capsule addView failed: type=${throwable.safeLogType()}"
             }
+            RuntimeDiagnostics.phonePlacement = null
             RuntimeDiagnostics.lastCapsule = "add_failed ${throwable.safeLogType()}"
             return
         }
+        RuntimeDiagnostics.phonePlacement = capsulePlace.diagnostic(capsuleLp.type)
         RuntimeDiagnostics.lastCapsule = "added type=${capsuleLp.type}"
         capsuleView = capsule
         capsuleParams = capsuleLp
