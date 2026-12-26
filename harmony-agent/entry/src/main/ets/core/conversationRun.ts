@@ -38,6 +38,8 @@ export class ConversationRun {
     if(this.checkpointTimer!==undefined){clearTimeout(this.checkpointTimer);this.checkpointTimer=undefined;this.checkpoint();}
     await this.writes;if(this.storageError)throw this.storageError;
   }
+  /** Persist the last captured partial before a lifecycle transition; never send or resume. */
+  async checkpointNow():Promise<void> { if(this.turnId&&!this.finishing) await this.flush(); }
   async run():Promise<string> {
     if(this.started) throw new Error('同一轮不能重复执行');this.started=true;
     let turnId='',partial='';

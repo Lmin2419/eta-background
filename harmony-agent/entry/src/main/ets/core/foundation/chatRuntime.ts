@@ -19,7 +19,33 @@ export interface ChatActivity {
   id: string; conversationId: string; text: string; model: string;
   reply: string; reasoning: string; phase: string; error: string; active: boolean;
 }
-interface Execution { activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean }
+interface Execution { activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; transport?:LifecycleTextTransport }
+
+/** A text run may finish a request it already issued, but cannot start another while hidden.
+ * This guard deliberately preserves the optional streaming capability and transport cancellation.
+ * It does not retry, keep the device awake, or authorize any non-chat tool.
+ */
+class LifecycleTextTransport implements HttpTransport {
+  private pending = 0;
+  get?: HttpTransport['get'];
+  stream?: HttpTransport['stream'];
+  constructor(private inner: HttpTransport, private mayStart: () => boolean) {
+    const get = inner.get, stream = inner.stream;
+    if (get) this.get = (url, headers) => this.issue(() => get.call(inner, url, headers));
+    if (stream) this.stream = (url, headers, body, onChunk, onStatus) =>
+      this.issue(() => stream.call(inner, url, headers, body, onChunk, onStatus));
+  }
+  get inFlight(): boolean { return this.pending > 0; }
+  post(url: string, headers: Record<string,string>, body: string): Promise<string> {
+    return this.issue(() => this.inner.post(url, headers, body));
+  }
+  cancel(): void { this.inner.cancel(); }
+  private async issue<T>(request: () => Promise<T>): Promise<T> {
+    if (!this.mayStart()) throw Error('助手在后台，未发起新的模型请求');
+    this.pending++;
+    try { return await request(); } finally { this.pending--; }
+  }
+}
 
 /** The rebuilt shell intentionally has a text-only runtime. No legacy extension is initialized. */
 export class FoundationChatRuntime {
@@ -61,7 +87,9 @@ export class FoundationChatRuntime {
         // The user turn is durable before even the secret lookup or a network request begins.
         const apiKey = await this.profiles.key(snapshot); secrets.push(apiKey,...Object.values(snapshot.extraHeaders||{}));
         if (stopped) throw new Error('CANCELLED');
-        loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, this.transport(), []),
+        const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
+        execution.transport = transport;
+        loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, []),
           new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
             const clean = redactSecrets(event.text, secrets);
@@ -100,9 +128,18 @@ export class FoundationChatRuntime {
     const execution = this.executions.get(id);
     if (execution?.activity.active) { execution.stoppedByUser=execution.stoppedByUser||byUser; execution.activity.phase = '正在停止…'; execution.run.stop(reason); this.changed(); }
   }
-  setForeground(value: boolean): void {
+  setForeground(value: boolean, continueCurrentText = false): void {
     this.foreground = value;
-    if (!value) for (const id of this.executions.keys()) this.stop(id, '助手已进入后台，本轮停止；返回后可继续提问');
+    if (!value) for (const [id, execution] of this.executions) {
+      // Only a text request already on the wire may continue. A pending secure-key
+      // lookup, a between-request stage or a summary still stops conservatively.
+      if (continueCurrentText && execution.transport?.inFlight && execution.activity.phase !== '正在整理上下文') continue;
+      this.stop(id, '助手已进入后台，本轮停止；返回后可继续提问');
+    }
+  }
+  async checkpointActive(): Promise<void> {
+    // A lifecycle checkpoint is durable best effort, not a keepalive guarantee.
+    await Promise.all([...this.executions.values()].filter(e => e.activity.active).map(e => e.run.checkpointNow()));
   }
   async admitted(id:string):Promise<void>{const e=this.executions.get(id);if(!e)throw new Error('运行不存在');await e.admitted;}
   projection(id:string):AgentChatMessageUi[]{return this.executions.get(id)?.projection.messages()||[];}
