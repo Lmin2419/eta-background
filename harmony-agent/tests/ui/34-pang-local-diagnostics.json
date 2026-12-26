@@ -1,0 +1,22 @@
+{
+ "name":"34-pang-local-diagnostics",
+ "page":"pages/FoundationPreview",
+ "steps":[
+  {"waitFor":{"id":"pang-hub-tab-settings"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-settings"}},
+  {"waitFor":{"text":"本机诊断"},"timeout":10},
+  {"tap":{"text":"本机诊断"}},
+  {"waitFor":{"text":"检查本应用"},"timeout":10},
+  {"expectMissing":{"text":"复制本机报告"}},
+  {"tap":{"text":"检查本应用"}},
+  {"waitFor":{"contains":"PANG 本机诊断报告"},"timeout":10},
+  {"expect":{"contains":"连续崩溃安全模式：未实现"}},
+  {"expect":{"text":"复制本机报告"}},
+  {"screenshot":"local-report-preview"},
+  {"tap":{"text":"复制本机报告"},"expectChange":false},
+  {"waitFor":{"text":"报告已复制"},"timeout":10},
+  {"screenshot":"local-report-copied"},
+  {"back":true},
+  {"waitFor":{"text":"本机诊断"},"timeout":10}
+ ]
+}
