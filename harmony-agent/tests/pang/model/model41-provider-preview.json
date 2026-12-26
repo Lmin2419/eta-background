@@ -274,7 +274,9 @@
       "timeout": 10
     },
     {
-      "back": true
+      "tap": {
+        "a11y": "返回"
+      }
     },
     {
       "waitFor": {
