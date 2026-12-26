@@ -7,7 +7,7 @@ import time
 
 from PIL import Image
 
-from run import Smoke, PKG, check, wait_for
+from run import Smoke, PKG, check, fixture_input, wait_for
 
 
 def color_matches(actual, expected):
@@ -59,7 +59,11 @@ class Tasks(Smoke):
 
     def act(self, cmd, **kwargs):
         check(self.fixture_visible(self.display, self.task), "wrong task before " + cmd)
-        self.rpc(cmd, **self.coordinates, **kwargs)
+        try:
+            self.rpc(cmd, **self.coordinates, **kwargs)
+        except RuntimeError:
+            self.input_diagnosis(self.display)
+            raise
 
     def tap(self, color):
         point = button(self.image, color)
@@ -82,6 +86,21 @@ class Tasks(Smoke):
         self.tap(0x305e41)
         self.observe("search", 0x564eac, 0x293442)
         check(not button(self.image, 0xae5a21), "row already visible before scroll")
+        # Seeing a newly drawn list does not establish that it is a touch target.
+        # Require two ready InputDispatcher samples and keep the same task and frame.
+        last_ready = False
+
+        def ready():
+            nonlocal last_ready
+            check(self.fixture_visible(self.display, self.task), "task changed before scroll")
+            state = fixture_input(self.shell("dumpsys", "input"), self.display)
+            self.record("before_scroll=" + state)
+            stable = last_ready and state == "ready"
+            last_ready = state == "ready"
+            return stable
+
+        wait_for(ready, "ready fixture input for scroll")
+        # Keep the same gesture and post-scroll assertion.
         w, h = self.image.size
         self.act("swipe", x1=w//2, y1=h*85//100, x2=w//2, y2=h*54//100, durationMs=450)
         self.observe("scroll", 0x564eac, 0xae5a21)
