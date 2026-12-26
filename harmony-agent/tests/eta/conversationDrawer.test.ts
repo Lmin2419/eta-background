@@ -103,3 +103,18 @@ test('list metadata failed durable write rolls back, empty/running conversations
  assert.equal(f.storage.raw,JSON.stringify(broken));
  f.storage.raw=valid;await f.c.flush();
 });
+
+test('local Markdown export distinguishes unavailable, picker cancellation, failure and saved snapshot',async()=>{
+ const f=await fixture(),id=f.c.snapshot().chat.id;await turn(f.chats,id,'fixture one','fixture answer');
+ const before=f.chats.snapshot();
+ const original=f.c.ports.exportMarkdown;
+ f.c.ports.exportMarkdown=undefined;assert.equal(f.c.canExportConversation(),false);
+ assert.equal(await f.c.exportConversation(id),'unavailable');
+ f.c.ports.exportMarkdown=async()=>false;assert.equal(f.c.canExportConversation(),true);
+ assert.equal(await f.c.exportConversation(id),'cancelled');
+ f.c.ports.exportMarkdown=async()=>{throw Error('fixture export failed');};
+ assert.equal(await f.c.exportConversation(id),'failed');
+ f.c.ports.exportMarkdown=original;assert.equal(await f.c.exportConversation(id),'saved');
+ assert.equal(f.exports.length,1);assert.match(f.exports[0].text,/fixture answer/);assert.deepEqual(f.chats.snapshot(),before);
+ await f.c.flush();
+});
