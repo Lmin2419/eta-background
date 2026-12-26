@@ -58,6 +58,18 @@ val robolectricTestData = tasks.register<Sync>("unpackRobolectricTestData") {
     into(layout.buildDirectory.dir("robolectricTestData"))
 }
 
+// Unit test classpath only. Do not add these test inputs to Android source sets or to APKs.
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest") {
+        val data = files(robolectricTestData)
+        dependsOn(robolectricTestData)
+        doFirst {
+            val test = this as Test
+            test.classpath = data + test.classpath
+        }
+    }
+}
+
 android {
     namespace = "io.github.mangi.eta"
     // Miuix 0.9.5（15 号方案）要求 compileSdk 37.2；targetSdk 仍是 37（与上游 4.0 一致）。
@@ -67,6 +79,9 @@ android {
         }
     }
     ndkVersion = libs.versions.ndk.get()
+
+    // 旧系统通过进程内资源切换语言，离线时也需要全部三种翻译。
+    bundle.language.enableSplit = false
 
     defaultConfig {
         // etax: 独立包名，可与官方 Eta 共存；显示名统一为「PANG」（2026-12-17 起，原名胖小胖）
@@ -168,7 +183,6 @@ android {
     sourceSets.getByName("main").java.srcDir(rootProject.file("etax/shared/src"))
     // Compile the separately packaged engine into JVM tests only, so its session protocol is exercised.
     sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/src"))
-    sourceSets.getByName("test").resources.srcDir(robolectricTestData)
     // Compile-only stand-ins for hidden framework classes the engine extends (not shipped in vdrive.dex).
     sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/stubs"))
 
