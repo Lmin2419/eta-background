@@ -53,7 +53,7 @@ export struct PangHomeTabs {
         this.cell('tasks')
         this.cell('settings')
       }.width(PangHomeTabMetrics.RailWidth).height('100%').padding({top:G.Lg,bottom:G.Lg})
-        .backgroundColor($r('app.color.pang_canvas'))
+        .backgroundColor(this.active==='chat'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
     }else{
       Row(){
         Row(){
@@ -63,7 +63,7 @@ export struct PangHomeTabs {
           this.cell('settings')
         }.width('100%').constraintSize({maxWidth:PangHomeTabMetrics.MaxBarWidth}).height(PangHomeTabMetrics.BarHeight)
       }.width('100%').padding({left:G.Sm,right:G.Sm}).justifyContent(FlexAlign.Center)
-        .backgroundColor($r('app.color.pang_canvas'))
+        .backgroundColor(this.active==='chat'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
     }
   }
 }

@@ -118,6 +118,6 @@ export struct PangGalleryScreen {
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
   }
   build() {
-    MiuixScaffoldPage({title:$r('app.string.pang_gallery_title'),onBack:this.onBack,content:() => {this.content();}})
+    MiuixScaffoldPage({title:$r('app.string.pang_gallery_title'),alignContentTop:true,onBack:this.onBack,content:() => {this.content();}})
   }
 }
