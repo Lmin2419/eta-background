@@ -7,7 +7,7 @@ import tempfile
 import time
 import zipfile
 
-from power42 import adb, clear_ui, guard, home, record, require, setup, shell, trial, wait
+from power42 import APP, VOICE, adb, clear_ui, guard, home, record, require, setup, shell, trial, wait
 
 NAME = "eta-key-0"
 DIR = "/data/local/tmp/" + NAME
@@ -77,12 +77,30 @@ def idle(pid):
            deltaPercent=before["percent"] - after["percent"])
 
 
+def shortcut_state():
+    status = shell("dumpsys", "activity", "service", VOICE, "pang-recent")
+    return re.search(r"(?m)^\s*PANG_SHORTCUT=(ON|OFF|STOP)\s*$", status)
+
+
+def enable_fixture():
+    # The only writer is this empty test APK's UID. Never replace a pre-existing choice.
+    shell("run-as", APP, "mkdir", "-p", "no_backup")
+    shell("run-as", APP, "sh", "-c",
+          "set -C; umask 077; printf %s start >no_backup/power_shortcut")
+    require(adb("exec-out", "run-as", APP, "cat", "no_backup/power_shortcut") == b"start",
+            "fixture-choice-not-persisted")
+    wait(lambda: (m := shortcut_state()) and m[1] == "ON", 15, "assistant-does-not-see-consent")
+
+
 def exercise(apk):
     setup("1")  # keep the OS power menu; the only assistant trigger here is the watcher
     home()
+    current = wait(shortcut_state, 15, "missing-consent-readback")
+    require(current[1] == "OFF", "watch-not-opt-in")
     stage(apk)
     failures = 0
     try:
+        enable_fixture()
         pid = watch("start")
         require(watch("start") == pid, "duplicate-instance")
         original, _ = identity(pid)
@@ -110,7 +128,12 @@ def exercise(apk):
             failures += not trial("after-death", n, short=True)
         identity(watch("start"))
     finally:
-        watch("stop")
+        try:
+            watch("stop")
+        finally:
+            shell("run-as", APP, "sh", "-c",
+                  'test "$(cat no_backup/power_shortcut)" = start && rm no_backup/power_shortcut')
+        require(shortcut_state()[1] == "OFF", "watch-did-not-reset")
         require(shell("sh", "-c", "test ! -e " + DIR + " && echo clean") == "clean", "leftover-files")
         require(not shell("pidof", NAME, optional=True), "leftover-process")
         record(stage="shutdown", files=0, processes=0)

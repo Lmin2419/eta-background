@@ -50,3 +50,18 @@ class PowerTest(unittest.TestCase):
         from watch42 import times
         fields = list(range(3, 40))
         self.assertEqual(times("9742 (name (nested)) " + " ".join(map(str, fields))), (22, 29))
+
+    def test_watch_opt_in_readback_ignores_unrelated_text(self):
+        import watch42
+        with patch.object(watch42, "shell", return_value="  PANG_RECENT=0\n  PANG_SHORTCUT=OFF\n"):
+            self.assertEqual(watch42.shortcut_state()[1], "OFF")
+        with patch.object(watch42, "shell", return_value="unexpected-PANG_SHORTCUT=ON"):
+            self.assertIsNone(watch42.shortcut_state())
+
+    def test_assistant_must_have_live_service(self):
+        values = ["5", lab.VOICE, lab.VOICE]
+        for text, expected in [("true mService=Binder", True), ("true mService=null", False),
+                               ("false mService=Binder", False)]:
+            with patch.object(lab, "setting", side_effect=values), patch.object(lab, "shell",
+                return_value="mComponent=" + lab.VOICE + "\n  mBound=" + text):
+                self.assertEqual(bool(lab.configured("5")), expected)

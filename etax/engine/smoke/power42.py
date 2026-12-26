@@ -85,7 +85,8 @@ def configured(mode):
     return (setting("global", "power_button_long_press") == mode and
             setting("secure", "assistant") == VOICE and
             setting("secure", "voice_interaction_service") == VOICE and
-            VOICE in shell("dumpsys", "voiceinteraction"))
+            re.search(r"mComponent=" + re.escape(VOICE) + r"\s.*?mBound=true mService=(?!null)",
+                      shell("dumpsys", "voiceinteraction"), re.S))
 
 
 def setup(mode):
@@ -171,7 +172,7 @@ def clear_ui():
         press(158, .08)
         time.sleep(.65)
     if windows(True):
-        press(102, .08)  # Home
+        home()
         wait(lambda: not windows(True), 6, "previous-window-still-visible")
     time.sleep(.65)
 
@@ -212,8 +213,14 @@ def pid():
 
 
 def home():
-    press(102, .09)
-    wait(lambda: not re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(APP), shell("dumpsys", "activity", "activities")), 5, "background-failed")
+    # Generic.kl maps Linux code 102 to MOVE_HOME, not Android Home. Launch
+    # the selected launcher explicitly and confirm it is actually resumed.
+    launcher = shell("cmd", "package", "resolve-activity", "--brief", "-a",
+                     "android.intent.action.MAIN", "-c", "android.intent.category.HOME").splitlines()[-1]
+    require("/" in launcher and launcher.split("/")[0] != APP, "no-independent-launcher")
+    shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+    wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(launcher.split("/")[0]),
+                           shell("dumpsys", "activity", "activities")), 8, "background-failed")
     time.sleep(.6)
 
 
