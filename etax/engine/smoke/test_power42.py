@@ -148,3 +148,20 @@ class PowerTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "unavailable"):
                 lab.trial("boot", 1)
             sender.assert_called_once()
+
+    def test_watcher_checks_the_guest_user_and_exports_only_flags(self):
+        import watch42 as watcher
+        with patch.object(watcher, "shell", side_effect=[
+            " android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS: granted=true\n"
+            " android.permission.ACCESS_VOICE_INTERACTION_SERVICE: granted=false",
+            " PANG_SHORTCUT=ON\n PANG_RECENT=0\n private",
+            "requestShow()\nerror calling showSessionForActiveService()\njava.lang.SecurityException: "
+            "android.permission.ACCESS_VOICE_INTERACTION_SERVICE\n private"
+        ]) as sh:
+            self.assertEqual(watcher.route_state(), dict(
+                consentVisible=True, staleVisible=True, closePermission=True, voicePermission=False,
+                showRequested=True, permissionDenied=True, showError=True, callbackFailed=False))
+            self.assertEqual(sh.call_args_list[1].args,
+                             ("dumpsys", "activity", "--user", "0", "service", lab.VOICE, "pang-recent"))
+            self.assertEqual(sh.call_args_list[2].args[-2:], ("-s", "VoiceInteractionManager:D"))
+            self.assertTrue(all("show" not in c.args for c in sh.call_args_list))
