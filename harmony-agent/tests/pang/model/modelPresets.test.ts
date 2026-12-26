@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ModelPresetRepository,parseModelPresets,availablePresetModel,validPresetName,PresetTarget } from '../../../entry/src/main/ets/core/pang/model/modelPresets';
+import { ModelPresetRepository,parseModelPresets,availablePresetModel,validPresetName,PresetTarget,presetGroupRenderKey } from '../../../entry/src/main/ets/core/pang/model/modelPresets';
 import { modelPickerPreviewFixture } from '../../../entry/src/main/ets/core/pang/model/modelPickerPreviewFixture';
 class Storage {
   raw='';
@@ -73,4 +73,14 @@ test('fixed Android preset strings equal actual reference locale manifest',()=>{
   assert.deepEqual(Object.fromEntries(r.string.map((e:{name:string;value:string})=>[e.name,e.value])),
     Object.fromEntries(Object.entries(manifest.locales[locale]).map(([k,v])=>[k,(v as {value:string}).value])));
  }
+});
+
+test('displayed preset group revision changes on real membership/name/effort only',()=>{
+  const a={id:'a',name:'daily',...target},b={id:'b',name:'deep',...target};
+  const original=presetGroupRenderKey([a,b]);
+  assert.notEqual(presetGroupRenderKey([a]),original);
+  assert.notEqual(presetGroupRenderKey([b,a]),original);
+  assert.notEqual(presetGroupRenderKey([{...a,name:'daily renamed'},b]),original);
+  assert.notEqual(presetGroupRenderKey([{...a,effort:'medium'},b]),original);
+  assert.equal(presetGroupRenderKey([{...a,profileId:'private-model-profile',modelId:'private-model-id'},b]),original);
 });

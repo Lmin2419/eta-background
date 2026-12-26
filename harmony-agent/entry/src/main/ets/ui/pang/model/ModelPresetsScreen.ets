@@ -3,7 +3,7 @@
 // Built only with actual host-supplied persistent repository. Preset apply is intentionally not exposed
 // until there is one atomic local conversation preference operation.
 import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
-import { ModelPresetRepository,ModelPreset,PresetTarget,validPresetName,availablePresetModel } from '../../../core/pang/model/modelPresets';
+import { ModelPresetRepository,ModelPreset,PresetTarget,validPresetName,availablePresetModel,presetGroupRenderKey } from '../../../core/pang/model/modelPresets';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -206,14 +206,18 @@ export struct ModelPresetsScreen{
       }
     }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp40,bottom:S.Dp40})
   }
+  @Builder private renderPresetRows(rows:ModelPreset[]){
+    ForEach(rows,(preset:ModelPreset,index:number)=>{
+      if(index>0){EtaPreferenceDivider({hasLeading:false})}
+      PresetRow({preset,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),enabled:!this.busy,
+        onRename:()=>this.openName(preset),onRemove:()=>this.remove(preset)})
+    },(preset:ModelPreset)=>preset.id+':'+preset.name+':'+String(preset.effort))
+  }
   @Builder private list(){
-    EtaPreferenceGroup({content:()=>{
-      ForEach(this.rows,(preset:ModelPreset,index:number)=>{
-        if(index>0){EtaPreferenceDivider({hasLeading:false})}
-        PresetRow({preset,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),enabled:!this.busy,
-          onRename:()=>this.openName(preset),onRemove:()=>this.remove(preset)})
-      },(preset:ModelPreset)=>preset.id+':'+preset.name+':'+preset.profileId+':'+preset.modelId+':'+String(preset.effort))
-    }})
+    // A named builder binds the actual rows, rather than an inline captured ForEach.
+    ForEach([this.rows],(rows:ModelPreset[])=>{
+      EtaPreferenceGroup({content:()=>{this.renderPresetRows(rows);}})
+    },(rows:ModelPreset[])=>presetGroupRenderKey(rows))
   }
   @Builder private content(){
     Column(){
