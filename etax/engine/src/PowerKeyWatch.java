@@ -91,8 +91,14 @@ public final class PowerKeyWatch {
             System.exit(0);
             return;
         }
-        String recent = query("dumpsys", "activity", "service", SERVICE, "pang-recent");
-        if (recent == null || recent.contains("PANG_RECENT=1")) return;
+        String recent = query("dumpsys", "activity", "--user", user, "service", SERVICE, "pang-recent");
+        if (recent == null) return;
+        if (recent.contains("PANG_SHORTCUT=OFF")) {
+            System.exit(0);
+            return;
+        }
+        if (!recent.contains("PANG_SHORTCUT=ON") || !recent.contains("PANG_RECENT=0") ||
+                recent.contains("PANG_RECENT=1")) return;
         // Finish closing system dialogs before show: onCloseSystemDialogs also hides PANG.
         query("am", "broadcast", "--user", user, "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS");
         if (activeUser() && assistantSelected()) query("cmd", "voiceinteraction", "show");
