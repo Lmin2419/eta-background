@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_gallery_title",
+      "value": "成品库"
+    },
+    {
+      "name": "pang_gallery_scope",
+      "value": "仅列出已完成对话中的受支持图表、CSV/TSV 表格、HTML 和 SVG。只打开原对话，不在此运行网页或脚本。"
+    },
+    {
+      "name": "pang_gallery_unavailable",
+      "value": "本地对话尚未加载。"
+    },
+    {
+      "name": "pang_gallery_search",
+      "value": "搜索成品标题"
+    },
+    {
+      "name": "pang_gallery_all",
+      "value": "全部"
+    },
+    {
+      "name": "pang_gallery_chart",
+      "value": "图表"
+    },
+    {
+      "name": "pang_gallery_table",
+      "value": "表格"
+    },
+    {
+      "name": "pang_gallery_page",
+      "value": "网页"
+    },
+    {
+      "name": "pang_gallery_graphic",
+      "value": "矢量图"
+    },
+    {
+      "name": "pang_gallery_partial",
+      "value": "记录较多，仅显示已读取的一部分。"
+    },
+    {
+      "name": "pang_gallery_missing",
+      "value": "原对话或成品已不可用。"
+    },
+    {
+      "name": "pang_gallery_empty",
+      "value": "没有匹配的成品。"
+    },
+    {
+      "name": "pang_gallery_untitled",
+      "value": "未命名成品"
+    },
+    {
+      "name": "pang_gallery_open",
+      "value": "打开原对话"
+    },
+    {
+      "name": "pang_gallery_more",
+      "value": "显示更多"
+    },
+    {
+      "name": "pang_gallery_refresh",
+      "value": "刷新目录"
+    }
+  ]
+}
