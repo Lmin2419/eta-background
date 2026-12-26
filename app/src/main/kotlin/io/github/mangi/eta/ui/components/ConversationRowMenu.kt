@@ -1,6 +1,12 @@
 package io.github.mangi.eta.ui.components
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
@@ -31,10 +37,21 @@ internal fun ConversationRowMenu(
             enabled = item.archivedAt == null, onClick = { run(onPin) })
         EtaMenuItem(stringResource(R.string.eta_move_to_group), icon = EtaSymbols.Folder, onClick = { run(onMoveToGroup) })
         EtaMenuItem(stringResource(R.string.action_rename), icon = EtaSymbols.Edit, onClick = { run(onRename) })
+        val context = LocalContext.current
+        EtaMenuItem(stringResource(R.string.copy_conversation_id), icon = EtaSymbols.ContentCopy,
+            onClick = { run { copyConversationId(context, it.id) } })
         EtaMenuItem(stringResource(R.string.action_export), icon = EtaSymbols.Share, onClick = { run(onExport) })
         if (onSelect != null) EtaMenuItem(stringResource(R.string.conversation_select_multiple), icon = EtaSymbols.Checklist,
             onClick = { run(onSelect) })
         EtaMenuDivider()
         EtaMenuItem(stringResource(R.string.action_delete), icon = EtaSymbols.Delete, destructive = true, onClick = { run(onDelete) })
+    }
+}
+
+private fun copyConversationId(context: Context, id: String) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.copy_conversation_id), id))
+    if (Build.VERSION.SDK_INT < 33) {
+        Toast.makeText(context, R.string.copy_copied, Toast.LENGTH_SHORT).show()
     }
 }
