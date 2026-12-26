@@ -44,3 +44,11 @@ test('resource manifest exact, public decoder uses bytes only and viewer has no 
  const platform=readFileSync(new URL('ets/platform/pang/media/SelectedPngDecoder.ets',root),'utf8');assert.match(platform,/image\.createImageSource\(buffer\)/);assert.match(platform,/source\.release\(\)/);assert.doesNotMatch(platform,/fileIo|openSync|fetch\(|http\.|upload|save\(/);
  const view=readFileSync(new URL('ets/ui/pang/media/SelectedPngViewer.ets',root),'utf8');assert.match(view,/Image\(this\.pixel\).*ImageFit\.Contain/);assert.match(view,/action_close/);assert.doesNotMatch(view,/Web\(|save\(|share\(|send\(|loadUrl/);
 });
+
+test('preview-only wrapper embeds the exact verified 71-byte synthetic PNG and is absent from production pages',()=>{
+  const root=new URL('../../../entry/src/main/',import.meta.url),wrapper=readFileSync(new URL('ets/pages/PangSelectedPngPreview.ets',root),'utf8');
+  const embedded=/const FIXTURE_PNG:number\[\]=\[([\d,]+)\];/.exec(wrapper);assert.ok(embedded);assert.deepEqual(Buffer.from(embedded[1].split(',').map(Number)),png());
+  const pages=JSON.parse(readFileSync(new URL('resources/base/profile/main_pages.json',root),'utf8')).src as string[];assert.equal(pages.includes('pages/PangSelectedPngPreview'),false);
+  assert.match(wrapper,/onClick\(\(\)=>this\.open\(\)\)/);assert.doesNotMatch(wrapper,/fileIo|createImageSource|fetch\(|upload|send\(|save\(/);
+  const manifest=JSON.parse(readFileSync(new URL('preview-manifest.json',import.meta.url),'utf8'));assert.deepEqual(manifest,[{file:'selected-png-preview.json',page:'pages/PangSelectedPngPreview'}]);
+});

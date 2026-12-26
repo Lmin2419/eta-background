@@ -1,0 +1,21 @@
+{
+  "name":"41-media-selected-png-preview",
+  "page":"pages/PangSelectedPngPreview",
+  "steps":[
+    {"waitFor":{"id":"pang-media-fixture-open","enabled":true},"timeout":20},
+    {"expectMissing":{"id":"pang-selected-png-viewer"}},
+    {"tap":{"id":"pang-media-fixture-open","enabled":true}},
+    {"waitFor":{"id":"pang-selected-png-pixels"},"timeout":20},
+    {"waitFor":{"id":"pang-selected-png-close","enabled":true},"timeout":10},
+    {"screenshot":"selected-static-png-real-decoder"},
+    {"tap":{"id":"pang-selected-png-close","enabled":true}},
+    {"waitFor":{"id":"pang-media-fixture-open","enabled":true},"timeout":10},
+    {"expectMissing":{"id":"pang-selected-png-pixels"}},
+    {"screenshot":"selected-static-png-dismissed"},
+    {"tap":{"id":"pang-media-fixture-open","enabled":true}},
+    {"waitFor":{"id":"pang-selected-png-pixels"},"timeout":20},
+    {"tap":{"id":"pang-selected-png-close","enabled":true}},
+    {"waitFor":{"id":"pang-media-fixture-open"},"timeout":10},
+    {"expectMissing":{"id":"pang-selected-png-pixels"}}
+  ]
+}
