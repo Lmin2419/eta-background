@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "pang_import_title",
+      "value": "匯入聊天記錄"
+    },
+    {
+      "name": "pang_import_intro",
+      "value": "選擇一個本機 JSON（最多 8 MB）。僅匯入使用者和助手文字，不匯入附件、工具、設定、金鑰或背景任務。不會自動傳送。"
+    },
+    {
+      "name": "pang_import_choose",
+      "value": "選擇 JSON 檔案"
+    },
+    {
+      "name": "pang_import_cancelled",
+      "value": "未選擇檔案，未更改歷史。"
+    },
+    {
+      "name": "pang_import_incompatible",
+      "value": "文字預覽可讀，但會話數量、輪次、標題、訊息順序或長度不符合現有資料庫限制；不能完整新增，不會截斷。"
+    },
+    {
+      "name": "pang_import_read_failed",
+      "value": "無法讀取所選 JSON 或格式不支援；未更改歷史。"
+    },
+    {
+      "name": "pang_import_save_failed",
+      "value": "本次匯入未完成。可能達本機容量上限，或仍有任務執行；原有歷史未更改，可重試。"
+    },
+    {
+      "name": "pang_import_saved",
+      "value": "已新增 %1$d 個本機會話；未傳送訊息。"
+    },
+    {
+      "name": "pang_import_confirm_title",
+      "value": "確認新增本機對話"
+    },
+    {
+      "name": "pang_import_confirm_message",
+      "value": "將新增 %1$d 個文字會話，不覆蓋歷史。匯入本身不會傳送；若日後主動在這些會話傳送新訊息，歷史可能作為上下文。"
+    },
+    {
+      "name": "pang_import_append",
+      "value": "新增至本機歷史"
+    },
+    {
+      "name": "pang_import_message_count",
+      "value": "%1$d 條文字訊息"
+    },
+    {
+      "name": "pang_import_summary",
+      "value": "%1$d 個會話 · %2$d 條文字 · %3$d 個省略項"
+    },
+    {
+      "name": "pang_import_preview_hint",
+      "value": "唯讀預覽：顯示前 50 個會話標題及首則文字開頭。不含完整正文或非文字內容。"
+    }
+  ]
+}

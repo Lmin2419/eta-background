@@ -33,7 +33,7 @@ export struct SettingsScreen {
   private agentTitles():Resource[]{const titles:Resource[]=[$r('app.string.settings_llm_providers'),$r('app.string.ui_model_provider_e8c7f5')];if(this.controller?.ports.runtimePreferences)titles.push($r('app.string.ui_deep_thinking_enabled_by_default_c032d6'));return titles;}
   private extensionTitles():Resource[]{const titles:Resource[]=[];if(this.controller?.ports.runtimePreferences)titles.push($r('app.string.settings_auto_compaction'));if(this.controller?.memory)titles.push($r('app.string.ui_memory_b55ff5'));if(this.controller?.mcp)titles.push($r('app.string.route_mcp_servers'));if(titles.length)titles.push($r('app.string.settings_context_extensions'));return titles;}
   private toolTitles():Resource[]{return [$r('app.string.ui_tool_a72ef1'),$r('app.string.phone_ops_title')];}
-  private generalTitles():Resource[]{return [$r('app.string.settings_general'),$r('app.string.appearance_title'),$r('app.string.settings_language')];}
+  private generalTitles():Resource[]{return [$r('app.string.settings_general'),$r('app.string.appearance_title'),$r('app.string.settings_language'),$r('app.string.pang_import_title')];}
   private aboutTitles():Resource[]{return [$r('app.string.ui_about_bed172'),$r('app.string.background_diagnostics_title'),$r('app.string.pang_probe_title'),$r('app.string.ui_about_version_title'),$r('app.string.ui_about_feedback_title'),$r('app.string.ui_about_github_star_title')];}
   private hasResults():boolean{return this.matches(this.agentTitles())||this.matches(this.extensionTitles())||this.matches(this.toolTitles())||this.matches(this.generalTitles())||this.matches(this.aboutTitles());}
   @Builder private agent(){Column(){
@@ -60,6 +60,7 @@ export struct SettingsScreen {
     this.row($r('app.string.phone_ops_title'),$r('app.media.ic_rounded_smartphone'),$r('app.color.eta_preference_green'),true,()=>this.controller?.openPhoneOps(),$r('app.string.phone_ops_summary'))
   }}
   @Builder private general(){Column(){
+    this.row($r('app.string.pang_import_title'),$r('app.media.ic_rounded_description'),$r('app.color.eta_preference_blue'),true,()=>this.controller?.navigate('localImport'));EtaPreferenceDivider()
     this.row($r('app.string.appearance_title'),$r('app.media.ic_rounded_palette'),$r('app.color.eta_preference_orange'),true,()=>this.controller?.openAppearance());EtaPreferenceDivider()
     EtaDropdownPreference({title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_language'),$r('app.color.eta_preference_blue'));},
       items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:['default','en','zh-Hans','zh-Hant'].indexOf(this.state.language),onSelectedIndexChange:(index:number)=>{void this.controller?.setLanguage(['default','en','zh-Hans','zh-Hant'][index]);}})

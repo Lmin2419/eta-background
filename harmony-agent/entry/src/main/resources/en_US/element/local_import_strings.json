@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "pang_import_title",
+      "value": "Import chat history"
+    },
+    {
+      "name": "pang_import_intro",
+      "value": "Choose one local JSON file (up to 8 MB). Only user and assistant text is imported; attachments, tools, settings, credentials and background tasks are omitted. Nothing is sent automatically."
+    },
+    {
+      "name": "pang_import_choose",
+      "value": "Choose JSON file"
+    },
+    {
+      "name": "pang_import_cancelled",
+      "value": "No file selected. History is unchanged."
+    },
+    {
+      "name": "pang_import_incompatible",
+      "value": "The preview is readable, but conversation count, turns, titles, message order or lengths exceed local storage rules. Nothing will be truncated or imported."
+    },
+    {
+      "name": "pang_import_read_failed",
+      "value": "Could not read this JSON or the format is unsupported. History is unchanged."
+    },
+    {
+      "name": "pang_import_save_failed",
+      "value": "Import did not finish. Local storage may be full or a task may be running. History is unchanged; try again."
+    },
+    {
+      "name": "pang_import_saved",
+      "value": "Added %1$d local conversations. No message was sent."
+    },
+    {
+      "name": "pang_import_confirm_title",
+      "value": "Confirm local import"
+    },
+    {
+      "name": "pang_import_confirm_message",
+      "value": "Add %1$d text conversations without replacing existing history. Nothing is sent by importing. If you explicitly send a new message later in these chats, history may be included as context."
+    },
+    {
+      "name": "pang_import_append",
+      "value": "Add to local history"
+    },
+    {
+      "name": "pang_import_message_count",
+      "value": "%1$d text messages"
+    },
+    {
+      "name": "pang_import_summary",
+      "value": "%1$d conversations · %2$d text messages · %3$d omitted items"
+    },
+    {
+      "name": "pang_import_preview_hint",
+      "value": "Read-only preview: titles and the opening of the first message for up to 50 conversations. Not the full text or non-text items."
+    }
+  ]
+}

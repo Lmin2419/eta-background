@@ -4,6 +4,8 @@ import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restored
 import { AgentContextSnapshot } from './eta/model/conversation';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { DataGate } from './dataGate';
+import { ImportTextPreview } from './import/conversationPreview';
+import { planLocalTextImport } from './import/localConversationImport';
 import { TokenUsage, usageOf, sumUsage } from './usage';
 import { Message, RunEvent } from './types';
 import { REASONING_EFFORTS, ReasoningEffort } from './eta/protocol/providerTypes';
@@ -124,9 +126,13 @@ export class ConversationRepository {
     const release=this.gate?.enter();
     const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});return result.finally(()=>release?.());
   }
-  private async commit(next:ConversationDocument):Promise<void> {
-    const durable=this.skipEmpty?{...next,conversations:next.conversations.filter(c=>c.turns.length>0)}:next;
-    if(this.skipEmpty&&!durable.conversations.some(c=>c.id===durable.selectedId))durable.selectedId=durable.conversations[0]?.id||'';
+  private async commit(next:ConversationDocument,previousDurable?:ConversationDocument):Promise<void> {
+    // Import preserves even previously persisted empty records, while the normal
+    // new-chat policy still excludes never-saved empty drafts.
+    const previousIds=new Set(previousDurable?.conversations.map(c=>c.id)||[]);
+    const durable=this.skipEmpty?{...next,conversations:next.conversations.filter(c=>c.turns.length>0||previousIds.has(c.id))}:next;
+    if(this.skipEmpty&&!durable.conversations.some(c=>c.id===durable.selectedId))durable.selectedId=
+      durable.conversations.some(c=>c.id===previousDurable?.selectedId)?previousDurable!.selectedId:durable.conversations[0]?.id||'';
     const raw=JSON.stringify(durable);
     if (raw.length>CHAT_LIMITS.document) throw new Error('会话存储已满，请导出并删除不需要的会话后重试');
     await this.storage.write(raw);this.state=next;
@@ -156,6 +162,32 @@ export class ConversationRepository {
       const next=clone(this.state),id=this.id(),now=this.now();
       next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[]});next.selectedId=id;
       await this.commit(next);return id;
+    });
+  }
+  /** Explicitly confirmed local text import. One normal serialized durable
+   * commit, no task admission, no credentials or model binding, no auto-send. */
+  async appendImportedText(preview:ImportTextPreview,confirmed:boolean):Promise<number>{
+    if(confirmed!==true)throw new Error('请先确认本地导入');
+    return this.queue(async()=>{
+      this.requireLoaded();
+      if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止正在运行的任务');
+      const plan=planLocalTextImport(preview,CHAT_LIMITS);
+      if(this.state.conversations.length+plan.length>CHAT_LIMITS.conversations)throw new Error('导入后会话数量超过本地限制；没有修改历史');
+      const next=clone(this.state),used=new Set<string>();
+      for(const c of next.conversations){used.add(c.id);for(const t of c.turns)used.add(t.id);}
+      const fresh=():string=>{const id=this.id();if(typeof id!=='string'||!id||id.length>128||used.has(id))throw new Error('无法分配新的会话记录；没有修改历史');used.add(id);return id;};
+      const now=this.now();
+      if(!Number.isFinite(now)||now<0)throw new Error('本地时间无效；没有修改历史');
+      for(const item of plan){
+        const turns:ChatTurn[]=item.turns.map(turn=>({id:fresh(),request:turn.request,reply:turn.reply,
+          status:turn.missingReply?'interrupted':'completed',mode:'chat',modelLabel:'',startedAt:now,endedAt:now,steps:[],
+          notice:turn.missingReply?'本地导入的末条记录没有回复；没有发送请求。':''}));
+        next.conversations.push({id:fresh(),title:item.title,createdAt:now,updatedAt:now,profileId:'',mode:'chat',turns});
+      }
+      const previousRaw=this.skipEmpty?await this.storage.read():'';
+      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      await this.commit(next,previousDurable);
+      return plan.length;
     });
   }
   async select(id:string):Promise<void> {return this.queue(async()=>{this.requireLoaded();const next=clone(this.state);this.find(next,id);next.selectedId=id;await this.commit(next);});}
