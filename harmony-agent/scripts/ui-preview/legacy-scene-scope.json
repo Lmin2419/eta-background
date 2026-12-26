@@ -278,7 +278,7 @@
     "34-pang-local-diagnostics.json": {
       "name": "34-pang-local-diagnostics",
       "original_sha256": "38332e498eff0a2358d7ddb4df4dd0fd5850d69b8723e69b2713731ac5478da5",
-      "accepted_sha256": "38332e498eff0a2358d7ddb4df4dd0fd5850d69b8723e69b2713731ac5478da5",
+      "accepted_sha256": "b9b0779d991918649ed7d0c50a73b675dc10930f142fbfc594fc61cbb8cb7be4",
       "lines": [
         "shell"
       ]

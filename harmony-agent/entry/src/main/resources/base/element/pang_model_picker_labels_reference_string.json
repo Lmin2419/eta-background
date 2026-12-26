@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "eta_vision",
+      "value": "视觉"
+    },
+    {
+      "name": "eta_reasoning",
+      "value": "思考"
+    },
+    {
+      "name": "eta_tools",
+      "value": "工具"
+    }
+  ]
+}
