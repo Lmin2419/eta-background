@@ -3,6 +3,7 @@
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangShapes as PangComposerShapes } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
+import { productChatModelId, productChatFixtureBadge } from '../../../platform/ChatProduct';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { modelCount } from '../../../core/eta/modelPicker';
@@ -72,7 +73,7 @@ export struct AgentChatInputBar {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
-          .accessibilityText($r('app.string.model_switch_current',this.state.chat.model)).onClick(()=>this.controller?.chooseModel())
+          .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model)).onClick(()=>this.controller?.chooseModel())
         if(this.state.chat.active&&this.canSend()) { this.stop() }
         Button({type:ButtonType.Normal}) {
           Stack() {
@@ -104,6 +105,7 @@ export struct AgentChatInputBar {
       onSteer:(id:string)=>{void this.controller?.steerQueued(id);},onRecall:(id:string)=>this.controller?.recallQueued(id,this.text),onRemove:(id:string)=>this.controller?.removeQueued(id)}).margin({bottom:S.Dp8})}
     if(this.state.chat.messageEdit){Text(this.state.chat.messageEdit.hasLaterTurns?$r('app.string.chat_edit_replace_later'):$r('app.string.chat_edit_replace_message'))
       .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:S.Dp18,right:S.Dp18,bottom:S.Dp8}).width('100%')}
+    if(productChatFixtureBadge(this.state).length>0){Text(productChatFixtureBadge(this.state)).id('eta-fixture-model-badge').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({bottom:S.Dp4})}
     this.composer()
   }.width('100%')}
 }

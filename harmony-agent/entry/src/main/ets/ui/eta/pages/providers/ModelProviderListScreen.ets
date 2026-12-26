@@ -109,7 +109,13 @@ export struct ModelProviderListScreen {
   @Builder private content(){Column(){
     TextInput({text:this.state.providerSearch,placeholder:$r('app.string.ui_search_provider_74e049')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp8}).onChange((value:string)=>this.controller?.searchProviders(value))
     if(!this.ordering){ProviderSection({title:$r('app.string.ui_add_new_provider_74df54'),content:() => { this.create(); }})}
-    ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); if(this.ordering&&!this.state.providerSearch.trim()){this.orderList();}else{this.list();} }})
+    // Keep the mode branch in this observed owner, not inside a child @BuilderParam.
+    // ArkUI otherwise retained the former normal row subtree after the ordering toggle changed.
+    if(this.ordering&&!this.state.providerSearch.trim()){
+      ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); this.orderList(); }})
+    }else{
+      ProviderSection({title:this.count($r('app.plural.provider_configured_count'),this.state.providers.length),content:() => { this.orderButton(); this.list(); }})
+    }
   }}
   build(){MiuixScaffoldPage({title:$r('app.string.ui_model_provider_e8c7f5'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}
 }

@@ -113,6 +113,6 @@ export struct LocalConversationImportScreen {
   build(){
     MiuixScaffoldPage({title:$r('app.string.pang_import_title'),alignContentTop:true,
       blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',
-      content:()=>this.content(),onBack:()=>{if(!this.saving){this.invalidate();this.onBack();}}})
+      content:():void=>{this.content();},onBack:():void=>{if(!this.saving){this.invalidate();this.onBack();}}})
   }
 }

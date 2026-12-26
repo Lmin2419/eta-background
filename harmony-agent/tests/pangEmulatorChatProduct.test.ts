@@ -4,8 +4,8 @@ import {existsSync,readFileSync} from 'node:fs';
 import {ConversationRepository} from '../entry/src/main/ets/core/conversations';
 import {ProfileRepository} from '../entry/src/main/ets/core/profiles';
 import {DraftRepository} from '../entry/src/main/ets/core/drafts';
-import {FoundationController} from '../entry/src/main/ets/core/foundation/controller';
-import {SyntheticChatFixture,prepareSyntheticChat,FIXTURE_LABEL,FIXTURE_BASE,FIXTURE_MODEL} from '../entry/src/emulator/ets/platform/SyntheticChatFixture';
+import {FoundationController,emptyShellState} from '../entry/src/main/ets/core/foundation/controller';
+import {SyntheticChatFixture,prepareSyntheticChat,syntheticFixtureReady,FIXTURE_LABEL,FIXTURE_BASE,FIXTURE_MODEL} from '../entry/src/emulator/ets/platform/SyntheticChatFixture';
 class Store{raw='';writes=0;async read(){return this.raw;}async write(raw:string){this.writes++;this.raw=raw;}}
 test('fixture source is exclusively emulator target; default uses original production HTTP and no seed',()=>{
  const root=new URL('../entry/',import.meta.url),read=(p:string)=>readFileSync(new URL(p,root),'utf8');
@@ -16,7 +16,8 @@ test('fixture source is exclusively emulator target; default uses original produ
  assert.equal(existsSync(new URL('src/main/ets/platform/SyntheticChatFixture.ts',root)),false);
  const normal=read('src/main/ets/platform/ChatProduct.ets');assert.match(normal,/new HarmonyHttpTransport\(\)/);assert.doesNotMatch(normal,/SyntheticChat|PANG-Q|synthetic.invalid|profiles.save/);
  const emulator=read('src/emulator/ets/platform/ChatProduct.ets');assert.match(emulator,/new SyntheticChatFixture\(\)/);assert.doesNotMatch(emulator,/HarmonyHttpTransport|ModelHttp/);
- const host=read('src/main/ets/platform/FoundationHost.ets');assert.match(host,/new DatabaseConversationStorage\(db, context.filesDir\)/);assert.match(host,/new DatabaseProfileStorage\(db, context.filesDir\)/);assert.match(host,/await chats.load\(\); await prepareProductChat\(profiles,chats\)/);
+ const host=read('src/main/ets/platform/FoundationHost.ets');assert.match(host,/new DatabaseConversationStorage\(db, context.filesDir\)/);assert.match(host,/new DatabaseProfileStorage\(db, context.filesDir\)/);assert.match(host,/await chats.load\(\); recordProductChatStage\('CONVERSATIONS_READY'\);\s*await prepareProductChat\(profiles,chats\)/);
+ assert.match(normal,/productChatFixtureBadge\(_state:ShellState\):string\{return '';\}/);assert.match(normal,/recordProductChatStage\(_stage:ProductChatStage\):void\{\}/);assert.doesNotMatch(normal,/hilog|PangFixture/);
 });
 test('three real controller text turns through fixture require exactly preserved prior turn history on each cold core reopen',async()=>{
  const profileStore=new Store(),chatStore=new Store(),draftStore=new Store();let seq=0,requests=0,secretCalls=0;
@@ -24,7 +25,11 @@ test('three real controller text turns through fixture require exactly preserved
  async function reopen(){
   const profiles=new ProfileRepository(profileStore,secret,id),chats=new ConversationRepository(chatStore,id),drafts=new DraftRepository(draftStore);
   const c=new FoundationController({chats,profiles,drafts,uuid:id,transport:()=>{requests++;return new SyntheticChatFixture();},load:async()=>{await profiles.load();await profiles.ensureBuiltInsMerged();await chats.load();await prepareSyntheticChat(profiles,chats);await drafts.load();}});
-  await c.initialize();assert.equal(c.snapshot().ready,true);assert.equal(c.snapshot().chat.provider,FIXTURE_LABEL);return {c,profiles,chats};
+  await c.initialize();const actual=c.snapshot();assert.equal(actual.ready,true);assert.equal(actual.chat.provider,FIXTURE_LABEL);assert.equal(syntheticFixtureReady(actual),true);
+  assert.equal(syntheticFixtureReady({...actual,ready:false}),false);assert.equal(syntheticFixtureReady({...actual,busy:true}),false);
+  assert.equal(syntheticFixtureReady({...actual,selectedProviderId:'other'}),false);assert.equal(syntheticFixtureReady({...actual,picker:{...actual.picker,selectedModel:null}}),false);
+  assert.equal(syntheticFixtureReady({...actual,providers:actual.providers.map(p=>p.id===actual.chat.profileId?{...p,baseUrl:'https://other.invalid'}:p)}),false);
+  assert.equal(syntheticFixtureReady({...actual,picker:{...actual.picker,selectedModel:{...actual.picker.selectedModel!,providerId:'other'}}}),false);return {c,profiles,chats};
  }
  let conversationId='',profileId='';
  for(let round=1;round<=3;round++){
@@ -45,3 +50,5 @@ test('nonblank nonfixture installation is refused, not overwritten or reset',asy
  const chats=new ConversationRepository(new Store(),()=> 'c');await chats.load();const before=storage.raw,writes=storage.writes;
  await assert.rejects(prepareSyntheticChat(profiles,chats));assert.equal(storage.raw,before);assert.equal(storage.writes,writes);
 });
+
+test('ordinary preview, unready shell, and arbitrary selection never qualify for a fixture badge',()=>{assert.equal(syntheticFixtureReady(emptyShellState()),false);});

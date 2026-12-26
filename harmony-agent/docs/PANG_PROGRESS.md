@@ -9,7 +9,7 @@
 
 | 阶段 | 状态 | 证据 |
 |---|---|---|
-| 0 云端底座 | 进行中 | 9c489a实际未签HAP assemble成功34/34；公开开发签名参数失败，尚未签名或安装 |
+| 0 云端底座 | 进行中 | 4b9bd51实际HAP正常开发签名+验证+安装1次、PANG首页真图；模型未就绪，聊天与重启0轮 |
 | 1 试验包 0.9.40 | 没做完 | 当前仅本应用前台探针；真实连接、跨应用前后对照、双10分钟后台/锁屏、闪控球独立包均未验，不能交为完成 |
 | 2 第一版 0.10.0 | 待验 | 固定PANG界面迁移、已有聊天与存储保留；未满足全部★不可称第一版可用 |
 | 3 完整版 1.0.0 | 待验 | 80项至少72模拟器走通且★全过才交付1.0.0 |
@@ -158,3 +158,8 @@
 - 2026-12-26 19:54 UTC+08：9c489a真实云端 run51943413074 完成 Hvigor 34/34，PackageHap/PackingCheck/assembleHap BUILD SUCCESSFUL 22.770s；**真实HAP编译已成功**。签名时官方CLI实际报错 `--product applies to a project, not to --hap.`，未签名/安装/聊天/重启。early artifact17910471601 SHA256 2c2a7d3348d71665f4de3cc851ea219b636e94e24809f0a1c74d2d65ba548e5d（真实GitHub记录），smoke17910900699 SHA256 125d290a4ba946655a8c49f255ac1afee17f72361a105583c131b85c1d02ac2d；最新公开emulator检查1096/1096、ArkTS0错误、2324资源通过，真实预览仍在正常运行。`e32e50f039869425d69d3a46e30be1064c2cfcc4`仅去掉已有HAP签名不支持的 --product emulator 参数，保官方 --hap、--out、--apl normal、固定自有bundle验证及default空签名。下一步是真实测试签名、安装、聊天和进程重启记录；不能把编译成功计入0/80模拟器实际安装验收，不是华为手机可安装交付包。
 
 - 2026-12-26 20:00 UTC+08：H4实际本机单次JSON选择器、只读预览、明确确认后原有存储原子附加候选 0567e0e0a53ec1a339eff8d2be77e45d9c833e00；已接真实设置入口及返回，支持明确列出的ChatGPT/Claude/PANG v6文字格式，限8MB，不导入密钥/工具/配置/附件，不自动发送或执行；取消/无效/失败旧记录与选中会话保留。新增31只验证真实入口与无选文件时无确认，不伪造系统picker。合成真实全量1102/1102、13/13相关、tsc、固定资源、diff-check全部过；真实系统选择器/真RDB/安装使用待验，H5完整Android备份ZIP/附件/加密恢复仍未做。9c489a5实际预览仍29/30，29已过保存配置但step24实际等待排序后的row-0示例模型服务未找到，需真实图与控制器核查，不放宽排序/保存/回访断言。
+
+- 2026-12-26 20:05 UTC+08：4b9bd51 run51944083575 的真实官方HAP构建34/34成功（16.088s），精确emulator chat staged=true/default_shim_unchanged=true，经公开SDK普通开发材料签名，HAP SHA256 fc151960bdcd96adf5d5265d42acf102f55b9d0ddcbef9f772366ebe99003c67。最终官方artifact17910831949 SHA256 1dc73272d725fc3fc4758866110aec2836bab5fb4de939b957694472991c8c4a CRC15/15；严格签名合法性、自有bundle安装成功，installations=1；真实PANG首页chat-initial.jpeg 360×720 SHA256 26802a7112e9d82ac43fcd5e2d97c8a95e185bd5da8f28356a8c60aa1f320283。真实图已打开并交用户，但fixture_model_not_visible，未尝试发送，completed_chat_restart_rounds=0。不能把一次启动当成任一完整80项走通。新e0e5ad HAP和ArkTS实际报同一H4显示回调返回类型错误，独立资源2338通过；fa5d2f5a347869e5073cd2e7404286a88cfc0ee2只显式void回调，保原确认/事务。29实证进入排序模式后仍显示普通提供商卡、无排序动作，ffdcabeb192c2f7166cf492f0680f9f409891d2a把条件移动至观测owner外层，保原ID/操作/回访断言；真实重绘还待CI。fd60703bdca55a32e3ce19ff1b48fb38a844595a依据固定PANG浅surfaceSunken/深surfaceRaised修顶栏两个圆钮填色，原48vp/返回点击保持；前轮b177浅色顶栏恢复、d974顶部位置及底栏色已实际新图核对。合成这批tsc、1103/1103单测、diff-check通过。试验包用户要求的真实连接、其他系统能力/长时传输未完成。
+
+- 2026-12-26 20:07 UTC+08：4b9bd5真实预览29/30，29仍因排序模式卡片未重绘而无真实上下移动（实际图显示“完成”及提示，但旧卡片留存，无 provider-order-row，未进行排序）；ffdcabeb192c2f7166cf492f0680f9f409891d2a 将条件放在观察owner外层，原排序/确认/保存/回访测试完全不改。e0e5ad真实UI29/31：31本地导入入口通过，09编辑预览器Broken pipe、29同失败，其余实际过；9c原图已证浅色顶栏可读、暗色自然、成品/任务顶部对齐和非Chat底栏背景一致。
+- 2026-12-26 20:07 UTC+08：本轮严格合成就绪候选 9ba4af7dca317d2154782bf71f984a544f734758：仅emulator已真实ready且当前无凭证精确fixture服务/模型及选中项全匹配才显示固定文字和eta-current-model-pang-synthetic-only；default普通按钮/空badge/无阶段日志，既有真实传输不改。emulator仅固定LOAD阶段码，无消息/地址/其他应用；CI诊断252f30e1674f527d7a7f812fdf9c8c13feedbc3c、严格新gate 76775f21ba6b9e564a95d60f605089b3fcbad9a9 同一实际自有窗口同时找到正确model和可见fixture标记才允许固定合成Q，旧4probe仅失败诊断，不授权发送。合成全量1104/1104、tsc、diff-check、bash、纯guard6+mapping2均过，未跑真实新HAP，不计聊天或重启完成。

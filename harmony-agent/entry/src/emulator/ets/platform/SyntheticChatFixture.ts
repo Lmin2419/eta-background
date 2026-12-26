@@ -1,4 +1,5 @@
 /** OpenHarmony emulator target only. This is not a model and has no network I/O. */
+import type { ShellState } from '../../../main/ets/core/foundation/controller';
 import type { HttpTransport } from '../../../main/ets/core/model';
 import { ModelProfile, ProfileRepository } from '../../../main/ets/core/profiles';
 import { ConversationRepository } from '../../../main/ets/core/conversations';
@@ -10,6 +11,13 @@ const ANSWERS=['PANG-SYNTHETIC-A1','PANG-SYNTHETIC-A2','PANG-SYNTHETIC-A3'];
 const reject=():never=>{throw new Error('Synthetic emulator fixture rejected non-fixture data; no network request was made');};
 function validProfile(p:ModelProfile):boolean{
   return p.name===FIXTURE_LABEL&&p.baseUrl===FIXTURE_BASE&&p.model===FIXTURE_MODEL&&p.protocol==='chat_completions'&&p.models?.length===1&&p.models[0]===FIXTURE_MODEL&&p.streaming!==false&&!p.secretRef&&!p.headersRef&&!p.hasApiKey&&!p.allowInsecureHttp&&!p.screenshots&&!Object.keys(p.extraHeaders||{}).length&&p.isEnabled!==false;
+}
+/** A badge/selector is evidence of the actual ready state and exact local fixture identity,
+ * not merely an arbitrary model alias or a nonblank home screen. */
+export function syntheticFixtureReady(state:ShellState):boolean{
+  if(!state.ready||state.busy||!state.chat.id||state.chat.model!==FIXTURE_MODEL||state.chat.provider!==FIXTURE_LABEL||!state.chat.profileId||state.selectedProviderId!==state.chat.profileId)return false;
+  const profile=state.providers.find(p=>p.id===state.chat.profileId),selected=state.picker.selectedModel;
+  return Boolean(profile&&!profile.isBuiltIn&&validProfile(profile)&&selected&&selected.id===profile.id+':'+FIXTURE_MODEL&&selected.providerId===profile.id&&selected.providerName===FIXTURE_LABEL&&selected.modelId===FIXTURE_MODEL);
 }
 /** Seed only a blank installation. On reopen, retain precisely the same existing ID and state.
  * Never overwrite a configured service, import a conversation, or start a request. */

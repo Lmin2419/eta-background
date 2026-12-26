@@ -14,11 +14,23 @@ printf 'installations=1\ncompleted_chat_restart_rounds=0\n' > "$receipt"
 own_selector() {
   local selector="$1" action="$2"
   case "$selector" in
-    id=eta-composer|id=eta-send|'text*=PANG SYNTHETIC FIXTURE'|'desc*=PANG SYNTHETIC FIXTURE'|'text*=pang-synthetic-only'|'desc*=pang-synthetic-only'|text=PANG-Q1|text=PANG-Q2|text=PANG-Q3|text=PANG-SYNTHETIC-A1|text=PANG-SYNTHETIC-A2|text=PANG-SYNTHETIC-A3) ;;
+    id=eta-composer|id=eta-send|id=eta-current-model-pang-synthetic-only|'text=PANG SYNTHETIC FIXTURE'|'text*=PANG SYNTHETIC FIXTURE'|'desc*=PANG SYNTHETIC FIXTURE'|'text*=pang-synthetic-only'|'desc*=pang-synthetic-only'|text=PANG-Q1|text=PANG-Q2|text=PANG-Q3|text=PANG-SYNTHETIC-A1|text=PANG-SYNTHETIC-A2|text=PANG-SYNTHETIC-A3) ;;
     *) return 2 ;;
   esac
-  run_local timeout 20 "$cli" dump layout --bundle "$bundle" --device "$device" \
-    --selector "$selector" > "$ROOT/own-match.json" 2> "$ROOT/own-match.log" || return 1
+  if ! run_local timeout 20 "$cli" dump layout --bundle "$bundle" --device "$device" \
+    --selector "$selector" > "$ROOT/own-match.json" 2> "$ROOT/own-match.log"; then
+    case "$selector" in
+      *'PANG SYNTHETIC FIXTURE'|*'pang-synthetic-only')
+        printf 'fixture_selector=%s cli_status=failed\n' "$selector" >> "$ROOT/report/fixture-selector-status.txt" ;;
+    esac
+    return 1
+  fi
+  case "$selector" in
+    *'PANG SYNTHETIC FIXTURE'|*'pang-synthetic-only')
+      printf 'fixture_selector=%s cli_status=ok ' "$selector" >> "$ROOT/report/fixture-selector-status.txt"
+      python3 "$verifier" fixture-diagnostic "$ROOT/own-match.json" >> "$ROOT/report/fixture-selector-status.txt" 2>/dev/null ||
+        printf 'malformed_report=true\n' >> "$ROOT/report/fixture-selector-status.txt" ;;
+  esac
   python3 "$verifier" "window-$action" "$ROOT/own-match.json"
 }
 await_own() {
@@ -31,13 +43,20 @@ await_own() {
   return 1
 }
 fixture_model_visible() {
-  local deadline=$((SECONDS + 60))
+  local deadline=$((SECONDS + 60)) model_window marker_window
   while (( SECONDS < deadline )); do
-    if own_selector 'text*=PANG SYNTHETIC FIXTURE' read >/dev/null 2>&1 || \
-       own_selector 'desc*=PANG SYNTHETIC FIXTURE' read >/dev/null 2>&1 || \
-       own_selector 'text*=pang-synthetic-only' read >/dev/null 2>&1 || \
-       own_selector 'desc*=pang-synthetic-only' read >/dev/null 2>&1; then return 0; fi
+    if model_window="$(own_selector id=eta-current-model-pang-synthetic-only action 2>/dev/null)" &&
+       marker_window="$(own_selector 'text=PANG SYNTHETIC FIXTURE' read 2>/dev/null)" &&
+       [[ -n "$model_window" && "$model_window" == "$marker_window" ]]; then
+      printf 'fixture_exact_model_and_badge_same_window=true\n' >> "$receipt"
+      return 0
+    fi
     sleep 2
+  done
+  # Keep the original literal/description probes only as diagnostics. Their
+  # result cannot pass this gate or authorize a send.
+  for probe in 'text*=PANG SYNTHETIC FIXTURE' 'desc*=PANG SYNTHETIC FIXTURE' 'text*=pang-synthetic-only' 'desc*=pang-synthetic-only'; do
+    own_selector "$probe" read >/dev/null 2>&1 || true
   done
   printf 'fixture_model_not_visible\n' >> "$receipt"
   return 1
@@ -58,6 +77,7 @@ launch_pid() {
 }
 
 pid="$(launch_pid chat-initial)"
+printf 'initial_verified_pid=%s\n' "$pid" >> "$receipt"
 fixture_model_visible
 await_own id=eta-composer action >/dev/null
 for round in 1 2 3; do
