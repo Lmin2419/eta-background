@@ -1,4 +1,4 @@
-# Optional candidate, deliberately NOT wired into CI or the original three rounds.
+# Separate local conversation check, after (not part of) the original three rounds.
 # Source only after the existing successful chat smoke, in its isolated guest.
 # All actions and data are fixed; no address, bundle, coordinate, selector or text input from outside.
 (
@@ -12,9 +12,11 @@ out="$root_report/conversation-ui"
 mkdir -p "$out"
 check="$(dirname "${BASH_SOURCE[0]}")/verify-conversation-ui.py"
 temp="$(mktemp -d "$ROOT/conversation-ui.XXXXXX")"
-trap 'rm -rf "$temp"' EXIT
 receipt="$out/status.txt"
 printf 'completed_conversation_ui_stages=0\n' > "$receipt"
+# The additional stage never rewrites the already-completed original receipt.
+# Retain partial stage counts and failure status; raw temporary output is removed.
+trap 'rc=$?; if (( rc != 0 )); then printf "CONVERSATION_UI_SMOKE_FAILED exit_code=%s\\n" "$rc" >> "$receipt"; fi; rm -rf "$temp" || true; exit "$rc"' EXIT
 python3 "$check" original "$root_report/chat-rounds.txt" "$root_report/smoke-status.txt" "$pid" >> "$receipt" || exit 1
 
 # Exact XPath follows the actual title's containing Column and Row under the list.
