@@ -1,0 +1,181 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentModelPicker.kt,
+// HomeConversationTopBar.kt and EtaEffortSlider.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
+import { AgentModelOptionUi, AgentModelProviderGroupUi } from '../../../core/eta/modelPicker';
+import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { pickerShowsSearch, pickerCapabilities, pickerEffortLevels, commitPickerEffort, SliderChoice, EffortSnapshot } from '../../../core/pang/model/modelPickerPresentation';
+import { modelBrandResource } from '../../eta/components/ModelBrandResources';
+import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { EtaHaptics } from '../../../platform/EtaHaptics';
+import { renderKey } from '../../../core/eta/renderKey';
+
+@Component
+export struct AgentModelPicker {
+  @Prop @Watch('sync') state:ShellState=emptyShellState();
+  controller:FoundationController|undefined=undefined;
+  onManageModels:(()=>void)|undefined=undefined;
+  @State private levels:SliderChoice[]=[];
+  @State private selectedIndex:number=0;
+  @State private draftIndex:number=0;
+  @State private dragging:boolean=false;
+  @State private saving:boolean=false;
+  @State private locked:boolean=true;
+  private opened:EffortSnapshot|undefined=undefined;
+  aboutToAppear():void{this.sync();}
+  aboutToDisappear():void{this.opened=undefined;this.dragging=false;}
+  private effortSnapshot():EffortSnapshot {
+    const s=this.controller?.snapshot()||this.state;
+    const choices=this.controller?.reasoningChoices(s.chat.id);
+    return {chatId:s.chat.id,profileId:s.chat.profileId,modelId:s.chat.model,
+      locked:!choices||choices.locked||s.busy||s.chat.active||s.sheet!=='models',efforts:choices?.efforts||[]};
+  }
+  private sync():void {
+    const current=this.effortSnapshot();
+    const choices=this.controller?.reasoningChoices(current.chatId);
+    this.levels=pickerEffortLevels(current.efforts);
+    this.selectedIndex=Math.max(0,this.levels.indexOf(choices?.override??null));
+    this.locked=current.locked;
+    if(this.opened&&(this.locked||this.opened.chatId!==current.chatId||this.opened.profileId!==current.profileId||
+      this.opened.modelId!==current.modelId||this.opened.efforts.join(':')!==current.efforts.join(':'))){
+      this.dragging=false;this.opened=undefined;
+    }
+    if(!this.dragging)this.draftIndex=this.selectedIndex;
+  }
+  private label(value:SliderChoice):Resource {
+    switch(value){
+      case null:return $r('app.string.pang_reasoning_inherit');
+      case 'off':return $r('app.string.eta_effort_off');
+      case 'default':return $r('app.string.eta_effort_auto');
+      case 'minimal':return $r('app.string.eta_effort_minimal');
+      case 'low':return $r('app.string.eta_effort_low');
+      case 'medium':return $r('app.string.eta_effort_medium');
+      case 'high':return $r('app.string.eta_effort_high');
+      case 'xhigh':return $r('app.string.eta_effort_xhigh');
+      case 'max':return $r('app.string.eta_effort_max');
+    }
+  }
+  private async commit(index:number):Promise<void>{
+    const owner=this.controller;
+    const opened=this.opened;
+    this.dragging=false;this.opened=undefined;
+    if(!owner||!opened||this.saving){this.sync();return;}
+    const current=this.effortSnapshot();
+    const selected=commitPickerEffort(opened,current,index);
+    if(selected===undefined||owner.reasoningChoices(current.chatId).override===selected){this.sync();return;}
+    this.saving=true;
+    try{await owner.setConversationReasoning(current.chatId,selected);}
+    finally{this.saving=false;this.sync();}
+  }
+  @Builder private slider(){
+    if(this.levels.length>1){
+      Column(){
+        Row({space:S.Dp8}){
+          Text($r('app.string.hig_reasoning')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+          Text(this.label(this.levels[Math.max(0,Math.min(this.draftIndex,this.levels.length-1))]))
+            .fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.End)
+        }.width('100%')
+        Slider({min:0,max:this.levels.length-1,value:this.draftIndex,step:1,style:SliderStyle.OutSet})
+          .width('100%').selectedColor($r('app.color.pang_text_primary')).showSteps(true).showTips(false)
+          .enabled(!this.locked&&!this.saving).id('effort-slider').accessibilityText($r('app.string.hig_reasoning'))
+          .onChange((value:number,mode:SliderChangeMode)=>{
+            if(this.locked||this.saving)return;
+            if(mode===SliderChangeMode.Begin){
+              this.opened=this.effortSnapshot();this.dragging=true;
+            }
+            if(mode===SliderChangeMode.Moving&&this.dragging&&this.draftIndex!==value){
+              this.draftIndex=value;EtaHaptics.perform(EtaHaptic.TextHandleMove);
+            }
+            if(mode===SliderChangeMode.Click){
+              this.opened=this.effortSnapshot();void this.commit(value);
+            }else if(mode===SliderChangeMode.End){
+              void this.commit(value);
+            }
+          })
+        Row(){
+          Text($r('app.string.eta_effort_faster')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+          Blank()
+          Text($r('app.string.eta_effort_deeper')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+        }
+      }.width('100%').backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(S.Dp20).padding(S.Dp16)
+        .margin({bottom:S.Dp8})
+    }
+  }
+  private features(model:AgentModelOptionUi):string {
+    const features=pickerCapabilities(this.state.providers,model);
+    const labels:string[]=[];
+    const strings=this.getUIContext().getHostContext()!.resourceManager;
+    if(features.vision)labels.push(strings.getStringSync($r('app.string.eta_vision').id));
+    if(features.reasoning)labels.push(strings.getStringSync($r('app.string.eta_reasoning').id));
+    if(features.tools)labels.push(strings.getStringSync($r('app.string.eta_tools').id));
+    return labels.join(' · ');
+  }
+  private selected(model:AgentModelOptionUi):boolean{return model.id===(this.state.pickerPending||this.state.picker.selectedModel?.id);}
+  private manage():void {
+    const owner=this.controller;
+    if(!owner)return;
+    const state=owner.snapshot();
+    if(state.sheet!=='models'||state.busy||state.chat.active||this.saving)return;
+    if(this.onManageModels)this.onManageModels();
+    else owner.navigate('providers');
+  }
+  @Builder private model(model:AgentModelOptionUi){
+    Row({space:S.Dp12}){
+      if(modelBrandResource(model.modelId,model.providerSourceType)!==null){
+        Image(modelBrandResource(model.modelId,model.providerSourceType)!).width(S.Dp28).height(S.Dp28)
+          .objectFit(ImageFit.Contain).borderRadius(S.Dp28).accessibilityLevel('no')
+      }else{
+        Stack(){
+          Image($r('app.media.ic_rounded_dns')).width(S.Dp16).height(S.Dp16)
+            .fillColor($r('app.color.pang_text_secondary'))
+        }.width(S.Dp28).height(S.Dp28).borderRadius(S.Dp28).backgroundColor($r('app.color.pang_surface_sunken'))
+          .accessibilityLevel('no')
+      }
+      Column(){
+        Text(model.displayName).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).maxLines(2)
+          .textOverflow({overflow:TextOverflow.Ellipsis})
+        if(this.features(model)){
+          Text(this.features(model)).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+            .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        }
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      if(this.selected(model)){
+        Image($r('app.media.ic_rounded_check')).width(S.Dp20).height(S.Dp20)
+          .fillColor($r('app.color.pang_text_primary')).accessibilityText($r('app.string.ui_current_model_a0af8f'))
+      }
+    }.width('100%').constraintSize({minHeight:S.Dp56}).padding({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
+      .backgroundColor(this.selected(model)?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent')).borderRadius(S.Dp20)
+      .enabled(!this.state.busy&&!this.state.chat.active&&!this.state.pickerPending&&!this.saving)
+      .accessibilitySelected(this.selected(model)).onClick(()=>this.controller?.confirmPickerModel(model))
+  }
+  build(){
+    Column(){
+      if(pickerShowsSearch(this.state.picker)){
+        TextInput({text:this.state.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')})
+          .fontSize(F.Body1).onChange((query:string)=>this.controller?.searchModels(query))
+          .margin({bottom:S.Dp8})
+      }
+      Scroll(){
+        Column(){
+          if(!this.state.modelQuery.trim()){this.slider()}
+          ForEach(this.state.pickerGroups,(group:AgentModelProviderGroupUi)=>{
+            if(this.state.pickerGroups.length>1){
+              Text(group.providerName).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).width('100%')
+                .padding({left:S.Dp12,top:S.Dp12,bottom:S.Dp4}).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+            }
+            ForEach(group.models,(model:AgentModelOptionUi)=>{
+              this.model(model)
+            },(model:AgentModelOptionUi)=>renderKey(model.id,model.displayName+':'+this.features(model)+':'+this.selected(model)))
+          },(group:AgentModelProviderGroupUi)=>renderKey(group.providerId,group))
+          Divider().color($r('app.color.eta_preference_divider')).margin({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
+          Row(){
+            Text($r('app.string.eta_manage_models_ellipsis')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+            Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_primary'))
+          }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
+            .id('manage-models').enabled(!this.state.busy&&!this.state.chat.active&&!this.saving)
+            .onClick(()=>this.manage())
+        }.width('100%')
+      }.width('100%').layoutWeight(1).scrollBar(BarState.Auto)
+    }.width('100%').height('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16})
+  }
+}

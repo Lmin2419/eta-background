@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "eta_vision",
+      "value": "視覺"
+    },
+    {
+      "name": "eta_reasoning",
+      "value": "思考"
+    },
+    {
+      "name": "eta_tools",
+      "value": "工具"
+    },
+    {
+      "name": "eta_effort_off",
+      "value": "關"
+    },
+    {
+      "name": "eta_manage_models_ellipsis",
+      "value": "管理模型…"
+    },
+    {
+      "name": "hig_reasoning",
+      "value": "思考強度"
+    },
+    {
+      "name": "eta_effort_auto",
+      "value": "自動"
+    },
+    {
+      "name": "eta_effort_minimal",
+      "value": "最少"
+    },
+    {
+      "name": "eta_effort_low",
+      "value": "低"
+    },
+    {
+      "name": "eta_effort_medium",
+      "value": "中"
+    },
+    {
+      "name": "eta_effort_high",
+      "value": "高"
+    },
+    {
+      "name": "eta_effort_xhigh",
+      "value": "很高"
+    },
+    {
+      "name": "eta_effort_max",
+      "value": "最高"
+    },
+    {
+      "name": "eta_effort_faster",
+      "value": "更快"
+    },
+    {
+      "name": "eta_effort_deeper",
+      "value": "更深入"
+    }
+  ]
+}
