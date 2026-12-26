@@ -314,7 +314,7 @@ internal fun TaskIsland(
                 IntRect(middle + it.left, plan.dropTop, middle + it.right, plan.dropTop + size.height)
             }
             val hintTouch = if (sentence != null) {
-                below(spoken.copy(height = maxOf(spoken.height, IslandPlan.LINE_TOUCH_DP.dp.roundToPx())))
+                below(IntSize(spoken.width, maxOf(spoken.height, IslandPlan.LINE_TOUCH_DP.dp.roundToPx())))
             } else null
             val drop = if (showing && content != null) below(card) else hintTouch
             val island = IntRect(middle + small.left, 0, middle + small.right, plan.band)
