@@ -986,7 +986,7 @@ internal class AgentRuntimeRunExecutor(
                         isTargetRoleplay = stored.isRoleplay,
                     ).let { resolved ->
                         // 注入最近的摘要，完整历史按用户选中的 ID 再分页查阅。
-                        resolved.copy(messages = ComposerMemoryEntries.summary(resolved.messages))
+                        ComposerMemoryEntries.summary(resolved)
                     }
                 }
             },

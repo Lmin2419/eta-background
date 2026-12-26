@@ -466,8 +466,11 @@ object AgentComposerMessageCodec {
         "^session[:：][A-Za-z0-9._-]{1,128}(?![A-Za-z0-9._-])",
         RegexOption.IGNORE_CASE,
     )
+    // 导入对话复制出的 ID 是 import- 加完整 UUID。直接粘贴与历史消息高亮使用相同格式。
+    internal const val UUID_CONVERSATION_ID_PATTERN =
+        "(?:import-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     private val DIRECT_CONVERSATION_ID_REGEX = Regex(
-        "^(?:(?:conv|archive|assistant)-[A-Za-z0-9][A-Za-z0-9_-]{3,119}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?![A-Za-z0-9_/-]|\\.[A-Za-z0-9])",
+        "^(?:(?:conv|archive|assistant)-[A-Za-z0-9][A-Za-z0-9_-]{3,119}|$UUID_CONVERSATION_ID_PATTERN)(?![A-Za-z0-9_/-]|\\.[A-Za-z0-9])",
     )
     private val CHAT_MENTION_REGEX = Regex("^chat:[^\\s\\r\\n,.;:!?，。；：！？、)）\\]】》\"'’”]{1,80}")
 
@@ -861,7 +864,9 @@ internal object AgentComposerPromptExpander {
         val role: String,
         val content: String,
         val isCheckpoint: Boolean = false,
-    )
+    ) {
+        val prefix: String get() = if (isCheckpoint) "[$index] $role [checkpoint]:\n" else "[$index] $role:\n"
+    }
 
     sealed interface ConversationResolution {
         data class Found(
@@ -870,6 +875,10 @@ internal object AgentComposerPromptExpander {
             val messages: List<ConversationTurnExcerpt>,
             val totalMessages: Int = messages.size,
             val isTargetRoleplay: Boolean = false,
+            // totalMessages 包含工具消息。摘要省略量只计算用户和助手的可见正文。
+            val omittedMessages: Int = 0,
+            val omittedBytes: Long = 0,
+            val compacted: Boolean = messages.any { it.isCheckpoint },
         ) : ConversationResolution
 
         data class NotFound(
@@ -1200,13 +1209,8 @@ internal object AgentComposerPromptExpander {
                         if (sanitized.isEmpty()) {
                             null
                         } else {
-                            val label = if (turn.isCheckpoint) {
-                                "[${turn.index}] ${turn.role} [checkpoint]:\n"
-                            } else {
-                                "[${turn.index}] ${turn.role}:\n"
-                            }
                             ProjectedConversationEntry(
-                                prefix = label,
+                                prefix = turn.prefix,
                                 content = sanitized,
                                 isCheckpoint = turn.isCheckpoint,
                             )
@@ -1214,11 +1218,11 @@ internal object AgentComposerPromptExpander {
                     }
                     .toList()
 
-                val compacted = originalEntries.any { it.isCheckpoint }
-                val originalMessages = originalEntries.size
+                val compacted = resolution.compacted
+                val originalMessages = originalEntries.size + resolution.omittedMessages
                 val retained = originalEntries.toMutableList()
-                var omittedMessages = 0
-                var omittedBytes = 0
+                var omittedMessages = resolution.omittedMessages
+                var omittedBytes = resolution.omittedBytes
 
                 // 第一阶段：超出单会话 UTF-8 字节预算时，优先从旧到新逐条丢弃非 checkpoint 且非最新一条的旧消息。
                 while (projectedEntriesUtf8Bytes(retained) > byteBudget) {

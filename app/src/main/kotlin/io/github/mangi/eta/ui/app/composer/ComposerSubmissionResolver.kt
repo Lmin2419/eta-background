@@ -42,9 +42,9 @@ internal object ComposerSubmissionResolver {
         "(?i)[@＠]session:([A-Za-z0-9._:-]{1,128})",
     )
 
-    /** 匹配直接粘贴的 Eta 真实会话 ID（`conv-*` / `assistant-*` / `archive-*` / 标准 UUID）。 */
+    /** 匹配直接粘贴的 Eta 真实会话 ID（`conv-*` / `assistant-*` / `archive-*` / `import-UUID` / 标准 UUID）。 */
     private val DIRECT_BARE_CONVERSATION_ID_REGEX = Regex(
-        "(?i)[@＠]((?:conv-|assistant-|archive-)[A-Za-z0-9_-]{4,120}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})",
+        "(?i)[@＠]((?:conv-|assistant-|archive-)[A-Za-z0-9_-]{4,120}|${AgentComposerMessageCodec.UUID_CONVERSATION_ID_PATTERN})",
     )
 
     /**

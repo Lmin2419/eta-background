@@ -1,10 +1,13 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.app.composer.ReferenceCatalog
 import io.github.mangi.eta.ui.app.composer.ReferenceSources
 import io.github.mangi.eta.ui.app.composer.ReferenceTokens
 import io.github.mangi.eta.ui.app.composer.ReferenceTurn
 import io.github.mangi.eta.ui.app.composer.ComposerInlineTokenTracker
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import io.github.mangi.eta.ui.model.ComposerInlineToken
+import io.github.mangi.eta.ui.model.ComposerItemPayload
 import io.github.mangi.eta.agent.model.AgentContextSnapshot
 
 import android.content.ContentResolver
@@ -1986,8 +1989,7 @@ internal class AgentAppState(
         } else if (!homeState.isStreaming) {
             val (nextState, promoted) = AgentMessageQueueReducer.promoteToInterrupt(homeState, id)
             if (promoted == null) return
-            updateCurrentConversation(nextState, updateTimestamp = false)
-            dispatchQueuedMessage(selectedConversationId, promoted)
+            dispatchQueuedMessage(selectedConversationId, promoted, nextState.queuedMessages)
         }
     }
 
@@ -2179,39 +2181,80 @@ internal class AgentAppState(
         }
     }
 
+    /** 保留待发项直到复查完成。检查其所属会话，不能借用当前打开的另一个会话的附件或项目。 */
+    private fun withVerifiedStoredReferences(
+        conversationId: String,
+        state: AgentChatHomeUiState,
+        references: List<ComposerInlineToken>,
+        files: List<AgentFileReference>,
+        submit: (AgentChatHomeUiState) -> Unit,
+    ) {
+        fun submitIfAllowed(current: AgentChatHomeUiState) {
+            if (!AgentFileReferencePolicy.canSend(
+                    references = files + ReferenceTokens.files(references),
+                    terminalToolsEnabled = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS) &&
+                        (Prefs.isToolEnabled("read_file") || Prefs.isToolEnabled("terminal")),
+                )) {
+                EtaToastCenter.show(appContext, R.string.state_ui_file_path_reference_requires_opening_the_termina_deca4c)
+                return
+            }
+            submit(current)
+        }
+
+        if (references.isEmpty()) return submitIfAllowed(state)
+        if (!ReferenceTokens.withinLimit(references)) {
+            EtaToastCenter.show(appContext, R.string.ref42_limit)
+            return
+        }
+        val sources = ReferenceSources(
+            conversationId = conversationId,
+            project = state.groupId?.let(::project),
+            conversations = conversationPaneState.conversations,
+            messages = state.messages.filterIsInstance<UserMessageUi>(),
+            attachments = files,
+        )
+        scope.launch {
+            val missing = references.any { !ReferenceCatalog.available(appContext, sources, it.payload) }
+            val current = conversationsById[conversationId] ?: return@launch
+            if (conversationId in pendingConversationDeletes || runStore.activeRunId(conversationId) != null ||
+                current.isStreaming || current.isCompacting || current.messageEdit != null ||
+                !current.isConversationLoaded || current.groupId?.let(::project) != sources.project) return@launch
+            // 删除已在界面生效、尚未写入数据库时，也必须停止。
+            if (missing || references.any { token ->
+                    val id = (token.payload as? ComposerItemPayload.ConversationRef)?.conversationId
+                    id != null && (id in pendingConversationDeletes || id !in conversationsById)
+                }) {
+                EtaToastCenter.show(appContext, R.string.ref42_missing, Toast.LENGTH_LONG)
+                return@launch
+            }
+            submitIfAllowed(current)
+        }
+    }
+
     private fun dispatchQueuedMessage(
         conversationId: String?,
         item: QueuedMessageUi,
+        remaining: List<QueuedMessageUi>,
     ) {
         val targetConversationId = conversationId ?: return
         if (targetConversationId in pendingConversationDeletes) return
         val state = conversationsById[targetConversationId] ?: return
         if (state.isStreaming || state.isCompacting) return
-        val fileReferences = item.pendingFileReferences.map { it.reference }
-        if (
-            !AgentFileReferencePolicy.canSend(
-                references = fileReferences + ReferenceTokens.files(item.references),
-                terminalToolsEnabled = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS) &&
-                    (Prefs.isToolEnabled("read_file") || Prefs.isToolEnabled("terminal")),
+        val files = item.pendingFileReferences.map { it.reference }
+        withVerifiedStoredReferences(targetConversationId, state, item.references, files) { current ->
+            // 等待时可能撤回、删除或改了顺序。只消费这次检查的原队列。
+            if (current.queuedMessages != state.queuedMessages) return@withVerifiedStoredReferences
+            dispatchMessageToConversation(
+                conversationId = targetConversationId,
+                state = current.copy(queuedMessages = remaining),
+                prompt = item.content,
+                pendingImages = item.pendingImages,
+                pendingFileReferences = item.pendingFileReferences,
+                references = item.references,
+                editBoundary = null,
+                preserveCurrentDraft = true,
             )
-        ) {
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(
-                appContext,
-                appContext.getString(R.string.state_ui_file_path_reference_requires_opening_the_termina_deca4c),
-                Toast.LENGTH_SHORT,
-            )
-            return
         }
-        dispatchMessageToConversation(
-            conversationId = targetConversationId,
-            state = state,
-            prompt = item.content,
-            pendingImages = item.pendingImages,
-            pendingFileReferences = item.pendingFileReferences,
-            references = item.references,
-            editBoundary = null,
-            preserveCurrentDraft = true,
-        )
     }
 
     private fun dispatchMessageToConversation(
@@ -2556,14 +2599,15 @@ internal class AgentAppState(
         val files = parsed.references.mapIndexed { index, reference ->
             PendingFileReferenceUi(id = "waiting-${message.id}-file-$index", reference = reference)
         }
-        if (!AgentFileReferencePolicy.canSend(
-                references = parsed.references + ReferenceTokens.files(message.references),
-                terminalToolsEnabled = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS) &&
-                    (Prefs.isToolEnabled("read_file") || Prefs.isToolEnabled("terminal")),
-            )) return
-        val remaining = state.messages.filterNot { it.id == message.id || it.id == id }
-        dispatchMessageToConversation(conversationId, state.copy(messages = remaining),
-            parsed.request, images, files, editBoundary = null, preserveCurrentDraft = true, references = message.references)
+        withVerifiedStoredReferences(conversationId, state, message.references, parsed.references) { current ->
+            if (conversationId != selectedConversationId || isBranchingCurrentConversation ||
+                OfflineTurn37.pending(current.messages, id) != message || OfflineTurn37.disconnected(appContext)) {
+                return@withVerifiedStoredReferences
+            }
+            val remaining = current.messages.filterNot { it.id == message.id || it.id == id }
+            dispatchMessageToConversation(conversationId, current.copy(messages = remaining),
+                parsed.request, images, files, editBoundary = null, preserveCurrentDraft = true, references = message.references)
+        }
     }
 
     fun regenerateMessage(messageId: String) {
@@ -2591,6 +2635,21 @@ internal class AgentAppState(
             return
         }
         val boundary = revisionBoundary(messageId) ?: return
+        val files = AgentFileReferencePromptCodec.parse(boundary.userMessage.content).references
+        if (boundary.userMessage.references.isEmpty()) return regenerateTurn(conversationId, boundary, files)
+        val state = homeState
+        withVerifiedStoredReferences(conversationId, state, boundary.userMessage.references, files) { current ->
+            if (conversationId == selectedConversationId && current === state && !isBranchingCurrentConversation) {
+                regenerateTurn(conversationId, boundary, files)
+            }
+        }
+    }
+
+    private fun regenerateTurn(
+        conversationId: String,
+        boundary: AgentConversationRevisionReducer.Boundary,
+        files: List<AgentFileReference>,
+    ) {
         val images = boundary.userMessage.images.mapIndexed { index, dataUrl ->
             PendingImageUi(
                 id = "regenerate-${boundary.userMessage.id}-$index",
@@ -2621,7 +2680,7 @@ internal class AgentAppState(
             conversationId = conversationId,
             runId = runId,
             prompt = boundary.userMessage.content,
-            selectedFiles = AgentFileReferencePromptCodec.parse(boundary.userMessage.content).references,
+            selectedFiles = files,
             images = images,
             history = boundary.historyPrefix,
             userHistoryMessage = userHistoryMessage,
@@ -3521,9 +3580,10 @@ internal class AgentAppState(
                     state = finishedState,
                     stoppedByUser = stoppedByUser,
                 )
-                updateConversation(conversationId, afterPopState, updateTimestamp = false)
-                if (nextQueued != null) {
-                    dispatchQueuedMessage(conversationId, nextQueued)
+                if (nextQueued == null) {
+                    updateConversation(conversationId, afterPopState, updateTimestamp = false)
+                } else {
+                    dispatchQueuedMessage(conversationId, nextQueued, afterPopState.queuedMessages)
                 }
             }
         }
