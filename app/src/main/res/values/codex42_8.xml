@@ -1,0 +1,22 @@
+<resources>
+    <string name="vivo_start">Autostart</string>
+    <string name="vivo_start_reason">After a restart, schedules may stop and accessibility may stay off.</string>
+    <string name="vivo_start_path">Settings › Apps › Permissions › Autostart</string>
+    <string name="vivo_popup">Open windows in the background</string>
+    <string name="vivo_popup_reason">PANG may fail to open apps or wake up in the background.</string>
+    <string name="vivo_popup_path">Settings › Apps › Permissions › Open windows in the background</string>
+    <string name="vivo_lock">Show on lock screen</string>
+    <string name="vivo_lock_reason">PANG may fail to open while your phone is locked.</string>
+    <string name="vivo_lock_path">Settings › Apps › Permissions › Show on lock screen</string>
+    <string name="vivo_battery">Allow high background power use</string>
+    <string name="vivo_battery_reason">Tasks may stop a few minutes after you lock the screen.</string>
+    <string name="vivo_battery_path">Settings › Battery › Background power management</string>
+    <string name="vivo_find">Find PANG and turn on “%1$s”.</string>
+    <string name="vivo_manual">%1$s. Names may vary by version.</string>
+    <string name="vivo_title">vivo settings</string>
+    <string name="vivo_unknown">PANG cannot check these settings. Please verify them yourself.</string>
+    <string name="vivo_count">You confirmed %1$d of %2$d</string>
+    <string name="vivo_go">Open settings</string>
+    <string name="vivo_confirm">I turned it on</string>
+    <string name="vivo_reset">Undo confirmation</string>
+</resources>
