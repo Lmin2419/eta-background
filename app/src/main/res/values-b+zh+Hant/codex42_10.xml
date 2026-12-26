@@ -28,4 +28,12 @@
     <string name="power_probe_short">沒有收到完整長按。按住一秒再放開。</string>
     <string name="power_probe_call">通話打斷了檢查，結束後再試。</string>
     <string name="power_wake_interrupted">系統沒能開啟助理視窗，解鎖後再試。</string>
+    <string name="power_set_untested">設好了，還沒試過</string>
+    <string name="power_system_switch">系統內建的開關</string>
+    <string name="power_vivo_title">關閉藍心小V 的電源鍵喚醒</string>
+    <string name="power_vivo_go">前往關閉</string>
+    <string name="power_vivo_verify">請你確認這個開關已關，系統沒有提供讀回結果。</string>
+    <string name="power_vivo_off">確認已關</string>
+    <string name="power_vivo_reset">再看一次開關</string>
+    <string name="power_probe_go">查一下</string>
 </resources>

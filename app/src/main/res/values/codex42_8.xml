@@ -23,7 +23,7 @@
     <string name="vivo_reset">Undo confirmation</string>
     <string name="wake_methods_42">Ways to wake PANG</string>
     <string name="wake_methods_summary_42">Default assistant, Quick Settings and Home screen shortcuts</string>
-    <string name="vivo_assistant_guide">If the power button opens Jovi, search for “power button” in Settings and turn off “Wake Jovi with the power button”. If PANG still does not open, use another method here.</string>
+    <string name="vivo_assistant_guide">Settings › BlueLM › BlueLM Assistant › Button wake-up › Power button wake-up. Names may vary.</string>
     <string name="wake_assistant_42">Set PANG as the default assistant. Swipe in from either bottom corner, or hold Home with three-button navigation.</string>
     <string name="wake_tile_42">Quick Settings</string>
     <string name="wake_icon_42">Home screen icon</string>

@@ -38,3 +38,23 @@ internal fun openSideKey(context: Context) {
         }.isSuccess) return
     runCatching { context.startActivity(settings) }
 }
+
+/** Use exported settings pages from installed system packages, never guessed component names. */
+internal fun openVivoPowerSettings(context: Context) {
+    val pm = context.packageManager
+    for (pkg in listOf("com.vivo.agent", "com.vivo.ai.copilot")) {
+        val entries = runCatching { pm.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES).activities.orEmpty() }
+            .getOrNull() ?: continue
+        val pages = entries.filter {
+            it.packageName == pkg && it.exported && it.enabled && it.applicationInfo.enabled &&
+                it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 &&
+                (it.permission.isNullOrEmpty() || context.checkSelfPermission(it.permission) == PackageManager.PERMISSION_GRANTED) &&
+                it.name.substringAfterLast('.').contains("setting", true)
+        }.sortedByDescending { it.name.contains("wake", true) || it.name.contains("power", true) }
+        for (page in pages) {
+            val intent = Intent().setClassName(pkg, page.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { context.startActivity(intent) }.isSuccess) return
+        }
+    }
+    runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}

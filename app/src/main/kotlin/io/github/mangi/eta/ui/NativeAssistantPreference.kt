@@ -150,6 +150,19 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
     }
     val resources = LocalResources.current
     val colors = EtaTheme.colors
+    val ctx = LocalContext.current
+    val vivo = !legacy && state.adapter == PowerKeyAdapter.GENERIC && remember { VendorSettings.isVivo() }
+    val owner = LocalLifecycleOwner.current
+    var checks by remember { mutableStateOf<io.github.mangi.eta.assistant.GuideChecks?>(null) }
+    var switchOff by androidx.compose.runtime.saveable.rememberSaveable(state.backupExists) { mutableStateOf(false) }
+    val openVivo = { io.github.mangi.eta.assistant.openVivoPowerSettings(ctx) }
+    if (vivo) androidx.compose.runtime.LaunchedEffect(owner, state.configured, state.busy) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            checks = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                io.github.mangi.eta.assistant.GuideChecks.read(ctx)
+            }
+        }
+    }
     val status = state.status
     val confirmed = status == "CONFIRMED_BY_USER"
     val awaiting = status == "AWAITING_KEY_TEST"
@@ -163,7 +176,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
     val headline = stringResource(when {
         state.busy -> R.string.power_wake_headline_busy
         confirmed -> R.string.power_wake_headline_done
-        awaiting -> R.string.power_wake_headline_pending
+        awaiting -> R.string.power_set_untested
         tone == WakeTone.Neutral -> R.string.power_wake_headline_off
         else -> R.string.power_wake_headline_attention
     })
@@ -208,10 +221,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
 
         if (state.adapter == PowerKeyAdapter.COLOROS) ColorKeyGuide(state)
         if (samsung) SystemKeyGuide(actions, R.string.wake37_side)
-        if (!legacy && state.adapter == PowerKeyAdapter.GENERIC && remember { VendorSettings.isVivo() }) {
-            SystemKeyGuide(actions, R.string.wake37_vivo)
-            Notice(stringResource(R.string.vivo_assistant_guide), null, false)
-        }
+        if (vivo) Text(stringResource(R.string.power_system_switch), style = EtaTheme.type.headline, color = colors.textPrimary)
         if (state.detected == PowerKeyAdapter.HYPEROS) {
             val prefs = androidx.compose.ui.platform.LocalContext.current.powerPrefs()
             var enabled by remember { mutableStateOf(prefs.getBoolean(AUTO_REPAIR, true)) }
@@ -228,14 +238,30 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
         // 三步
         Column(Modifier.fillMaxWidth().background(colors.surfaceSunken, EtaTheme.shapes.radiusLg).padding(vertical = 4.dp)) {
             val enabled = state.configured || awaiting || confirmed
-            StepRow(1, stringResource(R.string.native_assistant_adapter_title), done = state.backupExists, active = !state.backupExists) {
-                AdapterPicker(state, actions.onPick)
+            if (vivo) {
+                val verified = checks?.let { it.mapped && it.overlay } == true
+                StepRow(1, stringResource(R.string.power_wake_step_enable), verified, !verified,
+                    if (enabled && !verified) stringResource(R.string.wake37_unverified)
+                    else stringResource(R.string.power_wake_step_enable_summary))
+                StepDivider()
+                StepRow(2, stringResource(R.string.power_vivo_title), switchOff, enabled && !switchOff,
+                    stringResource(R.string.vivo_assistant_guide)) {
+                    if (enabled && !switchOff) Footnote(stringResource(R.string.power_vivo_verify))
+                    if (enabled) EtaButton(stringResource(if (switchOff) R.string.power_vivo_reset else R.string.power_vivo_off), {
+                        if (switchOff) openVivo()
+                        switchOff = !switchOff
+                    }, kind = EtaButtonKind.Ghost)
+                }
+            } else {
+                StepRow(1, stringResource(R.string.native_assistant_adapter_title), done = state.backupExists, active = !state.backupExists) {
+                    AdapterPicker(state, actions.onPick)
+                }
+                StepDivider()
+                StepRow(2, stringResource(R.string.power_wake_step_enable), done = enabled, active = !enabled,
+                    summary = stringResource(R.string.power_wake_step_enable_summary))
             }
             StepDivider()
-            StepRow(2, stringResource(R.string.power_wake_step_enable), done = enabled, active = !enabled,
-                summary = stringResource(R.string.power_wake_step_enable_summary))
-            StepDivider()
-            StepRow(3, stringResource(R.string.power_wake_step_test), done = confirmed, active = awaiting,
+            StepRow(3, stringResource(R.string.power_wake_step_test), done = confirmed, active = awaiting && (!vivo || switchOff),
                 summary = stringResource(R.string.native_assistant_test_instruction))
         }
 
@@ -249,6 +275,8 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             state.route == "none" && (status == "OFF" || error in NEEDS_CHANNEL || status == "UNVERIFIED") ->
                 R.string.power_wake_action_pair to actions.onOpenPairing
             error == "OVERLAY_REQUIRED" -> R.string.native_assistant_overlay to actions.onOpenOverlay
+            vivo && checks?.overlay == false -> R.string.native_assistant_overlay to actions.onOpenOverlay
+            vivo && awaiting && !switchOff -> R.string.power_vivo_go to openVivo
             awaiting -> R.string.native_assistant_confirm to actions.onConfirm
             state.canEnable && (status == "OFF" || status == "COLOROS_ADAPTER_REQUIRED") -> R.string.native_assistant_enable to actions.onEnable
             state.canReapply -> R.string.native_assistant_reapply to actions.onReapply
@@ -272,6 +300,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
 
+        if (vivo && !awaiting) EtaButton(stringResource(R.string.power_vivo_go), openVivo, kind = EtaButtonKind.Ghost)
         if (!legacy) PowerProbePanel(state.busy)
         PowerComparisonPanel()
         if (!legacy && !confirmed) OtherWakeMethods()

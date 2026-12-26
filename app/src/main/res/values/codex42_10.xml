@@ -28,4 +28,12 @@
     <string name="power_probe_short">Hold for a full second, then release.</string>
     <string name="power_probe_call">Call interrupted the check. Try again after the call.</string>
     <string name="power_wake_interrupted">The system did not allow the assistant window to open. Try again after unlocking.</string>
+    <string name="power_set_untested">Set up, not tested yet</string>
+    <string name="power_system_switch">Built-in system switch</string>
+    <string name="power_vivo_title">Turn off BlueLM wake-up</string>
+    <string name="power_vivo_go">Open settings to turn it off</string>
+    <string name="power_vivo_verify">Please confirm the switch is off. The system does not report its state.</string>
+    <string name="power_vivo_off">I checked, it is off</string>
+    <string name="power_vivo_reset">Check that switch again</string>
+    <string name="power_probe_go">Check now</string>
 </resources>

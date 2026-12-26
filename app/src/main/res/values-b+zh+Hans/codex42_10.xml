@@ -28,4 +28,12 @@
     <string name="power_probe_short">没有收到完整长按。按住一秒再松开。</string>
     <string name="power_probe_call">通话打断了检查，结束后再试。</string>
     <string name="power_wake_interrupted">系统没能打开助理窗口，解锁后再试。</string>
+    <string name="power_set_untested">设好了，还没试过</string>
+    <string name="power_system_switch">系统自带的开关</string>
+    <string name="power_vivo_title">关掉蓝心小V 的电源键唤醒</string>
+    <string name="power_vivo_go">去关</string>
+    <string name="power_vivo_verify">请你确认这个开关已关，系统没有提供读回结果。</string>
+    <string name="power_vivo_off">确认已关</string>
+    <string name="power_vivo_reset">再看一次开关</string>
+    <string name="power_probe_go">查一下</string>
 </resources>
