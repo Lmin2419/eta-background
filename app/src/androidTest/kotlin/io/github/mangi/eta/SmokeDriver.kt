@@ -115,7 +115,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "vivo", "accessibility", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("pages", "vivo", "accessibility", "accessops", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -131,6 +131,7 @@ class SmokeDriver : Instrumentation() {
                 "pages" -> pages()
                 "vivo" -> vivo42()
                 "accessibility" -> accessibility42()
+                "accessops" -> accessibility42(operations = true)
                 "stress" -> stress()
                 "leak39" -> stressMemory39()
                 "endurance39" -> endurance39()
@@ -943,7 +944,7 @@ class SmokeDriver : Instrumentation() {
     }
 
     /** Only the app's accessibility service interacts with the synthetic target. */
-    private fun accessibility42() {
+    private fun accessibility42(operations: Boolean = false) {
         check(BuildConfig.DEBUG)
         val fixture = "io.github.mangi.etax.smoke"
         val start = SystemClock.elapsedRealtime()
@@ -962,8 +963,6 @@ class SmokeDriver : Instrumentation() {
             SystemClock.sleep(100)
         }
         val service = checkNotNull(AgentAccessibilityService.current())
-        mark("connected")
-        command("am start -W -n $fixture/.SmokeActivity")
         fun read(verify: (AgentAccessibilityService.NodeSnapshot) -> Boolean): AgentAccessibilityService.NodeSnapshot {
             val end = SystemClock.uptimeMillis() + 6000
             do {
@@ -971,8 +970,12 @@ class SmokeDriver : Instrumentation() {
                 if (tree != null && tree.packageName == fixture && verify(tree)) return tree
                 SystemClock.sleep(120)
             } while (SystemClock.uptimeMillis() < end)
+            if (operations) error("TasksActivity readback timed out")
             error("Fixture not ready after $passed successful lookups")
         }
+        if (operations) return accessOps42(service, fixture, ::read)
+        mark("connected")
+        command("am start -W -n $fixture/.SmokeActivity")
         val first = read { tree -> tree.nodes.any { it.desc == "Arm smoke input" } }
         mark("launch")
         check(service.clickNode(first, first.nodes.first { it.desc == "Arm smoke input" }.index).ok)
@@ -1004,9 +1007,7 @@ class SmokeDriver : Instrumentation() {
         }
         repeat(2) { i ->
             // No root or adb screenshot fallback. Verify real pixels in the app path.
-            val shot = checkNotNull(service.javaClass.methods.first {
-                it.name.substringBefore('$') == "captureDisplayForMasking"
-            }.invoke(service) as? android.graphics.Bitmap)
+            val shot = captureAccessDisplay(service)
             try {
                 val sample = shot.getPixel(shot.width / 2, shot.height / 4)
                 check((sample and 0xffffff) == (("项目组 · 已归档").hashCode() and 0xffffff))
@@ -1021,6 +1022,128 @@ class SmokeDriver : Instrumentation() {
         while (SystemClock.uptimeMillis() < back && !host.hasWindowFocus()) SystemClock.sleep(100)
         check(host.hasWindowFocus())
         mark("back")
+    }
+
+    private fun captureAccessDisplay(service: AgentAccessibilityService): android.graphics.Bitmap =
+        checkNotNull(service.javaClass.methods.first {
+            it.name.substringBefore('$') == "captureDisplayForMasking"
+        }.invoke(service) as? android.graphics.Bitmap)
+
+    /** One dispatch per task. Poll only fresh observations of our synthetic foreground app. */
+    private fun accessOps42(
+        service: AgentAccessibilityService,
+        fixture: String,
+        read: ((AgentAccessibilityService.NodeSnapshot) -> Boolean) -> AgentAccessibilityService.NodeSnapshot,
+    ) {
+        val start = SystemClock.elapsedRealtime()
+        var passed = 0
+        var failure = ""
+        fun step(name: String, perform: () -> Unit) {
+            val index = passed + 1
+            val before = SystemClock.elapsedRealtime()
+            failure = "readback"
+            try {
+                perform()
+                passed++
+            } finally {
+                val now = SystemClock.elapsedRealtime()
+                val reason = if (passed == index) "" else " failure=$failure"
+                sendStatus(1, Bundle().apply {
+                    putString("accessops", "step=$index name=$name ms=${now - before} total=${now - start} passed=$passed/10$reason")
+                })
+            }
+        }
+        fun dispatched(result: AgentAccessibilityService.NodeActionResult) {
+            if (!result.ok) failure = result.code
+            check(result.ok)
+        }
+        fun expect(text: String, verify: (AgentAccessibilityService.NodeSnapshot) -> Boolean = { true }) {
+            val tree = read { snapshot ->
+                snapshot.nodes.singleOrNull { it.desc == "操作结果" }?.text == text && verify(snapshot)
+            }
+            check(!tree.truncated)
+        }
+        fun target(matches: (AgentAccessibilityService.UiNode) -> Boolean):
+            Pair<AgentAccessibilityService.NodeSnapshot, AgentAccessibilityService.UiNode> {
+            var previous: AgentAccessibilityService.UiNode? = null
+            var window = -1
+            val snapshot = read { tree ->
+                val node = tree.nodes.singleOrNull {
+                    it.packageName == fixture && it.enabled && !it.bounds.isEmpty && matches(it)
+                }
+                val stable = node != null && node == previous && tree.windowId == window
+                previous = node
+                window = tree.windowId
+                stable
+            }
+            return snapshot to checkNotNull(previous)
+        }
+        fun click(label: String) {
+            val (tree, button) = target { it.clickable && it.text == label }
+            dispatched(service.clickNode(tree, button.index))
+        }
+        fun searchField(node: AgentAccessibilityService.UiNode) =
+            node.desc == "搜索框" && node.editable && !node.password
+
+        step("launch") {
+            command("am start -W -n $fixture/.TasksActivity")
+            expect("开始")
+        }
+        step("focus") {
+            val (tree, field) = target(::searchField)
+            check(!field.focused)
+            dispatched(service.clickNode(tree, field.index))
+            expect("已聚焦") { snapshot -> snapshot.nodes.any { searchField(it) && it.focused } }
+        }
+        step("chinese") {
+            val (tree, field) = target { searchField(it) && it.focused }
+            dispatched(service.setTextNode(tree, field.index, "测试中文"))
+            expect("已输入") { snapshot -> snapshot.nodes.any { searchField(it) && it.text == "测试中文" } }
+        }
+        step("search") {
+            click("搜索")
+            expect("搜索结果")
+        }
+        step("swipe") {
+            val (tree, list) = target { it.desc == "选项列表" && it.scrollable }
+            check(tree.nodes.none { it.text == "阅读设置" })
+            val box = list.bounds
+            val x = box.exactCenterX()
+            dispatched(service.gestureSwipe(x, box.top + box.height() * 0.85f, x, box.top + box.height() * 0.20f, 450L))
+            target { it.clickable && it.text == "阅读设置" && box.contains(it.bounds.centerX(), it.bounds.centerY()) }
+        }
+        step("settings") {
+            click("阅读设置")
+            expect("设置页")
+        }
+        step("enable") {
+            click("护眼模式")
+            expect("已开启")
+        }
+        step("disable") {
+            click("护眼模式")
+            expect("已关闭")
+        }
+        step("image") {
+            click("查看图片")
+            target { it.desc == "操作结果" && it.text == "图片" }
+            failure = "screenshot"
+            val shot = captureAccessDisplay(service)
+            try {
+                val sample = shot.getPixel(shot.width / 2, shot.height / 6)
+                File(targetContext.filesDir, "accessops.png").outputStream().use {
+                    check(shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+                failure = "pixel"
+                check((sample and 0xffffff) == 0x3c826b)
+            } finally { shot.recycle() }
+        }
+        step("back") {
+            expect("图片")
+            dispatched(service.globalActionResult("BACK"))
+            expect("已返回")
+        }
+        check(passed == 10)
     }
 
     private fun pages() {
