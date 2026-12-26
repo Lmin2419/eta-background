@@ -1,10 +1,11 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownContent.kt,
 // StreamingMarkdown.kt and StaticMarkdown.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { InlineSpan, MarkdownText, MarkdownDocument, defaultInlineStyle, plainText } from './markdownModel';
+import { InlineSpan, MarkdownText, MarkdownDocument, MarkdownTableCell, defaultInlineStyle, plainText } from './markdownModel';
 import { StreamingMarkdownState, MarkdownParseCancellation, markdownTarget, StreamingMarkdownTarget } from './streamingMarkdownState';
 import { StreamingGfmSnapshot } from './streamingGfmParser';
 import { EtaMarkdownDefaults } from '../tokens';
+import { renderKey } from '../renderKey';
 export interface RenderSpan { key:string; text:string; bold:boolean; italic:boolean; strike:boolean; code:boolean; url:string; visible:boolean; }
 /**
  * ForEach identity for a span. ArkUI reuses the child whose key is unchanged and does not rebuild it,
@@ -26,6 +27,11 @@ export function renderSpans(value:MarkdownText,visible=value.text.length):Render
     result.push({key:spanKey(span,start),...span});
   }
   return result;
+}
+/** Missing cells are padded at the same source offset. Give each displayed column its own identity
+ * without changing the parser's UTF-16 offsets or any reveal keys. */
+export function tableCellRenderKey(cell:MarkdownTableCell,column:number):string {
+  return renderKey(String(cell.offset)+':'+String(column),cell);
 }
 /** Same min/max intrinsic columns and proportional expansion as MarkdownTableBlock. */
 export function tableColumnWidths(intrinsic:number[],available:number):number[] {

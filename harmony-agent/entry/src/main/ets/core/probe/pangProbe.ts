@@ -91,6 +91,7 @@ export class PangProbeController {
   private loading: Promise<void> | undefined;
   private lastObservedAt = 0;
   private runSamples = 0;
+  private generation = 0;
   private backgroundAt = 0;
   private pendingWrite: string | undefined;
   private writing: Promise<void> | undefined;
@@ -191,7 +192,8 @@ export class PangProbeController {
     this.lastObservedAt = this.now();
     this.runSamples = 0;
     try {
-      this.sampler.start(() => this.observe());
+      const generation = ++this.generation;
+      this.sampler.start(() => { if (generation === this.generation) this.observe(); });
     } catch (_) {
       this.stopRunning('sampler-unavailable');
       this.changed();
@@ -218,6 +220,7 @@ export class PangProbeController {
     if (!this.state.running) return;
     // Close the gate first; even a late timer callback cannot record a fake sample.
     this.state.running = false;
+    this.generation++;
     this.state.stop = reason;
     try { this.sampler.stop(); } catch (_) { this.state.stop = 'sampler-unavailable'; }
   }
@@ -250,7 +253,8 @@ export class PangProbeController {
 
   notification(result: ProbeNotification): void {
     if (this.state.environment === 'preview') this.state.notification = 'unavailable';
-    else this.state.notification = result;
+    else if (['not-run', 'disabled', 'request-accepted', 'failed', 'unavailable'].includes(result)) this.state.notification = result;
+    else this.state.notification = 'failed';
     this.changed();
   }
 
@@ -286,7 +290,9 @@ export class PangProbeController {
   }
 
   async flush(): Promise<void> {
-    this.persist();
+    // A copy-only/read-only visit must not overwrite an invalid former probe record.
+    // Running samples and explicitly failed writes may still need a final save.
+    if (this.state.running || this.state.storage === 'write-failed') this.persist();
     if (this.writing) await this.writing;
   }
 

@@ -15,7 +15,7 @@ import { ConversationMarkdownExporter, ExportLabels } from '../eta/conversationM
 import { AgentMessageQueueReducer as Queue } from '../eta/agentMessageQueueReducer';
 import { AgentConversationRevisionReducer as Revision } from '../eta/agentConversationRevisionReducer';
 import { foundationChatMessages } from '../eta/foundationChatMessages';
-import { AgentChatMessageUi, AgentChatUiState, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
+import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, statusLabel } from '../conversations';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
@@ -28,7 +28,23 @@ import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi,
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
-export interface MessageRow { id: string; request: string; reply: string; reasoning: string; model: string; status: string; notice: string; active: boolean; resultStatus?: TurnStatus }
+export interface MessageRow {
+  id: string; request: string; reply: string; reasoning: string; model: string; status: string; notice: string;
+  active: boolean; resultStatus?: TurnStatus; usage?: TokenUsageUi|null; elapsedMs?: number|null;
+}
+/** Use only committed per-turn counters and wall-clock start/end where both are known.
+ * An interrupted row's end time is the later recovery time, NOT the actual run end.
+ */
+function turnUsage(turn:ChatTurn):TokenUsageUi|null {
+  const value=turn.usage;
+  if(!value||!Number.isSafeInteger(value.input)||!Number.isSafeInteger(value.output)||value.input<0||value.output<0)return null;
+  return {contextTokens:null,inputTokens:value.input,outputTokens:value.output,reasoningTokens:null,cachedTokens:null};
+}
+function turnElapsedMs(turn:ChatTurn):number|null {
+  if(turn.status==='running'||turn.status==='interrupted'||turn.endedAt===undefined)return null;
+  const elapsed=turn.endedAt-turn.startedAt;
+  return Number.isSafeInteger(elapsed)&&elapsed>=0?elapsed:null;
+}
 export interface ModelChoice { key: string; profileId: string; provider: string; model: string }
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
@@ -117,11 +133,16 @@ export class FoundationController {
       id: turn.id, request: turn.request, reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
-      notice: activity?.id === turn.id && activity.error ? activity.error : turn.notice, active: turn.status === 'running'
+      notice: activity?.id === turn.id && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
+      usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn)
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
     let messages = foundationChatMessages(rows,this.messageCache.get(id));
-    const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>byId.get(m.id)||m);}
+    const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
+      const live=byId.get(m.id);
+      // The live text projection does not carry the durable turn journal counters.
+      return m.kind==='assistant'&&live?.kind==='assistant'?{...live,usage:m.usage||live.usage}:live||m;
+    });}
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id&&!chats.get(key))this.messageCache.delete(key);
@@ -302,7 +323,7 @@ export class FoundationController {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status}));
+    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
     for(const turn of c?.turns||[]){state.history.push(conversationMessage('user',turn.request));if(turn.reply)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;

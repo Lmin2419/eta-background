@@ -4,7 +4,7 @@
 import { MarkdownBlock, MarkdownText, MarkdownCode, MarkdownQuote, MarkdownAlert, MarkdownList, MarkdownListItem, MarkdownTable, MarkdownTableCell, plainText } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTone, markdownBlockGap, markdownCompactGap, listMarkerVisible } from '../../../core/eta/markdown/markdownStylePolicy';
 import { SmoothTextRevealCoordinator } from '../../../core/eta/markdown/smoothTextReveal';
-import { tableColumnWidths } from '../../../core/eta/markdown/markdownRendering';
+import { tableCellRenderKey, tableColumnWidths } from '../../../core/eta/markdown/markdownRendering';
 import { renderKey, syncSlots } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaMarkdownFonts as F, EtaMarkdownDefaults as M, MiuixFontSizes as MF } from '../../../core/eta/tokens';
 import { copyEtaText } from '../../../platform/EtaTextActions';
@@ -104,7 +104,7 @@ struct MarkdownTableView {
       Column(){MarkdownTextView({value:cell.text,fontSizeValue:this.tone==='Answer'?F.Fp14:F.Fp13,lineHeightValue:this.tone==='Answer'?F.Fp21:F.Fp19,bold:header,textAlignment:this.table.alignments[index]==='Center'?TextAlign.Center:this.table.alignments[index]==='End'?TextAlign.End:TextAlign.Start,blockKey:cell.offset,reveal:this.reveal})}
         .width(this.widths[index]||M.TableMinColumnWidth).alignSelf(ItemAlign.Stretch).padding({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
         .border({width:S.Dp0_5,color:$r('app.color.eta_markdown_divider')})
-    },(cell:MarkdownTableCell)=>renderKey(cell.offset,cell))}.alignItems(VerticalAlign.Top).backgroundColor(header?$r('app.color.miuix_surface_container'):$r('app.color.eta_transparent'))
+    },(cell:MarkdownTableCell,index:number)=>tableCellRenderKey(cell,index))}.alignItems(VerticalAlign.Top).backgroundColor(header?$r('app.color.miuix_surface_container'):$r('app.color.eta_transparent'))
   }
   build(){Scroll(){Column(){this.row(this.table.header,true);ForEach(this.table.rows,(row:MarkdownTableCell[])=>{this.row(row,false)},(row:MarkdownTableCell[])=>renderKey(row[0]?.offset??-1,row))}.borderRadius(S.Dp12).clip(true)}.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto).onAreaChange((_old,area)=>{const width=Number(area.width);if(width!==this.available){this.available=width;this.measureColumns();}})}
 }

@@ -1,0 +1,176 @@
+{
+  "string": [
+    {
+      "name": "pang_probe_title",
+      "value": "試一試"
+    },
+    {
+      "name": "pang_probe_scope",
+      "value": "僅檢查 PANG 本應用的合成操作。不會連接裝置、讀取其他應用或傳送內容。"
+    },
+    {
+      "name": "pang_probe_preview",
+      "value": "預覽器：只有記憶體合成測試，不是真機結果。"
+    },
+    {
+      "name": "pang_probe_clicks",
+      "value": "本機點擊：%d 次"
+    },
+    {
+      "name": "pang_probe_click",
+      "value": "點一下本應用按鈕"
+    },
+    {
+      "name": "pang_probe_foreground",
+      "value": "應用在前景"
+    },
+    {
+      "name": "pang_probe_background",
+      "value": "應用在背景"
+    },
+    {
+      "name": "pang_probe_foreground_unknown",
+      "value": "尚未收到真實前背景回呼"
+    },
+    {
+      "name": "pang_probe_idle",
+      "value": "尚未開始計時"
+    },
+    {
+      "name": "pang_probe_running",
+      "value": "正在前景計時"
+    },
+    {
+      "name": "pang_probe_paused",
+      "value": "已手動暫停"
+    },
+    {
+      "name": "pang_probe_paused_background",
+      "value": "切背景時主動暫停"
+    },
+    {
+      "name": "pang_probe_paused_page",
+      "value": "離開本頁時主動暫停"
+    },
+    {
+      "name": "pang_probe_paused_limit",
+      "value": "達到本次採樣上限，已暫停"
+    },
+    {
+      "name": "pang_probe_interrupted",
+      "value": "上次未正常結束；不會自動繼續"
+    },
+    {
+      "name": "pang_probe_sampler_unavailable",
+      "value": "計時不可用"
+    },
+    {
+      "name": "pang_probe_samples",
+      "value": "實際採樣：%d 次"
+    },
+    {
+      "name": "pang_probe_max_gap",
+      "value": "最長採樣間隔：%d 毫秒"
+    },
+    {
+      "name": "pang_probe_max_away",
+      "value": "最長前背景回呼間隔：%d 毫秒"
+    },
+    {
+      "name": "pang_probe_callbacks",
+      "value": "前景回呼：%1$d 次；背景回呼：%2$d 次"
+    },
+    {
+      "name": "pang_probe_clock_uncertain",
+      "value": "時鐘異常：沒有推算缺失的採樣。"
+    },
+    {
+      "name": "pang_probe_start",
+      "value": "開始前景計時"
+    },
+    {
+      "name": "pang_probe_pause",
+      "value": "暫停計時"
+    },
+    {
+      "name": "pang_probe_background_limit",
+      "value": "切背景即主動暫停，返回後手動繼續；無法據此判斷系統停止程序的原因，也不證明背景持續執行。"
+    },
+    {
+      "name": "pang_probe_notice_test",
+      "value": "測試一般通知"
+    },
+    {
+      "name": "pang_probe_notice_idle",
+      "value": "尚未請求通知"
+    },
+    {
+      "name": "pang_probe_notice_disabled",
+      "value": "通知未獲允許；未傳送，也不請求權限。"
+    },
+    {
+      "name": "pang_probe_notice_accepted",
+      "value": "系統已接受通知請求。請查看通知列確認是否顯示。"
+    },
+    {
+      "name": "pang_probe_notice_failed",
+      "value": "系統通知請求失敗；未確認顯示。"
+    },
+    {
+      "name": "pang_probe_notice_unavailable",
+      "value": "預覽環境或本平台不可測試通知。"
+    },
+    {
+      "name": "pang_probe_notice_title",
+      "value": "PANG 本應用診斷"
+    },
+    {
+      "name": "pang_probe_notice_text",
+      "value": "這是手動觸發的測試通知，沒有任務或個人內容。"
+    },
+    {
+      "name": "pang_probe_float_ball",
+      "value": "閃控球：未取得合法資格，目前基本包未宣告。"
+    },
+    {
+      "name": "pang_probe_storage_loading",
+      "value": "正在讀取本機合成記錄…"
+    },
+    {
+      "name": "pang_probe_storage_ready",
+      "value": "本機合成記錄未回報存取錯誤"
+    },
+    {
+      "name": "pang_probe_storage_preview",
+      "value": "預覽記憶體記錄（不代表真機持久化）"
+    },
+    {
+      "name": "pang_probe_storage_invalid",
+      "value": "舊合成記錄格式無效，未恢復。"
+    },
+    {
+      "name": "pang_probe_storage_unavailable",
+      "value": "本機記錄讀取失敗；未確認恢復。"
+    },
+    {
+      "name": "pang_probe_storage_failed",
+      "value": "本機記錄寫入失敗；未確認儲存。"
+    },
+    {
+      "name": "pang_probe_restored",
+      "value": "已讀回先前儲存的合成計數，未自動續跑。"
+    },
+    {
+      "name": "pang_probe_copy",
+      "value": "複製報告"
+    },
+    {
+      "name": "pang_probe_copied",
+      "value": "僅含本機合成狀態的報告已複製。"
+    },
+    {
+      "name": "pang_probe_copy_failed",
+      "value": "未能複製報告。"
+    }
+  ]
+}

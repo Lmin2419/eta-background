@@ -4,6 +4,7 @@
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
 import { ConversationPanelMetrics as M, EtaComponentSizes as S, MiuixFontSizes as F, EtaFontWeights as W } from '../../../core/eta/tokens';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaDialogContent, MiuixDialogActions } from './EtaDialogs';
@@ -65,6 +66,9 @@ export struct ConversationPanePanel {
   }.layoutWeight(1).constraintSize({minHeight:M.RowMinHeight}).borderRadius(M.DockEntryCornerRadius).backgroundColor($r('app.color.eta_transparent')).padding(S.Dp0)
     .enabled(enabled).accessibilityText(label).bindTips(enabled?label:$r('app.string.eta_port_unavailable')).onClick(action)}
   build(){Column(){
+    Row(){
+      Text('PANG').fontFamily('serif').fontSize(T.BrandTitle).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
+    }.width('100%').padding({left:M.PaneHorizontalPadding+S.Dp8,right:M.PaneHorizontalPadding,top:S.Dp16,bottom:S.Dp4})
     Search({value:this.state.search,placeholder:$r('app.string.conversation_search_hint')}).searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(value))
       .margin({top:M.TopInset,bottom:M.AfterActionBar,left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding})
     List({space:M.RowGap}){
@@ -75,12 +79,9 @@ export struct ConversationPanePanel {
       },(group:ConversationDrawerGroup)=>renderKey(group.id,group))
     }.layoutWeight(1).width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:S.Dp4,bottom:S.Dp4}).clip(true).scrollBar(BarState.Off).id('eta-conversation-list')
     Row(){
+      this.dock($r('app.media.ic_rounded_add_comment'),$r('app.string.action_new_conversation'),true,()=>{this.controller?.drawer(false);void this.controller?.newConversation();})
       this.dock($r('app.media.ic_rounded_settings'),$r('app.string.action_settings'),true,()=>this.controller?.navigate('settings'))
       this.dock($r('app.media.ic_rounded_cloud'),$r('app.string.conversation_dock_models'),true,()=>this.controller?.navigate('providers'))
-      this.dock($r('app.media.ic_rounded_dashboard'),$r('app.string.eta_port_unavailable'),false,()=>{})
-      this.dock($r('app.media.ic_rounded_import_contacts'),$r('app.string.eta_port_unavailable'),false,()=>{})
-      this.dock($r('app.media.ic_rounded_lock'),$r('app.string.eta_port_unavailable'),false,()=>{})
-      this.dock($r('app.media.ic_rounded_sports_bar'),$r('app.string.eta_port_unavailable'),false,()=>{})
     }.width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:M.DockTopGap,bottom:M.BottomInset})
   }.width('100%').height('100%').backgroundColor($r('app.color.eta_conversation_pane'))}
 }

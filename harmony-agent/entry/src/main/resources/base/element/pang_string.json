@@ -1,0 +1,672 @@
+{
+  "string": [
+    {
+      "name": "eta_clear_search",
+      "value": "清除搜索"
+    },
+    {
+      "name": "eta_good_afternoon",
+      "value": "下午好"
+    },
+    {
+      "name": "eta_good_evening",
+      "value": "晚上好"
+    },
+    {
+      "name": "eta_good_morning",
+      "value": "早上好"
+    },
+    {
+      "name": "eta_new_session",
+      "value": "新建会话"
+    },
+    {
+      "name": "focus_send",
+      "value": "发送消息"
+    },
+    {
+      "name": "hub_bar_none",
+      "value": "不显示"
+    },
+    {
+      "name": "hub_bar_only_fixed",
+      "value": "只有「对话」"
+    },
+    {
+      "name": "hub_bar_reset",
+      "value": "恢复默认"
+    },
+    {
+      "name": "hub_bar_slot",
+      "value": "第 %1$d 格"
+    },
+    {
+      "name": "hub_bar_summary",
+      "value": "「对话」固定在第一格，后面三格可以换。长按底栏也能打开这里。"
+    },
+    {
+      "name": "hub_bar_title",
+      "value": "底部导航"
+    },
+    {
+      "name": "hub_compose_hint",
+      "value": "问点什么，或者让我替你去手机上做…"
+    },
+    {
+      "name": "hub_compose_voice",
+      "value": "语音输入"
+    },
+    {
+      "name": "hub_effort_on",
+      "value": "深度思考"
+    },
+    {
+      "name": "hub_me_default_model",
+      "value": "默认模型"
+    },
+    {
+      "name": "hub_me_images",
+      "value": "生图"
+    },
+    {
+      "name": "hub_me_mcp",
+      "value": "外部工具"
+    },
+    {
+      "name": "hub_me_models",
+      "value": "模型"
+    },
+    {
+      "name": "hub_me_no_model",
+      "value": "还没有模型"
+    },
+    {
+      "name": "hub_me_onboarding_summary",
+      "value": "模型、权限、后台屏、示例任务"
+    },
+    {
+      "name": "hub_me_permissions_ok",
+      "value": "权限都就绪"
+    },
+    {
+      "name": "hub_me_permissions_pending",
+      "value": "还有 %1$d 项权限未就绪"
+    },
+    {
+      "name": "hub_me_permissions_summary",
+      "value": "Root、无障碍、后台屏引擎"
+    },
+    {
+      "name": "hub_me_pick_default_model",
+      "value": "选择默认模型"
+    },
+    {
+      "name": "hub_me_scheduled_summary",
+      "value": "按时间自动执行任务"
+    },
+    {
+      "name": "hub_me_settings_summary",
+      "value": "外观、通知、长按电源键、后台执行…"
+    },
+    {
+      "name": "hub_me_tasks_entry_running",
+      "value": "%1$d 个正在运行 · 定时、已完成、常用"
+    },
+    {
+      "name": "hub_me_tasks_entry_summary",
+      "value": "定时、已完成和常用任务"
+    },
+    {
+      "name": "hub_me_tasks_running",
+      "value": "进行中任务"
+    },
+    {
+      "name": "hub_me_today_conversations",
+      "value": "今日对话"
+    },
+    {
+      "name": "hub_me_today_desktop",
+      "value": "今日电脑会话"
+    },
+    {
+      "name": "hub_running_more",
+      "value": "还有 %1$d 个"
+    },
+    {
+      "name": "hub_running_step",
+      "value": "第 %1$d 步"
+    },
+    {
+      "name": "hub_running_title",
+      "value": "正在后台：%1$s"
+    },
+    {
+      "name": "hub_running_view",
+      "value": "查看"
+    },
+    {
+      "name": "hub_settings_search",
+      "value": "搜索"
+    },
+    {
+      "name": "hub_settings_search_empty",
+      "value": "没有找到相关设置"
+    },
+    {
+      "name": "hub_settings_search_hint",
+      "value": "搜索对话、设置、技能或任务"
+    },
+    {
+      "name": "hub_tab_characters",
+      "value": "角色"
+    },
+    {
+      "name": "hub_tab_chat",
+      "value": "对话"
+    },
+    {
+      "name": "hub_tab_desktop",
+      "value": "电脑"
+    },
+    {
+      "name": "hub_tab_images",
+      "value": "生图"
+    },
+    {
+      "name": "hub_tab_me",
+      "value": "我"
+    },
+    {
+      "name": "hub_tab_memory",
+      "value": "记忆"
+    },
+    {
+      "name": "hub_tab_projects",
+      "value": "项目"
+    },
+    {
+      "name": "hub_tab_scheduled",
+      "value": "定时"
+    },
+    {
+      "name": "hub_tab_skills",
+      "value": "技能"
+    },
+    {
+      "name": "hub_tab_tasks",
+      "value": "任务"
+    },
+    {
+      "name": "hub_tab_terminal",
+      "value": "终端"
+    },
+    {
+      "name": "layout_appearance_fold_process_summary",
+      "value": "答完收起过程，点一下展开"
+    },
+    {
+      "name": "layout_appearance_render_diagnostics_summary",
+      "value": "点顶部帧率复制报告"
+    },
+    {
+      "name": "layout_appearance_turn_stats_summary",
+      "value": "在回复下显示速度和耗时"
+    },
+    {
+      "name": "layout_background_diagnostics_summary",
+      "value": "导出任务、屏幕恢复和崩溃记录"
+    },
+    {
+      "name": "layout_choose_model",
+      "value": "先选一个模型，再存为预设"
+    },
+    {
+      "name": "layout_common_tasks_description",
+      "value": "每次用当前模型开新对话"
+    },
+    {
+      "name": "layout_default_preset",
+      "value": "保存模型和默认思考强度"
+    },
+    {
+      "name": "layout_desktop_settings_entry_summary",
+      "value": "同步电脑上的 Harness 对话"
+    },
+    {
+      "name": "layout_home_short_prompt",
+      "value": "写下你的问题"
+    },
+    {
+      "name": "layout_incidents",
+      "value": "记录到 %1$d 次异常"
+    },
+    {
+      "name": "layout_incomplete",
+      "value": "部分大小未读到"
+    },
+    {
+      "name": "layout_keep_screen_on_mode_all_summary",
+      "value": "后台和定时任务也常亮，更耗电"
+    },
+    {
+      "name": "layout_keep_screen_on_mode_foreground_summary",
+      "value": "仅看应用、对话和主屏操作时常亮"
+    },
+    {
+      "name": "layout_largest",
+      "value": "%1$s占用最多"
+    },
+    {
+      "name": "layout_light_gui_round_effort_setting_summary",
+      "value": "点按或看屏成功后，下一步少想一点"
+    },
+    {
+      "name": "layout_memory_budget_summary",
+      "value": "先读 %1$s 字，其余按需读"
+    },
+    {
+      "name": "layout_memory_off",
+      "value": "关闭后保留内容，模型不能读写"
+    },
+    {
+      "name": "layout_memory_per_turn",
+      "value": "每轮记忆上限"
+    },
+    {
+      "name": "layout_missing",
+      "value": "还差 %1$d 项"
+    },
+    {
+      "name": "layout_model_presets_summary",
+      "value": "点对话标题切换模型和思考强度"
+    },
+    {
+      "name": "layout_one_tap_summary_all_on_adb",
+      "value": "已开齐，无线调试还能切换系统开关"
+    },
+    {
+      "name": "layout_one_tap_summary_pair",
+      "value": "有 Root 可直接开，否则先配对无线调试"
+    },
+    {
+      "name": "layout_pc_disconnected",
+      "value": "未连接"
+    },
+    {
+      "name": "layout_phone_off",
+      "value": "直达工具已关"
+    },
+    {
+      "name": "layout_phone_on",
+      "value": "直达工具已开"
+    },
+    {
+      "name": "layout_recent_start",
+      "value": "上次启动用时 %1$s 秒"
+    },
+    {
+      "name": "layout_run_indicators_entry_summary",
+      "value": "屏幕流光、悬浮胶囊或系统实况"
+    },
+    {
+      "name": "layout_scheduled_ed_health_battery_summary",
+      "value": "设为不限制，避免休眠时断网"
+    },
+    {
+      "name": "layout_scheduled_ed_health_exact_alarm_summary",
+      "value": "不开可能晚几分钟执行"
+    },
+    {
+      "name": "layout_scheduled_ed_health_notification_summary",
+      "value": "任务照常跑，但收不到结果和报错"
+    },
+    {
+      "name": "layout_scheduled_intro",
+      "value": "只在结果需要你看时提醒"
+    },
+    {
+      "name": "layout_settings_haptics_summary",
+      "value": "发送、操作或任务完成时轻振"
+    },
+    {
+      "name": "layout_skills_choose_package",
+      "value": "含 SKILL.md 的 ZIP 或二维码图"
+    },
+    {
+      "name": "layout_unavailable",
+      "value": "未能读取异常记录"
+    },
+    {
+      "name": "layout_usage_note",
+      "value": "只算本机对话和任务，不估算费用"
+    },
+    {
+      "name": "layout_web_off",
+      "value": "网页已关"
+    },
+    {
+      "name": "layout_web_on",
+      "value": "网页已开"
+    },
+    {
+      "name": "layout_web_tools_deepseek_linked_note",
+      "value": "留空就用 DeepSeek 模型的密钥"
+    },
+    {
+      "name": "layout_web_tools_deepseek_note",
+      "value": "留空时尝试用 DeepSeek 模型的密钥"
+    },
+    {
+      "name": "layout_web_tools_overview_remote_note",
+      "value": "远端读取失败时改用本机"
+    },
+    {
+      "name": "layout_web_tools_overview_resilient_note",
+      "value": "必应搜索失败时改用 DuckDuckGo"
+    },
+    {
+      "name": "library39_all",
+      "value": "全部"
+    },
+    {
+      "name": "library39_chart",
+      "value": "图表"
+    },
+    {
+      "name": "library39_empty",
+      "value": "让 PANG 做个图表，会出现在这里。"
+    },
+    {
+      "name": "library39_failed",
+      "value": "暂时读不到成品库，请退出后重试。"
+    },
+    {
+      "name": "library39_file",
+      "value": "文件"
+    },
+    {
+      "name": "library39_global_search_hint",
+      "value": "成品库、对话、设置、技能、任务"
+    },
+    {
+      "name": "library39_image",
+      "value": "图片"
+    },
+    {
+      "name": "library39_missing",
+      "value": "原文件不在了"
+    },
+    {
+      "name": "library39_no_matches",
+      "value": "没有找到符合条件的成品"
+    },
+    {
+      "name": "library39_original",
+      "value": "去原对话"
+    },
+    {
+      "name": "library39_scanning",
+      "value": "正在整理成品…"
+    },
+    {
+      "name": "library39_search",
+      "value": "搜索标题"
+    },
+    {
+      "name": "library39_table",
+      "value": "表格"
+    },
+    {
+      "name": "library39_title",
+      "value": "成品库"
+    },
+    {
+      "name": "library39_web",
+      "value": "网页"
+    },
+    {
+      "name": "search_chats",
+      "value": "对话"
+    },
+    {
+      "name": "search_chats_unavailable",
+      "value": "暂时无法搜索对话"
+    },
+    {
+      "name": "search_no_browser",
+      "value": "没有可打开链接的浏览器"
+    },
+    {
+      "name": "search_open_failed",
+      "value": "当前无法打开链接"
+    },
+    {
+      "name": "search_settings_group",
+      "value": "设置"
+    },
+    {
+      "name": "search_show_all",
+      "value": "显示全部（%1$d）"
+    },
+    {
+      "name": "search_skills",
+      "value": "技能"
+    },
+    {
+      "name": "search_tasks",
+      "value": "常用任务"
+    },
+    {
+      "name": "settings_cat_about",
+      "value": "数据与关于"
+    },
+    {
+      "name": "settings_cat_about_summary",
+      "value": "备份、清理、诊断、更新"
+    },
+    {
+      "name": "settings_cat_assistant",
+      "value": "唤起与语音"
+    },
+    {
+      "name": "settings_cat_assistant_summary",
+      "value": "长按电源键、悬浮窗、听写和朗读"
+    },
+    {
+      "name": "settings_cat_conversation_summary",
+      "value": "启动、标题、回复显示、记忆"
+    },
+    {
+      "name": "settings_cat_general",
+      "value": "外观与通用"
+    },
+    {
+      "name": "settings_cat_general_summary",
+      "value": "配色、深浅色、语言、触感"
+    },
+    {
+      "name": "settings_cat_models",
+      "value": "模型与思考"
+    },
+    {
+      "name": "settings_cat_models_summary",
+      "value": "服务商、预设、思考深度"
+    },
+    {
+      "name": "settings_cat_permissions",
+      "value": "权限与安全"
+    },
+    {
+      "name": "settings_cat_permissions_summary",
+      "value": "系统权限；付款、发送前先问"
+    },
+    {
+      "name": "settings_cat_phone",
+      "value": "手机任务"
+    },
+    {
+      "name": "settings_cat_phone_summary",
+      "value": "提速、运行提示、通知、定时"
+    },
+    {
+      "name": "settings_cat_tools",
+      "value": "工具与扩展"
+    },
+    {
+      "name": "settings_cat_tools_summary",
+      "value": "上网、生图、终端、技能、MCP"
+    },
+    {
+      "name": "settings_conversation_memory",
+      "value": "对话与记忆"
+    },
+    {
+      "name": "settings_default_reasoning_effort",
+      "value": "默认思考深度"
+    },
+    {
+      "name": "settings_extensions",
+      "value": "扩展"
+    },
+    {
+      "name": "settings_haptics_title",
+      "value": "触感反馈"
+    },
+    {
+      "name": "settings_keep_screen_on",
+      "value": "运行期间保持屏幕常亮"
+    },
+    {
+      "name": "settings_sec_data",
+      "value": "数据"
+    },
+    {
+      "name": "settings_sec_diagnostics",
+      "value": "诊断"
+    },
+    {
+      "name": "settings_sec_files",
+      "value": "文件与终端"
+    },
+    {
+      "name": "settings_sec_notify",
+      "value": "通知"
+    },
+    {
+      "name": "settings_sec_overlay",
+      "value": "悬浮窗与语音"
+    },
+    {
+      "name": "settings_sec_replies",
+      "value": "回复"
+    },
+    {
+      "name": "settings_sec_running",
+      "value": "运行时"
+    },
+    {
+      "name": "settings_sec_sensitive",
+      "value": "敏感操作"
+    },
+    {
+      "name": "settings_sec_speed",
+      "value": "提速"
+    },
+    {
+      "name": "settings_sec_system",
+      "value": "系统权限"
+    },
+    {
+      "name": "settings_sec_thinking",
+      "value": "思考"
+    },
+    {
+      "name": "settings_sec_web",
+      "value": "上网与图片"
+    },
+    {
+      "name": "settings_startup_conversation",
+      "value": "启动时进入"
+    },
+    {
+      "name": "settings_startup_conversation_new",
+      "value": "新对话"
+    },
+    {
+      "name": "settings_startup_conversation_resume",
+      "value": "上次对话"
+    },
+    {
+      "name": "settings_words_appearance",
+      "value": "深色模式、夜间、暗色、颜色、配色、强调色、灵动岛、胶囊、悬浮胶囊、屏幕流光、边光、运行提示、运行进度、实况、摄像头、挖孔、返回手势"
+    },
+    {
+      "name": "settings_words_backup",
+      "value": "导出、导入、恢复、迁移、换手机、ChatGPT、Claude、聊天记录"
+    },
+    {
+      "name": "settings_words_computer",
+      "value": "电脑、桌面、DeepSeek Harness、DSH、配对、会话、团队、远程"
+    },
+    {
+      "name": "settings_words_diagnostics",
+      "value": "崩溃、闪退、启动耗时、日志、安全模式、引擎测试报告"
+    },
+    {
+      "name": "settings_words_models",
+      "value": "密钥、API Key、登录、账号、DeepSeek、OpenAI、Claude、Gemini、自定义接口"
+    },
+    {
+      "name": "settings_words_permissions",
+      "value": "一键授权、一键全部开启、无线调试、ADB、配对码、Shizuku、Root、无障碍、悬浮窗、通知、电池、后台运行、麦克风、位置、定位、日历、所有文件、引擎、免 Root 后台屏、虚拟屏"
+    },
+    {
+      "name": "settings_words_power_key",
+      "value": "电源键、侧键、长按、唤醒、助手、数字助理、默认助手、Gemini、Bixby、小爱、小布"
+    },
+    {
+      "name": "settings_words_run_indicators",
+      "value": "灵动岛、胶囊、悬浮胶囊、屏幕流光、边光、实况、流体云、超级岛、运行进度、摄像头"
+    },
+    {
+      "name": "settings_words_safety",
+      "value": "付款、支付、转账、银行、发送、删除、不碰的应用、操作记录"
+    },
+    {
+      "name": "settings_words_scheduled",
+      "value": "定时、闹钟、每天、自动执行、重复、Cron"
+    },
+    {
+      "name": "settings_words_speech",
+      "value": "语音识别、听写、语音输入、朗读、播报、麦克风、音色、连续对话、继续听、自动接着听"
+    },
+    {
+      "name": "sidebar_close",
+      "value": "收起侧栏"
+    },
+    {
+      "name": "sidebar_more",
+      "value": "更多"
+    },
+    {
+      "name": "sidebar_open",
+      "value": "打开侧栏"
+    },
+    {
+      "name": "sidebar_pin_to_bar",
+      "value": "固定到底栏"
+    },
+    {
+      "name": "sidebar_pinned",
+      "value": "置顶"
+    },
+    {
+      "name": "sidebar_pinned_to_bar",
+      "value": "「%1$s」已放到底栏"
+    },
+    {
+      "name": "sidebar_view_all",
+      "value": "查看全部"
+    }
+  ]
+}

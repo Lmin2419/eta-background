@@ -1,0 +1,672 @@
+{
+  "string": [
+    {
+      "name": "eta_clear_search",
+      "value": "清除搜尋"
+    },
+    {
+      "name": "eta_good_afternoon",
+      "value": "午安"
+    },
+    {
+      "name": "eta_good_evening",
+      "value": "晚安"
+    },
+    {
+      "name": "eta_good_morning",
+      "value": "早安"
+    },
+    {
+      "name": "eta_new_session",
+      "value": "新建會話"
+    },
+    {
+      "name": "focus_send",
+      "value": "傳送訊息"
+    },
+    {
+      "name": "hub_bar_none",
+      "value": "不顯示"
+    },
+    {
+      "name": "hub_bar_only_fixed",
+      "value": "只有「對話」"
+    },
+    {
+      "name": "hub_bar_reset",
+      "value": "恢復預設"
+    },
+    {
+      "name": "hub_bar_slot",
+      "value": "第 %1$d 格"
+    },
+    {
+      "name": "hub_bar_summary",
+      "value": "「對話」固定在第一格，後面三格可以換。長按底欄也能打開這裡。"
+    },
+    {
+      "name": "hub_bar_title",
+      "value": "底部導覽"
+    },
+    {
+      "name": "hub_compose_hint",
+      "value": "問點什麼，或者讓我替你去手機上做…"
+    },
+    {
+      "name": "hub_compose_voice",
+      "value": "語音輸入"
+    },
+    {
+      "name": "hub_effort_on",
+      "value": "深度思考"
+    },
+    {
+      "name": "hub_me_default_model",
+      "value": "預設模型"
+    },
+    {
+      "name": "hub_me_images",
+      "value": "生圖"
+    },
+    {
+      "name": "hub_me_mcp",
+      "value": "外部工具"
+    },
+    {
+      "name": "hub_me_models",
+      "value": "模型"
+    },
+    {
+      "name": "hub_me_no_model",
+      "value": "還沒有模型"
+    },
+    {
+      "name": "hub_me_onboarding_summary",
+      "value": "模型、權限、背景螢幕、範例任務"
+    },
+    {
+      "name": "hub_me_permissions_ok",
+      "value": "權限都已就緒"
+    },
+    {
+      "name": "hub_me_permissions_pending",
+      "value": "還有 %1$d 項權限未就緒"
+    },
+    {
+      "name": "hub_me_permissions_summary",
+      "value": "Root、無障礙、背景螢幕引擎"
+    },
+    {
+      "name": "hub_me_pick_default_model",
+      "value": "選擇預設模型"
+    },
+    {
+      "name": "hub_me_scheduled_summary",
+      "value": "按時間自動執行任務"
+    },
+    {
+      "name": "hub_me_settings_summary",
+      "value": "外觀、通知、長按電源鍵、背景執行…"
+    },
+    {
+      "name": "hub_me_tasks_entry_running",
+      "value": "%1$d 個正在執行 · 定時、已完成、常用"
+    },
+    {
+      "name": "hub_me_tasks_entry_summary",
+      "value": "定時、已完成和常用任務"
+    },
+    {
+      "name": "hub_me_tasks_running",
+      "value": "進行中任務"
+    },
+    {
+      "name": "hub_me_today_conversations",
+      "value": "今日對話"
+    },
+    {
+      "name": "hub_me_today_desktop",
+      "value": "今日電腦會話"
+    },
+    {
+      "name": "hub_running_more",
+      "value": "還有 %1$d 個"
+    },
+    {
+      "name": "hub_running_step",
+      "value": "第 %1$d 步"
+    },
+    {
+      "name": "hub_running_title",
+      "value": "正在背景：%1$s"
+    },
+    {
+      "name": "hub_running_view",
+      "value": "查看"
+    },
+    {
+      "name": "hub_settings_search",
+      "value": "搜尋"
+    },
+    {
+      "name": "hub_settings_search_empty",
+      "value": "沒有找到相關設定"
+    },
+    {
+      "name": "hub_settings_search_hint",
+      "value": "搜尋對話、設定、技能或任務"
+    },
+    {
+      "name": "hub_tab_characters",
+      "value": "角色"
+    },
+    {
+      "name": "hub_tab_chat",
+      "value": "對話"
+    },
+    {
+      "name": "hub_tab_desktop",
+      "value": "電腦"
+    },
+    {
+      "name": "hub_tab_images",
+      "value": "生圖"
+    },
+    {
+      "name": "hub_tab_me",
+      "value": "我"
+    },
+    {
+      "name": "hub_tab_memory",
+      "value": "記憶"
+    },
+    {
+      "name": "hub_tab_projects",
+      "value": "項目"
+    },
+    {
+      "name": "hub_tab_scheduled",
+      "value": "定時"
+    },
+    {
+      "name": "hub_tab_skills",
+      "value": "技能"
+    },
+    {
+      "name": "hub_tab_tasks",
+      "value": "任務"
+    },
+    {
+      "name": "hub_tab_terminal",
+      "value": "終端"
+    },
+    {
+      "name": "layout_appearance_fold_process_summary",
+      "value": "答完收起過程，點一下展開"
+    },
+    {
+      "name": "layout_appearance_render_diagnostics_summary",
+      "value": "點頂部幀率複製報告"
+    },
+    {
+      "name": "layout_appearance_turn_stats_summary",
+      "value": "在回覆下顯示速度和耗時"
+    },
+    {
+      "name": "layout_background_diagnostics_summary",
+      "value": "匯出任務、螢幕恢復和當機記錄"
+    },
+    {
+      "name": "layout_choose_model",
+      "value": "先選一個模型，再存為預設"
+    },
+    {
+      "name": "layout_common_tasks_description",
+      "value": "每次用目前模型開新對話"
+    },
+    {
+      "name": "layout_default_preset",
+      "value": "儲存模型與預設思考強度"
+    },
+    {
+      "name": "layout_desktop_settings_entry_summary",
+      "value": "同步電腦上的 Harness 對話"
+    },
+    {
+      "name": "layout_home_short_prompt",
+      "value": "寫下你的問題"
+    },
+    {
+      "name": "layout_incidents",
+      "value": "記錄到 %1$d 次異常"
+    },
+    {
+      "name": "layout_incomplete",
+      "value": "部分大小未讀到"
+    },
+    {
+      "name": "layout_keep_screen_on_mode_all_summary",
+      "value": "背景和定時任務也常亮，更耗電"
+    },
+    {
+      "name": "layout_keep_screen_on_mode_foreground_summary",
+      "value": "僅看應用程式、對話和主螢幕操作時常亮"
+    },
+    {
+      "name": "layout_largest",
+      "value": "%1$s佔用最多"
+    },
+    {
+      "name": "layout_light_gui_round_effort_setting_summary",
+      "value": "點按或看畫面成功後，下一步少想一點"
+    },
+    {
+      "name": "layout_memory_budget_summary",
+      "value": "先讀 %1$s 字，其餘按需讀"
+    },
+    {
+      "name": "layout_memory_off",
+      "value": "關閉後保留內容，模型不能讀寫"
+    },
+    {
+      "name": "layout_memory_per_turn",
+      "value": "每輪記憶上限"
+    },
+    {
+      "name": "layout_missing",
+      "value": "還差 %1$d 項"
+    },
+    {
+      "name": "layout_model_presets_summary",
+      "value": "點對話標題切換模型和思考強度"
+    },
+    {
+      "name": "layout_one_tap_summary_all_on_adb",
+      "value": "已開齊，無線偵錯還能切換系統開關"
+    },
+    {
+      "name": "layout_one_tap_summary_pair",
+      "value": "有 Root 可直接開，否則先配對無線偵錯"
+    },
+    {
+      "name": "layout_pc_disconnected",
+      "value": "未連線"
+    },
+    {
+      "name": "layout_phone_off",
+      "value": "直達工具已關"
+    },
+    {
+      "name": "layout_phone_on",
+      "value": "直達工具已開"
+    },
+    {
+      "name": "layout_recent_start",
+      "value": "上次啟動用時 %1$s 秒"
+    },
+    {
+      "name": "layout_run_indicators_entry_summary",
+      "value": "螢幕流光、浮動膠囊或系統即時動態"
+    },
+    {
+      "name": "layout_scheduled_ed_health_battery_summary",
+      "value": "設為不限制，避免休眠時斷網"
+    },
+    {
+      "name": "layout_scheduled_ed_health_exact_alarm_summary",
+      "value": "不開可能晚幾分鐘執行"
+    },
+    {
+      "name": "layout_scheduled_ed_health_notification_summary",
+      "value": "任務照常跑，但收不到結果和報錯"
+    },
+    {
+      "name": "layout_scheduled_intro",
+      "value": "只在結果需要你看時提醒"
+    },
+    {
+      "name": "layout_settings_haptics_summary",
+      "value": "傳送、操作或任務完成時輕振"
+    },
+    {
+      "name": "layout_skills_choose_package",
+      "value": "含 SKILL.md 的 ZIP 或 QR 碼"
+    },
+    {
+      "name": "layout_unavailable",
+      "value": "未能讀取異常記錄"
+    },
+    {
+      "name": "layout_usage_note",
+      "value": "只算本機對話和任務，不估算費用"
+    },
+    {
+      "name": "layout_web_off",
+      "value": "網頁已關"
+    },
+    {
+      "name": "layout_web_on",
+      "value": "網頁已開"
+    },
+    {
+      "name": "layout_web_tools_deepseek_linked_note",
+      "value": "留空就用 DeepSeek 模型的金鑰"
+    },
+    {
+      "name": "layout_web_tools_deepseek_note",
+      "value": "留空時嘗試用 DeepSeek 模型的金鑰"
+    },
+    {
+      "name": "layout_web_tools_overview_remote_note",
+      "value": "遠端讀取失敗時改用本機"
+    },
+    {
+      "name": "layout_web_tools_overview_resilient_note",
+      "value": "Bing 搜尋失敗時改用 DuckDuckGo"
+    },
+    {
+      "name": "library39_all",
+      "value": "全部"
+    },
+    {
+      "name": "library39_chart",
+      "value": "圖表"
+    },
+    {
+      "name": "library39_empty",
+      "value": "讓 PANG 做個圖表，會出現在這裡。"
+    },
+    {
+      "name": "library39_failed",
+      "value": "暫時讀不到成品庫，請退出後重試。"
+    },
+    {
+      "name": "library39_file",
+      "value": "檔案"
+    },
+    {
+      "name": "library39_global_search_hint",
+      "value": "成品庫、對話、設定、技能、任務"
+    },
+    {
+      "name": "library39_image",
+      "value": "圖片"
+    },
+    {
+      "name": "library39_missing",
+      "value": "原檔案不在了"
+    },
+    {
+      "name": "library39_no_matches",
+      "value": "沒有找到符合條件的成品"
+    },
+    {
+      "name": "library39_original",
+      "value": "前往原對話"
+    },
+    {
+      "name": "library39_scanning",
+      "value": "正在整理成品…"
+    },
+    {
+      "name": "library39_search",
+      "value": "搜尋標題"
+    },
+    {
+      "name": "library39_table",
+      "value": "表格"
+    },
+    {
+      "name": "library39_title",
+      "value": "成品庫"
+    },
+    {
+      "name": "library39_web",
+      "value": "網頁"
+    },
+    {
+      "name": "search_chats",
+      "value": "對話"
+    },
+    {
+      "name": "search_chats_unavailable",
+      "value": "暫時無法搜尋對話"
+    },
+    {
+      "name": "search_no_browser",
+      "value": "沒有可開啟連結的瀏覽器"
+    },
+    {
+      "name": "search_open_failed",
+      "value": "目前無法開啟連結"
+    },
+    {
+      "name": "search_settings_group",
+      "value": "設定"
+    },
+    {
+      "name": "search_show_all",
+      "value": "顯示全部（%1$d）"
+    },
+    {
+      "name": "search_skills",
+      "value": "技能"
+    },
+    {
+      "name": "search_tasks",
+      "value": "常用任務"
+    },
+    {
+      "name": "settings_cat_about",
+      "value": "資料與關於"
+    },
+    {
+      "name": "settings_cat_about_summary",
+      "value": "備份、清理、診斷、更新"
+    },
+    {
+      "name": "settings_cat_assistant",
+      "value": "喚起與語音"
+    },
+    {
+      "name": "settings_cat_assistant_summary",
+      "value": "長按電源鍵、懸浮視窗、聽寫和朗讀"
+    },
+    {
+      "name": "settings_cat_conversation_summary",
+      "value": "啟動、標題、回覆顯示、記憶"
+    },
+    {
+      "name": "settings_cat_general",
+      "value": "外觀與一般"
+    },
+    {
+      "name": "settings_cat_general_summary",
+      "value": "配色、深淺色、語言、觸感"
+    },
+    {
+      "name": "settings_cat_models",
+      "value": "模型與思考"
+    },
+    {
+      "name": "settings_cat_models_summary",
+      "value": "服務商、預設、思考深度"
+    },
+    {
+      "name": "settings_cat_permissions",
+      "value": "權限與安全"
+    },
+    {
+      "name": "settings_cat_permissions_summary",
+      "value": "系統權限；付款、傳送前先問"
+    },
+    {
+      "name": "settings_cat_phone",
+      "value": "手機任務"
+    },
+    {
+      "name": "settings_cat_phone_summary",
+      "value": "提速、執行提示、通知、定時"
+    },
+    {
+      "name": "settings_cat_tools",
+      "value": "工具與擴充"
+    },
+    {
+      "name": "settings_cat_tools_summary",
+      "value": "上網、生圖、終端機、技能、MCP"
+    },
+    {
+      "name": "settings_conversation_memory",
+      "value": "對話與記憶"
+    },
+    {
+      "name": "settings_default_reasoning_effort",
+      "value": "預設思考深度"
+    },
+    {
+      "name": "settings_extensions",
+      "value": "擴充"
+    },
+    {
+      "name": "settings_haptics_title",
+      "value": "觸感回饋"
+    },
+    {
+      "name": "settings_keep_screen_on",
+      "value": "執行期間保持螢幕恆亮"
+    },
+    {
+      "name": "settings_sec_data",
+      "value": "資料"
+    },
+    {
+      "name": "settings_sec_diagnostics",
+      "value": "診斷"
+    },
+    {
+      "name": "settings_sec_files",
+      "value": "檔案與終端機"
+    },
+    {
+      "name": "settings_sec_notify",
+      "value": "通知"
+    },
+    {
+      "name": "settings_sec_overlay",
+      "value": "懸浮視窗與語音"
+    },
+    {
+      "name": "settings_sec_replies",
+      "value": "回覆"
+    },
+    {
+      "name": "settings_sec_running",
+      "value": "執行時"
+    },
+    {
+      "name": "settings_sec_sensitive",
+      "value": "敏感操作"
+    },
+    {
+      "name": "settings_sec_speed",
+      "value": "提速"
+    },
+    {
+      "name": "settings_sec_system",
+      "value": "系統權限"
+    },
+    {
+      "name": "settings_sec_thinking",
+      "value": "思考"
+    },
+    {
+      "name": "settings_sec_web",
+      "value": "上網與圖片"
+    },
+    {
+      "name": "settings_startup_conversation",
+      "value": "啟動時進入"
+    },
+    {
+      "name": "settings_startup_conversation_new",
+      "value": "新對話"
+    },
+    {
+      "name": "settings_startup_conversation_resume",
+      "value": "上次對話"
+    },
+    {
+      "name": "settings_words_appearance",
+      "value": "深色模式、夜間、暗色、顏色、配色、強調色、動態島、靈動島、膠囊、懸浮膠囊、螢幕流光、邊光、執行提示、執行進度、實況、鏡頭、挖孔、返回手勢"
+    },
+    {
+      "name": "settings_words_backup",
+      "value": "匯出、匯入、還原、遷移、換手機、ChatGPT、Claude、聊天記錄"
+    },
+    {
+      "name": "settings_words_computer",
+      "value": "電腦、桌面、DeepSeek Harness、DSH、配對、對話、團隊、遠端"
+    },
+    {
+      "name": "settings_words_diagnostics",
+      "value": "當機、閃退、啟動耗時、日誌、安全模式、引擎測試報告"
+    },
+    {
+      "name": "settings_words_models",
+      "value": "金鑰、API Key、登入、帳號、DeepSeek、OpenAI、Claude、Gemini、自訂介面"
+    },
+    {
+      "name": "settings_words_permissions",
+      "value": "一鍵授權、一鍵全部開啟、無線偵錯、ADB、配對碼、Shizuku、Root、無障礙、懸浮窗、通知、電池、背景執行、麥克風、位置、定位、日曆、所有檔案、引擎、免 Root 背景螢幕、虛擬螢幕"
+    },
+    {
+      "name": "settings_words_power_key",
+      "value": "電源鍵、側鍵、長按、喚醒、助手、數位助理、預設助理、Gemini、Bixby、小愛、小布"
+    },
+    {
+      "name": "settings_words_run_indicators",
+      "value": "動態島、靈動島、膠囊、懸浮膠囊、螢幕流光、邊光、實況、流體雲、超級島、執行進度、鏡頭"
+    },
+    {
+      "name": "settings_words_safety",
+      "value": "付款、支付、轉帳、銀行、傳送、刪除、不碰的應用程式、操作記錄"
+    },
+    {
+      "name": "settings_words_scheduled",
+      "value": "定時、鬧鐘、每天、自動執行、重複、Cron"
+    },
+    {
+      "name": "settings_words_speech",
+      "value": "語音辨識、聽寫、語音輸入、朗讀、播報、麥克風、音色、連續對話、繼續聽、自動接著聽"
+    },
+    {
+      "name": "sidebar_close",
+      "value": "收起側欄"
+    },
+    {
+      "name": "sidebar_more",
+      "value": "更多"
+    },
+    {
+      "name": "sidebar_open",
+      "value": "打開側欄"
+    },
+    {
+      "name": "sidebar_pin_to_bar",
+      "value": "固定到底欄"
+    },
+    {
+      "name": "sidebar_pinned",
+      "value": "置頂"
+    },
+    {
+      "name": "sidebar_pinned_to_bar",
+      "value": "「%1$s」已放到底欄"
+    },
+    {
+      "name": "sidebar_view_all",
+      "value": "查看全部"
+    }
+  ]
+}

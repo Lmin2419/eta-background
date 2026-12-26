@@ -3,7 +3,7 @@
 // Compatibility intents for unported 0.9 pages; EtaNavigation owns the only page stack.
 import { EtaNavigation } from './etaNavigation';
 import { AppRoute, AppRouteName, NewProviderType, decodeRoutes, encodeRoutes } from './routes';
-export type Screen = 'chat' | 'providers' | 'provider' | 'settings' | 'diagnostics' | 'appearance' | 'community' | 'communityProvider' | 'memory' | 'mcp' | 'mcpDetail' | 'phoneOps';
+export type Screen = 'chat' | 'providers' | 'provider' | 'settings' | 'diagnostics' | 'appearance' | 'community' | 'communityProvider' | 'memory' | 'mcp' | 'mcpDetail' | 'phoneOps' | 'probe';
 export type Sheet = 'none' | 'models' | 'catalog';
 export class EtaShellNavigation {
   readonly eta = new EtaNavigation();
@@ -11,10 +11,12 @@ export class EtaShellNavigation {
   // The Harmony diagnostic view is a platform destination, not a fabricated Eta route.
   private diagnostics = false;
   private phoneOpsOpen = false;
+  private probeOpen = false;
   get drawer(): boolean { return this.eta.snapshot().conversationPaneOpen; }
   set drawer(value: boolean) { this.eta.setConversationPaneOpen(value); }
   get routes(): AppRoute[] { return this.eta.snapshot().routes; }
   get screen(): Screen {
+    if (this.probeOpen) return 'probe';
     if (this.diagnostics) return 'diagnostics';
     if (this.phoneOpsOpen) return 'phoneOps';
     switch (this.eta.snapshot().current?.name) {
@@ -32,29 +34,30 @@ export class EtaShellNavigation {
     }
   }
   push(screen: Screen): void {
-    this.sheet = 'none'; this.diagnostics = screen === 'diagnostics'; this.phoneOpsOpen = screen === 'phoneOps';
+    this.sheet = 'none'; this.diagnostics = screen === 'diagnostics'; this.phoneOpsOpen = screen === 'phoneOps'; this.probeOpen = screen === 'probe';
     if (screen === 'chat') this.eta.home();
     else if (screen === 'providers') this.eta.push(new AppRoute(AppRouteName.ModelProviders));
     else if (screen === 'settings') this.eta.push(new AppRoute(AppRouteName.Settings));
     else if (screen === 'provider') this.provider('');
   }
-  community(id=''):void{this.sheet='none';this.diagnostics=false;this.eta.push(new AppRoute(id?AppRouteName.CommunityCatalogProvider:AppRouteName.CommunityCatalog,id||null));}
-  mcp(id=''):void{this.sheet='none';this.diagnostics=false;this.eta.push(new AppRoute(id?AppRouteName.McpServerDetail:AppRouteName.McpServers,id||null));}
-  memory():void{this.sheet='none';this.diagnostics=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
-  appearance():void{this.sheet='none';this.diagnostics=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
-  phoneOps():void{this.sheet='none';this.diagnostics=false;this.phoneOpsOpen=true;}
+  community(id=''):void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.eta.push(new AppRoute(id?AppRouteName.CommunityCatalogProvider:AppRouteName.CommunityCatalog,id||null));}
+  mcp(id=''):void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.eta.push(new AppRoute(id?AppRouteName.McpServerDetail:AppRouteName.McpServers,id||null));}
+  memory():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.eta.push(new AppRoute(AppRouteName.Memory));}
+  appearance():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.phoneOpsOpen=false;this.eta.push(new AppRoute(AppRouteName.AppearanceSettings));}
+  phoneOps():void{this.sheet='none';this.diagnostics=false;this.probeOpen=false;this.phoneOpsOpen=true;}
   provider(id: string): void {
-    this.sheet = 'none'; this.diagnostics = false;
+    this.sheet = 'none'; this.diagnostics = false; this.probeOpen = false;
     this.eta.push(id ? new AppRoute(AppRouteName.ModelProviderDetail,id) : new AppRoute(AppRouteName.ModelProviderNew,null,NewProviderType.OpenAiCompatible));
   }
   back(): boolean {
     if(this.sheet !== 'none') { this.sheet = 'none'; return true; }
+    if(this.probeOpen) { this.probeOpen = false; return true; }
     if(this.diagnostics) { this.diagnostics = false; return true; }
     if(this.phoneOpsOpen) { this.phoneOpsOpen = false; return true; }
     return this.eta.back();
   }
   providersAfterDelete(): void {
-    this.sheet='none'; this.diagnostics=false;
+    this.sheet='none'; this.diagnostics=false;this.probeOpen=false;
     this.eta.replace(new AppRoute(AppRouteName.ModelProviders));
   }
   restore(encoded: string): boolean {
@@ -63,6 +66,6 @@ export class EtaShellNavigation {
     try {
       if(!this.eta.restoreStack(encodeRoutes(decodeRoutes(encoded).filter(route=>supported.includes(route.name))))) return false;
     } catch { return false; }
-    this.sheet='none'; this.diagnostics=false; return true;
+    this.sheet='none'; this.diagnostics=false;this.probeOpen=false; return true;
   }
 }

@@ -40,9 +40,9 @@ test('supplementalUiResourcesFollowLocaleWhileTechnicalTermsStayEnglish', () => 
   assert.equal(localizedString('zh-CN', 'capability_current_device'), '当前设备');
   assert.equal(localizedString('zh-TW', 'capability_current_device'), '目前裝置');
   assert.equal(localizedString('fr-FR', 'capability_current_device'), '当前设备');
-  assert.equal(localizedString('en-US', 'execution_title'), '随身助手 is running');
-  assert.equal(localizedString('zh-CN', 'execution_title'), '随身助手 正在运行');
-  assert.equal(localizedString('zh-TW', 'execution_title'), '随身助手 正在執行');
+  assert.equal(localizedString('en-US', 'execution_title'), 'PANG is running');
+  assert.equal(localizedString('zh-CN', 'execution_title'), 'PANG 正在运行');
+  assert.equal(localizedString('zh-TW', 'execution_title'), 'PANG 正在執行');
   assert.equal(localizedString('en-US', 'linux_environment_configuration'), 'Environment configuration');
   assert.equal(localizedString('zh-CN', 'linux_environment_configuration'), '环境配置');
   assert.equal(localizedString('zh-TW', 'linux_environment_configuration'), '環境設定');
@@ -52,8 +52,8 @@ test('supplementalUiResourcesFollowLocaleWhileTechnicalTermsStayEnglish', () => 
   assert.equal(localizedString('en-US', 'system_notice_model_retry'), 'Retrying model request');
   assert.equal(localizedString('zh-CN', 'system_notice_model_retry'), '模型请求重试');
   assert.equal(localizedString('zh-TW', 'system_notice_model_retry'), '模型請求重試');
-  assert.equal(localizedQuantity('en-US', 'execution_summary', 1), '1 task is running. Return to 随身助手 to check progress.');
-  assert.equal(localizedQuantity('en-US', 'execution_summary', 2), '2 tasks are running. Return to 随身助手 to check progress.');
+  assert.equal(localizedQuantity('en-US', 'execution_summary', 1), '1 task is running. Return to PANG to check progress.');
+  assert.equal(localizedQuantity('en-US', 'execution_summary', 2), '2 tasks are running. Return to PANG to check progress.');
   assert.equal(localizedQuantity('zh-CN', 'capability_workspace_partial_import', 1), '已导入 1 个文件，其余文件无法读取或超过 32 MiB');
   assert.equal(localizedQuantity('zh-TW', 'capability_workspace_partial_import', 2), '已匯入 2 個檔案，其餘檔案無法讀取或超過 32 MiB');
   for (const locale of ['en-US', 'zh-CN', 'zh-TW', 'fr-FR']) {

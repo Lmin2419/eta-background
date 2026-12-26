@@ -54,7 +54,7 @@
     },
     {
       "name": "eta_preference_divider",
-      "value": "#1AFFFFFF"
+      "value": "#FF34332F"
     },
     {
       "name": "eta_preference_green",
@@ -82,35 +82,35 @@
     },
     {
       "name": "eta_settings_background",
-      "value": "#FF242424"
+      "value": "#FF161615"
     },
     {
       "name": "eta_settings_chip_selected",
-      "value": "#1F277AF7"
+      "value": "#FF1B1A19"
     },
     {
       "name": "eta_settings_primary",
-      "value": "#FF277AF7"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "eta_status_error",
-      "value": "#FFF12522"
+      "value": "#FFFF7A7A"
     },
     {
       "name": "eta_status_idle",
-      "value": "#80FFFFFF"
+      "value": "#FFCDCAC4"
     },
     {
       "name": "eta_status_running",
-      "value": "#FF277AF7"
+      "value": "#FFE38D6F"
     },
     {
       "name": "eta_status_success",
-      "value": "#FF00BD13"
+      "value": "#FF5CD08A"
     },
     {
       "name": "eta_status_warning",
-      "value": "#FFFFB200"
+      "value": "#FF8FB8FF"
     },
     {
       "name": "eta_suggestion_outline",
@@ -130,87 +130,87 @@
     },
     {
       "name": "miuix_background",
-      "value": "#FF242424"
+      "value": "#FF1F1E1D"
     },
     {
       "name": "miuix_disabled_on_primary",
-      "value": "#FF677993"
+      "value": "#FF6F6D6A"
     },
     {
       "name": "miuix_disabled_on_primary_button",
-      "value": "#FF677893"
+      "value": "#FF6F6D6A"
     },
     {
       "name": "miuix_disabled_on_secondary",
-      "value": "#FF797979"
+      "value": "#61BAB7B1"
     },
     {
       "name": "miuix_disabled_on_secondary_variant",
-      "value": "#FF707170"
+      "value": "#61F2F1EE"
     },
     {
       "name": "miuix_disabled_on_surface",
-      "value": "#FF666666"
+      "value": "#61F2F1EE"
     },
     {
       "name": "miuix_disabled_primary",
-      "value": "#FF253E64"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_disabled_primary_button",
-      "value": "#FF253E64"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_disabled_primary_slider",
-      "value": "#FF44587C"
+      "value": "#FF46443F"
     },
     {
       "name": "miuix_disabled_secondary",
-      "value": "#FF3F3F3F"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_disabled_secondary_variant",
-      "value": "#FF404040"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_divider_line",
-      "value": "#FF393939"
+      "value": "#FF34332F"
     },
     {
       "name": "miuix_error",
-      "value": "#FFF12522"
+      "value": "#FFFF7A7A"
     },
     {
       "name": "miuix_error_container",
-      "value": "#FF2E0603"
+      "value": "#FF3A1717"
     },
     {
       "name": "miuix_on_background",
-      "value": "#E6FFFFFF"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_on_background_variant",
-      "value": "#FF787E96"
+      "value": "#FFCDCAC4"
     },
     {
       "name": "miuix_on_error",
-      "value": "#FFFFFFFF"
+      "value": "#FF15161A"
     },
     {
       "name": "miuix_on_error_container",
-      "value": "#FFFFDAD6"
+      "value": "#FFFFADA7"
     },
     {
       "name": "miuix_on_primary",
-      "value": "#FFFFFFFF"
+      "value": "#FF1A1A19"
     },
     {
       "name": "miuix_on_primary_container",
-      "value": "#FFFFFFFF"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_on_primary_variant",
-      "value": "#FF99C7F1"
+      "value": "#FF1A1A19"
     },
     {
       "name": "miuix_on_secondary",
@@ -218,127 +218,127 @@
     },
     {
       "name": "miuix_on_secondary_container",
-      "value": "#FF7C7C7C"
+      "value": "#FFCDCAC4"
     },
     {
       "name": "miuix_on_secondary_container_variant",
-      "value": "#FF959595"
+      "value": "#FFBAB7B1"
     },
     {
       "name": "miuix_on_secondary_variant",
-      "value": "#FFD9D9D9"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_on_surface",
-      "value": "#FFF2F2F2"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_on_surface_container",
-      "value": "#E6FFFFFF"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_on_surface_container_high",
-      "value": "#FF666666"
+      "value": "#FFCDCAC4"
     },
     {
       "name": "miuix_on_surface_container_highest",
-      "value": "#FFE9E9E9"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_on_surface_container_variant",
-      "value": "#FF737373"
+      "value": "#FFBAB7B1"
     },
     {
       "name": "miuix_on_surface_secondary",
-      "value": "#CCFFFFFF"
+      "value": "#FFCDCAC4"
     },
     {
       "name": "miuix_on_surface_variant_actions",
-      "value": "#66FFFFFF"
+      "value": "#FFBAB7B1"
     },
     {
       "name": "miuix_on_surface_variant_summary",
-      "value": "#80FFFFFF"
+      "value": "#FFCDCAC4"
     },
     {
       "name": "miuix_on_tertiary_container",
-      "value": "#FF4788FF"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_outline",
-      "value": "#FF404040"
+      "value": "#FF46443F"
     },
     {
       "name": "miuix_primary",
-      "value": "#FF277AF7"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_primary_container",
-      "value": "#FF338FE4"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_primary_variant",
-      "value": "#FF0073DD"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_secondary",
-      "value": "#FF505050"
+      "value": "#FF46443F"
     },
     {
       "name": "miuix_secondary_container",
-      "value": "#FF434343"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_secondary_container_variant",
-      "value": "#FF4F4F4F"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_secondary_variant",
-      "value": "#FF434343"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_slider_background",
-      "value": "#26FFFFFF"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_slider_key_point",
-      "value": "#4D7A8AA6"
+      "value": "#FF46443F"
     },
     {
       "name": "miuix_slider_key_point_foreground",
-      "value": "#FF5DAAFF"
+      "value": "#FFF2F1EE"
     },
     {
       "name": "miuix_surface",
-      "value": "#FF000000"
+      "value": "#FF282725"
     },
     {
       "name": "miuix_surface_container",
-      "value": "#FF242424"
+      "value": "#FF282725"
     },
     {
       "name": "miuix_surface_container_high",
-      "value": "#FF242424"
+      "value": "#FF333230"
     },
     {
       "name": "miuix_surface_container_highest",
-      "value": "#FF2D2D2D"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_surface_variant",
-      "value": "#FF242424"
+      "value": "#FF333230"
     },
     {
       "name": "miuix_tertiary_container",
-      "value": "#FF2B3B54"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_tertiary_container_variant",
-      "value": "#FF505050"
+      "value": "#FF1B1A19"
     },
     {
       "name": "miuix_window_dimming",
-      "value": "#99000000"
+      "value": "#66000000"
     },
     {
       "name": "start_window_background",

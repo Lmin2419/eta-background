@@ -44,11 +44,11 @@
       "value": [
         {
           "quantity": "one",
-          "value": "%1$d task is running. Return to 随身助手 to check progress."
+          "value": "%1$d task is running. Return to PANG to check progress."
         },
         {
           "quantity": "other",
-          "value": "%1$d tasks are running. Return to 随身助手 to check progress."
+          "value": "%1$d tasks are running. Return to PANG to check progress."
         }
       ]
     },

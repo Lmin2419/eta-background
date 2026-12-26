@@ -1,0 +1,176 @@
+// Local, inert text preview only. The caller must supply a user-selected JSON document.
+// Android PANG schema reference: bc97071646536047e93e2c1f2ca8a19f68e89816,
+// EtaBackupRepository.kt / ConversationEntities.kt. No runtime or storage imports.
+export type ConversationImportSource = 'chatgpt' | 'claude' | 'pang';
+export type ImportedTextRole = 'user' | 'assistant';
+export interface ImportTextMessage { readonly role: ImportedTextRole; readonly text: string; readonly sourceOrder: number }
+export interface ImportTextConversation { readonly candidateId: string; readonly title: string; readonly messages: readonly ImportTextMessage[] }
+export interface ImportTextPreview {
+  readonly source: ConversationImportSource;
+  readonly conversations: readonly ImportTextConversation[];
+  readonly counts: { readonly conversations: number; readonly messages: number; readonly omitted: number };
+  readonly limitations: readonly string[];
+}
+const MAX_DOCUMENT = 8_000_000;
+const MAX_CONVERSATIONS = 1000;
+const MAX_MESSAGES = 20000;
+const MAX_TEXT = 200_000;
+const MAX_TOTAL_TEXT = 6_000_000;
+type JsonObject = Record<string, unknown>;
+function fail(): never { throw new Error('所选记录格式、版本或大小不受支持；没有修改本地数据。'); }
+function obj(value: unknown): JsonObject {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return fail();
+  return value as JsonObject;
+}
+function list(value: unknown, max: number): unknown[] {
+  if (!Array.isArray(value) || value.length > max) return fail();
+  return value;
+}
+function identifier(value: unknown): string {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 200) return fail();
+  return value;
+}
+function title(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '未命名会话';
+  if (typeof value !== 'string' || value.length > 1000) return fail();
+  return value;
+}
+function text(value: unknown): string {
+  if (typeof value !== 'string' || value.length > MAX_TEXT) return fail();
+  return value;
+}
+class PreviewBuilder {
+  readonly conversations: ImportTextConversation[] = [];
+  private totalChars = 0;
+  private totalMessages = 0;
+  private inspected = 0;
+  private omitted = 0;
+  constructor(private readonly source: ConversationImportSource) {}
+  inspect(n = 1): void { this.inspected += n; if (this.inspected > MAX_MESSAGES) fail(); }
+  skip(n = 1): void { this.omitted += n; }
+  message(role: ImportedTextRole, value: string, order: number): ImportTextMessage | undefined {
+    if (!value.trim()) { this.skip(); return undefined; }
+    this.totalChars += value.length; this.totalMessages++;
+    if (value.length > MAX_TEXT || this.totalChars > MAX_TOTAL_TEXT || this.totalMessages > MAX_MESSAGES) return fail();
+    return Object.freeze({role, text: value, sourceOrder: order});
+  }
+  add(name: string, messages: ImportTextMessage[]): void {
+    if (messages.length === 0) { this.skip(); return; }
+    this.conversations.push(Object.freeze({candidateId: 'preview-' + (this.conversations.length + 1), title: name,
+      messages: Object.freeze(messages.slice())}));
+  }
+  finish(): ImportTextPreview {
+    return Object.freeze({source: this.source, conversations: Object.freeze(this.conversations.slice()),
+      counts: Object.freeze({conversations: this.conversations.length, messages: this.totalMessages, omitted: this.omitted}),
+      limitations: Object.freeze(['只读文字预览；尚未写入会话库。', '附件、工具、系统消息、配置、凭据和其他非文字内容不导入。', '不恢复任务、不执行文本、不自动联网；需另行明确确认和接线。'])});
+  }
+}
+function unique(ids: Set<string>, value: unknown): string {
+  const id = identifier(value); if (ids.has(id)) return fail(); ids.add(id); return id;
+}
+function chatgpt(raw: unknown, b: PreviewBuilder): void {
+  const ids = new Set<string>();
+  for (const value of list(raw, MAX_CONVERSATIONS)) {
+    const conversation = obj(value);
+    unique(ids, conversation.id ?? conversation.conversation_id);
+    const name = title(conversation.title);
+    const mapping = obj(conversation.mapping);
+    const keys = Object.keys(mapping); b.inspect(keys.length);
+    const chain: JsonObject[] = [], visited = new Set<string>();
+    let next: unknown = conversation.current_node;
+    if (typeof next !== 'string') return fail();
+    while (next !== null) {
+      const id = identifier(next);
+      if (visited.has(id) || !Object.prototype.hasOwnProperty.call(mapping, id)) return fail();
+      visited.add(id);
+      const node = obj(mapping[id]);
+      if (node.id !== undefined && node.id !== id) return fail();
+      chain.push(node);
+      next = node.parent;
+      if (chain.length > MAX_MESSAGES) return fail();
+    }
+    b.skip(keys.length - visited.size);
+    const messages: ImportTextMessage[] = [];
+    for (const [order,node] of chain.reverse().entries()) {
+      if (node.message === null) continue;
+      const message = obj(node.message);
+      const role = obj(message.author).role;
+      if (role !== 'user' && role !== 'assistant') { b.skip(); continue; }
+      const content = obj(message.content);
+      if (content.content_type !== 'text') { b.skip(); continue; }
+      const parts: string[] = [];
+      for (const part of list(content.parts, 300)) {
+        if (typeof part === 'string') parts.push(text(part)); else b.skip();
+      }
+      const m = b.message(role, parts.join('\n'), order); if (m) messages.push(m);
+    }
+    b.add(name, messages);
+  }
+}
+function claude(raw: unknown, b: PreviewBuilder): void {
+  const ids = new Set<string>();
+  for (const value of list(raw, MAX_CONVERSATIONS)) {
+    const conversation = obj(value);
+    unique(ids, conversation.uuid);
+    const name = title(conversation.name);
+    const rows = list(conversation.chat_messages, MAX_MESSAGES); b.inspect(rows.length);
+    const messages: ImportTextMessage[] = [], messageIds = new Set<string>();
+    for (const [order,row] of rows.entries()) {
+      const message = obj(row); unique(messageIds, message.uuid);
+      const role = message.sender === 'human' ? 'user' : message.sender === 'assistant' ? 'assistant' : undefined;
+      if (!role) { b.skip(); continue; }
+      const parts: string[] = [];
+      if (message.content !== undefined && message.content !== null) {
+        for (const value of list(message.content, 300)) {
+          const block = obj(value);
+          if (block.type === 'text') parts.push(text(block.text)); else b.skip();
+        }
+      } else if (typeof message.text === 'string') parts.push(text(message.text));
+      const m = b.message(role, parts.join('\n'), order); if (m) messages.push(m);
+    }
+    b.add(name, messages);
+  }
+}
+interface PangMessage { id: string; order: number; role: string; content: unknown }
+function pang(raw: unknown, b: PreviewBuilder): void {
+  const doc = obj(raw);
+  if (doc.format !== 'eta-backup' || doc.schemaVersion !== 6) return fail();
+  const ids = new Set<string>(), messageIds = new Set<string>();
+  const conversations = new Map<string, { name: string; deleted: boolean; rows: PangMessage[]; orders: Set<number> }>();
+  for (const value of list(doc.conversations, MAX_CONVERSATIONS)) {
+    const row = obj(value), id = unique(ids, row.id);
+    if (row.deleted_at !== undefined && row.deleted_at !== null &&
+      (typeof row.deleted_at !== 'number' || !Number.isSafeInteger(row.deleted_at) || row.deleted_at < 0)) return fail();
+    conversations.set(id, {name: title(row.title), deleted: row.deleted_at !== null && row.deleted_at !== undefined, rows: [], orders: new Set<number>()});
+  }
+  const rows = list(doc.messages, MAX_MESSAGES); b.inspect(rows.length);
+  for (const value of rows) {
+    const row = obj(value), id = unique(messageIds, row.id), owner = conversations.get(identifier(row.conversationId));
+    if (!owner || typeof row.sortIndex !== 'number' || !Number.isSafeInteger(row.sortIndex) ||
+      row.sortIndex < 0 || owner.orders.has(row.sortIndex) || typeof row.type !== 'string') return fail();
+    owner.orders.add(row.sortIndex);
+    if (owner.deleted || (row.type !== 'user' && row.type !== 'assistant')) { b.skip(); continue; }
+    owner.rows.push({id, order: row.sortIndex, role: row.type, content: text(row.content)});
+  }
+  for (const c of conversations.values()) {
+    if (c.deleted) { b.skip(); continue; }
+    const messages: ImportTextMessage[] = [];
+    c.rows.sort((a,z) => a.order-z.order);
+    for (const row of c.rows) {
+      const m = b.message(row.role === 'user' ? 'user' : 'assistant', text(row.content), row.order);
+      if (m) messages.push(m);
+    }
+    b.add(c.name, messages);
+  }
+}
+export function previewSelectedConversationJson(raw: string, source: ConversationImportSource): ImportTextPreview {
+  if (typeof raw !== 'string' || !raw.trim() || raw.length > MAX_DOCUMENT) return fail();
+  let value: unknown;
+  try { value = JSON.parse(raw); } catch (_) { return fail(); }
+  const b = new PreviewBuilder(source);
+  if (source === 'chatgpt') chatgpt(value, b);
+  else if (source === 'claude') claude(value, b);
+  else if (source === 'pang') pang(value, b);
+  else return fail();
+  return b.finish();
+}

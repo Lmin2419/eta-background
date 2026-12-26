@@ -48,7 +48,6 @@ export struct AppearanceSettingsScreen {
     EtaOverlayDropdownPreference({title:$r('app.string.appearance_theme_mode'),items:this.themes(),selectedIndex:['system','light','dark'].indexOf(this.state.appearance.themeMode),onSelectedIndexChange:(index:number)=>{void this.controller?.updateAppearance({themeMode:['system','light','dark'][index] as AppearanceThemeMode});}})
     // Monet and its dependent palette/accent/pure-black controls are C-class.
   }
-  @Builder private pending(title:Resource){EtaSwitchPreference({title,summary:$r('app.string.eta_port_unavailable'),checked:false,isEnabled:false})}
   @Builder private scaleLabel(){Text(Math.round(this.scaleDraft)+'%').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_actions'))}
   @Builder private slider(){
     Slider({value:this.scaleDraft,min:A.MIN_INTERFACE_SCALE*A.Percent,max:A.MAX_INTERFACE_SCALE*A.Percent,step:1,style:SliderStyle.OutSet})
@@ -59,15 +58,11 @@ export struct AppearanceSettingsScreen {
       })
   }
   @Builder private interfaceGroup(){Column(){
-    this.pending($r('app.string.appearance_runtime_glow'));EtaPreferenceDivider({hasLeading:false})
-    this.pending($r('app.string.appearance_task_completion_alerts'));EtaPreferenceDivider({hasLeading:false})
     EtaSwitchPreference({title:$r('app.string.appearance_blur'),summary:$r('app.string.appearance_blur_summary'),checked:this.state.appearance.blurEnabled,onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({blurEnabled:enabled});}})
     if(this.state.appearance.blurEnabled){
       EtaPreferenceDivider({hasLeading:false})
       EtaOverlayDropdownPreference({title:$r('app.string.appearance_blur_style'),summary:this.state.appearance.topBarBlurStyle==='progressive'?$r('app.string.appearance_blur_style_progressive_summary'):$r('app.string.appearance_blur_style_gaussian_summary'),items:[new EtaDropdownItem('gaussian',$r('app.string.appearance_blur_style_gaussian')),new EtaDropdownItem('progressive',$r('app.string.appearance_blur_style_progressive'))],selectedIndex:this.state.appearance.topBarBlurStyle==='progressive'?1:0,onSelectedIndexChange:(index:number)=>{void this.controller?.updateAppearance({topBarBlurStyle:['gaussian','progressive'][index] as AppearanceTopBarBlurStyle});}})
     }
-    EtaPreferenceDivider({hasLeading:false});this.pending($r('app.string.appearance_swipe_dismiss'))
-    EtaPreferenceDivider({hasLeading:false});this.pending($r('app.string.appearance_predictive_back'))
     EtaPreferenceDivider({hasLeading:false})
     EtaArrowPreference({title:$r('app.string.appearance_interface_scale'),summary:$r('app.string.appearance_interface_scale_summary'),hasBottom:true,endActions:() => { this.scaleLabel(); },bottomAction:() => { this.slider(); },onAction:()=>this.showScale()})
   }}
