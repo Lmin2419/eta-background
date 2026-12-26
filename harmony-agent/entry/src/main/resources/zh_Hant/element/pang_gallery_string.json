@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_gallery_scope",
-      "value": "僅列出已完成對話中的受支援圖表、CSV/TSV 表格、HTML 和 SVG。只開啟原對話，不在此執行網頁或指令碼。"
+      "value": "僅列出已完成對話中的受支援圖表、CSV/TSV 表格、HTML 和 SVG。圖表和表格可本機預覽；網頁和向量圖只開啟原對話，不執行網頁或指令碼。"
     },
     {
       "name": "pang_gallery_unavailable",
@@ -63,6 +63,30 @@
     {
       "name": "pang_gallery_refresh",
       "value": "重新整理目錄"
+    },
+    {
+      "name": "pang_artifact_preview",
+      "value": "預覽本機資料"
+    },
+    {
+      "name": "pang_artifact_close_preview",
+      "value": "收合預覽"
+    },
+    {
+      "name": "pang_artifact_values_only",
+      "value": "此類型只顯示原始數值，尚未繪圖。"
+    },
+    {
+      "name": "pang_artifact_zero_axis",
+      "value": "中央為零：負數向左，正數向右。"
+    },
+    {
+      "name": "pang_artifact_chart_sample",
+      "value": "僅顯示前 16 項。開啟原對話查看其餘資料。"
+    },
+    {
+      "name": "pang_artifact_table_sample",
+      "value": "表格樣本：僅顯示前 4 列、前 3 欄，每格最多 72 字元。開啟原對話查看完整內容。"
     }
   ]
 }
