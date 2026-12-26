@@ -13,6 +13,22 @@ class ShellGrantsTest {
     private fun steps(enabled: String? = null) = ShellGrants.steps("io.github.mangi.etax", a11y, listener, enabled)
 
     @Test
+    fun unsupportedStepsNeverReachTheShell() {
+        for (sdk in 30..37) {
+            val commands = mutableListOf<String>()
+            val steps = ShellGrants.steps("example.app", a11y, listener, null, sdk = sdk)
+            ShellGrants.run(steps) {
+                commands += it
+                ShellGrants.ShellOutput(0)
+            }
+            assertEquals(sdk >= 31, commands.any { "SCHEDULE_EXACT_ALARM" in it })
+            assertEquals(sdk >= 33, commands.any { "ACCESS_RESTRICTED_SETTINGS" in it })
+            assertEquals(sdk >= 33, commands.any { "POST_NOTIFICATIONS" in it })
+            assertTrue(commands.any { "WRITE_SECURE_SETTINGS" in it })
+        }
+    }
+
+    @Test
     fun accessibilityIsAppendedNotOverwritten() {
         val other = "com.other/.Service"
         val command = steps(other).single { it.id == "accessibility" }.commands.first()

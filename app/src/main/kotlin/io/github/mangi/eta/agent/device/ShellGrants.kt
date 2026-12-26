@@ -16,7 +16,7 @@ import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
  */
 internal object ShellGrants {
     /** 一步：编号（界面按它取名字）和要跑的 shell 命令。[optional] 的步骤是锦上添花，没成功也不算失败。 */
-    internal data class Step(val id: String, val commands: List<String>, val optional: Boolean = false)
+    internal data class Step(val id: String, val commands: List<String>, val optional: Boolean = false, val minSdk: Int = 30)
 
     internal data class Result(val id: String, val ok: Boolean, val detail: String = "", val optional: Boolean = false)
 
@@ -41,12 +41,13 @@ internal object ShellGrants {
         enabledServices: String?,
         localNetwork: Boolean = false,
         xiaomi: Boolean = false,
+        sdk: Int = Int.MAX_VALUE,
     ): List<Step> {
         val pkg = quote(packageName)
         fun grant(vararg names: String) = names.map { "pm grant $pkg android.permission.$it" }
         return listOfNotNull(
             // 侧载应用在安卓 13 起被「受限设置」挡着，系统设置里点不开无障碍；先解开。
-            Step("restricted_settings", listOf("appops set $pkg ACCESS_RESTRICTED_SETTINGS allow")),
+            Step("restricted_settings", listOf("appops set $pkg ACCESS_RESTRICTED_SETTINGS allow"), minSdk = 33),
             // 授予后 App 自己就能在无障碍被系统关掉时重新打开（重启后也有效）。
             Step("secure_settings", listOf("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")),
             Step("accessibility", listOf(
@@ -54,7 +55,7 @@ internal object ShellGrants {
                 "settings put secure accessibility_enabled 1",
             )),
             Step("overlay", listOf("appops set $pkg SYSTEM_ALERT_WINDOW allow")),
-            Step("notifications", listOf("pm grant $pkg android.permission.POST_NOTIFICATIONS")),
+            Step("notifications", listOf("pm grant $pkg android.permission.POST_NOTIFICATIONS"), minSdk = 33),
             Step("background", listOf(
                 "cmd deviceidle whitelist +$pkg",
                 "appops set $pkg RUN_ANY_IN_BACKGROUND allow",
@@ -64,7 +65,7 @@ internal object ShellGrants {
             Step("all_files", listOf("appops set $pkg MANAGE_EXTERNAL_STORAGE allow")),
             Step("notification_history", listOf("cmd notification allow_listener ${quote(notificationListener)}")),
             Step("notification_policy", listOf("cmd notification allow_dnd $pkg")),
-            Step("exact_alarm", listOf("appops set $pkg SCHEDULE_EXACT_ALARM allow")),
+            Step("exact_alarm", listOf("appops set $pkg SCHEDULE_EXACT_ALARM allow"), minSdk = 31),
             Step("microphone", grant("RECORD_AUDIO")),
             // 后台位置要在前台位置之后给。
             Step("location", grant("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION")),
@@ -73,7 +74,7 @@ internal object ShellGrants {
             // 长时间不打开也不自动收回权限。
             Step("keep_permissions", listOf("appops set $pkg AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore")),
             Step("xiaomi", XIAOMI_OPS.map { "appops set $pkg $it allow" }, optional = true).takeIf { xiaomi },
-        )
+        ).filter { sdk >= it.minSdk }
     }
 
     /** 这台手机、这个 App 的步骤。 */
@@ -86,6 +87,7 @@ internal object ShellGrants {
         }.getOrNull(),
         localNetwork = LocalNetworkPermission.accessState(context) != LocalNetworkPermission.AccessState.NOT_REQUIRED,
         xiaomi = isXiaomi(Build.MANUFACTURER),
+        sdk = Build.VERSION.SDK_INT,
     )
 
     fun isXiaomi(manufacturer: String?): Boolean = manufacturer.orEmpty().lowercase() in setOf("xiaomi", "redmi", "poco")
