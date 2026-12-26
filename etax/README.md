@@ -69,6 +69,8 @@
 
 **没有真机验证**：我们手上没有华为手机，展开和收起是用逐帧测试和模拟点按验证的。
 
+签名包：[etax-build run 51942455656](https://github.com/Lmin2419/eta-background/actions/runs/51942455656)，SHA-256 `0705f21e0bdf587827160f12cdd662b5605979dae11f97b009dcaee0d8a42c8f`。
+
 <a id="release-2026122605"></a>
 
 ### 2026122605 · 自己选安卓或鸿蒙，鸿蒙调试通道可以经电脑转接，滑动更顺

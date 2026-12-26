@@ -18,7 +18,7 @@
 - 操作记录、成品库、长图预览里直接切换的地方也接上了。
 - 以上都有自动测试，真机还没验证。上一版的**成品库、长图、搬对话**都在。
 
-[下载签名 APK：PANG-3.3.5-2026122604.apk](https://github.com/Lmin2419/eta-background/actions/runs/51924586791) · [更新记录](etax/README.md#release-2026122606)
+[下载签名 APK：PANG-3.3.5-2026122606.apk](https://github.com/Lmin2419/eta-background/actions/runs/51942455656) · [更新记录](etax/README.md#release-2026122606)
 
 ## 我们新增与改进的功能
 
