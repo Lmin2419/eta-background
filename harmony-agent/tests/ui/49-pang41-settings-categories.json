@@ -1,0 +1,171 @@
+{
+  "name": "49-pang41-settings-categories",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-row-provider"
+      }
+    },
+    {
+      "screenshot": "settings-category-home"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "screenshot": "settings-category-models"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "示例模型服务"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "settings-category-general"
+    },
+    {
+      "tap": {
+        "id": "eta-appearance-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "主题模式"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "zzzz"
+    },
+    {
+      "waitFor": {
+        "text": "没有找到相关设置"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-row-provider"
+      }
+    },
+    {
+      "screenshot": "settings-category-search-empty"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  }
+}

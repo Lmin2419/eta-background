@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "eta_archived",
+      "value": "已归档"
+    },
+    {
+      "name": "eta_archived_count",
+      "value": "已归档 · %1$d"
+    }
+  ]
+}

@@ -398,7 +398,8 @@
       "name": "50-pang41-sidebar-history",
       "lines": [
         "shell"
-      ]
+      ],
+      "accepted_sha256": "5adbcea6a1a4c8f23f182be197c0cb271c9e74bfa61c5c187162793997fdb679"
     }
   }
 }

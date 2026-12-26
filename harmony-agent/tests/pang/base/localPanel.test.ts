@@ -59,3 +59,34 @@ test('Controller selection and explicit new conversation clear transient panel, 
   c.openLocalSearch();await c.newConversation();assert.equal(c.snapshot().localPanel,null);assert.ok(chats.get(first));assert.equal(requests(),0);
   c.navigate('settings');assert.equal(c.openSettingsCategory('General'),true);assert.equal(c.snapshot().screen,'settings');assert.equal(c.back(),true);assert.equal(c.snapshot().localPanel,null);assert.equal(c.snapshot().screen,'settings');
 });
+
+test('Reviewed local settings children restore the typed category only after actual parent returns',()=>{
+  const n=new EtaShellNavigation();n.push('settings');assert.equal(n.openSettingsCategory('Models'),true);
+  n.push('providers');assert.equal(n.localPanel,null);n.provider('local-test');n.sheet='catalog';assert.equal(n.back(),true);assert.equal(n.screen,'provider');assert.equal(n.localPanel,null);
+  assert.equal(n.back(),true);assert.equal(n.screen,'providers');assert.equal(n.localPanel,null);
+  assert.equal(n.back(),true);assert.equal(n.screen,'settings');assert.deepEqual(n.localPanel,{kind:'settingsCategory',category:'Models'});
+  for(const child of ['localImport','backupInventory','localDiagnostics','localRoles','localUsage'] as const){
+    n.back();n.openSettingsCategory('About');n.push(child);assert.equal(n.localPanel,null);assert.equal(n.screen,child);
+    assert.equal(n.back(),true);assert.equal(n.screen,'settings');assert.deepEqual(n.localPanel,{kind:'settingsCategory',category:'About'});
+  }
+  n.back();n.openSettingsCategory('General');n.appearance();assert.equal(n.localPanel,null);n.back();assert.deepEqual(n.localPanel,{kind:'settingsCategory',category:'General'});
+  n.back();n.openSettingsCategory('Conversation');n.memory();assert.equal(n.localPanel,null);n.back();assert.deepEqual(n.localPanel,{kind:'settingsCategory',category:'Conversation'});
+  n.push('chat');assert.equal(n.localPanel,null);assert.equal(n.screen,'chat');n.push('settings');assert.equal(n.localPanel,null);
+});
+test('Real typed search/archive query clears on own Back/selection but not failed selection or dialog dismissal',async()=>{
+  const {c,requests}=await fixture();const id=c.snapshot().chat.id;
+  c.searchConversations('stale');assert.equal(c.openLocalSearch(),true);assert.equal(c.snapshot().search,'');
+  c.searchConversations('user local');await c.selectConversation('missing-local');assert.equal(c.snapshot().search,'user local');assert.deepEqual(c.snapshot().localPanel,{kind:'localSearch'});
+  assert.equal(c.back(),true);assert.equal(c.snapshot().search,'');c.drawer(true);c.openHistory();c.searchConversations('history query');
+  c.requestPaneMutation(id,'delete');c.back();assert.equal(c.snapshot().search,'history query');assert.deepEqual(c.snapshot().localPanel,{kind:'history'});
+  c.openArchive();assert.equal(c.snapshot().search,'');c.searchConversations('archive query');c.back();assert.equal(c.snapshot().search,'');assert.deepEqual(c.snapshot().localPanel,{kind:'history'});
+  c.searchConversations('selection');await c.selectConversation(id);assert.equal(c.snapshot().search,'');assert.equal(c.snapshot().localPanel,null);assert.equal(requests(),0);
+});
+
+test('A valid typed search setting opens only its category and clears query without mutating preferences',async()=>{
+  const {c,requests}=await fixture();const before=c.snapshot().runtimePreferences;
+  assert.equal(c.openLocalSearch(),true);c.searchConversations('appearance');
+  assert.equal(c.openSettingsCategory('not-a-category' as PangSettingsCategoryKey),false);assert.equal(c.snapshot().search,'appearance');
+  assert.equal(c.openSettingsCategory('General'),true);assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'General'});assert.equal(c.snapshot().search,'');
+  assert.deepEqual(c.snapshot().runtimePreferences,before);assert.equal(requests(),0);
+});

@@ -21,7 +21,7 @@ SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/PangLocalMemoryPreview")
 # Only explicitly reviewed own-app preview wrappers; no production or device route.
 LINE_PAGES = {
-    "base": (), "shell": (), "chat": (), "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview"), "data": ("pages/PangSelectedCsvArtifactPreview",),
+    "base": (), "shell": ("pages/PangQueuePreview",), "chat": (), "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview"), "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
     "media": ("pages/PangSelectedPngPreview",), "tasks": (), "tools": (),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview"),
@@ -44,12 +44,12 @@ def fixed_root_catalog():
         raise ValueError("legacy scene catalog incomplete or ambiguous")
     for name,entry in list(old.items())+list(new.items()):
         if not SAFE_FILE.fullmatch(name) or not isinstance(entry,dict): raise ValueError("invalid fixed root scene identity")
-        expected={"name","lines","original_sha256","accepted_sha256"} if name in old else {"name","lines"}
+        expected={"name","lines","original_sha256","accepted_sha256"} if name in old else ({"name","lines","accepted_sha256"} if "accepted_sha256" in entry else {"name","lines"})
         if set(entry)!=expected or not isinstance(entry["name"],str) or not SAFE_NAME.fullmatch(entry["name"]): raise ValueError("invalid fixed root scene entry")
         lines=entry["lines"]
         if not isinstance(lines,list) or not lines or any(not isinstance(line,str) or line not in LINE_PAGES for line in lines) or len(set(lines))!=len(lines):
             raise ValueError("unknown or missing scene responsibility")
-        if name in old and any(not isinstance(entry[k],str) or not re.fullmatch(r"[0-9a-f]{64}",entry[k]) for k in ("original_sha256","accepted_sha256")):
+        if any(not isinstance(entry[k],str) or not re.fullmatch(r"[0-9a-f]{64}",entry[k]) for k in ("original_sha256","accepted_sha256") if k in entry):
             raise ValueError("invalid legacy scene hash")
     return old,new
 
@@ -118,7 +118,7 @@ def scenarios(project):
         sha=hashlib.sha256(data).hexdigest()
         if p.parent==root:
             entry=old.get(p.name) or new[p.name]
-            if name!=entry["name"] or (p.name in old and sha!=entry["accepted_sha256"]):
+            if name!=entry["name"] or ("accepted_sha256" in entry and sha!=entry["accepted_sha256"]):
                 raise ValueError("root scene identity or reviewed hash differs")
             lines=entry["lines"]
         else:
