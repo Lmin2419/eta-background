@@ -1,4 +1,4 @@
-"""Ten functional checks. A separate API 30 AVD per identity, independent of Overview."""
+"""Ten functional checks. A separate AVD per identity and API, independent of Overview."""
 from pathlib import Path
 import argparse
 import io
@@ -68,7 +68,7 @@ class Tasks(Smoke):
 
     def exercise(self):
         self.install()
-        check(self.shell("getprop", "ro.build.version.sdk") == "30", "expected Android 11")
+        check(self.shell("getprop", "ro.build.version.sdk") == self.args.api, "API mismatch")
         self.passed = 0
         self.start = self.last = time.monotonic()
         opened = self.rpc("launch", component=PKG + "/.TasksActivity", width=480, height=800)
@@ -100,6 +100,7 @@ class Tasks(Smoke):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--api", choices=["30", "36"], required=True)
     parser.add_argument("--identity", choices=["root", "shell"], required=True)
     parser.add_argument("--serial", required=True)
     for name in ("apk", "fixture", "out"):

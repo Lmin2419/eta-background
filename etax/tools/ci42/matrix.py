@@ -14,7 +14,8 @@ def jobs(branch, suites):
         if "root" in suites and "shell" in suites:
             result.extend({"api": api, "suite": "accessibility"} for api in (30, 36))
             # Run independently: a known Recents or stress failure must not swallow these checks.
-            result.extend({"api": 30, "suite": suite} for suite in ("ops-root", "ops-shell", "accessops"))
+            result.extend({"api": api, "suite": suite} for api in (30, 36)
+                          for suite in ("ops-root", "ops-shell", "accessops"))
     return result
 
 
