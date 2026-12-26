@@ -52,3 +52,12 @@ test('single instance serializes concurrent independent additions without losing
  await Promise.all([f.repo.save({name:'A',description:''},null),f.repo.save({name:'B',description:''},null)]);
  assert.deepEqual((await f.repo.list()).map(r=>r.name),['A','B']);
 });
+
+test('mixed-case role name and description round-trip byte-for-byte, independently of Previewer input limits',async()=>{
+ const f=fixture(),draft={name:'MiXeD Case',description:'Synthetic UPPER and lower\nLine Two'};
+ const result=await f.repo.save(draft,null);
+ const reopened=new PangLocalRoleRepository(f.storage,()=> 'reopened');
+ assert.equal(result.record.name,draft.name);
+ assert.equal(result.record.description,draft.description);
+ assert.deepEqual(await reopened.list(),[{id:result.record.id,...draft}]);
+});
