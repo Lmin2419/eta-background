@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.core.compat.AppLanguage
+
 import android.animation.ValueAnimator
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -56,7 +58,7 @@ import java.util.UUID
 internal class TaskPreviewActivity : ComponentActivity() {
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     private val owner = UUID.randomUUID().toString()
