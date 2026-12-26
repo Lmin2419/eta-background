@@ -3,28 +3,36 @@ package io.github.mangi.eta.ui.app
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.Display
+import android.view.FrameMetrics
+import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.assistant.PowerKeyAdapter
 import io.github.mangi.eta.assistant.PowerKeyAdapterSettings
-import io.github.mangi.eta.data.model.AppearanceSettings
+import java.util.concurrent.atomic.AtomicIntegerArray
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * 界面刷新率。小米 HyperOS 的动态刷新率默认把第三方应用压在低档，点开组件时才临时提到高档，
  * 切档的那一下过渡会顿（OPPO 上没有这个限制）。打开后 PANG 的窗口固定请求屏幕最高刷新率
  * （同分辨率下最高的显示模式），离开 PANG 就交还系统。
+ *
+ * 纯血鸿蒙的卓易通里默认只有 60 帧（2026-12-26 用户反馈），也主动要。容器可能只报一种显示模式，
+ * 所以再用另外两种说法各要一次；给不给由鸿蒙决定，实际多少帧见 [snapshot]。
  */
 internal object EtaRefreshRate {
     private val hyperOs by lazy { PowerKeyAdapterSettings.detected() == PowerKeyAdapter.HYPEROS }
 
-    /**
-     * HyperOS 上打开，其他手机交给系统。23 号方案第 12.2 节删了「高刷新率」开关（跟系统），
-     * 以前存下的开 / 关不再生效：否则关过的人没有入口再打开。
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun enabled(appearance: AppearanceSettings): Boolean = hyperOs
+    /** 只在这两种系统上主动要，其他手机交给系统。23 号方案第 12.2 节删了「高刷新率」开关，以前存下的开 / 关不再生效。 */
+    fun enabled(context: Context): Boolean = hyperOs || HarmonyContainer.active(context)
 
     internal data class Mode(val id: Int, val width: Int, val height: Int, val hz: Float)
 
@@ -35,27 +43,71 @@ internal object EtaRefreshRate {
         return best.id.takeIf { sameSize.any { mode -> mode.hz < best.hz - 1f } }
     }
 
+    /** 容器只报 60 时照样按 120 要：报的不一定是屏幕真正能跑的。 */
+    internal fun containerRate(modes: List<Mode>): Float = maxOf(120f, modes.maxOfOrNull { it.hz } ?: 0f)
+
     private fun Display.Mode.info() = Mode(modeId, physicalWidth, physicalHeight, refreshRate)
 
     @Composable
-    fun Apply(enabled: Boolean) {
+    fun Apply() {
         val view = LocalView.current
-        DisposableEffect(view, enabled) {
+        // 折叠、换屏以后显示模式的编号会变，重新要一次。
+        val configuration = LocalConfiguration.current
+        DisposableEffect(view, configuration) {
             val activity = view.context.findActivity()
             val window = activity?.window
-            val display = view.display ?: activity?.display
-            val target = if (enabled && display != null) {
-                runCatching { preferredModeId(display.mode.info(), display.supportedModes.map { it.info() }) }.getOrNull() ?: 0
-            } else 0
-            if (window != null) {
-                val attributes = window.attributes
-                if (attributes.preferredDisplayModeId != target) {
-                    attributes.preferredDisplayModeId = target
-                    window.attributes = attributes
-                }
+            if (window == null || !enabled(view.context)) return@DisposableEffect onDispose { }
+            val display = view.display ?: activity.display
+            val modes = runCatching { display?.supportedModes?.map { it.info() } }.getOrNull().orEmpty()
+            val target = runCatching { display?.mode?.info()?.let { preferredModeId(it, modes) } }.getOrNull() ?: 0
+            val container = HarmonyContainer.active(view.context)
+            val rate = if (container) containerRate(modes) else 0f
+            val attributes = window.attributes
+            if (attributes.preferredDisplayModeId != target || attributes.preferredRefreshRate != rate) {
+                attributes.preferredDisplayModeId = target
+                // 指定了显示模式时系统不看这一项。
+                attributes.preferredRefreshRate = rate
+                window.attributes = attributes
             }
-            onDispose { }
+            if (container && Build.VERSION.SDK_INT >= 35) runCatching {
+                window.setFrameRatePowerSavingsBalanced(false)
+                view.requestedFrameRate = rate
+            }
+            val watching = if (container) paceListener() else null
+            if (watching != null) runCatching { window.addOnFrameMetricsAvailableListener(watching, Handler(Looper.getMainLooper())) }
+            onDispose { if (watching != null) runCatching { window.removeOnFrameMetricsAvailableListener(watching) } }
         }
+    }
+
+    /** 连着画的两帧隔多久，归到 120 / 90 / 60 / 更慢四档。只数数，诊断报告里用来看容器到底给了多少帧。 */
+    private val paces = AtomicIntegerArray(4)
+
+    internal fun pace(gapNs: Long): Int? = when {
+        gapNs <= 0 || gapNs > 100_000_000L -> null // 中间停过，不是连着画的。
+        gapNs < 9_700_000L -> 0
+        gapNs < 13_800_000L -> 1
+        gapNs < 20_000_000L -> 2
+        else -> 3
+    }
+
+    private fun paceListener(): Window.OnFrameMetricsAvailableListener {
+        var last = 0L
+        return Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+            val at = metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP)
+            if (last != 0L) pace(at - last)?.let(paces::incrementAndGet)
+            last = at
+        }
+    }
+
+    /** 诊断报告用：容器报了哪些刷新率、现在是多少、实际按多少帧在画。 */
+    fun snapshot(context: Context): JSONObject {
+        val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+        return JSONObject()
+            .put("requested", enabled(context))
+            .put("current", display?.refreshRate?.toDouble() ?: 0.0)
+            .put("modes", JSONArray(runCatching { display?.supportedModes?.map { "${it.physicalWidth}x${it.physicalHeight}@${it.refreshRate.toInt()}" } }
+                .getOrNull().orEmpty()))
+            .put("drawn", JSONObject().put("120", paces[0]).put("90", paces[1]).put("60", paces[2]).put("slower", paces[3]))
     }
 
     private tailrec fun Context.findActivity(): Activity? = when (this) {

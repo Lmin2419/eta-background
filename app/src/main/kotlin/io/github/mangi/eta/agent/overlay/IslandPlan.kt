@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.compose.ui.unit.IntSize
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.config.Prefs
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -31,10 +32,11 @@ internal data class IslandSpan(val left: Int, val right: Int) {
  * @param gap 给摄像头空出来的宽度（两边各多留一点）
  * @param band 岛的高度
  * @param dropTop 滴下来的那一块停在哪，从岛的上边量起：在状态栏下面，和岛之间留一条缝
+ * @param foot 岛的下边再往下多少也算点在岛上（看不见）。只有状态栏会抢走点击的地方才有，见 [CapsulePlacement]
  */
 internal data class IslandPlan(
     val windowCenterX: Int, val top: Int, val holeX: Int, val holeY: Int,
-    val gap: Int, val band: Int, val dropTop: Int, val cardWidth: Int, val density: Float,
+    val gap: Int, val band: Int, val dropTop: Int, val cardWidth: Int, val density: Float, val foot: Int = 0,
 ) {
     private fun px(dp: Int): Int = (dp * density).roundToInt()
 
@@ -70,9 +72,14 @@ internal data class IslandPlan(
         private const val AIR_DP = 5
         private const val EDGE_DP = 2
         private const val DROP_GAP_DP = 6
+        /** 状态栏抢走点击时，岛在状态栏下面至少露出多高能点。 */
+        private const val FOOT_DP = 16
 
-        /** [statusBar] 是状态栏的高度。摄像头太靠边、两翼放不下时返回 null，胶囊改放状态栏下面。 */
-        fun of(hole: CameraHole, screenWidth: Int, density: Float, statusBar: Int): IslandPlan? {
+        /**
+         * [statusBar] 是状态栏的高度。摄像头太靠边、两翼放不下时返回 null，胶囊改放状态栏下面。
+         * [covered]：状态栏在岛的上面一层，会抢走点击，岛要在它下面多留一截能点的地方。
+         */
+        fun of(hole: CameraHole, screenWidth: Int, density: Float, statusBar: Int, covered: Boolean = false): IslandPlan? {
             fun px(dp: Int) = (dp * density).roundToInt()
             val reach = hole.width / 2 + px(AIR_DP + TAIL_MAX_DP + WING_INSET_DP)
             if (hole.centerX < reach || screenWidth - hole.centerX < reach) return null
@@ -87,7 +94,8 @@ internal data class IslandPlan(
             val center = if (low >= high) screenWidth / 2 else hole.centerX.coerceIn(low, high)
             return IslandPlan(windowCenterX = center, top = top, holeX = hole.centerX - center, holeY = hole.centerY - top,
                 gap = hole.width + 2 * px(AIR_DP), band = band, dropTop = maxOf(band + px(DROP_GAP_DP), statusBar + px(2) - top),
-                cardWidth = card, density = density)
+                cardWidth = card, density = density,
+                foot = if (covered) (statusBar + px(FOOT_DP) - top - band).coerceAtLeast(0) else 0)
         }
     }
 }
@@ -95,6 +103,9 @@ internal data class IslandPlan(
 /**
  * 胶囊摆在哪：围着摄像头（[island] 不为空），或者状态栏下面居中的药丸。
  * 岛盖在状态栏上，只有无障碍浮层能在那里接到点击；悬浮窗权限画的窗口在状态栏下面一层，点不到，所以退回药丸。
+ *
+ * 纯血鸿蒙的卓易通里没有无障碍，悬浮窗照样画得到鸿蒙的状态栏后面（2026-12-26 用户真机照片）：也做成围着摄像头的岛，
+ * 状态栏可能抢走点击，所以岛的下边多留一截能点的地方（[IslandPlan.foot]）。
  */
 internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y: Int) {
     fun applyTo(params: WindowManager.LayoutParams) = with(params) {
@@ -116,8 +127,9 @@ internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y:
             val density = context.resources.displayMetrics.density
             val screen = CameraHoles.screen(context)
             val statusBar = statusBarHeight(windowManager, density)
-            if (windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY && Prefs.capsuleAroundCamera() && screen != null) {
-                CameraHoles.current(context)?.let { IslandPlan.of(it, screen.size.width, density, statusBar) }?.let { plan ->
+            val covered = windowType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            if ((!covered || HarmonyContainer.active(context)) && Prefs.capsuleAroundCamera() && screen != null) {
+                CameraHoles.current(context)?.let { IslandPlan.of(it, screen.size.width, density, statusBar, covered) }?.let { plan ->
                     return CapsulePlacement(plan, plan.windowCenterX - screen.size.width / 2, plan.top)
                 }
             }
@@ -142,7 +154,7 @@ internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHe
     val slack = px(IslandPlan.SLACK_DP)
     val width = maxOf(cardWidth, small(wing(Int.MAX_VALUE)).windowWidth) + 2 * slack
     return IntSize(width, when (level) {
-        CapsuleLevel.Small -> band + px(2)
+        CapsuleLevel.Small -> band + maxOf(px(2), foot)
         CapsuleLevel.Line -> dropTop + (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
             2 * px(IslandPlan.LINE_PAD_DP) + slack
         CapsuleLevel.Card -> cardHeight + slack

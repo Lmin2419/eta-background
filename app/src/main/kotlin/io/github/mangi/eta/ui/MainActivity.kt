@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
                     applyInterfaceScale = true,
                     onResolvedDarkModeChange = ::updateSystemBars,
                 ) {
+                    io.github.mangi.eta.ui.app.EtaRefreshRate.Apply()
                     // 31.2：刚打开就连着崩了几次，先停在安全页，用户点「照常打开」再进主界面。
                     if (safeMode) {
                         SafeModeScreen(crashes = StartupGuard.earlyCrashes, onContinue = ::leaveSafeMode,

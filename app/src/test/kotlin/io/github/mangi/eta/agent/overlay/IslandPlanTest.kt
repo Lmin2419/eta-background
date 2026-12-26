@@ -112,4 +112,19 @@ class IslandPlanTest {
         assertTrue("下边也包住", plan.top + plan.band >= 60)
         assertEquals(30, plan.top + plan.holeY)
     }
+
+    /** 2026-12-26 用户真机照片：华为纯血鸿蒙，状态栏 47dp，摄像头圆心 35dp、直径 29dp。 */
+    @Test fun onHarmonyTheGuessedCameraIsCoveredAndTheIslandCanBeTappedBelowTheStatusBar() {
+        val screen = IntSize(1256, 2760)
+        val d = 2.3f
+        val bar = (47 * d).toInt()
+        val hole = CameraHole.behindHarmonyBar(screen, bar)
+        assertEquals(35f, hole.centerY / d, 1f)
+        assertEquals(29f, hole.width / d, 1f)
+        val plan = IslandPlan.of(hole, screen.width, d, bar, covered = true)!!
+        assertTrue("上边不出屏幕", plan.top >= 0)
+        assertTrue("包住摄像头", plan.top <= hole.centerY - hole.height / 2 && plan.top + plan.band >= hole.centerY + hole.height / 2)
+        assertTrue("状态栏下面露出能点的一截", plan.top + plan.band + plan.foot >= bar + (15 * d).toInt())
+        assertEquals("别的手机不多占", 0, IslandPlan.of(hole, screen.width, d, bar)!!.foot)
+    }
 }

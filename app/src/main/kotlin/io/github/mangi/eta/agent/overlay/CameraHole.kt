@@ -6,7 +6,9 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.view.Display
+import android.view.WindowManager
 import androidx.compose.ui.unit.IntSize
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.config.Prefs
 import kotlin.math.roundToInt
 
@@ -41,6 +43,15 @@ internal data class CameraHole(val centerX: Int, val centerY: Int, val width: In
         /** 系统没报摄像头时，校正从这里起步：正中间、离顶边 24dp、直径 26dp。 */
         fun guess(screen: IntSize, density: Float): CameraHole =
             CameraHole(screen.width / 2, (24 * density).roundToInt(), (26 * density).roundToInt(), (26 * density).roundToInt())
+
+        /**
+         * 纯血鸿蒙的容器不一定报摄像头在哪，按状态栏的高度估：正中间，圆心在四分之三处，直径六成。
+         * 比例是从用户真机照片上量的（2026-12-26），差一点可以在校正页里挪。
+         */
+        fun behindHarmonyBar(screen: IntSize, statusBar: Int): CameraHole {
+            val size = (statusBar * 0.62f).roundToInt().coerceAtLeast(1)
+            return CameraHole(screen.width / 2, (statusBar * 0.75f).roundToInt().coerceAtLeast(1), size, size)
+        }
     }
 }
 
@@ -67,8 +78,13 @@ internal object CameraHoles {
 
     fun current(context: Context): CameraHole? {
         val screen = screen(context) ?: return null
-        return corrected(screen) ?: detected(context, screen)
+        return corrected(screen) ?: automatic(context, screen)
     }
+
+    /** 没校正过时用哪个位置：系统报的；鸿蒙容器没报就按状态栏估一个。 */
+    fun automatic(context: Context, screen: Screen): CameraHole? = detected(context, screen)
+        ?: if (HarmonyContainer.active(context)) CameraHole.behindHarmonyBar(screen.size, CapsulePlacement.statusBarHeight(
+            context.getSystemService(WindowManager::class.java), context.resources.displayMetrics.density)) else null
 
     /** 这块屏幕校正过没有。 */
     fun isCorrected(context: Context): Boolean = corrected(screen(context)) != null

@@ -294,7 +294,7 @@ internal fun TaskIsland(
                 IntRect(middle + it.left, plan.dropTop, middle + it.right, plan.dropTop + size.height)
             }
             val drop = if (showing && content != null) below(card) else if (sentence != null) below(spoken) else null
-            val island = IntRect(middle + small.left, 0, middle + small.right, plan.band)
+            val island = IntRect(middle + small.left, 0, middle + small.right, plan.band + plan.foot)
             // 触摸的范围按停稳以后算，动画里不跟着变：每变一次系统都要重新登记一遍窗口。
             val hanging = drop?.takeIf { if (expanded) content != null else attention && sentence != null }?.let { if (expanded) it else below(spoken) }
             // 岛和下面那块之间连着的一截也算：点在黑色上，不该点到后面的应用。
@@ -306,7 +306,7 @@ internal fun TaskIsland(
             val dropTouch = drop?.let { slots[1].firstOrNull()?.measure(fixed(it.size)) }
             // 报的高度必须是窗口要求的高度：窗口比内容高（手指按下就先放高了）或者矮的时候，报别的数，
             // Compose 会把内容摆到窗口正中间，岛就从摄像头掉下去了（2026122208 真机）。
-            layout(constraints.maxWidth, constraints.constrainHeight(maxOf(plan.band, drop?.bottom ?: 0))) {
+            layout(constraints.maxWidth, constraints.constrainHeight(maxOf(plan.band + plan.foot, drop?.bottom ?: 0))) {
                 islandTouch?.place(island.topLeft)
                 if (drop != null) dropTouch?.place(drop.topLeft)
                 // 圆环和步数一开始就停在长全以后的地方，岛从摄像头往两边长开把它们露出来，不从摄像头底下穿过去。

@@ -89,7 +89,7 @@ internal fun IslandCalibrationScreen(onBack: () -> Unit) {
     val screen = remember(configuration) { CameraHoles.screen(context) } ?: return
     val automatic = remember(screen) { CameraHoles.detected(context, screen) }
     var corrected by remember(screen) { mutableStateOf(CameraHoles.corrected(screen)) }
-    val hole = corrected ?: automatic ?: CameraHole.guess(screen.size, density)
+    val hole = corrected ?: automatic ?: remember(screen) { CameraHoles.automatic(context, screen) } ?: CameraHole.guess(screen.size, density)
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val statusBar = remember(configuration) { CapsulePlacement.statusBarHeight(context.getSystemService(WindowManager::class.java), density) }
     val plan = remember(hole, screen, statusBar) { IslandPlan.of(hole, screen.size.width, density, statusBar) }

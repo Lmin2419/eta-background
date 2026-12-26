@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CameraHoles
 import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import io.github.mangi.eta.agent.remote.DesktopProgressSurface
@@ -122,13 +123,14 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
     var around by remember { mutableStateOf(Prefs.capsuleAroundCamera()) }
     var found by remember { mutableStateOf(CameraHoles.current(context) != null) }
     var corrected by remember { mutableStateOf(CameraHoles.isCorrected(context)) }
-    val accessibility = rememberOnResume { AgentAccessibilityService.current() != null }
+    // 鸿蒙容器里没有无障碍，悬浮窗也能围着摄像头。
+    val reachable = rememberOnResume { AgentAccessibilityService.current() != null || HarmonyContainer.active(context) }
     rememberOnResume { found = CameraHoles.current(context) != null; corrected = CameraHoles.isCorrected(context) }
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.island_place_title),
         summary = when {
             !around -> stringResource(R.string.island_place_below_summary)
-            !accessibility -> stringResource(R.string.island_place_needs_accessibility)
+            !reachable -> stringResource(R.string.island_place_needs_accessibility)
             else -> stringResource(R.string.island_place_camera_summary)
         },
         items = listOf(stringResource(R.string.island_place_camera), stringResource(R.string.island_place_below)),
@@ -160,7 +162,7 @@ private fun rememberCapsuleDrawable(context: Context): Boolean = rememberOnResum
 
 /** 鸿蒙容器里没有无障碍，只能开悬浮窗，而且要去鸿蒙的设置里开。 */
 private fun needsOverlayText(context: Context): Int =
-    if (io.github.mangi.eta.agent.device.HarmonyContainer.active(context)) R.string.overlay_settings_harmony
+    if (HarmonyContainer.active(context)) R.string.overlay_settings_harmony
     else R.string.task_progress_surface_needs_overlay
 
 /** 现在读一次，每次回到这页再读一次。 */
