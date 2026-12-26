@@ -2,6 +2,8 @@ package io.github.mangi.eta.agent.voice
 
 import android.app.Application
 import android.content.ComponentName
+import android.graphics.Bitmap
+import io.github.mangi.eta.agent.model.AgentModelClient
 import android.service.voice.VoiceInteractionSession
 import android.text.InputType
 import io.github.mangi.eta.core.AssistantContextFlags
@@ -69,5 +71,65 @@ class EtaAssistantScreenContextTest {
         assertTrue(EtaAssistContentReader.isPassword(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))
         assertTrue(EtaAssistContentReader.isPassword(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD))
         assertFalse(EtaAssistContentReader.isPassword(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
+    }
+
+    @Test
+    fun screenContextIsOnlyAttachedOnFirstTurn() {
+        assertTrue(
+            EtaAssistantOverlayService.shouldAttachEntryScreenContext(
+                hasMessages = false,
+                hasHistory = false,
+            ),
+        )
+        assertFalse(
+            EtaAssistantOverlayService.shouldAttachEntryScreenContext(
+                hasMessages = true,
+                hasHistory = false,
+            ),
+        )
+        assertFalse(
+            EtaAssistantOverlayService.shouldAttachEntryScreenContext(
+                hasMessages = false,
+                hasHistory = true,
+            ),
+        )
+        assertFalse(
+            EtaAssistantOverlayService.shouldAttachEntryScreenContext(
+                hasMessages = true,
+                hasHistory = true,
+            ),
+        )
+    }
+
+    @Test
+    fun consumingEntryScreenContextReturnsSnapshotOnceAndReleasesContext() = runBlocking {
+        val capture = EtaAssistantScreenContexts.begin(
+            VoiceInteractionSession.SHOW_WITH_SCREENSHOT,
+            listOf(ComponentName("current.app", "CurrentActivity")),
+        )
+        try {
+            capture.acceptScreenshot(Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888))
+
+            val firstTurn = EtaAssistantOverlayService.consumeEntryScreenContext(capture)
+            assertTrue(firstTurn.text.contains("current.app"))
+            assertNotNull(firstTurn.image)
+            assertNull(EtaAssistantScreenContexts.find(capture.id))
+            val first = AssistantTurnHistory().append("这是哪里？", firstTurn.image,
+                listOf(AgentModelClient.ConversationMessage("assistant", "这是公园。")))
+            val next = first.append("再说一点", null, emptyList())
+            assertSame(firstTurn.image, next.entryImage)
+            assertEquals("这是公园。", next.messages[1].content)
+            assertFalse(next.messages.toString().contains("data:image/"))
+            assertNull(AssistantTurnHistory().entryImage)
+
+            val followUpTurn = EtaAssistantOverlayService.consumeEntryScreenContext(capture)
+            assertEquals(EtaAssistantScreenContext.Snapshot(), followUpTurn)
+            assertEquals(
+                EtaAssistantScreenContext.Snapshot(),
+                EtaAssistantOverlayService.consumeEntryScreenContext(null),
+            )
+        } finally {
+            EtaAssistantScreenContexts.release(capture.id)
+        }
     }
 }

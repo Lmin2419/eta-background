@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.contextmenu.data.ProcessTextKey
+import androidx.compose.foundation.text.contextmenu.data.TextContextMenuComponent
+import androidx.compose.foundation.text.contextmenu.modifier.filterTextContextMenuComponents
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import io.github.mangi.eta.ui.voice.LocalSpeechPlayback
@@ -143,6 +146,9 @@ internal fun recentAssistantRounds(messages: List<AgentChatMessageUi>): List<Age
     val start = messages.indices.filter { messages[it] is UserMessageUi }.takeLast(3).firstOrNull() ?: 0
     return messages.subList(start, messages.size)
 }
+
+// Foundation 的外部选词操作直接从 Service 启动 Activity，缺少 NEW_TASK；保留复制、粘贴等本地菜单。
+internal fun allowPanelTextAction(item: TextContextMenuComponent) = item.key !is ProcessTextKey
 
 @Composable
 internal fun EtaVoicePanel(
@@ -256,6 +262,7 @@ internal fun EtaVoicePanel(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .filterTextContextMenuComponents(::allowPanelTextAction)
             .graphicsLayer {
                 alpha = if (handoffRunning && exitRequested) {
                     (exitProgress.value / motion.voiceInkThreshold).coerceIn(0f, 1f)

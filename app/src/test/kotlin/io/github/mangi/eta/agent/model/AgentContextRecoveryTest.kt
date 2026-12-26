@@ -277,6 +277,40 @@ class AgentContextRecoveryTest {
         assertEquals(0, AgentHttpClient.modelClient(ProviderRequestPurpose.CHAT).callTimeoutMillis)
     }
 
+    @Test
+    fun onlyAnInitialHttpOverflowBeforeOutputCanCompactAndRecoverOnce() {
+        for (mode in listOf("recover", "twice", "hosted", "partial", "disabled")) {
+            val calls = mutableListOf<ProviderRequestPurpose>()
+            val result = runCatching {
+                AgentModelClient.complete(
+                    config.copy(autoCompactionEnabled = mode != "disabled"),
+                    "继续",
+                    AgentModelClient.ToolExecutor { error("不应执行工具") },
+                    history = history(),
+                    provider = provider { request, emit ->
+                        calls += request.purpose
+                        when {
+                            request.purpose == ProviderRequestPurpose.COMPACTION -> response("此前任务已完成。")
+                            calls.size > 1 && mode == "recover" -> response("完成")
+                            else -> {
+                                if (mode == "hosted") emit(ProviderEvent.HostedToolStarted("tool", "web_search"))
+                                if (mode == "partial") emit(ProviderEvent.BlockDelta(AssistantBlockKind.TEXT, 0, "一半"))
+                                throw AgentModelFailure.http(400, """{"error":{"code":"model_context_window_exceeded"}}""")
+                            }
+                        }
+                    },
+                )
+            }
+            val chat = ProviderRequestPurpose.CHAT
+            val expected = if (mode in listOf("recover", "twice")) {
+                listOf(chat, ProviderRequestPurpose.COMPACTION, chat)
+            } else listOf(chat)
+            assertEquals(mode, expected, calls)
+            if (mode == "recover") assertEquals("完成", result.getOrThrow().content)
+            else assertEquals("CONTEXT_OVERFLOW", result.exceptionOrNull()?.cause.let { (it as? AgentModelFailure)?.code })
+        }
+    }
+
     private fun history() = listOf(
         AgentModelClient.ConversationMessage("user", "旧任务"),
         AgentModelClient.ConversationMessage("assistant", "长".repeat(780_000)),

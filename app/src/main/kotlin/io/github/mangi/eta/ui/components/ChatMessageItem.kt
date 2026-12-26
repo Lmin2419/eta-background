@@ -17,12 +17,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import android.graphics.BitmapFactory
 import android.util.Base64
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -349,29 +344,6 @@ private fun decodeLocalFileBitmap(source: String, maxDimensionPx: Int): ImageBit
 fun AITypingIndicator(modifier: Modifier = Modifier) {
     // 与等待回答共用窗口级循环，避免一屏出现两对同时动的脚印。
     EtaPawPair(PawMood.Thinking, modifier.padding(vertical = 2.dp), size = 20.dp)
-}
-
-/**
- * 只有正在执行的状态才持有无限动画。历史思考和工具条目保持静态，避免长会话里
- * 每个已完成节点都持续产生帧时钟与状态更新。
- */
-@Composable
-internal fun rememberActivePulse(
-    active: Boolean,
-    label: String,
-): Float {
-    if (!active || io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion) return 1f
-    val transition = rememberInfiniteTransition(label = label)
-    val alpha by transition.animateFloat(
-        initialValue = 0.58f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(EtaTheme.motion.activityPulse, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "${label}_alpha",
-    )
-    return alpha
 }
 
 @Composable
@@ -1188,10 +1160,7 @@ internal fun ThinkingRow(
     // 自动模式下高度上限覆盖到收起动画结束，退出过程不会先撑开再收拢。
     val tailWindow = manualExpanded == null
 
-    val pulseAlpha = rememberActivePulse(
-        active = message.isStreaming,
-        label = "thinking_pulse",
-    )
+    val pulseAlpha = rememberDrawPhasePulse(message.isStreaming && !compact, minAlpha = 0.58f)
 
     // compact 模式渲染在工作过程时间线内，节点徽章已承担图标，这里只保留文字与展开控制。
     val containerModifier = if (compact) {
@@ -1235,7 +1204,7 @@ internal fun ThinkingRow(
                     contentDescription = null,
                     modifier = Modifier
                         .size(15.dp)
-                        .graphicsLayer(alpha = if (message.isStreaming) pulseAlpha else 1f),
+                        .graphicsLayer { alpha = pulseAlpha?.value ?: 1f },
                     tint = if (message.isStreaming) {
                         MiuixTheme.colorScheme.primary
                     } else {

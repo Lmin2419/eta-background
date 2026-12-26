@@ -2,11 +2,6 @@ package io.github.mangi.eta.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -234,15 +229,9 @@ private fun StatusTail(status: String) {
 @Composable
 private fun StatusDot(status: String) {
     val color = statusColor(status)
-    val alpha = if (status == "running" && !EtaTheme.motion.reduceMotion) {
-        val transition = rememberInfiniteTransition(label = "workflow-dot")
-        transition.animateFloat(
-            initialValue = 1f, targetValue = 0.35f,
-            animationSpec = infiniteRepeatable(tween(EtaTheme.motion.breathing, easing = LinearEasing), RepeatMode.Reverse),
-            label = "workflow-dot-alpha",
-        ).value
-    } else 1f
-    Box(Modifier.size(7.dp).graphicsLayer { this.alpha = alpha }.background(color, CircleShape))
+    val pulse = rememberDrawPhasePulse(status == "running", minAlpha = 1f, maxAlpha = 0.35f,
+        halfPeriodMs = EtaTheme.motion.breathing, easing = LinearEasing)
+    Box(Modifier.size(7.dp).graphicsLayer { alpha = pulse?.value ?: 1f }.background(color, CircleShape))
 }
 
 @Composable

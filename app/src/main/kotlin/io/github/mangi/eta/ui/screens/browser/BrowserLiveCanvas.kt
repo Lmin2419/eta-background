@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.components.rememberDrawPhasePulse
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTypography
@@ -10,12 +11,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -727,21 +724,9 @@ private fun BrowserViewportChromeOverlay(
     var pointerTag by remember { mutableStateOf("") }
 
     // 仅在 AI 活跃操控期间挂载边缘呼吸动画，空闲态自动停止零后台空转。
-    val aiGlowAlpha = if (snapshot.isAgentActive && !snapshot.isUserControlling) {
-        val infinite = rememberInfiniteTransition(label = "browser_ai_glow")
-        val value by infinite.animateFloat(
-            initialValue = 0.20f,
-            targetValue = 0.55f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(uiMotion.pawPeriod, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "browser_ai_glow_alpha",
-        )
-        value
-    } else {
-        0f
-    }
+    val glow = rememberDrawPhasePulse(
+        snapshot.isAgentActive && !snapshot.isUserControlling, 0.20f, 0.55f, uiMotion.pawPeriod,
+    )
 
     LaunchedEffect(effect?.sequence) {
         if (effect == null) return@LaunchedEffect
@@ -766,6 +751,7 @@ private fun BrowserViewportChromeOverlay(
             val crPx = cornerRadius.toPx()
 
             // 1. AI 活跃内缘克制呼吸微光
+            val aiGlowAlpha = glow?.value ?: 0f
             if (aiGlowAlpha > 0.01f) {
                 drawRoundRect(
                     color = accent.copy(alpha = aiGlowAlpha * 0.45f),

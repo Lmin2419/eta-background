@@ -1,16 +1,11 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.draw.drawBehind
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.theme.EtaTheme
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -167,15 +162,7 @@ private fun GeneratingPlaceholderCard(
             elapsedSeconds += 1
         }
     }
-    val pulse = if (EtaTheme.motion.reduceMotion) 0.72f else rememberInfiniteTransition(label = "gen_img_shimmer").animateFloat(
-        initialValue = 0.36f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(EtaTheme.motion.imagePulse, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "gen_img_pulse",
-    ).value
+    val pulse = rememberDrawPhasePulse(true, 0.36f, 0.85f, EtaTheme.motion.imagePulse)
 
     val aspectRatio = remember(payload?.aspectRatio) { parsePlaceholderRatio(payload?.aspectRatio) }
     val couiDark = if (isCoui) EtaTheme.colors.isDark else false
@@ -211,15 +198,11 @@ private fun GeneratingPlaceholderCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            accent.copy(alpha = 0.08f * pulse),
-                            accent.copy(alpha = 0.18f * pulse),
-                            accent.copy(alpha = 0.06f * pulse),
-                        ),
-                    ),
-                ),
+                .drawBehind {
+                    drawRect(Brush.linearGradient(listOf(
+                        accent.copy(alpha = 0.08f), accent.copy(alpha = 0.18f), accent.copy(alpha = 0.06f),
+                    )), alpha = pulse?.value ?: 0.72f)
+                },
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -237,8 +220,8 @@ private fun GeneratingPlaceholderCard(
                     Icon(
                         imageVector = EtaSymbols.AutoAwesome,
                         contentDescription = null,
-                        tint = accent.copy(alpha = pulse),
-                        modifier = Modifier.size(22.dp),
+                        tint = accent,
+                        modifier = Modifier.size(22.dp).graphicsLayer { alpha = pulse?.value ?: 0.72f },
                     )
                 }
                 val requestedCount = payload?.requestedCount ?: 1
