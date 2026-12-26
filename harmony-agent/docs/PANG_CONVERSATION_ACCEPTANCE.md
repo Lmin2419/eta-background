@@ -1,0 +1,21 @@
+# PANG A2 / A10: local conversation acceptance
+
+## Scope and evidence
+
+`38-pang-conversation-management.json` targets the existing `pages/FoundationPreview` only. It uses two invented local conversations and the preview's existing in-memory controller/fake model. No real account, provider, data or external operation is involved. The target is the real ArkUI component rendering, not a generated mockup. The old sidebar, new-conversation and message-action cases are unchanged. **The scenario must be run by the Previewer and inspected; its presence is not a preview, installed-HAP, or real-device pass.**
+
+The fixed PANG implementation already exposes actual controller/repository paths for title search and message-body search, pin/unpin, archive/restore, rename, and explicit delete confirmation. The first admitted message supplies a bounded local title; it is not another model request. Existing `tests/eta/conversationDrawer.test.ts` and `tests/conversations.test.ts` verify persisted flags, reverse restore, historical matching, failed-write rollback, Unicode/local title generation and manual title retention. The new screen sequence supplements these contracts with real menu/dialog/navigation steps, two visible rows and original reply content after rename.
+
+The Previewer inspector cannot reliably address buttons of the platform delete alert in its separate window (see `scripts/ui-preview/uitest.py`). In scenario 38, open the **real** confirmation, retain its screenshot, and cancel via Back; check both local rows still exist. Do not guess a screen coordinate or treat a missing inspector node as confirmation. The positive confirmed-delete step belongs to the installed app check below.
+
+## Follow-up: installed app, isolated official emulator only
+
+Use a fresh isolated GitHub Actions emulator, a normal test HAP for this app, and a deliberately provisioned local/fake service when it is available. The current three-message protocol fixture is intentionally fixed to one conversation: do not weaken that fixture to obtain this test. A separate explicit two-conversation local test dataset is needed. Do not operate a user's real device, access a saved account, clear genuine history, or call a real model. Record the exact commit, HAP/artifact digest, window/own bundle, process identity, and raw before/after screenshots. Stop on missing or ambiguous controls; no coordinate guessing, and no fallback to another app.
+
+1. Start with two new, clearly synthetic conversations (alpha and beta). Verify automatic title derives from each first accepted text and no additional title request is made. Save screenshot of both rows, and retain each original question and answer.
+2. Open alpha's own visible long-press menu; select **Pin**. Verify alpha beneath the Pin header and beta remains; archive alpha, verify alpha beneath Archived while beta remains in active history. Restore alpha, verify the previous pin survives; unpin and verify the section disappears without losing either transcript.
+3. Rename alpha via the actual dialog. Before Save, verify the draft; after Save, verify new title and original content. Cancel a separate attempted rename and verify the saved title survives. Search for the new title, then for a term present only in alpha's message body; beta must not appear in the filtered result. Clear the search through the real search control.
+4. Open alpha's actual delete confirmation; screenshot it. Explicitly select **Cancel**, verify both remain and reopen alpha to check the original transcript. Open the same confirmation again; verify the target is alpha, then explicitly press **Delete** only on the synthetic alpha. Assert alpha disappears, beta remains and its original question and answer are unchanged. Never confirm if the dialog/target cannot be reliably identified.
+5. Force-stop and relaunch **only** the same installed test package, without clearing data. Verify a new process identity, beta's original transcript and saved name/flags, alpha remains absent, no unexpected model request/replay. Retain failure stages honestly; the emulator/UI result is pending until all actual conditions pass.
+
+This checklist does not alter permissions, model controls, confirmation behavior, persistence, or production UI.
