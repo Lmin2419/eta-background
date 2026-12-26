@@ -55,6 +55,19 @@ test('archived project member remains counted, explicit local move preserves arc
  // usage fields. Compare the complete durable JSON value, not undefined keys.
  assert.deepEqual(reopened.get(b),JSON.parse(JSON.stringify(durableAfter)));assert.equal(reopened.selectedId,selected);
  assert.deepEqual(projectHubCards(reopened.snapshot()).map(c=>[c.id,c.count,c.rows.map(r=>r.id)]),[[p,1,[a]],[q,1,[]]]);
+ // Remove from project is a membership update, not conversation deletion.
+ const beforeRemove=reopened.get(b)!;const {projectId:assigned,...remaining}=beforeRemove;assert.equal(assigned,q);assert.equal(remaining.archived,true);
+ const otherBefore=reopened.snapshot().conversations.filter(c=>c.id!==b);
+ await reopened.moveLocalConversation(b,null);
+ assert.deepEqual(reopened.get(b),remaining);assert.equal(reopened.selectedId,selected);
+ assert.deepEqual(reopened.snapshot().conversations.filter(c=>c.id!==b),otherBefore);
+ const removedDurable=parseConversationDocument(await f.storage.read()).conversations.find(c=>c.id===b)!;
+ const {projectId:durableAssigned,...durableRemaining}=durableAfter;assert.equal(durableAssigned,q);assert.deepEqual(removedDurable,durableRemaining);
+ const reopenedAgain=new ConversationRepository(f.storage,()=> 'restart-again');reopenedAgain.useEtaEmptyConversationPolicy();await reopenedAgain.load();
+ assert.deepEqual(reopenedAgain.get(b),JSON.parse(JSON.stringify(removedDurable)));assert.equal(reopenedAgain.selectedId,selected);
+ assert.deepEqual(projectHubCards(reopenedAgain.snapshot()).map(c=>[c.id,c.count,c.rows.map(r=>r.id)]),[[p,1,[a]],[q,0,[]]]);
+ assert.equal(projectHubChats(reopenedAgain.snapshot()).some(r=>r.id===b),false);
+ assert.deepEqual(projectHubManagementChats(reopenedAgain.snapshot()).find(r=>r.id===b),{id:b,title:beforeRemove.title,projectId:null,updatedAt:beforeRemove.updatedAt,running:false,archived:true});
 });
 test('running project member cannot move; active card and durable old record stay unchanged',async()=>{
  const f=await fixture(),p=await f.repo.createLocalProject('Work'),q=await f.repo.createLocalProject('Reading');
@@ -81,4 +94,12 @@ test('separate actual preview fixture exposes archived management and real A to 
  management=projectHubManagementChats(moved);assert.equal(management.find(r=>r.id===b)?.archived,true);assert.equal(management.find(r=>r.id===b)?.projectId,q);
  assert.equal(await f.select(b),true);const selected=f.snapshot()!;assert.equal(selected.selectedId,b);assert.deepEqual(selected.conversations,moved.conversations);
  assert.equal(projectHubChats(selected).some(r=>r.id===b),false);
+ const selectedB=selected.conversations.find(c=>c.id===b)!;
+ const {projectId:assigned,...remaining}=selectedB;assert.equal(assigned,q);assert.equal(remaining.archived,true);
+ assert.equal(await f.move(b,null),true);const removed=f.snapshot()!;assert.equal(removed.selectedId,b);
+ assert.deepEqual(removed.conversations.find(c=>c.id===b),remaining);
+ assert.deepEqual(removed.conversations.filter(c=>c.id!==b),selected.conversations.filter(c=>c.id!==b));
+ assert.deepEqual(projectHubCards(removed).map(c=>[c.id,c.count,c.rows.map(r=>r.id)]),[[p,1,[a]],[q,0,[]]]);
+ assert.equal(projectHubChats(removed).some(r=>r.id===b),false);
+ assert.deepEqual(projectHubManagementChats(removed).find(r=>r.id===b),{id:b,title:selectedB.title,projectId:null,updatedAt:selectedB.updatedAt,running:false,archived:true});
 });

@@ -285,6 +285,236 @@
     },
     {
       "screenshot": "archive-project-after-selected"
+    },
+    {
+      "tap": {
+        "id": "project-hub-menu-archive-preview-2"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-move"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "reading local",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "archived synthetic",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "已归档",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "移出项目",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "project-hub-move-archive-preview-5",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "archive-project-remove-choice"
+    },
+    {
+      "tap": {
+        "id": "project-hub-move-archive-preview-5"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "未归入项目",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "archived synthetic",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "已归档",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "移动到项目",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "project-hub-move-archive-preview-5",
+        "enabled": true
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-open-archive-preview-5"
+      }
+    },
+    {
+      "screenshot": "archive-project-removed-choice"
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      }
+    },
+    {
+      "expect": {
+        "text": "1 条对话",
+        "within": {
+          "id": "project-card-archive-preview-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "0 条对话",
+        "within": {
+          "id": "project-card-archive-preview-2"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "project-hub-chat-archive-preview-3",
+        "within": {
+          "id": "project-card-archive-preview-1"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-chat-archive-preview-5"
+      }
+    },
+    {
+      "screenshot": "archive-project-count-after-remove"
+    },
+    {
+      "tap": {
+        "id": "project-hub-menu-archive-preview-2"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-move"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "未归入项目",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "archived synthetic",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "已归档",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "移动到项目",
+        "within": {
+          "id": "project-hub-management-archive-preview-5"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-open-archive-preview-5"
+      }
+    },
+    {
+      "screenshot": "archive-project-unassigned-reopened"
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      }
+    },
+    {
+      "expect": {
+        "text": "1 条对话",
+        "within": {
+          "id": "project-card-archive-preview-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "0 条对话",
+        "within": {
+          "id": "project-card-archive-preview-2"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-chat-archive-preview-5"
+      }
     }
   ]
 }
