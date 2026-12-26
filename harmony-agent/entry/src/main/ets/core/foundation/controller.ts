@@ -16,6 +16,7 @@ import { ConversationMarkdownExporter, ExportLabels } from '../eta/conversationM
 import { AgentMessageQueueReducer as Queue } from '../eta/agentMessageQueueReducer';
 import { AgentConversationRevisionReducer as Revision } from '../eta/agentConversationRevisionReducer';
 import { foundationChatMessages } from '../eta/foundationChatMessages';
+import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
 import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, statusLabel } from '../conversations';
 import { DraftRepository } from '../drafts';
@@ -54,7 +55,7 @@ export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;inp
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
 export interface ChatView {
   queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null;
-  id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[];
+  id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
   model: string; provider: string; profileId: string; active: boolean; phase: string; error: string;
   followBottom: boolean; scroll: number;
 }
@@ -82,7 +83,7 @@ export interface FoundationDependencies {
 }
 export function emptyShellState(): ShellState {
   return {mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
-    chat: { queuedMessages:[],messageEdit:null,id: '', title: '新对话', input: '', inputVersion: 0, rows: [], messages: [], model: '', provider: '', profileId: '', active: false, phase: '', error: '', followBottom: true, scroll: 0 },
+    chat: { queuedMessages:[],messageEdit:null,id: '', title: '新对话', input: '', inputVersion: 0, rows: [], messages: [], failedRetryNoticeIds:[], model: '', provider: '', profileId: '', active: false, phase: '', error: '', followBottom: true, scroll: 0 },
     editor: { headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[],draft: { id: '', name: '我的模型', baseUrl: '', apiKey: '', model: '', models: [], rememberKey: false, screenshots: false, allowInsecureHttp: false, streaming: true, protocol: 'chat_completions' }, busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' } };
 }
 
@@ -169,7 +170,7 @@ export class FoundationController {
       mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel,
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { queuedMessages:this.queueStates.get(id)||[],messageEdit,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:Revision.visibleMessagesForEdit(messages,messageEdit?.targetMessageId||null), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
+      chat: { queuedMessages:this.queueStates.get(id)||[],messageEdit,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:Revision.visibleMessagesForEdit(messages,messageEdit?.targetMessageId||null), failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,
       appVersion: this.environment.appVersion+(this.environment.versionCode?' ('+this.environment.versionCode+')':''), diagnostics: this.diagnosticView()
@@ -474,6 +475,28 @@ export class FoundationController {
     this.ports.drafts.setMessage(id,boundary.userMessage.content);this.inputVersion++;this.changed();
   }
   cancelMessageEdit():void{if(this.busy)return;const id=this.ports.chats.selectedId,edit=this.edits.get(id);if(!edit)return;this.ports.drafts.setMessage(id,edit.previousInput);this.edits.delete(id);this.inputVersion++;this.changed();void this.flush();}
+  /** Fresh read-only guard for a manually tapped failed notice. Inspect only the selected turn and its existing projection. */
+  canRetryFailedNotice(expectedConversationId:string,noticeId:string):boolean{
+    const selectedId=this.ports.chats.selectedId;
+    if(!expectedConversationId||expectedConversationId!==selectedId||!noticeId)return false;
+    const allowed=failedNoticeRetryAllowed({ready:this.ready,busy:this.busy,active:this.runtime.active(selectedId),
+      editing:this.edits.has(selectedId),mutationPending:!!(this.mutation||this.paneMutation),
+      visible:this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&this.navigation.sheet==='none',actionsEnabled:true});
+    if(!allowed)return false;
+    const selected=this.ports.chats.get(selectedId);
+    if(!selected||!ordinaryFailedRetryHistory(selected,selectedId))return false;
+    const matches=selected.turns.filter(t=>t.id+'-notice'===noticeId);
+    if(matches.length!==1)return false;
+    const turn=matches[0],activity=this.runtime.activity(selectedId);
+    if(typeof turn.request!=='string'||!turn.request.trim()||typeof turn.notice!=='string')return false;
+    if(activity?.id===turn.id&&activity.reply!=='')return false;
+    const row:MessageRow={id:turn.id,request:turn.request,reply:turn.reply,reasoning:turn.reasoning||'',model:turn.modelLabel,
+      status:turn.status,notice:turn.notice,active:turn.status==='running',resultStatus:turn.status};
+    const durable=foundationChatMessages([row]).filter(m=>m.id===noticeId);
+    const live=this.runtime.projection(selectedId).filter(m=>m.id===noticeId);
+    if(durable.length!==1||live.length>1)return false;
+    return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
+  }
   async requestMessageMutation(messageId:string,kind:'delete'|'regenerate'):Promise<void>{
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
     this.mutation=this.revisionTarget(id,messageId,kind);this.changed();

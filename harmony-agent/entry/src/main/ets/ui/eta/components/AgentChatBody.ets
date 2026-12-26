@@ -13,6 +13,7 @@ import { parseEtaMarkdown } from '../../../platform/EtaMarkdownParser';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { ChatMessageItem } from './ChatMessageItem';
 import { AgentWorkProcess } from './AgentWorkProcess';
+import { failedNoticeRetryEligible } from '../../../core/pang/chat/failedNoticeRetry';
 @Observed
 class TimelineItem {
   data:AgentTimelineEntry;
@@ -38,12 +39,14 @@ struct TimelineEntryView {
   @ObjectLink item:TimelineItem;
   @Prop activeWork:string='';
   @Prop actionsEnabled:boolean=true;
+  @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,actionsEnabled:this.actionsEnabled,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store})}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store})}}.width('100%')}
 }
 @Component
 export struct AgentChatBody {
   @Prop @Watch('refresh') chat:ChatView=emptyShellState().chat;
+  @Prop failedRetryAllowed:boolean=false;
   controller:FoundationController|undefined=undefined;
   @State private anchored:boolean=true;
   @State private earlier:boolean=false;
@@ -113,10 +116,18 @@ export struct AgentChatBody {
     return true;
   }
   private rememberViewport():void {try{this.controller?.viewport(this.identity,this.scroller.currentOffset().yOffset,this.anchored);}catch(_){}}
+  private retryConversationFor(item:TimelineItem):string{
+    if(!this.failedRetryAllowed||!this.controller||this.chat.active||this.chat.messageEdit||item.data.kind!=='message')return '';
+    const message=item.data.message;
+    if(message.kind!=='notice'||message.code!=='RuntimeFailed'||!this.chat.failedRetryNoticeIds.includes(message.id))return '';
+    const rows=this.chat.rows.filter(row=>row.id+'-notice'===message.id);
+    if(rows.length!==1)return '';
+    return failedNoticeRetryEligible(this.chat.id,this.chat.id,true,message.id,rows[0],message)?this.chat.id:'';
+  }
   build(){Stack({alignContent:Alignment.Bottom}){
     List({scroller:this.scroller}){
       if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).height(S.Dp48).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
-      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.chat.active&&!this.chat.messageEdit,controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
+      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.chat.active&&!this.chat.messageEdit,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
       ListItem(){Row(){}.width('100%').height(S.Dp1)}
     }.width('100%').height('100%').padding({top:S.Dp16,bottom:S.Dp16}).scrollBar(BarState.Auto).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);if(this.anchored)this.frames?.start();})

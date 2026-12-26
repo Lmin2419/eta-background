@@ -36,6 +36,7 @@ export struct ChatMessageItem {
   controller:FoundationController|undefined=undefined;
   @Prop message:AgentChatMessageUi=userMessage('','');
   @Prop actionsEnabled:boolean=true;
+  @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
   @State private copied:boolean=false;
   @State private revealed:boolean=false;
@@ -54,6 +55,12 @@ export struct ChatMessageItem {
     if(counts.input!==null)return $r('app.string.pang_message_usage_input_only',String(counts.input));
     if(counts.output!==null)return $r('app.string.pang_message_usage_output_only',String(counts.output));
     return '';
+  }
+  private retryFailedNotice():void {
+    const c=this.controller,noticeId=this.message.id,expectedId=this.retryConversationId;
+    if(!c||!this.actionsEnabled||!expectedId||this.message.kind!=='notice'||this.message.code!=='RuntimeFailed'||
+      !c.canRetryFailedNotice(expectedId,noticeId))return;
+    void c.requestMessageMutation(noticeId,'regenerate');
   }
   @Builder private userMenu(){Menu(){MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')}).onClick(()=>this.copy())
     MenuItem({content:$r('app.string.ui_edit_a7f814')}).enabled(this.actionsEnabled).onClick(()=>this.controller?.editMessage(this.message.id))
@@ -82,6 +89,11 @@ export struct ChatMessageItem {
     }else if(this.message.kind==='notice'){
       Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
       if(this.content()){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice).margin({top:S.Dp12})}
+      if(this.message.code==='RuntimeFailed'&&this.retryConversationId&&this.actionsEnabled){
+        Button($r('app.string.action_retry')).constraintSize({minWidth:S.Dp48,minHeight:S.Dp48}).fontSize(F.Body2)
+          .fontColor($r('app.color.miuix_primary')).backgroundColor($r('app.color.eta_transparent'))
+          .accessibilityText($r('app.string.action_retry')).onClick(()=>this.retryFailedNotice())
+      }
     }
   }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8,bottom:S.Dp8})}
 }

@@ -6,6 +6,7 @@ import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { homeGreetingPeriod } from '../../../core/eta/homeGreeting';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { failedNoticeRetryAllowed } from '../../../core/pang/chat/failedNoticeRetry';
 import { AgentChatInputBar } from '../components/AgentChatInputBar';
 import { AgentChatBody } from '../components/AgentChatBody';
 import { AgentConversationLoading } from '../components/AgentConversationLoading';
@@ -35,6 +36,12 @@ export struct AgentHomeScreen {
       case 'late':return $r('app.string.eta_good_late');
     }
   }
+  private failedRetryAllowed():boolean {
+    return failedNoticeRetryAllowed({ready:this.state.ready,busy:this.state.busy,active:this.state.chat.active,
+      editing:!!this.state.chat.messageEdit,mutationPending:!!(this.state.mutation||this.state.paneMutation),
+      visible:this.state.screen==='chat'&&!this.state.drawer&&!this.state.localPanel&&this.state.sheet==='none',
+      actionsEnabled:!this.state.chat.active&&!this.state.chat.messageEdit});
+  }
   private idleHome(): boolean {
     return this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.keyboardVisible;
   }
@@ -57,7 +64,7 @@ export struct AgentHomeScreen {
         Column() {
           if(!this.state.ready){AgentConversationLoading({failed:!!this.state.error,onRetry:()=>{void this.controller?.initialize();}})}
           else if(this.state.chat.rows.length===0&&!this.state.chat.active){Blank().layoutWeight(1)}
-          else {AgentChatBody({chat:this.state.chat,controller:this.controller})}
+          else {AgentChatBody({chat:this.state.chat,controller:this.controller,failedRetryAllowed:this.failedRetryAllowed()})}
         }.width('100%').layoutWeight(1)
       }
       if(this.state.ready){
