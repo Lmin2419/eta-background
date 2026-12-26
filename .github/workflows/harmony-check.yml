@@ -15,6 +15,7 @@ on:
       - main
       - harmony/pang
       - harmony/pang-ci
+      - harmony/pang-native-appearance-acceptance
     paths:
       - 'harmony-agent/**'
       - '.github/workflows/harmony-check.yml'

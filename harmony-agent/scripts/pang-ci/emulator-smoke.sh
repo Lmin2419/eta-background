@@ -71,7 +71,11 @@ if [[ -f "$fixture" ]] && [[ -f "$ROOT/project/entry/src/main/ets/platform/ChatP
   echo "APP_CHAT_RESTART_SMOKE_OK installations=1 chat_restart_rounds=3" | tee -a "$ROOT/report/smoke-status.txt"
   # Additional own-app, same-process check is separate evidence. Its failure is
   # a hard job failure; the original successful three-round receipt stays intact.
-  source "$(dirname "$0")/conversation-ui-smoke.sh"
+  if [[ "${GITHUB_REF:-}" == refs/heads/harmony/pang-native-appearance-acceptance ]]; then
+    source "$(dirname "$0")/appearance-ui-smoke.sh"
+  else
+    source "$(dirname "$0")/conversation-ui-smoke.sh"
+  fi
 else
   run_local timeout 120 "$cli" app launch --bundle com.example.harmonyagent --ability EntryAbility \
     --device 127.0.0.1:55555 --smoke --smoke-delay 5000 --smoke-screenshot "$ROOT/report/app-launch.jpeg" \
