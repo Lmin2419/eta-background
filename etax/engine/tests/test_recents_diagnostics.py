@@ -52,6 +52,19 @@ class DiagnosticFixture(smoke.Smoke):
 
 
 class RecentsDiagnosticsTest(unittest.TestCase):
+    def test_window_flags_are_not_dispatcher_rejections(self):
+        from unittest.mock import Mock
+        sample = Mock()
+        sample.shell.side_effect = ["", "touchOcclusionMode=BLOCK_UNTRUSTED\n" * 13 +
+                                   "Inconsistent event: MotionEvent, reason: Invalid DOWN event - pointers already down"]
+        smoke.Smoke.input_diagnosis(sample, 2)
+        sample.record.assert_any_call("dispatcher_recent TOUCH_OCCLUDED count=0")
+        sample.record.assert_any_call("dispatcher_recent POINTER_STILL_DOWN count=1")
+        sample.record.assert_any_call("dispatcher_recent INCONSISTENT count=1")
+        sample.shell.side_effect = ["", "Dropping untrusted touch event due to test"]
+        smoke.Smoke.input_diagnosis(sample, 2)
+        sample.record.assert_any_call("dispatcher_recent TOUCH_OCCLUDED count=1")
+
     def test_ambiguous_or_incomplete_evidence_does_not_increment_takeover(self):
         fixture = DiagnosticFixture()
         baseline = fixture.recents_counts(8, 4)

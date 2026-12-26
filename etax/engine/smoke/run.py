@@ -134,7 +134,10 @@ class Smoke:
         logs = self.shell("logcat", "-d", "-t", "500", "-s", "InputDispatcher", "EtaBackgroundInput")
         for signal, pattern in {
             "NO_TARGET": r"no touchable window|no touched window|no touchable target",
-            "TOUCH_OCCLUDED": r"occlusion|untrusted touch",
+            # A dumped touchOcclusionMode is a window property, not a dropped touch.
+            "TOUCH_OCCLUDED": r"dropping untrusted touch event|touch occlusion (?:blocked|detected)",
+            "POINTER_STILL_DOWN": r"invalid down event[^\n]*already down",
+            "INCONSISTENT": r"inconsistent event:.*?reason:",
             "DROP": r"dropping|drop_input",
             "PERMISSION": r"permission denied|permission violation",
             "STREAM": r"already down|invalid motion",
@@ -651,6 +654,8 @@ class Smoke:
         lines = []
         for line in raw.splitlines():
             event = re.search(r"\bevent=([a-zA-Z0-9_]+)\b", line)
+            if "bg wake touchWake" in line or "awake via touchWake" in line or "awake via wakeMain+touch" in line:
+                lines.append("input=touch_wake")
             if "DOWN rejected on display" in line:
                 lines.append("input=down_rejected")
             if "release after cancel failed" in line:
