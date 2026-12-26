@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.app
 
 import io.github.mangi.eta.ui.app.composer.ReferenceSources
 import io.github.mangi.eta.ui.app.composer.ReferenceTokens
+import io.github.mangi.eta.ui.app.composer.ReferenceTurn
 import io.github.mangi.eta.ui.app.composer.ComposerInlineTokenTracker
 import io.github.mangi.eta.ui.model.ComposerInlineToken
 import io.github.mangi.eta.agent.model.AgentContextSnapshot
@@ -2757,7 +2758,11 @@ internal class AgentAppState(
                 }
                 return@launch
             }
-            val documents = prepareDocumentInput(appContext, conversationId, prompt, selectedFiles,
+            val referenceTokens = if (operation == AgentRuntimeWire.OP_CHAT) {
+                (messages.lastOrNull() as? UserMessageUi)?.references.orEmpty()
+            } else emptyList()
+            val turn = ReferenceTurn.prepare(prompt, referenceTokens, conversationId)
+            val documents = prepareDocumentInput(appContext, conversationId, turn.prompt, selectedFiles,
                 config.supportsImageInput, precedingImages = images.size, terminalEnabled = attachmentTerminalEnabled())
             val modelImages = images.map { p ->
                 AgentModelClient.ModelImage(
@@ -2780,6 +2785,7 @@ internal class AgentAppState(
                         rewriteTargetMessageId = rewriteTargetMessageId,
                         runId = runId,
                         prompt = documents.prompt,
+                        contextReferences = turn.references,
                         config = config,
                         images = modelImages + documents.images,
                         savingsTurn = savings,
@@ -2788,7 +2794,8 @@ internal class AgentAppState(
                         handoff = AgentRuntimeWire.EntryHandoff(
                             id = runId,
                             source = AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE,
-                            payload = conversationId,
+                            payload = if (turn.references.isEmpty()) conversationId
+                                else AgentUiHandoffPayload(conversationId, contextReferences = turn.references).toJson(),
                         ),
                     ),
                     onEvent = { event -> enqueueRunEvent(runId, event) },

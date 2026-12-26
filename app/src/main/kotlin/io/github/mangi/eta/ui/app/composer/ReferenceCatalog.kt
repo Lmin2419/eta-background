@@ -100,6 +100,27 @@ internal object ReferenceCatalog {
         entries.distinctBy { it.key }
     }
 
+    /** 只预览当前项目内的可读文本。历史消息中拼出来的任意路径不授予本地读取权限。 */
+    suspend fun projectPreview(context: Context, sources: ReferenceSources, payload: ComposerItemPayload.FileRef): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val file = File(payload.absolutePath)
+                val root = sources.project?.let {
+                    ProjectWorkingDirResolver.resolve(it, TerminalExecutionContext.capture(context))?.readableHostDir
+                }
+                if (root == null || !file.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())) {
+                    return@runCatching payload.absolutePath
+                }
+                if (!file.isFile || Files.isSymbolicLink(file.toPath())) return@runCatching null
+                val text = file.bufferedReader().use { reader ->
+                    val buffer = CharArray(32_768)
+                    val size = reader.read(buffer)
+                    if (size <= 0) "" else String(buffer, 0, size)
+                }
+                if ('\u0000' in text || text.isBlank()) payload.absolutePath else text
+            }.getOrNull()
+        }
+
     suspend fun available(context: Context, sources: ReferenceSources, payload: ComposerItemPayload): Boolean =
         withContext(Dispatchers.IO) {
             runCatching {
