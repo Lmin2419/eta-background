@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { AgentContextSnapshot } from './eta/model/conversation';
+import { LocalProject, LOCAL_PROJECT_LIMIT, parseLocalProjects, validLocalProjectName } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
@@ -21,10 +22,10 @@ export interface ChatTurn {
 export interface Conversation {
   modelCheckpoint?:LegacyContextCheckpoint;
   id: string; title: string; createdAt: number; updatedAt: number;
-  profileId: string; mode: ConversationMode; turns: ChatTurn[]; preferredModel?:string; reasoningOverride?:ReasoningEffort; pinned?:boolean; archived?:boolean; manualTitle?:boolean;
+  profileId: string; mode: ConversationMode; turns: ChatTurn[]; preferredModel?:string; reasoningOverride?:ReasoningEffort; pinned?:boolean; archived?:boolean; manualTitle?:boolean; projectId?:string;
 }
 export interface ConversationSummary { id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
-export interface ConversationDocument { version: 1; selectedId: string; conversations: Conversation[] }
+export interface ConversationDocument { version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
 export interface ConversationStorage { read(): Promise<string>; write(value: string): Promise<void> }
 export interface ConversationContext { messages: Message[]; omittedTurns: number }
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
@@ -65,6 +66,7 @@ export function parseConversationDocument(raw:string):ConversationDocument {
   let value:unknown;
   try {value=JSON.parse(raw);} catch (_) {throw new Error('会话文件损坏，已保留原文件');}
   if (!isRecord(value) || value.version!==1 || !Array.isArray(value.conversations) || value.conversations.length>CHAT_LIMITS.conversations) throw new Error('不支持的会话文件，已保留原文件');
+  const projects=parseLocalProjects(value.projects);
   const ids=new Set<string>();const conversations:Conversation[]=[];
   for (const c of value.conversations) {
     if (!isRecord(c) || !Array.isArray(c.turns) || c.turns.length>CHAT_LIMITS.turns) throw new Error('会话格式无效，已保留原文件');
@@ -82,10 +84,11 @@ export function parseConversationDocument(raw:string):ConversationDocument {
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
     if (c.manualTitle!==undefined && typeof c.manualTitle!=='boolean') throw new Error('会话名称标记无效，已保留原文件');
-    conversations.push({...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title,80),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel,256)});
+    if(c.projectId!==undefined&&(typeof c.projectId!=='string'||!projects?.some(project=>project.id===c.projectId)))throw Error('会话项目标记无效，已保留原文件');
+    conversations.push({...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title,80),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel,256)});
   }
   const selected=string(value.selectedId,128);
-  return {version:1,selectedId:ids.has(selected)?selected:(conversations[0]?.id||''),conversations};
+  return {version:1,selectedId:ids.has(selected)?selected:(conversations[0]?.id||''),conversations,...(projects!==undefined?{projects}:{})};
 }
 
 /** Replay only human/assistant text. Persisted tool calls, page snapshots and images are never model inputs. */
@@ -188,6 +191,38 @@ export class ConversationRepository {
       const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
       await this.commit(next,previousDurable);
       return plan.length;
+    });
+  }
+  /** Explicit app-local theme project. No filesystem binding or model instructions. */
+  async createLocalProject(name:string):Promise<string>{
+    return this.queue(async()=>{
+      this.requireLoaded();const next=clone(this.state),title=validLocalProjectName(name);
+      const projects=next.projects||[];
+      if(projects.length>=LOCAL_PROJECT_LIMIT)throw Error('本地项目已达数量限制');
+      const id=this.id(),now=time(this.now());
+      if(typeof id!=='string'||!id||id.length>128||projects.some(p=>p.id===id)||next.conversations.some(c=>c.id===id))throw Error('无法分配项目标记');
+      next.projects=[...projects,{id,name:title,createdAt:now,updatedAt:now}];await this.commit(next);return id;
+    });
+  }
+  async renameLocalProject(id:string,name:string):Promise<void>{
+    return this.queue(async()=>{
+      this.requireLoaded();const next=clone(this.state),project=next.projects?.find(p=>p.id===id),title=validLocalProjectName(name);
+      if(!project)throw Error('项目不存在');if(project.name===title)return;
+      project.name=title;project.updatedAt=time(this.now());await this.commit(next);
+    });
+  }
+  /** Move existing history into/out of theme project only, preserving chat identity and context. */
+  async moveLocalConversation(id:string,projectId:string|null):Promise<void>{
+    return this.queue(async()=>{
+      this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);
+      if(!c.turns.length)throw Error('空对话不属于历史记录');
+      const target=projectId===null?undefined:next.projects?.find(p=>p.id===projectId);
+      if(projectId!==null&&!target)throw Error('项目不存在');
+      if((c.projectId??null)===projectId)return;
+      const previous=next.projects?.find(p=>p.id===c.projectId),now=time(this.now());
+      if(previous)previous.updatedAt=now;
+      if(target){c.projectId=target.id;target.updatedAt=now;}else delete c.projectId;
+      await this.commit(next);
     });
   }
   async select(id:string):Promise<void> {return this.queue(async()=>{this.requireLoaded();const next=clone(this.state);this.find(next,id);next.selectedId=id;await this.commit(next);});}

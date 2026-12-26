@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_project_title",
+      "value": "Projects"
+    },
+    {
+      "name": "pang_project_scope",
+      "value": "Organize existing app chats by topic only. No folder or model binding, and no messages are sent."
+    },
+    {
+      "name": "pang_project_name",
+      "value": "Project name"
+    },
+    {
+      "name": "pang_project_create",
+      "value": "Create project"
+    },
+    {
+      "name": "pang_project_search",
+      "value": "Search projects"
+    },
+    {
+      "name": "pang_project_count",
+      "value": "%d chats"
+    },
+    {
+      "name": "pang_project_empty",
+      "value": "No matching projects."
+    },
+    {
+      "name": "pang_project_unavailable",
+      "value": "Local chats are not loaded yet."
+    },
+    {
+      "name": "pang_project_failed",
+      "value": "Action not completed. Original records are unchanged."
+    },
+    {
+      "name": "pang_project_rename",
+      "value": "Save name"
+    },
+    {
+      "name": "pang_project_members",
+      "value": "Chats in project"
+    },
+    {
+      "name": "pang_project_no_members",
+      "value": "No chats in this project."
+    },
+    {
+      "name": "pang_project_other",
+      "value": "Other chats (can move here)"
+    },
+    {
+      "name": "pang_project_unassigned",
+      "value": "No project"
+    },
+    {
+      "name": "pang_project_move_in",
+      "value": "Move to this project"
+    },
+    {
+      "name": "pang_project_move_out",
+      "value": "Remove from project"
+    },
+    {
+      "name": "pang_project_open",
+      "value": "Open original chat"
+    }
+  ]
+}

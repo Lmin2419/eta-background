@@ -2,6 +2,7 @@ import { relationalStore } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { ConversationStorage, parseConversationDocument, ConversationDocument, Conversation } from '../core/conversations';
+import { localProjectConversationMeta } from '../core/eta/presentation/localProjects';
 import { parseProfileDocument, ProfileStorage } from '../core/profiles';
 import { BackupDocument } from '../core/backup';
 import { TaskDocument } from '../core/runtime';
@@ -47,7 +48,7 @@ export class RuntimeDatabase {
       await db.executeSql('DELETE FROM conversations');
       for(const c of backup.conversations.conversations)await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)',[c.id,JSON.stringify(c)]);
       const docs:Map<string,string>=new Map();
-      docs.set('conversation_meta',JSON.stringify({version:1,selectedId:backup.conversations.selectedId}));docs.set('profiles',JSON.stringify(backup.profiles));docs.set('extensions',JSON.stringify(backup.extensions));docs.set('workspace_root',workspaceRoot);
+      docs.set('conversation_meta',localProjectConversationMeta(backup.conversations));docs.set('profiles',JSON.stringify(backup.profiles));docs.set('extensions',JSON.stringify(backup.extensions));docs.set('workspace_root',workspaceRoot);
       docs.set('settings',JSON.stringify(backup.settings||{}));docs.set('drafts',JSON.stringify({version:1,messages:backup.editors||[],providers:[]}));docs.set('tasks',JSON.stringify({version:1,nextNotificationId,tasks:[]}));
       for(const key of docs.keys())await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',[key,docs.get(key)||'']);
       await db.executeSql('DELETE FROM task_events');db.commit();
@@ -71,7 +72,7 @@ export class RuntimeDatabase {
     try{
       for(const c of document.conversations){const payload=JSON.stringify(c);if(existing.get(c.id)!==payload)await db.executeSql('INSERT OR REPLACE INTO conversations(id,payload) VALUES(?,?)',[c.id,payload]);existing.delete(c.id);}
       for(const id of existing.keys())await db.executeSql('DELETE FROM conversations WHERE id=?',[id]);
-      await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',['conversation_meta',JSON.stringify({version:1,selectedId:document.selectedId})]);
+      await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',['conversation_meta',localProjectConversationMeta(document)]);
       db.commit();
     }catch(e){db.rollBack();throw e as Error;}
   });}
