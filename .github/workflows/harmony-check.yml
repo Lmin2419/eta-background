@@ -39,6 +39,7 @@ jobs:
 
     steps:
       - name: 检出代码
+        id: checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -53,19 +54,23 @@ jobs:
           git -C "$repo" worktree add --detach "$RUNNER_TEMP/pang-reference" "$ref"
           test "$(git -C "$RUNNER_TEMP/pang-reference" rev-parse HEAD)" = "$ref"
           test "$(git -C "$repo" rev-parse "$compat^{commit}")" = "$compat"
-          PANG_REFERENCE="$RUNNER_TEMP/pang-reference" python3 scripts/port-eta-pang.py --eta-root "$RUNNER_TEMP/pang-reference" --check
           echo "PANG_REFERENCE=$RUNNER_TEMP/pang-reference" >> "$GITHUB_ENV"
+          PANG_REFERENCE="$RUNNER_TEMP/pang-reference" python3 scripts/port-eta-pang.py --eta-root "$RUNNER_TEMP/pang-reference" --check
 
       # 使用运行器自带的 Node.js；ArkTS（.ets）和 HAP 需要鸿蒙 SDK，不在此处编译。
       - name: 安装依赖
+        id: deps
+        if: always() && steps.checkout.outcome == 'success'
         run: |
           node --version
           npm ci --no-audit --no-fund
 
       - name: 类型检查
+        if: always() && steps.deps.outcome == 'success'
         run: npm run check
 
       - name: 单元测试
+        if: always() && steps.deps.outcome == 'success'
         run: npm test
 
   ets:
@@ -93,6 +98,7 @@ jobs:
           key: ohos-sdk-ets-26.0.0.38-${{ hashFiles('harmony-agent/scripts/fetch-ohos-sdk.sh') }}
 
       - name: 下载并校验 SDK
+        id: sdk-download
         if: steps.sdk-cache.outputs.cache-hit != 'true'
         run: bash scripts/fetch-ohos-sdk.sh "$OHOS_SDK_DIR"
 
@@ -102,6 +108,8 @@ jobs:
 
       # 用 SDK 的 restool 打包资源，拦截资源命名、格式、重复声明和未定义引用。
       - name: 资源打包检查
+        # Keep both independent checks as real evidence even when ArkTS is red.
+        if: always() && (steps.sdk-download.outcome == 'success' || steps.sdk-cache.outputs.cache-hit == 'true')
         run: OHOS_SDK_ETS="$OHOS_SDK_DIR/ets" node scripts/check-resources.cjs
 
   ui:
