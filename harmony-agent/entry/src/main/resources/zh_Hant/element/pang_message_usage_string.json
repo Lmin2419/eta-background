@@ -1,8 +1,16 @@
 {
   "string": [
     {
-      "name": "pang_message_usage_tokens",
-      "value": "權杖"
+      "name": "pang_message_usage_both",
+      "value": "權杖 · 輸入 %1$s · 輸出 %2$s"
+    },
+    {
+      "name": "pang_message_usage_input",
+      "value": "權杖 · 輸入 %s"
+    },
+    {
+      "name": "pang_message_usage_output",
+      "value": "權杖 · 輸出 %s"
     }
   ]
 }

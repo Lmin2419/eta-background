@@ -1,8 +1,16 @@
 {
   "string": [
     {
-      "name": "pang_message_usage_tokens",
-      "value": "令牌"
+      "name": "pang_message_usage_both",
+      "value": "令牌 · 输入 %1$s · 输出 %2$s"
+    },
+    {
+      "name": "pang_message_usage_input",
+      "value": "令牌 · 输入 %s"
+    },
+    {
+      "name": "pang_message_usage_output",
+      "value": "令牌 · 输出 %s"
     }
   ]
 }

@@ -3,11 +3,18 @@
 // Harmony has measured input/output counters, not decode speed or first-token timings.
 import { TokenUsageUi } from '../model/conversation';
 
+export interface MessageUsageCounts { input:string|null; output:string|null; }
+function measuredCount(value:number|null|undefined):string|null {
+  return value!==null&&value!==undefined&&Number.isSafeInteger(value)&&value>=0?String(value):null;
+}
+export function messageUsageCounts(usage:TokenUsageUi|null):MessageUsageCounts {
+  return {input:measuredCount(usage?.inputTokens),output:measuredCount(usage?.outputTokens)};
+}
+
 export function messageUsageLine(usage:TokenUsageUi|null, tokensLabel:string, inputLabel:string, outputLabel:string):string {
   const parts:string[]=[];
-  const input=usage?.inputTokens;
-  const output=usage?.outputTokens;
-  if(input!==null&&input!==undefined&&Number.isSafeInteger(input)&&input>=0)parts.push(inputLabel+' '+String(input));
-  if(output!==null&&output!==undefined&&Number.isSafeInteger(output)&&output>=0)parts.push(outputLabel+' '+String(output));
+  const counts=messageUsageCounts(usage);
+  if(counts.input!==null)parts.push(inputLabel+' '+counts.input);
+  if(counts.output!==null)parts.push(outputLabel+' '+counts.output);
   return parts.length?tokensLabel+' · '+parts.join(' · '):'';
 }

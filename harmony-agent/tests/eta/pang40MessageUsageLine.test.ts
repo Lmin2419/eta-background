@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { messageUsageLine } from '../../entry/src/main/ets/core/eta/presentation/messageUsageLine';
+import { messageUsageCounts, messageUsageLine } from '../../entry/src/main/ets/core/eta/presentation/messageUsageLine';
 import { previewController, LOCAL_USAGE_FIXTURE_REQUEST } from '../../entry/src/main/ets/core/foundation/previewFixture';
 import { TokenUsageUi } from '../../entry/src/main/ets/core/eta/model/conversation';
 
@@ -26,4 +26,12 @@ test('actual existing preview sends produce measured response statistics and pla
   assert.ok(responses.every(m=>!m.isStreaming));
   assert.deepEqual(responses.map(m=>line(m.usage)),['','Tokens · Input 12 · Output 3']);
   await controller.flush();
+});
+
+test('native resource arguments retain exact measured counts, including legitimate zero and partial usage',()=>{
+  assert.deepEqual(messageUsageCounts(usage(12,3)),{input:'12',output:'3'});
+  assert.deepEqual(messageUsageCounts(usage(0,null)),{input:'0',output:null});
+  assert.deepEqual(messageUsageCounts(usage(null,Number.MAX_SAFE_INTEGER)),{input:null,output:'9007199254740991'});
+  assert.deepEqual(messageUsageCounts(usage(-1,Infinity)),{input:null,output:null});
+  assert.deepEqual(messageUsageCounts(null),{input:null,output:null});
 });

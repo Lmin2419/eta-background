@@ -1,8 +1,16 @@
 {
   "string": [
     {
-      "name": "pang_message_usage_tokens",
-      "value": "Tokens"
+      "name": "pang_message_usage_both",
+      "value": "Tokens · Input %1$s · Output %2$s"
+    },
+    {
+      "name": "pang_message_usage_input",
+      "value": "Tokens · Input %s"
+    },
+    {
+      "name": "pang_message_usage_output",
+      "value": "Tokens · Output %s"
     }
   ]
 }
