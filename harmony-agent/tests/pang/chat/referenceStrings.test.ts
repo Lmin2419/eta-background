@@ -4,7 +4,7 @@ import { readFileSync,readdirSync } from 'node:fs';
 
 interface ReferenceStrings { sourceCommit:string; resources:Record<string,{sourcePath:string;blob:string;strings:Record<string,string>}>; }
 interface StringFile { string?:{name:string;value:string}[]; }
-const manifest=JSON.parse(readFileSync(new URL('./referenceStrings.json',import.meta.url),'utf8')) as ReferenceStrings;
+const manifest=JSON.parse(readFileSync(new URL('./referenceStrings.reference',import.meta.url),'utf8')) as ReferenceStrings;
 const resources=new URL('../../../entry/src/main/resources/',import.meta.url);
 test('pinned Android archive strings keep exact three-language text and unique names',()=>{
   assert.equal(manifest.sourceCommit,'bc97071646536047e93e2c1f2ca8a19f68e89816');
