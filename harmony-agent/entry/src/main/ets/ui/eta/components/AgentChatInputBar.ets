@@ -9,6 +9,7 @@ import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
 import { AgentModelPickerContent, ModelBrandMark } from './AgentModelPicker';
 import { AgentContextUsageButton } from './AgentChatModelControls';
+import { AgentReasoningPicker } from './AgentReasoningPicker';
 
 @Component
 export struct AgentChatInputBar {
@@ -64,6 +65,7 @@ export struct AgentChatInputBar {
           }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
+        AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
         if(this.state.chat.rows.length>0) { AgentContextUsageButton({usage:this.state.contextUsage});Blank().width(S.Dp2) }
         Button({type:ButtonType.Normal}) {
