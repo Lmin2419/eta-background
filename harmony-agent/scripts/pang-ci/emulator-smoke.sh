@@ -15,7 +15,7 @@ sudo ip netns add "$ns"
 trap 'sudo ip netns pids "$ns" | xargs -r sudo kill -TERM; sudo ip netns del "$ns"' EXIT
 sudo ip netns exec "$ns" ip link set lo up
 # No NIC/route outside this namespace; all listeners are inaccessible to the public network.
-run_local() { sudo ip netns exec "$ns" sudo -u "$runner" env HOME="$HOME" PATH="$ROOT/node/bin:$PATH" ONIRO_SDK_ROOT_DIR="$ROOT/sdk" ONIRO_HDC_PATH="$ROOT/sdk/linux/26/toolchains/hdc" "$@"; }
+run_local() { sudo ip netns exec "$ns" sudo -u "$runner" env HOME="$HOME" PATH="$ROOT/node/bin:$PATH" ONIRO_SDK_ROOT_DIR="$ROOT/sdk" ONIRO_HDC="$ROOT/sdk/linux/26/toolchains/hdc" "$@"; }
 accel=tcg
 if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then accel=kvm; fi
 printf 'acceleration=%s\n' "$accel" | tee "$ROOT/report/host.txt"
