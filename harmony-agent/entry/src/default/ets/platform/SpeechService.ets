@@ -2,8 +2,9 @@ import { speechRecognizer, textToSpeech } from '@kit.CoreSpeechKit';
 import { audio } from '@kit.AudioKit';
 import { common, abilityAccessCtrl } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
-import { speechChunks } from '../core/audio';
+import { speechChunks } from '../../../main/ets/core/audio';
 export class SpeechService {
+ static readonly supported=true;
  private static visible=true;
  static foreground():void{SpeechService.visible=true;}
  private speechGeneration=0;

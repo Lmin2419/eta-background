@@ -1,1 +1,22 @@
-{"apiType":"stageMode","buildOption":{},"targets":[{"name":"default"}]}
+{
+  "apiType": "stageMode",
+  "buildOption": {},
+  "targets": [
+    {
+      "name": "default",
+      "source": {
+        "sourceRoots": [
+          "./src/default"
+        ]
+      }
+    },
+    {
+      "name": "emulator",
+      "source": {
+        "sourceRoots": [
+          "./src/emulator"
+        ]
+      }
+    }
+  ]
+}
