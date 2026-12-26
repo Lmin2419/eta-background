@@ -188,6 +188,21 @@ def shown(raw, fallback=False):
     return ids
 
 
+def wake_help_windows(raw):
+    # Explanation uses one Activity window. Require its exact component and
+    # exclude snapshots, Splash Screens, unrelated activities and overlays.
+    component = APP + "/io.github.mangi.eta.agent.voice.AssistantWakeHelpActivity"
+    ids = set()
+    for block in re.split(r"(?m)^\s*Window #\d+ ", raw)[1:]:
+        head = block.splitlines()[0]
+        match = re.fullmatch(r"Window\{([0-9a-f]+) u0 " + re.escape(component) + r"\}:", head)
+        if (match and "isVisible=true" in block and "isOnScreen=true" in block and
+                "mHasSurface=true" in block and "mDrawState=HAS_DRAWN" in block and
+                "mViewVisibility=0x8" not in block):
+            ids.add(match[1])
+    return ids
+
+
 def windows(fallback=False):
     return shown(shell("dumpsys", "window", "windows"), fallback)
 
@@ -244,17 +259,21 @@ def clear_ui():
 
 
 def trial(group, number, short=False):
-    fallback = group == "no-overlay"
+    fallback = group in ("no-overlay", "locked")
     require(not windows(fallback), "stale-overlay")
     initial = awake()
     ids = set()
     first = None
+    explanation = set()
     # Observe in parallel with the key held. Never delay UP to take a screenshot.
     with ThreadPoolExecutor(max_workers=1) as pool:
         pressing = pool.submit(press, POWER, .09 if short else .8)
         end = time.monotonic() + (1.7 if short else 10)
         while time.monotonic() < end:
-            current = windows(fallback)
+            raw = shell("dumpsys", "window", "windows")
+            current = shown(raw, fallback)
+            if fallback:
+                explanation.update(wake_help_windows(raw))
             if current and first is None:
                 first = time.monotonic()
                 end = max(first + 1.2, time.monotonic() + .5)
@@ -265,8 +284,11 @@ def trial(group, number, short=False):
     ok = (not ids and initial != final and held < 300) if short else (
         len(ids) == 1 and initial and final and 790 <= held <= 900)
     evidence = diagnostic_state() if group == "locked" or not ok else {}
+    if fallback:
+        evidence["explanationCount"] = len(explanation)
+        ok = ok and ids == explanation
     if group == "locked":
-        ok = ok and evidence["lockShowing"]
+        ok = ok and evidence["lockShowing"] and evidence["lockOccluded"]
     record(group=group, n=number, heldMs=held, windowCount=len(ids),
            firstDrawMs=None if first is None else round((first - start) * 1000),
            beforeOn=initial, afterOn=final, passed=ok, released=True, **evidence)

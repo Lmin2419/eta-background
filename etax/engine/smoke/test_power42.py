@@ -119,3 +119,16 @@ class PowerTest(unittest.TestCase):
              patch.object(lab.time, "sleep", side_effect=lambda s: self.assertTrue(scanning.wait(1))):
             lab.press(116, .8)
         self.assertTrue(released.is_set())
+
+    def test_wake_help_must_be_one_drawn_allowlisted_activity(self):
+        help_window = ("  Window #2 Window{12ac u0 io.github.mangi.etax/"
+                       "io.github.mangi.eta.agent.voice.AssistantWakeHelpActivity}:\n"
+                       "  mHasSurface=true isOnScreen=true isVisible=true mDrawState=HAS_DRAWN\n")
+        self.assertEqual(lab.wake_help_windows(help_window), {"12ac"})
+        for original, replacement in [("u0 ", "u0 Starting "), ("u0 ", "u1 "),
+                                      ("u0 ", "u0 Splash Screen "), ("isOnScreen=true", "isOnScreen=false"),
+                                      ("AssistantWakeHelpActivity", "MainActivity"),
+                                      ("HAS_DRAWN", "DRAW_PENDING"), ("mangi.etax", "other.etax")]:
+            self.assertFalse(lab.wake_help_windows(help_window.replace(original, replacement)))
+        duplicate = help_window + help_window.replace("12ac", "12ad")
+        self.assertEqual(lab.wake_help_windows(duplicate), {"12ac", "12ad"})
