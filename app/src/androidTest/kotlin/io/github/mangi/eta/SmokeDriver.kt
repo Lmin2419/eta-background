@@ -1014,6 +1014,27 @@ class SmokeDriver : Instrumentation() {
         fun wakeMatrix() {
             check(sdk == 37 && host.resources.configuration.fontScale == 2f)
             inject("OriginOS 7")
+            // A reconstructed window must not receive stale virtual IDs from
+            // the previous theme. Wait for the actual text before scrolling;
+            // swiping a visible guide away once is enough to miss it forever.
+            fun findFresh(label: String, maxScrolls: Int): android.graphics.Rect {
+                val dm = host.resources.displayMetrics
+                for (step in 0..maxScrolls) {
+                    val deadline = SystemClock.uptimeMillis() + if (step == 0) 3500L else 1000L
+                    do {
+                        waitForIdleSync()
+                        if (android.os.Build.VERSION.SDK_INT >= 34) driver.clearCache()
+                        visibleBounds(label)?.let { return it }
+                        SystemClock.sleep(120)
+                    } while (SystemClock.uptimeMillis() < deadline)
+                    if (step < maxScrolls) {
+                        val x = dm.widthPixels / 2
+                        command("input swipe $x ${dm.heightPixels * 3 / 4} $x ${dm.heightPixels / 2} 650")
+                        SystemClock.sleep(650)
+                    }
+                }
+                error("Visible wake content missing")
+            }
             // Each real screen is entered again from the settings route. Do not
             // substitute a screenshot fixture or compose an isolated row.
             for ((tag, width, height) in listOf(Triple("outer", 1172, 2748), Triple("inner", 2200, 2480))) {
@@ -1023,8 +1044,8 @@ class SmokeDriver : Instrumentation() {
                     SystemClock.uptimeMillis() < until) SystemClock.sleep(120)
                 check(host.windowManager.currentWindowMetrics.bounds.width() == width)
                 for (locale in repo.supportedLocales) {
-                    switchLanguage(locale)
                     for (dark in listOf(false, true)) {
+                        switchLanguage(locale)
                         val mode = if (dark) io.github.mangi.eta.data.model.AppearanceThemeMode.DARK
                             else io.github.mangi.eta.data.model.AppearanceThemeMode.LIGHT
                         val observed = java.util.concurrent.atomic.AtomicReference<Boolean>()
@@ -1045,17 +1066,18 @@ class SmokeDriver : Instrumentation() {
                         waitForIdleSync()
                         SystemClock.sleep(1550)
                         val label = "wake-" + locale.toLanguageTag() + "-" + mode.name + "-" + tag
-                        val wake = checkNotNull(find(text("native_assistant_title"), 9))
+                        val wake = findFresh(text("native_assistant_title"), 9)
                         command("input tap ${wake.centerX()} ${wake.centerY()}")
                         SystemClock.sleep(1750)
                         check(observed.get() == dark)
                         val actual = checkNotNull(applied.get())
                         check(host.resources.configuration.fontScale == 2f && actual.fontScale == 2f)
-                        check(host.resources.displayMetrics.density == actual.density)
+                        check(host.resources.displayMetrics.density == actual.density && actual.density == 3f)
+                        check((width / actual.density >= 600f) == (tag == "inner"))
                         check(host.windowManager.currentWindowMetrics.bounds.width() == width)
                         check(host.resources.configuration.locales[0] == locale)
                         snap(label)
-                        checkNotNull(find(text("vivo_assistant_guide"), 12))
+                        findFresh(text("vivo_assistant_guide"), 12)
                         snap("$label-guide")
                         sendStatus(1, Bundle().apply {
                             putString("wakeUi42", "$label width=$width density=${actual.density} font=${actual.fontScale}")
