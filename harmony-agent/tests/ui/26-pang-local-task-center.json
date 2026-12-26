@@ -1,0 +1,22 @@
+{
+  "name": "26-pang-local-task-center",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    { "waitFor": { "id": "eta-composer" }, "timeout": 20 },
+    { "expectMissing": { "id": "pang-local-task-capsule" } },
+    { "tap": { "id": "eta-composer" }, "expectChange": false },
+    { "type": "local task fixture" },
+    { "tap": { "a11y": "发送", "enabled": true }, "settle": 0.1 },
+    { "waitFor": { "id": "pang-local-task-capsule", "enabled": true }, "timeout": 10 },
+    { "tap": { "id": "pang-local-task-capsule" }, "settle": 0.1 },
+    { "waitFor": { "text": "已识别的运行中对话：1" }, "timeout": 10 },
+    { "tap": { "text": "停止当前回复", "enabled": true }, "settle": 0.1 },
+    { "waitFor": { "text": "当前没有本应用正在运行的聊天回复。" }, "timeout": 10 },
+    { "screenshot": "task-center-idle-after-stop" },
+    { "back": true },
+    { "waitFor": { "id": "eta-composer" }, "timeout": 10 },
+    { "waitFor": { "contains": "已停止" }, "timeout": 10 },
+    { "expectMissing": { "id": "pang-local-task-capsule" } },
+    { "screenshot": "chat-stopped-without-capsule" }
+  ]
+}

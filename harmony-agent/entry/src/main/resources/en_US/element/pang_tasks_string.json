@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_tasks_title",
+      "value": "Task center"
+    },
+    {
+      "name": "pang_tasks_scope",
+      "value": "Only currently identifiable replies inside this app are listed. This does not prove background execution or represent tasks from other apps."
+    },
+    {
+      "name": "pang_tasks_known_count",
+      "value": "Identified running chats: %d"
+    },
+    {
+      "name": "pang_tasks_view",
+      "value": "View"
+    },
+    {
+      "name": "pang_tasks_unmapped_short",
+      "value": "A reply is running; details unavailable"
+    },
+    {
+      "name": "pang_tasks_unmapped",
+      "value": "A local reply is running, but its conversation cannot be reliably identified yet. Return to the chat to check."
+    },
+    {
+      "name": "pang_tasks_unavailable",
+      "value": "Local chat activity is not available yet."
+    },
+    {
+      "name": "pang_tasks_idle",
+      "value": "No chat reply is running in this app right now."
+    },
+    {
+      "name": "pang_tasks_untitled",
+      "value": "New conversation"
+    },
+    {
+      "name": "pang_tasks_preparing",
+      "value": "Preparing reply"
+    },
+    {
+      "name": "pang_tasks_organizing",
+      "value": "Organizing context"
+    },
+    {
+      "name": "pang_tasks_replying",
+      "value": "Replying"
+    },
+    {
+      "name": "pang_tasks_stopping",
+      "value": "Stopping; waiting for the result"
+    },
+    {
+      "name": "pang_tasks_current",
+      "value": "Currently selected conversation"
+    },
+    {
+      "name": "pang_tasks_open",
+      "value": "Open conversation"
+    },
+    {
+      "name": "pang_tasks_stop",
+      "value": "Stop current reply"
+    },
+    {
+      "name": "pang_tasks_changed",
+      "value": "The run state changed. Return to the chat to check."
+    }
+  ]
+}

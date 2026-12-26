@@ -14,6 +14,9 @@ import {McpServersScreen} from '../screens/McpServersScreen';
 import {AgentMemoryScreen} from '../screens/AgentMemoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AppearanceSettingsScreen } from '../screens/AppearanceSettingsScreen';
+import { localTasksFor } from '../../../core/tasks/localTaskView';
+import { PangTaskCapsule } from '../../harmony/PangTaskCapsule';
+import { PangTaskCenter } from '../../harmony/PangTaskCenter';
 import { PangProbeScreen } from '../../harmony/PangProbeScreen';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
 import { ConversationSidePaneScaffold } from '../components/ConversationSidePaneScaffold';
@@ -34,7 +37,7 @@ export struct AgentAppShell {
   private sync(): void {
     this.sheetVisible = this.state.sheet === 'catalog';
     const routes = this.state.routes.slice(1);
-    const key = routes.map(encodeRoute).join('\n') + (this.state.screen === 'diagnostics' ? '\nHarmonyDiagnostics' : '') + (this.state.screen === 'phoneOps' ? '\nHarmonyPhoneOps' : '') + (this.state.screen === 'probe' ? '\nPangProbe' : '');
+    const key = routes.map(encodeRoute).join('\n') + (this.state.screen === 'diagnostics' ? '\nHarmonyDiagnostics' : '') + (this.state.screen === 'phoneOps' ? '\nHarmonyPhoneOps' : '') + (this.state.screen === 'probe' ? '\nPangProbe' : '') + (this.state.screen === 'tasks' ? '\nPangTasks' : '');
     if (key === this.pathKey) return;
     this.pathKey = key;
     this.syncing = true;
@@ -47,6 +50,7 @@ export struct AgentAppShell {
     if (this.state.screen === 'diagnostics') paths.push(new NavPathInfo('HarmonyDiagnostics', '', () => { this.nativePop('HarmonyDiagnostics'); }));
     if (this.state.screen === 'phoneOps') paths.push(new NavPathInfo('HarmonyPhoneOps', '', () => { this.nativePop('HarmonyPhoneOps'); }));
     if (this.state.screen === 'probe') paths.push(new NavPathInfo('PangProbe', '', () => { this.nativePop('PangProbe'); }));
+    if (this.state.screen === 'tasks') paths.push(new NavPathInfo('PangTasks', '', () => { this.nativePop('PangTasks'); }));
     this.pathStack.setPathStack(paths);
     this.syncing = false;
   }
@@ -54,7 +58,7 @@ export struct AgentAppShell {
     if (this.syncing) return;
     this.pathKey = '';
     const route = this.state.routes[this.state.routes.length - 1];
-    if (identity === 'PangProbe' ? this.state.screen === 'probe' : identity === 'HarmonyPhoneOps' ? this.state.screen === 'phoneOps' : identity === 'HarmonyDiagnostics' ? this.state.screen === 'diagnostics' : route !== undefined && encodeRoute(route) === identity) this.controller?.back();
+    if (identity === 'PangTasks' ? this.state.screen === 'tasks' : identity === 'PangProbe' ? this.state.screen === 'probe' : identity === 'HarmonyPhoneOps' ? this.state.screen === 'phoneOps' : identity === 'HarmonyDiagnostics' ? this.state.screen === 'diagnostics' : route !== undefined && encodeRoute(route) === identity) this.controller?.back();
   }
   @Builder private error() {
     if (this.state.error) {
@@ -69,6 +73,7 @@ export struct AgentAppShell {
       AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy,
         onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); } })
       this.error()
+      PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
       Column() {
         AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
       }.width('100%').layoutWeight(1)
@@ -85,6 +90,7 @@ export struct AgentAppShell {
           else if (name === AppRouteName.CommunityCatalog) { CommunityCatalogScreen({state:this.state,controller:this.controller}) }
           else if (name === AppRouteName.CommunityCatalogProvider) { CommunityCatalogProviderScreen({state:this.state,controller:this.controller}) }
           else if (name === 'HarmonyDiagnostics') { DiagnosticsPage({ state: this.state, controller: this.controller }) }
+          else if (name === 'PangTasks') { PangTaskCenter({ view: localTasksFor(this.controller, this.state), controller: this.controller, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangProbe') { PangProbeScreen({ preview: this.preview, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'HarmonyPhoneOps') { PhoneOpsScreen({ shell: this.controller }) }
           else if (name === AppRouteName.Settings) { SettingsScreen({ state: this.state, controller: this.controller }) }

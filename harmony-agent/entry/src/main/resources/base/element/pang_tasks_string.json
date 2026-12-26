@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_tasks_title",
+      "value": "任务中心"
+    },
+    {
+      "name": "pang_tasks_scope",
+      "value": "仅显示当前可定位的本应用聊天回复，不代表后台持续运行或其他应用的任务。"
+    },
+    {
+      "name": "pang_tasks_known_count",
+      "value": "已识别的运行中对话：%d"
+    },
+    {
+      "name": "pang_tasks_view",
+      "value": "查看"
+    },
+    {
+      "name": "pang_tasks_unmapped_short",
+      "value": "有回复运行中，列表待确认"
+    },
+    {
+      "name": "pang_tasks_unmapped",
+      "value": "已检测到本应用有回复运行中，但暂不能可靠定位会话。请回到对话查看。"
+    },
+    {
+      "name": "pang_tasks_unavailable",
+      "value": "尚未取得本机聊天运行状态。"
+    },
+    {
+      "name": "pang_tasks_idle",
+      "value": "当前没有本应用正在运行的聊天回复。"
+    },
+    {
+      "name": "pang_tasks_untitled",
+      "value": "新对话"
+    },
+    {
+      "name": "pang_tasks_preparing",
+      "value": "正在准备回复"
+    },
+    {
+      "name": "pang_tasks_organizing",
+      "value": "正在整理上下文"
+    },
+    {
+      "name": "pang_tasks_replying",
+      "value": "正在回复"
+    },
+    {
+      "name": "pang_tasks_stopping",
+      "value": "正在停止，等待实际结果"
+    },
+    {
+      "name": "pang_tasks_current",
+      "value": "当前选中的对话"
+    },
+    {
+      "name": "pang_tasks_open",
+      "value": "打开对话"
+    },
+    {
+      "name": "pang_tasks_stop",
+      "value": "停止当前回复"
+    },
+    {
+      "name": "pang_tasks_changed",
+      "value": "运行状态已变化，请返回对话查看。"
+    }
+  ]
+}

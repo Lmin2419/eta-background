@@ -80,6 +80,7 @@ export struct ConversationPanePanel {
     }.layoutWeight(1).width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:S.Dp4,bottom:S.Dp4}).clip(true).scrollBar(BarState.Off).id('eta-conversation-list')
     Row(){
       this.dock($r('app.media.ic_rounded_add_comment'),$r('app.string.action_new_conversation'),true,()=>{this.controller?.drawer(false);void this.controller?.newConversation();})
+      this.dock($r('app.media.pang_symbol_task_alt'),$r('app.string.pang_tasks_title'),this.state.ready,()=>this.controller?.navigate('tasks'))
       this.dock($r('app.media.ic_rounded_settings'),$r('app.string.action_settings'),true,()=>this.controller?.navigate('settings'))
       this.dock($r('app.media.ic_rounded_cloud'),$r('app.string.conversation_dock_models'),true,()=>this.controller?.navigate('providers'))
     }.width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:M.DockTopGap,bottom:M.BottomInset})

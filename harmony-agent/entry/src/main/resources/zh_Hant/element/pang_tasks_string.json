@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "pang_tasks_title",
+      "value": "任務中心"
+    },
+    {
+      "name": "pang_tasks_scope",
+      "value": "僅顯示目前可定位的本應用聊天回覆，不代表背景持續執行或其他應用的任務。"
+    },
+    {
+      "name": "pang_tasks_known_count",
+      "value": "已識別的執行中對話：%d"
+    },
+    {
+      "name": "pang_tasks_view",
+      "value": "查看"
+    },
+    {
+      "name": "pang_tasks_unmapped_short",
+      "value": "有回覆執行中，清單待確認"
+    },
+    {
+      "name": "pang_tasks_unmapped",
+      "value": "已偵測到本應用有回覆執行中，但暫時無法可靠定位對話。請返回對話查看。"
+    },
+    {
+      "name": "pang_tasks_unavailable",
+      "value": "尚未取得本機聊天執行狀態。"
+    },
+    {
+      "name": "pang_tasks_idle",
+      "value": "目前沒有本應用正在執行的聊天回覆。"
+    },
+    {
+      "name": "pang_tasks_untitled",
+      "value": "新對話"
+    },
+    {
+      "name": "pang_tasks_preparing",
+      "value": "正在準備回覆"
+    },
+    {
+      "name": "pang_tasks_organizing",
+      "value": "正在整理上下文"
+    },
+    {
+      "name": "pang_tasks_replying",
+      "value": "正在回覆"
+    },
+    {
+      "name": "pang_tasks_stopping",
+      "value": "正在停止，等候實際結果"
+    },
+    {
+      "name": "pang_tasks_current",
+      "value": "目前選取的對話"
+    },
+    {
+      "name": "pang_tasks_open",
+      "value": "開啟對話"
+    },
+    {
+      "name": "pang_tasks_stop",
+      "value": "停止目前回覆"
+    },
+    {
+      "name": "pang_tasks_changed",
+      "value": "執行狀態已變化，請返回對話查看。"
+    }
+  ]
+}
