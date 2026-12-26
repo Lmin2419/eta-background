@@ -1,0 +1,389 @@
+{
+  "name": "50-pang41-sidebar-history",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local alpha drawer"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-new"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local beta drawer"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta drawer",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "sidebar-two-local-chats"
+    },
+    {
+      "longPress": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "归档"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "归档"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "local beta drawer",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-archive-entry"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "history-with-archive-entry"
+    },
+    {
+      "tap": {
+        "id": "pang-history-archive-entry"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local beta drawer",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "screenshot": "history-archive-only"
+    },
+    {
+      "longPress": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "取消归档"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "取消归档"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-search"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "local beta drawer",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "screenshot": "history-after-restore"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-search-input"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-input"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "zzzz"
+    },
+    {
+      "waitFor": {
+        "text": "没有找到相关设置"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "global-local-empty"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-search-input"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-local-search-input"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local alpha drawer"
+    },
+    {
+      "waitFor": {
+        "text": "local alpha drawer"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local beta drawer"
+      }
+    },
+    {
+      "screenshot": "global-local-positive"
+    },
+    {
+      "tap": {
+        "text": "local alpha drawer"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-chat-message-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha drawer",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local beta drawer",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "global-local-opened-source"
+    }
+  ]
+}
