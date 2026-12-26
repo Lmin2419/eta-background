@@ -147,6 +147,14 @@ case "$SUITE" in
     stage "$SUITE"
     /usr/bin/python3 etax/engine/smoke/operations42.py --api "$api" --identity "${SUITE#ops-}" --serial "$ANDROID_SERIAL" \
       --apk "$1" --fixture build/fixture.apk --out "$report/$SUITE" ;;
+  exam39)
+    [[ "$api" == 30 ]]
+    stage exam39
+    adb install -t "$1"
+    adb install -t build/fixture.apk
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell am instrument -w -e suite exam39 "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK'
+    grep -E 'exam39=passed=20/20 ' "$report/result.txt" ;;
   accessops)
     [[ "$sdk" == "$api" ]]
     adb install -t "$1"

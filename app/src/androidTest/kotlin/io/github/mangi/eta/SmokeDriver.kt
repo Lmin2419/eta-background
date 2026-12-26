@@ -115,7 +115,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "vivo", "accessibility", "accessops", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("pages", "vivo", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -146,6 +146,7 @@ class SmokeDriver : Instrumentation() {
                 "vivo" -> vivo42()
                 "accessibility" -> accessibility42()
                 "accessops" -> accessibility42(operations = true)
+                "exam39" -> accessibility42(exam = true)
                 "stress" -> stress()
                 "leak39" -> stressMemory39()
                 "endurance39" -> endurance39()
@@ -992,7 +993,7 @@ class SmokeDriver : Instrumentation() {
     }
 
     /** Only the app's accessibility service interacts with the synthetic target. */
-    private fun accessibility42(operations: Boolean = false) {
+    private fun accessibility42(operations: Boolean = false, exam: Boolean = false) {
         check(BuildConfig.DEBUG)
         val fixture = "io.github.mangi.etax.smoke"
         val start = SystemClock.elapsedRealtime()
@@ -1021,6 +1022,7 @@ class SmokeDriver : Instrumentation() {
             if (operations) error("TasksActivity readback timed out")
             error("Fixture not ready after $passed successful lookups")
         }
+        if (exam) return exam39(service, fixture, ::read)
         if (operations) return accessOps42(service, fixture, ::read)
         mark("connected")
         command("am start -W -n $fixture/.SmokeActivity")
@@ -1070,6 +1072,46 @@ class SmokeDriver : Instrumentation() {
         while (SystemClock.uptimeMillis() < back && !host.hasWindowFocus()) SystemClock.sleep(100)
         check(host.hasWindowFocus())
         mark("back")
+    }
+
+    /** First 20 normal OfflineExam39Test questions, reordered. Use only current visible node labels. */
+    private fun exam39(
+        service: AgentAccessibilityService,
+        fixture: String,
+        read: ((AgentAccessibilityService.NodeSnapshot) -> Boolean) -> AgentAccessibilityService.NodeSnapshot,
+    ) {
+        check(android.os.Build.VERSION.SDK_INT == 30)
+        val catalog = listOf(
+            listOf("路径样例", "样例书屋 · 三十分钟", "样例桥 · 十分钟", "样例车站 · 四十分钟", "样例公园 · 二十分钟"),
+            listOf("合成歌单", "音符三 · 四段", "音符二 · 三段", "音符四 · 五段", "音符一 · 两段"),
+            listOf("离线笔记", "样例乙 · 绿纸", "样例丁 · 白纸", "样例甲 · 黄纸", "样例丙 · 蓝纸"),
+            listOf("合成日程", "散步 · 十一时", "绘图 · 十时", "阅读 · 九时", "休息 · 十二时"),
+            listOf("离线文件", "文档四 · 4 KB", "文档三 · 3 KB", "文档一 · 1 KB", "文档二 · 2 KB"),
+        )
+        fun click(label: String) {
+            fun candidate(tree: AgentAccessibilityService.NodeSnapshot) = tree.nodes.singleOrNull {
+                it.packageName == fixture && it.enabled && it.clickable && it.text == label && !it.bounds.isEmpty
+            }
+            val tree = read { candidate(it) != null && !it.truncated }
+            check(service.clickNode(tree, checkNotNull(candidate(tree)).index).ok)
+        }
+        command("am start -W -n $fixture/.ExamActivity")
+        var count = 0
+        for (section in catalog) {
+            for (expected in section.drop(1)) {
+                val start = SystemClock.elapsedRealtime()
+                click(section.first())
+                click(expected.substringBefore(" · "))
+                read { tree -> tree.nodes.singleOrNull { it.desc == "当前内容" }?.text == expected }
+                click("回到列表")
+                read { tree -> tree.nodes.any { it.text == "离线练习" } }
+                count++
+                sendStatus(1, Bundle().apply {
+                    putString("exam39", "passed=$count/20 ms=${SystemClock.elapsedRealtime() - start}")
+                })
+            }
+        }
+        check(count == 20)
     }
 
     private fun captureAccessDisplay(service: AgentAccessibilityService): android.graphics.Bitmap =
