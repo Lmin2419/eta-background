@@ -1,0 +1,85 @@
+{
+  "name": "model41-provider-cover",
+  "page": "pages/PangModelProviderPreview",
+  "screen": {
+    "width": 500,
+    "height": 1440,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "text": "Fixture Alpha"
+      },
+      "timeout": 20
+    },
+    {
+      "dump": "provider-list-cover"
+    },
+    {
+      "tap": {
+        "id": "provider-add-custom"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "provider-save-new",
+        "enabled": false
+      }
+    },
+    {
+      "dump": "provider-new-cover"
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-anthropic"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "provider-protocol-responses"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-protocol-chat_completions"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-protocol-gemini"
+      }
+    },
+    {
+      "dump": "provider-four-protocols-cover"
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-gemini"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "Gemini Interactions"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-gemini-new-cover"
+    }
+  ]
+}

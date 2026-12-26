@@ -10,5 +10,17 @@
   {
     "file": "model41-picker-cover.json",
     "page": "pages/PangModelPickerPreview"
+  },
+  {
+    "file": "model41-provider-preview.json",
+    "page": "pages/PangModelProviderPreview"
+  },
+  {
+    "file": "model41-provider-dark.json",
+    "page": "pages/PangModelProviderPreview"
+  },
+  {
+    "file": "model41-provider-cover.json",
+    "page": "pages/PangModelProviderPreview"
   }
 ]

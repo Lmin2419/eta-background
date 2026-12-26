@@ -1,0 +1,294 @@
+{
+  "name": "model41-provider-preview",
+  "page": "pages/PangModelProviderPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "text": "Fixture Alpha"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture Disabled"
+      }
+    },
+    {
+      "dump": "provider-list-initial"
+    },
+    {
+      "tap": {
+        "id": "provider-disabled-header"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Fixture Disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-list-expanded"
+    },
+    {
+      "tap": {
+        "id": "provider-disabled-header"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture Disabled"
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-order-toggle"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Fixture Alpha",
+        "within": {
+          "id": "provider-order-row-0"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "provider-order-up-provider41-alpha",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-order-up-provider41-beta"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Fixture Beta",
+        "within": {
+          "id": "provider-order-row-0"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Fixture Alpha",
+        "within": {
+          "id": "provider-order-row-1"
+        }
+      }
+    },
+    {
+      "dump": "provider-order-applied"
+    },
+    {
+      "tap": {
+        "id": "provider-order-toggle"
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-add-custom"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "provider-save-new",
+        "enabled": false
+      }
+    },
+    {
+      "dump": "provider-new-empty"
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-anthropic"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "provider-protocol-responses"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-protocol-chat_completions"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-protocol-gemini"
+      }
+    },
+    {
+      "dump": "provider-four-protocols"
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-responses"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "OpenAI Responses"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "provider-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "Fixture Created",
+      "delay": 0.08
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "Fixture Created"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "provider-base-url"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "https://created.invalid/v1",
+      "delay": 0.08
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://created.invalid/v1"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "provider-save-new",
+        "enabled": true
+      }
+    },
+    {
+      "dump": "provider-new-valid"
+    },
+    {
+      "tap": {
+        "id": "provider-save-new"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-config-tab"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "Fixture Created"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-new-saved"
+    },
+    {
+      "tap": {
+        "id": "provider-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": " X",
+      "delay": 0.08
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "Fixture Created X"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-edited-before-save"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.65,
+        "on": {
+          "type": "Scroll"
+        },
+        "duration": 0.4
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-existing",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-edited-bottom"
+    },
+    {
+      "tap": {
+        "id": "provider-save-existing"
+      },
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "服务已保存"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "text": "Fixture Created X"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture Created"
+      }
+    },
+    {
+      "dump": "provider-edited-list"
+    }
+  ]
+}

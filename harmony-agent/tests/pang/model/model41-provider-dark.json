@@ -1,0 +1,120 @@
+{
+  "name": "model41-provider-dark",
+  "page": "pages/PangModelProviderPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "dark"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "text": "Fixture Alpha"
+      },
+      "timeout": 20
+    },
+    {
+      "dump": "provider-list-dark"
+    },
+    {
+      "longPress": {
+        "id": "provider-row-provider41-beta"
+      },
+      "expectChange": false
+    },
+    {
+      "dump": "provider-delete-confirm-dark"
+    },
+    {
+      "expect": {
+        "text": "Fixture Beta"
+      }
+    },
+    {
+      "back": true,
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "text": "Fixture Beta"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "OpenAI"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "OpenAI"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://provider-moved.invalid/v1"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-detail-dark"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.7,
+        "on": {
+          "type": "Scroll"
+        },
+        "duration": 0.4
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-reset-built-in",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-reset-before-dark"
+    },
+    {
+      "tap": {
+        "id": "provider-reset-built-in"
+      },
+      "expectChange": false
+    },
+    {
+      "dump": "provider-address-change-confirm-dark"
+    },
+    {
+      "back": true,
+      "expectChange": false
+    },
+    {
+      "swipe": {
+        "direction": "down",
+        "distance": 0.7,
+        "on": {
+          "type": "Scroll"
+        },
+        "duration": 0.4
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://provider-moved.invalid/v1"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "provider-reset-cancelled-dark"
+    }
+  ]
+}

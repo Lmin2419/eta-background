@@ -182,6 +182,7 @@ export struct ModelProviderListScreen {
         .width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface_variant_actions'))
     }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .enabled(this.canMove(p.id,direction))
+      .id('provider-order-'+(direction<0?'up-':'down-')+p.id)
       .accessibilityText(direction<0?$r('app.string.provider_i18n_move_up'):$r('app.string.provider_i18n_move_down'))
       .onClick(()=>{void this.move(p.id,direction);})
   }
