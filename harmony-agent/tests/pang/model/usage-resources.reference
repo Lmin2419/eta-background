@@ -1,0 +1,71 @@
+{
+  "reference": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "locales": {
+    "base": {
+      "usage_today_short": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "今"
+      },
+      "usage_day_value": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "%1$s：%2$s tokens"
+      },
+      "hig_usage_table": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "表格"
+      },
+      "hig_usage_chart": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "图表"
+      }
+    },
+    "en_US": {
+      "usage_today_short": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Today"
+      },
+      "usage_day_value": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "%1$s: %2$s tokens"
+      },
+      "hig_usage_table": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Table"
+      },
+      "hig_usage_chart": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Chart"
+      }
+    },
+    "zh_Hant": {
+      "usage_today_short": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "今"
+      },
+      "usage_day_value": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "%1$s：%2$s tokens"
+      },
+      "hig_usage_table": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "表格"
+      },
+      "hig_usage_chart": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "圖表"
+      }
+    }
+  }
+}
