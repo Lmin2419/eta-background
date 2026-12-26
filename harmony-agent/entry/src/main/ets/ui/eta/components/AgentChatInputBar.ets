@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
+import { PangShapes as Shape } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -16,7 +17,6 @@ export struct AgentChatInputBar {
   @State private text: string = '';
   @State private quickVisible: boolean = false;
   @State private modelSheetVisible: boolean = false;
-  @State private attachmentVisible: boolean = false;
   @State private inputTop: number = S.Dp0;
   private identity: string = '';
   private revision: number = -1;
@@ -38,14 +38,6 @@ export struct AgentChatInputBar {
     return Math.max(S.Dp40,Math.min(this.inputTop-S.Dp24,
       modelCount(this.state.picker)*(lineVp+S.Dp26)+this.state.pickerGroups.length*S.Dp32+S.Dp12));
   }
-  @Builder private attachments() {
-    Menu() {
-      MenuItem({content:$r('app.string.attachment_image'),labelInfo:$r('app.string.eta_port_unavailable')}).enabled(false)
-      MenuItem({content:$r('app.string.attachment_file'),labelInfo:$r('app.string.eta_port_unavailable')}).enabled(false)
-      MenuItem({content:$r('app.string.attachment_folder'),labelInfo:$r('app.string.eta_port_unavailable')}).enabled(false)
-      MenuItem({content:$r('app.string.attachment_enter_path'),labelInfo:$r('app.string.eta_port_unavailable')}).enabled(false)
-    }
-  }
   @Builder private quickModels() {
     Column(){AgentModelPickerContent({state:this.state,controller:this.controller})}.width(M.ModelPopupWidth).height(this.quickHeight())
   }
@@ -66,16 +58,12 @@ export struct AgentChatInputBar {
         .padding({left:S.Dp8,right:S.Dp8,top:S.Dp6,bottom:S.Dp6}).backgroundColor($r('app.color.eta_transparent'))
         .onChange((value:string)=>{this.text=value;this.controller?.draft(value);})
       Row() {
-        Button({type:ButtonType.Normal}) {
-          Image(this.state.chat.messageEdit?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_add')).width(C.ActionIconSize).height(C.ActionIconSize).fillColor($r('app.color.miuix_on_surface'))
-        }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
-          .accessibilityText(this.state.chat.messageEdit?$r('app.string.ui_cancel_edit_c698df'):$r('app.string.ui_add_attachment_dba9e8')).onClick(()=>{if(this.state.chat.messageEdit)this.controller?.cancelMessageEdit();else this.attachmentVisible=true;})
-        Blank().width(S.Dp2)
-        // Source Atom means reasoning effort. Disabled pending the protocol/configuration port.
-        Button({type:ButtonType.Normal}) {
-          Image($r('app.media.ic_atom')).width(C.ThinkingIconSize).height(C.ThinkingIconSize).fillColor($r('app.color.miuix_disabled_on_surface'))
-        }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(false)
-          .accessibilityText($r('app.string.eta_port_unavailable')).bindTips($r('app.string.eta_port_unavailable'))
+        if(this.state.chat.messageEdit) {
+          Button({type:ButtonType.Normal}) {
+            Image($r('app.media.ic_rounded_close')).width(C.ActionIconSize).height(C.ActionIconSize).fillColor($r('app.color.miuix_on_surface'))
+          }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+            .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
+        }
         Blank()
         if(this.state.chat.rows.length>0) { AgentContextUsageButton({usage:this.state.contextUsage});Blank().width(S.Dp2) }
         Button({type:ButtonType.Normal}) {
@@ -100,10 +88,9 @@ export struct AgentChatInputBar {
           ))
       }.width('100%')
     }.width('100%').padding({left:S.Dp10,right:S.Dp10,top:S.Dp8,bottom:S.Dp8})
-      .backgroundColor($r('app.color.miuix_surface_container')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).borderRadius(C.InputCornerRadius)
+      .backgroundColor($r('app.color.miuix_surface_container')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).borderRadius(Shape.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
-      .onAreaChange((_old,area)=>{this.inputTop=Number(area.globalPosition.y);})
-      .bindMenu(this.attachmentVisible,this.attachments,{placement:Placement.TopLeft,onDisappear:()=>{this.attachmentVisible=false;}})
+      .onAreaChange((_old,area)=>{const top=Number(area.globalPosition.y);if(this.inputTop!==top)this.inputTop=top;})
       .bindPopup(this.quickVisible,{builder:this.quickModels,placement:Placement.TopRight,enableArrow:false,
         popupColor:$r('app.color.miuix_surface'),onStateChange:(event)=>{if(!event.isVisible)this.dismissPicker();}})
       .bindSheet($$this.modelSheetVisible,this.sheetModels,{height:(M.SheetHeightFraction*100)+'%',showClose:false,
