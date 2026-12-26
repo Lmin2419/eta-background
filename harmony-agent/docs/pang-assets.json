@@ -1154,6 +1154,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "ExtensionFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_extension_filled.svg",
+      "sha256": "3a93945c3cb13b9b54ed41390204b12684c5a6a2890bc8ce7eccabdf6941dc4c",
+      "autoMirror": false
+    },
+    {
       "symbol": "Folder",
       "path": "entry/src/main/resources/base/media/pang_symbol_folder.svg",
       "sha256": "a86ac7518d16afe3ade69eff18d0eaa2ebaf55cdf13fb411e70f20ce79059c58",
@@ -1181,6 +1187,18 @@
       "symbol": "ImageFilled",
       "path": "entry/src/main/resources/base/media/pang_symbol_image_filled.svg",
       "sha256": "63af1eba74753ae55f25caac4ce49e49a49394e49a2144744fb687f9146b0ed3",
+      "autoMirror": false
+    },
+    {
+      "symbol": "InfoFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_info_filled.svg",
+      "sha256": "a215c1ef9090620a8efb5850e3e918d5a50505f8c2bb0ac6af1b0462c2ba5d5b",
+      "autoMirror": false
+    },
+    {
+      "symbol": "InsightsFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_insights_filled.svg",
+      "sha256": "ba435aafe1cd82c1db84c80e1932bb850bd1f819631bed192aca66b8cac146fa",
       "autoMirror": false
     },
     {
@@ -1220,9 +1238,27 @@
       "autoMirror": false
     },
     {
+      "symbol": "MicFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_mic_filled.svg",
+      "sha256": "bc4d8a5559a4052d27229fec1a722e8b4388c88b371c71712fcca8c00a9e8842",
+      "autoMirror": false
+    },
+    {
       "symbol": "MoreHoriz",
       "path": "entry/src/main/resources/base/media/pang_symbol_more_horiz.svg",
       "sha256": "5f6c997299d298fcca72f544792595c0a6e168d63d111c566e2b7e94f51672c4",
+      "autoMirror": false
+    },
+    {
+      "symbol": "NeurologyFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_neurology_filled.svg",
+      "sha256": "56ac5f54aea164bccba7cd5bfb794b6f819d488a02cfbfabda3b7b4876f5ec02",
+      "autoMirror": false
+    },
+    {
+      "symbol": "PaletteFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_palette_filled.svg",
+      "sha256": "5952ea5c3cc0ef0f8585cc4fb0d83bc8c46c0be6ac94b50d21eecc382327fd1f",
       "autoMirror": false
     },
     {
@@ -1244,6 +1280,12 @@
       "autoMirror": false
     },
     {
+      "symbol": "SmartphoneFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_smartphone_filled.svg",
+      "sha256": "9b1e094548424fd70cfa340d2013bf7ba8d5764b232d7aad889667c81c564bca",
+      "autoMirror": false
+    },
+    {
       "symbol": "Stop",
       "path": "entry/src/main/resources/base/media/pang_symbol_stop.svg",
       "sha256": "7fe77cb1b256b279b9dfb7ccb033a0427dbed173f0dcf0ca0346ccb1e793e82b",
@@ -1253,6 +1295,12 @@
       "symbol": "TaskAlt",
       "path": "entry/src/main/resources/base/media/pang_symbol_task_alt.svg",
       "sha256": "668556394421d17ad03964292dc8b5e5f42ceb7f10bbe7d58b2297425cd3e662",
+      "autoMirror": false
+    },
+    {
+      "symbol": "VerifiedUserFilled",
+      "path": "entry/src/main/resources/base/media/pang_symbol_verified_user_filled.svg",
+      "sha256": "3caa36029030582b482e895740928743dcd664d72f05632592df0be077bdff76",
       "autoMirror": false
     }
   ],
