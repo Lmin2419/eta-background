@@ -18,8 +18,8 @@ export struct SettingsScreen {
   private about:CustomDialogController=new CustomDialogController({builder:ItemDescriptionDialog({title:$r('app.string.eta_port_about_title'),description:$r('app.string.eta_about_details')}),customStyle:true});
   private link(url:string):void{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;void openEtaLink(context,url).catch(()=>{});}
   @Builder private icon(source:Resource,color:ResourceColor,enabled:boolean=true){EtaPreferenceIcon({icon:source,color,isEnabled:enabled})}
-  @Builder private row(title:Resource,source:Resource,color:ResourceColor,enabled:boolean,action:()=>void,summary:ResourceStr=''){
-    EtaArrowPreference({title,summary:enabled?summary:$r('app.string.eta_port_unavailable'),isEnabled:enabled,hasLeading:true,startAction:()=>{this.icon(source,color,enabled);},onAction:action})
+  @Builder private row(title:Resource,source:Resource,color:ResourceColor,enabled:boolean,action:()=>void,summary:ResourceStr='',controlId:string=''){
+    EtaArrowPreference({controlId,title,summary:enabled?summary:$r('app.string.eta_port_unavailable'),isEnabled:enabled,hasLeading:true,startAction:()=>{this.icon(source,color,enabled);},onAction:action})
   }
   @Builder private modelProviderRow(){
     EtaArrowPreference({title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+(this.state.chat.model||''):$r('app.string.settings_not_configured'),isEnabled:true,hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_cloud'),$r('app.color.eta_preference_blue'),true);},onAction:()=>this.controller?.navigate('providers')})
@@ -62,7 +62,7 @@ export struct SettingsScreen {
   @Builder private general(){Column(){
     this.row($r('app.string.pang_usage_title'),$r('app.media.ic_rounded_description'),$r('app.color.eta_preference_blue'),true,()=>this.controller?.navigate('localUsage'));EtaPreferenceDivider()
     this.row($r('app.string.pang_import_title'),$r('app.media.ic_rounded_description'),$r('app.color.eta_preference_blue'),true,()=>this.controller?.navigate('localImport'));EtaPreferenceDivider()
-    this.row($r('app.string.appearance_title'),$r('app.media.ic_rounded_palette'),$r('app.color.eta_preference_orange'),true,()=>this.controller?.openAppearance());EtaPreferenceDivider()
+    this.row($r('app.string.appearance_title'),$r('app.media.ic_rounded_palette'),$r('app.color.eta_preference_orange'),true,()=>this.controller?.openAppearance(),'','eta-appearance-open');EtaPreferenceDivider()
     EtaDropdownPreference({title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_language'),$r('app.color.eta_preference_blue'));},
       items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:['default','en','zh-Hans','zh-Hant'].indexOf(this.state.language),onSelectedIndexChange:(index:number)=>{void this.controller?.setLanguage(['default','en','zh-Hans','zh-Hant'][index]);}})
   }}

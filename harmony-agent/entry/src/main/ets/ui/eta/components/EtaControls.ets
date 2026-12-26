@@ -7,6 +7,7 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 
 @Component
 export struct EtaTextButton {
+  @Prop controlId: string = '';
   @Consume('etaPreferenceTheme') preferenceTheme: boolean = false;
   @Prop text: ResourceStr = '';
   @Prop isEnabled: boolean = true;
@@ -27,7 +28,7 @@ export struct EtaTextButton {
     }.constraintSize({ minWidth: B.MinWidth, minHeight: C.ButtonMinHeight }).borderRadius(C.ButtonCornerRadius)
       .padding({ left: C.ButtonPadding.horizontal, right: C.ButtonPadding.horizontal,
         top: C.ButtonPadding.vertical, bottom: C.ButtonPadding.vertical })
-      .backgroundColor(this.containerColor()).enabled(this.isEnabled)
+      .backgroundColor(this.containerColor()).enabled(this.isEnabled).id(this.controlId)
       .onClick(() => { if (this.isEnabled) { this.onAction(); } })
   }
 }

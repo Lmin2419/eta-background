@@ -79,10 +79,10 @@ export struct ConversationPanePanel {
     Text(group.section==='Archived'?$r('app.string.pang_conversation_archived'):group.section==='Pinned'?$r('app.string.conversation_section_pinned'):group.section==='Today'?$r('app.string.conversation_section_today'):group.label).fontSize(F.Footnote1).fontWeight(W.SemiBold).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({left:M.SectionIconGap})
     Text(String(group.items.length)).fontSize(F.Footnote1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface_variant_actions')).margin({left:M.SectionCountGap})
   }.width('100%').padding({top:M.SectionTopPadding,bottom:M.SectionBottomPadding})}
-  @Builder private dock(icon:Resource,label:Resource,enabled:boolean,action:()=>void){Button({type:ButtonType.Normal}){
+  @Builder private dock(icon:Resource,label:Resource,enabled:boolean,action:()=>void,controlId:string=''){Button({type:ButtonType.Normal}){
     Image(icon).width(M.DockEntryIconSize).height(M.DockEntryIconSize).fillColor(enabled?$r('app.color.miuix_on_surface'):$r('app.color.miuix_disabled_on_surface'))
   }.layoutWeight(1).constraintSize({minHeight:M.RowMinHeight}).borderRadius(M.DockEntryCornerRadius).backgroundColor($r('app.color.eta_transparent')).padding(S.Dp0)
-    .enabled(enabled).accessibilityText(label).bindTips(enabled?label:$r('app.string.eta_port_unavailable')).onClick(action)}
+    .enabled(enabled).id(controlId).accessibilityText(label).bindTips(enabled?label:$r('app.string.eta_port_unavailable')).onClick(action)}
   build(){Column(){
     Row(){
       Text('PANG').fontFamily('serif').fontSize(T.BrandTitle).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
@@ -99,7 +99,7 @@ export struct ConversationPanePanel {
     Row(){
       this.dock($r('app.media.ic_rounded_add_comment'),$r('app.string.action_new_conversation'),true,()=>{this.controller?.drawer(false);void this.controller?.newConversation();})
       this.dock($r('app.media.pang_symbol_task_alt'),$r('app.string.pang_tasks_title'),this.state.ready,()=>this.controller?.navigate('tasks'))
-      this.dock($r('app.media.ic_rounded_settings'),$r('app.string.action_settings'),true,()=>this.controller?.navigate('settings'))
+      this.dock($r('app.media.ic_rounded_settings'),$r('app.string.action_settings'),true,()=>this.controller?.navigate('settings'),'eta-settings-open')
       this.dock($r('app.media.ic_rounded_cloud'),$r('app.string.conversation_dock_models'),true,()=>this.controller?.navigate('providers'))
     }.width('100%').padding({left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding,top:M.DockTopGap,bottom:M.BottomInset})
   }.width('100%').height('100%').backgroundColor($r('app.color.eta_conversation_pane'))}
