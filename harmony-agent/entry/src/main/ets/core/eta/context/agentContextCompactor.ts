@@ -23,10 +23,18 @@ export function canSplit(history: JsonObject[], end: number): boolean {
   if (end <= 0 || end > history.length || history[end - 1].role === 'user' || history[end]?.role === 'tool') return false;
   const open = new Set<string>(); for (const m of history.slice(0, end)) { for (const id of toolCallIds(m)) open.add(id); if (m.role === 'tool') open.delete(string(m.tool_call_id)); } return !open.size;
 }
-export async function compactContext(config: ProviderModelConfig, provider: ContextProvider, control: ProviderRunControl, messages: JsonObject[], systemCount: number, sensitiveIds: Set<string>, sessionId = '', roleplay = false): Promise<JsonObject[]> {
+export async function compactContext(config: ProviderModelConfig, provider: ContextProvider, control: ProviderRunControl, messages: JsonObject[], systemCount: number, sensitiveIds: Set<string>, sessionId = '', roleplay = false, keepRecentTurns = 0): Promise<JsonObject[]> {
   control.check(); if (pendingSignedContext(messages)) throw signedContextFailure(messages);
   const history = messages.slice(systemCount); let latestUser = -1; history.forEach((m, i) => { if (m.role === 'user' && !Object.prototype.hasOwnProperty.call(m, '_eta_observation')) latestUser = i; });
-  let end = history.length; while (end > 0 && !canSplit(history, end)) end--; if (!end) throw new AgentModelFailure('CONTEXT_NOT_COMPACTABLE', false, '没有可安全压缩的完整历史批次。');
+  let end = history.length;
+  if(keepRecentTurns>0){
+    let needed=keepRecentTurns;
+    while(end>0&&needed>0){
+      const item=history[--end];
+      if(item.role==='user'&&!item._eta_observation)needed--;
+    }
+  }
+  while (end > 0 && !canSplit(history, end)) end--; if (!end) throw new AgentModelFailure('CONTEXT_NOT_COMPACTABLE', false, '没有可安全压缩的完整历史批次。');
   const protectedUser = latestUser >= 0 && latestUser < end ? history[latestUser] : null;
   const durable = transcript(history.slice(0, end).filter(m => m !== protectedUser), 0, sensitiveIds);
   if (!durable.length) throw new AgentModelFailure('CONTEXT_NOT_COMPACTABLE', false, '没有可压缩的历史内容。');

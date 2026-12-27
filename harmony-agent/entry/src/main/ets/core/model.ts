@@ -1,7 +1,7 @@
 import { ModelMetadata, metadataFor, safeHeaders } from './modelMetadata';
 import { Message, ModelClient, ModelReply, RunControl } from './types';
 import { ModelProtocol, completeProtocol } from './protocols';
-import { completeFoundationProvider } from './eta/protocol/foundationProviderBridge';
+import { completeFoundationProvider,compactFoundationHistory } from './eta/protocol/foundationProviderBridge';
 import {fetchGeminiCatalog} from './eta/geminiModelCatalog';
 import { ModelReasoningCapabilities } from './eta/protocol/providerTypes';
 
@@ -97,6 +97,25 @@ export class OpenAIClient implements ModelClient {
   private sessionId = 'request-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
   constructor(private settings: ModelSettings, private transport: HttpTransport, private tools: Record<string,unknown>[] = TOOLS) {}
   cancel(): void { this.transport.cancel(); }
+  async compactAfterTools(messages:Message[],inputTokens:number,control:RunControl):Promise<Message[]>{
+    const config=this.settings,context=config.contextCompaction;
+    if(!context||!config.autoCompactionEnabled||!config.contextWindow||inputTokens<config.contextWindow*0.85)return messages;
+    const event={operationId:context.operationId,before:inputTokens};
+    try{
+      context.onCompaction?.({...event,phase:'started'});
+      const next=await compactFoundationHistory(config,modelEndpoint(config).replace(/\/chat\/completions$/,''),this.transport,messages,control,context.operationId);
+      control.check();
+      if(next!==messages){
+        context.carriedToolSummary=true;
+        context.onCompaction?.({...event,phase:'completed'});
+        return next;
+      }
+    }catch(_){
+      control.check();
+      context.onCompaction?.({...event,phase:'failed',reasonCode:'CONTEXT_SUMMARY_FAILED'});
+    }
+    return messages;
+  }
   async complete(messages: Message[], control: RunControl, onText?: (text:string)=>void,onReasoning?:(text:string)=>void): Promise<ModelReply> {
     control.check();
     if(this.settings.systemPrompt?.trim())messages=[{role:'system',content:this.settings.systemPrompt.trim()},...messages.filter(m=>m.role!=='system')];

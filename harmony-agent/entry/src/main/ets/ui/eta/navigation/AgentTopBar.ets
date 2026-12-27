@@ -14,6 +14,8 @@ import { etaRouteTitle } from './RouteTitles';
 @Component
 export struct AgentTopBar {
   @Prop conversationTitle: string = '';
+  @Prop canCompact:boolean=false;
+  onCompact:()=>void=()=>{};
   @Prop contextUsage:AgentContextUsageUi={contextTokens:null,contextWindow:null};
   @Prop route: AppRouteName = AppRouteName.Home;
   @Prop isWide: boolean = false;
@@ -56,6 +58,10 @@ export struct AgentTopBar {
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = false; this.onNewConversation(); })
       if(this.canSelectMessages){MenuItem({content:$r('app.string.message_selection_start'),startIcon:$r('app.media.ic_rounded_checklist')}).id('pang-select-messages-more')
         .enabled(this.isEnabled).onClick(()=>{this.menuOpen=false;this.onSelectMessages(this.openedSelectionToken,this.openedSelectionConversation);})}
+      if(this.canCompact){
+        MenuItem({content:$r('app.string.context_compact_action'),startIcon:$r('app.media.ic_rounded_compress')})
+          .id('context-compact-more').onClick(()=>{this.menuOpen=false;this.onCompact();})
+      }
       // Terminal / Kimi Web require the C-class Linux environment and are hidden.
       // Auto-read only exists when a speech provider is configured; speech is not connected yet.
     }
@@ -63,7 +69,7 @@ export struct AgentTopBar {
   @Builder private actions() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
-        AgentContextUsageButton({usage:this.contextUsage})
+        AgentContextUsageButton({usage:this.contextUsage,canCompact:this.canCompact,onCompact:this.onCompact})
       }
       if(this.conversationTitle.length===0&&this.localSearch){
         Button({type:ButtonType.Normal}){

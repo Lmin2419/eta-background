@@ -125,6 +125,10 @@ export class AgentLoop {
           control.check();
           this.emit(finished);
         }
+        if(this.options.allowDevice===false&&reply.usage&&this.model.compactAfterTools){
+          this.history=await this.model.compactAfterTools(this.history,reply.usage.input,control);
+          control.check();
+        }
         this.history.push(...images);
         // Keep at most two visual observations; tool-call/result pairs stay intact.
         this.history = this.history.filter((message, index, history) => {

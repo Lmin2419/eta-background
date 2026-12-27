@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FoundationController } from '../../../entry/src/main/ets/core/foundation/controller';
+import { ConversationRepository,conversationContext } from '../../../entry/src/main/ets/core/conversations';
+import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
+import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
+import { RuntimePreferencesRepository } from '../../../entry/src/main/ets/core/eta/runtimePreferences';
+import { WEB_TOOLS } from '../../../entry/src/main/ets/core/webTools';
+import { savedSummary } from '../../../entry/src/main/ets/core/pang/chat/contextCompaction';
+
+const storage=()=>{let data='';return {read:async()=>data,write:async(raw:string)=>{data=raw;}};};
+const reply=(content:string,tokens=0)=>JSON.stringify({choices:[{message:{role:'assistant',content},finish_reason:'stop'}],
+  usage:{prompt_tokens:tokens,completion_tokens:12,total_tokens:tokens+12}});
+async function fixture(hold=false,withTools=false){
+  const history=storage(),preferences=storage(),requests:string[]=[];
+  let serial=0,started=()=>{},release=(_value:string)=>{},cancelled=false;
+  const uuid=()=>String(++serial);
+  const running=new Promise<void>(resolve=>{started=resolve;}),wait=new Promise<string>(resolve=>{release=resolve;});
+  const profiles=new ProfileRepository(storage(),{put:async()=>{},get:async()=>'',remove:async()=>{}},uuid);
+  await profiles.load();
+  const profile=await profiles.save({id:'',name:'Example',baseUrl:'https://model.example/v1',model:'sample',models:['sample','tiny'],
+    metadata:[{id:'sample',name:'Test',source:'custom',contextWindow:10000}],streaming:false,screenshots:false,allowInsecureHttp:false},'',false);
+  async function open(){
+    const chats=new ConversationRepository(history,uuid),drafts=new DraftRepository(storage());
+    const runtimePreferences=new RuntimePreferencesRepository(preferences);
+    const c=new FoundationController({chats,drafts,profiles,uuid,runtimePreferences,
+      load:async()=>{await chats.load();await drafts.load();await runtimePreferences.load();},
+      chatTools:()=>withTools?{definitions:WEB_TOOLS,device:{invalidate(){},async execute(){return {ok:true,message:'tool-result-'.repeat(100)};}}}:undefined,
+      transport:()=>({cancel(){cancelled=true;},post:async(_url,_headers,body)=>{
+        requests.push(body);
+        if(body.includes('你负责为随身助手生成继续任务所需的上下文摘要')){started();return hold?wait:reply('Summary');}
+        if(withTools&&requests.length===1)return JSON.stringify({choices:[{message:{role:'assistant',content:null,
+          tool_calls:[{id:'a',type:'function',function:{name:'web_search',arguments:'{"query":"example"}'}}]},finish_reason:'tool_calls'}],
+          usage:{prompt_tokens:9000,completion_tokens:50,total_tokens:9050}});
+        return reply('Answer',withTools?100:6100);
+      }})});
+    await c.initialize();return c;
+  }
+  const c=await open(),id=c.snapshot().chat.id;
+  for(let i=0;i<4;i++){
+    const {turnId}=await c.ports.chats.begin(id,'original question '+i,'sample',profile.id,'chat');
+    await c.ports.chats.finish(id,turnId,'completed','original reply '+i+' data'.repeat(100));
+  }
+  return {open,c,id,release,requests,running,profile,cancelled:()=>cancelled};
+}
+test('manual action creates no chat turn, survives restart and replaces only the model context',async()=>{
+  const f=await fixture(),initial=f.c.ports.chats.get(f.id)!,before=(await f.open()).ports.chats.get(f.id)!;
+  await f.c.updateRuntimePreferences({autoCompactionEnabled:false});
+  assert.equal(f.c.snapshot().chat.canCompact,true);
+  await f.c.compactContext(f.id);
+  assert.equal(f.requests.length,1);assert.equal(JSON.parse(f.requests[0]).tools,undefined);
+  assert.equal(f.c.snapshot().chat.compaction,'saved');
+  assert.deepEqual(f.c.ports.chats.get(f.id)?.turns,initial.turns);
+  assert.equal(f.c.compactionSummary(f.id),'Summary');
+  const restored=await f.open(),after=restored.ports.chats.get(f.id)!;
+  assert.deepEqual(after.turns,before.turns);
+  assert.equal(savedSummary(after),'Summary');assert.ok(!restored.snapshot().chat.canCompact);
+  assert.doesNotMatch(JSON.stringify(conversationContext(after)),/original reply/);
+  restored.draft('next');await restored.send();await restored.runtime.idle();
+  assert.match(f.requests[1],/Summary/);assert.doesNotMatch(f.requests[1],/original reply/);
+});
+test('user cancellation and history edits prevent a late summary from overriding durable state',async()=>{
+  const f=await fixture(true),run=f.c.compactContext(f.id);
+  await f.running;assert.equal(f.c.snapshot().chat.compaction,'manual');
+  f.c.cancelCompaction(f.id);assert.ok(f.cancelled());f.release(reply('Late'));await run;
+  assert.equal(f.c.ports.chats.get(f.id)?.modelCheckpoint,undefined);
+  const g=await fixture(true),changed=g.c.compactContext(g.id);await g.running;
+  await g.c.ports.chats.truncateFrom(g.id,g.c.snapshot().chat.rows[2].id);
+  g.release(reply('Late'));await changed;
+  assert.equal(g.c.ports.chats.get(g.id)?.modelCheckpoint,undefined);
+  assert.equal(g.c.snapshot().chat.rows.length,2);
+});
+test('background compaction uses the secondary model and preserves recent turns without blocking chat',async()=>{
+  const f=await fixture(true);
+  await f.c.updateRuntimePreferences({backgroundCompaction:true,compactionModel:f.profile.id+':tiny',startPercent:60,keepRecentTurns:2});
+  f.c.draft('latest');await f.c.send();await f.c.runtime.idle();await f.running;
+  assert.equal(f.c.snapshot().chat.compaction,'background');assert.equal(f.c.snapshot().busy,false);
+  assert.equal(JSON.parse(f.requests[1]).model,'tiny');assert.doesNotMatch(f.requests[1],/latest|original question 3/);
+  f.release(reply('Summary'));await new Promise(resolve=>setImmediate(resolve));
+  const c=await f.open(),context=JSON.stringify(conversationContext(c.ports.chats.get(f.id)!));
+  assert.match(context,/Summary/);assert.match(context,/original question 3/);assert.match(context,/latest/);
+  assert.doesNotMatch(context,/original question 2/);
+  assert.equal(c.snapshot().runtimePreferences.keepRecentTurns,2);
+});
+test('tool boundaries compact full responses, then commit only the summary and terminal text',async()=>{
+  const f=await fixture(false,true);
+  f.c.draft('new goal');await f.c.send();await f.c.runtime.idle();
+  assert.equal(f.requests.length,3);assert.match(f.requests[1],/tool-result-/);
+  assert.match(f.requests[2],/Summary/);assert.match(f.requests[2],/new goal/);assert.doesNotMatch(f.requests[2],/tool-result-/);
+  const c=await f.open(),chat=c.ports.chats.get(f.id)!;
+  assert.equal(c.compactionSummary(f.id),'Summary');assert.equal(chat.turns[4].reply,'Answer');
+  assert.doesNotMatch(JSON.stringify(chat.modelCheckpoint),/tool-result-/);
+});

@@ -14,6 +14,7 @@ import {EtaArrowPreference} from '../../eta/components/EtaPreferenceRow';
 export struct AuxiliaryModelPicker {
   @Prop state:ShellState=emptyShellState();
   @Prop modelTitle:ResourceStr='';
+  @Prop customEffortOnly:boolean=false;
   @Prop modelKey:string='';
   @Prop effort:ReasoningEffort|null=null;
   @Prop isEnabled:boolean=false;
@@ -28,6 +29,7 @@ export struct AuxiliaryModelPicker {
   }
   private modelSummary():ResourceStr{
     const chosen=this.selected();
+    if(!chosen&&this.customEffortOnly)return $r('app.string.compaction_settings_follow_conversation');
     return chosen?chosen.provider+' / '+chosen.model:this.follow();
   }
   private options(key:string):ReasoningEffort[]{
@@ -55,7 +57,7 @@ export struct AuxiliaryModelPicker {
   }
   private choose(key:string):void{
     this.sheet=false;
-    if(this.isEnabled)this.onChange(key,this.effort&&this.options(key).includes(this.effort)?this.effort:null);
+    if(this.isEnabled)this.onChange(key,!this.customEffortOnly&&this.effort&&this.options(key).includes(this.effort)?this.effort:null);
   }
   private setEffort(value:ReasoningEffort|null):void{
     this.menu=false;
@@ -88,7 +90,7 @@ export struct AuxiliaryModelPicker {
         .bindSheet($$this.sheet,this.picker,{height:'78%',showClose:false,backgroundColor:$r('app.color.miuix_surface')})
       EtaPreferenceDivider({hasLeading:false})
       EtaArrowPreference({controlId:'aux-effort',title:$r('app.string.conversation_title_settings_reasoning_effort'),
-        summary:this.effortSummary(),isEnabled:this.isEnabled&&this.options(this.modelKey).length>0,onAction:()=>{this.menu=true;}})
+        summary:this.effortSummary(),isEnabled:this.isEnabled&&(!this.customEffortOnly||!!this.selected())&&this.options(this.modelKey).length>0,onAction:()=>{this.menu=true;}})
         .bindMenu(this.menu,this.efforts,{onDisappear:()=>{this.menu=false;}})
     }.width('100%')
   }
