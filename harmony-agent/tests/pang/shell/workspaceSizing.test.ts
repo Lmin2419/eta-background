@@ -51,3 +51,21 @@ test('workspace fixture has retained selected conversation and local draft, all 
   assert.equal(fixture.nextDetailMount(),1);
   assert.equal(fixture.transportAttempts(),0);
 });
+
+test('draft witness reads written data on existing delayed flush without shell keystroke notifications',{timeout:3000},async()=>{
+  const fixture=createWorkspacePreviewFixture();
+  await fixture.controller.initialize();
+  let shellNotifications=0;
+  const unsubShell=fixture.controller.subscribe(()=>shellNotifications++);
+  let unsubscribe:()=>void=()=>{};
+  const receipt=new Promise<void>(resolve=>{unsubscribe=fixture.subscribePersistedDraft(()=>resolve());});
+  assert.equal(fixture.persistedDraftText(),'');
+  fixture.controller.draft('independent persisted draft');
+  assert.equal(fixture.controller.snapshot().chat.input,'independent persisted draft');
+  assert.equal(fixture.persistedDraftText(),'');
+  await receipt;
+  assert.equal(fixture.persistedDraftText(),'independent persisted draft');
+  assert.equal(shellNotifications,0);
+  assert.equal(fixture.transportAttempts(),0);
+  unsubscribe();unsubShell();
+});

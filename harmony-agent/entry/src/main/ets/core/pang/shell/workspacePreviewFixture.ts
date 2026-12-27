@@ -7,17 +7,21 @@ import { FoundationController } from '../../foundation/controller';
 import { HttpTransport } from '../../model';
 
 class WorkspaceFixtureMemory {
-  constructor(private raw:string=''){}
+  constructor(private raw:string='',private written:()=>Promise<void>=async()=>{}){}
   async read():Promise<string>{return this.raw;}
-  async write(value:string):Promise<void>{this.raw=value;}
+  async write(value:string):Promise<void>{this.raw=value;await this.written();}
 }
 export interface WorkspacePreviewFixture {
   controller:FoundationController;
   nextDetailMount:()=>number;
   transportAttempts:()=>number;
+  persistedDraftText:()=>string;
+  subscribePersistedDraft:(listener:()=>void)=>(()=>void);
 }
 export function createWorkspacePreviewFixture():WorkspacePreviewFixture {
   let counter=0,calls=0,mounts=0;
+  let persistedDraft='';
+  const draftListeners=new Set<()=>void>();
   const id=()=> 'workspace-preview-'+String(++counter);
   const profiles=new ProfileRepository(new WorkspaceFixtureMemory(JSON.stringify({selectedId:'workspace-profile',profiles:[{
     id:'workspace-profile',name:'示例模型服务',baseUrl:'https://fixture.invalid/v1',model:'示例模型',models:['示例模型'],
@@ -31,7 +35,17 @@ export function createWorkspacePreviewFixture():WorkspacePreviewFixture {
   ]};
   let controller:FoundationController;
   const chats=new ConversationRepository(new WorkspaceFixtureMemory(JSON.stringify(document)),id,Date.now,()=>controller?.changed(),2);
-  const drafts=new DraftRepository(new WorkspaceFixtureMemory());
+  // The production composer intentionally does not notify the shell every
+  // keystroke. Its existing delayed flush writes this memory storage normally.
+  // Observe that write by reading a fresh repository back from the same storage;
+  // do not echo the expected fixture text, and do not call controller.changed().
+  const draftStorage=new WorkspaceFixtureMemory('',async()=>{
+    const readback=new DraftRepository(draftStorage);
+    await readback.load();
+    persistedDraft=readback.message(chats.selectedId).text;
+    for(const listener of draftListeners)listener();
+  });
+  const drafts=new DraftRepository(draftStorage);
   const transport=():HttpTransport=>({
     cancel:()=>{},
     get:async()=>{calls++;throw Error('Workspace preview has no external service');},
@@ -40,5 +54,6 @@ export function createWorkspacePreviewFixture():WorkspacePreviewFixture {
   });
   controller=new FoundationController({chats,profiles,drafts,uuid:id,transport,
     load:async()=>{await profiles.load();await chats.load();await drafts.load();}});
-  return {controller,nextDetailMount:()=>++mounts,transportAttempts:()=>calls};
+  return {controller,nextDetailMount:()=>++mounts,transportAttempts:()=>calls,persistedDraftText:()=>persistedDraft,
+    subscribePersistedDraft:(listener:()=>void)=>{draftListeners.add(listener);return ()=>{draftListeners.delete(listener);};}};
 }

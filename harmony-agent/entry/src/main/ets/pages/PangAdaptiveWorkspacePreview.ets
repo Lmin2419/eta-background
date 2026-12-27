@@ -34,16 +34,23 @@ struct PangAdaptiveWorkspacePreview {
   @State private receipt:string='';
   private fixture=createWorkspacePreviewFixture();
   private unsubscribe:(()=>void)|undefined;
+  private unsubscribeDraft:(()=>void)|undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme',false);
     this.unsubscribe=this.fixture.controller.subscribe(()=>{
       this.state=this.fixture.controller.snapshot();
-      this.receipt='Fixture draft: '+this.state.chat.input+'; transport: '+String(this.fixture.transportAttempts());
+      this.refreshReceipt();
     });
+    this.unsubscribeDraft=this.fixture.subscribePersistedDraft(()=>this.refreshReceipt());
     void this.fixture.controller.initialize();
   }
-  aboutToDisappear():void{this.unsubscribe?.();}
+  private refreshReceipt():void{
+    // Only this fixture-only witness observes the actual delayed memory write.
+    // Leave the production shell snapshot unaffected by composer keystrokes.
+    this.receipt='Fixture draft: '+this.fixture.persistedDraftText()+'; transport: '+String(this.fixture.transportAttempts());
+  }
+  aboutToDisappear():void{this.unsubscribe?.();this.unsubscribeDraft?.();}
   onBackPress():boolean{return this.fixture.controller.back();}
   private active():PangHubTab{
     if(this.state.screen==='projects')return 'projects';
