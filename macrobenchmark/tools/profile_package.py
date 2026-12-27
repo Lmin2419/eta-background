@@ -20,8 +20,10 @@ def recorded_rules(source):
         if "*" in rule or not re.match(r"^[HSP]*L[^;]+;(?:->.+)?$", rule):
             raise ValueError("Expected an exact class or method from BaselineProfileRule")
         lines.append(rule)
-    for name in ("ui/MainActivity", "ui/screens/desktop/DesktopChat", "agent/overlay/TaskIsland"):
-        if not any(APP + name in rule for rule in lines):
+    # A method merely taking a screen type as an argument does not record that screen.
+    owners = {rule.lstrip("HSP").split(";", 1)[0].split("$", 1)[0] for rule in lines}
+    for name in ("ui/MainActivity", "ui/screens/desktop/DesktopChatScreenKt", "agent/overlay/TaskIslandKt"):
+        if APP + name not in owners:
             raise ValueError(f"Profile lacks {name}")
     return "\n".join(dict.fromkeys(lines)) + "\n"
 
