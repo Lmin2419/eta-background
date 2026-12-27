@@ -87,7 +87,7 @@ export interface PangSettingsAvailability {
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
   if(value.memory)rows.push('ui_memory_b55ff5');
-  if(value.appearance)rows.push('appearance_title');
+  if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
   if(value.language)rows.push('settings_language');
   if(value.localBackup)rows.push('pang_backup_inventory_title');
   if(value.localImport)rows.push('pang_import_title');

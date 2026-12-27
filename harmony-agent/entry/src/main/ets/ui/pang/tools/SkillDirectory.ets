@@ -1,6 +1,7 @@
 // Read-only portion of Android AgentSkillsScreen / SkillSwitchRow at bc970716.
 // Not a complete Skills screen or a route. A host must supply real metadata; no operation port.
 import { SkillDirectoryGroups, SkillDirectoryItem } from '../../../core/pang/tools/skillDirectory';
+import { renderKey } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaPreferenceDefaults as P, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
@@ -32,29 +33,31 @@ struct SkillDescriptionRow {
   }
 }
 
+interface SkillGroupView {title:ResourceStr;items:SkillDirectoryItem[];}
+
 @Component
 export struct SkillDirectory {
   @Prop groups:SkillDirectoryGroups|null=null;
-  @Builder private installed(title:ResourceStr,items:SkillDirectoryItem[]){
-    EtaPreferenceGroupTitle({title:title})
-    EtaPreferenceGroup({content:()=>{ForEach(items,(item:SkillDirectoryItem,index:number)=>{
+  @Builder private installed(group:SkillGroupView){
+    EtaPreferenceGroupTitle({title:group.title})
+    EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
       SkillDescriptionRow({item:item})
-    },(item:SkillDirectoryItem)=>item.id)}})
+    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item)+String(index>0))}})
   }
-  @Builder private removed(items:SkillDirectoryItem[]){
-    EtaPreferenceGroupTitle({title:$r('app.string.ui_removed_4e5c49')})
-    EtaPreferenceGroup({content:()=>{ForEach(items,(item:SkillDirectoryItem,index:number)=>{
+  @Builder private removed(group:SkillGroupView){
+    EtaPreferenceGroupTitle({title:group.title})
+    EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
       Text(item.name).width('100%').fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_background'))
         .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({minHeight:P.RowMinHeight}).padding({left:P.SidePadding,right:P.SidePadding,top:S.Dp12,bottom:S.Dp12}).id('pang-skill-removed-'+item.id)
-    },(item:SkillDirectoryItem)=>item.id)}})
+    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item.name)+String(index>0))}})
   }
   build(){Column(){
     if(this.groups){
-      if(this.groups.builtin.length){this.installed($r('app.string.ui_built_in_skills_1ceedf'),this.groups.builtin)}
-      if(this.groups.user.length){this.installed($r('app.string.ui_user_skills_748e7f'),this.groups.user)}
-      if(this.groups.removed.length){this.removed(this.groups.removed)}
+      if(this.groups.builtin.length){this.installed({title:$r('app.string.ui_built_in_skills_1ceedf'),items:this.groups.builtin})}
+      if(this.groups.user.length){this.installed({title:$r('app.string.ui_user_skills_748e7f'),items:this.groups.user})}
+      if(this.groups.removed.length){this.removed({title:$r('app.string.ui_removed_4e5c49'),items:this.groups.removed})}
     }
   }.width('100%')}
 }

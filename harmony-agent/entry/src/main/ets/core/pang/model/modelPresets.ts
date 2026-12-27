@@ -52,8 +52,10 @@ function same(a:ModelPreset,b:ModelPreset):boolean{
 /** Exact locally visible available provider/model pair; no fallback based on label or model ID alone. */
 export function availablePresetModel(profiles:readonly ModelProfile[],picker:AgentModelPickerUiState,t:PresetTarget):AgentModelOptionUi|null{
   if(!validTarget(t))return null;
-  const option=picker.providerGroups.find(group=>group.providerId===t.profileId)?.models.find(model=>model.modelId===t.modelId);
-  const profile=profiles.find(p=>p.id===t.profileId);
+  const candidates=picker.providerGroups.filter(group=>group.providerId===t.profileId).flatMap(group=>group.models.filter(model=>model.providerId===t.profileId&&model.modelId===t.modelId));
+  const matchingProfiles=profiles.filter(p=>p.id===t.profileId);
+  if(candidates.length!==1||matchingProfiles.length!==1)return null;
+  const option=candidates[0],profile=matchingProfiles[0];
   if(!option||!profile||profile.isEnabled===false||profile.metadata?.find(model=>model.id===t.modelId)?.enabled===false)return null;
   if(t.effort!==null&&!foundationReasoningChoices(profile,t.modelId).includes(t.effort))return null;
   return option;
@@ -73,6 +75,16 @@ export class ModelPresetRepository{
     const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});return result;
   }
   async list():Promise<ModelPreset[]>{return this.serial(async()=>parseModelPresets(await this.storage.read()).presets);}
+  /** Keep the exact stored preset stable during one explicit local selection; no preset write. */
+  selectStored(expected:ModelPreset,apply:(preset:PresetTarget)=>Promise<void>):Promise<void>{
+    const captured={...expected};
+    return this.serial(async()=>{
+      const rows=parseModelPresets(await this.storage.read()).presets;
+      const current=rows.find(p=>p.id===captured.id);
+      if(!current||!same(current,captured))throw Error('model preset changed');
+      await apply({profileId:current.profileId,modelId:current.modelId,effort:current.effort});
+    });
+  }
   add(name:string,target:PresetTarget,stillAvailable:(value:PresetTarget)=>boolean):Promise<ModelPreset[]>{
     // Explicitly project target to exclude extra caller properties (including credentials).
     const selected:PresetTarget={profileId:target.profileId,modelId:target.modelId,effort:target.effort};

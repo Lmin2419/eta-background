@@ -70,7 +70,7 @@
     "09-provider-edit.json": {
       "name": "09-provider-edit",
       "original_sha256": "b1875d588d3cb1806920386a83a5299f9ea4f915a2be1fd30ff75445d545f282",
-      "accepted_sha256": "f23a125ee42fdac4b656c1d15446def16129a650bbdab82b3cc4afc2e5216ba6",
+      "accepted_sha256": "989190353c256d9408a63776ebc3ed20aadf9d867deb198a2d22b3844cdd6e06",
       "lines": [
         "model"
       ]
@@ -227,7 +227,7 @@
     "29-provider-order.json": {
       "name": "29-provider-order",
       "original_sha256": "de20dded95e4d6c3dbb772a641aa15354c558d127fb1d10886613e8adf451ea7",
-      "accepted_sha256": "89bb1d05375a8944f878c0d85aedbb4b0c626aca866339a3ad1ad27626aa5d42",
+      "accepted_sha256": "0e920ccb9128e0f88b0f99a84b64e88a3433c23c3eea44e7e334eece55479e32",
       "lines": [
         "model"
       ]
@@ -235,7 +235,7 @@
     "30-pang-local-hub-tabs.json": {
       "name": "30-pang-local-hub-tabs",
       "original_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
-      "accepted_sha256": "7c057f0ef881140b457abb083f1ddeb5ea85a3c2402aca58095fd1dc49434eac",
+      "accepted_sha256": "a4607bf915d8bc7b965bb7eb53ee580a9766b1d3ed5d9ee5da217740fec8e206",
       "lines": [
         "library",
         "shell",
@@ -286,7 +286,7 @@
     "36-pang-local-usage.json": {
       "name": "36-pang-local-usage",
       "original_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
-      "accepted_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
+      "accepted_sha256": "092b40a8603e185677de15e27f7d1e24c9229617f77e64c3c507c9284fe83d9f",
       "lines": [
         "data",
         "model"
@@ -346,7 +346,7 @@
     "43-pang-known-usage.json": {
       "name": "43-pang-known-usage",
       "original_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
-      "accepted_sha256": "3346c6b2bd6ecf48c15afea738256ac4231e2c9ce5d1f27f862cc12a61a60a31",
+      "accepted_sha256": "07d2ddea892bc26c6f3e85fc69d35d8e998bf29671ed5a26be62d295c9425bae",
       "lines": [
         "data",
         "model"
@@ -355,7 +355,7 @@
     "44-pang-message-usage.json": {
       "name": "44-pang-message-usage",
       "original_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
-      "accepted_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
+      "accepted_sha256": "77d4c0599d005051592e72ff6bad605e2bb1d4c654a658fca5c6068294e50ce7",
       "lines": [
         "chat",
         "model"

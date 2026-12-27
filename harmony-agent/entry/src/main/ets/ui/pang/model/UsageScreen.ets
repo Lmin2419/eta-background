@@ -1,20 +1,28 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/usage/UsageScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // Retained local conversation data only; no unimplemented limit, cache measurement, ledger or billing.
-import { intl, i18n } from '@kit.LocalizationKit';
+import { i18n, intl } from '@kit.LocalizationKit';
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalUsageSummary,LocalUsageTotals,LocalUsageModel,localUsageSummary,formatLocalUsageCount } from '../../../core/eta/presentation/localUsage';
-import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey } from '../../../core/pang/model/usagePresentation';
+import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey,compactUsageCount,usageAxisWeekday } from '../../../core/pang/model/usagePresentation';
 import { PangSpacing as P,PangShapes as R,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { ProviderSection } from '../../eta/pages/providers/ProviderComponents';
 import { EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { renderKey } from '../../../core/eta/renderKey';
+function appUsageLanguage():string{
+  try{
+    const language=i18n.System.getAppPreferredLanguage();
+    if(language&&language!=='default')return language;
+  }catch(_){}
+  try{return i18n.System.getSystemLocale()||'zh';}catch(_){return 'zh';}
+}
 @Component
 export struct UsageScreen {
   readSnapshot:()=>ConversationDocument|null=()=>null;
   now:()=>number=()=>Date.now();
+  language:()=>string=appUsageLanguage;
   onBack:()=>void=()=>{};
   @State private report:LocalUsageSummary|null=null;
   @State private table:boolean=false;
@@ -27,8 +35,11 @@ export struct UsageScreen {
     catch(_){this.report=null;}
   }
   private amount(n:number|null):string{
-    return formatLocalUsageCount(n,(count:number)=>new intl.NumberFormat(i18n.System.getAppPreferredLanguage(),
-      {maximumFractionDigits:0,useGrouping:true}).format(count))??'—';
+    return compactUsageCount(n,this.language())??'—';
+  }
+  private exactAmount(n:number|null):string{
+    // Keep the untouched integer in the accessibility label for every compact visual value.
+    return formatLocalUsageCount(n,(count:number)=>String(count))??'—';
   }
   @Builder private counts(totals:LocalUsageTotals){
     Text($r('app.string.pang_usage_recorded_turns',totals.knownTurns)).fontSize(T.Footnote)
@@ -42,11 +53,11 @@ export struct UsageScreen {
     if(stacked){
       Row({space:P.Sm}){
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
-        Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+        Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id(id+'-value').accessibilityText(this.exactAmount(n))
       }.width('100%').id(id)
     }else{
       Column(){
-        Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).maxLines(1)
+        Text(this.amount(n)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id(id+'-value').accessibilityText(this.exactAmount(n)).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis})
         Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis})
@@ -61,7 +72,7 @@ export struct UsageScreen {
     Column({space:P.Sm}){
       Text($r('app.string.pang_usage_today')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
       Text(this.amount(totals.total))
-        .fontSize(T.Display).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%').id('pang-usage-today-total')
+        .fontSize(T.Display).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%').id('pang-usage-today-total').accessibilityText(this.exactAmount(totals.total))
       Text($r('app.string.pang_usage_tokens')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
       if(this.stacked()){
         Column({space:P.Xs}){
@@ -79,7 +90,10 @@ export struct UsageScreen {
       this.counts(totals)
     }.width('100%').alignItems(HorizontalAlign.Start)
       .padding({left:P.Lg,right:P.Lg,bottom:P.Md}).id('pang-usage-today-card')
-      .onAreaChange((_old,area)=>{this.widthVp=Number(area.width)-P.Lg*2;})
+      .onAreaChange((_old,area)=>{
+        const width=Math.max(0,Number(area.width)-P.Lg*2);
+        if(Number.isFinite(width)&&width!==this.widthVp)this.widthVp=width;
+      })
   }
   @Builder private toggle(){
     Row({space:P.Xs}){
@@ -93,12 +107,18 @@ export struct UsageScreen {
   }
   private entries(summary:LocalUsageSummary):UsageChartEntry[]{return usageChartEntries(summary);}
   private dayLabel(entry:UsageChartEntry):string{return String(entry.day.month)+'/'+String(entry.day.day);}
+  private axisLabel(entry:UsageChartEntry):string{
+    return usageAxisWeekday(entry.day,this.language(),(date:Date,language:string)=>
+      new intl.DateTimeFormat(language,{weekday:'narrow'}).format(date));
+  }
   @Builder private selectedValue(summary:LocalUsageSummary){
     // Native captured builder arguments otherwise keep previous counters while the selected title updates.
     ForEach(selectedUsageEntries(summary,this.selected),(entry:UsageChartEntry)=>{
-      Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
-        .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).id('pang-usage-selected-day')
-      this.counts(entry.day.totals)
+      Column({space:P.Sm}){
+        Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
+          .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).id('pang-usage-selected-day').accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.exactAmount(entry.amount)))
+        this.counts(entry.day.totals)
+      }.width('100%').alignItems(HorizontalAlign.Start).id('pang-usage-selected-summary')
     },(entry:UsageChartEntry)=>selectedUsageEntryKey(entry))
   }
   @Builder private bar(entry:UsageChartEntry,index:number){
@@ -114,11 +134,11 @@ export struct UsageScreen {
         }
       }.width('100%').height(S.Dp120).justifyContent(FlexAlign.End).alignItems(HorizontalAlign.Center)
       Divider().color($r('app.color.eta_preference_divider')).width('100%')
-      Text(index===6?$r('app.string.usage_today_short'):this.dayLabel(entry)).fontSize(T.Caption)
-        .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).maxLines(1)
+      Text(index===6?$r('app.string.usage_today_short'):this.axisLabel(entry)).fontSize(T.Caption)
+        .id('pang-usage-chart-axis-'+index).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).maxLines(1)
         .textOverflow({overflow:TextOverflow.Ellipsis})
     }.layoutWeight(1).alignItems(HorizontalAlign.Center).id('pang-usage-chart-day-'+index)
-      .accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
+      .accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.exactAmount(entry.amount)))
       .onClick(()=>{this.selected=index;})
   }
   @Builder private week(summary:LocalUsageSummary){
@@ -130,6 +150,7 @@ export struct UsageScreen {
           Column({space:P.Xs}){
             Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount))).fontSize(T.Body)
               .fontColor($r('app.color.pang_text_primary')).width('100%').padding({top:P.Xs,bottom:P.Xs})
+              .id('pang-usage-table-value-'+index).accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.exactAmount(entry.amount)))
             this.counts(entry.day.totals)
           }.width('100%').alignItems(HorizontalAlign.Start).id('pang-usage-table-day-'+index)
         },(entry:UsageChartEntry)=>renderKey(entry.day.key,entry.day.totals))
@@ -137,7 +158,7 @@ export struct UsageScreen {
         this.selectedValue(summary)
         Row({space:P.Xxs}){
           ForEach(this.entries(summary),(entry:UsageChartEntry,index:number)=>{this.bar(entry,index)},(entry:UsageChartEntry)=>renderKey(entry.day.key,entry.day.totals))
-        }.width('100%')
+        }.width('100%').id('pang-usage-chart')
       }
     }.id('pang-usage-week-card').width('100%').alignItems(HorizontalAlign.Start).padding(P.Lg)
       .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
@@ -150,7 +171,7 @@ export struct UsageScreen {
           .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         this.counts(item.totals)
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      Text(this.amount(item.totals.total)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+      Text(this.amount(item.totals.total)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id('pang-usage-model-value-'+index).accessibilityText(this.exactAmount(item.totals.total))
     }.width('100%').padding({left:P.Lg,right:P.Lg,top:P.Md,bottom:P.Md}).id('pang-usage-model-'+index)
   }
   @Builder private modelRows(models:LocalUsageModel[]){

@@ -10,5 +10,25 @@
   {
     "file": "56-pang-context-ring.json",
     "page": "pages/PangContextRingPreview"
+  },
+  {
+    "file": "math43-bounded-display-preview.json",
+    "page": "pages/PangCodeViewportPreview"
+  },
+  {
+    "file": "60-pang-recorded-local-time.json",
+    "page": "pages/PangThinkingPreview"
+  },
+  {
+    "file": "61-pang-partial-disconnect.json",
+    "page": "pages/PangPartialResponsePreview"
+  },
+  {
+    "file": "62-pang-markdown-link-confirm.json",
+    "page": "pages/PangMarkdownLinkPreview"
+  },
+  {
+    "file": "63-pang-math-operator-spacing.json",
+    "page": "pages/PangMathOperatorPreview"
   }
 ]

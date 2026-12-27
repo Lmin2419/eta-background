@@ -19,10 +19,25 @@ export interface MarkdownText {
   text: string;
   spans: InlineSpan[];
 }
+/** Optional literal source evidence only. Rendering and copying still use MarkdownText.
+ * Source offsets refer to the original UTF-16 input; text offsets refer to its existing
+ * displayed literal range (including code padding where the old parser adds it).
+ * This is not a native math layout or a guarantee that the formula grammar is supported.
+ */
+export interface InlineMathSourceRange {
+  delimiter: "paren" | "dollar" | "doubleDollar";
+  sourceStart: number;
+  sourceEnd: number;
+  rawSource: string;
+  latex: string;
+  textStart: number;
+  textEnd: number;
+}
 export interface MarkdownParagraph {
   kind: "paragraph";
   offset: number;
   text: MarkdownText;
+  inlineMathSources?: InlineMathSourceRange[];
 }
 export interface MarkdownHeading {
   kind: "heading";

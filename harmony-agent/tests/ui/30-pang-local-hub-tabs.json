@@ -47,7 +47,10 @@
     },
     {
       "waitFor": {
-        "text": "任务中心"
+        "text": "任务",
+        "within": {
+          "id": "pang-tasks-screen"
+        }
       },
       "timeout": 10
     },

@@ -44,9 +44,8 @@ export struct AppearanceSettingsScreen {
     this.scaleDialog=new CustomDialogController({builder:InterfaceScaleDialog({initial:this.scaleDraft,onConfirm:(percent:number)=>this.commitScale(percent)}),customStyle:true});this.scaleDialog.open();
   }
   private themes():EtaDropdownItem[]{return [new EtaDropdownItem('system',$r('app.string.appearance_theme_system')),new EtaDropdownItem('light',$r('app.string.appearance_theme_light')),new EtaDropdownItem('dark',$r('app.string.appearance_theme_dark'))];}
-  @Builder private colorGroup(){
+  @Builder private themeModeRow(){
     EtaOverlayDropdownPreference({controlId:'pang-appearance-theme',title:$r('app.string.appearance_theme_mode'),items:this.themes(),selectedIndex:['system','light','dark'].indexOf(this.state.appearance.themeMode),onSelectedIndexChange:(index:number)=>{void this.controller?.updateAppearance({themeMode:['system','light','dark'][index] as AppearanceThemeMode});}})
-    // Monet and its dependent palette/accent/pure-black controls are C-class.
   }
   @Builder private scaleLabel(){Text(Math.round(this.scaleDraft)+'%').id('pang-interface-scale-value').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_actions'))}
   @Builder private slider(){
@@ -66,9 +65,13 @@ export struct AppearanceSettingsScreen {
     }
     EtaPreferenceDivider({hasLeading:false})
     EtaArrowPreference({controlId:'pang-interface-scale-open',title:$r('app.string.appearance_interface_scale'),summary:$r('app.string.appearance_interface_scale_summary'),hasBottom:true,hasEndActions:true,endActions:() => { this.scaleLabel(); },bottomAction:() => { this.slider(); },onAction:()=>this.showScale()})
+    // Fixed Android AppearanceSettingsScreen.kt @ bc970716 puts theme mode
+    // in Interface & Effects. Keep Harmony's working scale/blur controls above it.
+    EtaPreferenceDivider({hasLeading:false})
+    this.themeModeRow()
   }}
   @Builder private content(){Column(){
-    EtaPreferenceGroupTitle({title:$r('app.string.appearance_group_color')});EtaPreferenceGroup({content:() => { this.colorGroup(); }})
+    // Accent and glow palettes have no working Harmony appearance adapter yet.
     EtaPreferenceGroupTitle({title:$r('app.string.appearance_group_interface')});EtaPreferenceGroup({content:() => { this.interfaceGroup(); }})
   }}
   build(){MiuixScaffoldPage({title:$r('app.string.appearance_title'),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:() => { this.content(); },onBack:()=>this.controller?.back()})}

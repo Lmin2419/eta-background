@@ -7,7 +7,9 @@ export class LibraryFixtureStore implements ConversationStorage {
   async read():Promise<string>{return this.raw;}
   async write(value:string):Promise<void>{this.raw=value;}
 }
-export interface LibraryFixture {store:LibraryFixtureStore;repository:ConversationRepository;tableId:string;webId:string;archiveId:string;}
+export interface LibraryFixtureSource {store:LibraryFixtureStore;repository:ConversationRepository;}
+export interface LibraryFixture extends LibraryFixtureSource {tableId:string;webId:string;archiveId:string;}
+export interface NumberLibraryFixture extends LibraryFixtureSource {numberId:string;}
 export async function createLocalLibraryFixture():Promise<LibraryFixture>{
   const store=new LibraryFixtureStore();let sequence=0;let now=new Date(2026,0,1,12).getTime();const next=():string=>'gallery-own-'+String(++sequence);
   const repo=new ConversationRepository(store,next,()=>now);await repo.load();
@@ -26,10 +28,25 @@ export async function createLocalLibraryFixture():Promise<LibraryFixture>{
   return {store,repository:reopened,tableId,webId,archiveId};
 }
 /** Real selected local ID persistence witness. It does not render or impersonate chat. */
-export async function selectFixtureSource(fixture:LibraryFixture,id:string):Promise<boolean>{
+export async function selectFixtureSource(fixture:LibraryFixtureSource,id:string):Promise<boolean>{
   if(!fixture.repository.get(id))return false;
   await fixture.repository.select(id);
   const reopened=new ConversationRepository(fixture.store,()=> 'unused-repeat-fixture-id');await reopened.load();
   if(reopened.selectedId!==id||!reopened.get(id))return false;
   fixture.repository=reopened;return true;
+}
+
+/** Separate one-artifact fixture. The existing five-item gallery and its forbidden
+ * chart examples stay unchanged; this data is never part of the normal fixture.
+ */
+export async function createNumberLibraryFixture():Promise<NumberLibraryFixture>{
+  const store=new LibraryFixtureStore();let sequence=0;
+  const next=():string=>'number-own-'+String(++sequence);
+  const now=()=>new Date(2026,0,2,12).getTime();
+  const repo=new ConversationRepository(store,next,now);await repo.load();
+  const numberId=await repo.create('fixture-profile','chat');
+  const turn=await repo.begin(numberId,'Synthetic one-number source','fixed-model','fixture-profile','chat','number-run');
+  await repo.finish(numberId,turn.turnId,'completed','```chart\n{"kind":"number","title":"Gallery number chart","data":[["Exact number label",999999999999999]]}\n```');
+  const reopened=new ConversationRepository(store,next,now);await reopened.load();
+  return {store,repository:reopened,numberId};
 }

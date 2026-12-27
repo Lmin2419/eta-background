@@ -16,6 +16,7 @@ import { ConversationMarkdownExporter, ExportLabels } from '../eta/conversationM
 import { AgentMessageQueueReducer as Queue } from '../eta/agentMessageQueueReducer';
 import { AgentConversationRevisionReducer as Revision } from '../eta/agentConversationRevisionReducer';
 import { foundationChatMessages } from '../eta/foundationChatMessages';
+import { recordedLocalTimeSteps } from '../pang/chat/recordedLocalTimeSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
 import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, statusLabel } from '../conversations';
@@ -30,7 +31,7 @@ import { EtaShellNavigation, Screen, Sheet, PangLocalPanel } from '../eta/etaShe
 import { AppRoute, AppRouteName } from '../eta/routes';
 import { PangAndroidRouteName, PangSettingsCategoryKey } from '../pang/base/routeContract';
 import { PangLinePage } from '../pang/base/linePages';
-import { ModelPresetRepository } from '../pang/model/modelPresets';
+import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel } from '../pang/model/modelPresets';
 import { ChatTools } from './chatTools';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
@@ -76,6 +77,9 @@ export interface ShellState {
 export interface FoundationDependencies {
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; uuid(): string;
+  /** Dedicated Previewer fixture only. Production uses the system-selected
+   * document; the default FoundationPreview does not install this input. */
+  testOnlyLocalImportInput?:(source:import('../import/conversationPreview').ConversationImportSource,stillCurrent:()=>boolean)=>Promise<string|null>;
   /** Optional so tests and the preview can run without a persistent log. */
   modelPresets?:ModelPresetRepository;
   /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
@@ -149,7 +153,7 @@ export class FoundationController {
       usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn)
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
-    let messages = foundationChatMessages(rows,this.messageCache.get(id));
+    let messages = foundationChatMessages(rows,this.messageCache.get(id),recordedLocalTimeSteps(selected));
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       const live=byId.get(m.id);
       // The live text projection does not carry the durable turn journal counters.
@@ -265,6 +269,11 @@ export class FoundationController {
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
   openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
+  /** Explicit own-app workspace settings list intent, not the root/search API. */
+  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey):boolean{
+    if(!this.localPanelAllowed()||!this.navigation.selectWorkspaceSettingsCategory(key))return false;
+    this.changed();return true;
+  }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
     if(name==='Characters'&&!this.ports.localRoles)return false;
@@ -288,6 +297,10 @@ export class FoundationController {
   openLocalDiagnosticsFromSettings():boolean{
     if(!this.localSettingsEntryAllowed('About'))return false;
     this.navigate('localDiagnostics');return this.navigation.screen==='localDiagnostics';
+  }
+  openLocalDiagnosticsLinePageFromSettings():boolean{
+    if(!this.localSettingsEntryAllowed('About'))return false;
+    return this.openLinePage('LocalDiagnostics');
   }
   openHarmonyEntryFromSettings(row:string):boolean{
     if(row==='background_diagnostics_title'){
@@ -422,6 +435,33 @@ export class FoundationController {
       this.navigation.sheet = 'none'; this.pickerSession.cancel();
     });
     if(!saved) {this.pickerSession.cancel();this.changed();}
+  }
+  /** Local preset list/pair resolution uses the full picker, not filtered provider search. */
+  localPresetModel(target:PresetTarget,renderedPicker?:AgentModelPickerUiState):AgentModelOptionUi|null{
+    const profiles=this.ports.profiles.document.profiles;
+    // Rendering may reuse its existing snapshot. Mutation below always rebuilds the full picker.
+    return availablePresetModel(profiles,renderedPicker||projectModelPicker(foundationPickerProviders(profiles),null,null),target);
+  }
+  private canApplyLocalPreset(id:string):boolean{
+    const c=this.ports.chats.get(id);
+    return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&this.navigation.sheet==='models'&&
+      !!c&&c.mode==='chat'&&this.ports.chats.selectedId===id&&!this.runtime.active(id)&&
+      !this.pickerSession.pendingId&&!this.edits.has(id)&&!(this.queueStates.get(id)?.length)&&!this.queuedHandoffs.has(id)&&!this.mutation&&!this.paneMutation;
+  }
+  /** A tap only commits local preferences. Never send, queue, reconfigure profiles, or change the default. */
+  async applyLocalModelPreset(id:string,expected:ModelPreset):Promise<boolean>{
+    const presets=this.ports.modelPresets;
+    if(!presets||this.busy||!this.canApplyLocalPreset(id))return false;
+    return this.action(async()=>{
+      try{
+        await presets.selectStored(expected,async target=>{
+          const stillCurrent=()=>this.canApplyLocalPreset(id)&&this.localPresetModel(target)!==null;
+          if(!stillCurrent())throw Error('模型不可用，请重新选择');
+          await this.ports.chats.applyLocalModelPreset(id,target.profileId,target.modelId,target.effort,stillCurrent);
+        });
+      }catch(_){throw Error('模型不可用，请重新选择');}
+      this.navigation.sheet='none';this.pickerSession.cancel();
+    });
   }
   reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{
     const c=this.ports.chats.get(id),choice=this.selection(id),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);

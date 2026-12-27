@@ -1,6 +1,10 @@
 // 模型线的页面都从这里挂出来，只有这条线改它。
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ModelPresetsScreen } from './ModelPresetsScreen';
+import { UsageScreen } from './UsageScreen';
+import { ModelProviderListScreen } from './ModelProviderListScreen';
+import { ModelProviderDetailScreen } from './ModelProviderDetailScreen';
+import { ConversationDocument } from '../../../core/conversations';
 @Component
 export struct ModelPages {
   @Prop state:ShellState=emptyShellState();
@@ -8,10 +12,20 @@ export struct ModelPages {
   /** 页面名是 routes/model.ts 里登记的那个；同一层不会变。 */
   name:string='';
   argument:string='';
+  private usageSnapshot():ConversationDocument|null{
+    const controller=this.controller;
+    return this.state.ready&&controller?controller.ports.chats.snapshot():null;
+  }
   build(){
     Column(){
-      if(this.name==='ModelPresets'){
+      if(this.name==='ModelProviders'){
+        ModelProviderListScreen({state:this.state,controller:this.controller,onBack:()=>{this.controller?.back();}})
+      }else if(this.name==='ModelProviderDetail'||this.name==='ModelProviderNew'){
+        ModelProviderDetailScreen({state:this.state,controller:this.controller})
+      }else if(this.name==='ModelPresets'){
         ModelPresetsScreen({state:this.state,controller:this.controller,repository:this.controller?.ports.modelPresets,onBack:()=>{this.controller?.back();}})
+      }else if(this.name==='Usage'){
+        UsageScreen({readSnapshot:()=>this.usageSnapshot(),onBack:()=>{this.controller?.back();}})
       }
     }.width('100%').height('100%')
   }

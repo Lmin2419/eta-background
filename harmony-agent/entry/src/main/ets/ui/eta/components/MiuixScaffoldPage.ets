@@ -3,6 +3,7 @@
 import { EtaPageDefaults as P, EtaComponentSizes as S, MiuixTopBarDefaults as T } from '../../../core/eta/tokens';
 import { EtaBlurDefaults as B } from '../../../core/eta/tokens';
 import { progressiveTopStops } from '../../../core/eta/progressiveBlur';
+import { isShortPageWindow } from '../../../core/eta/adaptivePageLayout';
 import { ScrollEndHapticGate, EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EmptyEtaSlot } from './EtaCard';
@@ -51,9 +52,12 @@ export struct MiuixScaffoldPage {
     Column() {
       Blank().height(this.topInset)
       AdaptiveTopAppBar({ title: this.title, wide: this.widthVp >= P.WideScreenMinWidth,
-        compact: this.compactTitle, scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
+        compact: this.compactTitle || isShortPageWindow(this.viewportHeight), scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
         navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
-    }.width('100%').onAreaChange((_old, area) => { this.barHeight = Number(area.height); })
+    }.width('100%').onAreaChange((_old, area) => {
+      const height = Number(area.height);
+      if (Number.isFinite(height) && height !== this.barHeight) this.barHeight = height;
+    })
   }
   build() {
     Stack({ alignContent: Alignment.Top }) {
@@ -73,6 +77,11 @@ export struct MiuixScaffoldPage {
       TopBarBackdrop({ pageKind:'grouped', isEnabled: this.blurEnabled, progressive: this.progressiveBlur, progressiveContentReady: this.barHeight > S.Dp0 && this.viewportHeight > S.Dp0, content: () => { this.topBar(); } })
       this.overlayContent()
     }.width('100%').height('100%').backgroundColor(this.pageColor??$r('app.color.eta_settings_background'))
-      .onAreaChange((_old, area) => { this.widthVp = Number(area.width); this.viewportHeight = Number(area.height); })
+      .onAreaChange((_old, area) => {
+        const width = Number(area.width);
+        const height = Number(area.height);
+        if (Number.isFinite(width) && width !== this.widthVp) this.widthVp = width;
+        if (Number.isFinite(height) && height !== this.viewportHeight) this.viewportHeight = height;
+      })
   }
 }

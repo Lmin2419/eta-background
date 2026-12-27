@@ -37,3 +37,12 @@ test('defaultFileNameFallsBackWhenBlankAndCollapsesWhitespace', () => {
 test('defaultFileNameTruncatesLongTitles', () => {
   const match = /^随身助手-(.+)-\d{8}-\d{4}\.md$/.exec(E.defaultFileName('长'.repeat(100), 'Conversation', 0)); assert.ok(match); assert.equal(match[1].length, 40);
 });
+test('defaultFileName keeps the Android title budget without splitting an astral character', () => {
+  const short='长'.repeat(38)+'😀',split='长'.repeat(39)+'😀';
+  const title=(value:string,fallback='Conversation')=>/^随身助手-(.*)-\d{8}-\d{4}\.md$/.exec(E.defaultFileName(value,fallback,0))![1];
+  assert.equal(title(short),short);
+  assert.equal(title(split),'长'.repeat(39));
+  assert.equal(title(' ','a/b\\c:d?'),'abcd');
+  assert.equal(title(' ',split),'长'.repeat(39));
+  assert.ok(!title(split).includes('\ud83d'));
+});

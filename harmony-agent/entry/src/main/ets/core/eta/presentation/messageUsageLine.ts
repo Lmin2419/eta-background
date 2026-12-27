@@ -10,6 +10,10 @@ function knownCounter(value:number|null|undefined):number|null{
 export function knownMessageUsageCounts(usage:TokenUsageUi|null):KnownMessageUsageCounts{
   return {input:knownCounter(usage?.inputTokens),output:knownCounter(usage?.outputTokens)};
 }
+/** A local display choice only; never changes stored usage or invents counters. */
+export function displayedMessageUsageCounts(usage:TokenUsageUi|null,showTurnStats:boolean):KnownMessageUsageCounts{
+  return showTurnStats?knownMessageUsageCounts(usage):{input:null,output:null};
+}
 export function messageUsageLine(usage:TokenUsageUi|null, tokensLabel:string, inputLabel:string, outputLabel:string):string {
   const parts:string[]=[];
   const {input,output}=knownMessageUsageCounts(usage);

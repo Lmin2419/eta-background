@@ -1,0 +1,127 @@
+{
+  "name": "math43-bounded-display-preview",
+  "page": "pages/PangCodeViewportPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-code-viewport-preview"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-fixture-open-math"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-math-fixture-preview"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-math-rendered-0",
+        "a11y": "$$\\frac{x^2}{y_1}$$"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-0",
+        "text": "x",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-1",
+        "text": "2",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-rule-0-2",
+        "type": "Divider",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-3",
+        "text": "y",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-4",
+        "text": "1",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-math-rendered-21"
+      }
+    },
+    {
+      "expect": {
+        "contains": "$$\\sqrt{z}$$",
+        "within": {
+          "id": "pang-math-fixture-preview"
+        }
+      }
+    },
+    {
+      "dump": "bounded-fraction-scripts-and-literal-fallback"
+    },
+    {
+      "tap": {
+        "id": "pang-fixture-open-code"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-code-viewport-preview"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Code fixture line 20",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Code fixture line 21",
+        "within": {
+          "id": "pang-code-viewport-preview"
+        }
+      }
+    },
+    {
+      "screenshot": "unchanged-code-fixture-return"
+    }
+  ]
+}

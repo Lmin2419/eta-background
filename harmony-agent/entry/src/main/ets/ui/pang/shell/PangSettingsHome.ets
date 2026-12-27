@@ -2,11 +2,13 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableShellSettingRows, availableSettingsCategories, settingsHomeCards, searchSettings, localSettingEntryCategory, localSettingEntryIntent } from '../../../core/pang/shell/settingsCategories';
 import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
+import { preferredLanguageChoice, preferredLanguageIndex, languageChoiceAt } from '../../../core/pang/shell/languageSelection';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
@@ -47,6 +49,7 @@ export struct PangSettingsHome {
       case 'ui_model_provider_e8c7f5':return $r('app.string.ui_model_provider_e8c7f5');
       case 'ui_memory_b55ff5':return $r('app.string.ui_memory_b55ff5');
       case 'appearance_title':return $r('app.string.appearance_title');
+      case 'appearance_turn_stats':return $r('app.string.appearance_turn_stats');
       case 'settings_language':return $r('app.string.settings_language');
       case 'pang_backup_inventory_title':return $r('app.string.pang_backup_inventory_title');
       case 'pang_import_title':return $r('app.string.pang_import_title');
@@ -146,7 +149,7 @@ export struct PangSettingsHome {
     return document?.profiles.find(item=>item.id===selected)?.name||$r('app.string.hub_me_no_model');
   }
   private languageName():Resource{
-    switch(this.state.language){
+    switch(preferredLanguageChoice(this.state.language)){
       case 'en':return $r('app.string.eta_language_english');
       case 'zh-Hans':return $r('app.string.eta_language_hans');
       case 'zh-Hant':return $r('app.string.eta_language_hant');
@@ -236,16 +239,21 @@ export struct PangSettingsHome {
   @Builder private glyph(source:Resource){
     EtaPreferenceIcon({icon:source,color:$r('app.color.pang_text_secondary')})
   }
+  @Builder private turnStatsGlyph(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_query_stats'),color:$r('app.color.eta_preference_blue')})
+  }
   @Builder private settingsRow(key:string){
     if(key==='ui_model_provider_e8c7f5'){
       EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+this.state.chat.model:$r('app.string.settings_not_configured'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_cloud'))},onAction:()=>this.controller?.navigate('providers')})
     }else if(key==='ui_memory_b55ff5'){
       EtaArrowPreference({title:$r('app.string.ui_memory_b55ff5'),controlId:'pang-settings-row-memory',hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.openMemory()})
+    }else if(key==='appearance_turn_stats'){
+      EtaSwitchPreference({title:$r('app.string.appearance_turn_stats'),checked:this.state.appearance.showTurnStats,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.turnStatsGlyph();},onCheckedChange:(visible:boolean)=>{void this.controller?.updateAppearance({showTurnStats:visible});}})
     }else if(key==='appearance_title'){
       EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
     }else if(key==='settings_language'){
-      EtaDropdownPreference({title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
-        items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:['default','en','zh-Hans','zh-Hant'].indexOf(this.state.language),onSelectedIndexChange:(index:number)=>{void this.controller?.setLanguage(['default','en','zh-Hans','zh-Hant'][index]);}})
+      EtaDropdownPreference({controlId:'pang-settings-language',title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
+        items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:preferredLanguageIndex(this.state.language),onSelectedIndexChange:(index:number)=>{const choice=languageChoiceAt(index);if(choice!==null)void this.controller?.setLanguage(choice);}})
     }else if(key==='pang_backup_inventory_title'){
       EtaArrowPreference({title:$r('app.string.pang_backup_inventory_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.openLocalEntry('pang_backup_inventory_title')})
     }else if(key==='pang_import_title'){
@@ -280,7 +288,7 @@ export struct PangSettingsHome {
     Column(){ForEach(card,(key:PangSettingsCategoryKey)=>{this.categoryTile(key)},(key:PangSettingsCategoryKey)=>key)}
   }
   @Builder private usageRow(){
-    EtaArrowPreference({title:$r('app.string.pang_usage_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.controller?.navigate('localUsage')})
+    EtaArrowPreference({title:$r('app.string.pang_usage_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>{this.controller?.openLinePage('Usage');}})
   }
   @Builder private categorySections(category:PangSettingsCategory){
     ForEach(category.sections,(section:PangSettingsSection,index:number)=>{
@@ -315,7 +323,7 @@ export struct PangSettingsHome {
     Column(){
       if(this.current()===''){this.home()}
       else {ForEach(this.categoryRows(this.current()),(category:PangSettingsCategory)=>{this.categorySections(category)},(category:PangSettingsCategory)=>category.key)}
-    }.width('100%').onAreaChange((_old,area)=>{this.contentWidth=Number(area.width);})
+    }.width('100%').onAreaChange((_old,area)=>{const next=Number(area.width);if(Number.isFinite(next)&&next>0&&next!==this.contentWidth)this.contentWidth=next;})
   }
   build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.ui_set_up_7debf9'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
 }

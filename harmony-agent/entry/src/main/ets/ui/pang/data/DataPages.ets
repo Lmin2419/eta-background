@@ -1,14 +1,26 @@
 // 成品和数据线的页面都从这里挂出来，只有这条线改它。
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
+import { ArtifactLibraryScreen } from './ArtifactLibraryScreen';
+import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
+import { ConversationDocument } from '../../../core/conversations';
+import { GalleryFullAccess } from '../../../core/pang/data/galleryFullOwner';
 @Component
 export struct DataPages {
   @Prop state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
-  /** 页面名是 routes/data.ts 里登记的那个；同一层不会变。 */
   name:string='';
   argument:string='';
+  readSnapshot:()=>ConversationDocument|null=()=>null;
+  onOpenSource:(id:string)=>Promise<boolean>=async(_id:string)=>false;
+  attachFullOwner:(back:()=>boolean,sync:()=>void)=>GalleryFullAccess|null=(_back:()=>boolean,_sync:()=>void)=>null;
   build(){
-    // 每一页写成一段 if(this.name==='页面名'){ 页面组件 }，样子照 ui/pang/model/ModelPages.ets。
-    Column(){}.width('100%').height('100%')
+    Column(){
+      if(this.name==='ArtifactLibrary'){
+        ArtifactLibraryScreen({readSnapshot:this.readSnapshot,onOpenSource:this.onOpenSource,onBack:()=>{this.controller?.back();},attachFullOwner:this.attachFullOwner})
+      }else if(this.name==='LocalDiagnostics'){
+        PangLocalDiagnosticsScreen({appReady:this.state.ready,appBusy:this.state.busy,blurEnabled:this.state.appearance.blurEnabled,
+          progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',onBack:()=>{this.controller?.back();}})
+      }
+    }.width('100%').height('100%')
   }
 }

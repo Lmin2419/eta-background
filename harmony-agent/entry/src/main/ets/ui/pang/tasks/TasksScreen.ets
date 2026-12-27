@@ -1,13 +1,18 @@
-// 随身助手原创代码：PANG 40 D1 本应用当前聊天运行列表。
-import { FoundationController } from '../../core/foundation/controller';
+// Ported local in-progress/completed task sections from app/src/main/kotlin/io/github/mangi/eta/ui/screens/tasks/TasksScreen.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11). Existing local active-chat controls preserved.
+import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import {
   LocalTaskPhase, LocalTaskRow, LocalTaskView, openLocalTask, stopSelectedLocalTask, unavailableLocalTaskView,
-} from '../../core/tasks/localTaskView';
-import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../core/eta/tokens';
-import { renderKey } from '../../core/eta/renderKey';
-import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
-import { EtaCard } from '../eta/components/EtaCard';
-import { EtaTextButton } from '../eta/components/EtaControls';
+} from '../../../core/tasks/localTaskView';
+import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { renderKey } from '../../../core/eta/renderKey';
+import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
+import { EtaCard } from '../../eta/components/EtaCard';
+import { EtaTextButton } from '../../eta/components/EtaControls';
+import { CompletedTaskList } from './CompletedTaskList';
+import { CompletedLocalChatRecord } from '../../../core/pang/tasks/completedChatRecords';
+import { completedTasksFor, openCompletedLocalTask } from '../../../core/pang/tasks/taskHistoryView';
+import { i18n, intl } from '@kit.LocalizationKit';
 
 function localPhaseLabel(phase: LocalTaskPhase): Resource {
   switch (phase) {
@@ -52,14 +57,18 @@ struct PangLocalTaskCard {
   build() { EtaCard({ insidePadding: S.Dp16, content: () => { this.content(); } }) }
 }
 
+interface CompletedSection { rows:CompletedLocalChatRecord[]|null; }
+
 @Component
-export struct PangTaskCenter {
+export struct TasksScreen {
+  @Prop shell: ShellState = emptyShellState();
   @Prop view: LocalTaskView = unavailableLocalTaskView();
   @Prop blurEnabled: boolean = true;
   @Prop progressiveBlur: boolean = false;
   controller: FoundationController | undefined = undefined;
   onBack: () => void = () => {};
   @State private notice: ResourceStr = '';
+  @State private tab: 'running'|'completed' = 'running';
   private generation: number = 0;
 
   aboutToAppear(): void { this.generation++; this.notice = ''; }
@@ -84,7 +93,23 @@ export struct PangTaskCenter {
     }
   }
 
-  @Builder private content() {
+  private formatTime(time:number):string {
+    const date=new Date(time);
+    try{return new intl.DateTimeFormat(i18n.System.getSystemLocale(),{hour:'numeric',minute:'2-digit',hour12:!i18n.System.is24HourClock()}).format(date);}
+    catch(_){return String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');}
+  }
+  private async openCompleted(row:CompletedLocalChatRecord):Promise<void>{
+    const controller=this.controller,generation=this.generation;
+    if(!controller||!await openCompletedLocalTask(controller,row)){
+      if(generation===this.generation)this.notice=$r('app.string.pang_tasks_changed');
+    }
+  }
+  @Builder private tabButton(value:'running'|'completed',label:Resource){
+    Button({type:ButtonType.Normal}){Text(label).fontSize(F.Body2).fontColor(this.tab===value?$r('app.color.miuix_on_primary'):$r('app.color.miuix_on_surface'))}
+      .id('pang-tasks-tab-'+value).layoutWeight(1).height(S.Dp44).backgroundColor(this.tab===value?$r('app.color.miuix_primary'):$r('app.color.miuix_secondary_variant'))
+      .accessibilitySelected(this.tab===value).onClick(()=>{this.tab=value;this.notice='';})
+  }
+  @Builder private runningContent() {
     Column({ space: S.Dp12 }) {
       Text($r('app.string.pang_tasks_scope')).fontSize(F.Body2)
         .fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
@@ -107,15 +132,28 @@ export struct PangTaskCenter {
           })
         }, (row: LocalTaskRow) => renderKey(row.conversationId + ':' + row.runId, row))
       }
-      if (this.notice !== '') {
-        Text(this.notice).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
-      }
     }.width('100%').padding({ left: S.Dp16, right: S.Dp16 })
+  }
+  @Builder private completedContent(section:CompletedSection){
+    if(section.rows===null){Text($r('app.string.pang_tasks_unavailable')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).width('100%').padding(S.Dp16)}
+    else{
+      Text($r('app.string.pang_tasks_scope')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})
+      CompletedTaskList({rows:section.rows,busy:this.shell.busy,formatTime:(time:number)=>this.formatTime(time),onOpen:(row:CompletedLocalChatRecord)=>{void this.openCompleted(row);}})
+    }
+  }
+  @Builder private content(){
+    Column({space:S.Dp12}){
+      Row({space:S.Dp8}){this.tabButton('running',$r('app.string.eta_tasks_running'));this.tabButton('completed',$r('app.string.eta_tasks_completed'));}
+        .width('100%').padding({left:S.Dp16,right:S.Dp16})
+      if(this.tab==='running'){this.runningContent()}
+      else{this.completedContent({rows:completedTasksFor(this.controller,this.shell)})}
+      if(this.notice!==''){Text(this.notice).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})}
+    }.width('100%')
   }
 
   build() {
     MiuixScaffoldPage({
-      title: $r('app.string.pang_tasks_title'), alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
+      title: $r('app.string.eta_tasks'), alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
       content: () => { this.content(); }, onBack: this.onBack,
     })
   }

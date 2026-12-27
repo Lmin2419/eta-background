@@ -3,7 +3,7 @@
 import { modelPickerPreviewFixture } from '../core/pang/model/modelPickerPreviewFixture';
 import { ShellState,emptyShellState } from '../core/foundation/controller';
 import { AgentModelPicker } from '../ui/pang/model/AgentModelPicker';
-import { ModelProviderListScreen } from '../ui/eta/pages/providers/ModelProviderListScreen';
+import { ModelProviderListScreen } from '../ui/pang/model/ModelProviderListScreen';
 import { registerEtaFonts } from '../platform/EtaFonts';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../core/eta/tokens';
 @Entry
@@ -35,7 +35,7 @@ struct PangModelPickerPreview {
   build(){
     Column({space:S.Dp12}){
       if(this.state.screen==='providers'){
-        ModelProviderListScreen({state:this.state,controller:this.fixture.controller})
+        ModelProviderListScreen({state:this.state,controller:this.fixture.controller,onBack:()=>{this.fixture.controller.back();}})
       }else{
         Text(this.state.picker.selectedModel?.displayName||'').id('model41-fixture-selected').fontSize(F.Body1)
         Text(this.state.chat.id).id('model41-fixture-chat').fontSize(F.Footnote1)

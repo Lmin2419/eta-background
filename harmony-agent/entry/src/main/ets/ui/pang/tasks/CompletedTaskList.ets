@@ -1,6 +1,6 @@
 // Local read-only subset of Android TasksScreen.CompletedTaskRow @ bc970716.
 // Explicit local conversation navigation is delegated to the host; never dispatch work.
-import { CompletedLocalChatRecord, localChatElapsedLabel, localChatRecordKey } from '../../../core/pang/tasks/completedChatRecords';
+import { CompletedLocalChatRecord, localChatElapsedLabel, localChatRecordRenderKey } from '../../../core/pang/tasks/completedChatRecords';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 @Component
 struct CompletedTaskRow {
@@ -9,13 +9,14 @@ struct CompletedTaskRow {
   formatTime:(time:number)=>string=()=>'';
   onOpen:(row:CompletedLocalChatRecord)=>void=()=>{};
   private statusLabel():Resource{return this.row.status==='completed'?$r('app.string.task_visual_success'):$r('app.string.task_visual_failed');}
-  private subtitle():ResourceStr{
-    const time=this.row.completedAt===null?'':this.formatTime(this.row.completedAt),elapsed=localChatElapsedLabel(this.row.durationMs);
-    if(elapsed!==null){
-      const duration=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.eta_task_elapsed').id,elapsed);
-      return time?time+' · '+duration:duration;
-    }
-    return time||this.statusLabel();
+  private timeLabel():string{return this.row.completedAt===null?'':this.formatTime(this.row.completedAt);}
+  private elapsedLabel():string|null{return localChatElapsedLabel(this.row.durationMs);}
+  @Builder private subtitle(){
+    Row({space:S.Dp4}){
+      if(this.timeLabel()!==''){Text(this.timeLabel()+(this.elapsedLabel()===null?'':' ·')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1)}
+      if(this.elapsedLabel()!==null){Text($r('app.string.eta_task_elapsed',this.elapsedLabel()??'')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1)}
+      if(this.timeLabel()===''&&this.elapsedLabel()===null){Text(this.statusLabel()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1)}
+    }.width('100%')
   }
   build(){Row({space:S.Dp12}){
     Stack(){
@@ -24,7 +25,7 @@ struct CompletedTaskRow {
     }.width(S.Dp16).height(S.Dp16).accessibilityText(this.statusLabel())
     Column(){
       Text(this.row.title||$r('app.string.eta_tasks')).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
-      Text(this.subtitle()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
+      this.subtitle()
     }.layoutWeight(1).alignItems(HorizontalAlign.Start)
   }.width('100%').padding({top:S.Dp12,bottom:S.Dp12}).constraintSize({minHeight:S.Dp44}).enabled(this.rowsEnabled)
     .onClick(()=>{if(this.rowsEnabled)this.onOpen(this.row);})}
@@ -45,7 +46,7 @@ export struct CompletedTaskList {
       }
       ForEach(this.rows,(row:CompletedLocalChatRecord)=>{
         CompletedTaskRow({row:row,rowsEnabled:!this.busy&&this.onOpen!==undefined,formatTime:this.formatTime,onOpen:(record:CompletedLocalChatRecord)=>{if(!this.busy)this.onOpen?.(record);}})
-      },(row:CompletedLocalChatRecord)=>localChatRecordKey(row))
+      },(row:CompletedLocalChatRecord)=>localChatRecordRenderKey(row))
     }
-  }.width('100%').padding({left:S.Dp16,right:S.Dp16})}
+  }.id('pang-completed-task-list').width('100%').padding({left:S.Dp16,right:S.Dp16})}
 }

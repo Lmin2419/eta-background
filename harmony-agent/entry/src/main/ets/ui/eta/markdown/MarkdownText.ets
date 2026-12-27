@@ -8,6 +8,8 @@ import { SmoothTextRevealCoordinator, SmoothTextRevealState, RevealNode } from '
 import { EtaMarkdownFonts as F, EtaMarkdownDefaults as M, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { openEtaLink } from '../../../platform/EtaTextActions';
+import { visibleMarkdownWebLink,currentMarkdownWebLink } from '../../../core/pang/chat/markdownWebLink';
+import { MarkdownWebLinkDialog } from './MarkdownWebLinkDialog';
 class MarkdownRevealNode implements RevealNode {
   private notify:()=>void;
   constructor(notify:()=>void){this.notify=notify;}
@@ -27,11 +29,16 @@ export struct MarkdownTextView {
   @Prop fillTableCell:boolean=false;
   blockKey:number=0;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
+  // Only the isolated own-app Previewer provides an inert witness, never production.
+  testOnlyOpenConfirmedLink:((destination:string)=>void)|undefined=undefined;
+  private linkDialog:CustomDialogController|undefined=undefined;
+  private linkGeneration:number=0;
+  private onScreen:boolean=false;
   @State private spans:RenderSpan[]=[];
   private node:MarkdownRevealNode=new MarkdownRevealNode(()=>this.paint());
   private revealState:SmoothTextRevealState|undefined=undefined;
-  aboutToAppear():void {if(this.reveal){this.revealState=new SmoothTextRevealState(this.blockKey,this.reveal);this.revealState.attach(this.node);}this.refresh();}
-  aboutToDisappear():void {this.revealState?.detach(this.node);}
+  aboutToAppear():void {this.onScreen=true;if(this.reveal){this.revealState=new SmoothTextRevealState(this.blockKey,this.reveal);this.revealState.attach(this.node);}this.refresh();}
+  aboutToDisappear():void {this.onScreen=false;this.dismissLink(this.linkGeneration);this.revealState?.detach(this.node);}
   private refresh():void {
     this.revealState?.onTextLayout(this.value.text,{identity:String(this.blockKey)});
     this.paint();
@@ -41,20 +48,51 @@ export struct MarkdownTextView {
     const count=draw?draw.boundaries[Math.min(Math.floor(draw.progress),draw.boundaries.length-1)]:this.value.text.length;
     this.spans=renderSpans(this.value,count);
   }
-  private link(url:string):void {
-    const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-    void openEtaLink(context,url).catch(()=>{});
+  private dismissLink(generation:number,close:boolean=true):void{
+    if(generation!==this.linkGeneration)return;
+    this.linkGeneration++;
+    const dialog=this.linkDialog;this.linkDialog=undefined;
+    if(close)dialog?.close();
+  }
+  private confirmLink(generation:number,destination:string):void{
+    if(!this.onScreen||generation!==this.linkGeneration||!this.linkDialog)return;
+    // A stale/replaced/hidden link cannot be opened from an already displayed dialog.
+    const stillCurrent=currentMarkdownWebLink(destination,this.spans);
+    this.dismissLink(generation);
+    if(!stillCurrent)return;
+    const witness=this.testOnlyOpenConfirmedLink;
+    if(witness){witness(destination);return;}
+    void this.openSystemLink(destination,this.linkGeneration);
+  }
+  private async openSystemLink(destination:string,generation:number):Promise<void>{
+    try{
+      const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await openEtaLink(context,destination);
+    }catch(_){
+      if(this.onScreen&&this.linkGeneration===generation)
+        this.getUIContext().showAlertDialog({message:$r('app.string.search_open_failed'),
+          confirm:{value:$r('app.string.action_close'),action:()=>{}}});
+    }
+  }
+  private link(span:RenderSpan):void{
+    const destination=visibleMarkdownWebLink(span);
+    if(!this.onScreen||this.linkDialog||!destination||!currentMarkdownWebLink(destination,this.spans))return;
+    const generation=++this.linkGeneration;
+    this.linkDialog=new CustomDialogController({builder:MarkdownWebLinkDialog({destination,
+      onCancel:()=>this.dismissLink(generation),onConfirm:()=>this.confirmLink(generation,destination)}),
+      customStyle:true,cancel:()=>this.dismissLink(generation,false)});
+    this.linkDialog.open();
   }
   build() {
     Text() {
       ForEach(this.spans,(span:RenderSpan)=>{
         Span(span.text).fontSize(span.code?(this.muted?F.Fp12:F.Fp13):this.fontSizeValue)
-          .fontWeight(span.bold||this.bold?FontWeight.Bold:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
+          .fontWeight(span.bold||this.bold?FontWeight.Bold:visibleMarkdownWebLink(span)?FontWeight.Medium:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
           .fontFamily(this.code||span.code?EtaFontFamilies.Normal:'sans-serif')
-          .fontColor(!span.visible?$r('app.color.eta_transparent'):span.url?$r('app.color.miuix_primary'):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
-          .decoration({type:span.strike?TextDecorationType.LineThrough:TextDecorationType.None})
+          .fontColor(!span.visible?$r('app.color.eta_transparent'):visibleMarkdownWebLink(span)?$r('app.color.miuix_primary'):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
+          .decoration({type:span.strike?TextDecorationType.LineThrough:visibleMarkdownWebLink(span)?TextDecorationType.Underline:TextDecorationType.None})
           .textBackgroundStyle({color:span.code&&span.visible?$r('app.color.eta_markdown_inline_code'):$r('app.color.eta_transparent'),radius:S.Dp2})
-          .onClick(()=>{if(span.visible&&span.url)this.link(span.url);})
+          .onClick(()=>{this.link(span);})
       },(span:RenderSpan)=>span.key)
     }.fontSize(this.fontSizeValue).lineHeight(this.lineHeightValue).textAlign(this.textAlignment)
       .constraintSize({minWidth:this.fillTableCell?'100%':undefined,maxWidth:this.fillTableCell?'100%':undefined})

@@ -5,6 +5,7 @@ import { EtaNavigation } from './etaNavigation';
 import { AppRoute, AppRouteName, NewProviderType, decodeRoutes, encodeRoutes } from './routes';
 import { PangLinePageStack } from '../pang/base/linePages';
 import { PangSettingsCategoryKey, isPangSettingsCategoryKey } from '../pang/base/routeContract';
+import { workspaceSettingsCategoryAllowed } from '../pang/shell/workspaceRouting';
 
 // This closed local state is never serialized or accepted through AppRoute decoding.
 export type PangLocalPanel = {kind:'settingsCategory';category:PangSettingsCategoryKey}|{kind:'localSearch'}|{kind:'history'}|{kind:'archive'};
@@ -56,6 +57,15 @@ export class EtaShellNavigation {
     if(this.panel?.kind==='localSearch'&&this.screen==='chat')this.push('settings');
     if(this.screen!=='settings'||this.panel)return false;
     this.panel={kind:'settingsCategory',category:key};return true;
+  }
+  /** Android AdaptiveWorkspace category list replaces the current category.
+   * The old root/search category action above remains unchanged. This is a
+   * separate explicit local UI intent; never open from a child or modal. */
+  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey):boolean {
+    if(!workspaceSettingsCategoryAllowed(key)||this.sheet!=='none'||this.screen!=='settings'||this.linePages.size!==0)return false;
+    if(this.panel&&(this.panel.kind!=='settingsCategory'||this.panel.category===key))return false;
+    this.panel={kind:'settingsCategory',category:key};
+    return true;
   }
   private backLocalPanel():boolean {
     const panel=this.panel;if(!panel)return false;

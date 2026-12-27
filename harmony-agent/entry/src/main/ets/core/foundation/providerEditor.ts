@@ -13,7 +13,7 @@ import { RunControl } from '../types';
 import { redactSecrets } from '../conversations';
 
 export interface ProviderEditorState {
-  draft: ModelDraft; busy: boolean; working: string; error: string; message: string;
+  draft: ModelDraft; persistedName?:string; busy: boolean; working: string; error: string; message: string;
   headersExpanded:boolean;modelQuery:string;selectionMode:boolean;modelSelection:string[];connection: string; catalog: string[]; selected: string[]; query: string; tab: 'config' | 'models';
 }
 export type ProviderText = 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
@@ -29,7 +29,7 @@ export class ProviderEditor {
   private timer: ReturnType<typeof setTimeout> | undefined;
   constructor(private profiles: ProfileRepository, private drafts: DraftRepository,
     private transport: () => HttpTransport, private changed: () => void) {}
-  snapshot(): ProviderEditorState { return { ...this.state, draft: copyModelDraft(this.state.draft), catalog: this.state.catalog.slice(), selected: this.state.selected.slice(),modelSelection:this.state.modelSelection.slice() }; }
+  snapshot(): ProviderEditorState { return { ...this.state, persistedName:this.profiles.document.profiles.find(profile=>profile.id===this.state.draft.id)?.name, draft: copyModelDraft(this.state.draft), catalog: this.state.catalog.slice(), selected: this.state.selected.slice(),modelSelection:this.state.modelSelection.slice() }; }
   private publish(): void { this.changed(); }
   private cache(): void {
     this.drafts.setProvider(this.state.draft);

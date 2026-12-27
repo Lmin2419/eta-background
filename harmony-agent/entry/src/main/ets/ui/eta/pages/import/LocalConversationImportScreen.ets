@@ -42,7 +42,9 @@ export struct LocalConversationImportScreen {
     this.invalidate();const token=this.generation,format=this.source;
     this.selecting=true;
     try{
-      const raw=await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token));
+      const testInput=this.controller?.ports.testOnlyLocalImportInput;
+      const raw=testInput?await testInput(format,()=>this.current(token)):
+        await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token));
       if(!this.current(token))return;
       if(raw===null){this.status=$r('app.string.pang_import_cancelled');return;}
       const preview=previewSelectedConversationJson(raw,format);

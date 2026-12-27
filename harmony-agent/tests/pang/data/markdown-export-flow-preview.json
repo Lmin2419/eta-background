@@ -1,0 +1,30 @@
+{
+  "name": "data43-local-markdown-export-flow",
+  "page": "pages/PangLocalLibraryPreview",
+  "steps": [
+    {"waitFor":{"id":"pang-library-search"},"timeout":20},
+    {"tap":{"a11y":"返回"}},
+    {"waitFor":{"id":"pang-library-fixture-export-flow"},"timeout":10},
+    {"tap":{"id":"pang-library-fixture-export-flow"}},
+    {"waitFor":{"text":"Synthetic selected answer B","within":{"id":"eta-chat-message-list"}},"timeout":20},
+    {"expect":{"id":"pang-markdown-export-fixture-receipt","text":"Test-only Markdown destination calls: 0; no filesystem"}},
+    {"tap":{"a11y":"会话历史"}},
+    {"waitFor":{"text":"Export source A","within":{"id":"pang-sidebar-list"}},"timeout":10},
+    {"expect":{"text":"Selected source B","within":{"id":"pang-sidebar-list"}}},
+    {"longPress":{"type":"Text","text":"Export source A","within":{"id":"pang-sidebar-list"}},"hold":1},
+    {"waitFor":{"text":"导出 Markdown"},"timeout":10},
+    {"screenshot":"selected-other-conversation-export-menu"},
+    {"tap":{"text":"导出 Markdown"},"expectChange":false},
+    {"screenshot":"explicit-source-a-native-confirmation"},
+    {"back":true,"expectChange":false},
+    {"waitFor":{"id":"pang-markdown-export-fixture-receipt","text":"Test-only Markdown destination calls: 0; no filesystem"},"timeout":10},
+    {"waitFor":{"text":"Export source A","within":{"id":"pang-sidebar-list"}},"timeout":10},
+    {"expect":{"text":"Selected source B","within":{"id":"pang-sidebar-list"}}},
+    {"screenshot":"cancelled-confirmation-no-destination"},
+    {"tap":{"text":"Selected source B","within":{"id":"pang-sidebar-list"}}},
+    {"waitFor":{"text":"Synthetic selected answer B","within":{"id":"eta-chat-message-list"}},"timeout":10},
+    {"expectMissing":{"text":"Synthetic 日本語 answer A","within":{"id":"eta-chat-message-list"}}},
+    {"expect":{"id":"pang-markdown-export-fixture-receipt","text":"Test-only Markdown destination calls: 0; no filesystem"}},
+    {"screenshot":"other-selected-conversation-preserved"}
+  ]
+}

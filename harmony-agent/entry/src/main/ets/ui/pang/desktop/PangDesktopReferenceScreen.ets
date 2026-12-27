@@ -1,6 +1,6 @@
 // Fixed Android DesktopSessionsScreen.kt reference only, bc970716.
 // No production route; only the isolated Previewer synthetic fixture may instantiate this component.
-import { DesktopReferenceGroup,DesktopReferenceRow, DesktopReferenceProjection,desktopReferenceRows,desktopReferenceWorkspaces,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
+import { DesktopReferenceGroup,DesktopReferenceRow, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread, referenceGroupStatus,desktopReferenceRows,desktopReferenceWorkspaces,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 @Component
@@ -40,10 +40,10 @@ export struct PangDesktopReferenceScreen {
   }
   @Builder private resultRow(row:DesktopReferenceRow,scope:string){
     Row({space:8}){
-      if(row.attention||row.busy){Circle({width:12,height:12}).fill(Color.Transparent).stroke(row.attention?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')).strokeWidth(2)}
+      if(referenceRowStatus(row)!=='none'){Circle({width:12,height:12}).fill(Color.Transparent).stroke(referenceRowStatus(row)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')).strokeWidth(2)}
       Text(row.title.length?row.title:$r('app.string.desktop_untitled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-      if(row.unread){Circle({width:6,height:6}).fill($r('app.color.pang_accent'))}
-    }.width('100%').constraintSize({minHeight:44}).padding({left:12,right:12,top:8,bottom:8}).id('desktop-ref-row-'+scope+'-'+row.id)
+      if(referenceRowShowsUnread(row)){Circle({width:7,height:7}).fill($r('app.color.pang_accent'))}
+    }.width('100%').constraintSize({minHeight:48}).padding({left:12,right:12,top:8,bottom:8}).id('desktop-ref-row-'+scope+'-'+row.id)
   }
   @Builder private groupTitle(group:DesktopReferenceGroup){
     Row({space:4}){
@@ -52,6 +52,11 @@ export struct PangDesktopReferenceScreen {
       else if(group.kind==='archived'){Text($r('app.string.desktop_archived_title')).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(1)}
       else{Text(group.title).layoutWeight(1).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}
       if(group.kind!=='recent'){Text(' · '+group.rows.length.toString()).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
+      Stack(){
+        if(referenceGroupStatus(group)!=='none'){
+          Circle({width:12,height:12}).fill(Color.Transparent).stroke(referenceGroupStatus(group)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')).strokeWidth(2)
+        }
+      }.width(16).height(16)
       Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
       Blank().width(44)
     }.width('100%').constraintSize({minHeight:44}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-ref-group-'+group.key).onClick(()=>{this.toggle(group.key);})

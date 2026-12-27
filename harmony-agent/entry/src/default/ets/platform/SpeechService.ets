@@ -2,7 +2,7 @@ import { speechRecognizer, textToSpeech } from '@kit.CoreSpeechKit';
 import { audio } from '@kit.AudioKit';
 import { common, abilityAccessCtrl } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
-import { speechChunks } from '../../../main/ets/core/audio';
+import { speechChunks, speechPlaybackCompleted } from '../../../main/ets/core/audio';
 export class SpeechService {
  static readonly supported=true;
  private static visible=true;
@@ -14,7 +14,7 @@ export class SpeechService {
  private capturer:audio.AudioCapturer|undefined;
  private speaker:textToSpeech.TextToSpeechEngine|undefined;
  private session='';private generation=0;private timer:number=-1;
- private chunks:string[]=[];private cursor=0;private paused=false;
+ private chunks:string[]=[];private cursor=0;private paused=false;private activeSpeechRequest='';private speechCleanupFailed=false;
  private onText:(text:string)=>void=()=>{};
  private onStatus:(text:string)=>void=()=>{};
  constructor(){SpeechService.active=this;}
@@ -41,12 +41,18 @@ export class SpeechService {
  async finish():Promise<void>{clearTimeout(this.timer);const c=this.capturer;this.capturer=undefined;if(c){await c.stop().catch(()=>{});await c.release().catch(()=>{});}this.recognizer?.finish(this.session);this.timer=setTimeout(()=>this.cancel(),15000);}
  cancel():void{this.generation++;clearTimeout(this.timer);const c=this.capturer;this.capturer=undefined;if(c)void c.stop().catch(()=>{}).finally(()=>c.release().catch(()=>{}));try{this.recognizer?.cancel(this.session);this.recognizer?.shutdown();}catch(_){}this.recognizer=undefined;}
  async speak(text:string,status:(text:string)=>void):Promise<void>{
-  this.stopSpeaking();this.chunks=speechChunks(text);this.cursor=0;this.paused=false;if(!this.chunks.length)throw new Error('没有可播报的文字');
-  const gen=this.speechGeneration;const speaker=await textToSpeech.createEngine({language:'zh-CN',person:13,online:1});if(gen!==this.speechGeneration||!SpeechService.visible){speaker.shutdown();return;}this.speaker=speaker;
-  this.speaker.setListener({onStart:():void=>status('正在播报'),onComplete:():void=>{if(gen!==this.speechGeneration||this.paused)return;this.cursor++;if(this.cursor<this.chunks.length)this.playChunk();else{status('播报完成');this.stopSpeaking();}},onStop:():void=>{},onError:(_id:string,code:number):void=>{status('播报不可用：'+code);this.stopSpeaking();}});this.playChunk();
+  this.stopSpeaking();if(this.speechCleanupFailed)throw new Error('播报服务释放失败，请重新打开应用');if(!SpeechService.visible)throw new Error('请在助手前台使用播报');this.chunks=speechChunks(text);this.cursor=0;this.paused=false;if(!this.chunks.length)throw new Error('没有可播报的文字');
+  const gen=this.speechGeneration;const speaker=await textToSpeech.createEngine({language:'zh-CN',person:13,online:1});if(gen!==this.speechGeneration||!SpeechService.visible){try{speaker.shutdown();}catch(_){this.speechCleanupFailed=true;}return;}this.speaker=speaker;
+  this.speaker.setListener({onStart:(id:string):void=>{if(gen===this.speechGeneration&&!this.paused&&id===this.activeSpeechRequest&&id)status('正在播报');},
+   onComplete:(id:string,response:textToSpeech.CompleteResponse):void=>{
+    if(gen!==this.speechGeneration||this.paused||!speechPlaybackCompleted(this.activeSpeechRequest,id,response.type))return;
+    // Clear before advancing so synthesis/duplicate completion for the completed chunk cannot consume the next one.
+    this.activeSpeechRequest='';this.cursor++;if(this.cursor<this.chunks.length){try{this.playChunk();}catch(_){status('播报不可用');}}else{this.releaseSpeech(false);status(this.speechCleanupFailed?'播报服务释放失败，请重新打开应用':'播报完成');}
+   },onStop:():void=>{},onError:(id:string,code:number):void=>{if(gen!==this.speechGeneration||this.paused||id!==this.activeSpeechRequest||!id)return;this.stopSpeaking();status('播报不可用：'+code);}});this.playChunk();
  }
- private playChunk():void{this.speaker?.speak(this.chunks[this.cursor],{requestId:util.generateRandomUUID()});}
- pauseSpeech():void{this.paused=true;this.speaker?.stop();}
- resumeSpeech():void{if(this.paused&&this.speaker){this.paused=false;this.playChunk();}}
- stopSpeaking():void{this.speechGeneration++;this.paused=true;try{this.speaker?.stop();this.speaker?.shutdown();}catch(_){}this.speaker=undefined;this.chunks=[];}
+ private playChunk():void{if(!this.speaker||this.paused||!SpeechService.visible)return;const id=util.generateRandomUUID();this.activeSpeechRequest=id;try{this.speaker.speak(this.chunks[this.cursor],{requestId:id});}catch(e){this.stopSpeaking();throw e as Error;}}
+ pauseSpeech():void{this.paused=true;this.activeSpeechRequest='';try{this.speaker?.stop();}catch(e){this.stopSpeaking();throw e as Error;}}
+ resumeSpeech():void{if(this.paused&&this.speaker&&SpeechService.visible){this.paused=false;this.playChunk();}}
+ stopSpeaking():void{this.releaseSpeech(true);}
+ private releaseSpeech(stopPlayback:boolean):void{this.speechGeneration++;this.paused=true;this.activeSpeechRequest='';const speaker=this.speaker;this.speaker=undefined;this.chunks=[];if(stopPlayback)try{speaker?.stop();}catch(_){this.speechCleanupFailed=true;}try{speaker?.shutdown();}catch(_){this.speechCleanupFailed=true;}}
 }

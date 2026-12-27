@@ -1,0 +1,235 @@
+{
+  "name": "61-pang-partial-disconnect",
+  "page": "pages/PangPartialResponsePreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-a3-fixture-request-count",
+        "text": "Fixture requests: 0"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-a3-fixture-disconnect",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "prior a3"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "prior a3"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic first reply completed.",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-a3-fixture-request-count",
+        "text": "Fixture requests: 1"
+      }
+    },
+    {
+      "screenshot": "prior-complete"
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "partial a3"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "partial a3"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic second reply received.",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "停止",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-a3-fixture-request-count",
+        "text": "Fixture requests: 2"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-a3-fixture-disconnect",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "partial-while-running"
+    },
+    {
+      "tap": {
+        "id": "pang-a3-fixture-disconnect",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "已保留收到的部分内容，不代表任务已完成。",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "不会自动重复执行",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "contains": "Synthetic second reply received.",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-a3-fixture-request-count",
+        "text": "Fixture requests: 2"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-a3-fixture-disconnect",
+        "enabled": false
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "partial-preserved-after-disconnect"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "prior a3",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "text": "prior a3",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-chat-message-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic second reply received.",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "已保留收到的部分内容，不代表任务已完成。",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-a3-fixture-request-count",
+        "text": "Fixture requests: 2"
+      }
+    },
+    {
+      "screenshot": "partial-preserved-after-reopen"
+    }
+  ]
+}

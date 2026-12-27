@@ -142,3 +142,19 @@ test('History query publishes only a changed live value, rejects stale echoes af
   c.searchConversations('ordinary global');assert.equal(publications,global+1); // old generic behavior unchanged
   unsubscribe();assert.equal(requests(),0);
 });
+
+test('actual diagnostics line page independently requires About and returns to the same category',async()=>{
+  const {c,chats,requests}=await fixture();const before=chats.snapshot();
+  assert.equal(c.openLocalDiagnosticsLinePageFromSettings(),false);
+  c.navigate('settings');c.openSettingsCategory('General');
+  assert.equal(c.openLocalDiagnosticsLinePageFromSettings(),false);c.back();
+  c.openSettingsCategory('About');
+  assert.equal(c.openLocalDiagnosticsLinePageFromSettings(),true);
+  assert.deepEqual(c.snapshot().linePages,[{name:'LocalDiagnostics',argument:''}]);
+  assert.equal(c.snapshot().screen,'settings');
+  assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});
+  assert.equal(c.openLocalDiagnosticsLinePageFromSettings(),false);
+  c.back();assert.deepEqual(c.snapshot().linePages,[]);
+  assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});
+  assert.equal(requests(),0);assert.deepEqual(chats.snapshot(),before);
+});

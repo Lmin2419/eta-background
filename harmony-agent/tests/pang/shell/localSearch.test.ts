@@ -19,7 +19,7 @@ test('manual local query matches existing local title/preview, includes archives
 });
 test('local settings availability is accurate and does not infer missing ports',()=>{
   assert.deepEqual(availableShellSettingRows({memory:false,appearance:false,language:false}),['ui_model_provider_e8c7f5','ui_about_version_title']);
-  assert.deepEqual(availableShellSettingRows({memory:true,appearance:true,language:true}),['ui_model_provider_e8c7f5','ui_about_version_title','ui_memory_b55ff5','appearance_title','settings_language']);
+  assert.deepEqual(availableShellSettingRows({memory:true,appearance:true,language:true}),['ui_model_provider_e8c7f5','ui_about_version_title','ui_memory_b55ff5','appearance_title','appearance_turn_stats','settings_language']);
 });
 
 test('authoritative existing full-text result is retained only for exact manual query and readiness',()=>{

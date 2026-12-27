@@ -60,3 +60,18 @@ test('line page back registration belongs to its actual owner',()=>{
   releaseFirst();assert.equal(stack.back(),true);assert.equal(calls,1);assert.equal(stack.size,1);
   releaseSecond();assert.equal(stack.back(),true);assert.equal(stack.size,0);
 });
+test('read-only Usage opens as a model-line page, rejects arguments and duplicate pushes, returns to exact settings root',()=>{
+  const navigation=new EtaShellNavigation();
+  navigation.push('settings');
+  const previous=navigation.eta.saveStack();
+  assert.equal(navigation.linePages.open('Usage','unexpected'),false);
+  assert.equal(navigation.linePages.open('Usage'),true);
+  assert.equal(navigation.linePages.open('Usage'),false);
+  assert.deepEqual(navigation.linePages.snapshot(),[{name:'Usage',argument:''}]);
+  assert.equal(navigation.eta.saveStack(),previous);
+  assert.equal(navigation.back(),true);
+  assert.equal(navigation.linePages.size,0);
+  assert.equal(navigation.screen,'settings');
+  assert.equal(navigation.localPanel,null);
+  assert.equal(navigation.eta.saveStack(),previous);
+});
