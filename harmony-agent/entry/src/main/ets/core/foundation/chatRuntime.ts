@@ -86,7 +86,7 @@ export class FoundationChatRuntime {
     if ([...this.executions.values()].filter(e => e.activity.active).length >= 2) throw new Error('已有两个会话正在回复，请先等待其中一个完成');
     const conversation=this.chats.get(conversationId);
     if (!conversation) throw new Error('会话不存在');
-    if (!text.trim() || text.length > 8000) throw new Error('请输入消息，最多 8000 字符');
+    if (!text.trim()) throw new Error('请输入消息');
     const profile = this.profiles.document.profiles.find(p => p.id === profileId);
     if (!profile || profile.isEnabled===false || profile.metadata?.find(m=>m.id===model)?.enabled===false || !model.trim() || !modelCatalog(profile.models,profile.model).includes(model)) throw new Error('请先添加服务并选择模型');
     if(!implementedProtocol(profile.protocol))throw Error('鸿蒙版尚未接入此协议');
@@ -145,7 +145,7 @@ export class FoundationChatRuntime {
               execution.acceptsSupplement=false;
               if(stopped||!this.foreground)return '';
               return this.takeSupplement(conversationId,activity.id);
-            },allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
+            },allowedTools: chatToolNames(tools?.definitions||[]), useModelWindow:true,contextTokens:snapshot.contextWindow??undefined,outputTokens:snapshot.maxOutputTokens??undefined,history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);
       }
     }));

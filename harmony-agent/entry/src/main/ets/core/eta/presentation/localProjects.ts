@@ -53,7 +53,7 @@ export function validLocalProjectName(name: string): string {
 /** Optional additive v1 metadata. Never silently discard malformed project membership. */
 export function parseLocalProjects(value: unknown): LocalProject[] | undefined {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value) || value.length > LOCAL_PROJECT_LIMIT) throw Error('项目记录无效，已保留原文件');
+  if (!Array.isArray(value)) throw Error('项目记录无效，已保留原文件');
   const result: LocalProject[] = [];
   const ids = new Set<string>();
   for (const candidate of value) {

@@ -22,3 +22,25 @@ export function fitContext(messages:Message[],contextTokens=32000,reservedOutput
   if(cost(result)>budget)throw new Error('当前目标和完整工具记录超过上下文预算；已停止，未丢弃未知动作。请新建任务或减少附件');
   return {messages:result,estimatedTokens:cost(result),omittedMessages:removed.length,summary};
 }
+
+/** Model metadata is optional. Never impose the legacy device context window
+ * on an unconfigured chat provider. Keep the active request/tool sequence,
+ * allowing the provider to measure its actual input and Eta to compact it. */
+export function fitChatHistory(messages:Message[],contextWindow?:number,output?:number):Pick<ContextBudgetResult,'messages'|'summary'> {
+  if(!contextWindow)return {messages,summary:''};
+  const goal=messages.findIndex(m=>m.currentGoal);
+  if(goal<2)return {messages,summary:''};
+  const cost=(m:Message)=>typeof m.content==='string'?m.content.length:JSON.stringify(m.content??'').length;
+  let remaining=contextWindow-(output??0)-cost(messages[0]);
+  for(let i=goal;i<messages.length;i++)remaining-=cost(messages[i]);
+  let start=goal;
+  while(start>1){
+    let previous=start;
+    do{previous--;remaining-=cost(messages[previous]);}
+    while(previous>1&&messages[previous].role!=='user');
+    if(remaining<0)break;
+    start=previous;
+  }
+  if(start===1)return {messages,summary:''};
+  return {messages:[messages[0],...messages.slice(start)],summary:'根据模型上下文窗口暂未发送 '+(start-1)+' 条较早消息，原始记录仍然保留。'};
+}
