@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.ask
 
 import android.content.res.Configuration
 import android.widget.Toast
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import androidx.compose.ui.platform.LocalContext
 import android.animation.ValueAnimator
 import android.app.KeyguardManager
@@ -157,7 +158,7 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
                         .setAction(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, uri)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.onFailure {
-                    Toast.makeText(context, R.string.ask_unreadable, Toast.LENGTH_SHORT).show()
+                    EtaToastCenter.show(context, context.getString(R.string.ask_unreadable), Toast.LENGTH_SHORT, leavingApp = true)
                 }
             }
         }

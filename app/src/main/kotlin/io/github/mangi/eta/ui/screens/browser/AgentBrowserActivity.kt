@@ -1,7 +1,9 @@
 package io.github.mangi.eta.ui.screens.browser
 
 import android.graphics.Color
+import io.github.mangi.eta.R
 import android.widget.Toast
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import io.github.mangi.eta.core.compat.AppLanguage
 import io.github.mangi.eta.core.compat.LegacyWebView
 import android.content.Context
@@ -36,7 +38,7 @@ class AgentBrowserActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         if (LegacyWebView.unavailable()) {
-            Toast.makeText(this, io.github.mangi.eta.R.string.device_update_webview, Toast.LENGTH_LONG).show()
+            EtaToastCenter.show(this, getString(R.string.device_update_webview), Toast.LENGTH_LONG, leavingApp = true)
             finish()
             return
         }
