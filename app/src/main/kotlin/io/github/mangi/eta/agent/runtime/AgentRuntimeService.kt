@@ -61,6 +61,10 @@ import io.github.mangi.eta.agent.overlay.CapsuleLevel
 import io.github.mangi.eta.agent.overlay.CapsuleMetrics
 import io.github.mangi.eta.agent.overlay.CapsulePart
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
+import io.github.mangi.eta.agent.overlay.HiddenCapsules
+import io.github.mangi.eta.agent.overlay.OverlayOrientation
+import io.github.mangi.eta.agent.overlay.LocalRestoredCapsule
+import io.github.mangi.eta.agent.overlay.OverlaySignalHistory
 import io.github.mangi.eta.agent.overlay.LocalCapsulePart
 import io.github.mangi.eta.agent.overlay.windowSize
 import io.github.mangi.eta.agent.overlay.capsuleCopy
@@ -141,6 +145,14 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     // 当前光效窗口是真的在画流光（而不是只为保持亮屏的 1×1 空窗口）。
     private var glowWindowVisual = false
     private var endPulseParams: WindowManager.LayoutParams? = null
+    private val hiddenCapsules = HiddenCapsules()
+    private val orientation by lazy { OverlayOrientation(this) { publishExecutionState() } }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!destroyed && windowManager != null) refitGlowWindows()
+    }
+
     private val rotationWatcher by lazy {
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher(this) { refitGlowWindows() }
     }
@@ -297,6 +309,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     override fun onDestroy() {
         com.eta.shadow.ShadowTools.mainWakePolicy = java.util.function.Predicate { false }
         rotationWatcher.stop()
+        orientation.clear()
         destroyed = true
         pendingStarts.clear()
         taskStates.value = emptyList()
@@ -326,6 +339,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         phoneQuestion.dismiss()
         unregisterResultCardBack()
         resultCardView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        capsuleExpanded.value = false
         capsuleCard.remove()
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
@@ -1324,6 +1338,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun handleEtaUiVisibilityChanged() {
         if (destroyed) return
+        if (MainActivity.isInForeground) hiddenCapsules.update(emptyList(), true)
         // 「前台」档：你正看着 PANG 时，用后台虚拟屏的对话也常亮；离开界面就恢复按系统息屏。
         updateKeepScreenOn()
         val run = displayedRun ?: return
@@ -1419,6 +1434,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun publishExecutionState() {
         if (destroyed) return
         val active = runs.all().filterNot { it.session.isTerminal }
+        hiddenCapsules.update(active.map { it.runId }, MainActivity.isInForeground)
+        if (active.isEmpty()) orientation.clear()
         // 手机操作权仍在时，暂停也保留当前任务。只收窄胶囊选择项，后台任务和通知仍取完整列表。
         val ownerId = guiControl.state.value.ownerRunId
         val owner = active.firstOrNull { it.runId == ownerId }
@@ -1540,12 +1557,19 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (AgentAccessibilityService.current() == null && !Settings.canDrawOverlays(this)) return
         val wm = overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         windowManager = wm
-        phoneQuestion.showOnce(this, wm, overlayType(), ::createOverlayComposeView)
+        rotationWatcher.start()
+        val suppressed = orientation.check(capsuleView != null && capsulePlace.island?.covered == true) ||
+            displayedRun?.runId in hiddenCapsules
+        if (suppressed) {
+            phoneQuestion.dismiss()
+            removeCapsuleWindow()
+            removeEndPulse()
+        } else phoneQuestion.showOnce(this, wm, overlayType(), ::createOverlayComposeView)
 
         // ── 氛围光窗口：全屏触摸穿透，彩虹光圈，截图时被 takeScreenshotOfWindow 过滤 ─
         // 2026121102：四周流光只表示「AI 正在动你眼前的屏幕」。后台屏幕、查网页、终端、思考和写回答不拿屏幕操作权，
         // 不亮光，进度交给流体云 / 实况通知（没有实况时是下面的小胶囊）。
-        val showGlow = runtimeGlowEnabled && operatingScreen()
+        val showGlow = !suppressed && runtimeGlowEnabled && operatingScreen()
         if (glowView != null && glowWindowVisual != showGlow) {
             // 光效窗口要么在画流光，要么是只为保持亮屏的 1×1 空窗口：AI 接管或交还屏幕时换一个。
             val handedBack = glowWindowVisual && !guiControl.state.value.userPaused
@@ -1553,7 +1577,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             glowView = null
             glowParams = null
             // 交还屏幕：四周亮一下再暗下去（和接管时的开场流光成对）；任务还在后台继续，进度看流体云。
-            if (handedBack && runtimeGlowEnabled && !MainActivity.isInForeground) showEndPulse()
+            if (!suppressed && handedBack && runtimeGlowEnabled && !MainActivity.isInForeground) showEndPulse()
         }
         if ((showGlow || keepScreenOn.value) && glowView == null) {
             val corners = screenCornerRadii()
@@ -1589,7 +1613,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // System Live Updates own the task surface. The edge glow remains an independent window.
         // Without promotion (older Android, or Live Updates turned off for the app) the capsule is the fallback.
         // 31.1：「运行进度显示在」可以选总是用胶囊、只用系统；自动档在三星、系统拒收实况时也用胶囊。
-        if (!AgentExecutionService.capsuleOwnsTaskSurface(this)) {
+        if (suppressed || !AgentExecutionService.capsuleOwnsTaskSurface(this)) {
             removeCapsuleWindow()
             return
         }
@@ -1599,10 +1623,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         rotationWatcher.start()
         capsulePlace = CapsulePlacement.resolve(this, wm, overlayType())
         capsuleSplit = HarmonyContainer.active(this) || capsulePlace.island?.compactWindow == true
+        val restored = orientation.takeRestored()
         val capsule = createOverlayComposeView {
             val part = if (!capsuleSplit) CapsulePart.Whole
                 else if (capsuleExpanded.value && capsuleCard.ready) CapsulePart.Covered else CapsulePart.Rest
-            CompositionLocalProvider(LocalCapsulePart provides part) { Capsule(capsuleExpanded.value && !capsuleSplit, onCard = false) }
+            CompositionLocalProvider(LocalCapsulePart provides part, LocalRestoredCapsule provides restored) { Capsule(capsuleExpanded.value && !capsuleSplit, onCard = false) }
         }
         capsule.setOnTouchListener { _, event ->
             // 卡片另开窗口时由那个窗口管：点在卡片上，对这里来说也是外面。
@@ -1610,6 +1635,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             false
         }
         val capsuleLp = capsuleLayoutParams(capsuleFrame.start(open = capsuleExpanded.value && !capsuleSplit))
+        OverlaySignalHistory.local.attach(capsule)
         capsule.keepScreenOn = keepScreenOn.value
         runCatching { wm.addView(capsule, capsuleLp) }.onFailure { throwable ->
             AndroidAgentLogger.warnThrottled("runtime_capsule_add_view_failed") {
@@ -1649,6 +1675,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             onIslandTouchable = { if (onCard) capsuleCard.areas = it else capsuleTouchAreas = it },
             onTucked = { hidden -> if (hidden) capsuleExpanded.value = false; if (!onCard) capsuleFrame.tuck(hidden) },
             onCalibrate = calibrate,
+            onHide = {
+                if (controlRun != null && controlRun === displayedRun) {
+                    hiddenCapsules.hide(listOf(controlRun.runId))
+                    publishExecutionState()
+                }
+            },
             onPause = { requestPause(controlRunId) },
             onResume = { resumeFromCapsule(controlRun) },
             onStop = { requestStop(controlRunId) },
@@ -1733,11 +1765,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             it.animate().cancel()
             finishingCapsule = null
         }
+        capsuleExpanded.value = false
         capsuleCard.remove()
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleView = null
         capsuleParams = null
-        capsuleExpanded.value = false
         capsuleTouchAreas = emptyList()
         capsuleFrame.stop()
     }
@@ -1972,6 +2004,13 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     /** 横竖屏切换后：光效窗口按新的屏幕大小铺满，开孔位置重新取。 */
     private fun refitGlowWindows() {
         val wm = windowManager ?: return
+        if (orientation.check(capsuleView != null && capsulePlace.island?.covered == true)) {
+            removeEndPulse()
+            removeCapsuleWindow()
+            phoneQuestion.dismiss()
+            if (runs.all().isNotEmpty()) publishExecutionState()
+            return
+        }
 
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, glowView, glowParams)
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)

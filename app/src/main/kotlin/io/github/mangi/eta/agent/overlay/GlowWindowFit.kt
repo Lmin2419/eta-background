@@ -57,7 +57,7 @@ internal class DisplayRotationWatcher(context: Context, private val onRotated: (
     }.getOrNull() ?: Triple(0, 0, 0)
 
     companion object {
-        private const val SETTLE_MS = 350L
+        internal const val SETTLE_MS = 350L
 
         /** 主屏真实高度（含状态栏、导航栏）。 */
         @Suppress("DEPRECATION")

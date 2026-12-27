@@ -103,15 +103,20 @@ internal object Onboarding {
 @Composable
 internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> Unit, onFinish: () -> Unit, onBack: () -> Unit,
     system: io.github.mangi.eta.ui.components.PhoneSystemChoice = io.github.mangi.eta.ui.components.rememberPhoneSystem()) {
+    val largeType = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f && steps.any { it.key == Onboarding.PERMISSIONS }
     MiuixScaffoldPage(title = stringResource(R.string.onboarding_title), onBack = onBack) {
         item(key = "intro") {
             Text(stringResource(if (system.harmony) R.string.onboarding_intro_harmony else R.string.onboarding_intro),
                 Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                 style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
         }
-        item(key = "phone_system") { io.github.mangi.eta.ui.components.PhoneSystemPicker(system) }
+        // 大字号下先露出模型和权限步骤，系统选项仍紧挨权限入口。
+        if (!largeType) item(key = "phone_system") { io.github.mangi.eta.ui.components.PhoneSystemPicker(system) }
         steps.forEachIndexed { index, step ->
             item(key = step.key) { StepCard(index + 1, step) { onStep(step.key) } }
+            if (largeType && step.key == Onboarding.PERMISSIONS) {
+                item(key = "phone_system") { io.github.mangi.eta.ui.components.PhoneSystemPicker(system) }
+            }
         }
         item(key = "finish") {
             EtaButton(stringResource(R.string.onboarding_finish), onFinish,

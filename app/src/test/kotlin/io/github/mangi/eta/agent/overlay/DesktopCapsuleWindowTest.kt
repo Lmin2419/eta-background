@@ -54,7 +54,7 @@ class DesktopCapsuleWindowTest {
 
     @After fun tearDown() { if (::panel.isInitialized) panel.close() else flushMainLooperAfterTest() }
 
-    private fun show(count: Int, fontScale: Float = 1f) {
+    private fun show(count: Int, fontScale: Float = 1f, hide: ((List<String>) -> Unit)? = null) {
         RuntimeEnvironment.setFontScale(fontScale)
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible().get()
         val manager = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(WindowManager::class.java)) { _, method, args ->
@@ -72,7 +72,7 @@ class DesktopCapsuleWindowTest {
             }
         } as WindowManager
         window = DesktopCapsuleWindow(activity, manager, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            createView = { context, body -> content.value = body; View(context).also { overlay = it } }, onOpen = { opened += it })
+            createView = { context, body -> content.value = body; View(context).also { overlay = it } }, onHide = hide, onOpen = { opened += it })
         window.update(tasks(count))
         panel = Stage3TestPanel(activity, dark = true, fontScale = fontScale, reduceMotion = false) {
             val density = LocalDensity.current
@@ -138,6 +138,21 @@ class DesktopCapsuleWindowTest {
         panel.advance(90)
         assertEquals(collapsed, windowSize.value)
         assertEquals(2, resizes)
+    }
+
+    @Test fun moreHidesExactlyTheRunningTasksWithoutOpeningTheList() {
+        var hidden: List<String> = emptyList()
+        show(2, 2f) { hidden = it }
+        toggle()
+        panel.advance(60)
+        panel.click(panel.nodes().first {
+            it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { label -> "更多" in label }
+        })
+        panel.advance(60)
+        panel.click(checkNotNull(node("先藏起来")))
+        panel.advance(60)
+        assertEquals(listOf("s0", "s1"), hidden)
+        assertTrue(opened.isEmpty())
     }
 
     @Test fun oneTaskDoesNotRepeatItsTitleAndEveryRowOpensTheRightPlace() {

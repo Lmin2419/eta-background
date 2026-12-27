@@ -115,6 +115,7 @@ internal object RuntimeDiagnostics {
             .put("overlayAllowed", android.provider.Settings.canDrawOverlays(context))
             .put("capsuleOwnsProgress", AgentExecutionService.capsuleOwnsTaskSurface(context))
             .put("lastCapsule", phonePlacement ?: lastCapsule ?: "never")
+            .put("overlaySignals", io.github.mangi.eta.agent.overlay.OverlaySignalHistory.local.snapshot())
             .put("desktopCapsule", desktopPlacement ?: "never")
             .put("capsulePresses", capsulePresses).put("capsuleTaps", capsuleTaps)
             .put("refreshRate", io.github.mangi.eta.ui.app.EtaRefreshRate.snapshot(context))
