@@ -132,3 +132,36 @@ class PowerTest(unittest.TestCase):
             self.assertFalse(lab.wake_help_windows(help_window.replace(original, replacement)))
         duplicate = help_window + help_window.replace("12ac", "12ad")
         self.assertEqual(lab.wake_help_windows(duplicate), {"12ac", "12ad"})
+
+    def test_boot_requires_user_receiver_barrier_and_launcher_without_prelaunch(self):
+        with patch.object(lab, "shell", side_effect=["RUNNING_UNLOCKED", "", "", "  showing=false"]) as sh, \
+             patch.object(lab, "configured", return_value=True), patch.object(lab, "awake", return_value=True), \
+             patch.object(lab, "drawn_launcher", return_value=True):
+            lab.boot_ready("com.example.home")
+            self.assertEqual([c.args for c in sh.call_args_list],
+                             [("am", "get-started-user-state", "0"), ("am", "wait-for-broadcast-barrier"),
+                              ("dumpsys", "window", "windows"), ("dumpsys", "window", "policy")])
+
+    def test_input_error_does_not_wait_forever_or_replay(self):
+        with patch.object(lab, "input_writer", side_effect=RuntimeError("unavailable")) as sender, \
+             patch.object(lab, "windows", return_value=set()), patch.object(lab, "awake", return_value=True):
+            with self.assertRaisesRegex(RuntimeError, "unavailable"):
+                lab.trial("boot", 1)
+            sender.assert_called_once()
+
+    def test_watcher_checks_the_guest_user_and_exports_only_flags(self):
+        import watch42 as watcher
+        with patch.object(watcher, "shell", side_effect=[
+            " android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS: granted=true\n"
+            " android.permission.ACCESS_VOICE_INTERACTION_SERVICE: granted=false",
+            " PANG_SHORTCUT=ON\n PANG_RECENT=0\n private",
+            "requestShow()\nerror calling showSessionForActiveService()\njava.lang.SecurityException: "
+            "android.permission.ACCESS_VOICE_INTERACTION_SERVICE\n private"
+        ]) as sh:
+            self.assertEqual(watcher.route_state(), dict(
+                consentVisible=True, staleVisible=True, closePermission=True, voicePermission=False,
+                showRequested=True, permissionDenied=True, showError=True, callbackFailed=False))
+            self.assertEqual(sh.call_args_list[1].args,
+                             ("dumpsys", "activity", "--user", "0", "service", lab.VOICE, "pang-recent"))
+            self.assertEqual(sh.call_args_list[2].args[-2:], ("-s", "VoiceInteractionManager:D"))
+            self.assertTrue(all("show" not in c.args for c in sh.call_args_list))

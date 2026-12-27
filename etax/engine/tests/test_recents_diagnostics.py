@@ -52,6 +52,19 @@ class DiagnosticFixture(smoke.Smoke):
 
 
 class RecentsDiagnosticsTest(unittest.TestCase):
+    def test_window_flags_are_not_dispatcher_rejections(self):
+        from unittest.mock import Mock
+        sample = Mock()
+        sample.shell.side_effect = ["", "touchOcclusionMode=BLOCK_UNTRUSTED\n" * 13 +
+                                   "Inconsistent event: MotionEvent, reason: Invalid DOWN event - pointers already down"]
+        smoke.Smoke.input_diagnosis(sample, 2)
+        sample.record.assert_any_call("dispatcher_recent TOUCH_OCCLUDED count=0")
+        sample.record.assert_any_call("dispatcher_recent POINTER_STILL_DOWN count=1")
+        sample.record.assert_any_call("dispatcher_recent INCONSISTENT count=1")
+        sample.shell.side_effect = ["", "Dropping untrusted touch event due to test"]
+        smoke.Smoke.input_diagnosis(sample, 2)
+        sample.record.assert_any_call("dispatcher_recent TOUCH_OCCLUDED count=1")
+
     def test_ambiguous_or_incomplete_evidence_does_not_increment_takeover(self):
         fixture = DiagnosticFixture()
         baseline = fixture.recents_counts(8, 4)
@@ -115,3 +128,35 @@ class RecentsDiagnosticsTest(unittest.TestCase):
             self.assertIn("event=recents_raise_ignored task=8 reason=main_screen_in_app", report)
             self.assertNotIn("fixture-private-text", report)
             self.assertNotIn("recents_takeover", report)
+
+
+class EmulatorIdentity42Test(unittest.TestCase):
+    def client(self, users, avd=b"eta_smoke"):
+        from unittest.mock import Mock
+        import subprocess
+        client = Mock()
+        users = iter(users)
+        def shell(*args):
+            if args == ("id", "-u"):
+                return next(users)
+            return {"ro.build.version.sdk": "37", "ro.kernel.qemu": "1", "ro.build.type": "userdebug"}[args[-1]]
+        client.shell.side_effect = shell
+        attempts = iter([True, False])
+        def adb(*args, **kwargs):
+            if args == ("root",) and next(attempts):
+                raise subprocess.CalledProcessError(1, "adb root")
+            if args == ("emu", "avd", "name"):
+                return avd
+        client.adb.side_effect = adb
+        return client
+
+    def test_transport_reset_requires_real_root_uid(self):
+        from unittest.mock import call
+        for ids, count in [(["0", "0"], 1), (["2000", "0"], 2)]:
+            client = self.client(ids)
+            smoke.Smoke.set_identity(client, True)
+            self.assertEqual(count, client.adb.call_args_list.count(call("root")))
+        with self.assertRaises(RuntimeError):
+            smoke.Smoke.set_identity(self.client(["2000", "2000"]), True)
+        with self.assertRaises(RuntimeError):
+            smoke.Smoke.set_identity(self.client([], b"not-the-test-device"), True)

@@ -8,14 +8,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Optional shell-only shortcut. Separate entry point, no transport, UI, event log or input injection. */
 public final class PowerKeyWatch {
-    private static final String PACKAGE = "io.github.mangi.etax";
-    private static final String SERVICE = PACKAGE + "/io.github.mangi.eta.agent.voice.EtaVoiceInteractionService";
-    private final String user;
+    private final PowerKeyWake wake;
     private final File home;
     private final AtomicInteger powerSources = new AtomicInteger();
 
     private PowerKeyWatch(String user) {
-        this.user = user;
+        wake = new PowerKeyWake(PowerKeyWatch::command, user);
         home = new File("/data/local/tmp/eta-key-" + user);
     }
 
@@ -32,9 +30,10 @@ public final class PowerKeyWatch {
     }
 
     private void run() throws Exception {
-        if (!activeUser() || !assistantSelected()) return;
-        String description = query("getevent", "-p");
-        if (description == null) return;
+        if (!wake.selectedForCurrentUser()) return;
+        PowerKeyWake.Reply capabilities = command("getevent", "-p");
+        if (capabilities == null || capabilities.status != 0) return;
+        String description = capabilities.text;
         List<FileInputStream> inputs = new ArrayList<>();
         List<Boolean> power = new ArrayList<>();
         for (Map.Entry<String, Boolean> device : PowerKeySources.parse(description).entrySet()) {
@@ -75,37 +74,12 @@ public final class PowerKeyWatch {
         new java.util.concurrent.CountDownLatch(1).await();
     }
 
-    private boolean activeUser() {
-        return user.equals(query("am", "get-current-user"));
-    }
-
-    private boolean assistantSelected() {
-        return SERVICE.equals(query("settings", "--user", user, "get", "secure", "voice_interaction_service"));
-    }
-
     private void onHold() {
-        if (!activeUser()) return;
-        String app = query("cmd", "package", "path", "--user", user, PACKAGE);
-        if (app == null || !app.startsWith("package:") || !assistantSelected()) {
-            // Uninstalled or switched assistants. Never redirect the button to another app.
-            System.exit(0);
-            return;
-        }
-        String recent = query("dumpsys", "activity", "--user", user, "service", SERVICE, "pang-recent");
-        if (recent == null) return;
-        if (recent.contains("PANG_SHORTCUT=OFF")) {
-            System.exit(0);
-            return;
-        }
-        if (!recent.contains("PANG_SHORTCUT=ON") || !recent.contains("PANG_RECENT=0") ||
-                recent.contains("PANG_RECENT=1")) return;
-        // Finish closing system dialogs before show: onCloseSystemDialogs also hides PANG.
-        query("am", "broadcast", "--user", user, "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS");
-        if (activeUser() && assistantSelected()) query("cmd", "voiceinteraction", "show");
+        if (!wake.hold()) System.exit(0);
     }
 
     /** Only fixed, bounded system queries. No shell expansion, no command input. */
-    private static String query(String... arguments) {
+    private static PowerKeyWake.Reply command(String... arguments) {
         List<String> command = new ArrayList<>(Arrays.asList("/system/bin/timeout", "3"));
         command.addAll(Arrays.asList(arguments));
         Process child = null;
@@ -119,7 +93,7 @@ public final class PowerKeyWatch {
                     if (result.size() + n > 256 * 1024) return null;
                     result.write(block, 0, n);
                 }
-                return child.waitFor() == 0 ? result.toString(StandardCharsets.UTF_8.name()).trim() : null;
+                return new PowerKeyWake.Reply(child.waitFor(), result.toString(StandardCharsets.UTF_8.name()));
             }
         } catch (Exception denied) {
             return null;

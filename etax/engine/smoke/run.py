@@ -134,7 +134,10 @@ class Smoke:
         logs = self.shell("logcat", "-d", "-t", "500", "-s", "InputDispatcher", "EtaBackgroundInput")
         for signal, pattern in {
             "NO_TARGET": r"no touchable window|no touched window|no touchable target",
-            "TOUCH_OCCLUDED": r"occlusion|untrusted touch",
+            # A dumped touchOcclusionMode is a window property, not a dropped touch.
+            "TOUCH_OCCLUDED": r"dropping untrusted touch event|touch occlusion (?:blocked|detected)",
+            "POINTER_STILL_DOWN": r"invalid down event[^\n]*already down",
+            "INCONSISTENT": r"inconsistent event:.*?reason:",
             "DROP": r"dropping|drop_input",
             "PERMISSION": r"permission denied|permission violation",
             "STREAM": r"already down|invalid motion",
@@ -240,15 +243,37 @@ class Smoke:
             else:
                 self.shell("input", "-d", "0", "tap", x, y)
 
+    def set_identity(self, root):
+        # Android 17's disposable emulator can close adbd while replying to
+        # the root request. Reconnect and check the actual UID before *any*
+        # install. Never substitute an unprivileged run for the root suite.
+        if root and self.shell("getprop", "ro.build.version.sdk") == "37":
+            self.adb("shell", "am wait-for-broadcast-idle", timeout=60)
+            try:
+                self.adb("root")
+            except subprocess.CalledProcessError:
+                self.adb("wait-for-device")
+                check(self.adb("emu", "avd", "name").decode().splitlines()[0] == "eta_smoke" and
+                      self.shell("getprop", "ro.kernel.qemu") == "1" and
+                      self.shell("getprop", "ro.build.type") == "userdebug" and
+                      self.shell("getprop", "ro.build.version.sdk") == "37", "emulator changed")
+                uid = self.shell("id", "-u")
+                check(uid in ("0", "2000"), "unexpected adb identity")
+                self.record("ADB root transport closed; reconnected uid=" + uid)
+                if uid == "2000":
+                    self.adb("root")
+        else:
+            self.adb("root" if root else "unroot")
+        self.adb("wait-for-device")
+        check(self.shell("id", "-u") == ("0" if root else "2000"), "unexpected adb identity")
+
     def install(self):
         check(re.fullmatch(r"emulator-\d+", self.args.serial), "an explicit emulator serial is required")
         check(self.adb("emu", "avd", "name").decode().splitlines()[0] == "eta_smoke", "expected the disposable eta_smoke AVD")
         check(self.shell("getprop", "ro.kernel.qemu") == "1" and self.shell("getprop", "ro.build.type") == "userdebug",
               "requires a userdebug emulator")
         root = self.args.identity == "root"
-        self.adb("root" if root else "unroot")
-        self.adb("wait-for-device")
-        check(self.shell("id", "-u") == ("0" if root else "2000"), "unexpected adb identity")
+        self.set_identity(root)
         check(self.shell("sh", "-c", "test ! -e " + ENGINE + " && echo clean") == "clean", "wipe the disposable AVD first")
         self.verified_avd = True
         self.begin("01-install")
@@ -629,6 +654,8 @@ class Smoke:
         lines = []
         for line in raw.splitlines():
             event = re.search(r"\bevent=([a-zA-Z0-9_]+)\b", line)
+            if "bg wake touchWake" in line or "awake via touchWake" in line or "awake via wakeMain+touch" in line:
+                lines.append("input=touch_wake")
             if "DOWN rejected on display" in line:
                 lines.append("input=down_rejected")
             if "release after cancel failed" in line:

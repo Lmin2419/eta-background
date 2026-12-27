@@ -13,9 +13,15 @@ stage() { echo "::notice::$1"; echo "$1" >> "$report/phases.txt"; }
 stage boot
 : "${ANDROID_HOME:?}"
 : "${RUNNER_TEMP:?}"
-export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
-mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
 api=${API_LEVEL:-36}
+export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
+if [[ "$api" == 36 && "$SUITE" == pages ]]; then
+  # Never restore graphics handles from another host for the screenshot
+  # traversal. Leave the common pristine snapshot untouched for other jobs.
+  ANDROID_AVD_HOME="$(mktemp -d "$RUNNER_TEMP/eta-pages.XXXXXXXX")"
+  stage pages-fresh-avd
+fi
+mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
 [[ "$api" == 30 || "$api" == 36 || "$api" == 37 ]] || exit 64
 image="system-images;android-$api;google_apis;x86_64"
 if [[ "$api" == 37 ]]; then
@@ -134,7 +140,7 @@ adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$r
 adb -s "$ANDROID_SERIAL" shell dumpsys window policy | grep -i LongPressOnPowerBehavior >> "$report/power-button-long-press.txt" || true
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
-if [[ "$api" == 36 && ${snap[0]} == -no-snapshot-load ]]; then
+if [[ "$api" == 36 && "$SUITE" != pages && ${snap[0]} == -no-snapshot-load ]]; then
   adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
   test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
   # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.
@@ -360,7 +366,7 @@ case "$SUITE" in
         for size in outer inner; do
           label="wake-$locale-$mode-$size"
           grep -F "wakeUi42=$label " "$report/result.txt" | grep -F 'font=2.0' || ok=1
-          for variant in "$label" "$label-guide"; do
+          for variant in "$label" "$label-guide" "$label-primary"; do
             if adb shell run-as "$pkg" test -s "files/$variant.png"; then
               adb exec-out run-as "$pkg" cat "files/$variant.png" > "$report/$variant.png"
               test -s "$report/$variant.png" || ok=1

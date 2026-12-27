@@ -18,6 +18,14 @@ class PowerWatchTest(unittest.TestCase):
             subprocess.run([os.environ.get("JAVA", "java"), "-cp", temp,
                             "PowerKeyGestureTest"], check=True, timeout=10)
 
+    def test_wake_route_after_explicit_rejection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([os.environ.get("JAVAC", "javac"), "-d", temp,
+                            ENGINE / "src/PowerKeyWake.java",
+                            ENGINE / "tests/PowerKeyWakeTest.java"], check=True, timeout=30)
+            subprocess.run([os.environ.get("JAVA", "java"), "-cp", temp,
+                            "PowerKeyWakeTest"], check=True, timeout=10)
+
     def test_shell_lifecycle(self):
         from shell_compat import environment, shells
         for name, shell in shells():

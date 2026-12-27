@@ -4,7 +4,7 @@ Only the disposable emulator receives EV_KEY (power=116) and SYN_REPORT.
 Do not replace this with a framework key injection, an intent or showSession().
 Only synthetic screenshots and numeric / allowlisted evidence leave the runner.
 """
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -135,7 +135,7 @@ def power_event(device, down):
           " && sendevent " + device + " 0 0 0")
 
 
-def press(key, duration):
+def press(key, duration, started=None):
     if key != POWER:
         require(key == 158, "unexpected-test-key")
         # Dismiss via Back only. Never issue a framework power key event.
@@ -153,6 +153,8 @@ def press(key, duration):
     with ThreadPoolExecutor(max_workers=1) as reader:
         down = None
         start = time.monotonic()
+        if started is not None:
+            started.set_result(start)
         try:
             power_event(device, True)
             if duration >= .8:
@@ -267,8 +269,17 @@ def trial(group, number, short=False):
     explanation = set()
     # Observe in parallel with the key held. Never delay UP to take a screenshot.
     with ThreadPoolExecutor(max_workers=1) as pool:
-        pressing = pool.submit(press, POWER, .09 if short else .8)
-        end = time.monotonic() + (1.7 if short else 10)
+        # ADB device validation on a cold boot is not part of the key press.
+        # Synchronise with the sender; do not sample a pre-press surface.
+        started = Future()
+        pressing = pool.submit(press, POWER, .09 if short else .8, started)
+        while not started.done():
+            if pressing.done():
+                pressing.result()  # preserve a setup error from the sender
+                break
+            time.sleep(.005)
+        limit = 1.7 if short else 10
+        end = started.result() + limit
         while time.monotonic() < end:
             raw = shell("dumpsys", "window", "windows")
             current = shown(raw, fallback)
@@ -282,7 +293,8 @@ def trial(group, number, short=False):
         start, held = pressing.result()
     final = awake()
     ok = (not ids and initial != final and held < 300) if short else (
-        len(ids) == 1 and initial and final and 790 <= held <= 900)
+        len(ids) == 1 and initial and final and 790 <= held <= 900 and
+        first is not None and 0 <= first - start <= limit)
     evidence = diagnostic_state() if group == "locked" or not ok else {}
     if fallback:
         evidence["explanationCount"] = len(explanation)
@@ -334,6 +346,19 @@ def home():
     time.sleep(.6)
 
 
+def boot_ready(launcher):
+    # Wait for the same OS work as a real completed boot, not a timer. Do
+    # not activate any application or clear/skip any pending receiver.
+    wait(lambda: shell("am", "get-started-user-state", "0") == "RUNNING_UNLOCKED",
+         45, "user-still-starting")
+    shell("am", "wait-for-broadcast-barrier", timeout=75)
+    wait(lambda: configured("5"), 30, "assistant-lost-on-reboot")
+    wait(lambda: drawn_launcher(shell("dumpsys", "window", "windows"), launcher),
+         60, "boot-launcher-not-visible")
+    policy = shell("dumpsys", "window", "policy")
+    require(awake() and re.search(r"(?m)^\s*showing=false\s*$", policy), "boot-keyguard-still-on")
+
+
 def prepare(group):
     clear_ui()
     if group == "boot":
@@ -349,10 +374,9 @@ def prepare(group):
         wait(lambda: configured("5"), 30, "assistant-lost-on-reboot")
         # sys.boot_completed can precede the end of the unlock animation.
         # Observe only, never launch PANG or send a second press.
-        launcher = launcher_package()
-        wait(lambda: drawn_launcher(shell("dumpsys", "window", "windows"), launcher),
-             60, "boot-launcher-not-visible")
-        record(stage="unopened-boot", boot=int(setting("global", "boot_count")), launcherVisible=True)
+        boot_ready(launcher_package())
+        record(stage="unopened-boot", boot=int(setting("global", "boot_count")),
+               launcherVisible=True, bootBarrier=True)
     elif group in ("foreground", "background", "killed"):
         require("Status: ok" in shell("am", "start", "-W", "-n", MAIN, timeout=45), "start-failed")
         wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(APP),
