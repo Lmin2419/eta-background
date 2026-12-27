@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_custom_body",
+      "value": "自定义请求体"
+    },
+    {
+      "name": "provider_i18n_custom_body_format",
+      "value": "整理格式"
+    },
+    {
+      "name": "provider_i18n_custom_body_hint",
+      "value": "填一个 JSON 对象，例如 {\"thinking\": {\"type\": \"enabled\"}}。"
+    },
+    {
+      "name": "provider_i18n_custom_body_model_summary",
+      "value": "同名字段覆盖服务商里的设置。核心字段不能改。"
+    },
+    {
+      "name": "provider_i18n_custom_body_summary",
+      "value": "合并进每次请求的 JSON。model、messages 这类核心字段不能改。"
+    },
+    {
+      "name": "provider_i18n_custom_body_thinking_hint",
+      "value": "里面有思考参数：思考档位选「默认」时才生效，关掉思考时不发。"
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_invalid",
+      "value": "最大输出长度要填正整数"
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_label",
+      "value": "最大输出长度（tokens，可不填）"
+    },
+    {
+      "name": "provider_i18n_model_base_url_override_label",
+      "value": "独立 Base URL（可选，留空沿用提供商地址）"
+    },
+    {
+      "name": "provider_i18n_model_protocol_inherit",
+      "value": "跟随提供商"
+    },
+    {
+      "name": "provider_i18n_model_protocol_title",
+      "value": "接口协议"
+    }
+  ]
+}

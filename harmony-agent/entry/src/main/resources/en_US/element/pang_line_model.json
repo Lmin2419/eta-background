@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_custom_body",
+      "value": "Custom request body"
+    },
+    {
+      "name": "provider_i18n_custom_body_format",
+      "value": "Tidy up JSON"
+    },
+    {
+      "name": "provider_i18n_custom_body_hint",
+      "value": "Enter a JSON object, for example {\"thinking\": {\"type\": \"enabled\"}}."
+    },
+    {
+      "name": "provider_i18n_custom_body_model_summary",
+      "value": "Overrides the provider's fields with the same name. Core fields can't be changed."
+    },
+    {
+      "name": "provider_i18n_custom_body_summary",
+      "value": "Merged into every request's JSON. Core fields such as model and messages can't be changed."
+    },
+    {
+      "name": "provider_i18n_custom_body_thinking_hint",
+      "value": "Contains thinking parameters. They apply with the Default effort and aren't sent when thinking is off."
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_invalid",
+      "value": "Max output tokens must be a positive whole number"
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_label",
+      "value": "Max output tokens (optional)"
+    },
+    {
+      "name": "provider_i18n_model_base_url_override_label",
+      "value": "Custom Base URL (optional; leave blank to use provider URL)"
+    },
+    {
+      "name": "provider_i18n_model_protocol_inherit",
+      "value": "Follow provider"
+    },
+    {
+      "name": "provider_i18n_model_protocol_title",
+      "value": "API protocol"
+    }
+  ]
+}

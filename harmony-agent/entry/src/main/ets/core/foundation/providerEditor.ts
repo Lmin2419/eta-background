@@ -2,7 +2,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ProviderHeaderDraft, headersRecord, ProviderModelUi, filterProviderModels, contextWindowInputError } from '../eta/providerConfigDraft';
 import { DraftRepository } from '../drafts';
-import { modelRoute } from '../eta/catalogRouting';
+import { outputOverride, parseBody } from '../pang/model/customBody';
+import { modelRoute, sameCatalogOrigin, catalogProtocol } from '../eta/catalogRouting';
 import { ModelDraft, copyModelDraft, emptyModelDraft, editModelAddress, modelSnapshot, profileDraft } from '../modelForm';
 import { fetchModels, HttpTransport, OpenAIClient } from '../model';
 import { ProfileRepository, ModelProfile } from '../profiles';
@@ -17,7 +18,8 @@ export interface ProviderEditorState {
   draft: ModelDraft; persistedName?:string; busy: boolean; working: string; error: string; message: string;
   headersExpanded:boolean;modelQuery:string;selectionMode:boolean;modelSelection:string[];connection: string; catalog: string[]; selected: string[]; query: string; tab: 'config' | 'models';
 }
-export type ProviderText = 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
+export interface ModelRequestEdit {maxOutput:string;customBody:string;protocol?:ModelProtocol;baseUrl:string}
+export type ProviderText = 'customBody' | 'name' | 'baseUrl' | 'apiKey' | 'model' | 'systemPrompt' | 'anthropicVersion';
 export type ProviderFlag = 'rememberKey' | 'streaming' | 'allowInsecureHttp' | 'isEnabled';
 function fresh(): ProviderEditorState { return {headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[], draft: emptyModelDraft(), busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' }; }
 
@@ -55,7 +57,9 @@ export class ProviderEditor {
         draft = { ...draft, apiKey: key };
       }
       if (epoch !== this.epoch) return;
-      if(draft.headerDrafts===undefined&&profile&&draft.baseUrl===profile.baseUrl)draft.extraHeaders={...profile.extraHeaders};
+      if(draft.headerDrafts===undefined&&profile&&draft.baseUrl===profile.baseUrl){
+        draft.extraHeaders={...profile.extraHeaders};draft.customBody=profile.customBody;draft.modelBodies=profile.modelBodies;
+      }
       draft.headerDrafts??=Object.entries(draft.extraHeaders||{}).map(([name,value])=>({id:'header-'+(++this.headerSequence),name,value}));
       this.state.draft = copyModelDraft(draft);
     } catch (e) { if (epoch === this.epoch) this.state.error = (e as Error).message; }
@@ -75,7 +79,7 @@ export class ProviderEditor {
   }
   addHeader():void{if(this.state.busy)return;this.state.draft.headerDrafts=(this.state.draft.headerDrafts||[]).concat([{id:'header-'+(++this.headerSequence),name:'',value:''}]);this.cache();this.publish();}
   removeHeader(id:string):void{if(this.state.busy)return;this.state.draft.headerDrafts=(this.state.draft.headerDrafts||[]).filter(h=>h.id!==id);this.cache();this.publish();}
-  private prepareHeaders():boolean{try{this.state.draft.extraHeaders=headersRecord(this.state.draft.headerDrafts||[]);return true;}catch(e){this.state.error=(e as Error).message;this.publish();return false;}}
+  private prepareHeaders():boolean{try{parseBody(this.state.draft.customBody);this.state.draft.extraHeaders=headersRecord(this.state.draft.headerDrafts||[]);return true;}catch(e){this.state.error=(e as Error).message;this.publish();return false;}}
   modelSearch(query:string):void{this.state.modelQuery=query;this.publish();}
   models():ProviderModelUi[]{return filterProviderModels(this.state.draft.models.map((id,index)=>{const m=this.state.draft.metadata?.find(x=>x.id===id);return{id,modelId:id,displayName:m?.name||id,sortOrder:index,enabled:m?.enabled!==false,contextWindow:m?.contextWindow,vision:m?.vision,metadata:m};}),this.state.modelQuery);}
   beginModelSelection(id:string):void{if(this.state.busy)return;this.state.selectionMode=true;this.state.modelSelection=[id];this.publish();}
@@ -83,13 +87,34 @@ export class ProviderEditor {
   toggleModelSelection(id:string):void{if(this.state.busy)return;this.state.modelSelection=this.state.modelSelection.includes(id)?this.state.modelSelection.filter(x=>x!==id):this.state.modelSelection.concat(id);this.publish();}
   toggleAllModels():void{const ids=this.models().map(m=>m.id);const all=ids.length>0&&ids.every(id=>this.state.modelSelection.includes(id));this.state.modelSelection=all?this.state.modelSelection.filter(id=>!ids.includes(id)):[...new Set([...this.state.modelSelection,...ids])];this.publish();}
   deleteSelectedModels():void{if(this.state.busy)return;for(const id of this.state.modelSelection)this.removeModel(id);this.state.selectionMode=false;this.publish();}
-  editModel(previous:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities?:ModelCapabilityEdit):boolean{
+  editModel(previous:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities?:ModelCapabilityEdit,request?:ModelRequestEdit):boolean{
     if(this.state.busy)return false;id=id.trim();if(!id||id.length>256){this.state.error='模型 ID 无效';this.publish();return false;}
     if(contextWindowInputError(context)){this.state.error='上下文窗口必须是正整数';this.publish();return false;}
     if(id!==previous&&this.state.draft.models.includes(id)){this.state.error='模型 ID 已存在';this.publish();return false;}
-    const prior=this.state.draft.metadata?.find(m=>m.id===previous);this.state.draft.models=this.state.draft.models.map(m=>m===previous?id:m);
+    const prior=this.state.draft.metadata?.find(m=>m.id===previous);
+    const overrides:Partial<import('../modelMetadata').ModelMetadata>={};
+    if(request){
+      try{
+        parseBody(request.customBody);
+        overrides.maxOutputTokensOverride=outputOverride(request.maxOutput,prior?.maxOutputTokens);
+        if(this.state.draft.protocol!=='gemini'){
+          if(request.protocol&&!catalogProtocol(request.protocol))throw Error('不支持的模型协议');
+          if(request.baseUrl.trim()&&!sameCatalogOrigin(this.state.draft.baseUrl,request.baseUrl))throw Error('模型地址必须与服务商使用相同的 HTTPS 来源');
+          overrides.protocolOverride=request.protocol;
+          overrides.baseUrlOverride=request.baseUrl.trim()||undefined;
+          overrides.geminiGenerateContent=request.protocol==='gemini';
+        }
+      }catch(e){this.state.error=(e as Error).message;this.publish();return false;}
+    }
+    const bodies=this.state.draft.modelBodies||[];
+    const json=request?.customBody??bodies.find(row=>row.id===previous)?.json;
+    if(bodies.length||json?.trim()){
+      this.state.draft.modelBodies=bodies.filter(row=>row.id!==previous&&row.id!==id);
+      if(json?.trim())this.state.draft.modelBodies.push({id,json});
+    }
+    this.state.draft.models=this.state.draft.models.map(m=>m===previous?id:m);
     if(!previous)this.addModel(id);if(this.state.draft.model===previous)this.state.draft.model=id;
-    this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==previous&&m.id!==id).concat([{...prior,...capabilities,id,name:name.trim()||id,contextWindow:Number(context.trim()),...(vision!==undefined?{vision}:{}),source:prior?.source||'custom'}]);this.cache();this.publish();return true;
+    this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==previous&&m.id!==id).concat([{...prior,...capabilities,...overrides,id,name:name.trim()||id,contextWindow:Number(context.trim()),...(vision!==undefined?{vision}:{}),source:prior?.source||'custom'}]);this.cache();this.publish();return true;
   }
   enableModel(id:string,enabled:boolean):void{if(this.state.busy)return;const prior=this.state.draft.metadata?.find(m=>m.id===id);this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==id).concat([{...prior,id,name:prior?.name||id,source:prior?.source||'custom',enabled}]);this.cache();this.publish();}
   flag(field: ProviderFlag, value: boolean): void {
@@ -122,6 +147,7 @@ export class ProviderEditor {
   removeModel(id: string): void {
     if (this.state.busy) return;
     this.state.draft.models = this.state.draft.models.filter(m => m !== id);
+    this.state.draft.modelBodies=this.state.draft.modelBodies?.filter(row=>row.id!==id);
     if (this.state.draft.model === id) this.state.draft.model = this.state.draft.models[0] || '';
     this.cache(); this.publish();
   }

@@ -1,10 +1,12 @@
+import { RequestBodies, bodyChunks, bodyReferences, readBodies } from './pang/model/customBody';
 import { builtinPresets, PANG_BUILTIN_PROVIDERS, mergeBuiltinProviders, seedOfficialModels } from './eta/builtinProviders';
 import { DataGate } from './dataGate';
 import { ModelMetadata, parseMetadata, safeHeaders } from './modelMetadata';
 import { ModelProtocol } from './protocols';
 import { ModelSettings, modelEndpoint } from './model';
 
-export interface ModelProfile {
+export interface ModelProfile extends RequestBodies {
+  bodyRefs?:string[];
   anthropicVersion?:string;
   systemPrompt?:string;isEnabled?:boolean;headersRef?:string;isBuiltIn?:boolean;hasApiKey?:boolean;
   id: string; name: string; baseUrl: string; model: string;
@@ -15,7 +17,7 @@ export function outputBudget(value:unknown):number|undefined{if(value===undefine
 export function reasoningEffort(value:unknown):string|undefined{if(value===undefined||value==='')return undefined;if(!['none','off','default','minimal','low','medium','high','xhigh','max'].includes(String(value)))throw new Error('推理档位无效');return String(value);}
 function headerReference(value:unknown):string|undefined{if(value===undefined)return undefined;if(typeof value!=='string'||!value.startsWith('model-headers-'))throw Error('请求头安全引用无效');return value;}
 function providerPrompt(value:unknown):string|undefined{if(value===undefined)return undefined;if(typeof value!=='string'||value.length>32000)throw Error('服务提示词过长');return value.trim()||undefined;}
-function durableProfiles(document:ProfileDocument):string{return JSON.stringify({...document,profiles:document.profiles.map(p=>{const {hasApiKey,...clean}=p;if(!p.headersRef)return clean;const {extraHeaders,...stored}=clean;return stored;})});}
+function durableProfiles(document:ProfileDocument):string{return JSON.stringify({...document,profiles:document.profiles.map(p=>{const {hasApiKey,customBody,modelBodies,...clean}=p;if(!p.headersRef)return clean;const {extraHeaders,...stored}=clean;return stored;})});}
 export interface ProfileDocument { profiles: ModelProfile[]; selectedId: string; officialCatalogRevision?:number }
 export interface ProfileStorage { read(): Promise<string>; write(value: string): Promise<void> }
 export interface SecretStorage {
@@ -35,7 +37,7 @@ export function parseProfileDocument(raw:string):ProfileDocument {
     for (const p of data.profiles) {
       if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id) || typeof p.name !== 'string' || typeof p.baseUrl !== 'string' || typeof p.model !== 'string' || typeof p.screenshots !== 'boolean' || typeof p.allowInsecureHttp !== 'boolean' || (p.secretRef !== undefined && (typeof p.secretRef !== 'string' || !p.secretRef.startsWith('model-key-')))) throw new Error('模型配置文件无效');
       ids.add(p.id);
-      profiles.push({anthropicVersion:anthropicVersion(p.anthropicVersion),isBuiltIn:p.isBuiltIn===true&&PANG_BUILTIN_PROVIDERS.some(b=>b.id===p.id),hasApiKey:!!p.secretRef,id:p.id,name:p.name,baseUrl:p.baseUrl,model:p.model,screenshots:p.screenshots,allowInsecureHttp:p.allowInsecureHttp,secretRef:p.secretRef,models:modelCatalog(p.models,p.model),streaming:p.streaming!==false,protocol:validProtocol(p.protocol),maxOutputTokens:outputBudget(p.maxOutputTokens),reasoningEffort:reasoningEffort(p.reasoningEffort),metadata:parseMetadata(p.metadata),extraHeaders:safeHeaders(p.extraHeaders),headersRef:headerReference(p.headersRef),systemPrompt:providerPrompt(p.systemPrompt),isEnabled:p.isEnabled!==false});
+      profiles.push({anthropicVersion:anthropicVersion(p.anthropicVersion),isBuiltIn:p.isBuiltIn===true&&PANG_BUILTIN_PROVIDERS.some(b=>b.id===p.id),hasApiKey:!!p.secretRef,id:p.id,name:p.name,baseUrl:p.baseUrl,model:p.model,screenshots:p.screenshots,allowInsecureHttp:p.allowInsecureHttp,secretRef:p.secretRef,models:modelCatalog(p.models,p.model),streaming:p.streaming!==false,protocol:validProtocol(p.protocol),maxOutputTokens:outputBudget(p.maxOutputTokens),reasoningEffort:reasoningEffort(p.reasoningEffort),metadata:parseMetadata(p.metadata),extraHeaders:safeHeaders(p.extraHeaders),headersRef:headerReference(p.headersRef),bodyRefs:bodyReferences(p.bodyRefs),systemPrompt:providerPrompt(p.systemPrompt),isEnabled:p.isEnabled!==false});
     }
     if(profiles.length>62&&profiles.filter(p=>!p.isBuiltIn).length>50)throw Error('模型配置文件无效');
     return {officialCatalogRevision:Number.isInteger(data.officialCatalogRevision)&&data.officialCatalogRevision>=0?data.officialCatalogRevision:0,profiles,selectedId:ids.has(data.selectedId) ? data.selectedId : (profiles.find(p=>p.isEnabled!==false)?.id || '')};
@@ -54,6 +56,7 @@ export class ProfileRepository {
     if (!raw) return this.document;
     const loaded=parseProfileDocument(raw);
     for(const p of loaded.profiles)if(p.headersRef){const encoded=await this.secrets.get(p.headersRef);p.extraHeaders=safeHeaders(JSON.parse(encoded||'{}'));}
+    for(const p of loaded.profiles)if(p.bodyRefs)Object.assign(p,await readBodies(this.secrets,p.bodyRefs));
     this.document=loaded;
     return this.document;
   }
@@ -75,7 +78,9 @@ export class ProfileRepository {
       if(!sameAddress||session&&session.url!==restored.baseUrl)this.sessionKeys.delete(id);
       // Metadata commits first. A failed reset leaves the previous key/address untouched.
       if(!sameAddress&&old.secretRef)await this.cleanup(old.secretRef);
-      if(old.headersRef)await this.cleanup(old.headersRef);return restored;
+      if(old.headersRef)await this.cleanup(old.headersRef);
+      for(const ref of old.bodyRefs||[])await this.cleanup(ref);
+      return restored;
     }finally{release?.();this.busy=false;}
   }
   async key(profile: ModelProfile): Promise<string> { if(profile.secretRef)return this.secrets.get(profile.secretRef);const saved=this.sessionKeys.get(profile.id);return saved?.url===profile.baseUrl?saved.key:''; }
@@ -83,7 +88,7 @@ export class ProfileRepository {
   private async saveUnlocked(profile: ModelProfile, apiKey: string, remember: boolean): Promise<ModelProfile> {
     if (this.busy) throw new Error('模型配置正在保存');
     this.busy = true; this.warning = '';
-    let newRef = '',newHeadersRef='';
+    let newRef = '',newHeadersRef='';const bodyRefs:string[]=[];
     let committed = false;
     try {
       if (!profile.name.trim()) throw new Error('请填写配置名称');
@@ -96,18 +101,26 @@ export class ProfileRepository {
       }
       const extraHeaders=safeHeaders(profile.extraHeaders);
       if(Object.keys(extraHeaders).length){newHeadersRef='model-headers-'+this.newId();await this.secrets.put(newHeadersRef,JSON.stringify(extraHeaders));}
+      const customBody=profile.customBody?.trim()||undefined;
+      const modelBodies=profile.modelBodies?.filter(row=>row.json.trim()&&modelCatalog(profile.models,profile.model).includes(row.id)).map(row=>({id:row.id,json:row.json.trim()}));
+      for(const text of bodyChunks({customBody,modelBodies})){
+        const alias='model-body-'+this.newId()+'-'+bodyRefs.length;
+        await this.secrets.put(alias,text);bodyRefs.push(alias);
+      }
       // Explicit projection prevents plaintext keys or unrelated caller fields from entering metadata.
-      const saved: ModelProfile = {anthropicVersion:anthropicVersion(profile.anthropicVersion),isBuiltIn:old?.isBuiltIn===true,hasApiKey:!!apiKey.trim(),id:old?.id || this.newId(),name:profile.name.trim().slice(0,80),baseUrl:profile.baseUrl.trim(),model:profile.model.trim(),screenshots:profile.screenshots,allowInsecureHttp:profile.allowInsecureHttp,secretRef:newRef || undefined,models:modelCatalog(profile.models,profile.model.trim()),streaming:profile.streaming!==false,protocol:validProtocol(profile.protocol),maxOutputTokens:outputBudget(profile.maxOutputTokens),reasoningEffort:reasoningEffort(profile.reasoningEffort),metadata:parseMetadata(profile.metadata),extraHeaders,headersRef:newHeadersRef||undefined,systemPrompt:providerPrompt(profile.systemPrompt),isEnabled:profile.isEnabled!==false};
+      const saved: ModelProfile = {anthropicVersion:anthropicVersion(profile.anthropicVersion),isBuiltIn:old?.isBuiltIn===true,hasApiKey:!!apiKey.trim(),id:old?.id || this.newId(),name:profile.name.trim().slice(0,80),baseUrl:profile.baseUrl.trim(),model:profile.model.trim(),screenshots:profile.screenshots,allowInsecureHttp:profile.allowInsecureHttp,secretRef:newRef || undefined,models:modelCatalog(profile.models,profile.model.trim()),streaming:profile.streaming!==false,protocol:validProtocol(profile.protocol),maxOutputTokens:outputBudget(profile.maxOutputTokens),reasoningEffort:reasoningEffort(profile.reasoningEffort),metadata:parseMetadata(profile.metadata),extraHeaders,headersRef:newHeadersRef||undefined,customBody,modelBodies,bodyRefs:bodyRefs.length?bodyRefs:undefined,systemPrompt:providerPrompt(profile.systemPrompt),isEnabled:profile.isEnabled!==false};
       const profiles = old ? this.document.profiles.map(p=>p.id===saved.id?saved:p) : this.document.profiles.concat([saved]);
       const next: ProfileDocument = {...this.document,profiles,selectedId:saved.isEnabled!==false?saved.id:this.document.selectedId};
       await this.metadata.write(durableProfiles(next));
       this.document = next; committed = true;this.rememberSessionKey(saved.id,saved.baseUrl,apiKey);
       if (old?.secretRef) await this.cleanup(old.secretRef);
       if (old?.headersRef) await this.cleanup(old.headersRef);
+      for(const ref of old?.bodyRefs||[])await this.cleanup(ref);
       return saved;
     } catch (e) {
       if (newRef && !committed) await this.cleanup(newRef);
       if (newHeadersRef && !committed) await this.cleanup(newHeadersRef);
+      if(!committed)for(const ref of bodyRefs)await this.cleanup(ref);
       throw e;
     } finally { this.busy = false; }
   }
@@ -138,6 +151,7 @@ export class ProfileRepository {
       this.document = next;this.sessionKeys.delete(id);
       if (old?.secretRef) await this.cleanup(old.secretRef);
       if (old?.headersRef) await this.cleanup(old.headersRef);
+      for(const ref of old?.bodyRefs||[])await this.cleanup(ref);
     } finally { this.busy = false; }
   }
   private async cleanup(alias: string): Promise<void> {

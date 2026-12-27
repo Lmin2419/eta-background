@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "provider_i18n_custom_body",
+      "value": "自訂請求本文"
+    },
+    {
+      "name": "provider_i18n_custom_body_format",
+      "value": "整理格式"
+    },
+    {
+      "name": "provider_i18n_custom_body_hint",
+      "value": "填一個 JSON 物件，例如 {\"thinking\": {\"type\": \"enabled\"}}。"
+    },
+    {
+      "name": "provider_i18n_custom_body_model_summary",
+      "value": "同名欄位覆寫供應商裡的設定。核心欄位不能改。"
+    },
+    {
+      "name": "provider_i18n_custom_body_summary",
+      "value": "合併進每次請求的 JSON。model、messages 這類核心欄位不能改。"
+    },
+    {
+      "name": "provider_i18n_custom_body_thinking_hint",
+      "value": "裡面有思考參數：思考檔位選「預設」時才生效，關掉思考時不送出。"
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_invalid",
+      "value": "最大輸出長度要填正整數"
+    },
+    {
+      "name": "provider_i18n_max_output_tokens_label",
+      "value": "最大輸出長度（tokens，可不填）"
+    },
+    {
+      "name": "provider_i18n_model_base_url_override_label",
+      "value": "獨立 Base URL（選填，留空沿用供應商網址）"
+    },
+    {
+      "name": "provider_i18n_model_protocol_inherit",
+      "value": "跟隨供應商"
+    },
+    {
+      "name": "provider_i18n_model_protocol_title",
+      "value": "介面協定"
+    }
+  ]
+}

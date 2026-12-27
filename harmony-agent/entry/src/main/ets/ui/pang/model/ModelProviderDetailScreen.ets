@@ -1,3 +1,4 @@
+import { ProviderCustomBody } from './ProviderCustomBody';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderDetailScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../core/eta/typedText';
@@ -64,6 +65,8 @@ export struct ModelProviderDetailScreen {
   @Builder private config(){Column(){
     ProviderSection({title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
     ProviderHeadersEditor({state:this.state,controller:this.controller})
+    ProviderCustomBody({value:this.state.editor.draft.customBody||'',isEnabled:!this.state.editor.busy,
+      change:(v:string)=>this.controller?.editor.text('customBody',v)}).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8})
     ProviderSection({title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
     if(this.state.editor.draft.id){EtaTextButton({controlId:'provider-save-existing',text:this.state.editor.busy?$r('app.string.page_saving_d70d42'):this.state.editor.draft.id?$r('app.string.page_save_configuration_817af1'):$r('app.string.page_create_fcbd09'),primary:true,isEnabled:!this.state.editor.busy,onAction:()=>{void this.controller?.saveProvider();}}).width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})}
     this.status()

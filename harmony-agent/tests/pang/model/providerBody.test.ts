@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ProfileRepository, ModelProfile } from '../../../entry/src/main/ets/core/profiles';
+import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
+import { ProviderEditor } from '../../../entry/src/main/ets/core/foundation/providerEditor';
+import { modelRoute } from '../../../entry/src/main/ets/core/eta/catalogRouting';
+import { parseBody,requestBody,outputOverride,formattedBody } from '../../../entry/src/main/ets/core/pang/model/customBody';
+import { buildChatRequest } from '../../../entry/src/main/ets/core/eta/protocol/openAiChatCompletionsProvider';
+import { buildResponsesRequest } from '../../../entry/src/main/ets/core/eta/protocol/responsesRequestBuilder';
+import { buildAnthropicRequest } from '../../../entry/src/main/ets/core/eta/protocol/anthropicMessagesProvider';
+import { buildGeminiRequest } from '../../../entry/src/main/ets/core/eta/protocol/geminiInteractionsRequest';
+import { etaModelConfig } from '../../../entry/src/main/ets/core/eta/protocol/foundationProviderBridge';
+import { protocolRequest } from '../../../entry/src/main/ets/core/protocols';
+import { ModelSettings } from '../../../entry/src/main/ets/core/model';
+const provider:ModelProfile={id:'vendor',name:'Fixture',model:'m',models:['m','other'],baseUrl:'https://fixture.invalid/v1',
+  protocol:'chat_completions',screenshots:false,allowInsecureHttp:false,metadata:[{id:'m',name:'Model',source:'custom',contextWindow:128000}]};
+const settings:ModelSettings={...provider,apiKey:'',customBody:'{"temperature":0.1,"seed":0,"meta":{"provider":true}}',
+  modelBodies:[{id:'m',json:'{"temperature":0.9,"meta":{"model":true}}'}],maxOutputTokens:3000,reasoningEffort:'default'};
+test('Android custom body validation protects boundaries and rejects invalid JSON, blank keys, invalid output, and excess UTF-8 bytes',()=>{
+ for(const key of ['model',' stream ','messages','input','contents','instructions','system','system_instruction','systemInstruction',
+    'tools','tool_choice','toolConfig','store','previous_response_id','stream_options','previous_interaction_id','__proto__','constructor','prototype']){
+   assert.throws(()=>parseBody(JSON.stringify({[key]:false})),/不能自定义/);
+ }
+ for(const invalid of ['{" ":0}','[1]','plain','null','{"n":1e400}',JSON.stringify({name:'中'.repeat(5500)})])assert.throws(()=>parseBody(invalid));
+ assert.equal(formattedBody(' '),'');assert.deepEqual(parseBody(formattedBody('{"a":[0,null]}')),{a:[0,null]});
+ for(const invalid of ['0','-1','2e3','2147483648','1.5'])assert.throws(()=>outputOverride(invalid));
+ assert.equal(outputOverride('4096',4096),undefined);assert.equal(outputOverride(''),undefined);assert.equal(outputOverride('777'),777);
+});
+test('provider body and model override reach each concrete chat builder, with thinking controls and non-chat isolation',()=>{
+ const c=etaModelConfig(settings,provider.baseUrl),messages=[{role:'user',content:'Hi'}];
+ const bodies=[buildChatRequest(c,messages,[]),buildResponsesRequest(etaModelConfig({...settings,protocol:'responses'},provider.baseUrl),messages,[]),
+  buildAnthropicRequest(etaModelConfig({...settings,protocol:'anthropic'},provider.baseUrl),messages,[]),
+  buildGeminiRequest(etaModelConfig({...settings,protocol:'gemini'},provider.baseUrl),messages,[]),protocolRequest('gemini',settings,[],[],true)];
+ for(const body of bodies){
+  assert.equal(body.temperature,0.9);assert.deepEqual(body.meta,{model:true});assert.equal(body.seed,0);
+ }
+ assert.equal(bodies[0].max_tokens,3000);assert.equal(bodies[1].max_output_tokens,3000);assert.equal(bodies[2].max_tokens,3000);
+ assert.equal((bodies[3].generation_config as Record<string,unknown>).max_output_tokens,3000);assert.equal((bodies[4].generationConfig as Record<string,unknown>).maxOutputTokens,3000);
+ assert.equal(buildChatRequest(etaModelConfig({...settings,model:'other'},provider.baseUrl),messages,[]).temperature,0.1);
+ const thinking={...settings,customBody:'{"thinking":{"type":"enabled"},"enable_thinking":true,"seed":0}'};
+ assert.equal(requestBody(thinking).some(r=>r.key==='thinking'),true);
+ for(const effort of ['high','off'])assert.deepEqual(requestBody({...thinking,reasoningEffort:effort}).map(r=>r.key),['seed','temperature','meta']);
+ assert.deepEqual(requestBody({...settings,purpose:'compaction'}),[]);
+ assert.throws(()=>etaModelConfig({...settings,customBody:'{"tools":[]}'},provider.baseUrl));
+});
+function fixture(){
+ let disk=JSON.stringify({profiles:[provider],selectedId:'vendor'}),cache='',seq=0,fail=false;
+ const secure=new Map<string,string>();
+ const storage={async read(){return disk;},async write(value:string){if(fail)throw Error('write interrupted');disk=value;}};
+ const drafts={async read(){return cache;},async write(value:string){cache=value;}};
+ const secrets={async get(ref:string){return secure.get(ref)||'';},async put(ref:string,text:string){assert.ok(Buffer.byteLength(text)<=1024);secure.set(ref,text);},async remove(ref:string){secure.delete(ref);}};
+ return {disk:()=>disk,cache:()=>cache,secure,rejectWrite:()=>{fail=true;},async start(){
+   const repo=new ProfileRepository(storage,secrets,()=>String(++seq)),draft=new DraftRepository(drafts);await repo.load();await draft.load();
+   const editor=new ProviderEditor(repo,draft,()=>{throw Error('unexpected request');},()=>{});await editor.open('vendor');return {repo,editor};
+ }};
+}
+test('provider editor stages real headers, reasoning and request overrides, saves to ASSET chunks, reopens and clears destination credentials',async()=>{
+ const f=fixture(),{editor,repo}=await f.start();
+ editor.addHeader();const id=editor.state.draft.headerDrafts![0].id;
+ editor.header(id,'name','X-Local');editor.header(id,'value','hidden-header');
+ editor.text('customBody','{"stream":false}');assert.equal(await editor.save(),false);assert.equal(f.secure.size,0);
+ const body=JSON.stringify({note:'private-body'+'🌍'.repeat(1200),temperature:0.9});
+ editor.text('customBody',body);
+ const edit={maxOutput:'777',customBody:'{"note":"model-private"}',protocol:'responses' as const,baseUrl:'https://fixture.invalid/alternate'};
+ assert.equal(editor.editModel('m','renamed','Test','128000',undefined,undefined,{...edit,baseUrl:'https://other.invalid'}),false);
+ assert.equal(editor.editModel('m','renamed','Test','128000',undefined,undefined,{...edit,customBody:'{"input":1}'}),false);
+ assert.equal(editor.editModel('m','renamed','Test','128000',undefined,{reasoningOverride:true,reasoningCapabilitiesOverride:{supportedEfforts:['high']}},edit),true);
+ assert.equal(repo.document.profiles[0].model,'m');assert.equal(await editor.save(),true);await editor.flush();editor.close();
+ assert.ok(f.secure.size>=6);assert.doesNotMatch(f.disk()+f.cache(),/hidden-header|private-body|model-private/);
+ const reopened=await f.start(),stored=reopened.repo.document.profiles[0],route=modelRoute(stored,'renamed');
+ assert.equal(route.protocol,'responses');assert.equal(route.maxOutputTokens,777);assert.equal(route.baseUrl,edit.baseUrl);
+ assert.equal(route.metadata![0].reasoningOverride,true);assert.deepEqual(route.metadata![0].reasoningCapabilitiesOverride?.supportedEfforts,['high']);
+ assert.equal(reopened.editor.state.draft.customBody,body);assert.equal(reopened.editor.state.draft.modelBodies![0].json,edit.customBody);
+ assert.equal(reopened.editor.state.draft.headerDrafts![0].value,'hidden-header');
+ reopened.editor.text('baseUrl','https://new.invalid');
+ assert.equal(reopened.editor.state.draft.customBody,'');assert.deepEqual(reopened.editor.state.draft.modelBodies,[]);assert.deepEqual(reopened.editor.state.draft.headerDrafts,[]);
+ assert.equal(await reopened.editor.save(),true);assert.equal(f.secure.size,0);
+});
+test('failed profile commit rolls back all fresh chunks and retains original bodies',async()=>{
+ const f=fixture(),{repo}=await f.start();
+ const first=await repo.save({...provider,customBody:'{"seed":42}'},'',false);const saved=[...f.secure];
+ f.rejectWrite();await assert.rejects(repo.save({...first,customBody:JSON.stringify({note:'中'.repeat(1500)})},'',false),/interrupted/);
+ assert.deepEqual([...f.secure],saved);assert.equal((await f.start()).repo.document.profiles[0].customBody,first.customBody);
+});
