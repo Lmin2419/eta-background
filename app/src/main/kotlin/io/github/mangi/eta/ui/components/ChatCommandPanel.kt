@@ -181,7 +181,9 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
                 state = list, contentPadding = PaddingValues(bottom = 6.dp)) {
                 itemsIndexed(menu.items, key = { _, item -> item.key }) { index, item ->
                     val active = index == menu.active
-                    Row(etaAnimateItem().fillMaxWidth().clip(EtaTheme.shapes.radiusMd)
+                    // 连续筛选时延迟退场的行会与新结果重叠，稳定键保留仍可读的同一行。
+                    val placement = if (menu.references) Modifier else etaAnimateItem()
+                    Row(placement.fillMaxWidth().clip(EtaTheme.shapes.radiusMd)
                         .background(if (active) colors.surfaceSunken else colors.surface)
                         .then(if (menu.references) Modifier.testTag("chat-reference-${item.kind.name.lowercase()}") else Modifier)
                         .clickable { menu.choose(item) }.semantics {
