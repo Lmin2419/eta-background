@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -60,7 +61,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -278,6 +281,7 @@ internal fun AgentOverlayCapsule(
     val trim = remember(turn, scroll) { { (turn.trim - scroll.maxValue).coerceAtLeast(0f) } }
     val main = if (attention) copy.text else plan?.text?.takeIf(String::isNotBlank) ?: state.status.localizedText(resources)
     val detail = if (plan != null) stringResource(R.string.widget_step, plan.current, plan.total) else title?.takeUnless { it == main }
+    val active = phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED
     val controls: @Composable () -> Unit = {
         LaunchedEffect(selectedTaskId, page) { scroll.scrollTo(0) }
         // 药丸主标题和步数先出来，任务名和思考尾句再跟上。岛有自己的标题和展开节奏。
@@ -336,7 +340,7 @@ internal fun AgentOverlayCapsule(
                         CapsulePage.Main -> {
                             key(selectedTaskId) { ThoughtLine(thought, secondary) }
                             Row(Modifier.revealLastActions().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (!openChat && (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED)) {
+                                if (!openChat && active) {
                                     val pause = phase == AgentOverlayPhase.RUNNING
                                     CapsuleAction(if (pause) R.string.overlay_pause else R.string.overlay_resume,
                                         Modifier.weight(1f), onClick = if (pause) onPause else onResume)
@@ -384,21 +388,23 @@ internal fun AgentOverlayCapsule(
         val inside = page != CapsulePage.Main
         val label = stringResource(if (inside) R.string.action_back else R.string.action_more)
         val stop = stringResource(R.string.overlay_stop_task)
-        Box(Modifier.size(48.dp).clip(CircleShape)
-            .combinedClickable(role = Role.Button, onLongClickLabel = stop.takeIf { !inside },
-                onLongClick = if (inside) null else ({ confirm = true }),
-                onClick = {
-                    when (page) {
-                        CapsulePage.Confirm -> confirm = false
-                        CapsulePage.Supplement -> leaveSupplementMode()
-                        else -> more = !more
-                    }
-                })
-            .semantics {
-                this[SemanticsProperties.ContentDescription] =
-                    if (inside) listOf(label) else listOf(label, stop)
-            }, contentAlignment = Alignment.Center) {
-            MoreGlyph(open = inside, tint = EtaTheme.colors.textSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (active && state.status != AgentOverlayStatus.Stopping) {
+                StopShortcut(stop, visible = !inside) { confirm = true }
+            }
+            Box(Modifier.size(48.dp).clip(CircleShape)
+                .combinedClickable(role = Role.Button, onLongClickLabel = stop.takeIf { !inside },
+                    onLongClick = if (inside) null else ({ confirm = true }),
+                    onClick = {
+                        when (page) {
+                            CapsulePage.Confirm -> confirm = false
+                            CapsulePage.Supplement -> leaveSupplementMode()
+                            else -> more = !more
+                        }
+                    })
+                .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+                MoreGlyph(open = inside, tint = EtaTheme.colors.textSecondary)
+            }
         }
     }
     if (island != null) {
@@ -448,6 +454,26 @@ internal fun AgentOverlayCapsule(
             body = {
                 if (live) controls()
             },
+        )
+    }
+}
+
+/** 翻到内页时保留标题旁的宽度，避免标题换行让卡片跳高。淡出开始就撤下点击和读屏入口。 */
+@Composable
+private fun StopShortcut(label: String, visible: Boolean, onClick: () -> Unit) {
+    val ink = animateFloatAsState(if (visible) 1f else 0f, EtaTheme.motion.morph(), label = "capsule_stop")
+    val action = if (visible) Modifier.clickable(role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = label }
+    else Modifier.clearAndSetSemantics { hideFromAccessibility() }
+    Box(
+        Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).graphicsLayer { alpha = ink.value }
+            .clip(CircleShape).then(action).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (LocalDensity.current.fontScale > 1.3f) stringResource(R.string.action_stop) else label,
+            color = EtaTheme.colors.dangerText, style = EtaTypography.footnote,
+            fontWeight = FontWeight.Medium, maxLines = 1,
         )
     }
 }

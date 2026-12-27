@@ -1294,7 +1294,7 @@
     <string name="desktop_loading">正在从电脑加载…</string>
     <string name="desktop_action_unsupported">电脑会话暂不支持这个操作</string>
     <string name="desktop_pairing_code">配对码</string>
-    <string name="desktop_pairing_hint">粘贴服务器部署脚本打印的 pxp:// 配对码，会自动填好地址、证书指纹和 Token。</string>
+    <string name="desktop_pairing_hint">向管理员索取 pxp:// 配对码，或从 deploy/server/setup.sh 输出中的第 ③ 步复制。</string>
     <string name="desktop_paste_pair">粘贴并连接</string>
     <string name="desktop_pair">连接</string>
     <string name="desktop_pairing_invalid">配对码无效</string>
