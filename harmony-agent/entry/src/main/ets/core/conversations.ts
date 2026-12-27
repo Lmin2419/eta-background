@@ -90,6 +90,9 @@ function uniqueId(value:unknown, ids:Set<string>):string {
 export function parseConversationDocument(raw:string):ConversationDocument {
   let value:unknown;
   try {value=JSON.parse(raw);} catch (_) {throw new Error('会话文件损坏，已保留原文件');}
+  return parseConversationValue(value);
+}
+export function parseConversationValue(value:unknown):ConversationDocument {
   if (!isRecord(value) || value.version!==1 || !Array.isArray(value.conversations)) throw new Error('不支持的会话文件，已保留原文件');
   const projects=parseLocalProjects(value.projects);
   const ids=new Set<string>();const conversations:Conversation[]=[];
@@ -196,6 +199,15 @@ export class ConversationRepository {
       if(!turn.usage&&meta.contextUsageSource&&turn.status==='running'&&turn.mode==='chat'&&meta.contextUsageSource.profileId===c.profileId)turn.contextUsageSource=parseContextUsageSource(meta.contextUsageSource);else delete turn.contextUsageSource;
       turn.usage=sumUsage(turn.usage,meta.usage);
     }if(meta.contextNote)turn.contextNote=meta.contextNote;await this.commit(next);});}
+  conversationIds():string[]{return this.state.conversations.map(c=>c.id);}
+  hasRunningTurn():boolean{return this.state.conversations.some(c=>c.turns.some(t=>t.status==='running'));}
+  hasRun(id:string,run:string):boolean{
+    return this.state.conversations.find(c=>c.id===id)?.turns.some(t=>t.id===run||t.supplements?.some(s=>s.id===run))??false;
+  }
+  modelBinding(id:string):{profileId:string;preferredModel?:string}|undefined{
+    const c=this.state.conversations.find(c=>c.id===id);
+    return c?{profileId:c.profileId,preferredModel:c.preferredModel}:undefined;
+  }
   get selectedId():string {return this.state.selectedId;}
   get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?copyChat(c):undefined;}
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {

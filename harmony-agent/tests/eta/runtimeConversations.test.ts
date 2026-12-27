@@ -281,3 +281,46 @@ test('a migrated empty history stays durable across an ordinary reply and transi
   assert.equal(restart.get('c0')?.turns.length,0);
   assert.equal(restart.get(draft),undefined);
 });
+
+test('0.9 SQL migration reads each raw chat separately and keeps original tables through a successful reopen',async t=>{
+  const sql=new RuntimeSql();t.after(()=>sql.close());
+  const f=fixture(sql);
+  const meta=JSON.stringify({version:1,selectedId:'c129'});
+  await sql.execute("INSERT INTO documents VALUES('conversation_meta',?)",[meta]);
+  for(let i=0;i<130;i++){
+    const c=chat(i);
+    if(i===129)c.turns[0].reply='😄'.repeat(65537);
+    await sql.execute('INSERT INTO conversations VALUES(?,?)',[c.id,JSON.stringify(c)]);
+  }
+  await f.repo.load();
+  assert.equal(f.legacy.reads,0);
+  assert.equal(f.repo.selectedId,'c129');
+  assert.equal(f.repo.conversationIds().length,130);
+  assert.equal(f.repo.hasRun('c129','t0'),true);
+  assert.equal(f.repo.hasRunningTurn(),false);
+  assert.equal(f.repo.modelBinding('c129')?.profileId,'p');
+  assert.equal((await sql.query('SELECT id FROM conversations')).length,130);
+  assert.equal((await sql.query("SELECT payload FROM documents WHERE id='conversation_meta'"))[0].payload,meta);
+  const next=fixture(sql);
+  await next.repo.load();
+  assert.equal(next.legacy.reads,0);
+  assert.equal(next.repo.get('c129')?.turns[0].reply,'😄'.repeat(65537));
+  assert.equal(next.repo.get('c0')?.turns[0].request,'问题 0');
+});
+
+test('a 0.9 SQL row that cannot be verified never switches the active table',async t=>{
+  const sql=new RuntimeSql();t.after(()=>sql.close());
+  const f=fixture(sql);
+  await sql.execute("INSERT INTO documents VALUES('conversation_meta',?)",[JSON.stringify({version:1,selectedId:'c0'})]);
+  await sql.execute("INSERT INTO conversations VALUES('c0',?)",[JSON.stringify(chat(0))]);
+  sql.damage=true;
+  await f.repo.load();
+  assert.equal(f.legacy.reads,1);
+  assert.equal((await sql.query("SELECT id FROM documents WHERE id='pang_eta_active_v1'")).length,0);
+  assert.equal((await sql.query('SELECT id FROM conversations')).length,1);
+  assert.equal((await sql.query('SELECT id FROM eta_conversations')).length,0);
+  sql.damage=false;
+  const retry=fixture(sql);await retry.repo.load();
+  assert.equal(retry.legacy.reads,0);
+  assert.equal((await sql.query("SELECT payload FROM documents WHERE id='pang_eta_active_v1'"))[0].payload,'1');
+});

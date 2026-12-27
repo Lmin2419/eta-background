@@ -212,7 +212,7 @@ export class FoundationController {
   }
   changed(): void { this.voice.sync(this.speechScope());const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
   private selection(id=this.ports.chats.selectedId): ModelChoice | undefined {
-    const conversation = this.ports.chats.get(id);
+    const conversation = this.ports.chats.modelBinding(id);
     const profileId = conversation?.profileId || this.ports.profiles.document.selectedId;
     const profile = this.ports.profiles.document.profiles.find(p => p.id === profileId);
     if (!profile) return undefined;
@@ -267,13 +267,14 @@ export class FoundationController {
     const latest=selected?.turns[selected.turns.length-1],source=latest?.contextUsageSource;
     // The ring is explicitly the previous response's measured input, not a token estimate
     // for the next request. No fallback to stale history or another provider/model window.
+    const conversations=this.ready?this.searchedConversations():[];
     const checkpoint=selected?.modelCheckpoint;
     const contextTokens=latest?.status==='completed'&&!activity?.active&&!messageEdit&&source&&source.profileId===choice?.profileId&&latest.modelLabel===choice?.model&&source.contextWindow===contextWindow&&checkpoint?.sourceTurnIds[checkpoint.sourceTurnIds.length-1]!==latest.id&&latest.usage&&Number.isSafeInteger(latest.usage.input)&&latest.usage.input>=0?latest.usage.input:null;
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
-      conversations: this.ready ? this.searchedConversations() : [], search: this.search,
+      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(conversations),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      conversations, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
@@ -344,9 +345,9 @@ export class FoundationController {
     }
     return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||this.etaState(c.id).messages.some(m=>messageMatchesQuery(m,query,notices)));
   }
-  private paneGroups():ConversationDrawerGroup[]{
+  private paneGroups(conversations:ConversationSummary[]):ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
-    const values:ConversationSummaryUi[]=this.searchedConversations().map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
+    const values:ConversationSummaryUi[]=conversations.map(c=>({id:c.id,title:c.title,preview:c.preview,updatedAtMillis:c.updatedAt,timeLabel:conversationTimeLabel(c.updatedAt,context),isActiveRun:this.runtime.active(c.id),runStatus:this.runtime.active(c.id)?this.runtime.activity(c.id)?.phase||null:null,isPinned:Boolean(c.pinned),isArchived:Boolean(c.archived)}));
     return groupForDrawer(values,context);
   }
   async setConversationListFlag(id:string,flag:'pinned'|'archived',enabled:boolean):Promise<boolean>{
@@ -396,13 +397,13 @@ export class FoundationController {
       await this.ports.load();
       await this.ports.voicePreferences?.load().catch(()=>{});
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
-      if(!this.ready)for(const chat of this.ports.chats.snapshot().conversations){
-        const restored=this.ports.drafts.queue(chat.id).filter(item=>!chat.turns.some(t=>t.id===item.id||t.supplements?.some(s=>s.id===item.id)));
+      if(!this.ready)for(const chatId of this.ports.chats.conversationIds()){
+        const restored=this.ports.drafts.queue(chatId).filter(item=>!this.ports.chats.hasRun(chatId,item.id));
         if(restored.length){
-          this.queueStates.set(chat.id,restored);
+          this.queueStates.set(chatId,restored);
           restored.forEach(item=>this.recoveredQueue.add(item.id));
         }
-        this.ports.drafts.setQueue(chat.id,restored);
+        this.ports.drafts.setQueue(chatId,restored);
       }
       await this.ports.images?.load();
       await this.ports.scheduled?.load();
@@ -805,10 +806,10 @@ export class FoundationController {
     this.busy=true;this.restoring=true;clearTimeout(this.draftTimer);this.changed();
     try{
       await this.ports.drafts.flush();
-      if(this.runtime.active()||this.ports.chats.snapshot().conversations.some(c=>c.turns.some(t=>t.status==='running')))throw Error('BACKUP_BUSY');
+      if(this.runtime.active()||this.ports.chats.hasRunningTurn())throw Error('BACKUP_BUSY');
       await this.ports.backup.apply(plan);
       this.ports.subagents?.acceptRestore();
-      for(const chat of this.ports.chats.snapshot().conversations)this.runtime.forget(chat.id);
+      for(const id of this.ports.chats.conversationIds())this.runtime.forget(id);
       this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
       this.ports.drafts.acceptCleared();
       this.ports.profiles.clearSessionKeys();this.ports.profiles.document=plan.profiles;
@@ -865,7 +866,7 @@ export class FoundationController {
   /** User tapped the compose icon on one local project. Only create a blank local draft; never send. */
   async newConversationInLocalProject(projectId:string):Promise<boolean>{
     if(!this.localPanelAllowed()||this.navigation.screen!=='projects'||this.navigation.localPanel||this.navigation.sheet!=='none'||this.navigation.linePages.size)return false;
-    if(!this.ports.chats.snapshot().projects?.some(project=>project.id===projectId))return false;
+    if(!this.ports.chats.projectFor(projectId))return false;
     let selected='';
     const ok=await this.action(async()=>{
       const choice=this.selection(),existing=this.ports.chats.get(this.ports.chats.selectedId);

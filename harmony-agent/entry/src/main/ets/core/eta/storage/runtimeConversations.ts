@@ -1,11 +1,11 @@
 // PANG adapter for ConversationDao.kt and AgentConversationStore.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument } from '../../conversations';
+import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument, parseConversationValue } from '../../conversations';
 import { AgentConversationStore, MESSAGE_PAGE_SIZE, putConversation, putMessage } from './agentConversationStore';
 import { conversationRow, MessageRow } from './conversationDao';
 import { valueEqual } from './conversationCodec';
 import { storeText, restoreText, CHUNK_CHARS, REFERENCE_PREFIX } from './chunkedText';
-import { decodeLegacySnapshot, legacyRows, readMigrationRecord } from './legacyConversationMigration';
+import { decodeLegacySnapshot, validateLegacySnapshot, legacyRows, readMigrationRecord } from './legacyConversationMigration';
 import { MigrationDao } from './migrationPorts';
 import { ConversationSqlConnection, SqlConversationDatabase, SqlValue, SqlRow, withConversationDao } from './sqlConversationDatabase';
 import { SystemNoticeCode } from '../model/conversation';
@@ -51,11 +51,11 @@ function verify(condition: boolean): void { if (!condition) throw Error('会话�
 /** Check even the old backup rows through bounded cursor cells. The caller
  * supplies a SELECT id,payload statement from the restore adapter. SQLite
  * counts Unicode characters, so a chunk never splits an emoji. */
-export async function readBackupPayloads(sql: ConversationSqlConnection, statement: string): Promise<Map<string,string>> {
+export async function readBackupPayloads(sql: ConversationSqlConnection, statement: string, bindings: SqlValue[] = []): Promise<Map<string,string>> {
   const entries=new Map<string,string>();
   for(let offset=1;;offset+=CHUNK_CHARS){
     const rows=await sql.query('SELECT id,substr(payload,?,?) AS part,length(payload) AS size FROM ('+statement+') WHERE length(payload)>=?',
-      [offset,CHUNK_CHARS,offset-1]);
+      [offset,CHUNK_CHARS,...bindings,offset-1]);
     let more=false;
     for(const row of rows){
       verify(typeof row.id==='string'&&typeof row.part==='string'&&typeof row.size==='number');
@@ -98,12 +98,51 @@ export class RuntimeConversations {
     verify(rows[0].payload === '1');
     return true;
   }
+  /** The installed 0.9 database already has one row per chat. Hold only one
+   * raw JSON payload at a time and keep the snapshot pinned until verification.
+   * No full JSON document, duplicate parse or second full-store read. */
+  private async migrateRows():Promise<ConversationDocument>{
+    await this.prepare();
+    return this.database.migrationTransaction(async dao=>{
+      verify((await dao.conversationIdentities()).length===0);
+      const meta=await readBackupPayloads(this.raw,'SELECT id,payload FROM documents WHERE id=?',['conversation_meta']);
+      const fields=JSON.parse(meta.get('conversation_meta')||'null') as ConversationDocument;
+      const doc=parseConversationValue({...fields,conversations:[]});
+      doc.selectedId=fields.selectedId;
+      for(let offset=0;;offset+=MESSAGE_PAGE_SIZE){
+        const ids=await this.raw.query('SELECT id FROM conversations ORDER BY rowid LIMIT ? OFFSET ?',[MESSAGE_PAGE_SIZE,offset]);
+        for(const row of ids){
+          const id=String(row.id);
+          const parts=await readBackupPayloads(this.raw,'SELECT id,payload FROM conversations WHERE id=?',[id]);
+          const chat=JSON.parse(parts.get(id)||'null') as Conversation;
+          const single=validateLegacySnapshot({version:1,selectedId:id,conversations:[chat]});
+          doc.conversations.push(parseConversationValue({...single,projects:doc.projects}).conversations[0]);
+        }
+        if(ids.length<MESSAGE_PAGE_SIZE)break;
+      }
+      verify(doc.conversations.length?doc.conversations.some(c=>c.id===doc.selectedId):doc.selectedId==='');
+      await this.install(dao,doc);
+      return doc;
+    });
+  }
+
   /** Called by the same serial owner as legacy writes. Never fall back to stale
    * data if a previously activated store is unavailable. */
   async open(readLegacy: () => Promise<string>): Promise<ConversationDocument> {
     if (await this.active()) {
       await this.prepare();
       return this.database.migrationTransaction(dao => this.read(dao));
+    }
+    if((await this.raw.query('SELECT id FROM documents WHERE id=?',['conversation_meta'])).length){
+      try{
+        const source=await this.migrateRows();
+        this.legacy=false;
+        return source;
+      }catch(error){
+        if(await this.active())throw error;
+        this.legacy=true;
+        return parseConversationDocument(await readLegacy());
+      }
     }
     const raw = await readLegacy();
     const source = raw ? parseConversationDocument(raw) : empty();
