@@ -431,7 +431,10 @@ class Stage5PermissionHealthTest {
         try {
             p.advance(30)
             val title = activity.getString(R.string.shell_engine_title)
-            assertNotNull(scrollToText(p, title))
+            // 选择手机系统后，上方内容的高度会变。标题刚到屏底时说明可能仍在下一屏。
+            val needPair = activity.getString(R.string.shell_engine_need_pair)
+            assertNotNull(scrollTo(p) { findNode(title, p)?.takeIf { findNode(needPair, p) != null } })
+            assertNotNull(findNode(title, p))
             assertNotNull(findNode(activity.getString(R.string.shell_engine_need_pair), p))
             fun shellSwitch() = p.nodes().firstOrNull { node ->
                 node.config.getOrNull(SemanticsProperties.ToggleableState) != null &&
