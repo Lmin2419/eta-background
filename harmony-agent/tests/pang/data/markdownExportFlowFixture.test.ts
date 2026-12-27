@@ -51,3 +51,25 @@ test('dedicated fixture is not in the production entry or generic preview and or
  assert.ok(scene.steps.some((x:{back?:boolean})=>x.back===true));
  assert.ok(!scene.steps.some((x:{tapAt?:unknown})=>x.tapAt!==undefined));
 });
+
+// The native AlertDialog is a separate child window and is not in the
+// Previewer tree. This single positive button location is from the actual
+// run52077030877, artifact17962842022, 1264×1848 raw screenshot
+// explicit-source-a-native-confirmation.jpg (pixel ~820,1034 => 0.65,0.56).
+// It only targets that own-app, explicitly named synthetic-source dialogue;
+// the destination port itself still cancels and cannot open a file.
+test('positive confirmation maintains the original cancellation fixture and asserts exact selected source and zero filesystem',()=>{
+ const original=JSON.parse(readFileSync(new URL('markdown-export-flow-preview.json',import.meta.url),'utf8'));
+ const confirmed=JSON.parse(readFileSync(new URL('markdown-export-confirmed-preview.json',import.meta.url),'utf8'));
+ assert.equal(original.steps.length,24);
+ assert.equal(confirmed.page,original.page);
+ assert.deepEqual(confirmed.steps.slice(0,14),original.steps.slice(0,14));
+ assert.deepEqual(confirmed.steps.filter((x:{tapAt?:unknown})=>x.tapAt!==undefined),[{tapAt:[0.65,0.56]}]);
+ assert.equal(original.steps.some((x:{tapAt?:unknown})=>x.tapAt!==undefined),false);
+ assert.deepEqual(confirmed.steps[14],{tapAt:[0.65,0.56]});
+ const receipt='Test-only Markdown destination calls: 1; no filesystem; exact synthetic A text';
+ assert.deepEqual(confirmed.steps[15],{waitFor:{id:'pang-markdown-export-fixture-receipt',text:receipt},timeout:10});
+ assert.ok(confirmed.steps.some((x:{expect?:{id?:string;text?:string}})=>x.expect?.id==='pang-markdown-export-fixture-receipt'&&x.expect.text===receipt));
+ assert.ok(confirmed.steps.some((x:{waitFor?:{text?:string}})=>x.waitFor?.text==='Synthetic 日本語 answer A'));
+ assert.ok(confirmed.steps.some((x:{waitFor?:{text?:string}})=>x.waitFor?.text==='Synthetic selected answer B'));
+});
