@@ -31,6 +31,33 @@
     {
       "name": "onboarding_title",
       "value": "上手引導"
+    },
+    {
+      "name": "safe_mode_continue",
+      "value": "照常開啟"
+    },
+    {
+      "name": "safe_mode_diagnostics",
+      "value": "查看本機診斷"
+    },
+    {
+      "name": "safe_mode_paused",
+      "value": "終端機背景工作、電腦同步、排程任務補跑、本機 MCP 服務都先停著。點「照常開啟」會進主畫面並把它們接上；如果還是打不開，可以先看本機診斷。"
+    },
+    {
+      "name": "safe_mode_title",
+      "value": "安全模式"
+    }
+  ],
+  "plural": [
+    {
+      "name": "safe_mode_summary",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "PANG 最近連著 %1$d 次剛開啟不久就意外結束了。這次先停在這裡，沒有自動恢復背景的東西。"
+        }
+      ]
     }
   ]
 }

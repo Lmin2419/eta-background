@@ -1,3 +1,4 @@
+import { StartupGuard } from '../platform/StartupGuard';
 // Ported startup/navigation from app/src/main/kotlin/io/github/mangi/eta/ui/app/StartupSplash.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { UIAbility, Want, AbilityConstant, Configuration } from '@kit.AbilityKit';
@@ -10,6 +11,7 @@ import { LocalDiagnosticExitRuntime } from '../core/diagnostic/localReport';
 export default class EntryAbility extends UIAbility {
   private startup: StartupContentHost = new StartupContentHost();
   private receive(want: Want): void {
+    if(StartupGuard.blocked)return;
     if (want.uri === 'harmonyagent://assistant' || want.uri === 'harmonyagent://assistant/') {
       void FoundationHost.get(this.context).route(want).catch(() => {});
     }
@@ -19,26 +21,32 @@ export default class EntryAbility extends UIAbility {
     // A registered ErrorObserver suppresses normal OS crash termination.
     // Keep the default OS handling; the next launch supplies its own fixed exit reason.
     LocalDiagnosticExitRuntime.capture(launch.lastExitReason);
+    StartupGuard.begin(this.context);
+    if(StartupGuard.blocked)return;
     const restored = want.parameters?.etaNavigation;
     if (typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);
     this.receive(want);
   }
   onSaveState(_reason: AbilityConstant.StateType, parameters: Record<string, Object>): AbilityConstant.OnSaveResult {
+    if(StartupGuard.blocked)return AbilityConstant.OnSaveResult.ALL_AGREE;
     parameters.etaNavigation = FoundationHost.get(this.context).controller.navigation.eta.saveStack();
     return AbilityConstant.OnSaveResult.ALL_AGREE;
   }
   onDestroy(): void {
+    StartupGuard.end();
     this.startup.destroy();
   }
   onNewWant(want: Want, _launch: AbilityConstant.LaunchParam): void { this.receive(want); }
-  onForeground(): void { FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
+  onForeground(): void { if(StartupGuard.blocked)return; FoundationHost.get(this.context).controller.foreground(true); TrialPlatform.foreground(true); }
   onBackground(): void {
+    if(StartupGuard.blocked)return;
     const controller = FoundationHost.get(this.context).controller;
     controller.foreground(false); TrialPlatform.foreground(false); void controller.flush();
   }
-  onConfigurationUpdate(_configuration:Configuration):void{void FoundationHost.get(this.context).appearance.refreshSystemBars().catch(()=>{});}
+  onConfigurationUpdate(_configuration:Configuration):void{if(StartupGuard.blocked)return;void FoundationHost.get(this.context).appearance.refreshSystemBars().catch(()=>{});}
   onWindowStageCreate(stage: window.WindowStage): void { void this.prepare(stage); }
   private async prepare(stage: window.WindowStage): Promise<void> {
+    if(StartupGuard.blocked){await stage.loadContent('pages/Index');return;}
     await this.startup.load(async () => {
       const host=FoundationHost.get(this.context);
       try { await host.appearance.prepare(stage); } catch(e) { host.diagnostics.record('app','恢复外观失败',(e as Error).message); }
