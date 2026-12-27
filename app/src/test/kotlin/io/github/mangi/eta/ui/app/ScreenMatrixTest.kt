@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.browser.AgentBrowserSession
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.data.db.TestDatabaseRule
@@ -207,10 +208,22 @@ class ScreenMatrixTest {
                     if (previous?.hole != sample.hole) panel.root().view.dispatchApplyWindowInsets(sample.insets())
                     val themeChange = previous?.dark != sample.dark
                     panel.advance(if (themeChange || samples.size < cases.size) 35 else 3)
-                    if (route == AppRoute.Home && themeChange) {
+                    if (themeChange) {
+                        val localized = activity.createConfigurationContext(Configuration(activity.resources.configuration).apply {
+                            setLocale(Locale.forLanguageTag(sample.locale))
+                        })
+                        val loading = setOf(localized.getString(R.string.conversation_loading),
+                            localized.getString(R.string.character_detail_loading))
                         val deadline = System.nanoTime() + 20_000_000_000L
-                        while (panel.nodes().none { it.config.getOrNull(SemanticsProperties.TestTag) == "home-composer" }) {
-                            check(System.nanoTime() < deadline) { "Home remained in the loading state" }
+                        while (true) {
+                            val nodes = panel.nodes()
+                            val editor = nodes.any { it.config.getOrNull(SemanticsProperties.TestTag) == "home-composer" }
+                            val pending = nodes.any { node ->
+                                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text in loading } ||
+                                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it in loading }
+                            }
+                            if (!pending && (route != AppRoute.Home || editor)) break
+                            check(System.nanoTime() < deadline) { "Page remained in the loading state" }
                             panel.advance(4)
                         }
                         panel.advance(6)

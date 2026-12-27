@@ -28,6 +28,16 @@ private data class Region(
     val id: Int, val parents: Set<Int>, val control: Boolean, val label: String, val bounds: Rect, val emptyEditor: Boolean, val placeholder: Boolean,
 )
 
+// Compose keeps both heading sizes composed for a collapsing app bar. Skip layers with
+// zero opacity, just as its accessibility delegate does. Fail loudly if the pinned UI library
+// drops this internal accessor so an update cannot silently hide collisions.
+private val transparent = SemanticsNode::class.java.methods.single {
+    it.name.startsWith("isTransparent") && it.parameterCount == 0
+}
+
+private fun SemanticsNode.hidden() = !layoutInfo.isPlaced || config.contains(SemanticsProperties.HideFromAccessibility) ||
+    transparent.invoke(this) == true
+
 /** All coordinates are window pixels. Pass the actual cutout rectangles, including landscape side holes. */
 internal fun auditScreen(
     root: ViewRootForTest,
@@ -95,7 +105,7 @@ internal fun auditScreen(
     }
 
     fun inspect(n: SemanticsNode, parents: Set<Int>, inButton: Boolean, disabled: Boolean, scroll: Rect?) {
-        if (!n.layoutInfo.isPlaced || n.config.contains(SemanticsProperties.HideFromAccessibility)) return
+        if (n.hidden()) return
         val bounds = n.boundsInRoot.intersect(window)
         val off = disabled || n.config.contains(SemanticsProperties.Disabled)
         val button = n.config.getOrNull(SemanticsProperties.Role) == Role.Button
@@ -156,7 +166,7 @@ internal fun auditScreen(
 
     // The merged tree reflects clearAndSetSemantics and merges a label with its icon button.
     fun speak(n: SemanticsNode) {
-        if (!n.layoutInfo.isPlaced || n.config.contains(SemanticsProperties.HideFromAccessibility)) return
+        if (n.hidden()) return
         if (!n.boundsInRoot.intersect(window).isEmpty) {
             val labels = n.spokenLabels()
             if (labels.isEmpty() && n.config.contains(SemanticsActions.OnClick) &&
