@@ -11,6 +11,14 @@
     {
       "name": "pang_transfer_limits",
       "value": "檔案上限 8 MB，最多 50 個對話，每個對話最多 200 輪。內容過長或超出本機容量時，匯入會取消。"
+    },
+    {
+      "name": "pang_backup_body_invalid",
+      "value": "無法備份或還原自訂請求主體。請檢查安全儲存、JSON 格式、重複欄位和系統保留欄位。每項上限為 16 KB。"
+    },
+    {
+      "name": "pang_backup_model_incompatible",
+      "value": "備份含有不相容的模型設定。請檢查單一模型的請求標頭、重複的模型 ID、思考等級、Vertex AI 和協定覆寫。模型網址必須與服務商使用相同的 HTTPS 來源。"
     }
   ]
 }

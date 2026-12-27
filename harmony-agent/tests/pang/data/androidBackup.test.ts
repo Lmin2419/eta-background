@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createCipheriv, createDecipheriv, randomBytes, pbkdf2Sync, hkdfSync } from 'node:crypto';
 import { parseConversationDocument } from '../../../entry/src/main/ets/core/conversations';
-import { parseProfileDocument } from '../../../entry/src/main/ets/core/profiles';
+import { ProfileRepository, parseProfileDocument } from '../../../entry/src/main/ets/core/profiles';
 import { prepareAndroidBackup, installAndroidBackup, writeAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/androidBackup';
 import { swapBackupRows, RestoreSql } from '../../../entry/src/main/ets/core/pang/data/restoreRows';
 import { BackupCrypto, decryptBackup, encryptBackup } from '../../../entry/src/main/ets/core/pang/data/backupEncryption';
@@ -161,5 +161,107 @@ test('Home → settings → data backup is the only restore entry and publishes 
     assert.equal(controller.snapshot().chat.rows[0].reply,'answer');
     assert.equal(controller.snapshot().chat.model,'demo');
     assert.equal(controller.snapshot().chat.input,'');
+  }finally{h.db.close();}
+});
+
+const providerFixture='hidden-provider-'+'🌍'.repeat(700);
+const providerFields=[{key:'temperature',value:0.1},{key:'metadata',value:{fixture:providerFixture,tags:[null,true,3]}}];
+const modelFields=[{key:'temperature',value:0.9},{key:'request_id',value:'hidden-model'}];
+const capability={supportedEfforts:['low','high'],defaultEffort:'high',defaultEnabled:true,mandatory:false,canDisable:true,supportsBudget:true,maxBudgetTokens:8000};
+function androidFieldsFixture(){
+  const base=sample(),original=base.providers[0];
+  const provider={...original.provider,customBodyJson:JSON.stringify(providerFields)};
+  const model={...original.models[0],source:'manual',customBodyJson:JSON.stringify(modelFields),customHeadersJson:'[]',
+    contextWindow:128000,contextWindowOverride:512000,maxOutputTokens:65536,maxOutputTokensOverride:8192,
+    reasoningCapabilitiesJson:JSON.stringify({supportedEfforts:['low']}),reasoningCapabilitiesOverrideJson:JSON.stringify(capability),
+    reasoning:true,reasoningOverride:true,reasoningField:'reasoning_content',apiProtocolOverride:'openai_responses',baseUrlOverride:'https://example.com/alternate'};
+  return {...base,providers:[{provider,models:[model]}]};
+}
+function readFields(doc:unknown){let id=0;return prepareAndroidBackup(JSON.stringify(doc),()=>String(++id));}
+test('Android H5/B4 provider and model JSON elements, reasoning and route overrides survive SQLite restore, restart and Android export',async()=>{
+  const h=harness();
+  try{
+    const source=androidFieldsFixture(),plan=readFields(source),first=plan.profiles.profiles[0];
+    assert.equal(h.vault.size,0);assert.ok(first.bodyRefs!.length>=3);
+    assert.equal(JSON.parse(first.customBody!).metadata.fixture,providerFixture);
+    assert.equal(JSON.parse(first.modelBodies![0].json).request_id,'hidden-model');
+    await installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows));
+    assert.equal(plan.secrets.size,0);
+    for(const key of first.bodyRefs!)assert.ok(Buffer.byteLength(h.vault.get(key)!)<=1024);
+    const rows=await h.sql.rows('SELECT * FROM documents'),disk=rows.get('profiles')!;
+    assert.doesNotMatch(JSON.stringify([...rows]),/hidden-provider|hidden-model|fixture-only|synthetic-only|customBody|modelBodies/);
+    const cold=new ProfileRepository({read:async()=>disk,async write(){throw Error('read only');}},h.secrets,()=> 'unused');
+    const loaded=await cold.load(),profile=loaded.profiles[0],meta=profile.metadata![0];
+    assert.deepEqual(profile.modelBodies,first.modelBodies);assert.equal(profile.customBody,first.customBody);
+    assert.equal(meta.protocolOverride,'responses');assert.equal(meta.baseUrlOverride,'https://example.com/alternate');
+    assert.equal(meta.contextWindow,512000);assert.equal(meta.maxOutputTokensOverride,8192);assert.equal(meta.reasoningOverride,true);
+    assert.deepEqual(meta.reasoningCapabilitiesOverride,capability);
+    const json=await writeAndroidBackup(plan.chats,loaded,plan.memory,plan.roles!,h.secrets),out=JSON.parse(json).providers[0];
+    assert.deepEqual(JSON.parse(out.provider.customBodyJson),providerFields);
+    assert.deepEqual(JSON.parse(out.models[0].customBodyJson),modelFields);
+    const original=source.providers[0].models[0];
+    for(const key of ['reasoningCapabilitiesJson','reasoningCapabilitiesOverrideJson'] as const)assert.deepEqual(JSON.parse(out.models[0][key]),JSON.parse(original[key]));
+    for(const key of ['source','apiProtocolOverride','baseUrlOverride','contextWindow','contextWindowOverride','maxOutputTokens','maxOutputTokensOverride','reasoningField','reasoningOverride'] as const){
+      assert.equal(out.models[0][key],original[key]);
+    }
+    const next=readFields(JSON.parse(json)).profiles.profiles[0];assert.equal(next.customBody,first.customBody);assert.deepEqual(next.modelBodies,first.modelBodies);
+    h.vault.delete(first.bodyRefs![0]);await assert.rejects(writeAndroidBackup(plan.chats,loaded,'',[],h.secrets),/BACKUP_REQUEST_BODY_UNSUPPORTED/);
+  }finally{h.db.close();}
+});
+test('H5 supports exactly the four Android model override IDs, with distinct Gemini GenerateContent routing',async()=>{
+  const h=harness();
+  try{
+    for(const [wire,local] of [['openai_responses','responses'],['openai_chat_completions','chat_completions'],['anthropic_messages','anthropic'],['gemini_generate_content','gemini']]){
+      const doc=androidFieldsFixture();doc.providers[0].models[0].apiProtocolOverride=wire;
+      const plan=readFields(doc),meta=plan.profiles.profiles[0].metadata![0];
+      assert.equal(meta.protocolOverride,local);assert.equal(meta.geminiGenerateContent,local==='gemini');
+      await installAndroidBackup(plan,h.secrets,async()=>{});
+      const out=JSON.parse(await writeAndroidBackup(plan.chats,plan.profiles,'',[],h.secrets));
+      assert.equal(out.providers[0].models[0].apiProtocolOverride,wire);
+    }
+  }finally{h.db.close();}
+});
+test('invalid bodies and unsupported model fields produce fixed redacted errors before ASSET or SQLite changes',()=>{
+  for(const raw of ['{}','invalid','[{"key":"missing"}]','[{"key":"tools","value":"private"}]',
+    '[{"key":"k","value":1},{"key":"k","value":2}]','[{"key":"k","value":{"a":1,"a":2}}]',JSON.stringify([{key:'k',value:'密'.repeat(6000)}])]){
+    for(const model of [true,false]){
+      const source=androidFieldsFixture(),owner=source.providers[0];
+      (model?owner.models[0]:owner.provider).customBodyJson=raw;
+      assert.throws(()=>readFields(source),{message:'BACKUP_REQUEST_BODY_UNSUPPORTED'});
+    }
+  }
+  for(const patch of [{apiProtocolOverride:'gemini_vertex_ai'},{baseUrlOverride:'https://elsewhere.invalid/private'},
+    {customHeadersJson:'[{"name":"X-Token","value":"private"}]'},{maxOutputTokensOverride:-1},{reasoningCapabilitiesOverrideJson:'{"supportedEfforts":["private"]}'}]){
+    const source=androidFieldsFixture();Object.assign(source.providers[0].models[0],patch);
+    assert.throws(()=>readFields(source),{message:'BACKUP_MODEL_OVERRIDE_UNSUPPORTED'});
+  }
+});
+for(const mode of ['missing-chunk','chunk-write','chunk-read','sqlite-commit'])test('all ASSET chunks roll back on '+mode+' failure',async()=>{
+  const h=harness();
+  try{
+    const plan=readFields(androidFieldsFixture()),second=plan.profiles.profiles[0].bodyRefs![1];
+    const store={...h.secrets,async put(key:string,value:string){if(mode==='chunk-write'&&key===second)throw Error('ASSET');await h.secrets.put(key,value);},
+      async get(key:string){if(mode==='chunk-read'&&key===second)return 'corrupt';return h.secrets.get(key);}};
+    if(mode==='missing-chunk')plan.secrets.delete(second);
+    h.faults.commit=mode==='sqlite-commit';
+    await assert.rejects(installAndroidBackup(plan,store,rows=>swapBackupRows(h.sql,rows)));
+    assert.equal(h.vault.size,0);assert.equal(plan.secrets.size,0);
+    assert.equal((await h.sql.rows('SELECT * FROM documents')).get('profiles'),'old');
+    assert.equal((await h.sql.rows('SELECT * FROM conversations')).get('old'),'chat');
+  }finally{h.db.close();}
+});
+
+test('Gemini provider GenerateContent endpoint survives without converting the provider to Interactions',async()=>{
+  const h=harness();
+  try{
+    const doc=androidFieldsFixture(),item=doc.providers[0];
+    Object.assign(item.provider,{type:'gemini',endpointMode:'generate_content'});
+    Object.assign(item.models[0],{apiProtocolOverride:null,baseUrlOverride:null,source:'remote'});
+    const plan=readFields(doc),profile=plan.profiles.profiles[0];
+    assert.equal(profile.metadata![0].geminiGenerateContent,true);
+    await installAndroidBackup(plan,h.secrets,async()=>{});
+    const out=JSON.parse(await writeAndroidBackup(plan.chats,plan.profiles,'',[],h.secrets)).providers[0];
+    assert.equal(out.provider.endpointMode,'generate_content');assert.equal(out.models[0].apiProtocolOverride,null);
+    assert.equal(out.models[0].source,'remote');
   }finally{h.db.close();}
 });

@@ -1,6 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/EtaBackupRepository.kt,
 // EtaBackupValidation.kt and CharacterBackupData.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { androidModelFields, exportModelFields, stageBodies, encodeBody, OVERRIDE_FAILURE, BODY_FAILURE } from './androidModelFields';
+import { bodyChunks, readBodies } from '../model/customBody';
 import { JsonObject, array, object, integer } from '../../eta/protocol/providerTypes';
 import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument, TOOL_LABELS } from '../../conversations';
 import { ProfileDocument, ModelProfile, parseProfileDocument, SecretStorage } from '../../profiles';
@@ -46,13 +48,16 @@ function provider(value:JsonObject,selected:string,models:Map<string,{id:string;
   const auth=text(p.authMode,'api_key');
   if(!['api_key','openai_chatgpt','xai_grok'].includes(auth))invalid();
   const entries=ordered(value.models,'sortOrder');
+  if(p.type==='gemini'&&p.endpointMode==='vertex_ai')throw Error(OVERRIDE_FAILURE);
+  if(new Set(entries.map(m=>text(m.modelId))).size!==entries.length)throw Error(OVERRIDE_FAILURE);
   for(const m of entries){
     if(!text(m.modelId).trim())invalid();
     models.set(text(m.id),{id,model:text(m.modelId)});
   }
   const meta=parseMetadata(entries.map(m=>({
-    ...m,id:m.modelId,name:m.displayName||m.modelId,enabled:m.isEnabled!==false,source:m.source,
-    contextWindow:m.contextWindowOverride??m.contextWindow,inputModalities:JSON.parse(text(m.inputModalitiesJson,'[]')),
+    ...m,id:m.modelId,name:m.displayName||m.modelId,enabled:m.isEnabled!==false,
+    source:m.source==='manual'?'custom':m.source==='remote'?'provider':m.source,
+    ...androidModelFields(m,baseUrl,p.type==='gemini'&&p.endpointMode==='generate_content'),inputModalities:JSON.parse(text(m.inputModalitiesJson,'[]')),
     outputModalities:JSON.parse(text(m.outputModalitiesJson,'[]'))
   })));
   const profile:ModelProfile={id,name:text(p.name,id),baseUrl,models:meta.map(m=>m.id),metadata:meta,
@@ -74,6 +79,7 @@ function provider(value:JsonObject,selected:string,models:Map<string,{id:string;
     profile.headersRef='model-headers-'+uuid();
     secrets.set(profile.headersRef,JSON.stringify(profile.extraHeaders));
   }
+  Object.assign(profile,stageBodies(p,entries,secrets,uuid));
   return profile;
 }
 
@@ -113,6 +119,13 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
   const merged=mergeBuiltinProviders({profiles:imported,selectedId:text(doc.selectedProviderId),officialCatalogRevision:integer(doc.catalogRevision,0)});
   const profiles=parseProfileDocument(JSON.stringify(merged));
   for(const p of profiles.profiles)if(p.headersRef)p.extraHeaders=safeHeaders(JSON.parse(secrets.get(p.headersRef)||'{}'));
+  // parseProfileDocument intentionally ignores plaintext body fields. Install only
+  // the validated, in-memory projection for the running session after the swap.
+  for(const p of profiles.profiles)if(p.bodyRefs){
+    const source=imported.find(item=>item.id===p.id);
+    if(!source||source.modelBodies?.some(row=>!p.models?.includes(row.id)))throw Error(OVERRIDE_FAILURE);
+    p.customBody=source.customBody;p.modelBodies=source.modelBodies;
+  }
   const names=new Set<string>();
   const projects=inventory.schema<6?[]:ordered(doc.conversationGroups,'sort_order').map(g=>{
     const name=text(g.name);
@@ -159,13 +172,17 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
 export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,commit:(rows:RestoreRows)=>Promise<void>):Promise<void>{
   const written:string[]=[];
   try{
+    for(const p of plan.profiles.profiles){
+      const refs=p.bodyRefs||[],chunks=bodyChunks(p);
+      if(refs.length!==chunks.length||refs.some((key,i)=>plan.secrets.get(key)!==chunks[i]))throw Error(BODY_FAILURE);
+    }
     for(const [alias,value] of plan.secrets){
       await store.put(alias,value);
       written.push(alias);
       if(await store.get(alias)!==value)throw Error('BACKUP_VERIFY_FAILED');
     }
     const profiles=JSON.stringify({...plan.profiles,profiles:plan.profiles.profiles.map(p=>{
-      const {extraHeaders,hasApiKey,...record}=p;
+      const {extraHeaders,hasApiKey,customBody,modelBodies,...record}=p;
       return record;
     })});
     parseProfileDocument(profiles);
@@ -185,20 +202,27 @@ export async function writeAndroidBackup(chats:ConversationDocument,profiles:Pro
   for(const p of profiles.profiles){
     const apiKey=p.secretRef?await store.get(p.secretRef):'';
     const customHeadersJson=JSON.stringify(Object.entries(p.extraHeaders||{}).map(([name,value])=>({name,value})));
-    const provider={id:p.id,name:p.name,apiKey,customHeadersJson,customBodyJson:'[]',isEnabled:p.isEnabled!==false,
+    // Resolve the committed ASSET projection even for a cold metadata-only export.
+    const bodies=p.bodyRefs?await readBodies(store,p.bodyRefs).catch(()=>{throw Error(BODY_FAILURE);}):p;
+    const modelBodies=new Map((bodies.modelBodies||[]).map(row=>[row.id,row.json]));
+    if([...modelBodies.keys()].some(id=>!p.models?.includes(id)))throw Error(BODY_FAILURE);
+    const geminiRows=(p.models||[]).map(id=>p.metadata?.find(row=>row.id===id)).filter(m=>!m?.protocolOverride||m.protocolOverride==='gemini');
+    const generateContent=p.protocol==='gemini'&&geminiRows.some(m=>m?.geminiGenerateContent);
+    if(generateContent&&geminiRows.some(m=>!m?.geminiGenerateContent))throw Error(OVERRIDE_FAILURE);
+    const provider={id:p.id,name:p.name,apiKey,customHeadersJson,customBodyJson:encodeBody(bodies.customBody),isEnabled:p.isEnabled!==false,
       isBuiltIn:p.isBuiltIn===true,sortOrder:providers.length,baseUrl:p.baseUrl,systemPrompt:p.systemPrompt||null,createdAt:now,
       type:p.protocol==='gemini'?'gemini':p.protocol==='anthropic'?'anthropic':'openai_compatible',
-      endpointMode:p.protocol==='responses'?'responses':p.protocol==='gemini'?'ai_studio':'chat_completions',
+      endpointMode:p.protocol==='responses'?'responses':p.protocol==='gemini'?(generateContent?'generate_content':'ai_studio'):'chat_completions',
       anthropicVersion:p.anthropicVersion||'2023-06-01',hostedWebSearchEnabled:false};
     const models=(p.models||[]).map((modelId,index)=>{
       const m=p.metadata?.find(row=>row.id===modelId),id='model_'+providers.length+'_'+index;
       modelIds.set(JSON.stringify([p.id,modelId]),id);
       return {id,providerId:p.id,modelId,displayName:m?.name||modelId,isEnabled:m?.enabled!==false,isBuiltIn:m?.source==='catalog',
-        sortOrder:index,ownedBy:m?.ownedBy||null,contextWindow:m?.contextWindow??null,contextWindowOverride:null,
+        sortOrder:index,ownedBy:m?.ownedBy||null,...exportModelFields(m,p.baseUrl,generateContent),
         inputModalitiesJson:JSON.stringify(m?.inputModalities||[]),outputModalitiesJson:JSON.stringify(m?.outputModalities||[]),
         attachment:m?.attachment??null,toolCall:m?.toolCall??null,reasoning:m?.reasoning??null,reasoningOverride:m?.reasoningOverride??null,
-        structuredOutput:m?.structuredOutput??null,supportsTemperature:m?.supportsTemperature??null,customHeadersJson:'[]',customBodyJson:'[]',
-        source:m?.source||'custom',createdAt:now};
+        structuredOutput:m?.structuredOutput??null,supportsTemperature:m?.supportsTemperature??null,customHeadersJson:'[]',customBodyJson:encodeBody(modelBodies.get(modelId)),
+        source:m?.source==='catalog'?'catalog':m?.source==='provider'?'remote':'manual',createdAt:now};
     });
     providers.push({provider,models});
   }

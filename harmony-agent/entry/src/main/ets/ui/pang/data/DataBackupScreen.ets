@@ -1,6 +1,7 @@
 // Ported page entry from app/src/main/kotlin/io/github/mangi/eta/ui/screens/backup/DataBackupScreen.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { BackupPlan, prepareAndroidBackup } from '../../../core/pang/data/androidBackup';
+import { BODY_FAILURE, OVERRIDE_FAILURE } from '../../../core/pang/data/androidModelFields';
 import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
 import { BackupInventory } from '../../../core/import/backupInventory';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
@@ -65,6 +66,11 @@ export struct DataBackupScreen {
     this.epoch++;this.bytes?.fill(0);this.bytes=null;this.preview=null;
     this.plan?.secrets.clear();this.plan=null;this.password='';this.repeat='';this.notice='';
   }
+  private failure(error:Error):Resource{
+    if(error?.message===BODY_FAILURE)return $r('app.string.pang_backup_body_invalid');
+    if(error?.message===OVERRIDE_FAILURE)return $r('app.string.pang_backup_model_incompatible');
+    return $r('app.string.data_backup_failed');
+  }
   private async inspect(select:boolean):Promise<void>{
     const controller=this.controller,port=controller?.ports.backup;
     if(!controller||!port||!this.active()||this.working)return;
@@ -83,11 +89,11 @@ export struct DataBackupScreen {
       this.password='';
       const plan=prepareAndroidBackup(raw,()=>controller.ports.uuid());
       this.plan=plan;this.preview=plan.inventory;this.section='confirm';
-    }catch(_){
+    }catch(error){
       if(epoch===this.epoch){
         this.password='';
         if(this.bytes)this.notice=$r('app.string.backup_encryption_unreadable');
-        else{this.section='home';this.notice=$r('app.string.data_backup_failed');}
+        else{this.section='home';this.notice=this.failure(error as Error);}
       }
     }finally{if(epoch===this.epoch)this.working=false;}
   }
@@ -107,7 +113,7 @@ export struct DataBackupScreen {
         const chats=controller.ports.chats.snapshot(),profiles=controller.ports.profiles.document;
         if(await port.save(chats,profiles,this.password))message=$r('app.string.data_backup_exported',chats.conversations.length,profiles.profiles.length);
       }
-    }catch(_){message=$r('app.string.data_backup_failed');}
+    }catch(error){message=this.failure(error as Error);}
     finally{
       if(this.epoch===epoch){this.reset();this.working=false;this.section='home';this.notice=message;}
     }
