@@ -88,18 +88,33 @@ test('accessibility heading and label use actual generated three-locale resource
       const doc=JSON.parse(readFileSync(new URL(entry,folder),'utf8')) as {string?:{name:string;value:string}[]};
       for(const row of doc.string||[])resources.set(row.name,row.value);
     }
-    // Test-only resolver stand-in: the actual UI passes resource.id to
-    // ResourceManager.getStringSync. Here each stable ID represents its key.
-    const ids=['fold37_recent','route_settings','settings_cat_models','settings_cat_about'];
-    const rm={getStringSync:(id:number):string=>resources.get(ids[id])||''};
-    const actual=[workspaceAccessibleLabel(rm.getStringSync(0),rm.getStringSync(1)),
-      workspaceAccessibleLabel(rm.getStringSync(1),rm.getStringSync(2)),workspaceAccessibleLabel(rm.getStringSync(1),rm.getStringSync(3))];
+    // Direct ArkUI resources preserve the exact Android-derived visible copy
+    // in every locale. The contextual label is not a second visible string.
+    const pairs=[
+      ['chat_new','fold37_recent','action_new_conversation'],
+      ['chat_search','fold37_recent','hub_settings_search'],
+      ['chat_settings','fold37_recent','route_settings'],
+      ['settings_models','route_settings','settings_cat_models'],
+      ['settings_conversation','route_settings','settings_conversation_memory'],
+      ['settings_general','route_settings','settings_cat_general'],
+      ['settings_about','route_settings','settings_cat_about']
+    ];
+    for(const [key,heading,row] of pairs){
+      const actual=resources.get('pang_workspace_a11y_'+key);
+      assert.equal(actual,workspaceAccessibleLabel(resources.get(heading)!,resources.get(row)!),locale+' '+key);
+      assert.notEqual(actual,resources.get(row),locale+' '+key);
+    }
+    const actual=['chat_settings','settings_models','settings_about'].map(key=>resources.get('pang_workspace_a11y_'+key));
     assert.deepEqual(actual,labels,locale);
-    assert.notEqual(actual[0],rm.getStringSync(1),locale);
-    assert.notEqual(actual[1],rm.getStringSync(2),locale);
+    assert.equal(resources.get('pang_workspace_a11y_chat_thread'),workspaceAccessibleLabel(resources.get('fold37_recent')!,'%1$s'),locale);
   }
   const list=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/shell/PangWorkspaceSettingsList.ets',import.meta.url),'utf8');
   const chat=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/shell/PangWorkspaceConversationList.ets',import.meta.url),'utf8');
-  assert.match(list,/resourceManager\.getStringSync\(resource\.id\)/);
-  assert.match(chat,/resourceManager\.getStringSync\(title\.id\)/);
+  assert.match(list,/accessibilityText\(row\.accessibilityLabel\)/);
+  assert.match(chat,/accessibilityText\(row\.accessibilityLabel\)/);
+  for(const name of ['models','conversation','general','about'])assert.ok(list.includes("$r('app.string.pang_workspace_a11y_settings_"+name+"')"));
+  for(const name of ['new','search','settings'])assert.ok(chat.includes("$r('app.string.pang_workspace_a11y_chat_"+name+"')"));
+  assert.ok(chat.includes("$r('app.string.pang_workspace_a11y_chat_thread',title)"));
+  assert.doesNotMatch(list,/resourceManager\.getStringSync/);
+  assert.doesNotMatch(chat,/resourceManager\.getStringSync/);
 });

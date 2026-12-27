@@ -3,12 +3,13 @@
 // in ui/app/AgentAppRoot.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { PangSettingsCategory, PangSettingsCategoryKey } from '../../../core/pang/shell/settingsCategories';
-import { workspaceAccessibleLabel, workspaceSettingsCategoryAllowed } from '../../../core/pang/shell/workspaceRouting';
+import { workspaceSettingsCategoryAllowed } from '../../../core/pang/shell/workspaceRouting';
 import { PangSpacing as G, PangTypography as T, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 interface SettingsWorkspaceRow {
   key:PangSettingsCategoryKey;
   title:Resource;
+  accessibilityLabel:Resource;
   icon:Resource;
   selected:boolean;
 }
@@ -30,11 +31,11 @@ export struct PangWorkspaceSettingsList {
     if(key==='General')return $r('app.media.pang_symbol_palette_filled');
     return $r('app.media.pang_symbol_info_filled');
   }
-  private localized(resource:Resource):string{
-    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(resource.id)||'';}catch(_){return '';}
-  }
-  private label(resource:Resource):string{
-    return workspaceAccessibleLabel(this.localized($r('app.string.route_settings')),this.localized(resource));
+  private accessibilityLabel(key:PangSettingsCategoryKey):Resource{
+    if(key==='Models')return $r('app.string.pang_workspace_a11y_settings_models');
+    if(key==='Conversation')return $r('app.string.pang_workspace_a11y_settings_conversation');
+    if(key==='General')return $r('app.string.pang_workspace_a11y_settings_general');
+    return $r('app.string.pang_workspace_a11y_settings_about');
   }
   @Builder private row(row:SettingsWorkspaceRow){
     Button({type:ButtonType.Normal}){
@@ -44,7 +45,7 @@ export struct PangWorkspaceSettingsList {
           .layoutWeight(1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
       }.width('100%').constraintSize({minHeight:50}).padding({left:G.Md,right:G.Md,top:10,bottom:10})
     }.width('100%').padding(0).backgroundColor(row.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent')).borderRadius(SH.Md)
-      .id('pang-workspace-category-'+row.key).accessibilityText(this.label(row.title)).accessibilitySelected(row.selected).enabled(this.interactive).onClick(()=>this.onSelect(row.key))
+      .id('pang-workspace-category-'+row.key).accessibilityText(row.accessibilityLabel).accessibilitySelected(row.selected).enabled(this.interactive).onClick(()=>this.onSelect(row.key))
   }
   build(){
     Column(){
@@ -52,7 +53,7 @@ export struct PangWorkspaceSettingsList {
         .width('100%').padding({left:10,right:10,top:18,bottom:18})
       List({space:G.Xs}){
         ForEach(this.categories.filter(c=>!c.direct&&workspaceSettingsCategoryAllowed(c.key)),(c:PangSettingsCategory)=>{
-          ListItem(){this.row({key:c.key,title:this.title(c.key),icon:this.icon(c.key),selected:this.selected===c.key})}
+          ListItem(){this.row({key:c.key,title:this.title(c.key),accessibilityLabel:this.accessibilityLabel(c.key),icon:this.icon(c.key),selected:this.selected===c.key})}
         },(c:PangSettingsCategory)=>renderKey(c.key,{category:c,selected:this.selected===c.key}))
       }.width('100%').layoutWeight(1).padding({bottom:G.Xxxl}).scrollBar(BarState.Auto)
     }.width('100%').height('100%').padding({left:G.Md,right:G.Md})

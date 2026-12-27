@@ -5,10 +5,10 @@
 import { ConversationSummary } from '../../../core/conversations';
 import { PangSpacing as G, PangTypography as T, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
-import { workspaceAccessibleLabel } from '../../../core/pang/shell/workspaceRouting';
 
 interface WorkspaceRow {
   title:ResourceStr;
+  accessibilityLabel:ResourceStr;
   icon:Resource;
   id:string;
   selected:boolean;
@@ -23,12 +23,11 @@ export struct PangWorkspaceConversationList {
   onSearch:()=>void=()=>{};
   onSettings:()=>void=()=>{};
   onSelect:(id:string)=>void=()=>{};
-  private localized(title:ResourceStr):string{
-    if(typeof title==='string')return title;
-    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(title.id)||'';}catch(_){return '';}
-  }
-  private label(title:ResourceStr):string{
-    return workspaceAccessibleLabel(this.localized($r('app.string.fold37_recent')),this.localized(title));
+  // ArkUI resolves Resource accessibility labels natively. The Previewer host
+  // context does not expose ResourceManager for runtime getStringSync here.
+  private threadLabel(item:ConversationSummary):Resource{
+    const title=item.title.trim()||item.preview;
+    return title?$r('app.string.pang_workspace_a11y_chat_thread',title):$r('app.string.pang_workspace_a11y_chat_new');
   }
   @Builder private link(row:WorkspaceRow){
     Button({type:ButtonType.Normal}){
@@ -38,10 +37,10 @@ export struct PangWorkspaceConversationList {
           .layoutWeight(1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
       }.width('100%').constraintSize({minHeight:50}).padding({left:G.Md,right:G.Md,top:10,bottom:10})
     }.width('100%').padding(0).backgroundColor(row.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent')).borderRadius(SH.Md)
-      .id(row.id).accessibilityText(this.label(row.title)).accessibilitySelected(row.selected).enabled(this.interactive).onClick(row.action)
+      .id(row.id).accessibilityText(row.accessibilityLabel).accessibilitySelected(row.selected).enabled(this.interactive).onClick(row.action)
   }
   @Builder private thread(item:ConversationSummary){
-    this.link({title:item.title.trim()||item.preview||$r('app.string.action_new_conversation'),icon:$r('app.media.pang_symbol_chat'),
+    this.link({title:item.title.trim()||item.preview||$r('app.string.action_new_conversation'),accessibilityLabel:this.threadLabel(item),icon:$r('app.media.pang_symbol_chat'),
       id:'pang-workspace-thread-'+item.id,selected:this.selectedId===item.id,action:()=>this.onSelect(item.id)})
   }
   build(){
@@ -49,9 +48,9 @@ export struct PangWorkspaceConversationList {
       Text($r('app.string.fold37_recent')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
         .width('100%').padding({left:10,right:10,top:18,bottom:18})
       List({space:G.Xs}){
-        ListItem(){this.link({title:$r('app.string.action_new_conversation'),icon:$r('app.media.pang_symbol_add'),id:'pang-workspace-new',selected:false,action:this.onNew})}
-        ListItem(){this.link({title:$r('app.string.hub_settings_search'),icon:$r('app.media.pang_symbol_search'),id:'pang-workspace-search',selected:false,action:this.onSearch})}
-        ListItem(){this.link({title:$r('app.string.route_settings'),icon:$r('app.media.pang_symbol_settings'),id:'pang-workspace-settings',selected:false,action:this.onSettings})}
+        ListItem(){this.link({title:$r('app.string.action_new_conversation'),accessibilityLabel:$r('app.string.pang_workspace_a11y_chat_new'),icon:$r('app.media.pang_symbol_add'),id:'pang-workspace-new',selected:false,action:this.onNew})}
+        ListItem(){this.link({title:$r('app.string.hub_settings_search'),accessibilityLabel:$r('app.string.pang_workspace_a11y_chat_search'),icon:$r('app.media.pang_symbol_search'),id:'pang-workspace-search',selected:false,action:this.onSearch})}
+        ListItem(){this.link({title:$r('app.string.route_settings'),accessibilityLabel:$r('app.string.pang_workspace_a11y_chat_settings'),icon:$r('app.media.pang_symbol_settings'),id:'pang-workspace-settings',selected:false,action:this.onSettings})}
         ForEach(this.items.filter(item=>!item.archived),(item:ConversationSummary)=>{ListItem(){this.thread(item)}},
           (item:ConversationSummary)=>renderKey(item.id,{item,selected:this.selectedId===item.id}))
       }.width('100%').layoutWeight(1).padding({bottom:G.Xxxl}).scrollBar(BarState.Auto)
