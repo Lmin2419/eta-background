@@ -29,7 +29,7 @@ struct ModelEditDialog {
   nativeGemini:boolean=false;
   @State private capabilities:CapabilityDraft=capabilityDraft();
   onDelete:()=>void=()=>{};
-  onSubmit:(previous:string,id:string,name:string,context:string,vision:boolean,capabilities:ModelCapabilityEdit)=>boolean=()=>false;
+  onSubmit:(previous:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities:ModelCapabilityEdit)=>boolean=()=>false;
   aboutToAppear():void{this.name=this.model.displayName;this.modelIdText=this.model.id;this.contextWindow=this.model.contextWindow||this.model.metadata?.catalogContextWindow?String(this.model.contextWindow||this.model.metadata?.catalogContextWindow):'';this.capabilities=capabilityDraft(this.model.metadata);
     const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
     void window.getLastWindow(context).then(w=>{this.bodyHeight=Math.max(S.Dp48,Math.min(P.ModelDialogHeight,this.getUIContext().px2vp(w.getWindowProperties().windowRect.height)-P.ModelDialogChrome-S.Dp48));}).catch(()=>{});
@@ -57,7 +57,7 @@ struct ModelEditDialog {
       }.width('100%')
       if(this.error){Text(this.error).fontColor($r('app.color.miuix_error')).fontSize(F.Body2)}
     }.width('100%')}.constraintSize({maxHeight:this.bodyHeight}).width('100%').scrollBar(BarState.Auto)
-    MiuixDialogActions({confirmEnabled:!!this.name.trim()&&!!this.modelIdText.trim()&&!contextWindowInputError(this.contextWindow),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.onSubmit(this.model.id,this.modelIdText,this.name,this.contextWindow,!!this.model.vision,updatedCapabilities(this.capabilities,this.model.metadata,this.nativeGemini)))this.controller?.close();else this.error=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.provider_save_failed').id);}}).margin({top:S.Dp16})
+    MiuixDialogActions({confirmEnabled:!!this.name.trim()&&!!this.modelIdText.trim()&&!contextWindowInputError(this.contextWindow),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.onSubmit(this.model.id,this.modelIdText,this.name,this.contextWindow,this.model.vision,updatedCapabilities(this.capabilities,this.model.metadata,this.nativeGemini)))this.controller?.close();else this.error=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.provider_save_failed').id);}}).margin({top:S.Dp16})
   }}
   build(){EtaDialogContent({title:this.model.id?$r('app.string.page_edit_model_29e31e'):$r('app.string.page_add_model_532a64'),content:() => { this.body(); }}).margin(S.Dp24)}
 }
@@ -70,7 +70,7 @@ export struct ProviderModelsTab {
   private refresh():void{const models=this.controller?.editor.models()||[];const key=JSON.stringify(models);if(key!==this.entriesKey){this.entriesKey=key;this.source.replace(models);}}
   private plural(resource:Resource,value:number):string{return this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync(resource.id,value,value);}
   private edit(model:ProviderModelUi={id:'',modelId:'',displayName:'',sortOrder:0,enabled:true}):void{
-    const providerId=this.state.editor.draft.id;this.dialog=new CustomDialogController({builder:ModelEditDialog({model,nativeGemini:this.state.editor.draft.protocol==='gemini',onDelete:()=>{if(providerId===this.state.editor.draft.id)this.controller?.editor.removeModel(model.id);},onSubmit:(old:string,id:string,name:string,context:string,vision:boolean,capabilities:ModelCapabilityEdit):boolean=>providerId===this.state.editor.draft.id&&Boolean(this.controller?.editor.editModel(old,id,name,context,vision,capabilities))}),customStyle:true});this.dialog.open();
+    const providerId=this.state.editor.draft.id;this.dialog=new CustomDialogController({builder:ModelEditDialog({model,nativeGemini:this.state.editor.draft.protocol==='gemini',onDelete:()=>{if(providerId===this.state.editor.draft.id)this.controller?.editor.removeModel(model.id);},onSubmit:(old:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities:ModelCapabilityEdit):boolean=>providerId===this.state.editor.draft.id&&Boolean(this.controller?.editor.editModel(old,id,name,context,vision,capabilities))}),customStyle:true});this.dialog.open();
   }
   private allModelsSelected():boolean{const ids=this.controller?.editor.models().map(m=>m.id)||[];return !!ids.length&&ids.every(id=>this.state.editor.modelSelection.includes(id));}
   private remove():void{const id=this.state.editor.draft.id;this.getUIContext().showAlertDialog({title:$r('app.string.ui_delete_3755f5'),message:this.plural($r('app.plural.provider_delete_models_action'),this.state.editor.modelSelection.length),primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{if(id===this.state.editor.draft.id)this.controller?.editor.deleteSelectedModels();}}});}
