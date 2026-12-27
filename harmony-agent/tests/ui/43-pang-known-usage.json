@@ -1,4 +1,4 @@
-{"name": "43-pang-known-usage", "page": "pages/FoundationPreview", "steps": [
+{"name": "43-pang-known-usage", "page": "pages/FoundationPreview", "screen": {"width": 1264, "height": 1320, "density": 320}, "steps": [
   {"waitFor": {"id": "eta-composer"}, "timeout": 20},
   {"tap": {"id": "eta-composer"}, "expectChange": false},
   {"type": "usage-fixture-40"},
