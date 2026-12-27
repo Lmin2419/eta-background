@@ -453,6 +453,13 @@
         "data"
       ],
       "accepted_sha256": "6b3a1a12def527e0639948977ccf5b3c74b24ebdc153e5da1fe7b045268f20a2"
+    },
+    "66-pang-project-guidance.json": {
+      "name": "66-pang-project-guidance",
+      "lines": [
+        "library"
+      ],
+      "accepted_sha256": "57b4c161546e72b79366a47054d2e291971e918af4a31cace79c2f1941365054"
     }
   }
 }

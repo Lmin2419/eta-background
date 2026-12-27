@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { AgentContextSnapshot } from './eta/model/conversation';
-import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName } from './eta/presentation/localProjects';
+import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
@@ -267,21 +267,26 @@ export class ConversationRepository {
       return plan.length;
     });
   }
-  /** Explicit app-local theme project. No filesystem binding or model instructions. */
-  async createLocalProject(name:string):Promise<string>{
+  /** Project metadata is committed atomically with conversation membership. */
+  projectFor(id:string):LocalProject|undefined{const p=this.state.projects?.find(p=>p.id===id);return p?{...p}:undefined;}
+  async createLocalProject(name:string,guidance=''):Promise<string>{
     return this.queue(async()=>{
       this.requireLoaded();const next=clone(this.state),title=validLocalProjectName(name);
       const projects=next.projects||[];
       if(projects.length>=LOCAL_PROJECT_LIMIT)throw Error('本地项目已达数量限制');
       const id=this.id(),now=time(this.now());
       if(typeof id!=='string'||!id||id.length>128||projects.some(p=>p.id===id)||next.conversations.some(c=>c.id===id))throw Error('无法分配项目标记');
-      next.projects=[...projects,{id,name:title,createdAt:now,updatedAt:now}];await this.commit(next);return id;
+      const instructions=validProjectInstructions(guidance);
+      next.projects=[...projects,{id,name:title,createdAt:now,updatedAt:now,...(instructions?{instructions}:{})}];await this.commit(next);return id;
     });
   }
-  async renameLocalProject(id:string,name:string):Promise<void>{
+  async renameLocalProject(id:string,name:string,guidance?:string):Promise<void>{
     return this.queue(async()=>{
       this.requireLoaded();const next=clone(this.state),project=next.projects?.find(p=>p.id===id),title=validLocalProjectName(name);
-      if(!project)throw Error('项目不存在');if(project.name===title)return;
+      if(!project)throw Error('项目不存在');
+      const instructions=validProjectInstructions(guidance??project.instructions);
+      if(project.name===title&&(project.instructions||'')===instructions)return;
+      if(instructions)project.instructions=instructions;else delete project.instructions;
       project.name=title;project.updatedAt=time(this.now());await this.commit(next);
     });
   }

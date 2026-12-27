@@ -55,6 +55,14 @@
     {
       "name": "project_delete_failed",
       "value": "刪除專案失敗"
+    },
+    {
+      "name": "project_instructions_label",
+      "value": "專案說明（可選）"
+    },
+    {
+      "name": "project_instructions_placeholder",
+      "value": "背景、約定、語氣……"
     }
   ]
 }

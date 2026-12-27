@@ -1,9 +1,9 @@
 // PANG plan 30's theme-only ("NONE" working directory) project organization.
 // Adapted from data/model/Project.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-// No files, instructions, runtime context or model actions, only app-local metadata.
+// Project instructions are app-local metadata. No working directory is mounted.
 import type { ConversationDocument } from '../../conversations';
-export interface LocalProject { id: string; name: string; createdAt: number; updatedAt: number }
+export interface LocalProject { instructions?:string; id: string; name: string; createdAt: number; updatedAt: number }
 export interface LocalProjectSummary { id: string; name: string; updatedAt: number; conversationCount: number }
 export interface LocalProjectConversation { id: string; title: string; projectId: string | null; running: boolean }
 export interface LocalProjectDeletionTarget {
@@ -59,14 +59,15 @@ export function parseLocalProjects(value: unknown): LocalProject[] | undefined {
   for (const candidate of value) {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) throw Error('项目记录无效，已保留原文件');
     const item = candidate as Record<string,unknown>;
-    if (Object.keys(item).some(key => !['id','name','createdAt','updatedAt'].includes(key)) ||
+    if (Object.keys(item).some(key => !['id','name','createdAt','updatedAt','instructions'].includes(key)) ||
         typeof item.id !== 'string' || !item.id || item.id.length > 128 || ids.has(item.id) ||
         typeof item.name !== 'string' || validLocalProjectName(item.name) !== item.name ||
         typeof item.createdAt !== 'number' || !Number.isFinite(item.createdAt) || item.createdAt < 0 ||
         typeof item.updatedAt !== 'number' || !Number.isFinite(item.updatedAt) || item.updatedAt < 0)
       throw Error('项目记录无效，已保留原文件');
     ids.add(item.id);
-    result.push({id:item.id,name:item.name,createdAt:item.createdAt,updatedAt:item.updatedAt});
+    const instructions=validProjectInstructions(item.instructions);
+    result.push({id:item.id,name:item.name,createdAt:item.createdAt,updatedAt:item.updatedAt,...(instructions?{instructions}:{})});
   }
   return result;
 }
@@ -88,4 +89,16 @@ export function localProjectConversations(document: ConversationDocument, projec
   if (!(document.projects || []).some(project=>project.id===projectId)) return [];
   return document.conversations.filter(c=>c.turns.length>0).sort((a,b)=>b.updatedAt-a.updatedAt)
     .map(c=>({id:c.id,title:c.title,projectId:c.projectId??null,running:c.turns.some(t=>t.status==='running')}));
+}
+
+// ProjectRepository.MAX_INSTRUCTIONS_LENGTH and ProjectRunContext.buildSystemGuidance @ bc97071.
+export function validProjectInstructions(value:unknown):string {
+  if(value===undefined)return '';
+  if(typeof value!=='string'||value.length>16000)throw Error('项目说明最多 16000 个字符');
+  return value.trim();
+}
+export function projectGuidance(project:LocalProject|undefined):string{
+  if(!project)return '';
+  const header='当前会话属于项目 '+JSON.stringify(project.name)+'。';
+  return project.instructions?header+'\n\n<project_instructions>\n'+project.instructions+'\n</project_instructions>':header;
 }
