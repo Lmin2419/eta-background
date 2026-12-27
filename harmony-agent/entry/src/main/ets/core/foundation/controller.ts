@@ -1,3 +1,4 @@
+import { readableAnswer } from '../speech/readableAnswer';
 import { VoiceDevice, VoiceSession, VoiceState, emptyVoice } from '../speech/voiceSession';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -527,6 +528,13 @@ export class FoundationController {
     return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&
       !this.navigation.linePages.size&&this.navigation.sheet==='none'&&!this.localSelection.active()&&!this.mutation&&!this.paneMutation&&
       !this.edits.has(this.ports.chats.selectedId)?this.ports.chats.selectedId:'';
+  }
+  readReply(conversationId:string,messageId:string,rendered:string):void{
+    if(!conversationId||conversationId!==this.voiceOwner()||this.busy||!this.ports.voice?.available)return;
+    const chat=this.snapshot().chat;
+    const answer=chat.messages.find(m=>m.id===messageId);
+    if(!answer||answer.kind!=='assistant'||answer.isStreaming||answer.content!==rendered)return;
+    void this.voice.read(conversationId,readableAnswer(answer.content));
   }
   dictate(hold=false,start=-1,end=-1):void {
     const id=this.voiceOwner();

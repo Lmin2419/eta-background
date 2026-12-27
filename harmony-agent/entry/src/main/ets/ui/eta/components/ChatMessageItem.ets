@@ -91,6 +91,13 @@ export struct ChatMessageItem {
     MenuItem({content:$r('app.string.ui_delete_3755f5')}).enabled(this.actionsEnabled).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
   }}
   @Builder private actions(){Row({space:S.Dp2}){
+    if(this.controller?.ports.voice?.available&&this.selection.conversationId){
+      Button({type:ButtonType.Normal}){
+        Image($r('app.media.ic_rounded_volume_up')).width(S.Dp16).height(S.Dp16).fillColor($r('app.color.eta_message_action'))
+      }.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+        .id('pang-read-reply').accessibilityText($r('app.string.speech_read_aloud'))
+        .onClick(()=>{if(this.revealed)this.controller?.readReply(this.selection.conversationId,this.message.id,this.content());})
+    }
     Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.pang_native_reply_check'):$r('app.media.pang_native_reply_content_copy')).width(S.Dp16).height(S.Dp16).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.eta_message_action'))}.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).onClick(()=>this.copy()).accessibilityText($r('app.string.ui_copy_4edd1d'))
     Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_refresh')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_regenerate')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'regenerate');})
     Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_delete')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_delete')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
