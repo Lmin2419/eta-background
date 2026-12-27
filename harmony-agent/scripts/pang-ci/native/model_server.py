@@ -17,6 +17,8 @@ def asked(body):
     if isinstance(content, str): return content
     return content[0].get('text', '') if isinstance(content, list) and len(content) == 1 else ''
 def chunks(text): return ARTIFACT if text == 'artifact-fixture-40' else REPLY
+# 要在回复中途点停止的场景，得给慢机器留够时间，不然回复先说完了。
+def pace(text): return 3 if text == 'local task fixture' else 0.5
 def usage(text): return {'prompt_tokens': 12, 'completion_tokens': 3, 'total_tokens': 15} if text == 'usage-fixture-40' else None
 
 class Handler(BaseHTTPRequestHandler):
@@ -39,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = ('data: ' + line + '\n\n').encode(); self.wfile.write(b'%x\r\n' % len(raw) + raw + b'\r\n'); self.wfile.flush()
         try:
             for part in chunks(text):
-                time.sleep(0.3); send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
+                time.sleep(pace(text)); send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
             send(json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}))
             if usage(text): send(json.dumps({'choices': [], 'usage': usage(text)}))
             send('[DONE]'); self.wfile.write(b'0\r\n\r\n')
