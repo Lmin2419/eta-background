@@ -361,6 +361,38 @@ class Smoke:
             return None
         return center * width // 100, (top + h // 2) * height // 180
 
+    @staticmethod
+    def compact_control_card(frame, color):
+        # The Android 17 control uses a small launcher tile whose title covers
+        # part of the upper swatch. Require the two panels and all ten answer
+        # buttons in order. This is only the main-display control after 06.
+        with Image.open(io.BytesIO(frame)) as image:
+            rgb = image.convert("RGB")
+        width, height = rgb.size
+        pixels = rgb.load()
+        points = [(x, y) for y in range(0, height, 2) for x in range(0, width, 2)
+                  if pixels[x, y] == COLORS[color]]
+        if not points:
+            return None
+        left, right = min(x for x, _ in points), max(x for x, _ in points) + 2
+        top, bottom = min(y for _, y in points), max(y for _, y in points) + 2
+        w, h = right - left, 2 * (bottom - top)
+        if not (.25 <= w / width <= .9 and .2 <= h / height <= .9 and top + h <= height):
+            return None
+
+        def match(x, y, expected):
+            pixel = rgb.getpixel((left + int(w * x), top + int(h * y)))
+            return max(abs(a - b) for a, b in zip(pixel, expected)) <= 8
+
+        for x in (.12, .24, .36, .48, .60, .72, .84):
+            for y in (.22, .28, .34, .4, .46):
+                if not match(x, y, COLORS[color]) or not match(x, .75, (32, 32, 32)):
+                    return None
+        for i in range(10):
+            if not match(.07 + .18 * (i % 5), (.92, .965)[i // 5], (40 + i * 18, 69, 127)):
+                return None
+        return left + w // 2, top + h // 3
+
     def overview_card(self, color, name="06-overview", *, require_swatch=False):
         result = self.shell("uiautomator", "dump", "/data/local/tmp/eta-smoke-overview.xml")
         if "dumped" not in result.lower():
@@ -373,7 +405,12 @@ class Smoke:
         labels = sum("Eta Smoke" in n.get("content-desc", "") + n.get("text", "") for n in nodes)
         launchers = sum("launcher" in n.get("package", "").lower() for n in nodes)
         self.record(f"{name} nodes={len(nodes)} launcher={launchers} cards={cards} fixtures={labels}")
-        self.main_frame(name + "-sample")
+        sample = self.main_frame(name + "-sample")
+        if require_swatch and name == "control-overview" and not cards and launchers == len(nodes) and labels:
+            point = self.compact_control_card(sample, color)
+            if point:
+                self.record("CONTROL main: compact launcher tile, both panels and ten buttons verified")
+                return point
         for node in root.iter("node"):
             if not node.get("resource-id", "").endswith(":id/task_view"):
                 continue
@@ -437,6 +474,11 @@ class Smoke:
         except subprocess.CalledProcessError:
             self.record(name + " launcher metadata unavailable")
         self.main_frame(name + "-home")
+        if self.recents_task is not None:
+            task = self.recents_task[0]
+            records = self.shell("dumpsys", "activity", "recents")
+            entries = re.findall(r"(?m)^\s*\*?\s*Recent #\d+: Task\{[^\n]*? #(\d+)\b", records)
+            self.record(f"{name} system recent tasks={len(entries)} fixture={entries.count(str(task))}")
         self.shell("input", "-d", "0", "keyevent", "KEYCODE_APP_SWITCH")
         self.main_frame(name + "-opening")
 
