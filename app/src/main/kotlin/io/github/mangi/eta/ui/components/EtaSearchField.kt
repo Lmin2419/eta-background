@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -57,7 +58,7 @@ internal fun EtaSearchField(
                 Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
                     // 读屏只从输入框读一次标签，未合并的树仍保留真实文字和排版信息。
                     if (value.isEmpty()) Box(Modifier.clearAndSetSemantics {}) {
-                        Text(placeholder, style = EtaTheme.type.subhead, color = colors.textTertiary)
+                        Text(placeholder, style = EtaTheme.type.subhead.copy(lineBreak = LineBreak.Heading), color = colors.textTertiary)
                     }
                     inner()
                 }

@@ -107,6 +107,9 @@ class GlobalSearchEmptyTest {
                     val spoken = auditScreen(panel.root(), dark = false, systemAreas = emptyList())
                     assertEquals(spoken.readingOrder.toString(), 1, spoken.readingOrder.count { it == expected })
                     assertFalse(spoken.issues.any { it.fault == ScreenFault.DuplicateName && it.label == expected })
+                    assertFalse(spoken.issues.toString(), spoken.issues.any {
+                        it.label == expected && (it.fault == ScreenFault.Orphan || it.fault == ScreenFault.Clipped)
+                    })
                 }) {
                 DeviceModeScreens.SettingsProviders { SettingsSearchScreen({}, {}, provider) }
             }
