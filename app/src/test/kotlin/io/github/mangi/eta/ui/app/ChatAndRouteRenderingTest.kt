@@ -40,6 +40,11 @@ class ChatAndRouteRenderingTest {
         )) {
             render({ AgentAppRoot(initialRoute = route) }) {
                 awaitLabel(view.context.getString(title))
+                // 角色库先显示标题，读库后才会把角色和新增卡片淡入列表。
+                if (route == AppRoute.Characters) {
+                    awaitLabel(view.context.getString(R.string.character_action_new))
+                    advance(18)
+                }
                 capture("route-" + route.javaClass.simpleName)
             }
         }
