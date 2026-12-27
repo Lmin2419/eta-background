@@ -60,6 +60,13 @@ class ContainerDeviceBoundaryTest {
         }
     }
 
+    @Test fun containerNeverAsksForRootEvenOnAForcedRefresh() {
+        kotlinx.coroutines.runBlocking { RootAccess.request(context).join() }
+        assertEquals(RootAccessStatus.UNAVAILABLE, RootAccess.state.value.status)
+        assertFalse(RootAccess.isGranted)
+        assertFalse(RootAccess.state.value.isChecking)
+    }
+
     @Test fun anAndroidPairingDoesNotTurnIntoScreenAccess() {
         Prefs.setBuiltinAdbPaired(true)
         try {

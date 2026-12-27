@@ -78,7 +78,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         it.id == "engine" || it.id == "root" && !rootReady
     }.partition { it.status == PermissionStatusUi.Available }
     @Composable
-    fun row(item: PermissionHealthItemUi) {
+    fun HealthRow(item: PermissionHealthItemUi) {
         val summary = if (harmony) stringResource(HarmonySettings.path(item.id)) else null
         PermissionRow(item, checking = false, manualPath = summary,
             onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
@@ -110,7 +110,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         if (missing.isNotEmpty()) {
             itemsIndexed(missing, key = { _, it -> it.id }) { index, item ->
                 EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == missing.lastIndex, hasLeading = true) {
-                    row(item)
+                    HealthRow(item)
                 }
             }
             item(key = "group-missing-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
@@ -150,7 +150,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             }
             if (showGranted) itemsIndexed(granted, key = { _, it -> it.id }) { index, item ->
                 EtaPreferenceGroupItem(isFirst = false, isLast = index == granted.lastIndex, hasLeading = true) {
-                    row(item)
+                    HealthRow(item)
                 }
             }
             item(key = "group-granted-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }

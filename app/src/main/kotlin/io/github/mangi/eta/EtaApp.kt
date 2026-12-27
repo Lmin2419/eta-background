@@ -1,5 +1,6 @@
 package io.github.mangi.eta
 
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import androidx.compose.ui.graphics.Color
 import io.github.mangi.eta.agent.voice.SpeechOssUpload
 import android.app.Application
@@ -146,6 +147,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.wo
         // 31.1：一键全部开启过的手机，无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
+                if (HarmonyContainer.active(this@EtaApp)) return@launch
                 val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
                 io.github.mangi.eta.agent.device.ShizukuAccess.healAccessibility(this@EtaApp)
                 if (shizukuOn) io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)

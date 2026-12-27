@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.screens.settings.PhoneRunIndicators
+import io.github.mangi.eta.data.model.AppearanceSettings
+import io.github.mangi.eta.config.TaskProgressSurface
 import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.missingCount
 import androidx.activity.ComponentActivity
@@ -91,6 +94,22 @@ class HarmonyPermissionsTest {
         }
         assertEquals(3, actions.size)
         page.capture("harmony-permissions")
+    }
+
+    @Test fun containerPresentsTheOldSystemChoiceAsAnOrdinaryNotification() {
+        val original = Prefs.taskProgressSurface()
+        try {
+            assertTrue(Prefs.setTaskProgressSurface(TaskProgressSurface.SYSTEM))
+            val page = Stage3TestPanel(activity) { PhoneRunIndicators(AppearanceSettings()) {} }
+            panel = page
+            page.advance(30)
+            assertTrue(shown(activity.getString(R.string.run_indicators_desktop_notification_summary)))
+            assertFalse(shown(activity.getString(R.string.run_indicators_glow)))
+            assertFalse(shown("实况"))
+            assertEquals(TaskProgressSurface.SYSTEM, Prefs.taskProgressSurface())
+        } finally {
+            Prefs.setTaskProgressSurface(original)
+        }
     }
 
     @Test fun choosingThePhoneSystemSwitchesThePage() {

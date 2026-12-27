@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.core.compat.UnlockActionActivity
 import androidx.compose.ui.graphics.toArgb
 import android.app.Notification
@@ -727,7 +728,7 @@ internal class AgentExecutionService : Service() {
         internal fun liveUpdatesAvailable(context: Context): Boolean {
             if (!usesSystemTaskSurface() || !taskNotificationsEnabled(context)) return false
             // 鸿蒙容器自报安卓 16，可是鸿蒙不显示安卓的实况：当成没有，进度交给悬浮胶囊。
-            if (io.github.mangi.eta.agent.device.HarmonyContainer.active(context)) return false
+            if (HarmonyContainer.active(context)) return false
             promotionAllowedForTest?.let { return it }
             val manager = context.getSystemService(NotificationManager::class.java)
             // 读不到时按「有」处理，和以前一样不出胶囊，免得流体云和胶囊同时出现。
@@ -934,7 +935,7 @@ internal class AgentExecutionService : Service() {
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(total))).setProgress(current)
                 builder.setStyle(progress()).setShortCriticalText(short)
                 // 31.1：悬浮胶囊在显示进度时不申请实况，两处不会同时出现。
-                if (progressing && task.runId == liveOwner && !capsuleOwnsTaskSurface(context)) {
+                if (progressing && task.runId == liveOwner && !HarmonyContainer.active(context) && !capsuleOwnsTaskSurface(context)) {
                     builder.extras.putBoolean("android.requestPromotedOngoing", true)
                 }
             }
