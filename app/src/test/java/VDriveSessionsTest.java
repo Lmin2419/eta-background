@@ -371,6 +371,19 @@ public class VDriveSessionsTest {
         assertEquals("SESSION_CLOSED", send(id, "tap").getString("code"));
         assertEquals(1, count());
     }
+    @Test public void foregroundRequiresCurrentLeaseAndFreshFrameOfExactTask() throws Exception {
+        String app = "app.preview", run = "preview-move", owner = "owner-0123456789abcdef";
+        previewOpen(run, app);
+        String command = "preview_foreground";
+        assertEquals("PREVIEW_UNAVAILABLE", preview("another", app, command, owner).getString("code"));
+        assertEquals("MANUAL_LEASE_EXPIRED", preview(run, app, command, owner).getString("code"));
+        assertTrue(preview(run, app, "preview_acquire", owner).getBoolean("ok"));
+        assertEquals("PREVIEW_OBSERVATION_REQUIRED", preview(run, app, command, owner).getString("code"));
+        assertTrue(preview(run, app, "preview_frame", owner).getBoolean("ok"));
+        assertEquals("MANUAL_LEASE_EXPIRED", preview(run, app, command, "other-0123456789abcdef").getString("code"));
+        assertTrue(preview(run, app, command, owner).getBoolean("ok"));
+        assertEquals("PREVIEW_OBSERVATION_REQUIRED", preview(run, app, command, owner).getString("code"));
+    }
     @Test public void manualLeaseBlocksAiAndHandoffButNotOtherTasksThenExpires() throws Exception {
         String id = previewOpen("preview-a", "app.preview");
         String other = open("app.other");

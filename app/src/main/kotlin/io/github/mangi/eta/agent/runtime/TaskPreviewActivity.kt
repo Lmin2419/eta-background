@@ -81,6 +81,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     private var frame: Bitmap? = null
     private var geometry: JSONObject? = null
     private var previewKey = ""
+    private var previewTask = -1
     private var gestureGeometry: JSONObject? = null
     private var down: Pair<Float, Float>? = null
     private var downTime = 0L
@@ -201,7 +202,8 @@ internal class TaskPreviewActivity : ComponentActivity() {
                         }
                         if (!visible) { bitmap?.recycle(); break }
                         if (busy || closing || down != null) { bitmap?.recycle(); freshFrame = true; continue }
-                        displayFrame(bitmap, result.optJSONObject("geometry"), result.optString("previewKey"), generation)
+                        displayFrame(bitmap, result.optJSONObject("geometry"), result.optString("previewKey"),
+                            generation, result.optInt("taskId", -1))
                     } else if (!result.optBoolean("ok")) {
                         geometry = null; freshFrame = true
                         val code = result.optString("code")
@@ -226,6 +228,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         displayGeometry: JSONObject?,
         key: String,
         generation: Long = frameGeneration,
+        taskId: Int = -1,
     ) {
         // An immediate RPC may still see the pre-input buffer. Ignore the size suffix in
         // its key so expanding the window cannot turn that buffer into a new observation.
@@ -238,6 +241,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         }
         postInputFrameUntil = 0L
         previewKey = key; freshFrame = false
+        previewTask = taskId
         if (bitmap == null || !PreviewFrameContent.usable(bitmap)) {
             bitmap?.recycle(); clearFrame()
             showHint(hintMessage(PreviewHintType.FrameUnavailable))
@@ -350,6 +354,32 @@ internal class TaskPreviewActivity : ComponentActivity() {
         updateControls()
     }
 
+    /** Only an explicit tap in a manually controlled, unlocked preview may move a live task. */
+    private fun bringToFront() {
+        val expected = geometry ?: return
+        if (!manual || !visible || busy || resizing || closing || previewUi.typing ||
+            !TaskPreviewRegistry.mainDisplayAvailable(this)) return
+        val taskId = previewTask
+        if (taskId <= 0 || controller?.isCancelled == true) {
+            acceptInputResult(JSONObject().put("code", "PREVIEW_UNAVAILABLE"))
+            return
+        }
+        busy = true
+        previewUi.handoffPending = true
+        updateControls()
+        lifecycleScope.launch {
+            val result = rpc("preview_foreground", JSONObject().put("taskId", taskId)
+                .put("expectedGeometry", expected))
+            previewUi.handoffPending = false
+            if (result.optBoolean("ok") && result.optInt("taskId") == taskId && result.optInt("toDisplay", -1) == 0) {
+                // onStop relinquishes the manual lease. The run remains paused.
+                finish()
+            } else {
+                acceptInputResult(result)
+            }
+        }
+    }
+
     private fun openCompletedApp() {
         if (busy || closing || AgentExecutionService.task(runId)?.completed != true) return
         busy = true; updateControls()
@@ -409,6 +439,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     internal fun performPreviewAction(action: PreviewAction) {
         when (action) {
             PreviewAction.TakeOver -> acquire()
+            PreviewAction.BringToFront -> bringToFront()
             PreviewAction.Pause -> AgentRuntimeService.dispatchNotificationAction(AgentExecutionService.ACTION_PAUSE_RUN, runId)
             PreviewAction.Resume, PreviewAction.ReturnToAi -> release(resumeTask = true)
             PreviewAction.Type -> startTyping()

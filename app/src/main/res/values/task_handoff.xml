@@ -1,0 +1,4 @@
+<resources>
+    <string name="preview_bring_to_front">Bring to front</string>
+    <string name="preview_recents_hint">Open the task preview in PANG. Tap Take over, then Bring to front.</string>
+</resources>
