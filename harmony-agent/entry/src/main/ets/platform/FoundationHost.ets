@@ -8,6 +8,8 @@ import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
 import { ChatCardPublisher } from '../widget/ChatCardBridge';
+import { CloudSpeechStore } from '../core/speech/cloudSpeech';
+import { CloudVoiceDevice } from './CloudVoiceDevice';
 import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
@@ -108,10 +110,12 @@ export class FoundationHost {
         return result.index===1 && visible();
       } catch (_) {return false;}
     };
+    const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid);
+    const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid);
     const dependencies: FoundationDependencies = {
       approveMemory:approveFor,
       reminders,
-      voice:new HarmonyVoiceDevice(context),
+      cloudSpeech,voice:new HarmonyVoiceDevice(context,cloudVoice),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
@@ -173,7 +177,8 @@ export class FoundationHost {
     const widgets=new ChatCardPublisher(context);
     this.controller.subscribe(()=>{
       if(this.loaded)widgets.refresh(chats,id=>this.controller.runtime.active(id),
-        !!dependencies.voice?.available&&!!dependencies.voicePreferences?.ready&&!!dependencies.voicePreferences?.snapshot().recognition);
+        !!dependencies.voicePreferences?.ready&&!!dependencies.voicePreferences?.snapshot().recognition&&
+          (dependencies.voicePreferences?.snapshot().engine==='system'?!!dependencies.voice?.available:!!dependencies.voice?.cloudAvailable));
       if(chatNotifications.enabled)this.controller.runtime.publishProgress(row=>chatNotifications.observe(row));
     });
   }

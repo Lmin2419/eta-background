@@ -1,0 +1,180 @@
+// Adapted from agent/voice/{FileSpeechRecognition,OssSpeechSigner,SpeechOssUpload}.kt @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { SecretStorage } from '../profiles';
+import { ConversationStorage } from '../conversations';
+
+export type SpeechEngine='system'|'flash'|'file';
+export interface OssConfig {
+  region:string;
+  endpoint:string;
+  bucket:string;
+  prefix:string;
+  accessId:string;
+  accessSecret:string;
+}
+export interface CloudAccount {
+  international:boolean;
+  key:string;
+  oss:OssConfig;
+}
+export const emptyCloud=():CloudAccount=>({international:false,key:'',oss:{region:'cn-beijing',
+  endpoint:'https://oss-cn-beijing.aliyuncs.com',bucket:'',prefix:'eta-speech/',accessId:'',accessSecret:''}});
+const validHeader=(value:string)=>typeof value==='string'&&/^[!-~]{1,400}$/.test(value);
+export function validOss(oss:OssConfig):boolean{
+  return !!oss&&typeof oss.region==='string'&&typeof oss.prefix==='string'&&typeof oss.accessId==='string'&&typeof oss.bucket==='string'&&
+    /^[a-z]{2,6}-[a-z0-9-]{2,32}$/.test(oss.region)&&oss.endpoint==='https://oss-'+oss.region+'.aliyuncs.com'&&
+    /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(oss.bucket)&&/^([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/.test(oss.prefix)&&
+    oss.prefix.length<=128&&/^[A-Za-z0-9_-]{1,128}$/.test(oss.accessId)&&validHeader(oss.accessSecret);
+}
+export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
+  return engine==='system'||!!account&&typeof account.international==='boolean'&&validHeader(account.key)&&(engine==='flash'||engine==='file'&&validOss(account.oss));
+}
+
+/** Only a generated pointer lives in the document store. Rotation publishes
+ * the replacement ASSET entry before removing the previous one. */
+export class CloudSpeechStore {
+  private tail:Promise<void>=Promise.resolve();
+  constructor(private pointer:ConversationStorage,private secrets:SecretStorage,private uuid:()=>string){}
+  private async alias():Promise<string>{
+    const name=await this.pointer.read()||'';
+    if(name&&!/^speech-[a-zA-Z0-9_-]{1,80}$/.test(name))throw Error('speech credentials');
+    return name;
+  }
+  async read():Promise<CloudAccount>{
+    const name=await this.alias();
+    if(!name)return emptyCloud();
+    let account:CloudAccount;
+    try{account=JSON.parse(await this.secrets.get(name)) as CloudAccount;}
+    catch(_){throw Error('speech credentials');}
+    if(!account||typeof account.key!=='string'||typeof account.international!=='boolean'||!account.oss)throw Error('speech credentials');
+    return account;
+  }
+  save(change:Partial<CloudAccount>):Promise<void>{
+    const patch={...change,...(change.oss?{oss:{...change.oss}}:{})};
+    const next=this.tail.then(async()=>{
+      const old=await this.alias(),account={...await this.read(),...patch};
+      if((account.key&&!validHeader(account.key))||typeof account.international!=='boolean'||patch.oss&&!validOss(patch.oss))throw Error('speech credentials');
+      const name='speech-'+this.uuid();
+      if(name===old||!/^speech-[a-zA-Z0-9_-]{1,80}$/.test(name))throw Error('speech credentials');
+      await this.secrets.put(name,JSON.stringify(account));
+      try{await this.pointer.write(name);}
+      catch(e){await this.secrets.remove(name).catch(()=>{});throw e;}
+      if(old)await this.secrets.remove(old).catch(()=>{});
+    });
+    this.tail=next.catch(()=>{});
+    return next;
+  }
+}
+export interface SpeechCrypto {
+  sha256(data:string):Promise<string>;
+  hmac(key:Uint8Array,data:string):Promise<Uint8Array>;
+  base64(data:Uint8Array):string;
+  encode(data:string):Uint8Array;
+}
+export interface SpeechHttp {
+  send(method:'POST'|'GET'|'PUT'|'DELETE',url:string,headers:Record<string,string>,body?:Uint8Array|string):Promise<string>;
+  pause():Promise<void>;
+}
+export function asWav(pcm:Uint8Array):Uint8Array{
+  if(!pcm.length||pcm.length>1920000||pcm.length%2)throw Error('audio length');
+  const bytes=new Uint8Array(44+pcm.length),view=new DataView(bytes.buffer);
+  const ascii=(index:number,value:string)=>{for(let i=0;i<value.length;i++)bytes[index+i]=value.charCodeAt(i);};
+  ascii(0,'RIFF');view.setUint32(4,36+pcm.length,true);ascii(8,'WAVEfmt ');view.setUint32(16,16,true);
+  view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,16000,true);view.setUint32(28,32000,true);
+  view.setUint16(32,2,true);view.setUint16(34,16,true);ascii(36,'data');view.setUint32(40,pcm.length,true);bytes.set(pcm,44);
+  return bytes;
+}
+const hex=(bytes:Uint8Array)=>Array.from(bytes).map(v=>v.toString(16).padStart(2,'0')).join('');
+const taskPattern=/^[A-Za-z0-9_-]{1,128}$/;
+const validKey=(name:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.wav$/.test(name);
+interface Pending {account:string;name:string}
+export class CloudSpeech {
+  private working=false;
+  constructor(private crypto:SpeechCrypto,private journal:ConversationStorage,private uuid:()=>string,private now:()=>number=Date.now){}
+  private async pending():Promise<Pending[]>{
+    const rows=JSON.parse(await this.journal.read()||'[]') as Pending[];
+    if(!Array.isArray(rows)||rows.length>100||rows.some(r=>!r||typeof r.account!=='string'||!validKey(r.name)))throw Error('speech cleanup');
+    return rows;
+  }
+  private async identity(oss:OssConfig):Promise<string>{
+    return this.crypto.sha256(JSON.stringify([oss.region,oss.bucket,oss.prefix,oss.accessId]));
+  }
+  private async sign(oss:OssConfig,name:string,method:'PUT'|'DELETE'|'GET'):Promise<{url:string;headers:Record<string,string>}>{
+    if(!validOss(oss)||!validKey(name))throw Error('speech configuration');
+    const host=oss.bucket+'.'+oss.endpoint.slice(8),prefix=oss.prefix.replace(/\/$/,'');
+    const path='/'+(prefix?prefix+'/':'')+name,url='https://'+host+path;
+    const stamp=new Date(this.now()).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+    const parts=[stamp.slice(0,8),oss.region,'oss','aliyun_v4_request'],scope=parts.join('/');
+    const algorithm='OSS4-HMAC-SHA256',credential=oss.accessId+'/'+scope;
+    const headers:Record<string,string>={'x-oss-content-sha256':'UNSIGNED-PAYLOAD','x-oss-date':stamp};
+    if(method==='PUT'){headers['content-type']='audio/wav';headers['x-oss-object-acl']='private';}
+    const query=method==='GET'?'x-oss-additional-headers=host&x-oss-credential='+encodeURIComponent(credential)+
+      '&x-oss-date='+stamp+'&x-oss-expires=900&x-oss-signature-version='+algorithm:'';
+    const fields=method==='GET'?'host:'+host+'\n\nhost':Object.keys(headers).sort().map(key=>key+':'+headers[key]+'\n').join('')+'\n';
+    const canonical=[method,'/'+oss.bucket+path,query,fields,'UNSIGNED-PAYLOAD'].join('\n');
+    const input=[algorithm,stamp,scope,await this.crypto.sha256(canonical)].join('\n');
+    let key=this.crypto.encode('aliyun_v4'+oss.accessSecret);
+    try{
+      for(const part of parts){const fresh=await this.crypto.hmac(key,part);key.fill(0);key=fresh;}
+      const signature=hex(await this.crypto.hmac(key,input));
+      if(method==='GET')return {url:url+'?'+query+'&x-oss-signature='+signature,headers:{}};
+      headers.Authorization=algorithm+' Credential='+credential+', Signature='+signature;
+      return {url,headers};
+    }finally{key.fill(0);}
+  }
+  private async cleanup(http:SpeechHttp,oss:OssConfig,row:Pending,remove:boolean):Promise<void>{
+    const request=await this.sign(oss,row.name,'DELETE');
+    await http.send('DELETE',request.url,request.headers);
+    if(remove)await this.journal.write(JSON.stringify((await this.pending()).filter(r=>r.account!==row.account||r.name!==row.name)));
+  }
+  async retry(http:SpeechHttp,oss:OssConfig):Promise<void>{
+    if(this.working||!validOss(oss))return;
+    this.working=true;
+    try{
+      const owner=await this.identity(oss);
+      for(const row of (await this.pending()).filter(r=>r.account===owner).slice(0,20))await this.cleanup(http,oss,row,true);
+    }finally{this.working=false;}
+  }
+  async transcribe(engine:SpeechEngine,account:CloudAccount,pcm:Uint8Array,http:SpeechHttp,alive:()=>boolean):Promise<string>{
+    if(this.working||engine==='system'||!cloudReady(engine,account)||!alive())throw Error('speech configuration');
+    this.working=true;
+    const check=()=>{if(!alive())throw Error('speech cancelled');};
+    const base=account.international?'https://dashscope-intl.aliyuncs.com':'https://dashscope.aliyuncs.com';
+    const auth={Authorization:'Bearer '+account.key};
+    try{
+      const wav=asWav(pcm);
+      if(engine==='flash'){
+        const audio={type:'input_audio',input_audio:{data:'data:audio/wav;base64,'+this.crypto.base64(wav)}};
+        const body=JSON.stringify({model:'qwen3-asr-flash',stream:false,messages:[{role:'user',content:[audio]}],asr_options:{enable_itn:true}});
+        const data=JSON.parse(await http.send('POST',base+'/compatible-mode/v1/chat/completions',{...auth,'Content-Type':'application/json'},body));
+        check();return data.choices[0].message.content.trim();
+      }
+      const rows=await this.pending(),oss=account.oss;
+      if(rows.length>=100)throw Error('speech cleanup limit');
+      const row={account:await this.identity(oss),name:this.uuid()+'.wav'};
+      const request=await this.sign(oss,row.name,'PUT');check();
+      await this.journal.write(JSON.stringify([...rows,row]));
+      let uploaded=false;
+      try{
+        check();await http.send('PUT',request.url,request.headers,wav);uploaded=true;check();
+        const source=await this.sign(oss,row.name,'GET');check();
+        const body=JSON.stringify({model:'qwen3-asr-flash-filetrans',input:{file_url:source.url},parameters:{channel_id:[0],enable_itn:true}});
+        const data=JSON.parse(await http.send('POST',base+'/api/v1/services/audio/asr/transcription',
+          {...auth,'Content-Type':'application/json','X-DashScope-Async':'enable'},body));
+        const task=data.output?.task_id;
+        if(typeof task!=='string'||!taskPattern.test(task))throw Error('speech task');
+        for(let i=0;i<80;i++){
+          check();await http.pause();check();
+          const status=JSON.parse(await http.send('GET',base+'/api/v1/tasks/'+task,auth)).output;
+          check();if(status.task_status==='PENDING'||status.task_status==='RUNNING')continue;
+          const url=status.result?.transcription_url;
+          if(status.task_status!=='SUCCEEDED'||typeof url!=='string'||!/^https:\/\/[a-z0-9.-]+\.aliyuncs\.com\/[^\\\s]+$/i.test(url))throw Error('speech result');
+          const result=JSON.parse(await http.send('GET',url,{}));
+          if(!Array.isArray(result.transcripts)||result.transcripts.some((part:{text:string})=>typeof part?.text!=='string'))throw Error('speech result');
+          check();return result.transcripts.map((part:{text:string})=>part.text).join('\n').trim();
+        }
+        throw Error('speech timeout');
+      }finally{await this.cleanup(http,oss,row,uploaded).catch(()=>{});}
+    }finally{this.working=false;}
+  }
+}

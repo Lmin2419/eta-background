@@ -1,13 +1,15 @@
+import { SpeechEngine, CloudAccount } from './cloudSpeech';
 import { VOICE_SILENCE_MS } from './voiceConversation';
 // Adapted from ui/components/AgentChatInputBar.kt and ui/voice/SpeechInput.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { VoicePreferences, voiceDefaults } from './voicePreferences';
-export type VoiceEvent='started'|'completed'|'failed';
+export type VoiceEvent='processing'|'started'|'completed'|'failed';
 export type VoiceStatus=(text:string,event?:VoiceEvent)=>void;
 export interface VoiceDevice {
   readonly available:boolean;
+  readonly cloudAvailable?:boolean;
   foreground(active:boolean):void;
-  start(result:(text:string)=>void,status:VoiceStatus):Promise<void>;
+  start(result:(text:string)=>void,status:VoiceStatus,engine?:SpeechEngine,preview?:CloudAccount):Promise<void>;
   finish():Promise<void>;
   cancel():void;
   speak(text:string,status:VoiceStatus,speed:number):Promise<void>;
@@ -21,11 +23,12 @@ export interface VoiceState {
   preferences:VoicePreferences;
   ready:boolean;
   available:boolean;
+  cloudAvailable:boolean;
   phase:'idle'|'prompt'|'opening'|'listening'|'recognizing'|'preparing'|'playing'|'paused'|'waiting'|'error';
   hold:boolean;
   text:string;
 }
-export function emptyVoice():VoiceState {return {continuous:false,preferences:voiceDefaults(),ready:false,available:false,phase:'idle',hold:false,text:''};}
+export function emptyVoice():VoiceState {return {continuous:false,preferences:voiceDefaults(),ready:false,cloudAvailable:false,available:false,phase:'idle',hold:false,text:''};}
 
 /** A session belongs to one visible page. Invalidate receipts before stopping the engine,
  * including when a permission dialog or an engine creation is still in flight. */
@@ -58,7 +61,7 @@ export class VoiceSession {
   private releaseRequested=false;
   private completedText:string|null=null;
   constructor(private device:VoiceDevice|undefined,private changed:()=>void){}
-  snapshot():VoiceState {return {...this.state,available:!!this.device?.available};}
+  snapshot():VoiceState {return {...this.state,available:!!this.device?.available,cloudAvailable:!!this.device?.cloudAvailable};}
   sync(owner:string):void {if(this.owner&&this.owner!==owner)this.reset();}
   foreground(active:boolean):void {
     if(!active)this.stop();
@@ -75,8 +78,8 @@ export class VoiceSession {
     this.device?.cancel();
     this.device?.stopSpeaking();
   }
-  prompt(owner:string):void {
-    if(!this.device?.available||!owner)return;
+  prompt(owner:string,engine:SpeechEngine='system'):void {
+    if(!this.device||!(engine==='system'?this.device.available:this.device.cloudAvailable)||!owner)return;
     this.reset();this.owner=owner;this.state.phase='prompt';this.changed();
   }
   stop():void {if(!this.owner)return;this.reset();this.changed();}
@@ -125,8 +128,8 @@ export class VoiceSession {
       this.changed();
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
   }
-  async listen(owner:string,hold:boolean,accept:(text:string)=>void,continuous=false):Promise<void>{
-    if(!this.device?.available||!owner)return;
+  async listen(owner:string,hold:boolean,accept:(text:string)=>void,continuous=false,engine:SpeechEngine='system',preview?:CloudAccount):Promise<void>{
+    if(!this.device||!(engine==='system'?this.device.available:this.device.cloudAvailable)||!owner)return;
     this.reset();
     this.owner=owner;
     const token=this.generation;
@@ -151,8 +154,9 @@ export class VoiceSession {
       },(message,event)=>{
         if(token!==this.generation||this.completedText!==null)return;
         if(event==='failed')this.failed(token,message);
+        else if(event==='processing'){this.state.phase='recognizing';this.changed();}
         else if(event==='completed')commit(this.state.text);
-      });
+      },engine,preview);
       if(token===this.generation&&this.state.phase==='opening'){this.state.phase='listening';this.armSilence(token);this.changed();}
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
 
@@ -165,6 +169,7 @@ export class VoiceSession {
       this.commit(this.completedText);
       return;
     }
+    if(this.state.phase==='recognizing'&&this.state.hold){this.releaseRequested=true;return;}
     if(this.state.phase!=='listening')return;
     this.releaseRequested=true;
     this.state.phase='recognizing';
@@ -175,4 +180,8 @@ export class VoiceSession {
     try{await this.device?.finish();}
     catch(e){this.failed(token,e instanceof Error?e.message:'');}
   }
+}
+
+export function canDictate(voice:VoiceState):boolean{
+  return voice.ready&&voice.preferences.recognition&&(voice.preferences.engine==='system'?voice.available:voice.cloudAvailable);
 }

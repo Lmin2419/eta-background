@@ -1,21 +1,23 @@
+import { SpeechEngine } from './cloudSpeech';
 // Adapted from data/model/SpeechSettings.kt and data/repository/SpeechSettingsRepository.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ConversationStorage } from '../conversations';
 
 export interface VoicePreferences {
   recognition:boolean;
+  engine:SpeechEngine;
   synthesis:boolean;
   speed:number;
   autoSpeak:boolean;
   continuous:boolean;
 }
 export function voiceDefaults():VoicePreferences {
-  return {recognition:true,synthesis:false,speed:1,autoSpeak:false,continuous:true};
+  return {engine:'system',recognition:true,synthesis:false,speed:1,autoSpeak:false,continuous:true};
 }
 function validated(value:VoicePreferences):VoicePreferences {
-  if(!value||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
+  if(!value||value.engine!==undefined&&!['system','file','flash'].includes(value.engine)||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
     typeof value.continuous!=='boolean'||!Number.isFinite(value.speed)||value.speed<0.5||value.speed>2)throw Error('speech preferences');
-  return {recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
+  return {engine:value.engine||'system',recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
 }
 export class VoicePreferencesRepository {
   private settings=voiceDefaults();

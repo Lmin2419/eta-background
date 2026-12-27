@@ -1,9 +1,10 @@
+import { cloudReady, CloudAccount, CloudSpeechStore, SpeechEngine } from '../speech/cloudSpeech';
 import { LauncherIntent } from '../pang/shell/chatWidget';
 import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
 import { readableAnswer } from '../speech/readableAnswer';
-import { VoiceDevice, VoiceSession, VoiceState, VoiceTurn, emptyVoice } from '../speech/voiceSession';
+import { VoiceDevice, VoiceSession, VoiceState, VoiceTurn, canDictate, emptyVoice } from '../speech/voiceSession';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {McpUiStore,McpUiState,emptyMcpState} from '../eta/mcp/mcpUiStore';
@@ -99,6 +100,7 @@ export interface ShellState {
 }
 export interface FoundationDependencies {
   voice?:VoiceDevice;
+  cloudSpeech?:CloudSpeechStore;
   voicePreferences?:VoicePreferencesRepository;
   images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
@@ -560,7 +562,7 @@ export class FoundationController {
       if(action==='recent'||action==='tasks'){
         if(action==='tasks'&&(!target||target.archived||!this.runtime.active(id)))this.navigateHub('tasks');
         else await this.selectConversation(id);
-      }else if(action==='voice'&&(!this.ports.voice?.available||!this.ports.voicePreferences?.snapshot().recognition)){
+      }else if(action==='voice'&&!canDictate(this.voiceView())){
         this.navigateHub('settings');
         if(!this.openSettingsCategory('Assistant')||!this.openLinePage('SpeechSettings'))return false;
       }else{
@@ -568,7 +570,7 @@ export class FoundationController {
         if(this.error)return false;
         if(action==='voice'){
           // A public Want may be sent by another app. Only the user's in-app tap authorizes audio capture.
-          if(this.isForeground)this.voice.prompt(chats.selectedId);
+          if(this.isForeground)this.voice.prompt(chats.selectedId,this.voiceView().preferences.engine);
           else this.promptOnForeground=chats.selectedId;
         }
       }
@@ -667,12 +669,16 @@ export class FoundationController {
   async saveVoiceSettings(patch:Partial<VoicePreferences>):Promise<void>{
     if(!this.ports.voicePreferences)throw Error('speech preferences');
     this.voice.stop();
+    const next={...this.ports.voicePreferences.snapshot(),...patch};
+    if((patch.engine!==undefined||patch.recognition===true)&&next.recognition&&next.engine!=='system'){
+      if(!this.ports.cloudSpeech||!cloudReady(next.engine,await this.ports.cloudSpeech.read()))throw Error('speech credentials');
+    }
     await this.ports.voicePreferences.save(patch);
     this.changed();
   }
-  previewRecognition(result:(text:string)=>void):void{
+  previewRecognition(result:(text:string)=>void,engine:SpeechEngine='system',preview?:CloudAccount):void{
     const scope=this.speechScope();
-    if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result);
+    if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result,false,engine,preview);
   }
   previewSpeech(text:string,speed:number):void{
     const scope=this.speechScope();
@@ -695,7 +701,7 @@ export class FoundationController {
   }
   startVoiceConversation():void{
     const id=this.voiceOwner(),settings=this.ports.voicePreferences?.snapshot();
-    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||!settings.recognition||
+    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||settings.engine!=='system'||!settings.recognition||
        this.runtime.active(id)||this.ports.drafts.message(id).text||this.pendingKeys(id).length||this.queueStates.get(id)?.length)return;
     const version=this.inputVersion;
     void this.voice.listen(id,false,text=>{
@@ -747,7 +753,7 @@ export class FoundationController {
       this.reuse(next);
       if(hold)void this.sendVoice(false);
       else this.rememberDictation(id);
-    });
+    },false,this.voiceView().preferences.engine);
   }
   draft(text: string): void {
     if (!this.ready||this.localSelection.active()) return;
@@ -1147,7 +1153,7 @@ export class FoundationController {
     this.voice.foreground(value);
     if(value&&this.promptOnForeground){
       const expected=this.promptOnForeground;this.promptOnForeground='';
-      if(expected===this.voiceOwner())this.voice.prompt(expected);
+      if(expected===this.voiceOwner())this.voice.prompt(expected,this.voiceView().preferences.engine);
     }
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
     this.ports.scheduled?.foreground(value);

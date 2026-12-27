@@ -1,0 +1,94 @@
+// Adapted from ui/voice/SpeechOssScreen.kt @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { FoundationController } from '../../../core/foundation/controller';
+import { OssConfig,emptyCloud,validOss } from '../../../core/speech/cloudSpeech';
+import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
+import { EtaPreferenceGroup, EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
+import { EtaTextButton } from '../../eta/components/EtaControls';
+import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { TypedText } from '../../../core/eta/typedText';
+
+@Component
+export struct SpeechField {
+  @Prop label:ResourceStr='';
+  @Prop value:string='';
+  @Prop secret:boolean=false;
+  private typed:TypedText=new TypedText();
+  change:(value:string)=>void=()=>{};
+  build(){
+    Column({space:S.Dp4}){
+      Text(this.label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')
+      TextInput({text:this.typed.show(this.value)}).type(this.secret?InputType.Password:InputType.Normal)
+        .enableAutoFill(false).maxLength(400).onChange((value:string)=>this.change(this.typed.typed(value.trim())))
+    }.width('100%').padding(S.Dp12)
+  }
+}
+@Component
+export struct SpeechOssScreen {
+  controller:FoundationController|undefined=undefined;
+  @State private oss:OssConfig=emptyCloud().oss;
+  @State private ready:boolean=false;
+  @State private saving:boolean=false;
+  @State private feedback:ResourceStr='';
+  private disposed:boolean=false;
+  aboutToAppear():void{this.disposed=false;void this.load();}
+  aboutToDisappear():void{this.disposed=true;this.oss=emptyCloud().oss;}
+  private async load():Promise<void>{
+    try{
+      const account=await this.controller?.ports.cloudSpeech?.read();
+      if(this.disposed)return;
+      if(!account)throw Error('cloud speech');
+      this.oss=account.oss;this.ready=true;
+    }catch(_){if(!this.disposed)this.feedback=$r('app.string.speech_load_failed');}
+  }
+  private async save():Promise<void>{
+    const store=this.controller?.ports.cloudSpeech;
+    if(!store||this.saving||!this.ready)return;
+    if(!validOss(this.oss)){
+      this.feedback=this.oss.endpoint!=='https://oss-'+this.oss.region+'.aliyuncs.com'?$r('app.string.voice_i18n_oss_endpoint_invalid'):
+        !this.oss.bucket||!this.oss.accessId||!this.oss.accessSecret?$r('app.string.voice_i18n_config_required_field','Bucket / AccessKey'):
+        $r('app.string.voice_i18n_config_oss_bucket_prefix_invalid');
+      return;
+    }
+    this.saving=true;
+    try{await store.save({oss:this.oss});if(!this.disposed)this.feedback=$r('app.string.speech_saved');}
+    catch(_){if(!this.disposed)this.feedback=$r('app.string.speech_save_retry');}
+    finally{if(!this.disposed)this.saving=false;}
+  }
+  @Builder private storage(){
+    Column(){
+      SpeechField({label:$r('app.string.speech_oss_region'),value:this.oss.region,
+        change:(value:string)=>{
+          if(this.oss.endpoint==='https://oss-'+this.oss.region+'.aliyuncs.com')this.oss.endpoint='https://oss-'+value+'.aliyuncs.com';
+          this.oss.region=value;this.feedback='';
+        }})
+      SpeechField({label:'Endpoint',value:this.oss.endpoint,change:(v:string)=>{this.oss.endpoint=v;this.feedback='';}})
+      SpeechField({label:'Bucket',value:this.oss.bucket,change:(v:string)=>{this.oss.bucket=v;this.feedback='';}})
+      SpeechField({label:$r('app.string.speech_oss_prefix'),value:this.oss.prefix,change:(v:string)=>{this.oss.prefix=v;this.feedback='';}})
+    }
+  }
+  @Builder private credentials(){
+    Column(){
+      SpeechField({label:'AccessKey ID',secret:true,value:this.oss.accessId,change:(v:string)=>{this.oss.accessId=v;this.feedback='';}})
+      SpeechField({label:'AccessKey Secret',secret:true,value:this.oss.accessSecret,change:(v:string)=>{this.oss.accessSecret=v;this.feedback='';}})
+    }
+  }
+  @Builder private content(){
+    Column(){
+      Text($r('app.string.speech_oss_note')).width('100%').fontSize(F.Body2)
+        .fontColor($r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp16)
+      if(this.ready){
+        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_storage')})
+        EtaPreferenceGroup({content:()=>{this.storage();}})
+        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_credentials')})
+        EtaPreferenceGroup({content:()=>{this.credentials();}})
+        EtaTextButton({text:$r('app.string.speech_save'),controlId:'speech-oss-save',primary:true,
+          isEnabled:!this.saving,onAction:()=>{void this.save();}}).padding(S.Dp12)
+      }
+      if(this.feedback){Text(this.feedback).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).padding(S.Dp12)}
+    }.width('100%').enabled(!this.saving)
+  }
+  build(){
+    MiuixScaffoldPage({title:$r('app.string.speech_oss_title'),content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
+  }
+}

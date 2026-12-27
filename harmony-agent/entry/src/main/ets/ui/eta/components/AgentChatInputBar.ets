@@ -1,3 +1,4 @@
+import { canDictate } from '../../../core/speech/voiceSession';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -59,7 +60,7 @@ export struct AgentChatInputBar {
   }
   private canConverse():boolean{
     const settings=this.state.voice.preferences;
-    return this.state.voice.ready&&this.state.voice.available&&settings.synthesis&&settings.autoSpeak&&settings.recognition&&settings.continuous&&
+    return this.state.voice.ready&&this.state.voice.available&&settings.synthesis&&settings.autoSpeak&&settings.recognition&&settings.continuous&&settings.engine==='system'&&
       this.state.voice.phase==='idle'&&!this.state.chat.active&&!this.state.chat.messageEdit&&!this.state.chat.queuedMessages.length&&
       !this.text&&!this.state.chat.attachments?.length;
   }
@@ -154,7 +155,7 @@ export struct AgentChatInputBar {
         else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
         Blank()
         if(this.canConverse()){this.converse()}
-        if(this.state.voice.available&&this.state.voice.ready&&this.state.voice.preferences.recognition&&!this.state.chat.messageEdit){this.microphone()}
+        if(canDictate(this.state.voice)&&!this.state.chat.messageEdit){this.microphone()}
         Button({type:ButtonType.Normal}) {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))

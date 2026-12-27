@@ -139,6 +139,26 @@
     {
       "name": "voice38_interrupt",
       "value": "點一下打斷"
+    },
+    {
+      "name": "voice_i18n_config_oss_bucket_prefix_invalid",
+      "value": "請檢查 OSS Bucket 與目錄前綴"
+    },
+    {
+      "name": "voice_i18n_config_required_field",
+      "value": "請先設定%1$s"
+    },
+    {
+      "name": "voice_i18n_field_qwen_asr_api_key",
+      "value": "千問識別 API Key"
+    },
+    {
+      "name": "voice_i18n_oss_endpoint_invalid",
+      "value": "OSS Endpoint 須為標準地域網域，不包含路徑或連接埠"
+    },
+    {
+      "name": "voice_i18n_qwen_asr_failed",
+      "value": "千問識別失敗，請檢查模型權限與設定"
     }
   ]
 }
