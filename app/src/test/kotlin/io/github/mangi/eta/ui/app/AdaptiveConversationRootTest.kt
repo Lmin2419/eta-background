@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
@@ -66,11 +67,7 @@ class AdaptiveConversationRootTest {
         }
         fun waitFor(label: String, check: () -> Boolean) {
             val end = System.nanoTime() + 12_000_000_000L
-            while (!check()) {
-                check(System.nanoTime() < end) { "Missing $label at $width" }
-                panel.advance(3)
-                Thread.sleep(5)
-            }
+            check(awaitUntil(end, { check() }) { panel.advance(3) }) { "Missing $label at $width" }
         }
         fun field() = editors().single()
         fun draft() = field().config[SemanticsProperties.EditableText].text

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.browser
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -297,11 +298,8 @@ class BrowserEngine20Test {
             output = session.execute(context, args, runId = "r1", toolCallId = "t1")
         }
         thread.start()
-        val deadline = System.currentTimeMillis() + 3_000L
-        while (thread.isAlive && System.currentTimeMillis() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5L)
-        }
+        val deadline = System.nanoTime() + 3_000_000_000L
+        awaitUntil(deadline, { !thread.isAlive }) { shadowOf(Looper.getMainLooper()).idle() }
         thread.join(500L)
         return JSONObject(checkNotNull(output).content)
     }

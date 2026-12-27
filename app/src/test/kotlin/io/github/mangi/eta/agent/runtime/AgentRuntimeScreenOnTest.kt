@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitFor
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Looper
 import androidx.compose.ui.platform.ComposeView
@@ -47,11 +49,8 @@ class AgentRuntimeScreenOnTest {
         try {
             val service = controller.get()
             service.registerRun("glow-off-background", ownsGui = false)
-            repeat(100) {
-                if (service.field<Boolean>("runtimeGlowEnabled")) {
-                    shadowOf(Looper.getMainLooper()).idle()
-                    Thread.sleep(10)
-                }
+            awaitFor(1_000, { !service.field<Boolean>("runtimeGlowEnabled") }) {
+                shadowOf(Looper.getMainLooper()).idle()
             }
             assertFalse(service.field<Boolean>("runtimeGlowEnabled"))
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
@@ -89,10 +88,7 @@ class AgentRuntimeScreenOnTest {
         val notifications = shadowOf(service.getSystemService(android.app.NotificationManager::class.java))
         fun awaitSetting(value: Boolean) {
             val deadline = System.nanoTime() + 3_000_000_000L
-            while (service.field<Boolean>("taskCompletionAlertsEnabled") != value && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(5)
-            }
+            awaitUntil(deadline, { service.field<Boolean>("taskCompletionAlertsEnabled") == value }) { shadowOf(Looper.getMainLooper()).idle() }
             assertEquals(value, service.field<Boolean>("taskCompletionAlertsEnabled"))
         }
         try {
@@ -753,9 +749,7 @@ class AgentRuntimeScreenOnTest {
             assertTrue(preview.previewUi.controls.primaryEnabled)
             preview.performPreviewAction(PreviewAction.Resume)
             val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(2)
-            while (c.isPaused && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(1)
-            }
+            awaitUntil(deadline, { !c.isPaused }) { shadowOf(Looper.getMainLooper()).idle() }
             assertFalse("Missing old preview must not prevent resuming the run", c.isPaused)
             // A read-only viewer still cannot release another viewer's manual lease.
             assertTrue(c.acquireManual("another-viewer"))

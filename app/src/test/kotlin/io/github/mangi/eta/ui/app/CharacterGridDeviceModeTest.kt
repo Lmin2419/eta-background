@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Looper
 import android.view.PixelCopy
@@ -49,11 +50,7 @@ class CharacterGridDeviceModeTest {
             val store = CharacterLibraryStore(app, scope)
             store.loadLibrary()
             val start = System.nanoTime()
-            while (store.characters.size != names.size) {
-                check(System.nanoTime() - start < 20_000_000_000L)
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(5)
-            }
+            check(awaitUntil(start + 20_000_000_000L, { store.characters.size == names.size }) { shadowOf(Looper.getMainLooper()).idle() })
             for ((suffix, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f))) {
                 val shot = DeviceModeScreens.capture("role-grid-$suffix", dark, scale, deviceMode = false, act = { panel ->
                     val positions = panel.nodes().filter { node ->

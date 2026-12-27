@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.widget
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -74,10 +75,7 @@ class LauncherScenes38Test {
                 runBlocking { widget.compose(context, size = DpSize(width.dp, height.dp)) }
             }
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
-            while (!future.isDone && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
-                Thread.sleep(5)
-            }
+            awaitUntil(deadline, { future.isDone }) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) }
             future.get(1, TimeUnit.SECONDS)
         } finally {
             executor.shutdownNow()

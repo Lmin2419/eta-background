@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.os.Handler
 import io.github.mangi.eta.core.AgentLogger
 import org.junit.After
@@ -69,10 +70,7 @@ class AgentRuntimeConnectionTest {
 
     private fun awaitTrue(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (!condition()) {
-            check(System.nanoTime() < deadline) { "condition not reached" }
-            Thread.sleep(1)
-        }
+        check(awaitUntil(deadline, { condition() })) { "condition not reached" }
     }
 
     private fun mainHandler(): Handler = field("mainHandler")

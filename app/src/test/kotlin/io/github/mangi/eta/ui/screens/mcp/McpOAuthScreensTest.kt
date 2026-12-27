@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.mcp
 
+import io.github.mangi.eta.testing.awaitFor
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import io.github.mangi.eta.R
@@ -48,12 +49,7 @@ class McpOAuthScreensTest {
 
     /** 详情页的授权状态在 IO 线程读完凭据后才稳定；慢机器（CI）上先多走几帧再断言。 */
     private fun Stage3TestPanel.awaitText(text: String): Boolean {
-        repeat(120) {
-            if (hasText(text)) return true
-            Thread.sleep(10)
-            advance()
-        }
-        return hasText(text)
+        return awaitFor(1_200, { hasText(text) }) { advance() }
     }
 
     private fun Stage3TestPanel.clickText(text: String) = click(

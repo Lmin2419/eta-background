@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
-import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -236,12 +236,11 @@ class UserTerminalControllerTest {
             val execResult = arrayOfNulls<UserTerminalController.ExecResult>(1)
             val started = CountDownLatch(1)
             val execThread = thread(name = "test-user-terminal-stop") {
-                started.countDown()
-                execResult[0] = controller.exec(open.sessionId, "sleep 30") { _, _ -> }
+                execResult[0] = controller.exec(open.sessionId, "echo ready; sleep 30") { text, _ ->
+                    if ("ready" in text) started.countDown()
+                }
             }
             assertTrue(started.await(2, TimeUnit.SECONDS))
-            Thread.sleep(300)
-
             controller.stopSession(open.sessionId)
             execThread.join(5_000)
             assertFalse(execThread.isAlive)
@@ -267,13 +266,15 @@ class UserTerminalControllerTest {
 
             val output = StringBuilder()
             val execResult = arrayOfNulls<UserTerminalController.ExecResult>(1)
+            val reading = CountDownLatch(1)
             val execThread = thread(name = "test-user-terminal-input") {
-                execResult[0] = controller.exec(open.sessionId, "read x; printf 'got:%s' \"\$x\"") { text, _ ->
+                execResult[0] = controller.exec(open.sessionId, "echo ready; read x; printf 'got:%s' \"\$x\"") { text, _ ->
                     output.append(text)
+                    if ("ready" in output) reading.countDown()
                 }
             }
             // read 阻塞期间状态标记不在 stdin 中；写入的用户输入完整到达前台命令。
-            Thread.sleep(300)
+            assertTrue(reading.await(2, TimeUnit.SECONDS))
             assertTrue(controller.writeInput(open.sessionId, "hello\n"))
             execThread.join(5_000)
             assertFalse(execThread.isAlive)
@@ -286,12 +287,5 @@ class UserTerminalControllerTest {
         } finally {
             controller.close()
         }
-    }
-
-    private object NoopLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
     }
 }

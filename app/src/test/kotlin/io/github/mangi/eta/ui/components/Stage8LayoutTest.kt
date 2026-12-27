@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -243,9 +244,19 @@ class Stage8LayoutTest {
                 Box(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).padding(top = 16.dp)) { ConversationLiveTasks("stage8", {}) }
             }
             try {
-                panel.advance(60); Thread.sleep(30); panel.advance(10)
+                panel.advance(60)
+                val capture = panel.bitmap()
+                panel.draw(capture)
+                // 等后台载入的测试图标实际出现在画面上。
+                val row = IntArray(capture.width)
+                fun iconVisible() = (0 until capture.height).any { y ->
+                    capture.getPixels(row, 0, row.size, 0, y, row.size, 1)
+                    green in row
+                }
+                check(awaitFor(2_000, ::iconVisible) { panel.advance(2); panel.draw(capture) })
+                panel.advance(10)
                 panel.capture("stage8-badge-${if (circle) "circle" else "square"}-${if (dark) "dark" else "light"}")
-                val capture = panel.bitmap(); panel.draw(capture)
+                panel.draw(capture)
                 val points = mutableListOf<Pair<Int, Int>>()
                 for (y in 0 until capture.height) for (x in 0 until capture.width) if (capture.getPixel(x, y) == green) points += x to y
                 assertTrue("fixture app icon must load", points.isNotEmpty())

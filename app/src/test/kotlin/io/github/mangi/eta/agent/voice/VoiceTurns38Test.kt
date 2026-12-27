@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Looper
 import io.github.mangi.eta.data.model.SpeechCredentials
@@ -32,20 +33,12 @@ class VoiceTurns38Test {
             synthesize = { _, _, text, callback -> received += text; callback(ByteArray(4)) },
             createOutput = {
                 val id = ++outputs
-                object : SpeechAudioOutput {
-                    override fun write(bytes: ByteArray) { spoken += id }
-                    override fun finish() = Unit
-                    override fun drained() = true
-                    override fun close() = Unit
-                }
+                RecordingAudioOutput { spoken += id }
             },
         )
         fun waitFor(predicate: () -> Boolean) {
             val until = System.nanoTime() + 5_000_000_000L
-            while (!predicate() && System.nanoTime() < until) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(1)
-            }
+            awaitUntil(until, { predicate() }) { shadowOf(Looper.getMainLooper()).idle() }
             assertTrue(player.state.value.toString(), predicate())
         }
         try {

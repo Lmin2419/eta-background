@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
@@ -57,12 +58,8 @@ class ChatFindRootTest {
             it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { label -> label.text == value } }
         fun waitFor(label: String, condition: () -> Boolean) {
             val end = System.nanoTime() + 15_000_000_000L
-            while (!condition()) {
-                check(System.nanoTime() < end) { "Missing $label: " + panel.nodes().flatMap {
+            check(awaitUntil(end, { condition() }) { panel.advance(4) }) { "Missing $label: " + panel.nodes().flatMap {
                     it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }.take(3) }.take(50) }
-                panel.advance(4)
-                Thread.sleep(4)
-            }
         }
         fun draft() = panel.nodes().single { node -> node.config.contains(SemanticsActions.SetText) &&
             generateSequence(node) { it.parent }.any { it.config.getOrNull(SemanticsProperties.TestTag) == "composer-draft-field" } }

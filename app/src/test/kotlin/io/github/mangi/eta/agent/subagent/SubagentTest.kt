@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.subagent
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.content.Context
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
 import io.github.mangi.eta.agent.model.AgentLoop
@@ -434,11 +435,9 @@ class SubagentTest {
             assertTrue("First two subagents should enter execution", firstTwoEntered.await(3, TimeUnit.SECONDS))
             // 等待其余 2 个调用进入排队态并上报 STATUS_QUEUED。
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-            while (System.nanoTime() < deadline &&
-                progressSnapshots.count { it.status == SubagentActivitySnapshot.STATUS_QUEUED } < 2
-            ) {
-                Thread.sleep(15)
-            }
+            awaitUntil(deadline, {
+                progressSnapshots.count { it.status == SubagentActivitySnapshot.STATUS_QUEUED } >= 2
+            })
             assertTrue(
                 "Excess subagent calls should report STATUS_QUEUED instead of failing",
                 progressSnapshots.count { it.status == SubagentActivitySnapshot.STATUS_QUEUED } >= 2,
@@ -735,11 +734,7 @@ class SubagentTest {
                     ): ProviderResponse {
                         onEvent(ProviderEvent.BlockDelta(AssistantBlockKind.TEXT, 0, "已完成前半部分排查"))
                         enteredProvider.countDown()
-                        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
-                        while (System.nanoTime() < deadline) {
-                            runController.throwIfCancelled()
-                            Thread.sleep(15)
-                        }
+                        runController.awaitRetryDelay(3_000)
                         return ProviderResponse(assistantMessage = AgentMessage.assistant(content = "超时未取消"))
                     }
                 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
@@ -39,10 +40,7 @@ class RestoreDeviceGuideTest {
 
     private fun Stage3TestPanel.waitFor(label: String) {
         val deadline = System.nanoTime() + 8_000_000_000L
-        while (find(label) == null && System.nanoTime() < deadline) {
-            advance(2)
-            Thread.sleep(10)
-        }
+        awaitUntil(deadline, { find(label) != null }) { advance(2) }
         assertNotNull("Missing $label", find(label))
     }
 
@@ -83,7 +81,7 @@ class RestoreDeviceGuideTest {
             panel.tap("导入")
             // 读文件在后台线程：先等导入真的跑过，再等界面离开忙碌状态（那行字在开始忙之前也在）。
             val deadline = System.nanoTime() + 8_000_000_000L
-            while (imports == 0 && System.nanoTime() < deadline) { panel.advance(2); Thread.sleep(10) }
+            awaitUntil(deadline, { imports != 0 }) { panel.advance(2) }
             panel.waitFor("保存可直接阅读的文件，无需密码")
             assertEquals(1, imports)
             assertNull(panel.find("检查本机设置"))

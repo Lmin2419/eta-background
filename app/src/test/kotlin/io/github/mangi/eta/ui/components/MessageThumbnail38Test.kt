@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.graphics.Bitmap
 import android.util.Base64
@@ -68,10 +69,7 @@ class MessageThumbnail38Test {
         }
         fun waitFor(condition: () -> Boolean) {
             val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(8)
-            while (!condition() && System.nanoTime() < end) {
-                panel.advance()
-                Thread.sleep(8)
-            }
+            awaitUntil(end, { condition() }) { panel.advance() }
             assertTrue(condition())
         }
         val retry = activity.getString(R.string.action_retry)

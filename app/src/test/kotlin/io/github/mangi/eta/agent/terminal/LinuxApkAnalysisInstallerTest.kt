@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
-import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -155,11 +155,4 @@ class LinuxApkAnalysisInstallerTest {
             .message(if (code == 200) "OK" else "Failed")
             .body(body.toResponseBody())
             .build()
-
-    private object NoopLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
-    }
 }

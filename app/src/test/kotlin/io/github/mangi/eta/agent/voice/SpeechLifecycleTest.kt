@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Bundle
 import android.os.Looper
@@ -242,10 +243,7 @@ class SpeechLifecycleTest {
             try {
                 overlay.begin(SpeechSettings(refineTranscript = true)).triggerOnResults(text("用配森写脚本"))
                 val deadline = System.nanoTime() + 3_000_000_000
-                while (results.isEmpty() && System.nanoTime() < deadline) {
-                    shadowOf(Looper.getMainLooper()).idle()
-                    Thread.sleep(1)
-                }
+                awaitUntil(deadline, { results.isNotEmpty() }) { shadowOf(Looper.getMainLooper()).idle() }
                 assertEquals(listOf(expected), results)
                 assertFalse(overlay.state.value.active)
             } finally { overlay.cancel(); results.clear() }

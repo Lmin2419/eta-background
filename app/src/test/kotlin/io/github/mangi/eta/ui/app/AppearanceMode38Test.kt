@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -47,12 +48,7 @@ class AppearanceMode38Test {
                     panel.click(text(row))
                     panel.advance(30)
                     panel.click(text(choice))
-                    repeat(100) {
-                        if (observed != mode) {
-                            Thread.sleep(10)
-                            panel.advance(2)
-                        }
-                    }
+                    awaitFor(1_000, { observed == mode }) { panel.advance(2) }
                     panel.advance(45)
                     assertEquals(mode, observed)
                     assertEquals(start, text(row).boundsInRoot.top, 1f)

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitFor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -143,8 +144,7 @@ class AppearanceColorsScreensTest {
                 n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it == label } == true
             }
             fun waitFor(label: String) {
-                repeat(80) { if (find(label) != null) return; panel.advance(1); Thread.sleep(15) }
-                error("never saw $label")
+                check(awaitFor(1_200, { find(label) != null }) { panel.advance(1) }) { "never saw $label" }
             }
             panel.click(find("Pine")!!)
             waitFor("Pine, selected")
