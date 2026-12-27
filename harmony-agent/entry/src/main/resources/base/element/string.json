@@ -1098,11 +1098,11 @@
     },
     {
       "name": "data_backup_export",
-      "value": "导出数据"
+      "value": "导出明文 JSON"
     },
     {
       "name": "data_backup_export_summary",
-      "value": "将对话、模型提供商和 MEMORY.md 保存为 JSON 文件"
+      "value": "保存可直接阅读的文件，无需密码"
     },
     {
       "name": "data_backup_exported",
@@ -1130,7 +1130,7 @@
     },
     {
       "name": "data_backup_import_summary",
-      "value": "从备份文件替换对话、模型提供商和 MEMORY.md"
+      "value": "从加密备份或 JSON 文件恢复数据"
     },
     {
       "name": "data_backup_imported",
@@ -1142,7 +1142,7 @@
     },
     {
       "name": "data_backup_warning_summary",
-      "value": "文件包含模型提供商 API Key，仅包含对话、模型提供商和 MEMORY.md。"
+      "value": "备份可能包含私人对话和模型服务商的密钥。"
     },
     {
       "name": "data_backup_warning_title",

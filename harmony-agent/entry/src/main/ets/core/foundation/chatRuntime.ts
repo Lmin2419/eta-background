@@ -12,7 +12,8 @@ import { ProfileRepository, modelCatalog } from '../profiles';
 import { HttpTransport, OpenAIClient } from '../model';
 import { AgentLoop } from '../loop';
 import { ChatDevice, RunEvent } from '../types';
-import { ChatTools, chatToolNames } from './chatTools';
+import type { AttachmentInput } from '../pang/media/chatAttachments';
+import { ChatTools, chatToolNames, combineChatTools } from './chatTools';
 import { DiagnosticLog } from '../diagnostics';
 import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 
@@ -57,13 +58,19 @@ export class FoundationChatRuntime {
     private diagnostics?: DiagnosticLog, private clock:()=>number=()=>0,
     private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
     private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined) {}
+  publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
+    for(const {activity:a} of this.executions.values()){
+      const status=a.active?'running':this.chats.get(a.conversationId)?.turns.find(t=>t.id===a.id)?.status;
+      send({id:a.id,conversationId:a.conversationId,phase:a.phase,status:!a.active&&(!status||status==='running')?'failed':status||'running'});
+    }
+  }
   activity(id: string): ChatActivity | undefined {
     const a = this.executions.get(id)?.activity; return a ? { ...a } : undefined;
   }
   active(id?: string): boolean {
     return id ? Boolean(this.executions.get(id)?.activity.active) : [...this.executions.values()].some(e => e.activity.active);
   }
-  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = ''): string {
+  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput): string {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
     if ([...this.executions.values()].filter(e => e.activity.active).length >= 2) throw new Error('已有两个会话正在回复，请先等待其中一个完成');
@@ -82,7 +89,7 @@ export class FoundationChatRuntime {
     void admission.catch(()=>{});
     const projection=new FoundationRunProjection(activity.id,this.clock,this.changed);
     const run = new ConversationRun(this.chats, {
-      runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId,
+      runId: activity.id, conversationId, text, modelLabel: model, profileId, mode: 'chat', secrets, reviseFromTurnId, attachments:attachments?.keys,
       contextUsageSource:{profileId,contextWindow:typeof snapshot.contextWindow==='number'&&Number.isSafeInteger(snapshot.contextWindow)&&snapshot.contextWindow>0?snapshot.contextWindow:null},
       onAdmitted:()=>{admitted=true;resolveAdmission();}
     }, (context, journal) => ({
@@ -93,7 +100,9 @@ export class FoundationChatRuntime {
         if (stopped) throw new Error('CANCELLED');
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
         execution.transport = transport;
-        const tools = profile.metadata?.find(m=>m.id===model)?.toolCall===false ? undefined : await this.tools(conversationId);
+        const enabled=profile.metadata?.find(m=>m.id===model)?.toolCall!==false;
+        const base=enabled?await this.tools(conversationId):undefined;
+        const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         if (stopped) throw new Error('CANCELLED');
         loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
@@ -106,7 +115,7 @@ export class FoundationChatRuntime {
               projection.step(event,redactSecrets(event.detail||'',secrets));
             }
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
-          }, { allowDevice: false, allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
+          }, { allowDevice: false, attachments:attachments?.parts, allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);
       }
     }));

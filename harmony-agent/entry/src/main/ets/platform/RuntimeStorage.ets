@@ -5,6 +5,8 @@ import { ConversationStorage, parseConversationDocument, ConversationDocument, C
 import { localProjectConversationMeta } from '../core/eta/presentation/localProjects';
 import { parseProfileDocument, ProfileStorage } from '../core/profiles';
 import { BackupDocument } from '../core/backup';
+import { RestoreRows } from '../core/pang/data/androidBackup';
+import { RestoreSql, swapBackupRows } from '../core/pang/data/restoreRows';
 import { TaskDocument } from '../core/runtime';
 
 /** One connection and serial transaction owner for all durable documents. */
@@ -42,6 +44,21 @@ export class RuntimeDatabase {
       db.commit();
     }catch(e){db.rollBack();throw e as Error;}
   });}
+  applyAndroidRows(rows:RestoreRows):Promise<void>{
+    return this.serial(async()=>{
+      const db=await this.database();
+      const adapter:RestoreSql={
+        begin:()=>db.beginTransaction(),finish:()=>db.commit(),abort:()=>db.rollBack(),
+        run:(sql:string,values:string[]):Promise<void>=>db.executeSql(sql,values),
+        rows:async(sql:string):Promise<Map<string,string>>=>{
+          const entries=new Map<string,string>(),result=await db.querySql(sql);
+          try{while(result.goToNextRow())entries.set(result.getString(0),result.getString(1));}finally{result.close();}
+          return entries;
+        }
+      };
+      await swapBackupRows(adapter,rows);
+    });
+  }
   async restore(backup:BackupDocument,workspaceRoot:string,nextNotificationId:number):Promise<void>{return this.serial(async()=>{
     const db=await this.database();db.beginTransaction();
     try{

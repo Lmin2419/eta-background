@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "attachment_camera",
+      "value": "Take photo"
+    },
+    {
+      "name": "doc_attached",
+      "value": "Attached · no preview"
+    },
+    {
       "name": "doc_line_number",
       "value": "Line %1$d of %2$d"
     },
@@ -11,6 +19,14 @@
     {
       "name": "doc_previous",
       "value": "Previous"
+    },
+    {
+      "name": "doc_reading",
+      "value": "Reading…"
+    },
+    {
+      "name": "doc_source",
+      "value": "Source"
     },
     {
       "name": "doc_unavailable",

@@ -1,0 +1,103 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/EtaBackupEncryption.kt,
+// EtaBackupRepository.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { cryptoFramework } from '@kit.CryptoArchitectureKit';
+import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
+import { picker, fileIo as fs } from '@kit.CoreFileKit';
+import { ConversationDocument } from '../core/conversations';
+import { ProfileDocument } from '../core/profiles';
+import { BACKUP_PREVIEW_MAX_BYTES } from '../core/import/backupInventory';
+import { BackupCrypto, decryptBackup, encryptBackup, isEncryptedBackup } from '../core/pang/data/backupEncryption';
+import { BackupPlan, BackupPort, installAndroidBackup, writeAndroidBackup } from '../core/pang/data/androidBackup';
+import { createPangLocalRoleRepository } from './PangLocalRoles';
+import { RuntimeDatabase } from './RuntimeStorage';
+import { AssetSecretStorage } from './ProfileStore';
+
+class HarmonyBackupCrypto implements BackupCrypto {
+  async random(length:number):Promise<Uint8Array>{
+    return (await cryptoFramework.createRandom().generateRandom(length)).data;
+  }
+  async derive(password:string,salt:Uint8Array,streamSalt:Uint8Array,info:Uint8Array):Promise<Uint8Array>{
+    const source:cryptoFramework.PBKDF2Spec={algName:'PBKDF2',password:password,salt:salt,iterations:600000,keySize:32};
+    const material=await cryptoFramework.createKdf('PBKDF2|SHA256').generateSecret(source);
+    try{
+      const stream:cryptoFramework.HKDFSpec={algName:'HKDF',key:material.data,salt:streamSalt,info:info,keySize:32};
+      return (await cryptoFramework.createKdf('HKDF|SHA256').generateSecret(stream)).data;
+    }finally{material.data.fill(0);}
+  }
+  async segment(bytes:Uint8Array,iv:Uint8Array,input:Uint8Array,encrypt:boolean):Promise<Uint8Array>{
+    const key=await cryptoFramework.createSymKeyGenerator('AES256').convertKey({data:bytes});
+    try{
+      const cipher=cryptoFramework.createCipher('AES256|GCM|NoPadding');
+      const params:cryptoFramework.GcmParamsSpec={algName:'GcmParamsSpec',iv:{data:iv},aad:{data:new Uint8Array(0)},
+        authTag:{data:encrypt?new Uint8Array(16):input.slice(input.length-16)}};
+      await cipher.init(encrypt?cryptoFramework.CryptoMode.ENCRYPT_MODE:cryptoFramework.CryptoMode.DECRYPT_MODE,key,params);
+      return (await cipher.doFinal({data:encrypt?input:input.slice(0,input.length-16)})).data;
+    }finally{key.clearMem();}
+  }
+}
+
+export class HarmonyBackup implements BackupPort {
+  private context:common.UIAbilityContext;
+  private db:RuntimeDatabase;
+  private vault:AssetSecretStorage=new AssetSecretStorage();
+  private crypto:HarmonyBackupCrypto=new HarmonyBackupCrypto();
+  constructor(context:common.UIAbilityContext,db:RuntimeDatabase){this.context=context;this.db=db;}
+  async choose():Promise<Uint8Array|null>{
+    const options=new picker.DocumentSelectOptions();
+    options.fileSuffixFilters=['.json','.eta-backup'];options.maxSelectNumber=1;
+    const uris=await new picker.DocumentViewPicker(this.context).select(options);
+    if(!uris.length)return null;
+    if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
+    const file=await fs.open(uris[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    try{
+      const stat=await fs.stat(file.fd);
+      if(!stat.isFile()||stat.size<=0||stat.size>BACKUP_PREVIEW_MAX_BYTES+256)throw Error('BACKUP_SIZE');
+      const bytes=new Uint8Array(stat.size);
+      for(let at=0;at<stat.size;){
+        const chunk=new ArrayBuffer(Math.min(65536,stat.size-at));
+        const n=await fs.read(file.fd,chunk,{offset:at});
+        if(!n)throw Error('BACKUP_READ');
+        bytes.set(new Uint8Array(chunk,0,n),at);at+=n;
+      }
+      if((await fs.stat(file.fd)).size!==bytes.length)throw Error('BACKUP_CHANGED');
+      return bytes;
+    }finally{await fs.close(file);}
+  }
+  async open(bytes:Uint8Array,password:string):Promise<string>{
+    const plain=isEncryptedBackup(bytes)?await decryptBackup(bytes,password,this.crypto):bytes;
+    try{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(plain);}
+    finally{if(plain!==bytes)plain.fill(0);}
+  }
+  apply(plan:BackupPlan):Promise<void>{
+    return installAndroidBackup(plan,this.vault,rows=>this.db.applyAndroidRows(rows));
+  }
+  async save(chats:ConversationDocument,profiles:ProfileDocument,password:string):Promise<boolean>{
+    const options=new picker.DocumentSaveOptions();
+    options.newFileNames=['PANG-'+Date.now()+'.json'];
+    const uris=await new picker.DocumentViewPicker(this.context).save(options);
+    if(!uris.length)return false;
+    if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
+    const roles=await createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID()).list();
+    const raw=await writeAndroidBackup(chats,profiles,await this.db.read('eta_memory_md'),roles,this.vault);
+    const plain=new util.TextEncoder().encodeInto(raw);
+    try{
+      const bytes=password?await encryptBackup(plain,password,this.crypto):plain;
+      const file=await fs.open(uris[0],fs.OpenMode.READ_WRITE|fs.OpenMode.NOFOLLOW);
+      try{
+        const stat=await fs.stat(file.fd);
+        if(!stat.isFile()||stat.size!==0)throw Error('BACKUP_TARGET');
+        let at=0;
+        while(at<bytes.length){
+          const chunk=bytes.slice(at,at+65536);
+          const n=await fs.write(file.fd,chunk.buffer);
+          if(!n)throw Error('BACKUP_WRITE');
+          at+=n;
+        }
+        await fs.fsync(file.fd);
+        if((await fs.stat(file.fd)).size!==bytes.length)throw Error('BACKUP_WRITE');
+      }finally{await fs.close(file);}
+    }finally{plain.fill(0);}
+    return true;
+  }
+}

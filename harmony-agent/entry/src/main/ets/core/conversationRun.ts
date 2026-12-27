@@ -46,9 +46,9 @@ export class ConversationRun {
     let turnId='',partial='';
     try {
       if(this.cancelled) throw new Error('CANCELLED');
-      const begun=await this.repository.begin(this.request.conversationId,this.clean(this.request.text),this.clean(this.request.modelLabel),this.request.profileId,this.request.mode,this.request.runId,this.request.reviseFromTurnId);
+      const begun=await this.repository.begin(this.request.conversationId,this.clean(this.request.text),this.clean(this.request.modelLabel),this.request.profileId,this.request.mode,this.request.runId,this.request.reviseFromTurnId,this.request.attachments);
       turnId=begun.turnId;this.turnId=turnId;this.request.onAdmitted?.();
-      if(this.request.revisionOf||this.request.attachments?.length)await this.repository.annotate(this.request.conversationId,turnId,{revisionOf:this.request.revisionOf,attachments:this.request.attachments});
+      if(this.request.revisionOf)await this.repository.annotate(this.request.conversationId,turnId,{revisionOf:this.request.revisionOf});
       if(this.cancelled) throw new Error('CANCELLED');
       this.task=this.factory(begun.context,async event=>{
         if(event.kind==='usage'&&event.usage){await this.repository.annotate(this.request.conversationId,turnId,{usage:event.usage,contextUsageSource:this.request.contextUsageSource});return;}

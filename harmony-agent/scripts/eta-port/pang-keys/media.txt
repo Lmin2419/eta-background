@@ -6,3 +6,7 @@ doc_previous
 doc_next
 doc_line_number
 doc_unavailable
+attachment_camera
+doc_attached
+doc_reading
+doc_source

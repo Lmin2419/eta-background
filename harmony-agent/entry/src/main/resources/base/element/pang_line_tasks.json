@@ -7,6 +7,18 @@
     {
       "name": "route_scheduled_tasks",
       "value": "定时任务"
+    },
+    {
+      "name": "task_notice_failed",
+      "value": "未完成"
+    },
+    {
+      "name": "task_notice_success",
+      "value": "已完成"
+    },
+    {
+      "name": "task_notice_view",
+      "value": "查看"
     }
   ]
 }

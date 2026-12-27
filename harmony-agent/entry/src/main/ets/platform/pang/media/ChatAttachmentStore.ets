@@ -1,0 +1,135 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/agent/document/DocumentShelf.kt,
+// agent/media/AgentModelImageEncoder.kt and ui/components/AgentChatFileAttachments.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { common } from '@kit.AbilityKit';
+import { camera, cameraPicker } from '@kit.CameraKit';
+import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { image } from '@kit.ImageKit';
+import { util } from '@kit.ArkTS';
+import { AttachmentKind, AttachmentPage, AttachmentShelf, documentSlice, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
+import { attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
+
+async function encodePhoto(path:string,budget:number):Promise<string>{
+  const source=image.createImageSource(path);
+  try{
+    const size=(await source.getImageInfo()).size;
+    if(!size.width||!size.height)throw Error('图片读取失败');
+    const scale=Math.min(1,7680/Math.max(size.width,size.height),Math.sqrt(8000000/(size.width*size.height)));
+    const pixels=await source.createPixelMap({desiredSize:{
+      width:Math.max(1,Math.floor(size.width*scale)),height:Math.max(1,Math.floor(size.height*scale))
+    }});
+    try{
+      for(let quality=95;quality>=35;quality-=15){
+        const packer=image.createImagePacker();
+        try{
+          const bytes=await packer.packToData(pixels,{format:'image/jpeg',quality:quality});
+          if(bytes.byteLength<=budget)return 'data:image/jpeg;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
+        }finally{await packer.release();}
+      }
+      throw Error('图片过大，请缩小后再试');
+    }finally{await pixels.release();}
+  }finally{await source.release();}
+}
+
+/** Copy the temporary grant into our private shelf before exposing a draft reference.
+ * The input URI is never a filename, a stored message field or a model argument. */
+async function copySelection(uri:string,path:string):Promise<void>{
+  if(!uri.startsWith('file://'))throw Error('附件不可用');
+  const file=await fs.open(uri,fs.OpenMode.READ_ONLY);
+  try{
+    const stat=await fs.stat(file.fd);
+    if(!stat.isFile()||stat.size<0||stat.size>MAX_DOCUMENT_BYTES)throw Error('请选择不超过 50 MB 的文件');
+    const target=await fs.open(path,fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
+    try{
+      let copied=0;
+      const buffer=new ArrayBuffer(256*1024);
+      while(true){
+        const count=await fs.read(file.fd,buffer);
+        if(!count)break;
+        copied+=count;
+        if(copied>MAX_DOCUMENT_BYTES)throw Error('文件超过 50 MB');
+        let written=0;
+        while(written<count){
+          const n=await fs.write(target.fd,buffer.slice(written,count));
+          if(n<=0)throw Error('附件写入失败');
+          written+=n;
+        }
+      }
+      if(copied!==stat.size)throw Error('附件已变化，请重新选择');
+      await fs.fsync(target.fd);
+    }finally{await fs.close(target);}
+  }finally{await fs.close(file);}
+}
+
+export class ChatAttachmentStore implements AttachmentShelf {
+  private context:common.UIAbilityContext;
+  constructor(context:common.UIAbilityContext){this.context=context;}
+  private root(owner:string):string{
+    if(!/^[a-zA-Z0-9_-]{1,128}$/.test(owner))throw Error('会话标识无效');
+    return this.context.filesDir+'/chat-attachments/'+owner;
+  }
+  private path(owner:string,key:string):string{return this.root(owner)+'/'+attachmentAlias(key);}
+  thumbnail(owner:string,key:string):string{return fileUri.getUriFromPath(this.path(owner,key));}
+  private async selectedUris(kind:AttachmentKind,capture:string):Promise<string[]>{
+    if(kind==='file'){
+      const options=new picker.DocumentSelectOptions();
+      options.maxSelectNumber=100;
+      return new picker.DocumentViewPicker(this.context).select(options);
+    }
+    if(kind==='image'){
+      const options=new photoAccessHelper.PhotoSelectOptions();
+      options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+      options.maxSelectNumber=MAX_IMAGES;
+      return (await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris;
+    }
+    const target=fileUri.getUriFromPath(capture);
+    const file=await fs.open(capture,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
+    await fs.close(file);
+    const profile:cameraPicker.PickerProfile={cameraPosition:camera.CameraPosition.CAMERA_POSITION_BACK,saveUri:target};
+    const result=await cameraPicker.pick(this.context,[cameraPicker.PickerMediaType.PHOTO],profile);
+    if(result.resultCode!==0)return [];
+    if(result.resultUri!==target)throw Error('拍照失败');
+    return [target];
+  }
+  async select(owner:string,kind:AttachmentKind):Promise<string[]>{
+    const keys:string[]=[];
+    const capture=this.context.cacheDir+'/'+util.generateRandomUUID()+'.jpg';
+    try{
+      const uris=await this.selectedUris(kind,capture);
+      if(!uris.length)return [];
+      const dir=this.root(owner);
+      if(!await fs.access(dir))await fs.mkdir(dir,true);
+      for(const uri of uris){
+        const key=attachmentKey(util.generateRandomUUID(),kind==='camera'?'photo.jpg':new fileUri.FileUri(uri).name,kind!=='file');
+        keys.push(key);
+        const path=this.path(owner,key);
+        await copySelection(uri,path);
+        if(isChatImage(key)){
+          const source=image.createImageSource(path);
+          try{await source.getImageInfo();}finally{await source.release();}
+        }
+      }
+      return keys;
+    }catch(_){
+      for(const key of keys)await this.remove(owner,key);
+      throw Error('附件读取失败，请检查文件格式及大小（最多 50 MB）');
+    }finally{
+      if(kind==='camera'&&await fs.access(capture))await fs.unlink(capture);
+    }
+  }
+  async read(owner:string,key:string,offset:number,budget:number,imageLimit:number):Promise<AttachmentPage>{
+    try{
+      const path=this.path(owner,key);
+      const bytes=(await fs.stat(path)).size;
+      if(bytes>MAX_DOCUMENT_BYTES)throw Error('文件过大');
+      if(isChatImage(key))return {text:'',image:imageLimit>0?await encodePhoto(path,imageLimit):this.thumbnail(owner,key)};
+      if(isTextDocument(key))return documentSlice(await fs.readText(path),offset,budget);
+      return {text:'',bytes:bytes,opaque:true};
+    }catch(_){throw Error('附件不可用，请重新选择');}
+  }
+  async remove(owner:string,key:string):Promise<void>{
+    const path=this.path(owner,key);
+    if(await fs.access(path))await fs.unlink(path);
+  }
+}
