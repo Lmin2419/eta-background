@@ -76,6 +76,8 @@ struct ConversationPaneRow {
     }
   }.width('100%').constraintSize({minHeight:this.quick?S.Dp48:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)
+    // The platform reads the row description separately from its spoken label.
+    .accessibilityLevel('yes').accessibilityDescription(this.item.title.trim()||this.item.preview)
     .accessibilityText((this.item.title.trim()||this.item.preview)+(this.item.runStatus?' '+this.item.runStatus:''))
     .borderRadius(M.RowCornerRadius).backgroundColor(!this.quick&&this.item.id===this.selectedId?$r('app.color.miuix_surface_container_highest'):$r('app.color.eta_transparent'))
     .onClick(()=>{void this.controller?.selectConversation(this.item.id);}).bindContextMenu(this.menu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})

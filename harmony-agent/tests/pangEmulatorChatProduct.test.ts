@@ -24,7 +24,11 @@ test('three real controller text turns through fixture require exactly preserved
  const id=()=>`synthetic-${++seq}`,secret={async put(){secretCalls++;},async get(){secretCalls++;return '';},async remove(){secretCalls++;}};
  async function reopen(){
   const profiles=new ProfileRepository(profileStore,secret,id),chats=new ConversationRepository(chatStore,id),drafts=new DraftRepository(draftStore);
-  const c=new FoundationController({chats,profiles,drafts,uuid:id,chatTools:()=>{throw Error('text-only provider must never discover tools');},transport:()=>{requests++;return new SyntheticChatFixture();},load:async()=>{await profiles.load();await profiles.ensureBuiltInsMerged();await chats.load();await prepareSyntheticChat(profiles,chats);await drafts.load();}});
+  const c=new FoundationController({chats,profiles,drafts,uuid:id,
+    paneDate:()=>({now:Date.now(),locale:'en',timeZone:'UTC',use24HourClock:true,yesterdayLabel:'Yesterday',recentLabel:'Recent',
+      formatter:{calendarDate:ms=>{const d=new Date(ms);return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate()};},
+        format:ms=>new Date(ms).toISOString().slice(11,16),mediumDate:ms=>new Date(ms).toISOString().slice(0,10)}}),
+    chatTools:()=>{throw Error('text-only provider must never discover tools');},transport:()=>{requests++;return new SyntheticChatFixture();},load:async()=>{await profiles.load();await profiles.ensureBuiltInsMerged();await chats.load();await prepareSyntheticChat(profiles,chats);await drafts.load();}});
   await c.initialize();const actual=c.snapshot();assert.equal(actual.ready,true);assert.equal(actual.chat.provider,FIXTURE_LABEL);assert.equal(syntheticFixtureReady(actual),true);
   assert.equal(syntheticFixtureReady({...actual,ready:false}),false);assert.equal(syntheticFixtureReady({...actual,busy:true}),false);
   assert.equal(syntheticFixtureReady({...actual,selectedProviderId:'other'}),false);assert.equal(syntheticFixtureReady({...actual,picker:{...actual.picker,selectedModel:null}}),false);
@@ -39,6 +43,23 @@ test('three real controller text turns through fixture require exactly preserved
   assert.equal(f.chats.get(conversationId)?.turns.at(-1)?.status,'completed');assert.equal(f.chats.get(conversationId)?.turns.at(-1)?.reply,`PANG-SYNTHETIC-A${round}`);
  }
  const f=await reopen();assert.equal(f.c.snapshot().chat.id,conversationId);assert.deepEqual(f.c.snapshot().chat.rows.map(r=>r.reply),['PANG-SYNTHETIC-A1','PANG-SYNTHETIC-A2','PANG-SYNTHETIC-A3']);assert.equal(requests,3);assert.equal(secretCalls,0);
+ f.c.drawer(true);
+ const rows=f.c.snapshot().paneGroups.flatMap(group=>group.items);
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].id,conversationId);
+ assert.equal(rows[0].title,'PANG-Q1');
+ assert.equal(rows[0].runStatus,null);
+ assert.equal(rows[0].isActiveRun,false);
+ f.c.requestPaneMutation(conversationId,'rename');
+ assert.equal(f.c.snapshot().paneMutation?.input,'PANG-Q1');
+ f.c.paneRenameInput('PANG-ALPHA');
+ await f.c.confirmPaneMutation();
+ f.c.dismissPaneMutation();
+ f.c.searchConversations('PANG-ALPHA');
+ assert.equal(f.c.snapshot().paneGroups[0].items[0].title,'PANG-ALPHA');
+ const renamed=await reopen();
+ assert.equal(renamed.chats.get(conversationId)?.title,'PANG-ALPHA');
+ assert.equal(requests,3);assert.equal(secretCalls,0);
 });
 test('fixture rejects external URLs, non-synthetic payload, missing prior history, tools, credentials and non-stream',async()=>{
  const f=new SyntheticChatFixture(),url=FIXTURE_BASE+'/chat/completions',request={model:FIXTURE_MODEL,stream:true,messages:[{role:'system',content:'test'},{role:'user',content:'PANG-Q1'}]};let chunks=0;const receive=()=>{chunks++;};
