@@ -26,5 +26,9 @@
   {
     "file": "actual-gallery-product-filter-preview.json",
     "page": "pages/PangLocalLibraryPreview"
+  },
+  {
+    "file": "native-memory-long-image-preview.json",
+    "page": "pages/PangLocalLibraryPreview"
   }
 ]

@@ -1,2 +1,8 @@
 # 这条线的页面要用的安卓文案名（app/src/main/res/values-b+zh+Hans/*.xml 里的 name），一行一个。
 # 加完跑：python3 scripts/port-eta-pang.py --eta-root <安卓参照目录>
+message_selection_user
+longimage39_preview
+longimage39_limit
+longimage39_loading
+longimage39_failed
+longimage39_selection_changed

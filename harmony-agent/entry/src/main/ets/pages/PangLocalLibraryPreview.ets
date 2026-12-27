@@ -8,12 +8,14 @@ import { LocalImportFlowFixture, createLocalImportFlowFixture } from './PangLoca
 import { MarkdownExportFlowFixture, createMarkdownExportFlowFixture, MARKDOWN_EXPORT_FIXTURE_TEXT } from './PangMarkdownExportFlowFixture';
 import { ProductGalleryFlowFixture, createProductGalleryFlowFixture } from './PangProductGalleryFlowFixture';
 import { createStaticGraphicFlowFixture } from './PangStaticGraphicFlowFixture';
+import { PangMemoryLongImageSelectionFixture } from './PangMemoryLongImageSelectionFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 @Entry
 @Component
 struct PangLocalLibraryPreview {
   @State private ready:boolean=false;
+  @State private longImageShown:boolean=false;
   @State private failed:boolean=false;
   @State private shown:boolean=false;
   @State private receipt:string='';
@@ -34,7 +36,7 @@ struct PangLocalLibraryPreview {
   private fixture:LibraryFixtureSource|undefined=undefined;
   private generation:number=0;
   aboutToAppear():void{registerEtaFonts(this.getUIContext());AppStorage.setOrCreate('darkTheme',false);void this.initialize();}
-  aboutToDisappear():void{this.generation++;this.fixture=undefined;this.ready=false;this.shown=false;this.receipt='';
+  aboutToDisappear():void{this.generation++;this.fixture=undefined;this.ready=false;this.shown=false;this.receipt='';this.longImageShown=false;
     this.importUnsubscribe?.();this.importUnsubscribe=undefined;this.importFixture=undefined;this.importShown=false;
     this.exportUnsubscribe?.();this.exportUnsubscribe=undefined;this.exportFixture=undefined;this.exportShown=false;this.exportReceipt='';
     this.productGalleryUnsubscribe?.();this.productGalleryUnsubscribe=undefined;this.productGalleryFixture=undefined;this.productGalleryShown=false;this.productGalleryStarting=false;}
@@ -84,7 +86,8 @@ struct PangLocalLibraryPreview {
     return this.importShown?(this.importFixture?.controller.back()??false):false;
   }
   build(){Column(){
-    if(this.productGalleryShown&&this.productGalleryFixture){AgentAppShell({state:this.productGalleryState,keyboardVisible:false,preview:true,controller:this.productGalleryFixture.controller})}
+    if(this.longImageShown){PangMemoryLongImageSelectionFixture({onBack:()=>{this.longImageShown=false;}})}
+    else if(this.productGalleryShown&&this.productGalleryFixture){AgentAppShell({state:this.productGalleryState,keyboardVisible:false,preview:true,controller:this.productGalleryFixture.controller})}
     else if(this.exportShown&&this.exportFixture){
       Text(this.exportReceipt).id('pang-markdown-export-fixture-receipt').fontSize(10)
       AgentAppShell({state:this.exportState,keyboardVisible:false,preview:true,controller:this.exportFixture.controller}).layoutWeight(1)
@@ -102,6 +105,7 @@ struct PangLocalLibraryPreview {
       Button('Test-only Markdown export flow').id('pang-library-fixture-export-flow').onClick(()=>this.openExportFlow())
       Button('Test-only actual gallery route').id('pang-library-fixture-product-gallery').enabled(!this.productGalleryStarting).onClick(()=>{void this.openProductGalleryFlow();})
       Button('Test-only static graphic route').id('pang-library-fixture-static-graphic').enabled(!this.productGalleryStarting).onClick(()=>{void this.openProductGalleryFlow(true);})
+      Button('Test-only native memory long image').id('pang-library-fixture-long-image').onClick(()=>{this.longImageShown=true;})
     }else if(this.failed){Text($r('app.string.library39_failed')).id('pang-library-fixture-failed')}
   }.width('100%').height('100%')}
 }
