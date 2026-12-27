@@ -163,6 +163,7 @@ class DesktopPlacement42Test {
             }
             val pill = checkNotNull(await(CapsulePlacement.Reason.ANDROID_CHOSEN))
             open(pill)
+            val service = controller.get()
             val receiver = getField<android.content.BroadcastReceiver>(service, "screenReceiver")
             receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF))
             await(null)
