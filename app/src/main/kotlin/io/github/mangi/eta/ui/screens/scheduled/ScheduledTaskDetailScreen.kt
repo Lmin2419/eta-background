@@ -30,6 +30,7 @@ import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator
 import io.github.mangi.eta.data.model.ScheduledTask
 import io.github.mangi.eta.data.model.ScheduledTaskRun
 import io.github.mangi.eta.data.model.ScheduledTaskRunStatus
+import io.github.mangi.eta.data.model.ScheduledTaskTriggerSource
 import io.github.mangi.eta.data.model.enabledModel
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
@@ -313,9 +314,15 @@ private fun RunTimelineRow(run: ScheduledTaskRun, isLive: Boolean, nowMs: Long, 
         val dur = ScheduledTaskUiFormatting.formatDuration(run.durationMs)
         if (dur.isNotEmpty()) append(" · ").append(dur)
     }
+    val originallyDue = run.scheduledForAt?.takeIf {
+        run.status == ScheduledTaskRunStatus.SKIPPED || run.triggerSource == ScheduledTaskTriggerSource.MISFIRE_CATCHUP
+    }
+    val timing = originallyDue?.let {
+        stringResource(R.string.scheduled_original_time, ScheduledTaskUiFormatting.formatTimestamp(it, nowMs))
+    }
     EtaPreference(
         title = headline,
-        summary = run.summary.ifBlank {
+        summary = listOfNotNull(timing, run.summary.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank {
             when {
                 isLive -> stringResource(R.string.scheduled_timeline_tap_live)
                 canOpen -> stringResource(R.string.scheduled_timeline_tap_conversation)

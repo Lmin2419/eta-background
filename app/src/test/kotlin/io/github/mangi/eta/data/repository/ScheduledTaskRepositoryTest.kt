@@ -1,6 +1,8 @@
 package io.github.mangi.eta.data.repository
 
 import android.content.Context
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator.MisfireDecision
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.model.ScheduledTask
 import io.github.mangi.eta.data.model.ScheduledTaskDeliveryMode
@@ -50,6 +52,147 @@ class ScheduledTaskRepositoryTest {
     fun tearDown() {
         EtaDatabase.closeForTests(context)
         context.deleteDatabase(databaseName)
+    }
+
+    @Test
+    fun timezoneOnlyRecalculatesFutureLocalWallClockTasks() = runBlocking {
+        val base = ZonedDateTime.of(2026, 12, 21, 8, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val hour = 3_600_000L
+        val local = ScheduledTaskSchedule(ScheduledTaskTriggerKind.DAILY)
+        val schedules = mapOf(
+            "local" to local,
+            "fixed" to local.copy(timezoneId = zone.id),
+            "interval" to ScheduledTaskSchedule(ScheduledTaskTriggerKind.INTERVAL, intervalMinutes = 60),
+            "once" to ScheduledTaskSchedule(ScheduledTaskTriggerKind.ONCE, triggerAtEpochMs = base + hour),
+        )
+        for ((id, schedule) in schedules) {
+            val task = ScheduledTaskRepository.saveTask(ScheduledTask(id, id, "检查", schedule = schedule),
+                nowMs = base, defaultZone = zone, rescheduleAlarm = false, context = context)
+            assertEquals(base + hour, task.nextRunAt)
+        }
+        ScheduledTaskRepository.reconcileAfterRestartOrClockChange(base + 60_000, ZoneId.of("UTC"),
+            recomputeAllSchedules = true, rescheduleAlarm = false, context = context)
+        val first = ScheduledTaskRepository.dueTasks(base + hour, context)
+        assertEquals(setOf("once", "interval", "fixed"), first.map { it.id }.toSet())
+        assertEquals(base + 9 * hour, ScheduledTaskRepository.getTask("local", context)?.nextRunAt)
+        assertEquals(4, ScheduledTaskRepository.dueTasks(base + 9 * hour, context).size)
+    }
+
+    @Test
+    fun rebootAcrossDeadlineAndClockJumpsCannotLoseOrRepeatAClaim() = runBlocking {
+        val at = 1_800_000_000_000L
+        val minute = 60_000L
+        for (id in listOf("catchup", "expired")) {
+            ScheduledTaskRepository.saveTask(ScheduledTask(id, id, "检查",
+                schedule = ScheduledTaskSchedule(ScheduledTaskTriggerKind.ONCE, triggerAtEpochMs = at),
+                misfireWindowMinutes = if (id == "expired") 10 else 30),
+                nowMs = at - minute, rescheduleAlarm = false, context = context)
+        }
+        EtaDatabase.closeForTests(context)
+        EtaDatabase.openForTests(context, databaseName)
+        val woke = at + 11 * minute
+        for (recompute in listOf(false, true)) {
+            ScheduledTaskRepository.reconcileAfterRestartOrClockChange(nowMs = woke, defaultZone = zone,
+                recomputeAllSchedules = recompute, rescheduleAlarm = false, context = context)
+            assertEquals(2, ScheduledTaskRepository.dueTasks(woke, context).size)
+        }
+        val tasks = ScheduledTaskRepository.dueTasks(woke, context).associateBy { it.id }
+        val late = tasks.getValue("catchup")
+        val expired = tasks.getValue("expired")
+        assertEquals(MisfireDecision.RunCatchUp, ScheduledTaskScheduleCalculator.evaluateMisfire(late, at, woke))
+        val skip = ScheduledTaskScheduleCalculator.evaluateMisfire(expired, at, woke) as MisfireDecision.Skip
+        val run = ScheduledTaskRun("claimed", late.id, ScheduledTaskTriggerSource.MISFIRE_CATCHUP,
+            at, woke, status = ScheduledTaskRunStatus.RUNNING)
+        assertTrue(ScheduledTaskRepository.recordRunStarted(run, context))
+        val skipped = ScheduledTaskRun("skip", expired.id, ScheduledTaskTriggerSource.SCHEDULE, at, woke,
+            finishedAt = woke, status = ScheduledTaskRunStatus.SKIPPED, summary = skip.reason)
+        assertNotNull(ScheduledTaskRepository.recordRunFinished(skipped, true, woke, rescheduleAlarm = false, context = context))
+        val history = ScheduledTaskRepository.listRuns(expired.id, context = context).single()
+        assertTrue(history.summary.isNotBlank())
+        assertEquals(at, history.scheduledForAt)
+        assertEquals(history.summary, ScheduledTaskRepository.getTask(expired.id, context)?.lastSummary)
+        // 运行中拨回，再拨快到同一时刻。补跑一次，过期任务零次。
+        for (clock in listOf(at - minute, woke)) {
+            ScheduledTaskRepository.reconcileAfterRestartOrClockChange(nowMs = clock, defaultZone = zone,
+                recomputeAllSchedules = true, rescheduleAlarm = false, context = context,
+                isActiveRun = { _, id -> id == run.id })
+            assertTrue(ScheduledTaskRepository.dueTasks(woke, context).isEmpty())
+            assertFalse(ScheduledTaskRepository.recordRunStarted(run.copy(id = "duplicate"), context))
+        }
+        assertEquals(1, ScheduledTaskRepository.listRuns(late.id, context = context).size)
+    }
+
+    @Test
+    fun simultaneousTasksEachStartOnceAndSlowRunsSkipButDoNotReplayTheNextInterval() = runBlocking {
+        val at = 1_800_000_000_000L
+        val step = 300_000L
+        val schedule = ScheduledTaskSchedule(ScheduledTaskTriggerKind.INTERVAL, intervalMinutes = 5)
+        val ids = (1..3).map { "same-$it" }
+        for (id in ids) {
+            ScheduledTaskRepository.saveTask(ScheduledTask(id, id, "检查", schedule = schedule),
+                nowMs = at - step, rescheduleAlarm = false, context = context)
+        }
+        assertEquals(3, ScheduledTaskRepository.dueTasks(at, context).size)
+        val runs = ids.map { ScheduledTaskRun("run-$it", it, ScheduledTaskTriggerSource.SCHEDULE,
+            at, at, status = ScheduledTaskRunStatus.RUNNING) }
+        for (run in runs) {
+            assertTrue(ScheduledTaskRepository.recordRunStarted(run, context))
+            assertFalse(ScheduledTaskRepository.recordRunStarted(run.copy(id = run.id + "-duplicate"), context))
+        }
+        assertTrue(ScheduledTaskRepository.dueTasks(at, context).isEmpty())
+        val due = ScheduledTaskRepository.dueTasks(at + step, context)
+        assertEquals(3, due.size)
+        for (task in due) {
+            val decision = ScheduledTaskScheduleCalculator.evaluateMisfire(task, at + step, at + step,
+                alreadyRunning = true) as MisfireDecision.Skip
+            val skip = ScheduledTaskRun("skip-" + task.id, task.id, ScheduledTaskTriggerSource.SCHEDULE,
+                at + step, at + step, finishedAt = at + step, status = ScheduledTaskRunStatus.SKIPPED,
+                summary = decision.reason)
+            assertNotNull(ScheduledTaskRepository.recordRunFinished(skip, true, at + step,
+                rescheduleAlarm = false, context = context))
+            assertNull(ScheduledTaskRepository.recordRunFinished(skip.copy(id = skip.id + "-duplicate"), true,
+                at + step, rescheduleAlarm = false, context = context))
+        }
+        for (run in runs) {
+            val done = at + step + 1
+            ScheduledTaskRepository.recordRunFinished(run.copy(finishedAt = done, status = ScheduledTaskRunStatus.DELIVERED),
+                true, done, rescheduleAlarm = false, context = context)
+            val history = ScheduledTaskRepository.listRuns(run.taskId, context = context)
+            assertEquals(2, history.size)
+            assertTrue(history.single { it.status == ScheduledTaskRunStatus.SKIPPED }.summary.isNotBlank())
+            assertEquals(at + 2 * step, ScheduledTaskRepository.getTask(run.taskId, context)?.nextRunAt)
+        }
+        assertTrue(ScheduledTaskRepository.dueTasks(at + 2 * step - 1, context).isEmpty())
+        assertEquals(3, ScheduledTaskRepository.dueTasks(at + 2 * step, context).size)
+    }
+
+    @Test
+    fun repeatedAlarmFailuresPauseExactlyAtTheLimitAndSurviveRestart() = runBlocking {
+        val base = 1_800_000_000_000L
+        val step = 300_000L
+        val task = ScheduledTaskRepository.saveTask(ScheduledTask("fails", "检查", "提醒",
+            schedule = ScheduledTaskSchedule(ScheduledTaskTriggerKind.INTERVAL, intervalMinutes = 5)),
+            nowMs = base, rescheduleAlarm = false, context = context)
+        val limit = ScheduledTask.MAX_CONSECUTIVE_FAILURES
+        for (index in 1..limit) {
+            val now = base + index * step
+            assertEquals(task.id, ScheduledTaskRepository.dueTasks(now, context).single().id)
+            val run = ScheduledTaskRun("failure-$index", task.id, ScheduledTaskTriggerSource.SCHEDULE,
+                now, now, status = ScheduledTaskRunStatus.RUNNING)
+            assertTrue(ScheduledTaskRepository.recordRunStarted(run, context))
+            val result = requireNotNull(ScheduledTaskRepository.recordRunFinished(
+                run.copy(finishedAt = now + 1, status = ScheduledTaskRunStatus.FAILED),
+                true, now + 1, rescheduleAlarm = false, context = context))
+            assertEquals(index, result.task.consecutiveFailures)
+            assertEquals(index == limit, result.autoDisabledNow)
+            assertEquals(index < limit, result.task.enabled)
+        }
+        val later = base + 24 * 3_600_000L
+        ScheduledTaskRepository.reconcileAfterRestartOrClockChange(nowMs = later, defaultZone = zone,
+            recomputeAllSchedules = true, rescheduleAlarm = false, context = context)
+        assertTrue(ScheduledTaskRepository.dueTasks(later, context).isEmpty())
+        assertEquals(limit, ScheduledTaskRepository.listRuns(task.id, context = context).size)
+        assertFalse(ScheduledTaskRepository.getTask(task.id, context)?.autoDisabledReason.isNullOrBlank())
     }
 
     @Test
