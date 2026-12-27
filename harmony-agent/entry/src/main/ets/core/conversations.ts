@@ -120,11 +120,14 @@ export class ConversationRepository {
   private state:ConversationDocument={version:1,selectedId:'',conversations:[]};
   private tail:Promise<void>=Promise.resolve();
   private loaded=false;
+  private committedRevision=0;
+  /** In-memory identity of the committed document, independent of wall clock. */
+  get contentRevision():number{return this.committedRevision;}
   private skipEmpty=false;
   useEtaEmptyConversationPolicy():void{this.skipEmpty=true;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
   snapshot():ConversationDocument{return clone(this.state);}
-  acceptCommitted(raw:string):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state=parseConversationDocument(raw);this.loaded=true;this.changed();}
+  acceptCommitted(raw:string):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state=parseConversationDocument(raw);this.committedRevision++;this.loaded=true;this.changed();}
   async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=clone(this.state),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice(0,5);
     if(meta.usage){
       // The per-turn counters may accumulate multiple replies. A context-window comparison
@@ -180,7 +183,7 @@ export class ConversationRepository {
       durable.conversations.some(c=>c.id===previousDurable?.selectedId)?previousDurable!.selectedId:durable.conversations[0]?.id||'';
     const raw=JSON.stringify(durable);
     if (raw.length>CHAT_LIMITS.document) throw new Error('会话存储已满，请导出并删除不需要的会话后重试');
-    await this.storage.write(raw);this.state=next;
+    await this.storage.write(raw);this.state=next;this.committedRevision++;
     try {this.changed();} catch (_) { /* View errors cannot roll back durable state. */ }
   }
   async load():Promise<number> {
@@ -192,7 +195,7 @@ export class ConversationRepository {
         for (const s of t.steps) if (s.status==='running') {s.status='interrupted';s.endedAt=this.now();}
         c.updatedAt=this.now();interrupted++;
       }
-      if (interrupted) await this.commit(next); else this.state=next;
+      if (interrupted) await this.commit(next); else {this.state=next;this.committedRevision++;}
       this.loaded=true;return interrupted;
     });
   }

@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_message_selection_count_fallback",
+      "value": "已選 %1$s 則"
+    }
+  ]
+}

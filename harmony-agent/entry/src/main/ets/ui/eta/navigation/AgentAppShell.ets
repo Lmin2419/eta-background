@@ -30,6 +30,8 @@ import { ConversationDocument } from '../../../core/conversations';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
 import { ConversationSidePaneScaffold } from '../components/ConversationSidePaneScaffold';
 import { AgentTopBar } from './AgentTopBar';
+import { ChatLongImagePreviewPage } from '../../pang/data/ChatLongImagePreviewPage';
+import { LongImagePaletteInput } from '../../pang/data/PangLongImageMemoryPreview';
 import { PangLinePage, linePageIdentity, linePageFromIdentity } from '../../../core/pang/base/linePages';
 import { PangLinePages } from '../../pang/base/PangLinePages';
 import { PangLocalSearch } from '../../pang/shell/PangLocalSearch';
@@ -46,6 +48,8 @@ export struct AgentAppShell {
   controller: FoundationController | undefined = undefined;
   @Prop keyboardVisible: boolean = false;
   @Prop preview: boolean = false;
+  // Only FoundationPreview may supply the explicit synthetic native palette.
+  readLongImagePreviewFixturePalette:()=>LongImagePaletteInput|null=()=>null;
   // The candidate outer workspace owns the rail when explicitly supplied.
   // The normal product and all existing entry points keep the default false.
   @Prop externalWorkspaceRail:boolean=false;
@@ -154,16 +158,25 @@ export struct AgentAppShell {
     }
   }
   @Builder private homeContent() {
-    Column() {
-      AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy,
-        onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
-      this.error()
-      PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
-      PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
+    Stack(){
       Column() {
-        AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
-      }.width('100%').layoutWeight(1)
-    }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
+        AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
+          canSelectMessages:this.state.chat.messageSelection.eligibleIds.length>0&&!this.state.chat.messageSelection.active,
+          selectionPageToken:this.state.chat.messageSelection.pageToken,selectionConversationId:this.state.chat.messageSelection.conversationId,
+          onSelectMessages:(token:number,conversationId:string)=>{this.controller?.startMessageSelection(token,conversationId);},
+          onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
+        this.error()
+        PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
+        PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
+        Column() {
+          AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
+        }.width('100%').layoutWeight(1)
+      }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background')).enabled(!this.state.chat.messageSelection.previewOpen)
+      if(this.state.chat.messageSelection.previewOpen){
+        ChatLongImagePreviewPage({conversationId:this.state.chat.messageSelection.conversationId,session:this.state.chat.messageSelection.session,controller:this.controller,
+          readPreviewFixturePalette:()=>this.preview?this.readLongImagePreviewFixturePalette():null}).width('100%').height('100%')
+      }
+    }.width('100%').height('100%')
   }
   @Builder private pane() {
     // The navigation body stays mounted behind a native destination. Only one
@@ -280,7 +293,7 @@ export struct AgentAppShell {
     return 'chat';
   }
   private showHub(): boolean {
-    return !this.externalWorkspaceRail && this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
+    return !this.externalWorkspaceRail && !this.state.chat.messageSelection.active && this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {
@@ -288,7 +301,7 @@ export struct AgentAppShell {
   }
   @Builder private navigationBody() {
     Navigation(this.pathStack) {
-      ConversationSidePaneScaffold({ isOpen: this.state.drawer, isCurrent: this.state.screen === 'chat' && !this.state.localPanel && !this.state.linePages.length,
+      ConversationSidePaneScaffold({ isOpen: this.state.drawer, isCurrent: this.state.screen === 'chat' && !this.state.chat.messageSelection.active && !this.state.localPanel && !this.state.linePages.length,
         pane: () => { this.pane(); }, content: () => { this.homeContent(); }, onOpenChange: (open: boolean) => this.controller?.drawer(open) })
     }.mode(NavigationMode.Stack).hideTitleBar(true).navDestination(this.destination)
       .width('100%').layoutWeight(1).backgroundColor($r('app.color.miuix_background'))

@@ -22,6 +22,12 @@ export struct AgentTopBar {
   onBack: () => void = () => {};
   onOpenPane: () => void = () => {};
   onNewConversation: () => void = () => {};
+  @Prop canSelectMessages:boolean=false;
+  @Prop selectionPageToken:number=0;
+  @Prop selectionConversationId:string='';
+  onSelectMessages:(token:number,conversationId:string)=>void=()=>{};
+  private openedSelectionToken:number=0;
+  private openedSelectionConversation:string='';
   // 能不能搜要用 @Prop：首页在数据读完前就画出来了，普通成员之后不会再刷新。
   @Prop localSearch: boolean = false;
   onOpenLocalSearch: () => void = () => {};
@@ -48,6 +54,8 @@ export struct AgentTopBar {
     Menu() {
       MenuItem({ content: $r('app.string.action_new_conversation'), startIcon: $r('app.media.ic_rounded_add_comment') }).id('eta-new-conversation-menu')
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = false; this.onNewConversation(); })
+      if(this.canSelectMessages){MenuItem({content:$r('app.string.message_selection_start'),startIcon:$r('app.media.ic_rounded_checklist')}).id('pang-select-messages-more')
+        .enabled(this.isEnabled).onClick(()=>{this.menuOpen=false;this.onSelectMessages(this.openedSelectionToken,this.openedSelectionConversation);})}
       // Terminal / Kimi Web require the C-class Linux environment and are hidden.
       // Auto-read only exists when a speech provider is configured; speech is not connected yet.
     }
@@ -70,7 +78,7 @@ export struct AgentTopBar {
         Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
-        .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
+        .enabled(this.isEnabled).onClick(() => { this.openedSelectionToken=this.selectionPageToken;this.openedSelectionConversation=this.selectionConversationId;this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
       }
     }

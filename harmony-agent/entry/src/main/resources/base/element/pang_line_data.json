@@ -21,8 +21,27 @@
       "value": "部分选中消息无法预览，请重新选择已完成的问答。"
     },
     {
+      "name": "message_selection_menu",
+      "value": "多选"
+    },
+    {
+      "name": "message_selection_start",
+      "value": "多选消息"
+    },
+    {
       "name": "message_selection_user",
       "value": "我"
+    }
+  ],
+  "plural": [
+    {
+      "name": "message_selection_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "已选 %d 条"
+        }
+      ]
     }
   ]
 }

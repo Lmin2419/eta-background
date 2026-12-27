@@ -1,7 +1,7 @@
 // Android ConversationLongImage.kt article composition @ bc970716,
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // Candidate for one bounded genuine native memory bitmap; no image loader,
-// source URL, file, sharing, encoder, network, or production route.
+// source URL, file, sharing, encoder or network.
 // Public ArkUI OffscreenCanvasRenderingContext2D → ImageBitmap → Canvas.
 import { common } from '@kit.AbilityKit';
 import { Conversation } from '../../../core/conversations';
@@ -144,7 +144,7 @@ export struct PangLongImageMemoryPreview {
             Canvas(this.display).width(LONG_IMAGE_WIDTH).height(this.bitmapHeight)
               .id('pang-long-image-native-bitmap').onReady(()=>this.showBitmap())
           }.scrollable(ScrollDirection.Horizontal).width('100%')
-        }.layoutWeight(1).width('100%').scrollBar(BarState.Auto)
+        }.layoutWeight(1).width('100%').scrollBar(BarState.Auto).id(this.phase==='shown'?'pang-long-image-native-rendered':'pang-long-image-native-pending')
       }else{
         Text(this.phase==='selection'?$r('app.string.longimage39_selection_changed'):this.phase==='failed'?$r('app.string.longimage39_failed'):$r('app.string.longimage39_loading'))
           .fontSize(T.Body).id('pang-long-image-memory-status').fontColor($r('app.color.pang_text_primary')).width('100%')
