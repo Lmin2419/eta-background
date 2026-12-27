@@ -235,7 +235,7 @@
     "30-pang-local-hub-tabs.json": {
       "name": "30-pang-local-hub-tabs",
       "original_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
-      "accepted_sha256": "7c057f0ef881140b457abb083f1ddeb5ea85a3c2402aca58095fd1dc49434eac",
+      "accepted_sha256": "a4607bf915d8bc7b965bb7eb53ee580a9766b1d3ed5d9ee5da217740fec8e206",
       "lines": [
         "library",
         "shell",
