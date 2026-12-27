@@ -265,3 +265,27 @@ test('Gemini provider GenerateContent endpoint survives without converting the p
     assert.equal(out.models[0].source,'remote');
   }finally{h.db.close();}
 });
+
+test('Android message swap participates in the document transaction and leaves old migration rows intact',async()=>{
+  const h=harness();
+  try{
+    h.db.exec("CREATE TABLE android_messages(id TEXT PRIMARY KEY,payload TEXT); INSERT INTO android_messages VALUES('prior','persist'); INSERT INTO documents VALUES('conversation_meta','legacy');");
+    let fail=true;
+    h.sql.replaceConversations=async chats=>{
+      const docs=await h.sql.rows('SELECT * FROM documents');
+      assert.notEqual(docs.get('profiles'),'old');
+      await h.sql.run('DELETE FROM android_messages',[]);
+      await h.sql.run('INSERT INTO android_messages VALUES(?,?)',[chats.selectedId,chats.conversations[0].turns[0].reply]);
+      if(fail)throw Error('checkpoint failure');
+    };
+    const run=()=>installAndroidBackup(h.plan(),h.secrets,rows=>swapBackupRows(h.sql,rows));
+    await assert.rejects(run(),/checkpoint failure/);
+    assert.equal((await h.sql.rows('SELECT * FROM android_messages')).get('prior'),'persist');
+    assert.equal((await h.sql.rows('SELECT * FROM documents')).get('profiles'),'old');
+    assert.equal(h.vault.size,0);
+    fail=false;await run();
+    assert.deepEqual([...(await h.sql.rows('SELECT * FROM android_messages'))],[['a','answer']]);
+    assert.equal((await h.sql.rows('SELECT * FROM conversations')).get('old'),'chat');
+    assert.equal((await h.sql.rows('SELECT * FROM documents')).get('conversation_meta'),'legacy');
+  }finally{h.db.close();}
+});
