@@ -32,20 +32,5 @@
       "name": "message_selection_user",
       "value": "Me"
     }
-  ],
-  "plural": [
-    {
-      "name": "message_selection_count",
-      "value": [
-        {
-          "quantity": "one",
-          "value": "%d selected"
-        },
-        {
-          "quantity": "other",
-          "value": "%d selected"
-        }
-      ]
-    }
   ]
 }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
 import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
 import { ProfileRepository, SecretStorage } from '../../../entry/src/main/ets/core/profiles';
@@ -83,4 +84,13 @@ test('same wall-clock durable annotation invalidates cached app eligibility and 
  assert.equal(c.startMessageSelection(before.pageToken,first,ids[2]),false);assert.equal(c.startMessageSelection(after.pageToken,first,ids[0]),false);
  assert.ok(c.startMessageSelection(after.pageToken,first,ids[2]));const selected=c.snapshot().chat.messageSelection;
  assert.ok(selected.active);assert.ok(c.back());
+});
+
+test('H3 count uses exact fixed Android locale patterns in valid single-member ArkUI resource files',()=>{
+ const root=new URL('../../../entry/src/main/resources/',import.meta.url);
+ for(const [locale,expected] of [['base','已选 %1$s 条'],['en_US','%1$s selected'],['zh_Hant','已選 %1$s 則']]){
+   const src=(name:string)=>JSON.parse(readFileSync(new URL(locale+'/element/'+name,root),'utf8'));
+   const line=src('pang_line_data.json');assert.deepEqual(Object.keys(line),['string']);
+   const count=src('pang_message_selection_count_string.json');assert.deepEqual(count,{string:[{name:'pang_message_selection_count_fallback',value:expected}]});
+ }
 });

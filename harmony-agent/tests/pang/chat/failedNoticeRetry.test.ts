@@ -5,6 +5,7 @@ import { noticeMessage, agentMessage } from '../../../entry/src/main/ets/core/et
 import { foundationChatMessages } from '../../../entry/src/main/ets/core/eta/foundationChatMessages';
 import type { ChatTurn, Conversation } from '../../../entry/src/main/ets/core/conversations';
 import { FoundationController } from '../../../entry/src/main/ets/core/foundation/controller';
+import { PresentedChatSelection } from '../../../entry/src/main/ets/core/pang/data/presentedChatSelection';
 
 const gate:FailedNoticeRetryGate={ready:true,busy:false,active:false,editing:false,mutationPending:false,visible:true,actionsEnabled:true};
 const row:FailedNoticeRetryRow={id:'turn1',resultStatus:'failed',active:false,reply:'',notice:'synthetic failure'};
@@ -49,7 +50,7 @@ test('fresh controller guard reads only the exact selected synthetic turn/projec
   let mode:unknown='chat';
   let turns=[turn],projected=[message],active=false,activityReply='',readCount=0,dispatchCount=0;
   const stub={
-    ready:true,busy:false,mutation:null,paneMutation:null,edits:new Map(),
+    ready:true,busy:false,mutation:null,paneMutation:null,edits:new Map(),localSelection:new PresentedChatSelection(),
     navigation:{screen:'chat',drawer:false,localPanel:null,linePages:{size:0},sheet:'none'},
     ports:{chats:{selectedId:'chat1',get:(id:string)=>{assert.equal(id,'chat1');readCount++;return{id,mode,turns};}}},
     runtime:{active:(id:string)=>{assert.equal(id,'chat1');return active;},

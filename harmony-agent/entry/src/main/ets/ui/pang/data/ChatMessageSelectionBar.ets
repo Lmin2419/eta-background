@@ -14,11 +14,9 @@ export struct ChatMessageSelectionBar {
   private mountedSession:number=0;
   aboutToAppear():void{this.mountedId=this.selection.conversationId;this.mountedSession=this.selection.session;}
   private countLabel():ResourceStr {
-    const count=this.selection.selectedIds.length;
-    try{const value=this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync($r('app.plural.message_selection_count').id,count,count);if(typeof value==='string'&&value.trim())return value;}catch(_){}
-    // Exact localized Android plural pattern as a direct string when the
-    // platform plural service is unavailable (particularly Previewer).
-    return $r('app.string.pang_message_selection_count_fallback',String(count));
+    // All three fixed Android plural categories use the same count pattern
+    // within each locale; direct localized resource works in native/Previewer.
+    return $r('app.string.pang_message_selection_count_fallback',String(this.selection.selectedIds.length));
   }
   build(){
     Column({space:S.Dp8}){
