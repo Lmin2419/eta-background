@@ -38,13 +38,15 @@ export struct AgentChatInputBar {
   private canSend(): boolean { return this.text.trim().length>0; }
   private primaryStop(): boolean { return this.state.chat.active&&!this.canSend(); }
   private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
-  private quickHeight(): number {
+  private quickBaseHeight(): number {
     const lineVp=this.getUIContext().px2vp(this.getUIContext().fp2px(F.Body2));
-    return Math.max(S.Dp40,Math.min(this.inputTop-S.Dp24,
-      modelCount(this.state.picker)*(lineVp+S.Dp26)+this.state.pickerGroups.length*S.Dp32+S.Dp12));
+    return modelCount(this.state.picker)*(lineVp+S.Dp26)+this.state.pickerGroups.length*S.Dp32+S.Dp12;
   }
   @Builder private quickModels() {
-    Column(){AgentModelPickerContent({state:this.state,controller:this.controller})}.width(M.ModelPopupWidth).height(this.quickHeight())
+    // The popup's own picker holds the actually loaded preset rows. Let that
+    // child determine its height instead of clipping it to the model-only estimate.
+    Column(){AgentModelPickerContent({state:this.state,controller:this.controller,
+      quickBaseVp:this.quickBaseHeight(),quickAvailableVp:this.inputTop-S.Dp24})}.width(M.ModelPopupWidth)
   }
   @Builder private sheetModels() { AgentModelPickerContent({state:this.state,isSheet:true,controller:this.controller}) }
   @Builder private stop() {

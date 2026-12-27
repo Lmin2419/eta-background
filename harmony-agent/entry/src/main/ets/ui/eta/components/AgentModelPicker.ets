@@ -11,6 +11,7 @@ import { renderKey } from '../../../core/eta/renderKey';
 // Preset section from HomeConversationTopBar.kt @ bc970716; idle selection only.
 import { ModelPreset } from '../../../core/pang/model/modelPresets';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
+import { localQuickPickerHeight } from '../../../core/pang/model/localPickerViewport';
 
 @Component
 export struct ModelBrandMark {
@@ -38,6 +39,8 @@ export struct AgentModelPickerContent {
   private typedQuery:TypedText=new TypedText();
   @Prop @Watch('queryChanged') state: ShellState = emptyShellState();
   @Prop isSheet: boolean = false;
+  @Prop quickBaseVp:number=S.Dp40;
+  @Prop quickAvailableVp:number=S.Dp40;
   controller: FoundationController | undefined = undefined;
   private scroller: Scroller = new Scroller();
   private queryKey: string = '';
@@ -80,6 +83,12 @@ export struct AgentModelPickerContent {
     this.refreshEntries();this.syncPresets();
     const key=this.state.modelQuery+'\n'+this.state.pickerFilter;
     if(key!==this.queryKey) {this.queryKey=key;try {this.scroller.scrollEdge(Edge.Top);} catch (_) {}}
+  }
+  private showsPresets():boolean{return !this.state.modelQuery.trim()&&this.state.pickerFilter===null;}
+  private quickHeight():number{
+    const ui=this.getUIContext();
+    return localQuickPickerHeight(this.quickBaseVp,this.quickAvailableVp,this.showsPresets()?this.presets.length:0,
+      ui.px2vp(ui.fp2px(F.Body2)),ui.px2vp(ui.fp2px(F.Footnote1)));
   }
   private selected(model: AgentModelOptionUi): boolean { return model.id===(this.state.pickerPending||this.state.picker.selectedModel?.id); }
   private presetOption(preset:ModelPreset):AgentModelOptionUi|null{return this.controller?.localPresetModel(preset,this.state.picker)||null;}
@@ -178,7 +187,7 @@ export struct AgentModelPickerContent {
         }
       }
       List({scroller:this.scroller}) {
-        if(!this.state.modelQuery.trim()&&this.state.pickerFilter===null){
+        if(this.showsPresets()){
           ForEach(this.presets,(preset:ModelPreset,index:number)=>{
             ListItem(){this.presetRow(preset,index,this.state.chat.id)}
           },(preset:ModelPreset,index:number)=>this.presetKey(preset,index))
@@ -193,6 +202,6 @@ export struct AgentModelPickerContent {
           }
         },(entry:PickerEntry)=>renderKey(entry.key,entry))
       }.id('model-preset-picker-list').width('100%').layoutWeight(1).padding({top:S.Dp2,bottom:this.isSheet?S.Dp12:S.Dp6}).scrollBar(BarState.Auto).onAppear(()=>{try{this.scroller.scrollToIndex(this.selectedIndex,false);}catch(_){}})
-    }.width('100%').height('100%').backgroundColor($r('app.color.miuix_surface'))
+    }.width('100%').height(this.isSheet?'100%':this.quickHeight()).backgroundColor($r('app.color.miuix_surface'))
   }
 }

@@ -70,5 +70,9 @@
   {
     "file": "model43-large-usage-compact-cover.json",
     "page": "pages/PangUsageCommonPreview"
+  },
+  {
+    "file": "model43-preset-picker-fit-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
