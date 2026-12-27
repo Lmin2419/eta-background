@@ -35,6 +35,9 @@ import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
 import { ConversationRepository } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
+import { ImageStudioPort } from './pang/media/ImageStudioPort';
+import { ImageStudio } from '../core/pang/media/imageGen';
+import { isChatImage } from '../core/pang/media/attachmentKeys';
 import { PersonalReminders, reminderTools } from '../core/pang/tasks/personalReminders';
 import { ScheduledReminder } from './ScheduledReminder';
 import { ScheduledTasks, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
@@ -83,6 +86,8 @@ export class FoundationHost {
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
+    const attachments=new ChatAttachmentStore(context);
+    const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid);
     const alarms=new ScheduledReminder(context);
     const reminders=new PersonalReminders(alarms);
     const dependencies: FoundationDependencies = {
@@ -96,7 +101,7 @@ export class FoundationHost {
         textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
       toolSettings,
       chatNotifications,
-      attachments:new ChatAttachmentStore(context),
+      attachments,images,
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>{
@@ -112,6 +117,17 @@ export class FoundationHost {
         };
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
         const extra:ChatTools[]=[remote];
+        extra.push(images.tools(id,():string=>{
+          const turns=chats.get(id)?.turns;
+          return turns?.length?turns[turns.length-1].id:'';
+        },approve,visible,async():Promise<string>=>{
+          const turns=chats.get(id)?.turns||[];
+          for(let i=turns.length-1;i>=0;i--){
+            const photos=(turns[i].attachments||[]).filter((key:string)=>isChatImage(key));
+            if(photos.length)return (await attachments.read(id,photos[photos.length-1],0,0,4*1024*1024)).image||'';
+          }
+          return '';
+        }));
         extra.push(reminderTools(reminders,approve,visible,toolSettings.snapshot().disabled));
         if(this.controller.browserAvailable(id)){
           const host=BrowserHost.instance;

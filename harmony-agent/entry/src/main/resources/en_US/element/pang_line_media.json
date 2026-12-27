@@ -61,8 +61,68 @@
       "value": "No text on this page. Paste recognized text, switch to a vision model, or send the file without an image."
     },
     {
+      "name": "image_gen_gallery_title",
+      "value": "Generated Images"
+    },
+    {
       "name": "image_gen_settings_title",
       "value": "AI Image Generation"
+    },
+    {
+      "name": "imagegen_action_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "imagegen_action_save_config",
+      "value": "Save Settings"
+    },
+    {
+      "name": "imagegen_action_test",
+      "value": "Test Generation"
+    },
+    {
+      "name": "imagegen_action_testing",
+      "value": "Generating…"
+    },
+    {
+      "name": "imagegen_card_prompt_label",
+      "value": "Prompt"
+    },
+    {
+      "name": "imagegen_enable_title",
+      "value": "Enable AI Image Generation"
+    },
+    {
+      "name": "imagegen_field_api_key_local",
+      "value": "API Key (stored only on this device, encrypted)"
+    },
+    {
+      "name": "imagegen_field_model_id",
+      "value": "Model ID"
+    },
+    {
+      "name": "imagegen_gallery_delete_image_desc",
+      "value": "Delete image"
+    },
+    {
+      "name": "imagegen_gallery_delete_message",
+      "value": "Once deleted, this local original image can no longer be loaded in chat history."
+    },
+    {
+      "name": "imagegen_gallery_delete_title",
+      "value": "Delete This Image"
+    },
+    {
+      "name": "imagegen_gallery_empty_title",
+      "value": "No Generated Images Yet"
+    },
+    {
+      "name": "imagegen_section_defaults",
+      "value": "Default preferences"
+    },
+    {
+      "name": "imagegen_section_service",
+      "value": "Image service"
     },
     {
       "name": "speech_hold_recognizing_send",
