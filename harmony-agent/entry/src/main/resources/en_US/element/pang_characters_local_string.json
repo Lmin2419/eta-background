@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "character_library_title",
+      "value": "Characters"
+    },
+    {
+      "name": "character_library_empty_title",
+      "value": "No Characters Yet"
+    },
+    {
+      "name": "character_library_no_results_title",
+      "value": "No Matching Characters"
+    },
+    {
+      "name": "character_action_create",
+      "value": "Create Character"
+    },
+    {
+      "name": "character_action_new",
+      "value": "New Character"
+    },
+    {
+      "name": "character_action_edit",
+      "value": "Edit Character"
+    },
+    {
+      "name": "character_action_save",
+      "value": "Save Character"
+    },
+    {
+      "name": "character_action_delete",
+      "value": "Delete Character"
+    },
+    {
+      "name": "character_detail_section_manage",
+      "value": "Manage"
+    },
+    {
+      "name": "character_section_description",
+      "value": "Character profile"
+    },
+    {
+      "name": "character_field_name",
+      "value": "Name"
+    },
+    {
+      "name": "character_field_description_label",
+      "value": "Appearance, personality, and background"
+    },
+    {
+      "name": "character_detail_loading",
+      "value": "Loading character…"
+    },
+    {
+      "name": "character_detail_load_failed",
+      "value": "Could not load character. Go back and try again"
+    }
+  ]
+}

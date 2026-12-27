@@ -1,0 +1,33 @@
+{
+  "commit": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "source_files": {
+    "base": {
+      "path": "app/src/main/res/values-b+zh+Hans/strings_characters.xml",
+      "blob": "baf7c2244af96efa5a8e541d4bf7ede4c2b2cac7"
+    },
+    "en_US": {
+      "path": "app/src/main/res/values/strings_characters.xml",
+      "blob": "ab428e8013c662d2dbde406c361bd855afe752e0"
+    },
+    "zh_Hant": {
+      "path": "app/src/main/res/values-b+zh+Hant/strings_characters.xml",
+      "blob": "9e5766752f492ed7f862efc85cd3f2f0d58fb3eb"
+    }
+  },
+  "resource_names": [
+    "character_library_title",
+    "character_library_empty_title",
+    "character_library_no_results_title",
+    "character_action_create",
+    "character_action_new",
+    "character_action_edit",
+    "character_action_save",
+    "character_action_delete",
+    "character_detail_section_manage",
+    "character_section_description",
+    "character_field_name",
+    "character_field_description_label",
+    "character_detail_loading",
+    "character_detail_load_failed"
+  ]
+}

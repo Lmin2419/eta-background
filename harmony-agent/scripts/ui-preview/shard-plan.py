@@ -24,7 +24,7 @@ LINE_PAGES = {
     "base": (), "shell": ("pages/PangQueuePreview",), "chat": ("pages/PangContextRingPreview",), "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview", "pages/PangUsageCommonPreview"), "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
     "media": ("pages/PangSelectedPngPreview",), "tasks": (), "tools": (),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
-    "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangMemorySeededLifecyclePreview"),
+    "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview"),
 }
 
 def scope_for_ref(ref):

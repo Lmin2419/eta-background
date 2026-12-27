@@ -7,7 +7,7 @@ import { AgentMemoryRepository, MemoryStorage } from '../eta/memory/agentMemoryR
 import { FoundationController } from './controller';
 import { HttpTransport } from '../model';
 class MemoryPreviewStorage implements MemoryStorage {
-  private raw:string='';
+  constructor(private raw:string=''){}
   async read():Promise<string>{return this.raw;}
   async write(value:string):Promise<void>{this.raw=value;}
 }
@@ -17,10 +17,10 @@ async function fixtureRevision(content:string):Promise<string>{
   for(let i=0;i<content.length;i++)value=(Math.imul(value,31)+content.charCodeAt(i))|0;
   return 'synthetic-'+String(content.length)+'-'+String(value);
 }
-export function localMemoryPreviewController():FoundationController{
+export function localMemoryPreviewController(seed:string=''):FoundationController{
   let sequence=0;
   const id=()=> 'memory-preview-'+String(++sequence);
-  const memory=new AgentMemoryRepository(new MemoryPreviewStorage(),fixtureRevision,new MemoryPreviewStorage());
+  const memory=new AgentMemoryRepository(new MemoryPreviewStorage(seed),fixtureRevision,new MemoryPreviewStorage());
   const drafts=new DraftRepository(new MemoryPreviewStorage());
   const profiles=new ProfileRepository(new MemoryPreviewStorage(),{put:async()=>{},get:async()=>'',remove:async()=>{}},id);
   let controller:FoundationController;

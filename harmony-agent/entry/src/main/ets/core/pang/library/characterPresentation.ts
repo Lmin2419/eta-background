@@ -1,0 +1,27 @@
+// Display-only ports from Android CharacterLibraryScreen.kt, CharacterAvatar.kt and EtaArtworkColors.kt @ bc970716.
+import type {LocalRole} from '../../role/localRoleLibrary';
+export const CHARACTER_PORTRAIT_ASPECT=2/3;
+const PALETTE=['#AB4CBF','#6267DE','#347E93','#BD5634','#6C63C9','#3C8262'];
+export interface CharacterTile{ key:string;kind:'role'|'create'|'blank';record:LocalRole|null }
+export interface CharacterTileRow{key:string;tiles:CharacterTile[]}
+export function characterColumns(width:number,fontScale:number):number{
+ if(!Number.isFinite(width)||width<=0)return 2;
+ const scale=Number.isFinite(fontScale)?Math.max(1,fontScale):1;
+ return Math.min(4,Math.max(1,Math.floor((width+12)/(160*scale+12))));
+}
+export function characterJavaNameHash(name:string):number{const trim=name.trim();let hash=0;for(let i=0;i<trim.length;i++)hash=(Math.imul(31,hash)+trim.charCodeAt(i))|0;return hash;}
+export function characterMonogramColor(name:string,dark:boolean):string{
+ const hash=characterJavaNameHash(name),color=PALETTE[((hash%PALETTE.length)+PALETTE.length)%PALETTE.length];
+ if(!dark)return color;
+ // Android mediaShade = black .12 on ordinary dark presentation.
+ let shaded='#';for(let i=1;i<7;i+=2){shaded+=Math.round(parseInt(color.slice(i,i+2),16)*0.88).toString(16).padStart(2,'0');}return shaded.toUpperCase();
+}
+export function characterMonogram(name:string):string{const initial=Array.from(name.trim())[0];return initial?initial.toUpperCase():'?';}
+export function characterMonogramFont(cardWidth:number,fontScale:number):number{return Math.max(12,cardWidth*0.86*0.42/Math.max(1,fontScale));}
+export function filteredLocalCharacters(roles:LocalRole[],query:string):LocalRole[]{const q=query.trim().toLowerCase();return roles.filter(r=>!q||r.name.toLowerCase().includes(q));}
+export function characterTileRows(roles:LocalRole[],query:string,columns:number):CharacterTileRow[]{
+ const count=Math.max(1,Math.min(4,Math.floor(columns))),matching=filteredLocalCharacters(roles,query);
+ const tiles:CharacterTile[]=matching.map((r):CharacterTile=>({key:'role:'+r.id,kind:'role',record:r}));
+ if(!query.trim()&&roles.length>0)tiles.push({key:'create',kind:'create',record:null});
+ const rows:CharacterTileRow[]=[];for(let i=0;i<tiles.length;i+=count){const row=tiles.slice(i,i+count),key=row.map(t=>t.key).join('|');while(row.length<count)row.push({key:'blank:'+String(i+row.length),kind:'blank',record:null});rows.push({key,tiles:row});}return rows;
+}
