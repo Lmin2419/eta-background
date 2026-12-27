@@ -1,0 +1,110 @@
+// Ported from app/src/test/kotlin/io/github/mangi/eta/agent/remote/DesktopBridgeClientE2ETest.kt @ bc97071
+// Run with node --import tsx tests/pang/desktop/bridge.e2e.mjs <read-only dsh-bridge directory>.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {mkdtempSync,readFileSync,rmSync,mkdirSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {resolve} from 'node:path';
+import {createHash,randomBytes,randomUUID,X509Certificate} from 'node:crypto';
+import tls from 'node:tls';
+import net from 'node:net';
+import {setTimeout as wait} from 'node:timers/promises';
+import {DesktopClient} from '../../../entry/src/main/ets/core/pang/desktop/desktopClient.ts';
+const plugin=resolve(process.argv[2]);
+const {Bridge}=await import(plugin+'/lib/bridge.js');
+const {startServer}=await import(plugin+'/lib/server.js');
+const token='test-token-'+'0123456789abcdef', host='127.0.0.1';
+const logger={info(){},warn(){},error(){}};
+const spki=leaf=>createHash('sha256').update(leaf.publicKey.export({format:'der',type:'spki'})).digest('base64url');
+const codec={random:randomBytes,sha1:async b=>createHash('sha1').update(b).digest(),
+  encode:s=>Buffer.from(s),decode:b=>new TextDecoder('utf8',{fatal:true}).decode(b),base64:b=>Buffer.from(b).toString('base64')};
+async function until(predicate){
+  for(let i=0;i<300;i++){if(predicate())return;await wait(20);}
+  assert.fail('Timeout: '+String(predicate));
+}
+test('real bridge over pinned loopback TLS, one prompt and approval, automatic reconnect, reopen and forget',async t=>{
+  mkdirSync('dist',{recursive:true});
+  const dir=mkdtempSync('dist/desk-test-');
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:'+host,
+    '-keyout',dir+'/key','-out',dir+'/cert'],{stdio:'ignore'});
+  const cert=readFileSync(dir+'/cert'),pin=spki(new X509Certificate(cert));
+  const prompts=[],subscriptions=[];
+  let emit=()=>{},reconnected=false;
+  const controller={
+    list:async()=>({items:[{sessionId:'s1',updatedAt:10,running:false,blank:false,projections:{kind:'cached',asOfSeq:1,values:{title:'Example'}}}]}),
+    create:async()=>({sessionId:'s2'}),
+    prompt:async request=>{prompts.push(request);return {accepted:true};},
+    async *follow(request,signal){
+      subscriptions.push(request);
+      const queue=[];let notify=()=>{};
+      emit=event=>{queue.push(event);notify();};
+      signal.addEventListener('abort',()=>notify(),{once:true});
+      yield {type:'snapshot',header:{},cursor:reconnected?4:3,hasMore:false,records:[],
+        projections:{asOfSeq:3,values:{title:'Example',inbox:{'next-turn':[],'next-step':[]}}},
+        ...(!reconnected?{assistantStream:{revision:2,activeAttempt:{attemptId:'a1',startedAfterSeq:3,turn:1,step:1,nextIndex:1,
+          stream:[{type:'text-chunks',time0:0,index:0,dt:[0],texts:['Hel']}]}}}:{})};
+      while(!signal.aborted){if(queue.length)yield queue.shift();else await new Promise(resolve=>{notify=resolve;});}
+    },
+    state:async()=>({cursor:3,active:true,running:false,queue:[],pendingInput:[]}),
+    projections:async()=>({kind:'sequenced',asOfSeq:1,values:{}}),
+  };
+  const bridge=new Bridge({controller,logger,version:'test'});
+  const server=await startServer({bridge,token,host,port:0,logger});
+  let peer,writes=0,saved='';
+  const proxy=tls.createServer({cert,key:readFileSync(dir+'/key')},socket=>{
+    peer=socket;
+    const upstream=net.connect({host,port:server.port});
+    socket.on('close',()=>upstream.destroy());
+    upstream.on('error',()=>socket.destroy());
+    socket.pipe(upstream).pipe(socket);
+  });
+  await new Promise(resolve=>proxy.listen(0,host,resolve));
+  const ports={uuid:randomUUID,read:async()=>saved,save:async value=>{saved=value;},clear:async()=>{saved='';},codec,
+    tls:()=>{
+      let socket;
+      return {
+        open:(address,data,close)=>new Promise((resolve,reject)=>{
+          assert.equal(address.host,host);
+          socket=tls.connect({host,port:address.port,ca:cert},()=>resolve(spki(socket.getPeerX509Certificate())));
+          socket.on('data',data);socket.on('error',reject);socket.on('close',close);
+        }),
+        write:async b=>{writes++;socket.write(b);},close:()=>socket?.destroy()
+      };
+    }};
+  let client=new DesktopClient(ports);
+  t.after(async()=>{client.stop();peer?.destroy();proxy.close();await server.close();});
+  const code='pxp://'+host+':'+proxy.address().port+'?token='+token+'&pin=';
+  await client.pair(code+'a'.repeat(43));
+  await until(()=>client.snapshot().error==='certificate');
+  assert.equal(writes,0);
+  await client.pair(code+pin);
+  await until(()=>client.snapshot().rows[0]?.id==='s1');
+  assert.equal(JSON.stringify(client.snapshot()).includes(token),false);
+  client.select('s1');
+  await until(()=>client.snapshot().loaded);
+  assert.equal(await client.send('example request'),true);
+  assert.equal(prompts[0].content[0].text,'example request');
+  emit({type:'assistant-stream',frame:{type:'chunk',attemptId:'a1',revision:3,index:1,time:2,chunk:{type:'text-delta',index:0,text:'lo!'}}});
+  await until(()=>client.snapshot().live==='Hello!');
+  emit({type:'event',event:{type:'assistant/message',seq:4,time:3,data:{turn:1,step:1,message:{id:'m',content:[{type:'text',text:'Hello!'}]},stream:[]}}});
+  emit({type:'assistant-stream',frame:{type:'end',attemptId:'a1',revision:4,index:2,outcome:{kind:'committed',eventType:'assistant/message',seq:4}}});
+  await until(()=>client.snapshot().items[0]?.text==='Hello!'&&!client.snapshot().live);
+  const pending=bridge.requestApproval({agent:{id:'s1',session:{id:'s1'}},toolName:'fixture',reason:'test only',signal:new AbortController().signal},async()=>'unavailable');
+  await until(()=>client.snapshot().approvals.length===1);
+  await client.answer(client.snapshot().approvals[0].id,true);
+  assert.equal(await pending,'allowed-once');
+  await until(()=>!client.snapshot().approvals.length);
+  reconnected=true;peer.destroy();
+  await until(()=>subscriptions.length===2&&client.snapshot().online);
+  await wait(100);
+  assert.equal(client.snapshot().items[0]?.text,'Hello!');
+  assert.equal(prompts.length,1);
+  assert.equal(await client.create(),'s2');
+  client.stop();
+  client=new DesktopClient(ports);
+  client.observe(()=>{});
+  await until(()=>client.snapshot().rows.length===1);
+  assert.equal(await client.pair(''),true);
+  assert.equal(saved,'');assert.equal(client.snapshot().online,false);
+});

@@ -1,0 +1,319 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/agent/remote/{DesktopBridgeClient,DesktopBridgeProtocol,DesktopSessionState,DesktopDesk}.kt @ bc97071
+import { DesktopReferenceRow, DesktopReferenceWorkspace } from './desktopReference';
+import { DesktopCodec, DesktopError, DesktopSocket, DesktopTls, desktopPair } from './desktopSocket';
+
+type Frame=Record<string,unknown>;
+function object(x:unknown):Frame{return x&&typeof x==='object'&&!Array.isArray(x)?x as Frame:{};}
+function list(x:unknown):Frame[]{return Array.isArray(x)?x.map(object):[];}
+function str(x:unknown):string{return typeof x==='string'?x:'';}
+function seq(x:unknown):number{return typeof x==='number'&&Number.isSafeInteger(x)&&x>=0?x:-1;}
+export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
+export interface DeskMessage {seq:number;kind:string;text:string;detail:string;images:string[]}
+export interface DeskState {
+  address:string; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
+  rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
+  sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
+  live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;
+}
+export function emptyDesk():DeskState{
+  return {address:'',loading:false,connecting:false,online:false,error:'',rows:[],workspaces:[],sessionId:'',title:'',
+    running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:''};
+}
+export interface DesktopPorts {
+  read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
+  tls():DesktopTls;codec:DesktopCodec;uuid():string;
+}
+interface Pending {done:(data:Frame|null)=>void;timer:ReturnType<typeof setTimeout>}
+
+function row(f:Frame):DesktopReferenceRow{
+  return {id:str(f.id),title:str(f.title),workspaceId:str(f.workspaceId)||null,updatedAt:seq(f.updatedAt),
+    pinned:f.pinned===true,busy:f.running===true||seq(f.subagentsRunning)>0,attention:false,unread:false,
+    archived:f.archived===true,blank:f.blank===true,subagent:f.subagent===true};
+}
+function approval(f:Frame):DeskApproval{
+  return {id:str(f.id),sessionId:str(f.sessionId),tool:str(f.toolName),reason:str(object(f.displayReason).zh)||str(f.reason)||str(object(f.displayReason).en)};
+}
+function message(f:Frame):DeskMessage{
+  const text:string[]=[],detail:string[]=[];
+  if(f.k==='assistant'){
+    for(const b of list(f.blocks)){
+      if(b.type==='text')text.push(str(b.text));
+      if(b.type==='reasoning')detail.push(str(b.text));
+      if(b.type==='tool')detail.push(str(b.name)+'\n'+(typeof b.args==='string'?b.args:JSON.stringify(b.args,null,2)));
+    }
+  }else if(f.k==='tool_result')detail.push(str(f.text));
+  else if(f.k==='turn_end'&&f.reason==='error')text.push(str(f.message));
+  else if(['user','trigger','notice'].includes(str(f.k)))text.push(str(f.text));
+  if(Array.isArray(f.files))text.push(...f.files.map(str));
+  return {seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
+    images:list(f.imageRefs).filter(x=>str(x.attachmentId)).slice(0,6).map(x=>JSON.stringify(x))};
+}
+export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):DeskMessage[]{
+  const bySeq=new Map(existing.map(item=>[item.seq,item]));
+  for(const frame of frames){
+    const item=message(frame);
+    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.text||item.detail||item.images.length))bySeq.set(item.seq,item);
+  }
+  return Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq);
+}
+
+/** A single foreground link. Only subscriptions are re-established. Mutating requests are never replayed. */
+export class DesktopClient {
+  private state=emptyDesk();
+  private listeners=new Set<()=>void>();
+  private link?:DesktopSocket;
+  private generation=0;
+  private retry?:ReturnType<typeof setTimeout>;
+  private delay=1000;
+  private calls=new Map<string,Pending>();
+  private cursor=-1;
+  private olderBefore=-1;
+  private attempt='';
+  private committed=-1;
+  private reading=new Map<string,boolean>();
+  private readingEnabled=false;
+  private busyStorage=false;
+  private loaded=false;
+  private selected=0;
+  constructor(private ports:DesktopPorts){}
+  snapshot():DeskState{
+    const s=this.state;
+    return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)})),
+      approvals:s.approvals.filter(a=>a.sessionId===s.sessionId)};
+  }
+  observe(listener:()=>void):()=>void{
+    this.listeners.add(listener);listener();
+    if(!this.loaded&&!this.busyStorage)void this.restore();
+    return ()=>this.listeners.delete(listener);
+  }
+  private emit():void{for(const listener of this.listeners)listener();}
+  private async restore():Promise<void>{
+    this.busyStorage=true;this.state.loading=true;this.emit();
+    try{
+      const code=await this.ports.read();
+      this.loaded=true;
+      if(code)this.start(code);
+    }catch{this.state.error='storage';}
+    finally{this.busyStorage=false;this.state.loading=false;this.emit();}
+  }
+  async pair(code:string):Promise<boolean>{
+    if(this.busyStorage)return false;
+    if(code&&!desktopPair(code)){this.state.error='pair';this.emit();return false;}
+    this.busyStorage=true;this.state.loading=true;this.emit();
+    try{
+      if(code)await this.ports.save(code.trim());else await this.ports.clear();
+      this.stop();this.state=emptyDesk();this.reading.clear();this.cursor=-1;this.selected++;
+      this.loaded=true;this.delay=1000;
+      if(code)this.start(code);
+      return true;
+    }catch{this.state.error='storage';return false;}
+    finally{this.busyStorage=false;this.state.loading=false;this.emit();}
+  }
+  reconnect():void{if(!this.busyStorage){this.stop();void this.restore();}}
+  stop():void{
+    ++this.generation;
+    clearTimeout(this.retry);
+    this.link?.close();this.link=undefined;
+    this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];
+    for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
+    this.calls.clear();
+  }
+  private start(code:string):void{
+    const config=desktopPair(code);
+    if(!config){this.state.error='pair';return;}
+    this.stop();
+    const version=this.generation;
+    this.state.address=config.address.authority;this.state.error='';this.state.connecting=true;
+    this.link=new DesktopSocket(this.ports.tls(),this.ports.codec,()=>void this.hello(version),
+      value=>{if(this.generation===version)this.receive(JSON.parse(value));},
+      error=>{if(version===this.generation)this.drop(error);});
+    void this.link.connect(config);
+    this.emit();
+  }
+  private drop(error:DesktopError):void{
+    this.stop();this.state.error=error;
+    if(['network','timeout'].includes(error)){
+      this.retry=setTimeout(()=>this.reconnect(),this.delay);
+      this.delay=Math.min(30000,this.delay*2);
+    }
+    this.emit();
+  }
+  private call(op:string,fields:Frame={}):Promise<Frame|null>{
+    const link=this.link;
+    if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
+    const id=this.ports.uuid();
+    return new Promise(resolve=>{
+      const timer=setTimeout(()=>this.drop('timeout'),20000);
+      this.calls.set(id,{done:resolve,timer});
+      link.send(JSON.stringify({id,op,...fields}));
+    });
+  }
+  private async hello(version:number):Promise<void>{
+    const data=await this.call('hello');
+    if(version!==this.generation)return;
+    if(data?.protocol!==1){this.drop('protocol');return;}
+    this.state.online=true;this.state.connecting=false;this.delay=1000;
+    this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
+    this.readingEnabled=Array.isArray(data.features)&&data.features.includes('reading');
+    this.reading.clear();
+    for(const f of list(data.reading))this.reading.set(str(f.sessionId),f.unread===true);
+    this.emit();
+    await this.refresh();
+    if(version===this.generation&&this.state.sessionId)this.follow();
+  }
+  async refresh():Promise<void>{
+    const data=await this.call('sessions.list');
+    if(!data)return;
+    this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
+    this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
+    this.emit();
+  }
+  private follow():void{
+    const sessionId=this.state.sessionId;
+    void this.call('sessions.follow',{sessionId,afterSeq:this.cursor>=0?this.cursor:undefined});
+    if(this.readingEnabled)void this.call('reading.mark',{sessionId,action:'read'});
+  }
+  select(id:string):void{
+    if(this.state.sessionId===id)return;
+    ++this.selected;
+    if(this.state.sessionId)void this.call('sessions.unfollow',{sessionId:this.state.sessionId});
+    this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
+    const old=this.state;
+    this.state={...old,sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+      items:[],more:false,live:'',thinking:'',image:'',pending:false};
+    if(id&&this.state.online)this.follow();
+    this.emit();
+  }
+  async older():Promise<void>{
+    if(this.olderBefore<0||!this.state.more)return;
+    const selected=this.selected;
+    const data=await this.call('sessions.older',{sessionId:this.state.sessionId,beforeSeq:this.olderBefore});
+    if(!data||selected!==this.selected)return;
+    this.history(data);this.emit();
+  }
+  private history(data:Frame):void{
+    const frames=list(data.items);
+    this.state.items=mergeDesktopMessages(this.state.items,frames);
+    const first=seq(data.firstSeq);
+    this.olderBefore=first>=0?first:seq(frames[0]?.seq);
+    this.state.more=data.hasMore===true&&this.olderBefore>=0;
+  }
+  async create(workspaceId=''):Promise<string>{
+    const response=await this.mutate('sessions.create',{workspaceId:workspaceId||undefined});
+    if(!response)return '';
+    const id=str(response.sessionId);
+    if(id)void this.refresh();
+    return id;
+  }
+  private async mutate(op:string,fields:Frame):Promise<Frame|null>{
+    const s=this.state;
+    if(s.pending||!s.online)return null;
+    s.pending=true;s.error='';this.emit();
+    const version=this.generation;
+    const data=await this.call(op,fields);
+    if(this.state!==s||this.generation!==version)return null;
+    s.pending=false;
+    if(!data||data.accepted===false)s.error='request';
+    this.emit();
+    return data?.accepted===false?null:data;
+  }
+  async send(text:string):Promise<boolean>{
+    if(!this.state.sessionId||!text.trim()||!this.state.loaded)return false;
+    const data=await this.mutate('sessions.prompt',{sessionId:this.state.sessionId,text:text.trim(),mode:'queue',requestId:this.ports.uuid()});
+    return data?.accepted===true;
+  }
+  async cancel():Promise<void>{if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});}
+  async answer(id:string,allow:boolean):Promise<void>{
+    if(!this.state.approvals.some(a=>a.sessionId===this.state.sessionId&&a.id===id))return;
+    const response=await this.mutate('approval.answer',{approvalId:id,outcome:allow?'allowed-once':'rejected'});
+    if(response?.accepted===true)this.dismissApproval(id);
+  }
+  private dismissApproval(id:string):void{
+    this.state.approvals=this.state.approvals.filter(a=>a.id!==id);this.emit();
+  }
+  async image(ref:string):Promise<void>{
+    if(!ref){this.state.image='';this.emit();return;}
+    if(!this.state.items.some(i=>i.images.includes(ref)))return;
+    const generation=this.selected;
+    const data=await this.call('attachments.image',{ref:JSON.parse(ref)});
+    if(generation!==this.selected||!data)return;
+    const mime=str(data.mediaType),raw=str(data.data);
+    if(/^image\/(jpeg|png|webp|gif)$/.test(mime)&&raw.length<=11200000&&/^[A-Za-z0-9+/]+=*$/.test(raw))this.state.image='data:'+mime+';base64,'+raw;
+    else this.state.error='request';
+    this.emit();
+  }
+  private receive(frame:Frame):void{
+    const s=this.state,id=str(frame.sessionId),current=!!id&&id===s.sessionId;
+    if(frame.t==='res'){
+      const key=str(frame.id),call=this.calls.get(key);
+      if(!call)return;
+      clearTimeout(call.timer);this.calls.delete(key);
+      if(!frame.ok)s.error='request';
+      call.done(frame.ok?object(frame.data):null);this.emit();return;
+    }
+    if(frame.t==='approval'){
+      const next=approval(object(frame.approval));
+      if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id))s.approvals=s.approvals.concat(next);
+    }
+    if(frame.t==='approval-done')this.dismissApproval(str(frame.approvalId));
+    if(frame.t==='reading'){
+      if(frame.baseline)this.reading.clear();
+      for(const item of list(frame.items))this.reading.set(str(item.sessionId),item.unread===true);
+      const seen=list(frame.items).find(item=>item.sessionId===s.sessionId&&item.unread===true&&item.manual!==true);
+      if(s.sessionId&&seen&&this.readingEnabled)void this.call('reading.mark',{sessionId:s.sessionId,action:'acknowledge',throughTurn:seen.completedTurn});
+    }
+    if(frame.t==='session'||frame.t==='session-removed'||frame.t==='workspaces')void this.refresh();
+    if(frame.t==='session-removed'&&current){s.loaded=false;s.error='request';}
+    const r=s.rows.find(candidate=>candidate.id===id);
+    if(r&&frame.t==='session-flags'){r.archived=frame.archived===true;r.pinned=frame.pinned===true;}
+    if(r&&frame.t==='activity')r.updatedAt=seq(frame.updatedAt);
+    if(frame.t==='projection'&&typeof frame.title==='string'){if(r)r.title=frame.title;if(current)s.title=frame.title;}
+    if(frame.t==='status'){
+      if(r)r.busy=frame.running===true||seq(frame.subagentsRunning)>0;
+      if(current)s.running=frame.running===true;
+    }
+    if(current){
+      if(frame.t==='snapshot'&&seq(frame.cursor)>=this.cursor){
+        if(!frame.resumed){s.items=[];this.history(frame);}
+        else s.items=mergeDesktopMessages(s.items,list(frame.items));
+        this.cursor=seq(frame.cursor);s.loaded=true;s.running=frame.running===true;
+        if(typeof frame.title==='string')s.title=frame.title;
+        const live=object(frame.live);
+        this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
+      }
+      if(frame.t==='item'){
+        const f=object(frame.item),at=seq(f.seq);
+        s.items=mergeDesktopMessages(s.items,[f]);
+        if(at>this.cursor){
+          this.cursor=at;
+          if(f.k==='turn_start')s.running=true;
+          if(f.k==='turn_end'){s.running=false;this.resetLive('');}
+        }
+        if(f.k==='assistant'&&at===this.committed)this.resetLive('');
+      }
+      if(frame.t==='live'){
+        const attempt=str(frame.attemptId);
+        if(frame.op==='start'){this.resetLive(attempt);s.running=true;}
+        if(attempt===this.attempt){
+          if(frame.op==='delta')this.delta(list(frame.deltas));
+          if(frame.op==='end'){
+            this.committed=seq(frame.seq);
+            if(!frame.committed||this.committed<0||s.items.some(i=>i.seq===this.committed))this.resetLive('');
+          }
+        }
+      }
+      if(frame.t==='follow-error'||frame.t==='follow-end'||frame.t==='error')s.error='request';
+    }
+    this.emit();
+  }
+  private resetLive(attempt:string):void{
+    this.attempt=attempt;this.committed=-1;this.state.live='';this.state.thinking='';
+  }
+  private delta(parts:Frame[]):void{
+    for(const part of parts){
+      if(part.kind==='text')this.state.live+=str(part.text);
+      if(part.kind==='reasoning')this.state.thinking+=str(part.text);
+      if(part.kind==='tool')this.state.thinking+=str(part.name)+str(part.text);
+    }
+  }
+}
