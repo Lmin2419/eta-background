@@ -9,3 +9,5 @@
 复用了合成分支的编译结果，单独编译页面并运行矩阵。另加的 250 × 220 输入回归已编译，运行时出现失败标记，执行环境随后离线，尚未拿到失败行。矩阵结果不包含这项交互验证。
 
 [浏览器页面](../../../app/src/main/kotlin/io/github/mangi/eta/ui/screens/browser/AgentBrowserScreen.kt) · [地址栏](../../../app/src/main/kotlin/io/github/mangi/eta/ui/screens/browser/BrowserAddressBar.kt) · [页面和配置](../../../app/src/test/kotlin/io/github/mangi/eta/ui/app/ScreenMatrixTest.kt) · [检查函数](../../../app/src/test/kotlin/io/github/mangi/eta/ui/app/ScreenAudit.kt)
+
+窄屏地址栏还有一个可直接核算的风险。250dp 减去挖孔 32dp 后，要同时放下两侧按钮、内外边距和 23dp 的装饰图标及间距。按钮实际占 48dp 时文字区只剩 59dp，小于测试要求的 72dp。仅在空间局促时把图标和间距移出文字区，保留 https 地址的安全标识。输入回归保留宽高、可见性、读屏和真实输入断言，并在失败时输出实际边界与朗读顺序。这次补改尚未在设备或单测复验，不能确认上一次失败的具体原因。

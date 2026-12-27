@@ -61,7 +61,7 @@ class BrowserNarrowLayoutTest {
             assertTrue(audit.issues.toString(), audit.issues.isEmpty())
             val label = host.get().getString(R.string.browser_search_or_address)
             // Both the page instruction and the field remain visible. Speak the field label only once.
-            assertEquals(2, audit.readingOrder.count { it == label })
+            assertEquals(audit.readingOrder.toString(), 2, audit.readingOrder.count { it == label })
             fun field() = panel.nodes().single { it.config.contains(SemanticsActions.SetText) }
             val rect = field().boundsInRoot
             assertTrue(rect.toString(), rect.width >= 72f && rect.height >= 44f)
@@ -69,7 +69,7 @@ class BrowserNarrowLayoutTest {
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
             }
             val hints = labels().map { it.boundsInRoot }.sortedBy { it.top }
-            assertEquals(2, hints.size)
+            assertEquals(hints.toString(), 2, hints.size)
             assertTrue(hints.toString(), hints.first().height > 0 && hints.first().bottom <= rect.top)
             assertTrue(hints.toString(), hints.last().width > 0 && hints.last().intersect(rect) == hints.last())
             panel.click(field())

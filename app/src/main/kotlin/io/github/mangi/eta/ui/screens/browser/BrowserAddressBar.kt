@@ -109,13 +109,16 @@ internal fun BrowserAddressBar(
                 .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = if (snapshot.url.startsWith("https://")) EtaSymbols.Lock else EtaSymbols.Language,
-                contentDescription = null,
-                modifier = Modifier.size(15.dp),
-                tint = colors.onSurfaceVariantSummary,
-            )
-            Spacer(Modifier.width(8.dp))
+            // 250dp 横屏再扣掉挖孔后，优先留给输入，不挤掉光标和确认按钮。
+            if (!compact || snapshot.url.startsWith("https://")) {
+                Icon(
+                    imageVector = if (snapshot.url.startsWith("https://")) EtaSymbols.Lock else EtaSymbols.Language,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = colors.onSurfaceVariantSummary,
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             BasicTextField(
                 value = address,
                 onValueChange = onAddressChange,
