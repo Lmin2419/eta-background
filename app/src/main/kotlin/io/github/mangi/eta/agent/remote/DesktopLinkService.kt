@@ -56,6 +56,7 @@ import io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow
 import io.github.mangi.eta.agent.overlay.CapsuleSeat
 import io.github.mangi.eta.agent.overlay.HiddenCapsules
 import io.github.mangi.eta.agent.overlay.OverlayOrientation
+import io.github.mangi.eta.agent.overlay.canShowTaskOverlay
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
@@ -170,8 +171,6 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         DesktopLinkSettings.init(this)
         Prefs.localAgentPreferences()?.registerOnSharedPreferenceChangeListener(placementListener)
-        displayOff = getSystemService(DisplayManager::class.java)
-            .getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_OFF
         ContextCompat.registerReceiver(this, screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
@@ -211,7 +210,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 if (summary.runningIds.isEmpty()) orientation.clear() else rotationWatcher.start()
                 val visible = summary.runningIds.zip(summary.running) { id, title -> DesktopCapsuleTask(id, title) }
                     .filterNot { it.id in hiddenCapsules }
-                overlaySuppressed = displayOff || orientation.check(capsule?.covered == true) ||
+                overlaySuppressed = displayOff || !canShowTaskOverlay() || orientation.check(capsule?.covered == true) ||
                     (summary.runningIds.isNotEmpty() && visible.isEmpty())
                 if (overlaySuppressed) removeEndPulse()
                 glowWanted.value = summary.glow && !overlaySuppressed
