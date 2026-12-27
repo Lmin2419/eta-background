@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.mcp
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.util.Base64
 import io.github.mangi.eta.agent.model.AgentToolSchema
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -76,7 +77,7 @@ internal class McpRunSnapshot(
             val loaded = mutableListOf<Pair<McpServerSetting, String?>>()
             val now = System.currentTimeMillis()
             McpServerRepository.enabledServers().forEach { configured ->
-                val bearerToken = runCatching {
+                val bearerToken = catchUnlessCancelled {
                     McpOAuthManager.resolveAccessToken(configured)
                 }.getOrElse { failure ->
                     if (failure is McpOAuthException) {
@@ -92,7 +93,7 @@ internal class McpRunSnapshot(
                 val canAttemptRefresh = configured.authorizationType != McpAuthorizationType.OAUTH ||
                     !bearerToken.isNullOrBlank()
                 val server = if (needsRefresh && canAttemptRefresh) {
-                    runCatching {
+                    catchUnlessCancelled {
                         McpServerManager.discover(
                             server = configured,
                             bearerToken = bearerToken,

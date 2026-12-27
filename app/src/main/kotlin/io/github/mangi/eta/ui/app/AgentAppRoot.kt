@@ -1,4 +1,5 @@
 package io.github.mangi.eta.ui.app
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.ui.components.composer.LocalReferenceHost
 import io.github.mangi.eta.ui.components.composer.ReferenceHost
@@ -692,9 +693,9 @@ fun AgentAppRoot(
 
     // 17.1 上手引导：「模型可用」= 有启用的服务商填了密钥或登录了账号。
     suspend fun onboardingModelReady(): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
+        catchUnlessCancelled {
             io.github.mangi.eta.ui.app.hub.Onboarding.modelReady(io.github.mangi.eta.data.repository.ProviderRepository.allProviders()) { provider ->
-                runCatching {
+                catchUnlessCancelled {
                     io.github.mangi.eta.data.repository.ProviderCredentialRepository.account(provider.id, provider.authMode) != null
                 }.getOrDefault(false)
             }

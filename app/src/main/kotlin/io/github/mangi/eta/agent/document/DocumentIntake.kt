@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.document
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -71,7 +72,7 @@ internal object DocumentIntake {
         if (uri.scheme != "content") return R.string.capability_import_denied
         var label = uri.lastPathSegment.orEmpty().substringAfterLast('/')
         var size: Long? = null
-        runCatching {
+        catchUnlessCancelled {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -83,7 +84,7 @@ internal object DocumentIntake {
         }
         label = label.substringAfterLast('/').substringAfterLast('\\').trim()
         if (label.substringAfterLast('.', "").isEmpty()) {
-            val type = runCatching { resolver.getType(uri) }.getOrNull()
+            val type = catchUnlessCancelled { resolver.getType(uri) }.getOrNull()
             MimeTypeMap.getSingleton().getExtensionFromMimeType(type)?.let { label += ".$it" }
         }
         val ref = try { DocumentShelf.allocate(label) } catch (error: DocumentException) { return error.reason.messageRes }

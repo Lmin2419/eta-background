@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.ui.app.composer.ReferenceCatalog
 import io.github.mangi.eta.ui.app.composer.ReferenceSources
 import io.github.mangi.eta.ui.app.composer.ReferenceTokens
@@ -638,7 +639,7 @@ internal class AgentAppState(
             val removeAfterSave = mutableListOf<String>()
             // 31.2：被中断的任务查一下系统记的退出原因（内存不足、后台被关、手动划掉…），写进中断提示。
             val exitReasons = plan.interrupted.associate { checkpoint ->
-                checkpoint.runId to runCatching {
+                checkpoint.runId to catchUnlessCancelled {
                     io.github.mangi.eta.agent.runtime.ProcessExitReasons.forInterruptedRun(appContext, checkpoint.updatedAt)
                 }.getOrNull()
             }

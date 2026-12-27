@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import android.content.Context
@@ -242,7 +243,7 @@ internal object DesktopBridge {
             put("action", JsonPrimitive(action))
             throughTurn?.let { put("throughTurn", JsonPrimitive(it)) }
         }
-        if (quiet) runCatching { client.call("reading.mark", params) } else client.call("reading.mark", params)
+        if (quiet) catchUnlessCancelled { client.call("reading.mark", params) } else client.call("reading.mark", params)
     }
 
     /**
@@ -524,10 +525,10 @@ internal object DesktopBridge {
     suspend fun image(encodedRef: String): String? {
         val raw = encodedRef.removePrefix(IMAGE_SCHEME)
         synchronized(imageCache) { imageCache[raw] }?.let { return it }
-        val ref = runCatching {
+        val ref = catchUnlessCancelled {
             Json.parseToJsonElement(String(android.util.Base64.decode(raw, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP))) as JsonObject
         }.getOrNull() ?: return null
-        val result = runCatching { client.call("attachments.image", mapOf("ref" to ref), timeoutMs = 60_000).jsonObject }.getOrNull() ?: return null
+        val result = catchUnlessCancelled { client.call("attachments.image", mapOf("ref" to ref), timeoutMs = 60_000).jsonObject }.getOrNull() ?: return null
         val media = result.string("mediaType") ?: "image/jpeg"
         val data = result.string("data") ?: return null
         val url = "data:$media;base64,$data"

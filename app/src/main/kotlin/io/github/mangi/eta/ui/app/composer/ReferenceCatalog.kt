@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.composer
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import io.github.mangi.eta.agent.document.DocumentShelf
 import io.github.mangi.eta.agent.model.AgentFileReference
@@ -87,7 +88,7 @@ internal object ReferenceCatalog {
         }
         olderAttachments(context, sources).forEach { addFile(it) }
         sources.project?.let { project ->
-            val root = runCatching {
+            val root = catchUnlessCancelled {
                 ProjectWorkingDirResolver.resolve(project, TerminalExecutionContext.capture(context))?.readableHostDir
             }.getOrNull()
             if (root != null) {
@@ -104,7 +105,7 @@ internal object ReferenceCatalog {
                 val title = it.title.ifBlank { it.id }
                 entries += ReferenceChoice(ReferenceKind.Conversation, title, ComposerItemPayload.ConversationRef(it.id, title), it.id)
             }
-        val servers = runCatching { McpServerRepository.enabledServers() }.getOrDefault(emptyList())
+        val servers = catchUnlessCancelled { McpServerRepository.enabledServers() }.getOrDefault(emptyList())
         for (server in servers.filter { it.enabled && it.activeTools.isNotEmpty() }) {
             val name = server.name.ifBlank { server.id }
             entries += ReferenceChoice(ReferenceKind.Mcp, name, ComposerItemPayload.McpRef(server.id, name))
@@ -114,7 +115,7 @@ internal object ReferenceCatalog {
             }
         }
         ensureActive()
-        val memories = runCatching { ComposerMemoryEntries.from(AgentMemoryRepository.snapshot().content) }.getOrDefault(emptyMap())
+        val memories = catchUnlessCancelled { ComposerMemoryEntries.from(AgentMemoryRepository.snapshot().content) }.getOrDefault(emptyMap())
         memories.forEach { (id, content) ->
             val title = content.take(80).dropLastWhile(Char::isHighSurrogate)
             entries += ReferenceChoice(ReferenceKind.Memory, title, ComposerItemPayload.MindVaultRef("brief", id, title), content)
@@ -125,15 +126,15 @@ internal object ReferenceCatalog {
     /** 只预览当前项目内的可读文本。历史消息中拼出来的任意路径不授予本地读取权限。 */
     suspend fun projectPreview(context: Context, sources: ReferenceSources, payload: ComposerItemPayload.FileRef): String? =
         withContext(Dispatchers.IO) {
-            runCatching {
+            catchUnlessCancelled {
                 val file = File(payload.absolutePath)
                 val root = sources.project?.let {
                     ProjectWorkingDirResolver.resolve(it, TerminalExecutionContext.capture(context))?.readableHostDir
                 }
                 if (root == null || !file.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())) {
-                    return@runCatching payload.absolutePath
+                    return@catchUnlessCancelled payload.absolutePath
                 }
-                if (!file.isFile || Files.isSymbolicLink(file.toPath())) return@runCatching null
+                if (!file.isFile || Files.isSymbolicLink(file.toPath())) return@catchUnlessCancelled null
                 val text = file.bufferedReader().use { reader ->
                     val buffer = CharArray(32_768)
                     val size = reader.read(buffer)
@@ -145,7 +146,7 @@ internal object ReferenceCatalog {
 
     suspend fun available(context: Context, sources: ReferenceSources, payload: ComposerItemPayload): Boolean =
         withContext(Dispatchers.IO) {
-            runCatching {
+            catchUnlessCancelled {
                 when (payload) {
                     is ComposerItemPayload.ConversationRef -> payload.conversationId != sources.conversationId &&
                         EtaDatabase.get(context).conversationDao().conversation(payload.conversationId) != null

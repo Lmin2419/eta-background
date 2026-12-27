@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.ui.components.visibleClock
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -291,7 +292,7 @@ private object RootTaskFrameSource : TaskFrameSource {
     override suspend fun read(runId: String, pkg: String, owner: String, since: String): JSONObject? = withContext(Dispatchers.IO) {
         // Existing RPC has a 3s socket timeout. Cancellation prevents decode/publication and any next request;
         // it cannot retract an already sent read-only request from the root process.
-        runCatching { JSONObject(ShadowTools.preview(runId, pkg, owner, "preview_frame",
+        catchUnlessCancelled { JSONObject(ShadowTools.preview(runId, pkg, owner, "preview_frame",
             JSONObject().put("edge", 320).put("since", since).toString())) }.getOrNull()
     }
 }

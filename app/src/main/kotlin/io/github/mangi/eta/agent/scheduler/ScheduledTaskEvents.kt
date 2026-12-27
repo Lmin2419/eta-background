@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.scheduler
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -90,7 +91,7 @@ internal object ScheduledTaskEvents {
     internal suspend fun dispatchNotification(context: Context, pkg: String, key: String, postTime: Long, title: String, text: String) {
         ActionSafetySettings.init(context)
         if (ActionSafetySettings.snapshot().isProtected(pkg)) return
-        val tasks = runCatching { ScheduledTaskRepository.allTasks(context) }.getOrElse { return }
+        val tasks = catchUnlessCancelled { ScheduledTaskRepository.allTasks(context) }.getOrElse { return }
             .filter { it.enabled && it.schedule.kind == ScheduledTaskTriggerKind.NOTIFICATION && it.schedule.notificationPackage == pkg }
         if (tasks.isEmpty()) return
         for (task in tasks) {
@@ -130,7 +131,7 @@ internal object ScheduledTaskEvents {
             AndroidAgentLogger.info("Wi-Fi event without a readable network name")
             return
         }
-        val tasks = runCatching { ScheduledTaskRepository.allTasks(app) }.getOrElse { return }
+        val tasks = catchUnlessCancelled { ScheduledTaskRepository.allTasks(app) }.getOrElse { return }
             .filter { it.enabled && it.schedule.kind == ScheduledTaskTriggerKind.WIFI && normalizeSsid(it.schedule.wifiSsid) == name }
         for (task in tasks) {
             ScheduledTaskRunner.triggerEvent(app, task, "wifi-${task.id}-$handle",
@@ -170,7 +171,7 @@ internal object ScheduledTaskEvents {
             }
         }
         val pending = wifiIntent(app)
-        runCatching {
+        catchUnlessCancelled {
             if (wanted) {
                 val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
                 connectivity.registerNetworkCallback(request, pending)

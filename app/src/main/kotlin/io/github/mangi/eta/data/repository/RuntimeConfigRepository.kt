@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.SharedPreferences
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
@@ -106,7 +107,7 @@ internal object RuntimeConfigRepository {
             key = key,
             startRatio = settings.startPercent / 100.0,
             keepRecentTurns = settings.keepRecentTurns,
-            modelConfig = runCatching { compactionModelConfig() }.getOrNull(),
+            modelConfig = catchUnlessCancelled { compactionModelConfig() }.getOrNull(),
         )
     }
 

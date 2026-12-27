@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.core.compat.AppLanguage
 
 import android.animation.ValueAnimator
@@ -301,7 +302,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
             if (command == "preview_foreground" && !TaskPreviewRegistry.mainDisplayAvailable(this@TaskPreviewActivity)) {
                 return@withContext JSONObject().put("ok", false).put("code", "HANDOVER_FAILED")
             }
-            runCatching { JSONObject(engine(command, args.toString())) }
+            catchUnlessCancelled { JSONObject(engine(command, args.toString())) }
                 .getOrElse { JSONObject().put("ok", false).put("code", "PREVIEW_CONNECTION_LOST")
                     .put("message", getString(R.string.preview_hint_connection_lost)) }
         }
