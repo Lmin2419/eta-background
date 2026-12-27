@@ -1,3 +1,5 @@
+import { CloudVoiceDevice } from './CloudVoiceDevice';
+import { SpeechEngine,CloudAccount } from '../core/speech/cloudSpeech';
 import { common } from '@kit.AbilityKit';
 import { VoiceDevice, VoiceStatus } from '../core/speech/voiceSession';
 import { SpeechService } from '../../../default/ets/platform/SpeechService';
@@ -8,13 +10,21 @@ export class HarmonyVoiceDevice implements VoiceDevice {
   readonly available:boolean=SpeechService.supported;
   private service:SpeechService=new SpeechService();
   private context:common.UIAbilityContext;
-  constructor(context:common.UIAbilityContext){this.context=context;}
-  foreground(active:boolean):void {if(active)SpeechService.foreground();else SpeechService.background();}
-  start(result:(text:string)=>void,status:VoiceStatus):Promise<void>{return this.service.start(this.context,result,status);}
+  readonly cloudAvailable:boolean;
+  private cloud:CloudVoiceDevice;
+  private usingCloud:boolean=false;
+  constructor(context:common.UIAbilityContext,cloud:CloudVoiceDevice){
+    this.context=context;this.cloud=cloud;this.cloudAvailable=cloud.available;
+  }
+  foreground(active:boolean):void {this.cloud.foreground(active);if(active)SpeechService.foreground();else SpeechService.background();}
+  start(result:(text:string)=>void,status:VoiceStatus,engine:SpeechEngine='system',preview?:CloudAccount):Promise<void>{
+    this.usingCloud=engine!=='system';
+    return this.usingCloud?this.cloud.start(result,status,engine,preview):this.service.start(this.context,result,status);
+  }
   speak(text:string,status:VoiceStatus,speed:number):Promise<void>{return this.service.speak(text,status,speed);}
   pause():void{this.service.pauseSpeech();}
   resume():void{this.service.resumeSpeech();}
   stopSpeaking():void{this.service.stopSpeaking();}
-  finish():Promise<void>{return this.service.finish();}
-  cancel():void{this.service.cancel();}
+  finish():Promise<void>{return this.usingCloud?this.cloud.finish():this.service.finish();}
+  cancel():void{this.service.cancel();this.cloud.cancel();this.usingCloud=false;}
 }

@@ -139,6 +139,26 @@
     {
       "name": "voice38_interrupt",
       "value": "Tap to interrupt"
+    },
+    {
+      "name": "voice_i18n_config_oss_bucket_prefix_invalid",
+      "value": "Check your OSS bucket name and directory prefix"
+    },
+    {
+      "name": "voice_i18n_config_required_field",
+      "value": "Please configure %1$s first"
+    },
+    {
+      "name": "voice_i18n_field_qwen_asr_api_key",
+      "value": "Qwen recognition API Key"
+    },
+    {
+      "name": "voice_i18n_oss_endpoint_invalid",
+      "value": "OSS endpoint must be a standard regional domain without a path or port"
+    },
+    {
+      "name": "voice_i18n_qwen_asr_failed",
+      "value": "Qwen recognition failed. Check model permissions and configuration."
     }
   ]
 }

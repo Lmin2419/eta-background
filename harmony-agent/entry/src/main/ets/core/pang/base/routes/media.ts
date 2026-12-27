@@ -5,5 +5,5 @@ export const MEDIA_ROUTES:readonly PangRouteDeclaration[] = [
   {name:'SpeechSettings',line:'media',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'speech_settings_title'},
   {name:'SpeechRecognition',line:'media',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null},
   {name:'SpeechSynthesis',line:'media',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null},
-  {name:'SpeechOss',line:'media',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
+  {name:'SpeechOss',line:'media',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null},
 ];
