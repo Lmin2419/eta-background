@@ -1,4 +1,5 @@
 <resources>
     <string name="preview_bring_to_front">拿到前台</string>
     <string name="preview_recents_hint">在 PANG 的任務預覽裡接管，再點「拿到前台」。</string>
+    <string name="preview_handoff_failed">還沒確認應用程式是否回到前景。請先查看主畫面，再決定是否重試。</string>
 </resources>

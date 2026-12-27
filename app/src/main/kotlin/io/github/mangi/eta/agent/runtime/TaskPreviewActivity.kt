@@ -298,6 +298,9 @@ internal class TaskPreviewActivity : ComponentActivity() {
 
     private suspend fun rpc(command: String, args: JSONObject = JSONObject()): JSONObject = io.withLock {
         withContext(Dispatchers.IO) {
+            if (command == "preview_foreground" && !TaskPreviewRegistry.mainDisplayAvailable(this@TaskPreviewActivity)) {
+                return@withContext JSONObject().put("ok", false).put("code", "HANDOVER_FAILED")
+            }
             runCatching { JSONObject(engine(command, args.toString())) }
                 .getOrElse { JSONObject().put("ok", false).put("code", "PREVIEW_CONNECTION_LOST")
                     .put("message", getString(R.string.preview_hint_connection_lost)) }
@@ -357,8 +360,8 @@ internal class TaskPreviewActivity : ComponentActivity() {
     /** Only an explicit tap in a manually controlled, unlocked preview may move a live task. */
     private fun bringToFront() {
         val expected = geometry ?: return
-        if (!manual || !visible || busy || resizing || closing || previewUi.typing ||
-            !TaskPreviewRegistry.mainDisplayAvailable(this)) return
+        if (!manual || !visible || !expanded || busy || resizing || closing || previewUi.typing ||
+            down != null || typingPump?.isActive == true || !TaskPreviewRegistry.mainDisplayAvailable(this)) return
         val taskId = previewTask
         if (taskId <= 0 || controller?.isCancelled == true) {
             acceptInputResult(JSONObject().put("code", "PREVIEW_UNAVAILABLE"))
@@ -403,6 +406,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     }
 
     private fun previewFailure(result: JSONObject): PreviewHintMessage = when (result.optString("code")) {
+        "HANDOVER_FAILED" -> hintMessage(PreviewHintType.Failure, getString(R.string.preview_handoff_failed))
         "PREVIEW_CONNECTION_LOST" -> hintMessage(PreviewHintType.ConnectionLost)
         "TASK_NOT_SETTLED" -> hintMessage(PreviewHintType.TaskDraining)
         "INPUT_DRAIN_PENDING", "COMMAND_BUSY", "COMMAND_DRAINING" -> hintMessage(PreviewHintType.CommandBusy)

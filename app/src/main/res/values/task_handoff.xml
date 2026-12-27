@@ -1,4 +1,5 @@
 <resources>
     <string name="preview_bring_to_front">Bring to front</string>
     <string name="preview_recents_hint">Open the task preview in PANG. Tap Take over, then Bring to front.</string>
+    <string name="preview_handoff_failed">Could not confirm the move. Check the main screen before trying again.</string>
 </resources>
