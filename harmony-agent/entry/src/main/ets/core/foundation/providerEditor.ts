@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ProviderHeaderDraft, headersRecord, ProviderModelUi, filterProviderModels, contextWindowInputError } from '../eta/providerConfigDraft';
 import { DraftRepository } from '../drafts';
+import { modelRoute } from '../eta/catalogRouting';
 import { ModelDraft, copyModelDraft, emptyModelDraft, editModelAddress, modelSnapshot, profileDraft } from '../modelForm';
 import { fetchModels, HttpTransport, OpenAIClient } from '../model';
 import { ProfileRepository, ModelProfile } from '../profiles';
@@ -132,11 +133,13 @@ export class ProviderEditor {
   }
   async probe(testFirst: boolean): Promise<boolean> {
     if (this.state.busy||!this.prepareHeaders()) return false;
-    this.cancelRequest(); const epoch = this.epoch, snapshot = {...modelSnapshot(this.state.draft),...foundationReasoningConfig(this.state.draft,this.state.draft.model,{thinkingEnabled:true,autoCompactionEnabled:false})}, io = this.transport(), control = new RunControl();
+    this.cancelRequest(); const epoch = this.epoch, snapshot = modelSnapshot(this.state.draft), io = this.transport(), control = new RunControl();
     this.io = io; this.control = control; this.state.busy = true; this.state.working = '连接'; this.state.error = ''; this.state.message = ''; this.state.connection = ''; this.publish();
     try {
       if (testFirst && snapshot.model.trim()) {
-        const reply = await new OpenAIClient(snapshot, io, []).complete([{ role: 'user', content: '请只回复 OK。这是连接测试。' }], control);
+        const routed=modelRoute(this.state.draft,snapshot.model);
+        const test={...modelSnapshot(routed),...foundationReasoningConfig(routed,snapshot.model,{thinkingEnabled:true,autoCompactionEnabled:false})};
+        const reply = await new OpenAIClient(test, io, []).complete([{ role: 'user', content: '请只回复 OK。这是连接测试。' }], control);
         if (epoch !== this.epoch) return false;
         if (reply.finishReason !== 'stop' || !reply.message.content) throw new Error('未收到完整文本回复');
         this.state.connection = '文本连接成功'; this.publish();

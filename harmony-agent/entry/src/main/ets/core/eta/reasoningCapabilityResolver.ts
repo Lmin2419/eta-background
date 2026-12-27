@@ -7,7 +7,8 @@ function cap(supportedEfforts: Effort[], canDisable = false, mandatory = false, 
 const mandatoryDefault = (): Cap => ({ supportedEfforts: [], defaultEnabled: true, mandatory: true });
 export function geminiReasoningCapabilities(id: string): Cap | null {
   const m = id.trim().replace(/^models\//, '').toLowerCase(), low: Effort[] = ['low', 'medium', 'high'], minimal: Effort[] = ['minimal', ...low];
-  if (['gemini-4-argon', 'gemini-3.8-flash'].includes(m)) return cap(low, false, true, 'medium');
+  if (['gemini-4-neon','gemini-4-hydrogen'].includes(m)) return cap([...low,'xhigh'], false, true, 'high');
+  if (['gemini-4-carbon','gemini-4-argon', 'gemini-3.8-flash'].includes(m)) return cap(low, false, true, 'medium');
   if (m === 'gemini-3.6-flash') return cap(minimal, false, true, 'medium');
   if (m === 'gemini-3.5-flash-lite') return cap(minimal, false, true, 'minimal');
   if (m === 'gemini-3.1-pro-preview') return cap(low, false, true, 'high');
@@ -34,6 +35,12 @@ export function catalogReasoningCapabilities(source: string, id: string): Cap | 
       if (m === 'kimi-k3') return cap(['low', 'high', 'max'], false, true, 'max');
       if (m.startsWith('kimi-k2.7-code')) return mandatoryDefault();
       return m.startsWith('kimi-k2.6') ? cap([], true) : null;
+    case 'volcengine': return m.startsWith('doubao-seed-')?cap(['minimal','low','medium','high'],true,false,'high'):null;
+    case 'zhipu':
+      if(m==='glm-5.4')return cap(['low','high','max'],false,true,'high');
+      if(m.startsWith('glm-5.2')||m.startsWith('glm-5.3'))return cap(['low','high','max'],true,false,'high');
+      return /^glm-(5|4\.[567])/.test(m)?cap([],true):null;
+    case 'hunyuan':return m==='hy4'||m.startsWith('hy4-')?cap([],true):null;
     case 'deepseek':
       if (m === 'deepseek-flash' || m.startsWith('deepseek-v4-flash')) return cap(['low', 'high', 'max'], true, false, 'high');
       return m.startsWith('deepseek-v4-pro') ? cap(['high', 'max'], true, false, 'high') : null;

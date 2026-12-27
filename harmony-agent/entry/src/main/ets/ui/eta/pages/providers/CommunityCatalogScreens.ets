@@ -2,7 +2,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
-import { CommunityCatalogProvider, CommunityCatalogModel } from '../../../../core/eta/communityCatalog';
+import { ModelProtocol } from '../../../../core/protocols';
+import { catalogProtocols, catalogProtocolLabel, protocolCount, catalogProtocolNames, CommunityCatalogProvider, CommunityCatalogModel } from '../../../../core/eta/communityCatalog';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../../core/eta/tokens';
 import { ProviderSection, ProviderPage } from './ProviderComponents';
 import { EtaListDataSource } from '../../components/EtaListDataSource';
@@ -31,7 +32,10 @@ export struct CommunityCatalogScreen {
   @Builder private provider(p:CommunityCatalogProvider){Column(){
     Text(p.name).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
     Text(p.baseUrl).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-    Text($r('app.string.eta_catalog_models_count',p.models.length)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+    Text(){
+      Span(catalogProtocols(p).map((protocol:ModelProtocol)=>catalogProtocolLabel(protocol)).join(' / ')+' · ')
+      Span($r('app.string.eta_catalog_models_count',p.models.length))
+    }.fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
   }.width('100%').alignItems(HorizontalAlign.Start)}
   @Builder private body(){List(){
     ListItem(){TextInput({text:this.typedQuery.show(this.state.catalog.query),placeholder:$r('app.string.ui_search_provider_74e049')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8}).onChange((v:string)=>this.controller?.community?.search(this.typedQuery.typed(v)))}
@@ -51,11 +55,20 @@ export struct CommunityCatalogProviderScreen {
   aboutToAppear():void{this.refreshRows();}
   private refreshRows():void{const rows=this.controller?.community?.models()||[];const key=this.state.catalog.selection?.id+'\n'+rows.map(m=>m.modelId).join('\n');if(key!==this.entriesKey){this.entriesKey=key;this.source.replace(rows);}}
   @Builder private importButton(){EtaTextButton({text:$r('app.string.eta_catalog_import',this.state.catalog.selectedIds.length),isEnabled:!!this.state.catalog.selection&&!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>{void this.controller?.importCommunity();}})}
+  @Builder private filterChip(label:ResourceStr,count:number,protocol?:ModelProtocol){
+    Button({type:ButtonType.Capsule}){
+      Row({space:S.Dp4}){
+        Text(label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'))
+        Text(String(count)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'))
+      }.padding({left:S.Dp12,right:S.Dp12})
+    }.height(S.Dp40).backgroundColor(this.state.catalog.protocolFilter===protocol?$r('app.color.miuix_surface_container'):$r('app.color.eta_transparent'))
+      .enabled(!this.state.catalog.importing).id('catalog-protocol-'+(protocol||'all'))
+      .onClick(()=>this.controller?.community?.filterProtocol(protocol))
+  }
   @Builder private providerInfo(){Column(){
     EtaPreferenceRow({title:$r('app.string.ui_name_1be7ae'),summary:this.state.catalog.selection?.name||''});EtaPreferenceDivider({hasLeading:false})
-    // The existing local catalog imports only the fixed Chat Completions protocol.
     if(this.state.catalog.selection){
-      EtaPreferenceRow({controlId:'catalog41-protocol-row',title:$r('app.string.provider_i18n_api_protocol'),summary:'OpenAI Chat Completions'});EtaPreferenceDivider({hasLeading:false})
+      EtaPreferenceRow({controlId:'catalog41-protocol-row',title:$r('app.string.provider_i18n_api_protocol'),summary:catalogProtocolNames(this.state.catalog.selection)});EtaPreferenceDivider({hasLeading:false})
     }
     EtaPreferenceRow({title:$r('app.string.eta_provider_base_url'),summary:this.state.catalog.selection?.baseUrl||''})
   }}
@@ -67,6 +80,18 @@ export struct CommunityCatalogProviderScreen {
       if(this.state.catalog.importError){Text(this.state.catalog.importError).fontSize(F.Body2).fontColor($r('app.color.miuix_error'))}
     }.padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp4}).width('100%').alignItems(HorizontalAlign.Start)}
     ListItem(){TextInput({text:this.typedModelQuery.show(this.state.catalog.modelQuery),placeholder:$r('app.string.eta_catalog_search_models')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8}).onChange((v:string)=>this.controller?.community?.searchModels(this.typedModelQuery.typed(v)))}
+    if(catalogProtocols(this.state.catalog.selection).length>1){
+      ListItem(){
+        Scroll(){
+          Row(){
+            this.filterChip($r('app.string.model_picker_filter_all'),this.state.catalog.selection?.models.length||0)
+            ForEach(catalogProtocols(this.state.catalog.selection),(protocol:ModelProtocol)=>{
+              this.filterChip(catalogProtocolLabel(protocol),protocolCount(this.state.catalog.selection,protocol),protocol)
+            },(protocol:ModelProtocol)=>protocol)
+          }.backgroundColor($r('app.color.miuix_secondary')).borderRadius(S.Dp24).padding(S.Dp4)
+        }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).padding({left:S.Dp16,right:S.Dp16})
+      }
+    }
     ListItem(){Row(){EtaTextButton({text:$r('app.string.eta_catalog_select_visible'),isEnabled:!!this.source.totalCount()&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.selectVisible()});Blank();EtaTextButton({text:$r('app.string.eta_catalog_clear'),isEnabled:!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>this.controller?.community?.clear()})}.padding({left:S.Dp16,right:S.Dp16}).width('100%')}
     ListItem(){EtaPreferenceGroupTitle({title:$r('app.string.eta_catalog_models_title',this.source.totalCount())})}
     if(!this.source.totalCount()){ListItem(){Text($r('app.string.page_no_matching_model_found_ae7e96')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp24)}}

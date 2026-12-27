@@ -1,6 +1,7 @@
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentLoop.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { RuntimePreferences, defaultRuntimePreferences } from '../eta/runtimePreferences';
+import { modelRoute } from '../eta/catalogRouting';
 import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 // Ported runtime bridge from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentRunStore.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -85,7 +86,7 @@ export class FoundationChatRuntime {
     const profile = this.profiles.document.profiles.find(p => p.id === profileId);
     if (!profile || profile.isEnabled===false || profile.metadata?.find(m=>m.id===model)?.enabled===false || !model.trim() || !modelCatalog(profile.models,profile.model).includes(model)) throw new Error('请先添加服务并选择模型');
     if(!implementedProtocol(profile.protocol))throw Error('鸿蒙版尚未接入此协议');
-    const snapshot = { ...profile, ...foundationReasoningConfig(profile,model,this.preferences(),conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
+    const snapshot = { ...modelRoute(profile,model), ...foundationReasoningConfig(profile,model,this.preferences(),conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
     const project=projectGuidance(this.chats.projectFor(conversation.projectId||''));
     const secrets: string[] = [];
     const activity: ChatActivity = { id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
@@ -102,7 +103,7 @@ export class FoundationChatRuntime {
       stop: () => { stopped = true; loop?.stop(); },
       run: async () => {
         // The user turn is durable before even the secret lookup or a network request begins.
-        const apiKey = await this.profiles.key(snapshot); secrets.push(apiKey,...Object.values(snapshot.extraHeaders||{}));
+        const apiKey = await this.profiles.key(profile); secrets.push(apiKey,...Object.values(snapshot.extraHeaders||{}));
         if (stopped) throw new Error('CANCELLED');
         const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId)):'';
         if(stopped)throw new Error('CANCELLED');
