@@ -24,6 +24,6 @@ export function previewOrdinaryHttpFailure(body:string):AgentModelFailure|null {
 }
 /** Real parser sees accepted ordinary partial content but no SSE terminal event. */
 export function previewOrdinaryIncompleteChunk(body:string):string|null {
-  return ordinaryFinalText(body)==='model-failure-incomplete-fixture'?
+  return ordinaryFinalText(body)==='743030'?
     'data: '+JSON.stringify({choices:[{delta:{content:'Retained incomplete fixture text.'},finish_reason:null}]})+'\n\n':null;
 }

@@ -163,12 +163,12 @@
       "expectChange": false
     },
     {
-      "type": "model-failure-incomplete-fixture"
+      "type": "743030"
     },
     {
       "waitFor": {
         "id": "eta-composer",
-        "text": "model-failure-incomplete-fixture"
+        "text": "743030"
       },
       "timeout": 10
     },

@@ -22,9 +22,9 @@ test('ordinary failure Previewer fixture matches exact final user text only and 
 });
 
 test('incomplete Previewer fixture emits ordinary partial chunk and never a terminal event',()=>{
-  const body=JSON.stringify({messages:[{role:'user',content:'model-failure-incomplete-fixture'}]});
+  const body=JSON.stringify({messages:[{role:'user',content:'743030'}]});
   const chunk=previewOrdinaryIncompleteChunk(body);
   assert.equal(chunk,'data: {"choices":[{"delta":{"content":"Retained incomplete fixture text."},"finish_reason":null}]}\n\n');
   assert.equal(previewOrdinaryHttpFailure(body),null);
-  assert.equal(previewOrdinaryIncompleteChunk(JSON.stringify({messages:[{role:'user',content:'model-failure-incomplete-fixture'},{role:'user',content:'later'}]})),null);
+  assert.equal(previewOrdinaryIncompleteChunk(JSON.stringify({messages:[{role:'user',content:'743030'},{role:'user',content:'later'}]})),null);
 });
