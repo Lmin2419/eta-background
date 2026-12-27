@@ -135,7 +135,7 @@ export struct WebArtifactCard {
       Row({space:S.Md}){
         Button($r('app.string.artifact_open')).height(S.MinTouchTarget).id('artifact-open')
           .onClick(()=>{this.stopped=false;this.visible=true;})
-          .bindContentCover($$this.visible,this.viewer())
+          .bindContentCover(this.visible,this.viewer,{onDisappear:()=>{this.visible=false;}})
         Button(this.expanded?$r('app.string.artifact_hide'):$r('app.string.artifact_source'))
           .height(S.MinTouchTarget).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
           .onClick(()=>{this.expanded=!this.expanded;}).id('artifact-source')

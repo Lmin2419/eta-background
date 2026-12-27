@@ -66,6 +66,8 @@ test('chat viewer uses its own nonpersistent ArkWeb instance without the browser
     assert.ok(code.includes(option),option);
   }
   assert.doesNotMatch(code,/BrowserHost|javaScriptProxy|registerJavaScriptProxy|runJavaScript|\.loadUrl\(/);
+  assert.ok(code.includes('.bindContentCover(this.visible,this.viewer,'));
+  assert.doesNotMatch(code,/\$\$this/);
   const markdown=readFileSync('entry/src/main/ets/ui/eta/markdown/MarkdownContent.ets','utf8');
   assert.match(markdown,/WebArtifactCard\(\{/);assert.match(markdown,/this\.ordinaryCode\(\)/);
 });
