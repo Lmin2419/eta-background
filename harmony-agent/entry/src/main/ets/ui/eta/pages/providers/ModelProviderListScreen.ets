@@ -96,7 +96,17 @@ export struct ModelProviderListScreen {
   }}
   @Builder private title(p:ModelProfile){Column(){
     Text(p.name).fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-    if(providerCustomHost(p)){Text(providerCustomHost(p)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).margin({top:S.Dp2})}
+    if(p.id===this.state.selectedProviderId||providerCustomHost(p)){
+      Row({space:S.Dp4}){
+        if(p.id===this.state.selectedProviderId){
+          Text($r('app.string.pang_model_provider_default')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).flexShrink(0)
+          if(providerCustomHost(p)){Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)}
+        }
+        if(providerCustomHost(p)){
+          Text(providerCustomHost(p)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+        }
+      }.width('100%').margin({top:S.Dp2})
+    }
     Row({space:S.Dp4}){
       Text(this.type(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
       Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
@@ -106,7 +116,7 @@ export struct ModelProviderListScreen {
     if(p.isEnabled===false){Text($r('app.string.ui_disabled_0fe5a9')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
   }.alignItems(HorizontalAlign.Start)}
   @Builder private selected(p:ModelProfile){Button({type:ButtonType.Normal}){
-    Image(p.id===this.state.selectedProviderId?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_radio_button_unchecked')).width(S.Dp24).height(S.Dp24).fillColor(p.id===this.state.selectedProviderId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_actions'))
+    Image(p.id===this.state.selectedProviderId?$r('app.media.pang_symbol_check_circle_filled'):$r('app.media.ic_rounded_radio_button_unchecked')).width(S.Dp22).height(S.Dp22).fillColor(p.id===this.state.selectedProviderId?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
   }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(p.isEnabled!==false&&implementedProtocol(p.protocol)).accessibilityText(p.id===this.state.selectedProviderId?$r('app.string.provider_selected'):$r('app.string.provider_set_current')).onClick(()=>{void this.controller?.selectDefaultProvider(p.id);})}
   @Builder private list(providers:ModelProfile[]){Column(){
     if(!providers.length){Text(this.state.providerSearch?$r('app.string.provider_no_matches'):$r('app.string.provider_empty')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({top:S.Dp24,bottom:S.Dp24})}

@@ -16,6 +16,7 @@
   {"expect": {"id": "provider-order-toggle", "enabled": false}, "only": "preview"},
   {"expect": {"type": "Text", "text": "示例模型服务", "within": {"id": "provider-common-row-preview"}}},
   {"expect": {"type": "Text", "text": "preview.example", "within": {"id": "provider-common-row-preview"}}, "only": "preview"},
+  {"expect": {"type": "Text", "text": "默认", "within": {"id": "provider-common-row-preview"}}, "only": "preview"},
   {"expect": {"contains": "10.0.2.2", "within": {"id": "provider-common-row-preview"}}, "only": "device"},
   {"expect": {"type": "Text", "text": "OpenAI Compatible", "within": {"id": "provider-common-row-preview"}}},
   {"expect": {"type": "Text", "text": "2 个模型", "within": {"id": "provider-common-row-preview"}}},
