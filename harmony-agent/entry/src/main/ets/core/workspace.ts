@@ -1,7 +1,10 @@
+import { utf8Size } from './eta/searchSuggestionsBudget';
 import { DeviceTools, RunControl, ToolResult } from './types';
 import { tool, field } from './model';
 import { redactSecrets } from './conversations';
 
+// LocalFileToolBackend.MAX_WRITE_BYTES applies to individual edits, not the workspace.
+export const WORKSPACE_EDIT_BYTES=512*1024;
 export interface WorkspaceFile {name:string;size:number;modifiedAt:number}
 export interface WorkspaceBackend {list():Promise<WorkspaceFile[]>;read(name:string):Promise<string>;write(name:string,text:string):Promise<void>;remove(name:string):Promise<void>}
 export function safeWorkspaceName(value:unknown):string{
@@ -40,12 +43,12 @@ export class WorkspaceTools implements DeviceTools {
     if(typeof args.name==='string'&&/^MEMORY(?:-role-.*)?\.md$/.test(args.name)&&(!this.memoryEnabled||args.name!==this.memoryFile))throw new Error('该角色记忆未启用或长期记忆已关闭');
     if(name==='file_read')return {ok:true,data:{text:await this.backend.read(safeWorkspaceName(args.name))}};
     if(name==='file_search'){
-      if(typeof args.query!=='string'||!args.query.trim()||args.query.length>200)throw new Error('搜索内容无效');
+      if(typeof args.query!=='string'||!args.query.trim())throw new Error('搜索内容无效');
       const matches:{name:string;excerpt:string}[]=[];
-      for(const file of (await this.backend.list()).slice(0,100)){
-        await control.checkpoint();if(/^MEMORY(?:-role-.*)?\.md$/.test(file.name)&&(!this.memoryEnabled||file.name!==this.memoryFile))continue;if(file.size>256000||! /\.(md|txt|json|csv|ts|js|py|html|css|xml|yaml|yml)$/i.test(file.name))continue;
+      for(const file of await this.backend.list()){
+        await control.checkpoint();if(/^MEMORY(?:-role-.*)?\.md$/.test(file.name)&&(!this.memoryEnabled||file.name!==this.memoryFile))continue;if(file.size>WORKSPACE_EDIT_BYTES||! /\.(md|txt|json|csv|ts|js|py|html|css|xml|yaml|yml)$/i.test(file.name))continue;
         const text=await this.backend.read(file.name),at=text.toLocaleLowerCase().indexOf(args.query.toLocaleLowerCase());
-        if(at>=0)matches.push({name:file.name,excerpt:text.slice(Math.max(0,at-120),at+400)});if(matches.length>=20)break;
+        if(at>=0)matches.push({name:file.name,excerpt:text.slice(Math.max(0,at-120),at+400)});
       }
       return {ok:true,data:{matches}};
     }
@@ -62,7 +65,7 @@ export class WorkspaceTools implements DeviceTools {
         if(first<0||old.indexOf(args.old_text,first+args.old_text.length)>=0)throw new Error('目标文本没有唯一匹配，文件没有修改');
         text=old.slice(0,first)+args.new_text+old.slice(first+args.old_text.length);
       }else{if(typeof args.text!=='string')throw new Error('文件内容必须为文本');text=args.text;}
-      if(text.length>(name==='memory_write'?12000:100000))throw new Error('文件内容超过上限');
+      if(name==='memory_write'?text.length>12000:utf8Size(text)>WORKSPACE_EDIT_BYTES)throw new Error('文件内容超过上限');
       control.check();await this.backend.write(file,text);
     });
     return {ok:true,message:(name==='file_delete'?'已删除工作区文件 ':'已保存工作区文件 ')+file};

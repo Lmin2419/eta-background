@@ -1,7 +1,7 @@
 // Ported from ui/screens/terminal/WorkspaceScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
-import { WorkspaceFile } from '../../../core/workspace';
+import { WorkspaceFile,WORKSPACE_EDIT_BYTES } from '../../../core/workspace';
 import { WorkspaceEdit,WorkspaceFiles,workspaceText } from '../../../core/pang/tools/workspaceFiles';
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -98,7 +98,7 @@ export struct WorkspaceScreen {
             if(await files.exportFile(item))this.notice=$r('app.string.capability_workspace_exported');
           });}})
         Row({space:S.Dp8}){
-          if(workspaceText(item.name)&&item.size<=400000){
+          if(workspaceText(item.name)&&item.size<=WORKSPACE_EDIT_BYTES){
             EtaTextButton({controlId:'workspace-edit-'+String(index),text:$r('app.string.action_edit'),onAction:()=>this.edit(item)})
           }
           EtaTextButton({controlId:'workspace-delete-'+String(index),text:$r('app.string.action_delete'),destructive:true,
@@ -115,7 +115,7 @@ export struct WorkspaceScreen {
       }else{
         TextInput({text:this.name,placeholder:'notes.md'}).enabled(this.creating).maxLength(128)
           .onChange((value:string)=>{this.name=value;}).id('workspace-name')
-        TextArea({text:this.text,placeholder:$r('app.string.tool_write_file')}).height(180).maxLength(100000)
+        TextArea({text:this.text,placeholder:$r('app.string.tool_write_file')}).height(180)
           .onChange((value:string)=>{this.text=value;}).id('workspace-content')
       }
       Row({space:S.Dp8}){

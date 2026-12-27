@@ -61,7 +61,7 @@ export class HarmonyHttpTransport implements HttpTransport {
       const response = await request.request(url, {
         method: method, header: headers, extraData: body,
         expectDataType: http.HttpDataType.STRING, connectTimeout: options?.timeoutMs ?? 15000, readTimeout: options?.timeoutMs ?? 60000,
-        usingCache: false, maxRedirects: 0, maxLimit: options?.maxBytes ?? (method===http.RequestMethod.GET?4*1024*1024:2_000_000)
+        usingCache: false, maxRedirects: 0, maxLimit: options?.maxBytes
       });
       if ((options?.rejectAccepted && response.responseCode === 202) || response.responseCode < 200 || response.responseCode >= 300) {
         if(method===http.RequestMethod.POST)throw modelHttpFailure(response.responseCode,response.result as string);
