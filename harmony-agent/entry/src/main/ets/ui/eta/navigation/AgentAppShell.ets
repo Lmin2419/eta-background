@@ -13,7 +13,7 @@ import {McpServersScreen} from '../screens/McpServersScreen';
 import { PangMemoryScreen } from '../../pang/library/PangMemoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AppearanceSettingsScreen } from '../screens/AppearanceSettingsScreen';
-import { localTasksFor } from '../../../core/tasks/localTaskView';
+import { CapsuleAction,capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { PangTaskCapsule } from '../../harmony/PangTaskCapsule';
 import { PangLocalChatNotice } from '../../harmony/PangLocalChatNotice';
 import { TasksPages } from '../../pang/tasks/TasksPages';
@@ -173,7 +173,10 @@ export struct AgentAppShell {
           BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()}).height(this.keyboardVisible?'30%':'44%')
         }
         if(this.state.chat.compaction){ContextCompactionNotice({state:this.state,controller:this.controller})}
-        PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
+        PangTaskCapsule({ view: localTasksFor(this.controller, this.state),
+          action:capsuleAction(this.state,localTasksFor(this.controller,this.state)),
+          onAct:(action:CapsuleAction)=>{if(this.controller)void performCapsuleAction(this.controller,action);},
+          onOpen: () => { this.controller?.navigate('tasks'); } })
         PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
         Column() {
           AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
