@@ -1,4 +1,5 @@
-// Explicit confirmation adaptation for the Android MarkdownInline.kt link action @ bc970716.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownInline.kt @ bc970716 (explicit confirmation adaptation).
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // User sees the full destination before requesting a system web handoff.
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaDialogContent,MiuixDialogActions } from '../components/EtaDialogs';

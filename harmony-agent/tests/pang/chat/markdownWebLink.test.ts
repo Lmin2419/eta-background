@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { safeMarkdownWebUrl,visibleMarkdownWebLink,currentMarkdownWebLink } from '../../../entry/src/main/ets/core/pang/chat/markdownWebLink';
 import { renderSpans } from '../../../entry/src/main/ets/core/eta/markdown/markdownRendering';
 import { inlineText } from '../../../entry/src/main/ets/core/eta/markdown/markdownInline';
-import { MarkdownValueFixture } from '../../../entry/src/main/ets/core/pang/chat/markdownLinkPreviewFixture';
+import { MarkdownValueFixture,markdownLinkFixtureParagraphs } from '../../../entry/src/main/ets/core/pang/chat/markdownLinkPreviewFixture';
 
 test('only bounded, unambiguous HTTP(S) destinations pass and exact source is preserved',()=>{
   for(const url of ['https://example.com','http://docs.example.com:8080/a?b=c#d','HTTPS://Example.COM/a%20b#part',MarkdownValueFixture.target]){
@@ -48,4 +48,17 @@ test('only isolated fixture supplies the inert confirmation witness; production 
   const platform=readFileSync(new URL('ets/platform/EtaTextActions.ets',base),'utf8');
   assert.ok(platform.includes('safeMarkdownWebUrl(url)'));
   assert.ok(platform.includes("action:'ohos.want.action.viewData',uri:safe"));
+});
+
+test('actual Markdown fixture has two distinct native Text contexts rather than one multiline shared Span hit box',()=>{
+  const values=markdownLinkFixtureParagraphs();
+  assert.equal(values.web.text,'Synthetic web link');
+  assert.equal(values.unsupported.text,'Unsupported mail link');
+  const web=renderSpans(values.web),unsupported=renderSpans(values.unsupported);
+  assert.equal(web.length,1);assert.equal(unsupported.length,1);
+  assert.equal(visibleMarkdownWebLink(web[0]),MarkdownValueFixture.target);
+  assert.equal(visibleMarkdownWebLink(unsupported[0]),null);
+  const wrapper=readFileSync(new URL('../../../entry/src/main/ets/pages/PangMarkdownLinkPreview.ets',import.meta.url),'utf8');
+  assert.ok(wrapper.includes('MarkdownTextView({value:this.values.web,'));
+  assert.ok(wrapper.includes('MarkdownTextView({value:this.values.unsupported,'));
 });
