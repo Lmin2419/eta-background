@@ -37,7 +37,7 @@ export function buildGeminiRequest(config:ProviderModelConfig,messages:JsonObjec
  const generation=object(body.generation_config)||{};for(const key of ['tool_choice','thinking_level','thinking_summaries'])delete generation[key];if(search&&tools.length)generation.tool_choice='validated';
  const effort=config.reasoningEffort??(config.thinkingEnabled?'default':'off');if(effort!=='default'){
   if(effort==='off')throw Error('当前 Gemini 模型不支持关闭思考，请选择 Default 或支持的思考档位。');
-  if(!['minimal','low','medium','high'].includes(effort)||!config.reasoningCapabilities?.supportedEfforts.includes(effort))throw Error('当前 Gemini 模型不支持所选思考档位。');generation.thinking_level=effort;
+  if(!['minimal','low','medium','high','xhigh'].includes(effort)||!config.reasoningCapabilities?.supportedEfforts.includes(effort))throw Error('当前 Gemini 模型不支持所选思考档位。');generation.thinking_level=effort;
  }
  generation.thinking_summaries='auto';body.generation_config=generation;return body;
 }

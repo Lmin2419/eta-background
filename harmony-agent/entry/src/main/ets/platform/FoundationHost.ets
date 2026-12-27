@@ -28,6 +28,7 @@ import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
 import { ConversationRepository } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
+import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
 import { ProfileRepository } from '../core/profiles';
 import { ChatNotifications } from '../core/notices/chatNotifications';
 import { ChatNoticeDriver } from './ChatNoticeDriver';
@@ -121,7 +122,7 @@ export class FoundationHost {
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       await this.runtimePreferences.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');
-      await profiles.ensureBuiltInsMerged(); recordProductChatStage('CATALOG_READY');
+      await profiles.ensureBuiltInsMerged(PANG_CATALOG_REVISION); recordProductChatStage('CATALOG_READY');
       await chats.load(); recordProductChatStage('CONVERSATIONS_READY');
       await prepareProductChat(profiles,chats); recordProductChatStage('FIXTURE_PREPARED');
       await drafts.load(); recordProductChatStage('DRAFTS_READY');

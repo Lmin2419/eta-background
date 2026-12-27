@@ -1,4 +1,4 @@
-import { BUILTIN_PROVIDERS, mergeBuiltinProviders, seedOfficialModels } from './eta/builtinProviders';
+import { builtinPresets, PANG_BUILTIN_PROVIDERS, mergeBuiltinProviders, seedOfficialModels } from './eta/builtinProviders';
 import { DataGate } from './dataGate';
 import { ModelMetadata, parseMetadata, safeHeaders } from './modelMetadata';
 import { ModelProtocol } from './protocols';
@@ -29,14 +29,15 @@ export function modelCatalog(value:unknown,selected=''):string[] {
 }
 export function parseProfileDocument(raw:string):ProfileDocument {
     const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.profiles) || data.profiles.length > 62 || typeof data.selectedId !== 'string') throw new Error('模型配置文件无效');
+    if (!data || !Array.isArray(data.profiles) || data.profiles.length > 50+PANG_BUILTIN_PROVIDERS.length || typeof data.selectedId !== 'string') throw new Error('模型配置文件无效');
     const ids = new Set<string>();
     const profiles: ModelProfile[] = [];
     for (const p of data.profiles) {
       if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id) || typeof p.name !== 'string' || typeof p.baseUrl !== 'string' || typeof p.model !== 'string' || typeof p.screenshots !== 'boolean' || typeof p.allowInsecureHttp !== 'boolean' || (p.secretRef !== undefined && (typeof p.secretRef !== 'string' || !p.secretRef.startsWith('model-key-')))) throw new Error('模型配置文件无效');
       ids.add(p.id);
-      profiles.push({anthropicVersion:anthropicVersion(p.anthropicVersion),isBuiltIn:p.isBuiltIn===true&&BUILTIN_PROVIDERS.some(b=>b.id===p.id),hasApiKey:!!p.secretRef,id:p.id,name:p.name,baseUrl:p.baseUrl,model:p.model,screenshots:p.screenshots,allowInsecureHttp:p.allowInsecureHttp,secretRef:p.secretRef,models:modelCatalog(p.models,p.model),streaming:p.streaming!==false,protocol:validProtocol(p.protocol),maxOutputTokens:outputBudget(p.maxOutputTokens),reasoningEffort:reasoningEffort(p.reasoningEffort),metadata:parseMetadata(p.metadata),extraHeaders:safeHeaders(p.extraHeaders),headersRef:headerReference(p.headersRef),systemPrompt:providerPrompt(p.systemPrompt),isEnabled:p.isEnabled!==false});
+      profiles.push({anthropicVersion:anthropicVersion(p.anthropicVersion),isBuiltIn:p.isBuiltIn===true&&PANG_BUILTIN_PROVIDERS.some(b=>b.id===p.id),hasApiKey:!!p.secretRef,id:p.id,name:p.name,baseUrl:p.baseUrl,model:p.model,screenshots:p.screenshots,allowInsecureHttp:p.allowInsecureHttp,secretRef:p.secretRef,models:modelCatalog(p.models,p.model),streaming:p.streaming!==false,protocol:validProtocol(p.protocol),maxOutputTokens:outputBudget(p.maxOutputTokens),reasoningEffort:reasoningEffort(p.reasoningEffort),metadata:parseMetadata(p.metadata),extraHeaders:safeHeaders(p.extraHeaders),headersRef:headerReference(p.headersRef),systemPrompt:providerPrompt(p.systemPrompt),isEnabled:p.isEnabled!==false});
     }
+    if(profiles.length>62&&profiles.filter(p=>!p.isBuiltIn).length>50)throw Error('模型配置文件无效');
     return {officialCatalogRevision:Number.isInteger(data.officialCatalogRevision)&&data.officialCatalogRevision>=0?data.officialCatalogRevision:0,profiles,selectedId:ids.has(data.selectedId) ? data.selectedId : (profiles.find(p=>p.isEnabled!==false)?.id || '')};
 
 }
@@ -56,17 +57,17 @@ export class ProfileRepository {
     this.document=loaded;
     return this.document;
   }
-  async ensureBuiltInsMerged():Promise<void>{
+  async ensureBuiltInsMerged(target?:number):Promise<void>{
     if(this.busy)throw Error('模型配置正在保存');this.busy=true;const release=this.gate?.enter();
-    try{const next=mergeBuiltinProviders(this.document);if(durableProfiles(next)!==durableProfiles(this.document))await this.metadata.write(durableProfiles(next));this.document=next;}finally{release?.();this.busy=false;}
+    try{const next=mergeBuiltinProviders(this.document,target);if(durableProfiles(next)!==durableProfiles(this.document))await this.metadata.write(durableProfiles(next));this.document=next;}finally{release?.();this.busy=false;}
   }
   async resetBuiltIn(id:string):Promise<ModelProfile>{
-    if(this.busy)throw Error('模型配置正在保存');const preset=BUILTIN_PROVIDERS.find(p=>p.id===id),old=this.document.profiles.find(p=>p.id===id);
+    if(this.busy)throw Error('模型配置正在保存');const preset=builtinPresets(this.document.officialCatalogRevision).find(p=>p.id===id),old=this.document.profiles.find(p=>p.id===id);
     if(!preset||!old?.isBuiltIn)throw Error('不是内置提供商');this.busy=true;const release=this.gate?.enter();
     try{
       // Reset is not consent to send an existing secret to a different endpoint.
       // Preserve the reference only at the exact same address; never read/rewrite plaintext.
-      const defaults=seedOfficialModels(preset),sameAddress=old.baseUrl===defaults.baseUrl;
+      const defaults=seedOfficialModels(preset,this.document.officialCatalogRevision),sameAddress=old.baseUrl===defaults.baseUrl;
       const restored={...defaults,secretRef:sameAddress?old.secretRef:undefined,hasApiKey:sameAddress?old.hasApiKey:false};
       const next={...this.document,profiles:this.document.profiles.map(p=>p.id===id?restored:p)};
       await this.metadata.write(durableProfiles(next));this.document=next;

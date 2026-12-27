@@ -1,0 +1,37 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/data/provider/CommunityCatalog.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import type { ModelProfile } from '../profiles';
+import type { ModelProtocol } from '../protocols';
+export function safeChatBaseUrl(raw:string):string|null{
+  if(raw.length>2048||/[\u0000-\u001f\u007f]/.test(raw))return null;
+  const m=/^https:\/\/([a-z\d.-]+)(?::(\d{1,5}))?([^\s\\?#]*)$/i.exec(raw.trim());if(!m)return null;
+  const host=m[1].toLowerCase();if(host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||/^[\d.]+$/.test(host)||host.split('.').some(l=>!l||l.startsWith('-')||l.endsWith('-')))return null;
+  if(m[2]&&(Number(m[2])<1||Number(m[2])>65535))return null;
+  const path=m[3].replace(/\/+$/,'');if(path&&!path.startsWith('/'))return null;
+  if(['/chat/completions','/responses','/messages','/models'].some(p=>path.toLowerCase().endsWith(p)))return null;
+  return 'https://'+host+(m[2]&&m[2]!=='443'?':'+m[2]:'')+path;
+}
+
+export function sameCatalogOrigin(provider:string,override:string):boolean{
+  const a=safeChatBaseUrl(provider),b=safeChatBaseUrl(override);
+  return !!a&&!!b&&a.split('/')[2]===b.split('/')[2];
+}
+export function catalogProtocol(value:unknown):ModelProtocol|undefined{
+  if(value==='chat_completions'||value==='responses'||value==='anthropic'||value==='gemini')return value;
+  return undefined;
+}
+export function catalogReasoningField(value:unknown):string|undefined{
+  const field=typeof value==='string'?value.trim().toLowerCase():'';
+  return ['reasoning_content','reasoning','reasoning_text','reasoning_details'].includes(field)?field:undefined;
+}
+/** A model can change API format or a path, never the authority entitled to the provider's key.
+ * Recheck here after restore, provider edits and catalog updates, before looking up the key. */
+export function modelRoute<T extends ModelProfile>(profile:T,id:string):T & {geminiGenerateContent?:boolean}{
+  const model=profile.metadata?.find(m=>m.id===id);
+  if(!model||model.source!=='catalog')return profile;
+  const baseUrl=model.baseUrlOverride||profile.baseUrl;
+  if(model.baseUrlOverride&&!sameCatalogOrigin(profile.baseUrl,baseUrl))throw Error('目录模型地址与服务来源不一致');
+  const protocol=catalogProtocol(model.protocolOverride)||profile.protocol;
+  const maxOutputTokens=model.maxOutputTokens&&profile.maxOutputTokens?Math.min(model.maxOutputTokens,profile.maxOutputTokens):profile.maxOutputTokens;
+  return {...profile,protocol,baseUrl,maxOutputTokens,geminiGenerateContent:protocol==='gemini'&&model.geminiGenerateContent};
+}

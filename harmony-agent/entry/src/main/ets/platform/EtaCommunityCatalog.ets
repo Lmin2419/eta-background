@@ -4,13 +4,18 @@ import { common } from '@kit.AbilityKit';
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { RuntimeDatabase } from './RuntimeStorage';
-import { CommunityCatalogPort, CatalogCache } from '../core/eta/communityCatalog';
+import { CommunityCatalogPort, CatalogCache, completeCatalogSnapshot } from '../core/eta/communityCatalog';
 export class EtaCommunityCatalog implements CommunityCatalogPort {
   private context:common.UIAbilityContext;private database:RuntimeDatabase;private request:http.HttpRequest|undefined;
   constructor(context:common.UIAbilityContext,database:RuntimeDatabase){this.context=context;this.database=database;}
   async readCache():Promise<CatalogCache|null>{const raw=await this.database.read('eta_community_catalog');return raw?JSON.parse(raw) as CatalogCache:null;}
   async writeCache(cache:CatalogCache):Promise<void>{await this.database.write('eta_community_catalog',JSON.stringify(cache));}
-  async readSnapshot():Promise<string>{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(await this.context.resourceManager.getRawFileContent('catalog/models-dev-api.json'));}
+  private async asset(name:string):Promise<string>{
+    return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(await this.context.resourceManager.getRawFileContent('catalog/'+name));
+  }
+  async readSnapshot():Promise<string>{
+    return completeCatalogSnapshot(await this.asset('models-dev-api.json'),await this.asset('models-dev-pang.json'));
+  }
   cancel():void{this.request?.destroy();this.request=undefined;}
   async fetch():Promise<string>{
     const request=http.createHttp();this.request=request;

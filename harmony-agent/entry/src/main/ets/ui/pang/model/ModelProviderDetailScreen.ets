@@ -15,7 +15,7 @@ import { AdaptiveTopAppBar } from '../../eta/components/AdaptiveTopAppBar';
 import { MiuixBackButton } from '../../eta/components/MiuixBackButton';
 import { TopBarBackdrop } from '../../eta/components/TopBarBackdrop';
 import { EtaPageDefaults as P } from '../../../core/eta/tokens';
-import { BUILTIN_PROVIDERS } from '../../../core/eta/builtinProviders';
+import { PANG_BUILTIN_PROVIDERS } from '../../../core/eta/builtinProviders';
 import { modelEndpoint } from '../../../core/model';
 import { implementedProtocol } from '../../../core/eta/protocol/foundationProviderBridge';
 @Component
@@ -32,7 +32,7 @@ export struct ModelProviderDetailScreen {
   private reset():void{
     const id=this.state.editor.draft.id;
     const persisted=this.state.providers.find(provider=>provider.id===id);
-    const defaults=BUILTIN_PROVIDERS.find(provider=>provider.id===id);
+    const defaults=PANG_BUILTIN_PROVIDERS.find(provider=>provider.id===id);
     if(this.state.editor.busy||!persisted?.isBuiltIn||!defaults)return;
     const expectedAddress=persisted.baseUrl;
     const message=expectedAddress===defaults.baseUrl?$r('app.string.provider_reset_summary',persisted.name):

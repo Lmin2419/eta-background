@@ -1,13 +1,13 @@
 import { ModelMetadata, metadataFor, safeHeaders } from './modelMetadata';
 import { Message, ModelClient, ModelReply, RunControl } from './types';
-import { ModelProtocol } from './protocols';
+import { ModelProtocol, completeProtocol } from './protocols';
 import { completeFoundationProvider } from './eta/protocol/foundationProviderBridge';
 import {fetchGeminiCatalog} from './eta/geminiModelCatalog';
 import { ModelReasoningCapabilities } from './eta/protocol/providerTypes';
 
 export interface HttpGetOptions { timeoutMs:number; maxBytes:number; rejectAccepted:boolean }
 export interface HttpTransport { post(url: string, headers: Record<string,string>, body: string): Promise<string>; get?(url: string, headers: Record<string,string>, options?:HttpGetOptions): Promise<string>; stream?(url:string,headers:Record<string,string>,body:string,onChunk:(chunk:string)=>boolean|void,onStatus?:(status:number)=>void):Promise<void>; cancel(): void }
-export interface ModelSettings { anthropicVersion?:string; contextWindow?:number;autoCompactionEnabled?:boolean;contextCompaction?:import('./eta/context/textContextRunner').TextContextOptions; sessionId?:string;providerId?:string;providerSourceType?:string;thinkingEnabled?:boolean;reasoningCapabilities?:ModelReasoningCapabilities|null;systemPrompt?:string; baseUrl: string; model: string; apiKey: string; screenshots: boolean; allowInsecureHttp?: boolean; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;extraHeaders?:Record<string,string> }
+export interface ModelSettings { geminiGenerateContent?:boolean; anthropicVersion?:string; contextWindow?:number;autoCompactionEnabled?:boolean;contextCompaction?:import('./eta/context/textContextRunner').TextContextOptions; sessionId?:string;providerId?:string;providerSourceType?:string;thinkingEnabled?:boolean;reasoningCapabilities?:ModelReasoningCapabilities|null;systemPrompt?:string; baseUrl: string; model: string; apiKey: string; screenshots: boolean; allowInsecureHttp?: boolean; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;extraHeaders?:Record<string,string> }
 export const field = (type: string, description: string): Record<string,unknown> => ({type, description});
 const observation = field('string','最近一次观察返回的 observation.id');
 export function tool(name: string, description: string, properties: Record<string,unknown>, required: string[]): Record<string,unknown> {
@@ -101,6 +101,10 @@ export class OpenAIClient implements ModelClient {
     control.check();
     if(this.settings.systemPrompt?.trim())messages=[{role:'system',content:this.settings.systemPrompt.trim()},...messages.filter(m=>m.role!=='system')];
     if (!this.settings.model.trim()) throw new Error('请填写模型名称');
-    return completeFoundationProvider({...this.settings,sessionId:this.settings.sessionId||this.sessionId},modelEndpoint(this.settings).replace(/\/chat\/completions$/,''),this.transport,this.tools,messages,control,onText,onReasoning);
+    const base=modelEndpoint(this.settings).replace(/\/chat\/completions$/,'');
+    if(this.settings.protocol==='gemini'&&this.settings.geminiGenerateContent){
+      return completeProtocol('gemini',base,this.settings,this.transport,this.tools,messages,control,onText||(()=>{}),onReasoning||(()=>{}));
+    }
+    return completeFoundationProvider({...this.settings,sessionId:this.settings.sessionId||this.sessionId},base,this.transport,this.tools,messages,control,onText,onReasoning);
   }
 }
