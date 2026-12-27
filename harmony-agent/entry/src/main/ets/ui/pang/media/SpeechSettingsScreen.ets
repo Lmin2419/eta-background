@@ -57,16 +57,22 @@ export struct SpeechSettingsScreen {
     Text(text).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
       .padding({left:S.Dp32,right:S.Dp32,bottom:S.Dp12})
   }
+  @Builder private micIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_mic'),color:$r('app.color.eta_preference_blue')})
+  }
+  @Builder private speakerIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_volume_up'),color:$r('app.color.eta_preference_orange')})
+  }
   @Builder private recognitionRow(){
     EtaArrowPreference({controlId:'speech-open-recognition',title:$r('app.string.speech_recognition_title'),
       summary:this.voice.preferences.recognition?$r('app.string.speech_asr_system'):$r('app.string.speech_recognition_disabled'),
-      hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_mic'),color:$r('app.color.eta_preference_blue')});},
+      hasLeading:true,startAction:()=>{this.micIcon();},
       onAction:()=>{this.controller?.openLinePage('SpeechRecognition');}})
   }
   @Builder private synthesisRow(){
     EtaArrowPreference({controlId:'speech-open-synthesis',title:$r('app.string.speech_synthesis_title'),
       summary:this.voice.preferences.synthesis?$r('app.string.speech_asr_system'):$r('app.string.speech_tts_none'),
-      hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_volume_up'),color:$r('app.color.eta_preference_orange')});},
+      hasLeading:true,startAction:()=>{this.speakerIcon();},
       onAction:()=>{this.controller?.openLinePage('SpeechSynthesis');}})
   }
   @Builder private recognitionService(){
