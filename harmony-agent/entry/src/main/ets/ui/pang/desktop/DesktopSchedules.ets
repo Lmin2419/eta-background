@@ -5,6 +5,8 @@ import { DesktopReferenceRow, DesktopReferenceWorkspace, referenceListed } from 
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 
+interface ScheduleCaption {label:ResourceStr}
+interface ScheduleChoice {label:ResourceStr;selected:boolean;choose:()=>void}
 @Component
 export struct DesktopSchedules {
   client:DesktopClient|undefined=undefined;
@@ -86,22 +88,22 @@ export struct DesktopSchedules {
     }
     return $r('app.string.desktop_schedule_target_new_once');
   }
-  @Builder private caption(label:ResourceStr){
-    Text(label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
+  @Builder private caption(model:ScheduleCaption){
+    Text(model.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
   }
-  @Builder private choice(label:ResourceStr,on:boolean,choose:()=>void){
-    Button(label).height(S.MinTouchTarget).fontSize(T.Footnote).margin(2)
-      .backgroundColor(on?$r('app.color.pang_accent'):$r('app.color.pang_surface_sunken'))
-      .fontColor(on?Color.White:$r('app.color.pang_text_primary')).onClick(choose)
+  @Builder private choice(model:ScheduleChoice){
+    Button(model.label).height(S.MinTouchTarget).fontSize(T.Footnote).margin(2)
+      .backgroundColor(model.selected?$r('app.color.pang_accent'):$r('app.color.pang_surface_sunken'))
+      .fontColor(model.selected?Color.White:$r('app.color.pang_text_primary')).onClick(model.choose)
   }
   @Builder private timing(){
-    this.caption($r('app.string.desktop_schedule_when'))
+    this.caption({label:$r('app.string.desktop_schedule_when')})
     Flex({wrap:FlexWrap.Wrap}){
-      this.choice($r('app.string.desktop_schedule_kind_daily'),this.draft.kind==='daily',()=>{this.draft.kind='daily';})
-      this.choice($r('app.string.desktop_schedule_kind_weekly'),this.draft.kind==='weekly',()=>{this.draft.kind='weekly';})
-      this.choice($r('app.string.desktop_schedule_kind_every'),this.draft.kind==='every',()=>{this.draft.kind='every';})
-      this.choice($r('app.string.desktop_schedule_kind_once'),this.draft.kind==='at',()=>{this.draft.kind='at';})
-      this.choice($r('app.string.desktop_schedule_kind_cron'),this.draft.kind==='cron',()=>{this.draft.kind='cron';})
+      this.choice({label:$r('app.string.desktop_schedule_kind_daily'),selected:this.draft.kind==='daily',choose:()=>{this.draft.kind='daily';}})
+      this.choice({label:$r('app.string.desktop_schedule_kind_weekly'),selected:this.draft.kind==='weekly',choose:()=>{this.draft.kind='weekly';}})
+      this.choice({label:$r('app.string.desktop_schedule_kind_every'),selected:this.draft.kind==='every',choose:()=>{this.draft.kind='every';}})
+      this.choice({label:$r('app.string.desktop_schedule_kind_once'),selected:this.draft.kind==='at',choose:()=>{this.draft.kind='at';}})
+      this.choice({label:$r('app.string.desktop_schedule_kind_cron'),selected:this.draft.kind==='cron',choose:()=>{this.draft.kind='cron';}})
     }
     if(this.draft.kind==='at'){
       TextInput({text:this.draft.date,placeholder:'YYYY-MM-DD'}).onChange((v:string)=>{this.draft.date=v;})
@@ -109,7 +111,7 @@ export struct DesktopSchedules {
     if(this.draft.kind==='weekly'){
       Flex({wrap:FlexWrap.Wrap}){
         ForEach(this.days,(day:number)=>{
-          this.choice(this.weekday(day),this.draft.weekdays.includes(day),()=>this.toggle(day))
+          this.choice({label:this.weekday(day),selected:this.draft.weekdays.includes(day),choose:()=>this.toggle(day)})
         },(day:number)=>day.toString())
       }
     }
@@ -117,44 +119,44 @@ export struct DesktopSchedules {
       TextInput({text:this.draft.interval,placeholder:$r('app.string.desktop_schedule_field_every')})
         .type(InputType.Number).onChange((v:string)=>{this.draft.interval=v;})
       Flex({wrap:FlexWrap.Wrap}){
-        this.choice($r('app.string.desktop_schedule_unit_minutes'),this.draft.unit===60,()=>{this.draft.unit=60;})
-        this.choice($r('app.string.desktop_schedule_unit_hours'),this.draft.unit===3600,()=>{this.draft.unit=3600;})
-        this.choice($r('app.string.desktop_schedule_unit_days'),this.draft.unit===86400,()=>{this.draft.unit=86400;})
+        this.choice({label:$r('app.string.desktop_schedule_unit_minutes'),selected:this.draft.unit===60,choose:()=>{this.draft.unit=60;}})
+        this.choice({label:$r('app.string.desktop_schedule_unit_hours'),selected:this.draft.unit===3600,choose:()=>{this.draft.unit=3600;}})
+        this.choice({label:$r('app.string.desktop_schedule_unit_days'),selected:this.draft.unit===86400,choose:()=>{this.draft.unit=86400;}})
       }
     }else if(this.draft.kind==='cron'){
       TextInput({text:this.draft.cron,placeholder:$r('app.string.desktop_schedule_field_cron')}).onChange((v:string)=>{this.draft.cron=v;})
-      this.caption($r('app.string.desktop_schedule_cron_hint'))
+      this.caption({label:$r('app.string.desktop_schedule_cron_hint')})
     }else if(this.draft.kind==='keep'){
-      this.caption($r('app.string.desktop_schedule_keep_timing',this.original?.expression||this.original?.kind||''))
+      this.caption({label:$r('app.string.desktop_schedule_keep_timing',this.original?.expression||this.original?.kind||'')})
     }else{
       TextInput({text:this.draft.time,placeholder:'HH:mm'}).onChange((v:string)=>{this.draft.time=v;})
     }
   }
   @Builder private targets(){
-    this.caption($r('app.string.desktop_schedule_where'))
+    this.caption({label:$r('app.string.desktop_schedule_where')})
     if(!this.reminders){
       Flex({wrap:FlexWrap.Wrap}){
-        this.choice($r('app.string.desktop_schedule_target_new_once'),this.draft.target==='new_once',()=>{this.draft.target='new_once';})
-        this.choice($r('app.string.desktop_schedule_target_new'),this.draft.target==='new',()=>{this.draft.target='new';})
-        this.choice($r('app.string.desktop_schedule_target_session'),this.draft.target==='session',()=>{this.draft.target='session';})
+        this.choice({label:$r('app.string.desktop_schedule_target_new_once'),selected:this.draft.target==='new_once',choose:()=>{this.draft.target='new_once';}})
+        this.choice({label:$r('app.string.desktop_schedule_target_new'),selected:this.draft.target==='new',choose:()=>{this.draft.target='new';}})
+        this.choice({label:$r('app.string.desktop_schedule_target_session'),selected:this.draft.target==='session',choose:()=>{this.draft.target='session';}})
       }
     }
     if(this.reminders&&this.original){
-      this.caption($r('app.string.desktop_schedule_reminders_fixed'))
+      this.caption({label:$r('app.string.desktop_schedule_reminders_fixed')})
     }else if(this.draft.target==='session'){
-      if(!this.rows().length){this.caption($r('app.string.desktop_schedule_no_sessions'))}
+      if(!this.rows().length){this.caption({label:$r('app.string.desktop_schedule_no_sessions')})}
       ForEach(this.rows(),(row:DesktopReferenceRow)=>{
-        this.choice(row.title||$r('app.string.desktop_untitled'),this.draft.sessionId===row.id,()=>{this.draft.sessionId=row.id;})
-      },(row:DesktopReferenceRow)=>row.id)
+        this.choice({label:row.title||$r('app.string.desktop_untitled'),selected:this.draft.sessionId===row.id,choose:()=>{this.draft.sessionId=row.id;}})
+      },(row:DesktopReferenceRow)=>renderKey(row.id,row))
     }else if(this.desk.workspaces.length){
-      this.caption($r('app.string.desktop_schedule_cwd'))
+      this.caption({label:$r('app.string.desktop_schedule_cwd')})
       ForEach(this.desk.workspaces,(ws:DesktopReferenceWorkspace,index:number)=>{
         if(this.desk.workPaths[index]){
-          this.choice(ws.title,this.draft.cwd===this.desk.workPaths[index],()=>{
+          this.choice({label:ws.title,selected:this.draft.cwd===this.desk.workPaths[index],choose:()=>{
             this.draft.cwd=this.draft.cwd===this.desk.workPaths[index]?'':this.desk.workPaths[index];
-          })
+          }})
         }
-      },(ws:DesktopReferenceWorkspace)=>ws.id)
+      },(ws:DesktopReferenceWorkspace)=>renderKey(ws.id,ws))
     }
   }
   @Builder private editor(){
@@ -171,38 +173,38 @@ export struct DesktopSchedules {
     }
   }
   @Builder private records(item:DeskSchedule){
-    if(!this.deliveries.length&&!this.loading){this.caption($r('app.string.desktop_schedule_history_empty'))}
+    if(!this.deliveries.length&&!this.loading){this.caption({label:$r('app.string.desktop_schedule_history_empty')})}
     ForEach(this.deliveries,(entry:DeskDelivery)=>{
-      this.caption(this.moment(entry.when))
-      if(entry.prompt){this.caption(entry.prompt)}
+      this.caption({label:this.moment(entry.when)})
+      if(entry.prompt){this.caption({label:entry.prompt})}
       Button($r('app.string.desktop_schedule_open_session')).onClick(()=>this.open(entry.sessionId))
     },(entry:DeskDelivery)=>renderKey(entry.id,entry))
     if(this.next){Button($r('app.string.desktop_load_older')).enabled(!this.loading).onClick(()=>{void this.history(item.id,true);})}
-    else if(this.pruned){this.caption($r('app.string.desktop_schedule_history_pruned'))}
-    if(this.loading){this.caption($r('app.string.desktop_loading'))}
+    else if(this.pruned){this.caption({label:$r('app.string.desktop_schedule_history_pruned')})}
+    if(this.loading){this.caption({label:$r('app.string.desktop_loading')})}
   }
   @Builder private row(item:DeskSchedule){
     Column({space:S.Sm}){
       Text(item.title).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      this.caption(item.prompt)
-      this.caption(this.rule(item))
-      this.caption(this.target(item))
-      if(item.running){this.caption($r('app.string.desktop_schedule_running'))}
-      if(item.scheduledAt&&item.status==='active'){this.caption($r('app.string.desktop_schedule_next',this.moment(item.scheduledAt)))}
-      if(item.last){this.caption($r('app.string.desktop_schedule_last',this.moment(item.last)))}
+      this.caption({label:item.prompt})
+      this.caption({label:this.rule(item)})
+      this.caption({label:this.target(item)})
+      if(item.running){this.caption({label:$r('app.string.desktop_schedule_running')})}
+      if(item.scheduledAt&&item.status==='active'){this.caption({label:$r('app.string.desktop_schedule_next',this.moment(item.scheduledAt))})}
+      if(item.last){this.caption({label:$r('app.string.desktop_schedule_last',this.moment(item.last))})}
       Flex({wrap:FlexWrap.Wrap}){
         if(!this.reminders&&item.status!=='ended'){
           if(!item.running){
-            this.choice($r('app.string.desktop_schedule_run_now'),false,()=>{void this.client?.scheduleAction(item,'run');})
+            this.choice({label:$r('app.string.desktop_schedule_run_now'),selected:false,choose:()=>{void this.client?.scheduleAction(item,'run');}})
           }
-          this.choice(item.status==='active'?$r('app.string.desktop_schedule_pause'):$r('app.string.desktop_schedule_resume'),
-            false,()=>{void this.client?.scheduleAction(item,item.status==='active'?'pause':'resume');})
+          this.choice({label:item.status==='active'?$r('app.string.desktop_schedule_pause'):$r('app.string.desktop_schedule_resume'),selected:
+            false,choose:()=>{void this.client?.scheduleAction(item,item.status==='active'?'pause':'resume');}})
         }
         if(!this.reminders||item.status!=='ended'){
-          this.choice($r('app.string.desktop_schedule_edit'),false,()=>this.begin(item))
+          this.choice({label:$r('app.string.desktop_schedule_edit'),selected:false,choose:()=>this.begin(item)})
         }
-        if(!this.reminders){this.choice($r('app.string.desktop_schedule_history'),this.historyId===item.id,()=>{void this.history(item.id);})}
-        this.choice($r('app.string.action_delete'),false,()=>this.remove(item))
+        if(!this.reminders){this.choice({label:$r('app.string.desktop_schedule_history'),selected:this.historyId===item.id,choose:()=>{void this.history(item.id);}})}
+        this.choice({label:$r('app.string.action_delete'),selected:false,choose:()=>this.remove(item)})
       }.enabled(this.ready)
       if(this.historyId===item.id){this.records(item)}
     }.padding(S.Md).alignItems(HorizontalAlign.Start).width('100%').borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
@@ -210,25 +212,25 @@ export struct DesktopSchedules {
   private group(status:string):DeskSchedule[]{return this.desk.schedules.filter((item:DeskSchedule)=>item.status===status);}
   @Builder private section(status:string,title:ResourceStr){
     if(this.group(status).length){
-      this.caption(title)
+      this.caption({label:title})
       ForEach(this.group(status),(item:DeskSchedule)=>{this.row(item)},(item:DeskSchedule)=>renderKey(item.id,item))
     }
   }
   build(){
     Column({space:S.Md}){
-      if(!this.desk.online){this.caption($r('app.string.desktop_schedule_offline'))}
-      else if(!this.desk.features.includes('schedule')){this.caption($r('app.string.desktop_schedule_unsupported'))}
+      if(!this.desk.online){this.caption({label:$r('app.string.desktop_schedule_offline')})}
+      else if(!this.desk.features.includes('schedule')){this.caption({label:$r('app.string.desktop_schedule_unsupported')})}
       else{
-        if(this.reminders){this.caption($r('app.string.desktop_schedule_reminders_note'))}
+        if(this.reminders){this.caption({label:$r('app.string.desktop_schedule_reminders_note')})}
         if(this.editing){this.editor()}
         else{
-          if(this.desk.error){this.caption(this.problem(this.desk.requestError))}
+          if(this.desk.error){this.caption({label:this.problem(this.desk.requestError)})}
           Row({space:S.Md}){
             Button($r('app.string.desktop_schedule_new')).id('desktop-schedule-create').onClick(()=>this.begin())
             Button($r('app.string.desktop_refresh')).onClick(()=>{void this.client?.schedules();})
           }
-          if(!this.desk.scheduleReady){this.caption($r('app.string.desktop_loading'))}
-          else if(!this.desk.schedules.length){this.caption($r('app.string.desktop_schedule_empty_summary'))}
+          if(!this.desk.scheduleReady){this.caption({label:$r('app.string.desktop_loading')})}
+          else if(!this.desk.schedules.length){this.caption({label:$r('app.string.desktop_schedule_empty_summary')})}
           this.section('active',$r('app.string.desktop_schedule_group_active'))
           this.section('paused',$r('app.string.desktop_schedule_group_paused'))
           this.section('ended',$r('app.string.desktop_schedule_group_ended'))

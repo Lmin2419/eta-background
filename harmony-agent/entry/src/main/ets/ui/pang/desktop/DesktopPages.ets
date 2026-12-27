@@ -11,6 +11,7 @@ import { renderKey } from '../../../core/eta/renderKey';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { MiuixBackButton } from '../../eta/components/MiuixBackButton';
 
+interface DetailText {value:ResourceStr}
 @Component
 export struct DesktopPages {
   @Prop state:ShellState=emptyShellState();
@@ -25,6 +26,7 @@ export struct DesktopPages {
   @State private invalid:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
+  @State private readId:string='';
   @State private detail:number=-1;
   @State private changes:DesktopChanges|null=null;
   @State private diff:DesktopDiff|null=null;
@@ -207,13 +209,16 @@ export struct DesktopPages {
       Button($r('app.string.desktop_configure')).height(44).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.configure()).id('desktop-setup').margin({top:8})
     }.width('100%').padding({top:44,bottom:24,left:12,right:12})
   }
-  @Builder private readMenu(row:DesktopReferenceRow){
-    if(this.desk.online&&this.desk.features.includes('reading')){
-      Menu(){
-        MenuItem({content:row.unread?$r('app.string.desktop_mark_read'):$r('app.string.desktop_mark_unread')})
-          .onClick(()=>{void this.client?.mark(row.id,!row.unread);})
+  @Builder private readMenu(){
+    Menu(){
+      if(this.desk.online&&this.desk.features.includes('reading')){
+        MenuItem({content:this.isUnread()?$r('app.string.desktop_mark_read'):$r('app.string.desktop_mark_unread')})
+          .onClick(()=>{void this.client?.mark(this.readId,!this.isUnread());})
       }
     }
+  }
+  private isUnread():boolean{
+    return this.desk.rows.some((row:DesktopReferenceRow)=>row.id===this.readId&&row.unread);
   }
   @Builder private resultRow(row:DesktopReferenceRow,scope:string){
     Row({space:8}){
@@ -221,7 +226,7 @@ export struct DesktopPages {
       Text(row.title.length?row.title:$r('app.string.desktop_untitled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
       if(referenceRowShowsUnread(row)){Circle({width:7,height:7}).fill($r('app.color.pang_accent'))}
     }.width('100%').constraintSize({minHeight:48}).padding({left:12,right:12,top:8,bottom:8}).id('desktop-row-'+scope+'-'+row.id).onClick(()=>this.open(row.id))
-      .bindContextMenu(this.readMenu.bind(this,row),ResponseType.LongPress)
+      .bindContextMenu(this.readMenu,ResponseType.LongPress,{onAppear:()=>{this.readId=row.id;}})
   }
   @Builder private groupTitle(group:DesktopReferenceGroup){
     Row({space:4}){
@@ -291,8 +296,8 @@ export struct DesktopPages {
       }
     }.width('100%').padding({left:S.Lg,right:S.Lg}).alignItems(HorizontalAlign.Start)
   }
-  @Builder private detailText(value:ResourceStr){
-    Text(value).width('100%').fontSize(T.Mono).copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_secondary'))
+  @Builder private detailText(model:DetailText){
+    Text(model.value).width('100%').fontSize(T.Mono).copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_secondary'))
   }
   @Builder private toolDetails(item:DeskMessage){
     Button(item.tool||(item.kind==='changes'?$r('app.string.desktop_files_title'):$r('app.string.desktop_full_result_title')))
@@ -300,20 +305,20 @@ export struct DesktopPages {
       .fontColor(item.failed?$r('app.color.miuix_error'):$r('app.color.pang_text_secondary'))
       .id('desktop-detail-'+item.seq).onClick(()=>{void this.expand(item);})
     if(this.detail===item.seq){
-      if(item.exit!==undefined){this.detailText($r('app.string.desktop_exit_code',item.exit))}
-      if(item.signal){this.detailText($r('app.string.desktop_exit_signal',item.signal))}
-      if(this.output){this.detailText(this.output.text)}
-      else if(item.detail){this.detailText(item.detail)}
-      if(item.metadata){this.detailText(item.metadata)}
-      if(item.omitted>0&&!this.output){this.detailText($r('app.string.desktop_omitted',item.omitted))}
-      if(this.output?.truncated){this.detailText('…')}
+      if(item.exit!==undefined){this.detailText({value:$r('app.string.desktop_exit_code',item.exit)})}
+      if(item.signal){this.detailText({value:$r('app.string.desktop_exit_signal',item.signal)})}
+      if(this.output){this.detailText({value:this.output.text})}
+      else if(item.detail){this.detailText({value:item.detail})}
+      if(item.metadata){this.detailText({value:item.metadata})}
+      if(item.omitted>0&&!this.output){this.detailText({value:$r('app.string.desktop_omitted',item.omitted)})}
+      if(this.output?.truncated){this.detailText({value:'…'})}
       if(item.truncated&&!this.output&&item.kind==='tool_result'&&this.desk.features.includes('tool-result')){
         Button($r('app.string.desktop_full_result')).enabled(!this.waitDetail&&this.desk.online)
           .onClick(()=>{void this.fetchDetail(item.seq,-1);})
       }
-      if(this.waitDetail){this.detailText($r('app.string.desktop_loading'))}
+      if(this.waitDetail){this.detailText({value:$r('app.string.desktop_loading')})}
       if(this.failedDetail){
-        this.detailText(item.kind==='changes'?$r('app.string.desktop_changes_failed'):$r('app.string.desktop_full_result_failed'))
+        this.detailText({value:item.kind==='changes'?$r('app.string.desktop_changes_failed'):$r('app.string.desktop_full_result_failed')})
       }
       if(item.kind==='changes'){
         if(this.changes){
@@ -321,18 +326,18 @@ export struct DesktopPages {
             Text(file.name+'   +'+file.added+'  −'+file.deleted).width('100%').fontSize(T.Footnote)
               .fontColor($r('app.color.pang_accent')).padding(S.Md).enabled(this.desk.online)
               .onClick(()=>{void this.fetchDetail(item.seq,file.index);})
-          },(file:DesktopChange)=>file.index.toString())
+          },(file:DesktopChange)=>renderKey(file.index,file))
           if(this.changes.total>this.changes.files.length){
-            this.detailText($r('app.string.desktop_changes_more',this.changes.total-this.changes.files.length))
+            this.detailText({value:$r('app.string.desktop_changes_more',this.changes.total-this.changes.files.length)})
           }
-        }else if(!this.waitDetail){this.detailText($r('app.string.desktop_changes_fallback'))}
+        }else if(!this.waitDetail){this.detailText({value:$r('app.string.desktop_changes_fallback')})}
         if(this.diff){
-          if(this.diff.kind==='binary'){this.detailText($r('app.string.desktop_changes_binary'))}
-          else if(this.diff.kind==='oversized'){this.detailText($r('app.string.desktop_changes_oversized'))}
+          if(this.diff.kind==='binary'){this.detailText({value:$r('app.string.desktop_changes_binary')})}
+          else if(this.diff.kind==='oversized'){this.detailText({value:$r('app.string.desktop_changes_oversized')})}
           else{
-            if(this.diff.coarse){this.detailText($r('app.string.desktop_changes_coarse'))}
-            this.detailText(this.diff.content)
-            if(this.diff.truncated){this.detailText($r('app.string.desktop_diff_truncated'))}
+            if(this.diff.coarse){this.detailText({value:$r('app.string.desktop_changes_coarse')})}
+            this.detailText({value:this.diff.content})
+            if(this.diff.truncated){this.detailText({value:$r('app.string.desktop_diff_truncated')})}
           }
         }
       }
@@ -381,7 +386,7 @@ export struct DesktopPages {
             .width(S.MinTouchTarget).height(S.MinTouchTarget).backgroundColor(Color.Transparent)
             .accessibilityText($r('app.string.desktop_session_settings')).id('desktop-controls')
             .onClick(()=>{this.showControls=true;})
-            .bindSheet($$this.showControls,this.controlsPanel(),{height:SheetSize.LARGE,title:{title:$r('app.string.desktop_session_settings')}})
+            .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.LARGE,title:{title:$r('app.string.desktop_session_settings')}})
         }
       }.width('100%').padding(S.Sm)
       if(this.desk.error||!this.desk.online){this.status()}
@@ -395,7 +400,7 @@ export struct DesktopPages {
           ForEach(this.desk.approvals,(card:DeskApproval)=>{this.approval(card)},(card:DeskApproval)=>renderKey(card.id,card))
         }.width('100%').padding(S.Lg)
       }.width('100%').layoutWeight(1).align(Alignment.Top)
-      if(this.photoError){this.detailText($r('app.string.desktop_err_request_failed'))}
+      if(this.photoError){this.detailText({value:$r('app.string.desktop_err_request_failed')})}
       if(this.photos.length){
         Scroll(){
           Row({space:S.Sm}){

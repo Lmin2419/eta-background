@@ -6,13 +6,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SqliteConversationConnection } from './support/sqliteConversationConnection';
-import { RuntimeConversations } from '../../entry/src/main/ets/core/eta/storage/runtimeConversations';
+import { RuntimeConversations, readBackupPayloads } from '../../entry/src/main/ets/core/eta/storage/runtimeConversations';
 import { SqlValue, SqlRow } from '../../entry/src/main/ets/core/eta/storage/sqlConversationDatabase';
 import { ConversationRepository, ConversationStorage, ConversationDocument, Conversation, ChatTurn,
   conversationContext } from '../../entry/src/main/ets/core/conversations';
 import { messagePage } from '../../entry/src/main/ets/core/eta/conversationDrawer';
 import { AgentConversationStore } from '../../entry/src/main/ets/core/eta/storage/agentConversationStore';
 import { DraftRepository } from '../../entry/src/main/ets/core/drafts';
+import { normalizeSharedContent } from '../../entry/src/main/ets/core/pang/shell/incomingShare';
 import { ProfileRepository } from '../../entry/src/main/ets/core/profiles';
 import { FoundationController } from '../../entry/src/main/ets/core/foundation/controller';
 import { fitChatHistory } from '../../entry/src/main/ets/core/contextBudget';
@@ -196,4 +197,87 @@ test('the model window determines history, long drafts and provider lists surviv
   const restored=new DraftRepository(storage);await restored.load();
   assert.equal(restored.message('d0').text.length,24000);
   assert.equal(restored.message('d89').text.length,24000);
+});
+
+test('legacy whole-document clients keep their contract while the Eta repository admits large messages and project histories',async t=>{
+  const sql=new RuntimeSql();t.after(()=>sql.close());
+  const {repo}=fixture(sql);
+  repo.useEtaEmptyConversationPolicy();await repo.load();
+  const project=await repo.createLocalProject('本地');
+  for(let i=0;i<51;i++){
+    const id=await repo.createInLocalProject(project);
+    const run=await repo.begin(id,'q'+i,'m','p','chat');
+    await repo.finish(id,run.turnId,'completed','a'+i);
+  }
+  const text='甲'.repeat(8001),id=repo.selectedId;
+  assert.equal(normalizeSharedContent([{text}],'self',repo.textImportLimits.request).text,text);
+  await repo.begin(id,text,'m','p','chat','large');
+  await repo.finish(id,'large','completed','乙'.repeat(32001));
+  assert.equal(repo.list().length,52);
+  const restart=fixture(sql).repo;
+  await restart.load();
+  assert.equal(restart.list().length,52);
+  assert.equal(restart.get(id)?.projectId,project);
+  assert.equal(restart.get(id)?.turns[1].request,text);
+  assert.equal(restart.get(id)?.turns[1].reply.length,32001);
+  let raw='',seq=0;
+  const legacy=new ConversationRepository({read:async()=>raw,write:async value=>{raw=value;}},()=>String(++seq));
+  legacy.useEtaEmptyConversationPolicy();await legacy.load();
+  const oldProject=await legacy.createLocalProject('旧格式');
+  for(let i=0;i<50;i++)await legacy.createInLocalProject(oldProject);
+  await assert.rejects(legacy.createInLocalProject(oldProject),/50 个会话/);
+  await assert.rejects(legacy.begin(legacy.selectedId,text,'m','p','chat'),/8000/);
+  assert.throws(()=>normalizeSharedContent([{text}],'self'));
+});
+
+test('a fresh transaction lease still cleans up messages, chunks and sidecars, including on backup replacement',async t=>{
+  const sql=new RuntimeSql();t.after(()=>sql.close());
+  const {repo,db}=fixture(sql);
+  await repo.load();
+  await repo.begin('c0','新'.repeat(32000),'m','p','chat','next');
+  await repo.finish('c0','next','completed','好'.repeat(32000));
+  await sql.execute('PRAGMA foreign_keys=OFF');
+  await repo.truncateFrom('c0','next');
+  assert.equal((await sql.query('SELECT id FROM pang_turns')).length,1);
+  assert.equal((await sql.query('SELECT * FROM agent_text_chunks')).length,0);
+  await sql.execute("INSERT INTO conversation_context_checkpoints VALUES('c0','[]','[]')");
+  await sql.begin();
+  await db.replaceInTransaction({version:1,selectedId:'c2',conversations:[chat(2)]});
+  await sql.commit();
+  assert.equal((await sql.query('SELECT id FROM pang_turns')).length,1);
+  assert.equal((await sql.query('SELECT id FROM pang_chat_headers')).length,1);
+  assert.equal((await sql.query('SELECT * FROM conversation_context_checkpoints')).length,0);
+  assert.equal((await sql.query('SELECT * FROM conversation_messages')).length,2);
+  const restart=fixture(sql).repo;
+  await restart.load();
+  assert.equal(restart.get('c2')?.turns[0].reply,'回复 0');
+  assert.equal(restart.get('c0'),undefined);
+});
+
+test('the transaction verifies empty and long draft documents without requesting oversized RDB cells',async t=>{
+  const sql=new RuntimeSql();t.after(()=>sql.close());
+  fixture(sql);
+  const raw='甲'.repeat(16383)+'🚀'.repeat(40000);
+  await sql.execute("INSERT INTO documents VALUES('drafts',?),('blank',''),('exact',?)",[raw,'甲'.repeat(16384)]);
+  const rows=await readBackupPayloads(sql,'SELECT id,payload FROM documents');
+  assert.equal(rows.get('drafts'),raw);
+  assert.equal(rows.get('blank'),'');
+  assert.equal(rows.get('exact'),'甲'.repeat(16384));
+});
+
+test('a migrated empty history stays durable across an ordinary reply and transient drafts stay private',async t=>{
+  const sql=new RuntimeSql();t.after(()=>sql.close());
+  const {repo}=fixture(sql,{version:1,selectedId:'c0',conversations:[chat(0,0)]});
+  repo.useEtaEmptyConversationPolicy();
+  await repo.load();
+  const id=await repo.create();
+  await repo.begin(id,'第一条','m','p','chat','q1');
+  await repo.finish(id,'q1','completed','回应');
+  const draft=await repo.create();
+  const restart=fixture(sql).repo;
+  await restart.load();
+  assert.equal(restart.selectedId,id);
+  assert.equal(restart.get(id)?.turns[0].reply,'回应');
+  assert.equal(restart.get('c0')?.turns.length,0);
+  assert.equal(restart.get(draft),undefined);
 });

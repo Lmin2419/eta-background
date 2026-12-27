@@ -6,6 +6,8 @@ import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermis
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 
+interface ControlCaption {value:ResourceStr}
+interface ControlToggle {label:ResourceStr;value:boolean;pending:boolean;action:(on:boolean)=>void}
 @Component
 export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
@@ -77,26 +79,26 @@ export struct DesktopControls {
   @Builder private title(value:ResourceStr){
     Text(value).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).padding({top:S.Md})
   }
-  @Builder private caption(value:ResourceStr){
-    Text(value).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
+  @Builder private caption(model:ControlCaption){
+    Text(model.value).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
   }
-  @Builder private toggle(label:ResourceStr,value:boolean,pending:boolean,action:(on:boolean)=>void){
+  @Builder private toggle(model:ControlToggle){
     Row(){
-      Text(label).fontSize(T.Body).layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
-      Toggle({type:ToggleType.Switch,isOn:value}).enabled(this.ready&&!pending).onChange(action)
+      Text(model.label).fontSize(T.Body).layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
+      Toggle({type:ToggleType.Switch,isOn:model.value}).enabled(this.ready&&!model.pending).onChange(model.action)
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
   }
   @Builder private permissionSection(){
     this.title($r('app.string.desktop_permission_title'))
-    this.caption($r('app.string.desktop_permission_dialog_summary'))
+    this.caption({value:$r('app.string.desktop_permission_dialog_summary')})
     Button(this.controls.permission||$r('app.string.desktop_permission_title')).enabled(this.ready)
       .onClick(()=>{this.permissions=!this.permissions;if(this.permissions)void this.client?.permissions();})
     if(this.permissions){
-      if(!this.controls.permissions.length){this.caption($r('app.string.desktop_permission_unavailable'))}
+      if(!this.controls.permissions.length){this.caption({value:$r('app.string.desktop_permission_unavailable')})}
       ForEach(this.controls.permissions,(option:DeskOption)=>{
         Column({space:S.Sm}){
           Text(option.name).fontSize(T.Body).fontColor(option.value===this.controls.permission?$r('app.color.pang_accent'):$r('app.color.pang_text_primary'))
-          if(option.description){this.caption(option.description)}
+          if(option.description){this.caption({value:option.description})}
         }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Md).backgroundColor($r('app.color.pang_surface_sunken'))
           .borderRadius(R.Md).enabled(this.ready&&option.value!==this.controls.permission).onClick(()=>this.selectPermission(option.value))
       },(option:DeskOption)=>renderKey(option.value,option))
@@ -106,10 +108,10 @@ export struct DesktopControls {
     this.title($r('app.string.desktop_goal_title'))
     if(this.controls.goal&&!this.editing){
       Text(this.controls.goal.objective).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-      this.caption(this.phase(this.controls.goal.phase))
-      if(this.controls.goal.reason){this.caption(this.controls.goal.reason)}
+      this.caption({value:this.phase(this.controls.goal.phase)})
+      if(this.controls.goal.reason){this.caption({value:this.controls.goal.reason})}
       if(this.controls.goal.maxRounds>0){
-        this.caption($r('app.string.desktop_goal_rounds',this.controls.goal.rounds,this.controls.goal.maxRounds))
+        this.caption({value:$r('app.string.desktop_goal_rounds',this.controls.goal.rounds,this.controls.goal.maxRounds)})
       }
       Flex({wrap:FlexWrap.Wrap}){
         if(this.controls.goal.phase==='active'){
@@ -124,7 +126,7 @@ export struct DesktopControls {
         Button($r('app.string.desktop_goal_clear')).onClick(()=>this.clearGoal())
       }.enabled(this.ready)
     }else{
-      this.caption($r('app.string.desktop_goal_summary'))
+      this.caption({value:$r('app.string.desktop_goal_summary')})
       TextArea({text:this.objective,placeholder:$r('app.string.desktop_goal_hint')}).onChange((text:string)=>{this.objective=text;})
       Row({space:S.Md}){
         if(this.editing){Button($r('app.string.action_cancel')).onClick(()=>{this.editing=false;this.objective='';})}
@@ -135,18 +137,18 @@ export struct DesktopControls {
   }
   @Builder private jobsSection(){
     this.title($r('app.string.desktop_jobs_title'))
-    if(!this.controls.jobs.length){this.caption($r('app.string.desktop_jobs_empty'))}
+    if(!this.controls.jobs.length){this.caption({value:$r('app.string.desktop_jobs_empty')})}
     ForEach(this.controls.jobs,(job:DeskJob)=>{
       Column({space:S.Sm}){
         Text(job.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-        this.caption(this.status(job))
-        if(job.progress){this.caption(job.progress)}
-        if(job.detail){this.caption(job.detail)}
+        this.caption({value:this.status(job)})
+        if(job.progress){this.caption({value:job.progress})}
+        if(job.detail){this.caption({value:job.detail})}
       }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface_sunken'))
         .borderRadius(R.Md).onClick(()=>this.selectJob(job.id))
       if(this.selected===job.id){
-        if(this.gap){this.caption($r('app.string.desktop_job_output_gap'))}
-        this.caption(this.output||$r('app.string.desktop_job_output_empty'))
+        if(this.gap){this.caption({value:$r('app.string.desktop_job_output_gap')})}
+        this.caption({value:this.output||$r('app.string.desktop_job_output_empty')})
         if(job.status==='running'){
           Button($r('app.string.action_stop')).enabled(this.ready).onClick(()=>{void this.client?.killJob(job.id);})
         }
@@ -155,31 +157,31 @@ export struct DesktopControls {
   }
   @Builder private teamSection(){
     this.title($r('app.string.desktop_team_title'))
-    this.toggle($r('app.string.desktop_team_enable'),this.controls.team,false,(enabled:boolean)=>{void this.client?.team(enabled);})
-    this.caption(this.controls.team?$r('app.string.desktop_team_enable_summary'):$r('app.string.desktop_team_off_summary'))
-    if(this.controls.failure){this.caption(this.controls.failure)}
-    if(this.controls.team&&!this.controls.tasks.length){this.caption($r('app.string.desktop_team_empty'))}
+    this.toggle({label:$r('app.string.desktop_team_enable'),value:this.controls.team,pending:false,action:(enabled:boolean)=>{void this.client?.team(enabled);}})
+    this.caption({value:this.controls.team?$r('app.string.desktop_team_enable_summary'):$r('app.string.desktop_team_off_summary')})
+    if(this.controls.failure){this.caption({value:this.controls.failure})}
+    if(this.controls.team&&!this.controls.tasks.length){this.caption({value:$r('app.string.desktop_team_empty')})}
     ForEach(this.controls.tasks,(task:DeskTask)=>{
       Column({space:S.Sm}){
         Text(task.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-        this.caption(task.status==='completed'?$r('app.string.desktop_team_completed'):
-          task.status==='in_progress'?$r('app.string.desktop_team_in_progress'):$r('app.string.desktop_team_pending'))
-        if(task.owner){this.caption($r('app.string.desktop_team_owner',task.owner))}
-        if(task.blockedBy.length){this.caption($r('app.string.desktop_team_blocked',task.blockedBy.join(', ')))}
-        if(task.description){this.caption(task.description)}
+        this.caption({value:task.status==='completed'?$r('app.string.desktop_team_completed'):
+          task.status==='in_progress'?$r('app.string.desktop_team_in_progress'):$r('app.string.desktop_team_pending')})
+        if(task.owner){this.caption({value:$r('app.string.desktop_team_owner',task.owner)})}
+        if(task.blockedBy.length){this.caption({value:$r('app.string.desktop_team_blocked',task.blockedBy.join(', '))})}
+        if(task.description){this.caption({value:task.description})}
       }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
     },(task:DeskTask)=>renderKey(task.id,task))
   }
   build(){
     Scroll(){
       Column({space:S.Sm}){
-        if(this.error){this.caption($r('app.string.desktop_err_request_failed'))}
+        if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
         DesktopInspect({client:this.client,usage:this.usage,features:this.features})
         if(this.features.includes('permissions')){this.permissionSection()}
         if(this.features.includes('plan')){
-          this.toggle($r('app.string.desktop_plan_mode'),this.controls.plan,this.controls.planPending,(on:boolean)=>{void this.client?.plan(on);})
-          this.caption(this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary'))
-          if(this.controls.planReply){this.caption(this.controls.planReply)}
+          this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,action:(on:boolean)=>{void this.client?.plan(on);}})
+          this.caption({value:this.controls.planPending?$r('app.string.desktop_plan_pending'):$r('app.string.desktop_plan_mode_summary')})
+          if(this.controls.planReply){this.caption({value:this.controls.planReply})}
         }
         if(this.features.includes('goal')){this.goalSection()}
         if(this.features.includes('jobs')){this.jobsSection()}

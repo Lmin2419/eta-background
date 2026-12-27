@@ -102,3 +102,29 @@ test('home controller opens all three scheduled pages and refuses deleted detail
  assert.equal(c.openLinePage('ScheduledTaskEditor',id),true);c.back();c.back();await c.ports.scheduled!.remove(id);
  assert.equal(c.openLinePage('ScheduledTaskDetail',id),false);c.foreground(false);
 });
+
+test('ScheduledTaskRepository admits more than 50 tasks and reopens the latest 100 runs per task',async()=>{
+ const store=memory();let ids=0,runs=0;
+ const open=()=>new ScheduledTasks(store,()=>String(++ids),async()=>String(++runs),undefined,()=>at);
+ let svc=open();await svc.load();
+ for(let n=0;n<55;n++)await svc.save({...draft(),name:'task '+n,enabled:false});
+ const last=svc.snapshot().tasks[54].id;
+ svc.foreground(true);
+ try{
+  for(let n=0;n<101;n++)await svc.run(last);
+ }finally{svc.foreground(false);}
+ svc=open();await svc.load();
+ const saved=svc.snapshot();
+ assert.equal(saved.loaded,true);assert.equal(saved.tasks.length,55);
+ assert.equal(saved.tasks[0].history.length,0);
+ assert.equal(saved.tasks[54].history.length,100);
+ assert.equal(saved.tasks[54].history[0].summary,'101');
+ assert.equal(saved.tasks[54].history.at(-1)?.summary,'2');
+ await svc.toggle(last,true);
+ assert.ok(svc.snapshot().tasks[54].next!>at);
+ await svc.remove(saved.tasks[0].id);
+ const again=open();await again.load();assert.equal(again.snapshot().tasks.length,54);
+ assert.equal(again.snapshot().tasks.at(-1)?.history.length,100);
+ await assert.rejects(again.save({...draft(),prompt:'x'.repeat(8001)}));
+ await assert.rejects(again.save({...draft(),name:'x'.repeat(81)}));
+});

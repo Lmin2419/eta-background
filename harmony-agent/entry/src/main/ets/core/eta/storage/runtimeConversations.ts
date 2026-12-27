@@ -48,6 +48,25 @@ function turnMetadata(turn: ChatTurn): string {
 const empty = (): ConversationDocument => ({version:1, selectedId:'', conversations:[]});
 function verify(condition: boolean): void { if (!condition) throw Error('会话迁移核验失败，原记录已保留'); }
 
+/** Check even the old backup rows through bounded cursor cells. The caller
+ * supplies a SELECT id,payload statement from the restore adapter. SQLite
+ * counts Unicode characters, so a chunk never splits an emoji. */
+export async function readBackupPayloads(sql: ConversationSqlConnection, statement: string): Promise<Map<string,string>> {
+  const entries=new Map<string,string>();
+  for(let offset=1;;offset+=CHUNK_CHARS){
+    const rows=await sql.query('SELECT id,substr(payload,?,?) AS part,length(payload) AS size FROM ('+statement+') WHERE length(payload)>=?',
+      [offset,CHUNK_CHARS,offset-1]);
+    let more=false;
+    for(const row of rows){
+      verify(typeof row.id==='string'&&typeof row.part==='string'&&typeof row.size==='number');
+      const id=String(row.id);
+      entries.set(id,(entries.get(id)||'')+row.part);
+      if(offset+CHUNK_CHARS<=Number(row.size))more=true;
+    }
+    if(!more)return entries;
+  }
+}
+
 export class RuntimeConversations {
   private sql: NamespacedSql;
   private database: SqlConversationDatabase;
@@ -64,6 +83,13 @@ export class RuntimeConversations {
     await this.database.transaction(async () => {
       await this.sql.execute('CREATE TABLE IF NOT EXISTS pang_chat_headers (id TEXT PRIMARY KEY REFERENCES eta_conversations(id) ON DELETE CASCADE, metadata TEXT NOT NULL)');
       await this.sql.execute('CREATE TABLE IF NOT EXISTS pang_turns (id TEXT PRIMARY KEY REFERENCES conversation_messages(id) ON DELETE CASCADE, metadata TEXT NOT NULL)');
+      // RdbStore.createTransaction() may lease a fresh connection. FK enforcement
+      // is per connection and cannot be enabled after BEGIN. Retain cascades
+      // even on a new lease with the SQLite default foreign_keys=OFF.
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_turn AFTER DELETE ON conversation_messages BEGIN DELETE FROM pang_turns WHERE id=OLD.id; END');
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_messages AFTER DELETE ON eta_conversations BEGIN DELETE FROM conversation_messages WHERE conversationId=OLD.id; END');
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_checkpoint AFTER DELETE ON eta_conversations BEGIN DELETE FROM conversation_context_checkpoints WHERE conversationId=OLD.id; END');
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_header AFTER DELETE ON eta_conversations BEGIN DELETE FROM pang_chat_headers WHERE id=OLD.id; END');
     });
   }
   private async active(): Promise<boolean> {

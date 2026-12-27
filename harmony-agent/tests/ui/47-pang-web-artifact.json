@@ -1,0 +1,90 @@
+{
+  "name": "47-pang-web-artifact",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "type": "page-card-47",
+      "delay": 0.08
+    },
+    {
+      "waitFor": {
+        "id": "eta-send"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-send"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Sample page"
+      },
+      "timeout": 30
+    },
+    {
+      "tap": {
+        "id": "artifact-source"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "收起代码"
+      }
+    },
+    {
+      "tap": {
+        "id": "artifact-source"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "查看代码"
+      }
+    },
+    {
+      "tap": {
+        "id": "artifact-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "artifact-preview-web"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "artifact-close"
+      }
+    },
+    {
+      "screenshot": "47-pang-web-artifact"
+    },
+    {
+      "tap": {
+        "id": "artifact-close"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "artifact-open"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "artifact-preview-web"
+      }
+    }
+  ]
+}

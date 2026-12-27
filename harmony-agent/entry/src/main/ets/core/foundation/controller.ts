@@ -245,7 +245,7 @@ export class FoundationController {
       usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn),decodeMs:turn.usage?.decodeMs,decodeTokens:turn.usage?.decodeTokens
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
-    let messages = foundationChatMessages(rows,this.messageCache.get(id),chatToolSteps(presented));
+    let messages = foundationChatMessages(rows,this.messageCache.get(id),chatToolSteps(presented,selected));
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
@@ -639,7 +639,7 @@ export class FoundationController {
       if(!await this.launcherReady())return false;
       this.promptOnForeground='';
       return this.action(async()=>{
-        const share=normalizeSharedContent(rows,selfBundle);
+        const share=normalizeSharedContent(rows,selfBundle,this.ports.chats.textImportLimits.request);
         const chats=this.ports.chats,drafts=this.ports.drafts,shelf=this.ports.attachments;
         if(share.files.length&&!shelf?.receive)throw Error('分享附件不可用');
         this.voice.stop();this.localSelection.clear();
