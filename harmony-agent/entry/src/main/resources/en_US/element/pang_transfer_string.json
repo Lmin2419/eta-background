@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "pang_restore_scope",
-      "value": "Counts above describe the source file. Deleted chats, images, attachment files, avatars and context snapshots are excluded. Restoring clears drafts, subagent settings and subagent history. Save important data first."
+      "value": "Current data will be backed up automatically. Restoring replaces local conversations and settings and clears drafts, subagent settings and history. Only files embedded in the backup can be restored."
     },
     {
       "name": "pang_export_scope",
@@ -10,7 +10,7 @@
     },
     {
       "name": "pang_transfer_limits",
-      "value": "Up to 8 MB, 50 chats and 200 turns per chat. Import stops if messages are too long or the local storage limit is exceeded."
+      "value": "Android backups can be up to 512 MiB after decryption. Review incompatible items before restoring."
     },
     {
       "name": "pang_backup_body_invalid",
@@ -19,6 +19,66 @@
     {
       "name": "pang_backup_model_incompatible",
       "value": "Incompatible model settings. Check model-specific headers, duplicate model IDs, thinking levels, Vertex AI and protocol overrides. Model URLs must share the provider’s HTTPS origin."
+    },
+    {
+      "name": "pang_skipped_items",
+      "value": "These incompatible items are skipped. Numbers indicate positions in the backup."
+    },
+    {
+      "name": "pang_skip_provider",
+      "value": "Provider"
+    },
+    {
+      "name": "pang_skip_model",
+      "value": "Model"
+    },
+    {
+      "name": "pang_skip_project",
+      "value": "Project or link"
+    },
+    {
+      "name": "pang_skip_conversation",
+      "value": "Conversation"
+    },
+    {
+      "name": "pang_skip_message",
+      "value": "Message"
+    },
+    {
+      "name": "pang_skip_attachment",
+      "value": "Message with attachment"
+    },
+    {
+      "name": "pang_skip_avatar",
+      "value": "Avatar"
+    },
+    {
+      "name": "pang_skip_checkpoint",
+      "value": "Checkpoint"
+    },
+    {
+      "name": "pang_skip_role",
+      "value": "Character or binding"
+    },
+    {
+      "name": "pang_skip_persona",
+      "value": "Persona"
+    },
+    {
+      "name": "pang_skip_memory",
+      "value": "Character memory"
+    },
+    {
+      "name": "pang_skip_settings",
+      "value": "Device or subagent settings"
+    },
+    {
+      "name": "pang_skip_selection",
+      "value": "Selection"
+    },
+    {
+      "name": "pang_skip_revision",
+      "value": "Revision or journal"
     }
   ]
 }
