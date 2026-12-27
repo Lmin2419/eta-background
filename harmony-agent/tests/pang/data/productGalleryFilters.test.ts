@@ -45,7 +45,7 @@ test('actual source-open helper rejects stale, forged, duplicate and missing ide
 });
 test('existing actual gallery uses Android resource keys, strict source-open, original preview owner and no new web/file access',()=>{
  const root=new URL('../../../entry/src/main/',import.meta.url),src=(f:string)=>readFileSync(new URL(f,root),'utf8');
- const view=src('ets/ui/harmony/PangGalleryScreen.ets');
+ const view=src('ets/ui/pang/data/ArtifactLibraryScreen.ets');
  const filters=[...view.matchAll(/this\.filter\(\$r\('app\.string\.(library39_\w+)'\),([^)]*)\)/g)].map(m=>[m[1],m[2]]);
  assert.deepEqual(filters,[['library39_all','null'],['library39_web',"'web'"],['library39_chart',"'chart'"],['library39_table',"'table'"],['library39_image',"'image'"],['library39_file',"'file'"]]);
  for(const locale of ['base','en_US','zh_Hant']){
@@ -65,4 +65,20 @@ test('existing actual gallery uses Android resource keys, strict source-open, or
  assert.ok(scenario.steps.some((s:{tap?:{id?:string}})=>s.tap?.id==='pang-hub-tab-gallery'));
  assert.ok(scenario.steps.some((s:{tap?:{id?:string}})=>s.tap?.id==='pang-gallery-filter-web'));
  assert.ok(scenario.steps.every((s:{tapAt?:unknown})=>s.tapAt===undefined));
+});
+
+test('both real hub and registered route mount the same data page, not the independent preview candidate',async()=>{
+ const f=await createProductGalleryFlowFixture(),c=f.controller;await c.initialize();
+ const before=c.ports.chats.snapshot();c.navigateHub('gallery');assert.equal(c.snapshot().screen,'gallery');
+ c.back();assert.equal(c.snapshot().screen,'chat');
+ assert.equal(c.openLinePage('ArtifactLibrary','unexpected'),false);
+ assert.equal(c.openLinePage('ArtifactLibrary'),true);assert.deepEqual(c.snapshot().linePages,[{name:'ArtifactLibrary',argument:''}]);
+ c.back();assert.deepEqual(c.snapshot().linePages,[]);
+ assert.deepEqual(c.ports.chats.snapshot(),before);assert.equal(f.rejectedRequests(),0);
+ const root=new URL('../../../entry/src/main/',import.meta.url),src=(f:string)=>readFileSync(new URL(f,root),'utf8');
+ const shell=src('ets/ui/eta/navigation/AgentAppShell.ets');
+ assert.match(shell,/name:'ArtifactLibrary'/);
+ assert.match(src('ets/ui/pang/base/PangLinePages.ets'),/DataPages\(/);
+ assert.match(src('ets/ui/pang/data/DataPages.ets'),/ArtifactLibraryScreen\(\{/);
+ assert.doesNotMatch(shell,/import.*PangGalleryScreen/);
 });

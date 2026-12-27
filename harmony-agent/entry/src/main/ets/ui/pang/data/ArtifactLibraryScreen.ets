@@ -1,22 +1,24 @@
-// Local PANG gallery: only committed app-local artifact metadata, never webpage execution.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/library/LibraryScreen.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+// Only committed app-local artifact metadata, never webpage execution.
 import { LengthMetrics } from '@kit.ArkUI';
-import { ConversationDocument } from '../../core/conversations';
-import { ArtifactKind, CatalogResult, CatalogEntry, LocalPreview, localArtifactCatalog } from '../../core/eta/presentation/localArtifactCatalog';
-import { localGallerySourceId } from '../../core/eta/presentation/localGalleryView';
-import { GalleryConversationDate, GalleryDisplayFilter, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../core/pang/data/galleryDisplayLayout';
-import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
-import { localChartView, PreviewChartView } from '../../core/eta/presentation/localArtifactPreview';
-import { PangLocalArtifactPreview } from './PangLocalArtifactPreview';
-import { PangStaticGraphicPreview } from '../pang/data/PangStaticGraphicPreview';
-import { StaticGraphicView,staticGraphicView } from '../../core/pang/data/staticGraphic';
-import { GalleryFullAccess, galleryPreviewBack } from '../../core/pang/data/galleryFullOwner';
-import { currentGallerySample, gallerySampleMatches } from '../../core/pang/data/gallerySamplePreview';
-import { SelectedCsvArtifact } from '../../core/pang/data/selectedCsvArtifact';
-import { SelectedCsvArtifactViewer } from '../pang/data/SelectedCsvArtifactViewer';
-import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
+import { ConversationDocument } from '../../../core/conversations';
+import { ArtifactKind, CatalogResult, CatalogEntry, LocalPreview, localArtifactCatalog } from '../../../core/eta/presentation/localArtifactCatalog';
+import { localGallerySourceId } from '../../../core/eta/presentation/localGalleryView';
+import { GalleryConversationDate, GalleryDisplayFilter, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../../core/pang/data/galleryDisplayLayout';
+import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
+import { localChartView, PreviewChartView } from '../../../core/eta/presentation/localArtifactPreview';
+import { PangLocalArtifactPreview } from '../../harmony/PangLocalArtifactPreview';
+import { PangStaticGraphicPreview } from './PangStaticGraphicPreview';
+import { StaticGraphicView,staticGraphicView } from '../../../core/pang/data/staticGraphic';
+import { GalleryFullAccess, galleryPreviewBack } from '../../../core/pang/data/galleryFullOwner';
+import { currentGallerySample, gallerySampleMatches } from '../../../core/pang/data/gallerySamplePreview';
+import { SelectedCsvArtifact } from '../../../core/pang/data/selectedCsvArtifact';
+import { SelectedCsvArtifactViewer } from './SelectedCsvArtifactViewer';
+import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 
 @Component
-export struct PangGalleryScreen {
+export struct ArtifactLibraryScreen {
   // Root must supply its already-loaded ConversationRepository.snapshot and existing local select action.
   readSnapshot: () => ConversationDocument | null = () => null;
   onOpenSource: (id: string) => Promise<boolean> = async (_id: string) => false;

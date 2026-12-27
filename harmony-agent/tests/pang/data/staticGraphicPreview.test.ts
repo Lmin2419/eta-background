@@ -98,7 +98,7 @@ test('renderer draws only projected native geometry through existing explicit ga
  const renderer=readFileSync(new URL('ets/ui/pang/data/PangStaticGraphicPreview.ets',root),'utf8');
  assert.match(renderer,/Rect\(\).*\.fill\(shape.fill\)/);assert.match(renderer,/Circle\(\).*\.fill\(shape.fill\)/);
  assert.doesNotMatch(renderer,/WebView|Web\(|loadUrl|loadData|fetch\(|fileIo|Image\(|Canvas\(|\.onClick\(/);
- const product=readFileSync(new URL('ets/ui/harmony/PangGalleryScreen.ets',root),'utf8');
+ const product=readFileSync(new URL('ets/ui/pang/data/ArtifactLibraryScreen.ets',root),'utf8');
  assert.match(product,/currentGallerySample\(this.readSnapshot\(\),entry\)/);
  assert.match(product,/entry.graphicPreview===true/);assert.match(product,/PangStaticGraphicPreview\(\{view:this.previewGraphic\}\)/);
  const scene=JSON.parse(readFileSync(new URL('local-number-artifact-preview.json',import.meta.url),'utf8'));

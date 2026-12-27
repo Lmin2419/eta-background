@@ -291,6 +291,10 @@ export class FoundationController {
     if(!this.localSettingsEntryAllowed('About'))return false;
     this.navigate('localDiagnostics');return this.navigation.screen==='localDiagnostics';
   }
+  openLocalDiagnosticsLinePageFromSettings():boolean{
+    if(!this.localSettingsEntryAllowed('About'))return false;
+    return this.openLinePage('LocalDiagnostics');
+  }
   openHarmonyEntryFromSettings(row:string):boolean{
     if(row==='background_diagnostics_title'){
       if(!this.localSettingsEntryAllowed('About'))return false;

@@ -25,7 +25,10 @@ test('fixed nine settings category keys reject unknown or untyped data',()=>{
 });
 test('existing local metadata maps only implemented native local screen callbacks',()=>{
   assert.deepEqual(PANG_ROUTE_DECLARATIONS.filter(x=>x.available&&!x.linePage).map(x=>x.name).sort(),
-    ['Home','Settings','AppearanceSettings','Memory','ModelProviders','ModelProviderDetail','Usage','LocalDiagnostics'].sort());
+    ['Home','Settings','AppearanceSettings','Memory','ModelProviders','ModelProviderDetail','Usage'].sort());
+  assert.equal(PANG_ROUTE_DECLARATIONS.find(x=>x.name==='LocalDiagnostics')?.linePage,true);
+  assert.equal(existingPangLocalRoute('LocalDiagnostics'),undefined);
+  assert.equal(PANG_ROUTE_DECLARATIONS.find(x=>x.name==='ArtifactLibrary')?.linePage,true);
   assert.equal(existingPangLocalRoute('Home')?.existingLocalCallback,'home');
   assert.equal(existingPangLocalRoute('ModelProviderDetail')?.argument,'local-id');
   for(const name of ['SettingsCategory','DesktopChat','DesktopSessions','Tools','Browser','McpServers','SpeechSettings','ArtifactLibrary','Unknown',null,{}]){

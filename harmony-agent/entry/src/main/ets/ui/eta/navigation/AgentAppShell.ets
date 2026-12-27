@@ -22,11 +22,10 @@ import { PangTrialScreen } from '../../harmony/PangTrialScreen';
 import { LocalConversationImportScreen } from '../pages/import/LocalConversationImportScreen';
 import { PangProjectsScreen } from '../../harmony/PangProjectsScreen';
 import { PangUsageScreen } from '../../harmony/PangUsageScreen';
-import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
+import { DataPages } from '../../pang/data/DataPages';
 import { PangLocalRoleScreen } from '../../harmony/PangLocalRoleScreen';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { canReadGalleryFull, GalleryFullOwner, GalleryFullAccess } from '../../../core/pang/data/galleryFullOwner';
-import { PangGalleryScreen } from '../../harmony/PangGalleryScreen';
 import { PangHomeTabs, PangHubTab, PangHomeTabMetrics } from '../components/PangHomeTabs';
 import { ConversationDocument } from '../../../core/conversations';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
@@ -70,7 +69,7 @@ export struct AgentAppShell {
   }
   private localDiagnosticsEntryAction():(()=>void)|undefined{
     const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
-    return ():void=>{c.openLocalDiagnosticsFromSettings();};
+    return ():void=>{c.openLocalDiagnosticsLinePageFromSettings();};
   }
   private harmonyEntryAction():((row:string)=>void)|undefined{
     const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
@@ -189,7 +188,7 @@ export struct AgentAppShell {
       Column() {
         this.error()
         Column() {
-          if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, controller:this.controller, page:linePageFromIdentity(name) }) }
+          if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, controller:this.controller, page:linePageFromIdentity(name),readArtifactSnapshot:()=>this.gallerySnapshot(),onOpenArtifactSource:(id:string)=>this.openGallerySource(id),attachArtifactFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
           else if (name === AppRouteName.ModelProviders) { ModelProviderListScreen({ state: this.state, controller: this.controller }) }
           else if (name === AppRouteName.ModelProviderDetail || name === AppRouteName.ModelProviderNew) { ModelProviderDetailScreen({ state: this.state, controller: this.controller }) }
           else if (name === AppRouteName.CommunityCatalog) { CommunityCatalogScreen({state:this.state,controller:this.controller}) }
@@ -199,9 +198,9 @@ export struct AgentAppShell {
           else if (name === 'PangBackupInventory') { PangBackupInventoryScreen({ pickerEnabled: !this.preview && this.state.ready, onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangLocalRoles') { PangLocalRoleScreen({ repository: this.controller?.ports.localRoles??null, onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangUsage') { PangUsageScreen({ readSnapshot: () => this.gallerySnapshot(), onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangLocalDiagnostics') { PangLocalDiagnosticsScreen({ appReady: this.state.ready, appBusy: this.state.busy, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: (): void => { this.controller?.back(); } }) }
+          else if (name === 'PangLocalDiagnostics') { DataPages({state:this.state,controller:this.controller,name:'LocalDiagnostics'}) }
           else if (name === 'PangProjects') { PangProjectsScreen({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); } }) }
-          else if (name === 'PangGallery') { PangGalleryScreen({ readSnapshot: () => this.gallerySnapshot(), onOpenSource: (id: string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); },attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
+          else if (name === 'PangGallery') { DataPages({state:this.state,controller:this.controller,name:'ArtifactLibrary',readSnapshot:()=>this.gallerySnapshot(),onOpenSource:(id:string)=>this.openGallerySource(id),attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync)}) }
           else if (name === 'PangTasks') { PangTaskCenter({ view: localTasksFor(this.controller, this.state), controller: this.controller, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangProbe') { PangTrialScreen({ preview: this.preview, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'HarmonyPhoneOps') { PhoneOpsScreen({ shell: this.controller }) }
@@ -221,7 +220,7 @@ export struct AgentAppShell {
       }.width('100%').height('100%')
     // 底色画在 NavDestination 上，才会一直铺到状态栏和屏幕底边，跟着页面一起滑。
     }.backgroundColor(name==='PangLocalHistory'||name==='PangLocalArchive'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
-      .hideTitleBar(true).onBackPressed(() => { if(name==='PangGallery'&&this.galleryFullOwner.back())return true;this.controller?.back(); return true; })
+      .hideTitleBar(true).onBackPressed(() => { if((name==='PangGallery'||linePageFromIdentity(name)?.name==='ArtifactLibrary')&&this.galleryFullOwner.back())return true;this.controller?.back(); return true; })
   }
   @Builder private modelSheet() { RemoteModelImportSheet({ state: this.state, controller: this.controller }) }
   private attachGalleryFullOwner(back:()=>boolean,sync:()=>void):GalleryFullAccess|null {
