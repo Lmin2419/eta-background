@@ -18,5 +18,9 @@
   {
     "file": "60-pang-recorded-local-time.json",
     "page": "pages/PangThinkingPreview"
+  },
+  {
+    "file": "61-pang-partial-disconnect.json",
+    "page": "pages/PangPartialResponsePreview"
   }
 ]
