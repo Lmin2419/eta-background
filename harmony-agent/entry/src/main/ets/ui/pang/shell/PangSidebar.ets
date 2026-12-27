@@ -55,7 +55,7 @@ export struct PangSidebar {
     Button({type:ButtonType.Normal}){
       Row({space:G.Md}){
         Image($r('app.media.pang_symbol_image')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary'))
-        Text($r('app.string.library39_title')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Text($r('app.string.library39_title')).id('pang-hub-tab-gallery').fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       }.width('100%')
     }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding(G.Md).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-sidebar-gallery').accessibilityText($r('app.string.library39_title')).onClick(()=>this.onOpenGallery?.())

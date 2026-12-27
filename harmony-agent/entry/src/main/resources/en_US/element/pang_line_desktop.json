@@ -1,0 +1,116 @@
+{
+  "string": [
+    {
+      "name": "desktop_approval_allow",
+      "value": "Allow once"
+    },
+    {
+      "name": "desktop_approval_reject",
+      "value": "Reject"
+    },
+    {
+      "name": "desktop_approval_title",
+      "value": "Allow %1$s?"
+    },
+    {
+      "name": "desktop_err_bad_token",
+      "value": "Incorrect token (HTTP %1$d)"
+    },
+    {
+      "name": "desktop_err_cert_mismatch_short",
+      "value": "Server certificate fingerprint doesn't match"
+    },
+    {
+      "name": "desktop_err_disconnected",
+      "value": "Connection to the computer was lost"
+    },
+    {
+      "name": "desktop_err_request_failed",
+      "value": "Request failed"
+    },
+    {
+      "name": "desktop_err_timeout",
+      "value": "The computer didn't respond in time"
+    },
+    {
+      "name": "desktop_error_old_plugin",
+      "value": "The computer plugin is too old for this. Update dsh-bridge and restart DSH."
+    },
+    {
+      "name": "desktop_forget",
+      "value": "Forget this computer"
+    },
+    {
+      "name": "desktop_full_result_title",
+      "value": "Full output"
+    },
+    {
+      "name": "desktop_idle_hint",
+      "value": "Message your computer…"
+    },
+    {
+      "name": "desktop_image",
+      "value": "Image"
+    },
+    {
+      "name": "desktop_load_older",
+      "value": "Load earlier"
+    },
+    {
+      "name": "desktop_loading",
+      "value": "Loading from the computer…"
+    },
+    {
+      "name": "desktop_new_session",
+      "value": "New session"
+    },
+    {
+      "name": "desktop_new_session_in",
+      "value": "New session in %1$s"
+    },
+    {
+      "name": "desktop_offline_hint",
+      "value": "Offline, showing the last synced content"
+    },
+    {
+      "name": "desktop_pair",
+      "value": "Connect"
+    },
+    {
+      "name": "desktop_pairing_code",
+      "value": "Pairing code"
+    },
+    {
+      "name": "desktop_pairing_hint",
+      "value": "Paste the pxp:// code printed by the server setup script. It fills in the address, certificate fingerprint and token."
+    },
+    {
+      "name": "desktop_pairing_invalid",
+      "value": "Not a valid pairing code"
+    },
+    {
+      "name": "desktop_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "desktop_running",
+      "value": "Running"
+    },
+    {
+      "name": "desktop_state_connected",
+      "value": "%1$s · %2$d ms"
+    },
+    {
+      "name": "desktop_state_connecting",
+      "value": "Connecting…"
+    },
+    {
+      "name": "desktop_state_refused",
+      "value": "Refused: %1$s"
+    },
+    {
+      "name": "desktop_working_hint",
+      "value": "The computer is working…"
+    }
+  ]
+}

@@ -46,6 +46,7 @@ export struct PangSettingsHome {
   }
   private rowTitle(key:string):ResourceStr{
     switch(key){
+      case 'desktop_title':return $r('app.string.desktop_title');
       case 'ui_model_provider_e8c7f5':return $r('app.string.ui_model_provider_e8c7f5');
       case 'ui_memory_b55ff5':return $r('app.string.ui_memory_b55ff5');
       case 'appearance_title':return $r('app.string.appearance_title');
@@ -118,6 +119,7 @@ export struct PangSettingsHome {
   }
   private categoryLabel(key:PangSettingsCategoryKey|string):ResourceStr{
     switch(key){
+      case 'Computer':case 'desktop_title':return $r('app.string.desktop_title');
       case 'Models':case 'settings_cat_models':return $r('app.string.settings_cat_models');
       case 'Conversation':case 'settings_conversation_memory':return $r('app.string.settings_conversation_memory');
       case 'Tools':case 'settings_cat_tools':return $r('app.string.settings_cat_tools');
@@ -163,6 +165,7 @@ export struct PangSettingsHome {
     return '';
   }
   private categoryIcon(key:PangSettingsCategoryKey):Resource{
+    if(key==='Computer')return $r('app.media.pang_symbol_computer_filled');
     if(key==='Models')return $r('app.media.pang_symbol_neurology_filled');
     if(key==='Conversation')return $r('app.media.pang_symbol_chat_filled');
     if(key==='Tools')return $r('app.media.pang_symbol_extension_filled');
@@ -192,6 +195,7 @@ export struct PangSettingsHome {
   private open(key:PangSettingsCategoryKey):void{
     if(this.categories().some(category=>category.key===key)){
       this.query='';
+      if(key==='Computer'){this.controller?.openLinePage('DesktopBridgeSettings');return;}
       if(this.onOpenCategory)this.onOpenCategory(key);else this.localCategory=key;
     }
   }

@@ -209,7 +209,7 @@
     "27-pang-gallery-local.json": {
       "name": "27-pang-gallery-local",
       "original_sha256": "4bc81a4837d9b95123d9e4b8298b09d7a045a1536739d8510c612e39505b26a5",
-      "accepted_sha256": "4bc81a4837d9b95123d9e4b8298b09d7a045a1536739d8510c612e39505b26a5",
+      "accepted_sha256": "9e00807b4b4bf18c90c50f3f3a4a49f413524df5312330a970d28226be2c3495",
       "lines": [
         "library",
         "media"
@@ -235,7 +235,7 @@
     "30-pang-local-hub-tabs.json": {
       "name": "30-pang-local-hub-tabs",
       "original_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
-      "accepted_sha256": "a4607bf915d8bc7b965bb7eb53ee580a9766b1d3ed5d9ee5da217740fec8e206",
+      "accepted_sha256": "e8e89199f31ecc08bea8c0df4dfcd786d0733909ee35353878d5ab760d5c2735",
       "lines": [
         "library",
         "shell",
@@ -296,7 +296,7 @@
     "37-local-artifact-preview.json": {
       "name": "37-local-artifact-preview",
       "original_sha256": "8f02b08738251bf7d2ecc053ae75a520a553780cfda6db3fb987baee3b066174",
-      "accepted_sha256": "8f02b08738251bf7d2ecc053ae75a520a553780cfda6db3fb987baee3b066174",
+      "accepted_sha256": "a698a6eb693ecfbf9103d84bd65dcb8e18929afdb1a4304e3e374934c0fed341",
       "lines": [
         "data",
         "media"
@@ -415,14 +415,14 @@
       "lines": [
         "data"
       ],
-      "accepted_sha256": "a521be892185f69527a78170cf0b191f46622eb94a1b7e9f5014b1c062333777"
+      "accepted_sha256": "47795fcfd106a868fadf2cd536711311d6b41ffe2cc102f62722d34e405c65b1"
     },
     "59-pang41-existing-gallery-grid.json": {
       "name": "59-pang41-existing-gallery-grid",
       "lines": [
         "data"
       ],
-      "accepted_sha256": "429cee9223bdf210901b8985e001accb96b02d7d3d0c9632ae95f08d52f3a0e6"
+      "accepted_sha256": "37f9a3c357f3bb361acbc87a13449cc839d3c977300e7358156c160e7c7d6f47"
     },
     "25-pang-trial.json": {
       "name": "25-pang-trial",

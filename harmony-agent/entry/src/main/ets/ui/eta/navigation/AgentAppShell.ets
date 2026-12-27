@@ -184,7 +184,7 @@ export struct AgentAppShell {
     if(this.state.localPanel){Blank().width('100%').height('100%')}
     else if(this.localPanelsReady()){
       ConversationPanePanel({state:this.state,controller:this.controller,onCloseSidebar:()=>this.controller?.drawer(false),
-        onOpenHistory:()=>{this.controller?.openHistory();},onOpenLocalSearch:()=>{this.controller?.openLocalSearch();}})
+        onOpenGallery:()=>this.controller?.navigateHub('gallery'),onOpenHistory:()=>{this.controller?.openHistory();},onOpenLocalSearch:()=>{this.controller?.openLocalSearch();}})
     }else{ConversationPanePanel({state:this.state,controller:this.controller})}
   }
   @Builder private localHistory(){
@@ -297,7 +297,7 @@ export struct AgentAppShell {
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {
-    PangHomeTabs({active:this.hubTab(),vertical:vertical,interactive:!this.state.busy,onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
+    PangHomeTabs({active:this.hubTab(),vertical:vertical,galleryInSidebar:true,onSelectDesktop:()=>{this.controller?.openLinePage('DesktopSessions');},interactive:!this.state.busy,onSelect:(tab:PangHubTab)=>this.controller?.navigateHub(tab)})
   }
   @Builder private navigationBody() {
     Navigation(this.pathStack) {

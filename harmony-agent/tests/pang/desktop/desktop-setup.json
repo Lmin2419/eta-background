@@ -1,0 +1,27 @@
+{
+  "name": "67-pang-desktop-setup",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {"waitFor":{"id":"pang-hub-tab-desktop"},"timeout":20},
+    {"tap":{"id":"pang-hub-tab-desktop"}},
+    {"waitFor":{"id":"desktop-settings"}},
+    {"expect":{"id":"desktop-setup","enabled":true}},
+    {"screenshot":"desktop-unconfigured"},
+    {"tap":{"id":"desktop-setup"}},
+    {"waitFor":{"id":"desktop-code"}},
+    {"expect":{"id":"desktop-pair","enabled":false}},
+    {"tap":{"id":"desktop-code"},"expectChange":false},
+    {"type":"invalid"},
+    {"tap":{"id":"desktop-pair","enabled":true}},
+    {"expect":{"text":"配对码无效"}},
+    {"screenshot":"desktop-pair-rejected"},
+    {"back":true},
+    {"waitFor":{"id":"desktop-settings"}},
+    {"tap":{"id":"desktop-settings"}},
+    {"waitFor":{"id":"desktop-code"}},
+    {"back":true},
+    {"waitFor":{"id":"desktop-setup"}},
+    {"back":true},
+    {"waitFor":{"id":"eta-composer"}}
+  ]
+}

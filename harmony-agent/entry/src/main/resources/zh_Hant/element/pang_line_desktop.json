@@ -1,0 +1,116 @@
+{
+  "string": [
+    {
+      "name": "desktop_approval_allow",
+      "value": "允許一次"
+    },
+    {
+      "name": "desktop_approval_reject",
+      "value": "拒絕"
+    },
+    {
+      "name": "desktop_approval_title",
+      "value": "允許 %1$s 執行？"
+    },
+    {
+      "name": "desktop_err_bad_token",
+      "value": "Token 不正確（HTTP %1$d）"
+    },
+    {
+      "name": "desktop_err_cert_mismatch_short",
+      "value": "伺服器憑證指紋不符"
+    },
+    {
+      "name": "desktop_err_disconnected",
+      "value": "與電腦的連線已中斷"
+    },
+    {
+      "name": "desktop_err_request_failed",
+      "value": "請求失敗"
+    },
+    {
+      "name": "desktop_err_timeout",
+      "value": "電腦回應逾時"
+    },
+    {
+      "name": "desktop_error_old_plugin",
+      "value": "電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。"
+    },
+    {
+      "name": "desktop_forget",
+      "value": "刪除連線設定"
+    },
+    {
+      "name": "desktop_full_result_title",
+      "value": "完整輸出"
+    },
+    {
+      "name": "desktop_idle_hint",
+      "value": "給電腦發訊息…"
+    },
+    {
+      "name": "desktop_image",
+      "value": "圖片"
+    },
+    {
+      "name": "desktop_load_older",
+      "value": "載入更早的"
+    },
+    {
+      "name": "desktop_loading",
+      "value": "正在從電腦載入…"
+    },
+    {
+      "name": "desktop_new_session",
+      "value": "新增會話"
+    },
+    {
+      "name": "desktop_new_session_in",
+      "value": "在 %1$s 裡新建會話"
+    },
+    {
+      "name": "desktop_offline_hint",
+      "value": "已中斷，顯示的是上次同步的內容"
+    },
+    {
+      "name": "desktop_pair",
+      "value": "連線"
+    },
+    {
+      "name": "desktop_pairing_code",
+      "value": "配對碼"
+    },
+    {
+      "name": "desktop_pairing_hint",
+      "value": "貼上伺服器部署腳本列印的 pxp:// 配對碼，會自動填好位址、憑證指紋和 Token。"
+    },
+    {
+      "name": "desktop_pairing_invalid",
+      "value": "配對碼無效"
+    },
+    {
+      "name": "desktop_retry",
+      "value": "重試"
+    },
+    {
+      "name": "desktop_running",
+      "value": "執行中"
+    },
+    {
+      "name": "desktop_state_connected",
+      "value": "%1$s · %2$d ms"
+    },
+    {
+      "name": "desktop_state_connecting",
+      "value": "正在連線…"
+    },
+    {
+      "name": "desktop_state_refused",
+      "value": "連線被拒絕：%1$s"
+    },
+    {
+      "name": "desktop_working_hint",
+      "value": "電腦正在執行…"
+    }
+  ]
+}

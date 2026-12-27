@@ -53,6 +53,22 @@
     },
     {
       "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "tap": {
         "id": "pang-hub-tab-gallery"
       }
     },

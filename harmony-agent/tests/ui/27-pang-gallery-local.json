@@ -1,1 +1,69 @@
-{"name":"27-pang-gallery-local","page":"pages/FoundationPreview","steps":[{"waitFor":{"id":"pang-hub-tab-gallery"},"timeout":20},{"tap":{"id":"pang-hub-tab-gallery"}},{"waitFor":{"text":"没有匹配的成品。"},"timeout":10},{"expect":{"placeholder":"搜索成品标题"}},{"expect":{"contains":"只打开原对话"}},{"screenshot":"gallery-empty"},{"tap":{"id":"pang-hub-tab-chat"}},{"waitFor":{"id":"eta-composer"},"timeout":10}]}
+{
+  "name": "27-pang-gallery-local",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-desktop"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "没有匹配的成品。"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "placeholder": "搜索成品标题"
+      }
+    },
+    {
+      "expect": {
+        "contains": "只打开原对话"
+      }
+    },
+    {
+      "screenshot": "gallery-empty"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    }
+  ]
+}

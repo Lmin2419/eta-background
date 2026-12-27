@@ -1,0 +1,116 @@
+{
+  "string": [
+    {
+      "name": "desktop_approval_allow",
+      "value": "允许一次"
+    },
+    {
+      "name": "desktop_approval_reject",
+      "value": "拒绝"
+    },
+    {
+      "name": "desktop_approval_title",
+      "value": "允许 %1$s 执行？"
+    },
+    {
+      "name": "desktop_err_bad_token",
+      "value": "Token 不正确（HTTP %1$d）"
+    },
+    {
+      "name": "desktop_err_cert_mismatch_short",
+      "value": "服务器证书指纹不符"
+    },
+    {
+      "name": "desktop_err_disconnected",
+      "value": "与电脑的连接已断开"
+    },
+    {
+      "name": "desktop_err_request_failed",
+      "value": "请求失败"
+    },
+    {
+      "name": "desktop_err_timeout",
+      "value": "电脑响应超时"
+    },
+    {
+      "name": "desktop_error_old_plugin",
+      "value": "电脑上的插件版本太旧，不支持这个操作。请更新 dsh-bridge 并重启 DSH。"
+    },
+    {
+      "name": "desktop_forget",
+      "value": "删除连接配置"
+    },
+    {
+      "name": "desktop_full_result_title",
+      "value": "完整输出"
+    },
+    {
+      "name": "desktop_idle_hint",
+      "value": "给电脑发消息…"
+    },
+    {
+      "name": "desktop_image",
+      "value": "图片"
+    },
+    {
+      "name": "desktop_load_older",
+      "value": "加载更早的"
+    },
+    {
+      "name": "desktop_loading",
+      "value": "正在从电脑加载…"
+    },
+    {
+      "name": "desktop_new_session",
+      "value": "新建会话"
+    },
+    {
+      "name": "desktop_new_session_in",
+      "value": "在 %1$s 里新建会话"
+    },
+    {
+      "name": "desktop_offline_hint",
+      "value": "已断开，显示的是上次同步的内容"
+    },
+    {
+      "name": "desktop_pair",
+      "value": "连接"
+    },
+    {
+      "name": "desktop_pairing_code",
+      "value": "配对码"
+    },
+    {
+      "name": "desktop_pairing_hint",
+      "value": "粘贴服务器部署脚本打印的 pxp:// 配对码，会自动填好地址、证书指纹和 Token。"
+    },
+    {
+      "name": "desktop_pairing_invalid",
+      "value": "配对码无效"
+    },
+    {
+      "name": "desktop_retry",
+      "value": "重试"
+    },
+    {
+      "name": "desktop_running",
+      "value": "运行中"
+    },
+    {
+      "name": "desktop_state_connected",
+      "value": "%1$s · %2$d ms"
+    },
+    {
+      "name": "desktop_state_connecting",
+      "value": "正在连接…"
+    },
+    {
+      "name": "desktop_state_refused",
+      "value": "连接被拒绝：%1$s"
+    },
+    {
+      "name": "desktop_working_hint",
+      "value": "电脑正在执行…"
+    }
+  ]
+}

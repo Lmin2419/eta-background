@@ -1,2 +1,29 @@
-# 这条线的页面要用的安卓文案名（app/src/main/res/values-b+zh+Hans/*.xml 里的 name），一行一个。
-# 加完跑：python3 scripts/port-eta-pang.py --eta-root <安卓参照目录>
+# DesktopBridgeSettings, DesktopSessions, DesktopChat
+desktop_pairing_code
+desktop_pairing_hint
+desktop_pair
+desktop_pairing_invalid
+desktop_forget
+desktop_state_connecting
+desktop_state_connected
+desktop_state_refused
+desktop_err_disconnected
+desktop_err_cert_mismatch_short
+desktop_err_bad_token
+desktop_err_timeout
+desktop_err_request_failed
+desktop_error_old_plugin
+desktop_retry
+desktop_new_session
+desktop_new_session_in
+desktop_running
+desktop_approval_title
+desktop_approval_allow
+desktop_approval_reject
+desktop_image
+desktop_loading
+desktop_load_older
+desktop_idle_hint
+desktop_working_hint
+desktop_full_result_title
+desktop_offline_hint

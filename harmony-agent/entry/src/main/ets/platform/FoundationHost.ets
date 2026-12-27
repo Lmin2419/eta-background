@@ -1,3 +1,4 @@
+import {createDesktopClient} from './DesktopLink';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {createEtaMcpRepository,HarmonyMcpTransport} from './EtaMcp';
@@ -65,6 +66,7 @@ export class FoundationHost {
     const mcp = createEtaMcpRepository(db);
     const files = new WorkspaceStore(context.filesDir);
     const dependencies: FoundationDependencies = {
+      desktop:createDesktopClient(),
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>{

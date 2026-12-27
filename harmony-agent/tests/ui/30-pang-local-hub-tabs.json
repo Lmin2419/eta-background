@@ -10,7 +10,7 @@
     },
     {
       "expect": {
-        "id": "pang-hub-tab-gallery"
+        "id": "pang-hub-tab-desktop"
       }
     },
     {
@@ -25,6 +25,22 @@
     },
     {
       "screenshot": "real-hub-home"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-gallery"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-gallery"
+      }
     },
     {
       "tap": {

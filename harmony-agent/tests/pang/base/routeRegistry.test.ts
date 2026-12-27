@@ -13,8 +13,9 @@ test('fixed Android metadata covers each eligible route once, with explicit excl
   assert.equal(validPangRouteDeclarations([...PANG_ROUTE_DECLARATIONS,PANG_ROUTE_DECLARATIONS[0]]),false);
   assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>
     item.name==='CommunityCatalog'?{...item,available:true,existingLocalCallback:'home'}:item)),false);
+  assert.equal(PANG_ROUTE_DECLARATIONS.find(item=>item.name==='DesktopSessions')?.linePage,true);
   // 说能打开却没有页面，或者一页登记两种打开办法，都不算数。
-  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>item.name==='DesktopSessions'?{...item,available:true}:item)),false);
+  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>item.name==='DesktopSessions'?{...item,available:true,linePage:undefined}:item)),false);
   assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>item.name==='Home'?{...item,linePage:true as const}:item)),false);
   assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>item.name==='DesktopSessions'?{...item,available:true,linePage:true as const}:item)),true);
 });

@@ -10,13 +10,13 @@ function seq(x:unknown):number{return typeof x==='number'&&Number.isSafeInteger(
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {seq:number;kind:string;text:string;detail:string;images:string[]}
 export interface DeskState {
-  address:string; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
+  address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
   live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;
 }
 export function emptyDesk():DeskState{
-  return {address:'',loading:false,connecting:false,online:false,error:'',rows:[],workspaces:[],sessionId:'',title:'',
+  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:''};
 }
 export interface DesktopPorts {
@@ -149,9 +149,11 @@ export class DesktopClient {
     });
   }
   private async hello(version:number):Promise<void>{
+    const before=Date.now();
     const data=await this.call('hello');
     if(version!==this.generation)return;
     if(data?.protocol!==1){this.drop('protocol');return;}
+    this.state.latency=Math.max(0,Date.now()-before);
     this.state.online=true;this.state.connecting=false;this.delay=1000;
     this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
     this.readingEnabled=Array.isArray(data.features)&&data.features.includes('reading');
@@ -167,6 +169,18 @@ export class DesktopClient {
     this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
     this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
     this.emit();
+  }
+  async search(query:string):Promise<DesktopReferenceRow[]>{
+    if(!query.trim())return [];
+    const data=await this.call('sessions.search',{query:query.trim()});
+    if(!data)return [];
+    const rows=this.snapshot().rows;
+    const result:DesktopReferenceRow[]=[];
+    for(const item of list(data.items)){
+      const r=rows.find(x=>x.id===item.sessionId&&!x.subagent&&!x.blank);
+      if(r)result.push({...r,title:[r.title,str(item.snippet)].filter(Boolean).join(' · ')});
+    }
+    return result;
   }
   private follow():void{
     const sessionId=this.state.sessionId;
