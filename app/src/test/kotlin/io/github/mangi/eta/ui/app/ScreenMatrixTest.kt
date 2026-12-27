@@ -112,6 +112,20 @@ class ScreenMatrixTest {
         }
     }
 
+    @Test fun largeTaskTabLabelsKeepTheirLastCharacter() {
+        PageCrawler.initEnvironment()
+        val folder = File("build/reports/short-windows").apply { mkdirs() }
+        val samples = listOf(Case(250, 428, false, 200, "zh-CN"), Case(360, 300, true, 200, "zh-TW"),
+            Case(600, 960, false, 200, "zh-CN"))
+        inspect(AppRoute.Tasks(), samples, File(folder, "Tasks.tsv")) { _, sample, audit ->
+            val labels = if (sample.locale == "zh-TW") listOf("進行中", "常用", "已完成") else listOf("进行中", "常用", "已完成")
+            check(audit.readingOrder.containsAll(labels)) { "${sample.name} ${audit.readingOrder}" }
+            val broken = audit.issues.filter { it.label in labels && it.fault in setOf(
+                ScreenFault.Orphan, ScreenFault.Clipped, ScreenFault.TextOverlap, ScreenFault.SystemArea) }
+            check(broken.isEmpty()) { "${sample.name} $broken" }
+        }
+    }
+
     @Test fun screens() {
         check(cases.distinct().size == 180)
         val selection = System.getenv("PANG_SCREEN_MATRIX")?.split(",")
