@@ -8,15 +8,18 @@ import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
 import { VoiceDevice,VoiceStatus } from '../../../entry/src/main/ets/core/speech/voiceSession';
 
 import { readableAnswer } from '../../../entry/src/main/ets/core/speech/readableAnswer';
+import { VoicePreferencesRepository,voiceDefaults } from '../../../entry/src/main/ets/core/speech/voicePreferences';
 import { speechChunks } from '../../../entry/src/main/ets/core/audio';
 
 class FakeDevice implements VoiceDevice {
+  speed:number=0;
   played:string[]=[];
   playback:VoiceStatus=()=>{};
   pauses=0;
   resumes=0;
   stopped=0;
-  async speak(text:string,status:VoiceStatus):Promise<void>{
+  async speak(text:string,status:VoiceStatus,speed:number):Promise<void>{
+    this.speed=speed;
     this.played.push(text);this.playback=status;status('','started');
   }
   pause():void{this.pauses++;}
@@ -47,10 +50,10 @@ async function fixture(){
   const profiles=new ProfileRepository(memory(),{put:async()=>{},get:async()=>'example-key',remove:async()=>{}},uuid);
   await profiles.load();
   await profiles.save({id:'',protocol:'chat_completions',name:'Example',baseUrl:'https://model.example/v1',model:'example',models:['example'],streaming:false,screenshots:false,allowInsecureHttp:false},'example-key',true);
-  const store=memory(),draft=memory(),bodies:string[]=[],voice=new FakeDevice();
-  async function open(){
+  const prefs=memory(),store=memory(),draft=memory(),bodies:string[]=[],voice=new FakeDevice();
+  async function open(settings=false){
     const chats=new ConversationRepository(store,uuid),drafts=new DraftRepository(draft);
-    const c=new FoundationController({chats,drafts,profiles,uuid,voice,
+    const c=new FoundationController({chats,drafts,profiles,uuid,voice,voicePreferences:settings?new VoicePreferencesRepository(prefs):undefined,
       load:async()=>{await chats.load();await drafts.load();},
       transport:()=>({post:async(_url,_headers,body)=>{bodies.push(body);return JSON.stringify({choices:[{message:{role:'assistant',content:'answer'},finish_reason:'stop'}]});},cancel(){}})});
     await c.initialize();return c;
@@ -148,4 +151,35 @@ test('a long answer survives chunk boundaries intact, including supplementary ch
   const parts=speechChunks(text);
   assert.equal(parts.join(''),text);
   assert.ok(parts.every(p=>p.length<=300&&!/[\ud800-\udbff]$/.test(p)));
+});
+
+test('from settings, test the unsaved service without sending, save and reopen with speech and speed settings',async()=>{
+  const {open,voice,bodies}=await fixture();
+  let c=await open(true);
+  assert.equal(c.canReadReply(),false);
+  c.navigateHub('settings');assert.ok(c.openSettingsCategory('Assistant'));assert.ok(c.openLinePage('SpeechSettings'));
+  assert.ok(c.openLinePage('SpeechRecognition'));
+  let result='';c.previewRecognition(text=>{result=text;});await spin();voice.result('check');voice.status('','completed');
+  assert.equal(result,'check');assert.equal(c.snapshot().chat.input,'');
+  await c.saveVoiceSettings({recognition:false});c.back();
+  assert.ok(c.openLinePage('SpeechSynthesis'));c.previewSpeech('preview',1.7);
+  assert.equal(voice.speed,1.7);assert.deepEqual(voice.played,['preview']);
+  assert.equal(c.snapshot().voice.preferences.speed,1);
+  c.back();assert.equal(c.snapshot().voice.phase,'idle');
+  c.previewSpeech('late',1);assert.deepEqual(voice.played,['preview']);
+  assert.ok(c.openLinePage('SpeechSynthesis'));
+  await c.saveVoiceSettings({synthesis:true,speed:1.3});
+  c=await open(true);assert.equal(c.canReadReply(),true);assert.equal(c.snapshot().voice.preferences.speed,1.3);
+  c.dictate();assert.equal(voice.starts,1);assert.equal(bodies.length,0);
+});
+test('preference writes serialize, fail closed, and never replace corrupt data',async()=>{
+  let raw='broken',writes=0;
+  const repo=new VoicePreferencesRepository({read:async()=>raw,write:async value=>{writes++;raw=value;}});
+  await assert.rejects(repo.load());await assert.rejects(repo.save({recognition:false}));
+  assert.equal(raw,'broken');assert.equal(writes,0);
+  raw='';await repo.load();assert.deepEqual(repo.snapshot(),voiceDefaults());
+  await assert.rejects(repo.save({speed:10}));await assert.rejects(repo.save({speed:NaN}));assert.equal(writes,0);
+  await Promise.all([repo.save({synthesis:true}),repo.save({speed:0.7})]);
+  assert.deepEqual(repo.snapshot(),{...voiceDefaults(),synthesis:true,speed:0.7});
+  assert.equal(writes,2);
 });

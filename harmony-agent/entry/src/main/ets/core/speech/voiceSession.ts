@@ -1,5 +1,6 @@
 // Adapted from ui/components/AgentChatInputBar.kt and ui/voice/SpeechInput.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { VoicePreferences, voiceDefaults } from './voicePreferences';
 export type VoiceEvent='started'|'completed'|'failed';
 export type VoiceStatus=(text:string,event?:VoiceEvent)=>void;
 export interface VoiceDevice {
@@ -8,18 +9,20 @@ export interface VoiceDevice {
   start(result:(text:string)=>void,status:VoiceStatus):Promise<void>;
   finish():Promise<void>;
   cancel():void;
-  speak(text:string,status:VoiceStatus):Promise<void>;
+  speak(text:string,status:VoiceStatus,speed:number):Promise<void>;
   pause():void;
   resume():void;
   stopSpeaking():void;
 }
 export interface VoiceState {
+  preferences:VoicePreferences;
+  ready:boolean;
   available:boolean;
   phase:'idle'|'opening'|'listening'|'recognizing'|'preparing'|'playing'|'paused'|'error';
   hold:boolean;
   text:string;
 }
-export function emptyVoice():VoiceState {return {available:false,phase:'idle',hold:false,text:''};}
+export function emptyVoice():VoiceState {return {preferences:voiceDefaults(),ready:false,available:false,phase:'idle',hold:false,text:''};}
 
 /** A session belongs to one visible page. Invalidate receipts before stopping the engine,
  * including when a permission dialog or an engine creation is still in flight. */
@@ -56,7 +59,7 @@ export class VoiceSession {
     this.state.text=message;
     this.changed();
   }
-  async read(owner:string,text:string,completed?:()=>void):Promise<void>{
+  async read(owner:string,text:string,speed:number=1,completed?:()=>void):Promise<void>{
     if(!this.device?.available||!owner)return;
     this.reset();
     this.owner=owner;
@@ -75,7 +78,7 @@ export class VoiceSession {
           completed?.();
           this.changed();
         }else if(event==='failed')this.failed(token,message);
-      });
+      },speed);
     }catch(e){this.failed(token,e instanceof Error?e.message:'');}
   }
   togglePlayback():void {

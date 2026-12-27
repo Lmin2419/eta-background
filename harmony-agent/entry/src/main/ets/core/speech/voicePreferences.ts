@@ -1,0 +1,47 @@
+// Adapted from data/model/SpeechSettings.kt and data/repository/SpeechSettingsRepository.kt @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ConversationStorage } from '../conversations';
+
+export interface VoicePreferences {
+  recognition:boolean;
+  synthesis:boolean;
+  speed:number;
+  autoSpeak:boolean;
+  continuous:boolean;
+}
+export function voiceDefaults():VoicePreferences {
+  return {recognition:true,synthesis:false,speed:1,autoSpeak:false,continuous:true};
+}
+function validated(value:VoicePreferences):VoicePreferences {
+  if(!value||typeof value.recognition!=='boolean'||typeof value.synthesis!=='boolean'||typeof value.autoSpeak!=='boolean'||
+    typeof value.continuous!=='boolean'||!Number.isFinite(value.speed)||value.speed<0.5||value.speed>2)throw Error('speech preferences');
+  return {recognition:value.recognition,synthesis:value.synthesis,speed:value.speed,autoSpeak:value.autoSpeak,continuous:value.continuous};
+}
+export class VoicePreferencesRepository {
+  private settings=voiceDefaults();
+  private loaded=false;
+  private loading:Promise<void>|null=null;
+  private pending:Promise<void>=Promise.resolve();
+  constructor(private storage:ConversationStorage){}
+  snapshot():VoicePreferences {return {...this.settings};}
+  get ready():boolean{return this.loaded;}
+  async load():Promise<void>{
+    if(!this.loading)this.loading=(async()=>{
+      const raw=await this.storage.read();
+      if(raw)this.settings=validated(JSON.parse(raw));
+      this.loaded=true;
+    })().catch(()=>{this.loading=null;throw Error('speech preferences');});
+    await this.loading;
+  }
+  save(changes:Partial<VoicePreferences>):Promise<void>{
+    const patch={...changes};
+    const operation=this.pending.then(async()=>{
+      if(!this.loaded)throw Error('speech preferences');
+      const next=validated({...this.settings,...patch});
+      await this.storage.write(JSON.stringify(next));
+      this.settings=next;
+    });
+    this.pending=operation.catch(()=>{});
+    return operation;
+  }
+}

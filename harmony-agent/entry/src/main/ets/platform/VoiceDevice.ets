@@ -11,7 +11,7 @@ export class HarmonyVoiceDevice implements VoiceDevice {
   constructor(context:common.UIAbilityContext){this.context=context;}
   foreground(active:boolean):void {if(active)SpeechService.foreground();else SpeechService.background();}
   start(result:(text:string)=>void,status:VoiceStatus):Promise<void>{return this.service.start(this.context,result,status);}
-  speak(text:string,status:VoiceStatus):Promise<void>{return this.service.speak(text,status);}
+  speak(text:string,status:VoiceStatus,speed:number):Promise<void>{return this.service.speak(text,status,speed);}
   pause():void{this.service.pauseSpeech();}
   resume():void{this.service.resumeSpeech();}
   stopSpeaking():void{this.service.stopSpeaking();}

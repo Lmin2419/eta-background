@@ -24,7 +24,7 @@ export class SpeechService {
     throw this.unavailable(status);
   }
 
-  async speak(_text: string, status: (text: string) => void): Promise<void> {
+  async speak(_text: string, status: (text: string) => void, _speed:number=1): Promise<void> {
     throw this.unavailable(status);
   }
 

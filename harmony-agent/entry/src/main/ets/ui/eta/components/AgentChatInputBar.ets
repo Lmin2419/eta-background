@@ -135,7 +135,7 @@ export struct AgentChatInputBar {
         else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
         AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
-        if(this.state.voice.available&&!this.state.chat.messageEdit){this.microphone()}
+        if(this.state.voice.available&&this.state.voice.ready&&this.state.voice.preferences.recognition&&!this.state.chat.messageEdit){this.microphone()}
         Button({type:ButtonType.Normal}) {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))

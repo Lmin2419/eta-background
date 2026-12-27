@@ -91,7 +91,7 @@ export struct ChatMessageItem {
     MenuItem({content:$r('app.string.ui_delete_3755f5')}).enabled(this.actionsEnabled).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
   }}
   @Builder private actions(){Row({space:S.Dp2}){
-    if(this.controller?.ports.voice?.available&&this.selection.conversationId){
+    if(this.controller?.canReadReply()&&this.selection.conversationId){
       Button({type:ButtonType.Normal}){
         Image($r('app.media.ic_rounded_volume_up')).width(S.Dp16).height(S.Dp16).fillColor($r('app.color.eta_message_action'))
       }.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))

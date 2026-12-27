@@ -1,4 +1,5 @@
 [
   {"file":"selected-png-preview.json","page":"pages/PangSelectedPngPreview"},
-  {"file":"selected-text-preview.json","page":"pages/PangSelectedPngPreview"}
+  {"file":"selected-text-preview.json","page":"pages/PangSelectedPngPreview"},
+  {"file":"speech-settings.json","page":"pages/FoundationPreview"}
 ]

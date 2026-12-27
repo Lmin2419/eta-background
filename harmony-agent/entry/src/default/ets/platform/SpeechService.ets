@@ -8,6 +8,7 @@ export class SpeechService {
  static readonly supported=true;
  private static visible=true;
  static foreground():void{SpeechService.visible=true;}
+ private speed:number=1;
  private speechGeneration=0;
  private static active:SpeechService|undefined;
  static background():void{SpeechService.visible=false;SpeechService.active?.cancel();SpeechService.active?.stopSpeaking();}
@@ -51,7 +52,8 @@ export class SpeechService {
   try{this.recognizer.finish(this.session);}catch(_){if(gen===this.generation){this.cancel();status('语音识别不可用','failed');}}
  }
  cancel():void{this.generation++;clearTimeout(this.timer);const c=this.capturer;this.capturer=undefined;if(c)void c.stop().catch(()=>{}).finally(()=>c.release().catch(()=>{}));const engine=this.recognizer;this.recognizer=undefined;this.onStatus=()=>{};try{engine?.cancel(this.session);}catch(_){}try{engine?.shutdown();}catch(_){}}
- async speak(text:string,status:VoiceStatus):Promise<void>{
+ async speak(text:string,status:VoiceStatus,speed:number=1):Promise<void>{
+  this.speed=speed;
   this.stopSpeaking();if(this.speechCleanupFailed)throw new Error('播报服务释放失败，请重新打开应用');if(!SpeechService.visible)throw new Error('请在助手前台使用播报');this.chunks=speechChunks(text);this.cursor=0;this.paused=false;if(!this.chunks.length)throw new Error('没有可播报的文字');
   const gen=this.speechGeneration;const speaker=await textToSpeech.createEngine({language:'zh-CN',person:13,online:1});if(gen!==this.speechGeneration||!SpeechService.visible){try{speaker.shutdown();}catch(_){this.speechCleanupFailed=true;}return;}this.speaker=speaker;
   this.speaker.setListener({onStart:(id:string):void=>{if(gen===this.speechGeneration&&!this.paused&&id===this.activeSpeechRequest&&id)status('正在播报','started');},
@@ -61,7 +63,7 @@ export class SpeechService {
     this.activeSpeechRequest='';this.cursor++;if(this.cursor<this.chunks.length){try{this.playChunk();}catch(_){status('播报不可用','failed');}}else{this.releaseSpeech(false);status(this.speechCleanupFailed?'播报服务释放失败，请重新打开应用':'播报完成',this.speechCleanupFailed?'failed':'completed');}
    },onStop:():void=>{},onError:(id:string,code:number):void=>{if(gen!==this.speechGeneration||this.paused||id!==this.activeSpeechRequest||!id)return;this.stopSpeaking();status('播报不可用：'+code,'failed');}});this.playChunk();
  }
- private playChunk():void{if(!this.speaker||this.paused||!SpeechService.visible)return;const id=util.generateRandomUUID();this.activeSpeechRequest=id;try{this.speaker.speak(this.chunks[this.cursor],{requestId:id});}catch(e){this.stopSpeaking();throw e as Error;}}
+ private playChunk():void{if(!this.speaker||this.paused||!SpeechService.visible)return;const id=util.generateRandomUUID();this.activeSpeechRequest=id;try{this.speaker.speak(this.chunks[this.cursor],{requestId:id,extraParams:{speed:this.speed}});}catch(e){this.stopSpeaking();throw e as Error;}}
  pauseSpeech():void{this.paused=true;this.activeSpeechRequest='';try{this.speaker?.stop();}catch(e){this.stopSpeaking();throw e as Error;}}
  resumeSpeech():void{if(this.paused&&this.speaker&&SpeechService.visible){this.paused=false;this.playChunk();}}
  stopSpeaking():void{this.releaseSpeech(true);}

@@ -1,3 +1,4 @@
+import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
 import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
@@ -77,6 +78,7 @@ export class FoundationHost {
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const dependencies: FoundationDependencies = {
       voice:new HarmonyVoiceDevice(context),
+      voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
       toolSettings,
       chatNotifications,

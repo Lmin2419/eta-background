@@ -1,3 +1,4 @@
+import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
 import { readableAnswer } from '../speech/readableAnswer';
 import { VoiceDevice, VoiceSession, VoiceState, emptyVoice } from '../speech/voiceSession';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt @ 3b1794d.
@@ -92,6 +93,7 @@ export interface ShellState {
 }
 export interface FoundationDependencies {
   voice?:VoiceDevice;
+  voicePreferences?:VoicePreferencesRepository;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
@@ -175,7 +177,7 @@ export class FoundationController {
     const name=this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name;
     return name==='McpServers'||name==='McpServerDetail';
   }
-  changed(): void { this.voice.sync(this.voiceOwner());const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
+  changed(): void { this.voice.sync(this.speechScope());const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
   private selection(id=this.ports.chats.selectedId): ModelChoice | undefined {
     const conversation = this.ports.chats.get(id);
     const profileId = conversation?.profileId || this.ports.profiles.document.selectedId;
@@ -223,7 +225,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      voice:this.voice.snapshot(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
@@ -327,6 +329,7 @@ export class FoundationController {
   async initialize(): Promise<void> {
     await this.action(async () => {
       await this.ports.load();
+      await this.ports.voicePreferences?.load().catch(()=>{});
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
       if(!this.ready)for(const chat of this.ports.chats.snapshot().conversations){
         const restored=this.ports.drafts.queue(chat.id).filter(item=>!chat.turns.some(t=>t.id===item.id||t.supplements?.some(s=>s.id===item.id)));
@@ -524,21 +527,50 @@ export class FoundationController {
       await this.discardUnused(id,[key]);
     });
   }
+  private voiceView():VoiceState {
+    const state=this.voice.snapshot(),store=this.ports.voicePreferences;
+    if(store){state.preferences=store.snapshot();state.ready=store.ready;}
+    else state.preferences.synthesis=true;
+    return state;
+  }
+  private speechScope():string {
+    if(!this.isForeground||!this.ready)return '';
+    const page=this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name;
+    if(page==='SpeechRecognition'||page==='SpeechSynthesis')return 'preview-'+page;
+    return this.voiceOwner();
+  }
+  async saveVoiceSettings(patch:Partial<VoicePreferences>):Promise<void>{
+    if(!this.ports.voicePreferences)throw Error('speech preferences');
+    this.voice.stop();
+    await this.ports.voicePreferences.save(patch);
+    this.changed();
+  }
+  previewRecognition(result:(text:string)=>void):void{
+    const scope=this.speechScope();
+    if(scope==='preview-SpeechRecognition')void this.voice.listen(scope,false,result);
+  }
+  previewSpeech(text:string,speed:number):void{
+    const scope=this.speechScope();
+    if(scope==='preview-SpeechSynthesis'&&text.trim()&&text.length<=500&&speed>=0.5&&speed<=2)void this.voice.read(scope,text,speed);
+  }
+  canReadReply():boolean{
+    return !!this.ports.voice?.available&&(!this.ports.voicePreferences||this.ports.voicePreferences.ready&&this.ports.voicePreferences.snapshot().synthesis);
+  }
   private voiceOwner():string {
     return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&
       !this.navigation.linePages.size&&this.navigation.sheet==='none'&&!this.localSelection.active()&&!this.mutation&&!this.paneMutation&&
       !this.edits.has(this.ports.chats.selectedId)?this.ports.chats.selectedId:'';
   }
   readReply(conversationId:string,messageId:string,rendered:string):void{
-    if(!conversationId||conversationId!==this.voiceOwner()||this.busy||!this.ports.voice?.available)return;
+    if(!conversationId||conversationId!==this.voiceOwner()||this.busy||!this.canReadReply())return;
     const chat=this.snapshot().chat;
     const answer=chat.messages.find(m=>m.id===messageId);
     if(!answer||answer.kind!=='assistant'||answer.isStreaming||answer.content!==rendered)return;
-    void this.voice.read(conversationId,readableAnswer(answer.content));
+    void this.voice.read(conversationId,readableAnswer(answer.content),this.voiceView().preferences.speed);
   }
   dictate(hold=false,start=-1,end=-1):void {
     const id=this.voiceOwner();
-    if(!id||this.busy)return;
+    if(!id||this.busy||this.ports.voicePreferences&&(!this.ports.voicePreferences.ready||!this.ports.voicePreferences.snapshot().recognition))return;
     const draft=this.ports.drafts.message(id).text,version=this.inputVersion,attachments=this.pendingKeys(id).join('|');
     if(start<0||end<start||end>draft.length)start=end=draft.length;
     void this.voice.listen(id,hold,text=>{
