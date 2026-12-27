@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +65,8 @@ import io.github.mangi.eta.ui.markdown.StaticMarkdown
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.key
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -259,31 +260,39 @@ private fun previewError(res: Resources, error: DesktopBridgeException): String 
 }
 
 @Composable
-private fun TextPreview(sessionId: String, path: String, onCancel: () -> Unit, markdown: Boolean) {
+internal fun TextPreview(
+    sessionId: String,
+    path: String,
+    onCancel: () -> Unit,
+    markdown: Boolean,
+    read: suspend (String, String, Int) -> DesktopTextPage = DesktopBridge::readText,
+) {
     val res = LocalResources.current
-    val scope = rememberCoroutineScope()
-    var pages by remember(path) { mutableStateOf<List<DesktopTextPage>?>(null) }
-    var failure by remember(path) { mutableStateOf<String?>(null) }
-    var loading by remember(path) { mutableStateOf(false) }
-
-    suspend fun load(offset: Int) {
-        if (loading) return
-        failure = null
-        loading = true
+    var pages by remember(sessionId, path) { mutableStateOf(emptyList<DesktopTextPage>()) }
+    var failure by remember(sessionId, path) { mutableStateOf<DesktopBridgeException?>(null) }
+    var pending by remember(sessionId, path) { mutableStateOf<Int?>(1) }
+    val offset = pending
+    LaunchedEffect(sessionId, path, offset) {
+        if (offset == null) return@LaunchedEffect
         try {
-            val page = DesktopBridge.readText(sessionId, path, offset)
-            pages = pages.orEmpty() + page
+            val page = read(sessionId, path, offset)
+            currentCoroutineContext().ensureActive()
+            pages = pages + page
         } catch (error: DesktopBridgeException) {
-            failure = previewError(res, error)
-        } finally {
-            loading = false
+            currentCoroutineContext().ensureActive()
+            failure = error
         }
+        pending = null
     }
-    LaunchedEffect(path) { load(1) }
+
     val list = pages
+    val error = failure
     when {
-        failure != null && list == null -> PreviewMessage(failure!!)
-        list == null -> DesktopWait(sessionId to path, onCancel)
+        error != null && list.isEmpty() -> Column {
+            PreviewMessage(previewError(res, error))
+            DesktopErrorLink(error)
+        }
+        list.isEmpty() -> DesktopWait(sessionId to path, onCancel)
         else -> {
             val last = list.last()
             val chunks = remember(list, markdown) { if (markdown) emptyList() else list.map { desktopOutputBlocks(it.text) } }
@@ -304,8 +313,21 @@ private fun TextPreview(sessionId: String, path: String, onCancel: () -> Unit, m
                     }
                 }
                 if (!last.eof) item(key = "more") {
-                    EtaButton(stringResource(R.string.desktop_files_more_lines), { scope.launch { load(last.offset + last.lines) } },
-                        kind = EtaButtonKind.Ghost, enabled = !loading && last.lines > 0 && !last.truncated, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    // 只取消本次翻页，保留已读内容和位置，重试仍从同一行接着读。
+                    if (offset != null) {
+                        DesktopWait(offset) { pending = null }
+                    } else {
+                        if (error != null) {
+                            PreviewMessage(previewError(res, error))
+                            DesktopErrorLink(error)
+                        }
+                        EtaButton(
+                            stringResource(if (error == null) R.string.desktop_files_more_lines else R.string.desktop_retry),
+                            { failure = null; pending = last.offset + last.lines },
+                            kind = EtaButtonKind.Ghost, enabled = last.lines > 0 && !last.truncated,
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        )
+                    }
                     if (last.truncated) Text(stringResource(R.string.desktop_preview_too_large), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
                 }
             }
