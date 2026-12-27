@@ -136,7 +136,14 @@ function wrap(p) {
   const { rollup } = require('rollup');
   const { nodeResolve } = require('@rollup/plugin-node-resolve');
   const plugins = plugin.sdkPlugins(projectConfig).filter(Boolean).map(wrap);
-  const input = Object.assign({}, entryObj);
+  // The SDK names form entries relative to the pages folder (.././ets/...).
+  // Preserve every source file, but give Rollup a module-local output name.
+  const input = Object.create(null);
+  for (const [name, file] of Object.entries(entryObj)) {
+    const alias = name.replace(/^\.\.\/(?:\.\/)?ets\//, '');
+    if (Object.hasOwn(input, alias)) throw new Error('Duplicate preview entry: ' + alias);
+    input[alias] = file;
+  }
   const bundle = await rollup({
     input,
     // System modules are provided by the runtime; the SDK only has their declarations.
