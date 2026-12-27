@@ -1,3 +1,4 @@
+import { ActiveSkills } from '../core/pang/tools/activeSkills';
 import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
@@ -78,6 +79,7 @@ export class FoundationHost {
     const dependencies: FoundationDependencies = {
       voice:new HarmonyVoiceDevice(context),
       desktop:createDesktopClient(),
+      activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
       toolSettings,
       chatNotifications,
       attachments:new ChatAttachmentStore(context),
@@ -126,7 +128,9 @@ export class FoundationHost {
       // The diagnostic log never throws; a broken log must not block the chat data.
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
-      await this.runtimePreferences.load();await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
+      await this.runtimePreferences.load();
+      try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
+      await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');
       await profiles.ensureBuiltInsMerged(PANG_CATALOG_REVISION); recordProductChatStage('CATALOG_READY');
       await chats.load(); recordProductChatStage('CONVERSATIONS_READY');

@@ -16,7 +16,8 @@ export struct ToolsPages {
       if(this.name==='McpServers'||this.name==='McpServerDetail'){
         McpServersScreen({state:this.state,controller:this.controller,isDetail:this.name==='McpServerDetail'})
       }
-      if(this.name==='Skills'){BundledSkillCatalogScreen({onBack:()=>{this.controller?.back();}})}
+      if(this.name==='Skills'){BundledSkillCatalogScreen({store:this.controller?.ports.activeSkills,
+        registerBack:(handler:()=>boolean)=>this.controller?.navigation.linePages.attachBack(handler)??(()=>{}),onBack:()=>{this.controller?.back();}})}
     }.width('100%').height('100%')
   }
 }

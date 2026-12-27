@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "pang_bundled_skill_catalog_note",
-      "value": "仅显示随应用附带的内置 Skill 说明。安装、启用及运行尚未接入。"
+      "value": "点按管理可启用内置 Skill，下一轮对话生效。"
     }
   ]
 }
