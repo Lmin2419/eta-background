@@ -17,6 +17,7 @@ export interface LoopOptions {
   allowedTools?:string[];
   contextPrompt?:string;
   attachments?:ContentPart[];
+  takeSupplement?:()=>Promise<string>;
   contextTokens?:number;
   outputTokens?:number;
   journal?: (event: import('./types').RunEvent) => Promise<void>;
@@ -59,6 +60,11 @@ export class AgentLoop {
     try {
       for (let turn = 0; turn < maxTurns; turn++) {
         await control.checkpoint();
+        if(turn>0&&this.options.takeSupplement){
+          const extra=await this.options.takeSupplement();
+          control.check();
+          if(extra)this.supplements.push(extra);
+        }
         for(const text of this.supplements.splice(0)){
           this.history.push({role:'user',content:'[用户在当前任务中的补充]\n'+text});
           this.emit({kind:'supplement',text:'已在回合边界加入补充指令'});
