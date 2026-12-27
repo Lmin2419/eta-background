@@ -1,5 +1,9 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import java.io.File
 import android.app.Application
 import android.app.NotificationManager
 import android.os.Looper
@@ -33,7 +37,35 @@ import org.robolectric.util.ReflectionHelpers.getStaticField
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h860dp-xhdpi")
 class DesktopPlacement42Test {
-    @Test fun switchingSystemClosesOpenCardsAndRecomputesTheSurfaceDuringOneTask() {
+    @Test fun switchingSystemClosesOpenCardsAndRecomputesTheSurfaceDuringOneTask() = checkSurfaces(false)
+
+    @Test fun containerRecoversTheSameSessionAndIslandAcrossForegroundChangesAndReconnect() {
+        HarmonyContainer.forTest = true
+        try {
+            checkSurfaces(true)
+        } finally {
+            HarmonyContainer.forTest = null
+        }
+    }
+
+    @Test fun coldStartWaitsForBothParentAndChildTaskStatusBeforeShowingTheIsland() {
+        val app = RuntimeEnvironment.getApplication()
+        val cache = File(app.cacheDir, getStaticField<String>(DesktopBridge::class.java, "SESSIONS_CACHE"))
+        HarmonyContainer.forTest = true
+        try {
+            cache.writeText("""{"sessions":[{"id":"s","title":"整理周报","running":true,"subagentsRunning":2}]}""")
+            DesktopBridge.prepare(app)
+            val restored = DesktopBridge.sessions.value
+            assertTrue(restored.cached)
+            assertEquals("s", restored.rows.single().id)
+            assertFalse(restored.rows.single().busy)
+        } finally {
+            cache.delete()
+            HarmonyContainer.forTest = null
+        }
+    }
+
+    private fun checkSurfaces(container: Boolean) {
         val app = RuntimeEnvironment.getApplication()
         val manager = app.getSystemService(NotificationManager::class.java)
         val ongoingId = getStaticField<Int>(DesktopLinkService::class.java, "ONGOING_ID")
@@ -52,28 +84,31 @@ class DesktopPlacement42Test {
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         ShadowSettings.setCanDrawOverlays(true)
         Prefs.setCapsuleAroundCamera(true)
-        HarmonyContainer.choose(false)
+        HarmonyContainer.choose(container)
         DesktopLinkSettings.update { it.withProgressSurface(DesktopProgressSurface.CAPSULE) }
-        val controller = Robolectric.buildService(DesktopLinkService::class.java).create()
+        var controller = Robolectric.buildService(DesktopLinkService::class.java).create()
         try {
-            val service = controller.get()
             val running = DesktopSessionsState(rows = listOf(DesktopSessionRow("s", "整理周报", 1, running = true,
                 blank = false, live = true, cwd = null, parentId = null, subagent = false, workspaceId = null, pinned = false)))
             val connected = DesktopBridgeClient.State.Connected("pc", "1", 1)
             foreground.value = false
             link.value = connected
             sessions.value = running
-            fun await(reason: CapsulePlacement.Reason?, live: Boolean = false): DesktopCapsuleWindow? {
+            fun await(
+                reason: CapsulePlacement.Reason?,
+                live: Boolean = false,
+                expectedLink: DesktopBridgeClient.State = connected,
+            ): DesktopCapsuleWindow? {
                 repeat(200) {
                     shadowOf(Looper.getMainLooper()).idle()
-                    val window = getField<DesktopCapsuleWindow?>(service, "capsule")
+                    val window = getField<DesktopCapsuleWindow?>(controller.get(), "capsule")
                     val placed = window?.let { getField<CapsulePlacement>(it, "place") }
                     if (placed?.reason == reason && manager.activeNotifications.any { it.id == liveId } == live) {
                         assertTrue(manager.activeNotifications.any { it.id == ongoingId })
                         assertEquals(reason != null, window?.showing == true)
                         assertEquals(reason == CapsulePlacement.Reason.HARMONY, placed?.island?.covered == true)
                         assertSame(running, sessions.value)
-                        assertSame(connected, link.value)
+                        assertSame(expectedLink, link.value)
                         return window
                     }
                     Thread.sleep(10)
@@ -86,12 +121,61 @@ class DesktopPlacement42Test {
                 callInstanceMethod<Void?>(window, "toggle")
                 assertTrue(expanded(window))
             }
+            if (container) {
+                val reason = CapsulePlacement.Reason.HARMONY
+                fun sameSession(): DesktopCapsuleWindow {
+                    val island = checkNotNull(await(reason))
+                    val tasks = getField<State<List<DesktopCapsuleTask>>>(island, "tasks")
+                    assertEquals(listOf(DesktopCapsuleTask("s", "整理周报")), tasks.value)
+                    return island
+                }
+                fun snapshot(resumed: Boolean, cursor: Int, entries: String) = Json.parseToJsonElement(
+                    """{"t":"snapshot","cursor":$cursor,"running":true,"resumed":$resumed,"items":[$entries]}"""
+                ).jsonObject
+                val first = """{"k":"turn_start","turn":1,"seq":1,"time":1}"""
+                val next = """{"k":"turn_start","turn":2,"seq":2,"time":2}"""
+                val chat = DesktopSessionState("s").reduce(snapshot(false, 1, first))
+                val original = sameSession()
+                open(original)
+                foreground.value = true
+                await(null)
+                assertFalse(original.showing)
+                foreground.value = false
+                val resumed = sameSession()
+                val offline = DesktopBridgeClient.State.Connecting(1, null)
+                link.value = offline
+                await(null, expectedLink = offline)
+                assertFalse(resumed.showing)
+                link.value = connected
+                val restored = sameSession()
+                val updated = chat.reduce(snapshot(true, 2, "$first,$next"))
+                assertEquals(listOf(1L, 2L), updated.items.map { it.seq })
+                assertEquals(2L, updated.cursor)
+
+                controller.destroy()
+                assertFalse(restored.showing)
+                controller = Robolectric.buildService(DesktopLinkService::class.java).create()
+                sameSession()
+                val fresh = DesktopSessionState("s").reduce(snapshot(false, 2, "$first,$next"))
+                assertEquals(updated.items, fresh.items)
+                assertEquals(updated.cursor, fresh.cursor)
+                return
+            }
             val pill = checkNotNull(await(CapsulePlacement.Reason.ANDROID_CHOSEN))
             open(pill)
+            val receiver = getField<android.content.BroadcastReceiver>(service, "screenReceiver")
+            receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF))
+            await(null)
+            assertFalse(pill.showing || expanded(pill))
+            receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_ON))
+            val onAgain = checkNotNull(await(CapsulePlacement.Reason.ANDROID_CHOSEN))
+            assertFalse(expanded(onAgain))
+            open(onAgain)
             HarmonyContainer.choose(true)
             val island = checkNotNull(await(CapsulePlacement.Reason.HARMONY))
             assertFalse(pill.showing)
             assertFalse(expanded(pill))
+            assertFalse(onAgain.showing || expanded(onAgain))
             open(island)
             val card = getField<CapsuleCardWindow>(island, "card")
             assertTrue(card.showing)

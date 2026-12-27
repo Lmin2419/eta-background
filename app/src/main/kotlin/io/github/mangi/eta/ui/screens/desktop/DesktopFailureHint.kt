@@ -86,10 +86,10 @@ internal fun desktopPresetAction(presets: List<DesktopAgentPreset>): DesktopPres
 }
 
 @androidx.compose.runtime.Composable
-internal fun DesktopFailureDetails(error: io.github.mangi.eta.agent.remote.DesktopBridgeException) {
+internal fun DesktopFailureDetails(error: io.github.mangi.eta.agent.remote.DesktopBridgeException, detailTitle: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val detail = error.diagnosticDetail
-    val title = error.display(androidx.compose.ui.platform.LocalResources.current)
+    val title = detailTitle ?: error.display(androidx.compose.ui.platform.LocalResources.current)
     val label = androidx.compose.ui.res.stringResource(R.string.desk37_copy)
     androidx.compose.foundation.layout.Column {
         top.yukonga.miuix.kmp.basic.Text(title, style = io.github.mangi.eta.ui.theme.EtaTheme.type.body)

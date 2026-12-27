@@ -3,6 +3,8 @@ package io.github.mangi.eta.agent.mcp.server
 import android.app.NotificationManager
 import android.content.Context
 import io.github.mangi.eta.agent.model.AgentPromptBuilder
+import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
 import io.github.mangi.eta.agent.model.AgentToolCatalog
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.runtime.AgentRunCancelledException
@@ -34,7 +36,7 @@ internal class McpServerToolBridge(
     private val onCall: (McpServerCallRecord) -> Unit,
 ) : McpServerBackend {
 
-    override val instructions: String =
+    override val instructions: String get() = if (HarmonyContainer.active(context)) ContainerScreenPolicy.GUIDE else
         "Eta 将这台 Android 手机的系统能力以工具形式开放。可用工具由手机主人在 Eta 中按风险分级授权；" +
             "部分敏感工具每次调用都需要手机主人在手机上确认，被拒绝时返回 isError 与 USER_DENIED，不要重复请求。" +
             "工具结果是 JSON 文本，ok=false 时读取 code 与 message 自行纠正。涉及当前时间或相对日期时先调用 get_current_context。\n" +

@@ -80,6 +80,12 @@ class ControllerTest(unittest.TestCase):
                 self.assertEqual(0, lock.returncode)
 
     def test_launch_tracks_exec_pid_even_when_android_11_setsid_forks(self):
+        self.check_launch(split=False)
+
+    def test_separate_install_and_handshake_recheck_pid_and_creation_time(self):
+        self.check_launch(split=True)
+
+    def check_launch(self, split):
         for fork in (False, True):
             for name, shell in shells():
                 with self.subTest(fork=fork, shell=name), tempfile.TemporaryDirectory() as temp:
@@ -111,8 +117,16 @@ read -r pid ticks < "{root}/resident" || exit 1
 printf 'RESULT:{{"ok":true,"healthy":true,"pid":%s,"build":"test","dexSha256":"{digest}"}}\\n' "$pid"
 ''')
                     nc.chmod(0o700)
+                    if split:
+                        env['ETA_ENGINE_LOCKED'] = '1'
+                        launch = subprocess.run(command + ['install-start'], env=env, text=True, capture_output=True, timeout=5)
+                        self.assertEqual(0, launch.returncode, launch.stdout + launch.stderr)
+                        self.assertTrue((live / '.starting').is_file())
+                        self.assertFalse((live / 'vdrive.pid').exists())
+                        command += ['install-handshake']
                     result = subprocess.run(command, env=env, text=True, capture_output=True, timeout=15)
                     self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                    self.assertFalse((live / '.starting').exists())
                     resident = (root / 'resident').read_text().split()
                     self.assertEqual(fork, resident[0] != (root / 'launcher').read_text().strip())
                     self.assertEqual(resident, (live / 'vdrive.pid').read_text().split())

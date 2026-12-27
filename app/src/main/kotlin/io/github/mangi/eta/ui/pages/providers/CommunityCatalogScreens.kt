@@ -7,11 +7,9 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -44,6 +42,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupItem
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonPair
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
@@ -372,10 +371,7 @@ internal fun CommunityCatalogProviderScreen(
             }
         }
         item(key = "model_actions") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            EtaButtonPair(Modifier.padding(horizontal = 16.dp), first = {
                 EtaButton(
                     text = stringResource(R.string.catalog_select_all_results),
                     enabled = filteredModels.isNotEmpty() && !store.importing,
@@ -383,6 +379,7 @@ internal fun CommunityCatalogProviderScreen(
                         selectedIds = ArrayList((selectedIds + filteredModels.map { it.modelId }).distinct())
                     },
                 )
+            }) {
                 EtaButton(
                     text = stringResource(R.string.catalog_clear_selection),
                     enabled = selectedIds.isNotEmpty() && !store.importing,

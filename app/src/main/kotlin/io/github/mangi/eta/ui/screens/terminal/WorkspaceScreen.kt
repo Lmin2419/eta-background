@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -154,6 +155,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                     startAction = { EtaPreferenceIcon(EtaSymbols.FolderOpen, tint = EtaPreferenceColors.Orange) },
                     summary = if (publicAccess) stringResource(R.string.capability_workspace_public_granted) else stringResource(R.string.capability_workspace_public_summary),
                     onClick = {
+                        HarmonySettings.explain(context, "all_files")
                         try {
                             accessLauncher.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                                 Uri.parse("package:${context.packageName}")))

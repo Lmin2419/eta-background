@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.ensureActive
 import io.github.mangi.eta.ui.components.etaAnimateItem
 
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -403,20 +407,24 @@ private fun DesktopJobOutput(sessionId: String, job: DesktopJob, onBack: () -> U
     var gap by remember(job.id) { mutableStateOf(false) }
     var stopping by remember(job.id) { mutableStateOf(false) }
     // 先取最后一段，之后从上次读到的位置接着取；任务结束后再取一次收尾就停。
-    LaunchedEffect(job.id, job.live) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, job.id, job.live) {
         var next: Long? = null
-        while (true) {
-            val read = runCatching { DesktopBridge.jobOutput(sessionId, job.id, next) }.getOrNull()
-            if (read != null) {
-                val joined = if (next == null) read.text else (text.orEmpty() + read.text)
-                text = if (joined.length > OUTPUT_KEEP) joined.takeLast(OUTPUT_KEEP) else joined
-                if (next == null) gap = read.gap else if (read.gap || joined.length > OUTPUT_KEEP) gap = true
-                next = read.next
-            } else if (text == null) {
-                text = ""
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val read = runCatching { DesktopBridge.jobOutput(sessionId, job.id, next) }.getOrNull()
+                ensureActive()
+                if (read != null) {
+                    val joined = if (next == null) read.text else (text.orEmpty() + read.text)
+                    text = if (joined.length > OUTPUT_KEEP) joined.takeLast(OUTPUT_KEEP) else joined
+                    if (next == null) gap = read.gap else if (read.gap || joined.length > OUTPUT_KEEP) gap = true
+                    next = read.next
+                } else if (text == null) {
+                    text = ""
+                }
+                if (!job.live) break
+                delay(1_000)
             }
-            if (!job.live) break
-            delay(1_000)
         }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

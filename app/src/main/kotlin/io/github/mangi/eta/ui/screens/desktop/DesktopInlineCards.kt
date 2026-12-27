@@ -137,7 +137,7 @@ internal fun DesktopAskCard(count: Int, plan: Boolean, onOpen: () -> Unit) {
 
 /** 重试卡在下一轮就消失。历史消息也要能展开原文，不把服务商的报错直接当回复画出来。 */
 @Composable
-internal fun DesktopErrorLink(error: DesktopBridgeException, modifier: Modifier = Modifier, showSummary: Boolean = false) {
+internal fun DesktopErrorLink(error: DesktopBridgeException, modifier: Modifier = Modifier, showSummary: Boolean = false, detailTitle: String? = null) {
     var details by remember(error.code, error.message) { mutableStateOf(false) }
     val label = stringResource(R.string.desk37_details)
     Row(modifier.clickable(onClickLabel = label) { details = true }.heightIn(min = 44.dp),
@@ -146,7 +146,7 @@ internal fun DesktopErrorLink(error: DesktopBridgeException, modifier: Modifier 
             style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
     }
     if (details) EtaSheet(show = true, title = label, scrollContent = true, onDismissRequest = { details = false }) {
-        DesktopFailureDetails(error)
+        DesktopFailureDetails(error, detailTitle)
     }
 }
 

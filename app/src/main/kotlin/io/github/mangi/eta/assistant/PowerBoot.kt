@@ -1,5 +1,6 @@
 package io.github.mangi.eta.assistant
 
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import android.Manifest
 import android.app.*
 import android.content.*
@@ -34,6 +35,7 @@ internal fun bootPlan(
 
 class PowerBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (HarmonyContainer.active(context)) return
         PowerWatch.onBroadcast(context, intent.action)
         if (intent.action != Intent.ACTION_BOOT_COMPLETED || !HyperPowerBackupFile.exists(context) ||
             !context.powerPrefs().getBoolean(AUTO_REPAIR, true)) return
@@ -45,7 +47,7 @@ class PowerBootReceiver : BroadcastReceiver() {
 class PowerBootWorker(app: Context, params: WorkerParameters) : Worker(app, params) {
     override fun doWork(): Result {
         val app = applicationContext
-        if (!app.powerPrefs().getBoolean(AUTO_REPAIR, true) || !HyperPowerBackupFile.exists(app) ||
+        if (HarmonyContainer.active(app) || !app.powerPrefs().getBoolean(AUTO_REPAIR, true) || !HyperPowerBackupFile.exists(app) ||
             PowerKeyAdapterSettings.detected() != PowerKeyAdapter.HYPEROS) return Result.success()
         val result = runCatching { NativeAssistantSettings.exclusive { reconcile(app) } }.getOrNull()
         if (result == null || result == BootPlan.Review) runCatching { notifyUser(app) }

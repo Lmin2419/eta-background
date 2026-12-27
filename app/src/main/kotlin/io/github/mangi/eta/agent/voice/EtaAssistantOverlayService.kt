@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.assistant.PowerProbe
 import io.github.mangi.eta.assistant.WakeStage
 
@@ -504,6 +505,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         playback.stop()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             try {
+                HarmonySettings.explain(this, "microphone")
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 dismissAndStop()

@@ -10,6 +10,8 @@ import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionClient
 import io.github.mangi.eta.agent.device.AgentNotificationHistoryService
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.AgentUnifiedOperationCatalog
+import io.github.mangi.eta.agent.model.AgentTerminalToolCatalog
 import io.github.mangi.eta.agent.operate.ScreenOperator
 import io.github.mangi.eta.agent.device.RootAccessState
 import io.github.mangi.eta.agent.device.RootAccess
@@ -38,7 +40,12 @@ internal data class AgentToolCapabilities(
     val shellSwitches: Boolean = false,
     val harmonyContainer: Boolean = false,
 ) {
+    val canUseRoot get() = rootAvailable && !harmonyContainer
+
     fun unavailableCode(name: String): String? {
+        if (harmonyContainer && ContainerScreenPolicy.applies(name)) {
+            return if (AgentToolRequirements.requiresAccessibility(name)) "ACCESSIBILITY_UNAVAILABLE" else "DEVICE_UNSUPPORTED"
+        }
         AgentConsolidatedTools.find(name)?.let { spec ->
             val codes = spec.members.map { unavailableCode(it.legacyName) }
             if (codes.any { it == null }) return null
@@ -49,8 +56,8 @@ internal data class AgentToolCapabilities(
         if (name in setOf("get_flashlight", "set_flashlight") && !flashlightAvailable) return "DEVICE_UNSUPPORTED"
         if (name in setOf("get_hotspot", "set_hotspot") && !hotspotAvailable) return "DEVICE_UNSUPPORTED"
         val requirement = AgentToolRequirements.find(name) ?: return "UNKNOWN_TOOL"
-        if (requirement.rootRequirement == RootRequirement.REQUIRED && !rootAvailable &&
-            !(shellSwitches && name == ShellSwitches.TOOL)
+        if (requirement.rootRequirement == RootRequirement.REQUIRED && !canUseRoot &&
+            !(shellSwitches && !harmonyContainer && name == ShellSwitches.TOOL)
         ) return "ROOT_REQUIRED"
         if (requirement.lsposedRequirement == LsposedRequirement.REQUIRED && !lsposedAvailable) return "LSPOSED_REQUIRED"
         if (requirement.colorOs && !colorOs) return "DEVICE_UNSUPPORTED"
@@ -58,11 +65,11 @@ internal data class AgentToolCapabilities(
             return "ACCESSIBILITY_UNAVAILABLE"
         }
         return when (requirement.systemAccess) {
-            ToolSystemAccess.CALENDAR_READ -> if (rootAvailable || calendarReadable) null else "CALENDAR_PERMISSION_REQUIRED"
-            ToolSystemAccess.CALENDAR_WRITE -> if (rootAvailable || calendarWritable) null else "CALENDAR_PERMISSION_REQUIRED"
+            ToolSystemAccess.CALENDAR_READ -> if (canUseRoot || calendarReadable) null else "CALENDAR_PERMISSION_REQUIRED"
+            ToolSystemAccess.CALENDAR_WRITE -> if (canUseRoot || calendarWritable) null else "CALENDAR_PERMISSION_REQUIRED"
             ToolSystemAccess.NONE -> null
             ToolSystemAccess.NOTIFICATIONS -> if (notificationsAllowed ||
-                (rootAvailable && (name == "recent_notifications" ||
+                (canUseRoot && (name == "recent_notifications" ||
                     (name == "search_personal_orders" && colorOs)))
             ) null else "NOTIFICATION_ACCESS_REQUIRED"
             ToolSystemAccess.USAGE -> if (usageAllowed) null else "APP_USAGE_ACCESS_REQUIRED"
@@ -72,6 +79,7 @@ internal data class AgentToolCapabilities(
 
     /** 带参数的精确可用性复核：归并工具按具体判别器检查对应子动作，非法判别器留给执行器返回 INVALID_ARGUMENT。 */
     fun unavailableCode(name: String, arguments: JSONObject): String? {
+        if (harmonyContainer && name == "terminal" && arguments.optString("action") == "check_root") return "DEVICE_UNSUPPORTED"
         if (AgentConsolidatedTools.find(name) != null) {
             return when (val resolved = AgentConsolidatedTools.resolve(name, arguments)) {
                 is AgentConsolidatedTools.Resolution.Matched -> unavailableCode(resolved.legacyName)
@@ -82,7 +90,7 @@ internal data class AgentToolCapabilities(
     }
 
     fun project(tools: JSONArray): JSONArray {
-        val rootProjected = AgentToolRequirements.project(tools, rootAvailable, shellSwitches)
+        val rootProjected = AgentToolRequirements.project(tools, canUseRoot, shellSwitches && !harmonyContainer)
         return JSONArray().also { visible ->
             for (index in 0 until rootProjected.length()) {
                 val tool = rootProjected.getJSONObject(index)
@@ -95,6 +103,7 @@ internal data class AgentToolCapabilities(
                     if (unavailableCode(name) != null) continue
                     tool
                 }
+                if (harmonyContainer) ContainerScreenPolicy.narrow(projectedTool.getJSONObject("function"))
                 narrowSwitchTargetsIfNeeded(projectedTool.getJSONObject("function"), name)
                 narrowContentMatchIfNeeded(projectedTool.getJSONObject("function"), name)
                 visible.put(projectedTool)
@@ -147,14 +156,15 @@ internal data class AgentToolCapabilities(
             setOf("oppo", "oneplus", "realme")
 
         fun capture(context: Context): AgentToolCapabilities {
-            val root = RootAccess.state.value
+            val harmony = HarmonyContainer.active(context)
+            val root = if (harmony) RootAccessState() else RootAccess.state.value
             return AgentToolCapabilities(
                 rootAvailable = root.isGranted,
-                harmonyContainer = HarmonyContainer.active(context),
+                harmonyContainer = harmony,
                 rootState = root,
-                lsposedAvailable = EtaApp.serviceInstance != null,
-                accessibilityAvailable = AgentAccessibilityService.isAvailable(),
-                accessibilityRecoveryAvailable = EtaApp.serviceInstance != null &&
+                lsposedAvailable = !harmony && EtaApp.serviceInstance != null,
+                accessibilityAvailable = !harmony && AgentAccessibilityService.isAvailable(),
+                accessibilityRecoveryAvailable = !harmony && EtaApp.serviceInstance != null &&
                     AccessibilityProtectionClient.isEnabled(context),
                 notificationsAllowed = AgentNotificationHistoryService.isEnabled(context),
                 usageAllowed = AgentPersonalContextTools.hasUsageAccess(context),
@@ -169,20 +179,40 @@ internal data class AgentToolCapabilities(
                 hotspotAvailable = Build.VERSION.SDK_INT >= 36,
                 nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),
                 nightLightAvailable = context.resources.getIdentifier("config_nightDisplayAvailable", "bool", "android").let { it != 0 && context.resources.getBoolean(it) },
-                shellSwitches = !root.isGranted && ShellSwitches.available(),
+                shellSwitches = !harmony && !root.isGranted && ShellSwitches.available(),
             )
         }
     }
 }
 
-/** 只在实际调用时给主会话的工具结果。聊天、图片、文件和电脑工具都不经这里。 */
+/** 卓易通看到的是容器，不能代表鸿蒙系统。目录、执行前复核、工具设置页共用这条边界。 */
 internal object ContainerScreenPolicy {
-    fun applies(name: String): Boolean = name == ScreenOperator.NAME ||
-        name == "launch_app" || name == "open_uri" || AgentToolRequirements.requiresAccessibility(name)
+    const val MESSAGE = "这里是鸿蒙上的卓易通，PANG 不能操作手机屏幕。聊天、看图、做文件、操作电脑都可以。"
+    const val GUIDE = "PANG 在鸿蒙的卓易通里，不能操作手机屏幕、启动手机应用或控制系统。" +
+        "用户要求点按或操作手机时直接说明做不到，不要先尝试，也不要改用终端、定时任务或子智能体代做。"
+
+    private val unsupported = AgentUnifiedOperationCatalog.names + ScreenOperator.NAME +
+        AgentConsolidatedTools.DEVICE_CONTROL.legacyNames + AgentConsolidatedTools.DEVICE_CONTROL.name +
+        AgentConsolidatedTools.ALARM.legacyNames + AgentConsolidatedTools.ALARM.name
+
+    fun applies(name: String): Boolean = name in unsupported || AgentToolRequirements.requiresGuiControl(name) ||
+        AgentToolRequirements.requiresAccessibility(name)
+
+    /** 只处理已复制的本轮定义，不能改到另一个会话的工具。 */
+    fun narrow(function: JSONObject) {
+        val name = function.getString("name")
+        val properties = function.optJSONObject("parameters")?.optJSONObject("properties")
+        if (name == "search_apps") function.put("description", "只搜索卓易通内的安卓应用，不含鸿蒙应用，不能启动应用。")
+        if (name == "terminal") properties?.optJSONObject("action")
+            ?.put("enum", JSONArray(listOf("exec", "open", "close")))
+            ?.put("description", "exec 执行命令，open 创建会话，close 关闭会话。")
+        if (name in AgentTerminalToolCatalog.names) properties?.optJSONObject("environment")
+            ?.put("description", "android 仅指卓易通内的应用环境；代码开发使用已安装的 linux。")
+    }
 
     fun denied(): AgentModelClient.ToolResult = AgentModelClient.ToolResult(
         JSONObject().put("ok", false).put("code", "DEVICE_UNSUPPORTED")
-            .put("message", "这里是鸿蒙上的卓易通，PANG 不能操作手机屏幕。聊天、看图、做文件、操作电脑都可以。")
+            .put("message", MESSAGE)
             .toString(),
     )
 }

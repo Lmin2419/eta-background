@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
@@ -222,7 +223,7 @@ private fun Swatch(label: String, fill: Brush, innerColor: Color?, selected: Boo
             }
         }
         Text(label, style = EtaTheme.type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            color = if (selected) colors.textPrimary else colors.textSecondary, modifier = Modifier.padding(top = 2.dp))
+            color = if (selected) colors.textPrimary else colors.textSecondary, modifier = Modifier.padding(top = 2.dp).clearAndSetSemantics {})
     }
 }
 
@@ -276,7 +277,7 @@ private fun GlowChip(label: String, stops: GlowStops, selected: Boolean, onClick
             if (selected) Icon(EtaSymbols.Check, null, Modifier.size(14.dp), tint = Color.White)
         }
         Text(label, style = EtaTheme.type.caption, maxLines = 1, color = if (selected) colors.textPrimary else colors.textSecondary,
-            modifier = Modifier.padding(top = 4.dp))
+            modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {})
     }
 }
 

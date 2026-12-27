@@ -99,6 +99,7 @@ internal object ScheduledTaskRunner {
                 task = task,
                 scheduledForAt = scheduledFor,
                 nowMs = nowMs,
+                alreadyRunning = isTaskRunning(task.id),
                 charging = task.schedule.requiresCharging &&
                     appContext.getSystemService(android.os.BatteryManager::class.java)?.isCharging == true,
             )

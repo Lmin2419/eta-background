@@ -52,7 +52,8 @@ internal fun EtaSearchField(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(EtaSymbols.Search, null, Modifier.size(20.dp), tint = colors.textTertiary)
                 Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    if (value.isEmpty()) Text(placeholder, style = EtaTheme.type.subhead, color = colors.textTertiary)
+                    // 输入框已有同名标签，视觉占位字不再朗读一次。
+                    if (value.isEmpty()) Text(placeholder, Modifier.clearAndSetSemantics {}, style = EtaTheme.type.subhead, color = colors.textTertiary)
                     inner()
                 }
                 if (value.isNotEmpty()) EtaIconButton(onClick = { onValueChange("") }, modifier = Modifier.height(44.dp), enabled = enabled) {

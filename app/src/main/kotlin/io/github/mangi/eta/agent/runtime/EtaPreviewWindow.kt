@@ -157,6 +157,15 @@ internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImage
                 color = if (ui.inputFailed || controls.mode == PreviewMode.Incomplete) colors.danger else colors.textSecondary,
                 style = EtaTheme.type.footnote, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
+        if (controls.mode == PreviewMode.Manual && ui.expanded) {
+            EtaButton(
+                previewActionLabel(PreviewAction.BringToFront, controls.mode),
+                { onAction(PreviewAction.BringToFront) },
+                enabled = controls.secondaryEnabled, kind = EtaButtonKind.Tonal,
+                minHeight = 48.dp, modifier = Modifier.fillMaxWidth().testTag("preview_foreground"),
+            )
+            Spacer(Modifier.height(8.dp))
+        }
         Row(Modifier.fillMaxWidth().testTag("preview_actions"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (terminal) {
                 (listOf(controls.primary) + controls.secondary).forEach { action ->
@@ -188,6 +197,7 @@ internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImage
 @Composable
 internal fun previewActionLabel(action: PreviewAction, mode: PreviewMode): String = stringResource(when (action) {
     PreviewAction.TakeOver -> if (mode == PreviewMode.NeedsAttention) R.string.preview_handle else R.string.preview_takeover
+    PreviewAction.BringToFront -> R.string.preview_bring_to_front
     PreviewAction.Pause -> R.string.overlay_pause
     PreviewAction.Resume -> R.string.overlay_resume
     PreviewAction.ReturnToAi -> R.string.preview_return_ai
@@ -209,7 +219,7 @@ private fun PreviewSecondaryAction(action: PreviewAction, mode: PreviewMode, ena
         PreviewAction.ReturnToAi -> EtaSymbols.SmartToy
         PreviewAction.Type -> EtaSymbols.Keyboard
         PreviewAction.Back -> EtaSymbols.ChevronLeft
-        PreviewAction.OpenApp -> EtaSymbols.OpenInNew
+        PreviewAction.OpenApp, PreviewAction.BringToFront -> EtaSymbols.OpenInNew
         PreviewAction.Close -> EtaSymbols.Close
         PreviewAction.OpenConversation -> EtaSymbols.ChatBubble
         PreviewAction.Wait -> EtaSymbols.HourglassEmpty

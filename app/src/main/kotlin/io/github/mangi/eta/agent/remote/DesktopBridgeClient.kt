@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -130,6 +131,8 @@ internal class DesktopBridgeClient(
 
     @Synchronized
     fun stop() {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
         loopJob?.cancel()
         loopJob = null
         closeSocket(1000, "client stop")
@@ -145,7 +148,7 @@ internal class DesktopBridgeClient(
     private suspend fun runLoop(http: OkHttpClient, url: String, token: String) {
         var attempt = 0
         var lastError: String? = null
-        while (scope.isActive) {
+        while (currentCoroutineContext().isActive) {
             _state.value = State.Connecting(attempt, lastError)
             val startedAt = System.currentTimeMillis()
             fatal = null
@@ -176,9 +179,17 @@ internal class DesktopBridgeClient(
         val finished = AtomicBoolean(false)
         fun finish(outcome: Outcome) {
             if (!finished.compareAndSet(false, true)) return
-            ready = false
-            socket = null
-            failPending(AppStrings.get(R.string.desktop_err_disconnected, "与电脑的连接已断开"))
+            synchronized(this@DesktopBridgeClient) {
+                ready = false
+                socket = null
+                heartbeatJob?.cancel()
+                heartbeatJob = null
+                if (cont.isActive && outcome is Outcome.Closed && _state.value is State.Connected) {
+                    // 请求的调用方一收到断线就可能再点。退避前先撤掉在线标志。
+                    _state.value = State.Connecting(0, outcome.reason?.let(::safeDesktopError))
+                }
+                failPending(AppStrings.get(R.string.desktop_err_disconnected, "与电脑的连接已断开"))
+            }
             if (cont.isActive) cont.resume(outcome)
         }
         val request = Request.Builder()
@@ -187,11 +198,13 @@ internal class DesktopBridgeClient(
             .build()
         val ws = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                if (finished.get() || !cont.isActive) {
-                    webSocket.cancel()
-                    return
+                synchronized(this@DesktopBridgeClient) {
+                    if (finished.get() || !cont.isActive) {
+                        webSocket.cancel()
+                        return
+                    }
+                    socket = webSocket
                 }
-                socket = webSocket
                 scope.launch { handshake(webSocket) }
             }
 
@@ -231,21 +244,24 @@ internal class DesktopBridgeClient(
         try {
             val hello = request(webSocket, "hello", mapOf("client" to JsonPrimitive("pangxiaopang")), HANDSHAKE_TIMEOUT_MS)
                 .jsonObject
-            // The old socket might have closed between the hello response and coroutine resumption.
-            if (socket !== webSocket) return
-            val latency = (System.nanoTime() - startedAt) / 1_000_000
-            val protocol = hello.int("protocol") ?: 0
-            if (protocol != DesktopBridgeProtocol.VERSION) {
-                fatal = AppStrings.get(R.string.desktop_err_protocol_mismatch, "电脑端插件协议版本 %1\$s 与 App（%2\$s）不一致，请同时升级", protocol.toString(), DesktopBridgeProtocol.VERSION.toString())
-                webSocket.close(1000, "protocol mismatch")
-                return
+            synchronized(this) {
+                // The old socket might have closed between the hello response and coroutine resumption.
+                if (socket !== webSocket) return
+                val latency = (System.nanoTime() - startedAt) / 1_000_000
+                val protocol = hello.int("protocol") ?: 0
+                if (protocol != DesktopBridgeProtocol.VERSION) {
+                    fatal = AppStrings.get(R.string.desktop_err_protocol_mismatch, "电脑端插件协议版本 %1\$s 与 App（%2\$s）不一致，请同时升级", protocol.toString(), DesktopBridgeProtocol.VERSION.toString())
+                    webSocket.close(1000, "protocol mismatch")
+                    return
+                }
+                ready = true
+                _state.value = State.Connected(hello.string("host").orEmpty(), hello.string("version").orEmpty(), latency)
+                startHeartbeat(webSocket)
             }
-            ready = true
-            _state.value = State.Connected(hello.string("host").orEmpty(), hello.string("version").orEmpty(), latency)
-            startHeartbeat(webSocket)
             _connections.emit(hello)
         } catch (error: Exception) {
             webSocket.cancel()
+            currentCoroutineContext().ensureActive()
         }
     }
 
@@ -271,15 +287,16 @@ internal class DesktopBridgeClient(
     private suspend fun request(ws: WebSocket, op: String, params: Map<String, JsonElement>, timeoutMs: Long): JsonElement {
         val id = ids.incrementAndGet().toString()
         val deferred = CompletableDeferred<JsonObject>()
-        pending[id] = deferred
+        synchronized(this) {
+            if (ws !== socket) throw DesktopBridgeException("offline", AppStrings.get(R.string.desktop_error_offline, "未连接到电脑"))
+            pending[id] = deferred
+        }
         try {
             val payload = JsonObject(params + mapOf("id" to JsonPrimitive(id), "op" to JsonPrimitive(op)))
             if (!ws.send(payload.toString())) throw DesktopBridgeException("offline", AppStrings.get(R.string.desktop_error_offline, "未连接到电脑"))
-            val response = try {
-                withTimeout(timeoutMs) { deferred.await() }
-            } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
-                throw DesktopBridgeException("timeout", AppStrings.get(R.string.desktop_err_timeout, "电脑响应超时"))
-            }
+            // 只把本次请求自己的超时翻译成错误。页面离开或外层操作到期仍按取消处理。
+            val response = withTimeoutOrNull(timeoutMs) { deferred.await() }
+                ?: throw DesktopBridgeException("timeout", AppStrings.get(R.string.desktop_err_timeout, "电脑响应超时"))
             if (response.bool("ok") == true) return response["data"] ?: JsonNull
             val error = response["error"] as? JsonObject
             throw DesktopBridgeException(error?.string("code") ?: "error", error?.string("message") ?: AppStrings.get(R.string.desktop_err_request_failed, "请求失败"))

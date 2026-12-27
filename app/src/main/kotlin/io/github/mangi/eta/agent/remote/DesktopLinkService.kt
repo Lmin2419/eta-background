@@ -35,6 +35,7 @@ import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow
+import io.github.mangi.eta.agent.overlay.CapsuleSeat
 import io.github.mangi.eta.agent.overlay.HiddenCapsules
 import io.github.mangi.eta.agent.overlay.OverlayOrientation
 import io.github.mangi.eta.config.Prefs
@@ -85,12 +86,27 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private var glowWindowParams: WindowManager.LayoutParams? = null
     private var endPulseParams: WindowManager.LayoutParams? = null
     private val hiddenCapsules = HiddenCapsules()
+    private var displayOff = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    displayOff = true
+                    updateCapsule(emptyList())
+                    removeEndPulse()
+                }
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> displayOff = false
+                else -> return
+            }
+            placementRevision.value++
+        }
+    }
     private val orientation by lazy { OverlayOrientation(this) { placementRevision.value++ } }
     private var overlaySuppressed = false
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (capsule != null || glowView != null || endPulseView != null || started) placementRevision.value++
+        if (capsule != null || glowView != null || endPulseView != null || overlaySuppressed) placementRevision.value++
     }
 
     private val rotationWatcher by lazy {
@@ -136,6 +152,14 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         DesktopLinkSettings.init(this)
         Prefs.localAgentPreferences()?.registerOnSharedPreferenceChangeListener(placementListener)
+        displayOff = getSystemService(android.hardware.display.DisplayManager::class.java)
+            .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_OFF
+        androidx.core.content.ContextCompat.registerReceiver(this, screenReceiver, android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        CapsuleSeat.attach(this) { updateCapsule(emptyList()) }
         ensureChannels(this)
         startInForeground(buildOngoing(LinkSummary()))
         DesktopBridge.acquire(this)
@@ -155,7 +179,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 val yield = phoneLive != null || phoneOpen || otherLiveShowing()
                 // 你正看着 PANG 时悬浮胶囊也收起：App 里已经列着同一条任务，再叠一个会挡住标题（2026122206）。
                 val current = summarize(state, sessions, prefs)
-                hiddenCapsules.update(current.runningIds, inApp)
+                // 重连时 runningIds 只是暂时为空，不能把断线误当成任务已结束。
+                if (inApp || current.phase == Phase.Connected) hiddenCapsules.update(current.runningIds, inApp)
                 current.let { if (yield) it.copy(fluidCloud = false, capsule = false) else it }
                     .let { if (inApp) it.copy(capsule = false) else it } to revision
             }.distinctUntilChanged().collect { (summary, _) ->
@@ -168,7 +193,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 if (summary.runningIds.isEmpty()) orientation.clear() else rotationWatcher.start()
                 val visible = summary.runningIds.zip(summary.running) { id, title -> DesktopCapsuleTask(id, title) }
                     .filterNot { it.id in hiddenCapsules }
-                overlaySuppressed = orientation.check(capsule?.covered == true) ||
+                overlaySuppressed = displayOff || orientation.check(capsule?.covered == true) ||
                     (summary.runningIds.isNotEmpty() && visible.isEmpty())
                 if (overlaySuppressed) removeEndPulse()
                 glowWanted.value = summary.glow && !overlaySuppressed
@@ -216,6 +241,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     override fun onDestroy() {
         Prefs.localAgentPreferences()?.unregisterOnSharedPreferenceChangeListener(placementListener)
+        CapsuleSeat.detach(this)
+        unregisterReceiver(screenReceiver)
         rotationWatcher.stop()
         orientation.clear()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
@@ -264,11 +291,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             is DesktopBridgeClient.State.Unauthorized -> Phase.Offline
             else -> Phase.Connecting
         }
-        val detail = when (state) {
-            is DesktopBridgeClient.State.Unauthorized -> state.message
-            is DesktopBridgeClient.State.Connecting -> state.lastError
-            else -> null
-        }
+        val detail = DesktopConnectionIssue.from(state)?.let { getString(it.label) }
         val active = phase == Phase.Connected && running.isNotEmpty()
         // 卓易通不显示安卓实况。仅运行期改用悬浮胶囊，不改偏好，「只在通知栏」仍照用户的选择。
         val fallback = prefs.fluidCloud && HarmonyContainer.active(this)
@@ -292,7 +315,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun phoneTaskOpenWithGrace(): kotlinx.coroutines.flow.Flow<Boolean> {
         var seenOpen = false
-        return io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen.transformLatest { open ->
+        return combine(io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen,
+            CapsuleSeat.occupied) { task, window -> task || window }.distinctUntilChanged().transformLatest { open ->
             if (open) { seenOpen = true; emit(true) }
             else {
                 if (seenOpen) { emit(true); kotlinx.coroutines.delay(PHONE_GRACE_MS) }
@@ -429,7 +453,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     /** 有任务就显示（更新列表），没有就收掉。要无障碍浮层或悬浮窗权限，和手机任务的胶囊一样。 */
     private fun updateCapsule(tasks: List<DesktopCapsuleTask>) {
-        if (tasks.isEmpty()) {
+        if (tasks.isEmpty() || CapsuleSeat.occupied.value) {
             phoneQuestion.dismiss()
             capsule?.update(emptyList())
             capsule = null

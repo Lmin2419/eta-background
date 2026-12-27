@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -96,7 +97,7 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val ime = WindowInsets.isImeVisible
     val tabletop = io.github.mangi.eta.ui.layout.tabletopHinge() != null
-    Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).statusBarsPadding()
+    Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).displayCutoutPadding().statusBarsPadding()
         .padding(bottom = if (ime) 0.dp else bottom + nav).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleIconButton(EtaSymbols.Menu, stringResource(R.string.sidebar_open), actions.onOpenDrawer, touchSize)
@@ -201,7 +202,8 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = touchSize)
             .padding(vertical = if (relay == null) 12.dp else 0.dp), contentAlignment = Alignment.CenterStart) {
-            if (draft.text.isEmpty()) Text(hint,
+            // 共用输入框跟着卡片移动，空白时透明地盖在这行占位字上。输入后占位字必须消失。
+            if (draft.text.isEmpty()) Text(hint, Modifier.testTag("shared-editor-placeholder"),
                 style = EtaTheme.type.body, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (relay != null) place.Anchor(relay, true, keys, 6, hint, submit)
             else BasicTextField(

@@ -1,5 +1,7 @@
 package io.github.mangi.eta
 
+import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.ui.components.ChatImageCache
 import androidx.compose.ui.graphics.Color
 import io.github.mangi.eta.agent.voice.SpeechOssUpload
 import android.app.Application
@@ -146,6 +148,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.wo
         // 31.1：一键全部开启过的手机，无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
+                if (HarmonyContainer.active(this@EtaApp)) return@launch
                 val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
                 io.github.mangi.eta.agent.device.ShizukuAccess.healAccessibility(this@EtaApp)
                 if (shizukuOn) io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)
@@ -203,15 +206,18 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.wo
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) ChatImageCache.clear()
         if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
             level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            ChatImageCache.clear()
             BrowserSessionRegistry.releaseIdlePages()
         }
     }
 
     override fun onLowMemory() {
         super.onLowMemory()
+        ChatImageCache.clear()
         BrowserSessionRegistry.releaseIdlePages()
     }
 

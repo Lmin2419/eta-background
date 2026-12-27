@@ -200,9 +200,9 @@ internal fun thumbnailTone(bitmap: android.graphics.Bitmap): Color? {
 private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolean, open: () -> Unit) {
     val remote = source.startsWith("dsh-image:")
     val loader = if (remote) LocalRemoteImageLoader.current else null
-    val maxDimensionPx = 1600
-    val cacheKey = remember(source) { if (remote) null else "$maxDimensionPx|$source" }
-    var bitmap by remember { mutableStateOf(cacheKey?.let { chatImageBitmapCache.get(it) }) }
+    val maxDimensionPx = ChatImageCache.THUMBNAIL_PX
+    val cacheKey = remember(source) { ChatImageCache.key(source, maxDimensionPx) }
+    var bitmap by remember { mutableStateOf(ChatImageCache.get(cacheKey)) }
     var tone by remember { mutableStateOf<Color?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -211,10 +211,10 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
         failed = false
         val decoded = try {
             val data = if (remote) loader?.invoke(source) else source
-            withContext(Dispatchers.IO) {
+            withContext(ChatImageCache.decoder) {
                 when {
                     data.isNullOrBlank() -> null
-                    data.startsWith("data:", ignoreCase = true) -> decodeDataUrlBitmap(data)
+                    data.startsWith("data:", ignoreCase = true) -> decodeDataUrlBitmap(data, maxDimensionPx)
                     remote -> null
                     else -> decodeLocalFileBitmap(data, maxDimensionPx)
                 }
@@ -233,7 +233,7 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
                     null
                 }
             }
-            if (cacheKey != null) chatImageBitmapCache.put(cacheKey, decoded)
+            ChatImageCache.put(cacheKey, decoded)
             bitmap = decoded
         }
     }
@@ -271,56 +271,44 @@ internal fun rememberDataUrlBitmap(dataUrl: String): ImageBitmap? {
     if (loader == null || !dataUrl.startsWith("dsh-image:")) return rememberChatImageBitmap(source = dataUrl, maxDimensionPx = 1600)
     // 电脑会话的图片：按需向电脑取图，在后台线程解码。
     val bitmap by produceState<ImageBitmap?>(null, dataUrl) {
-        value = loader(dataUrl)?.let { url -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { decodeDataUrlBitmap(url) } }
+        value = loader(dataUrl)?.let { url -> withContext(ChatImageCache.decoder) { decodeDataUrlBitmap(url) } }
     }
     return bitmap
 }
 
-/** 聊天图片解码缓存：同一张图（按采样尺寸区分）只解码一次。 */
-private val chatImageBitmapCache = android.util.LruCache<String, ImageBitmap>(48)
-
 /** 电脑会话提供的取图函数：把 `dsh-image:` 地址换成 data URL。本机会话为空。 */
 internal val LocalRemoteImageLoader = androidx.compose.runtime.staticCompositionLocalOf<(suspend (String) -> String?)?> { null }
 
-/**
- * 统一聊天图片解码器：
- * - `data:image/...;base64,...` 同步命中/写入 LRU 缓存，保持现有用户预览图零首帧闪烁；
- * - 本地原图文件（含 AI 生图 1K~4K 高清图）在 IO 线程按 [maxDimensionPx] 采样解码，避免主线程卡顿与 OOM。
- */
+/** 点开大图先用缩略图，原图在后台按显示上限采样。大图不进全局缓存。 */
 @Composable
-internal fun rememberChatImageBitmap(
-    source: String,
-    maxDimensionPx: Int = 1600,
-): ImageBitmap? {
-    val cacheKey = remember(source, maxDimensionPx) { "$maxDimensionPx|$source" }
-    val cached = remember(cacheKey) {
-        chatImageBitmapCache.get(cacheKey)
-            ?: if (source.startsWith("data:", ignoreCase = true)) {
-                decodeDataUrlBitmap(source)?.also { chatImageBitmapCache.put(cacheKey, it) }
-            } else {
-                null
-            }
+internal fun rememberChatImageBitmap(source: String, maxDimensionPx: Int = 1600): ImageBitmap? {
+    val key = remember(source, maxDimensionPx) { ChatImageCache.key(source, maxDimensionPx) }
+    val cached = remember(source, key) { ChatImageCache.get(key) }
+    var bitmap by remember(source, maxDimensionPx) {
+        mutableStateOf(cached ?: ChatImageCache.get(ChatImageCache.key(source, ChatImageCache.THUMBNAIL_PX)))
     }
-    var asyncBitmap by remember(cacheKey) { mutableStateOf(cached) }
-    LaunchedEffect(cacheKey) {
-        if (asyncBitmap != null || source.isBlank() || source.startsWith("data:", ignoreCase = true)) return@LaunchedEffect
-        val decoded = withContext(Dispatchers.IO) {
-            decodeLocalFileBitmap(source, maxDimensionPx)
-        }
-        if (decoded != null) {
-            chatImageBitmapCache.put(cacheKey, decoded)
-            asyncBitmap = decoded
-        }
+    LaunchedEffect(source, maxDimensionPx) {
+        if (cached != null || source.isBlank()) return@LaunchedEffect
+        val decoded = withContext(ChatImageCache.decoder) {
+            if (source.startsWith("data:", ignoreCase = true)) decodeDataUrlBitmap(source, maxDimensionPx)
+            else decodeLocalFileBitmap(source, maxDimensionPx)
+        } ?: return@LaunchedEffect
+        ChatImageCache.put(key, decoded)
+        bitmap = decoded
     }
-    return asyncBitmap
+    return bitmap
 }
 
-internal fun decodeDataUrlBitmap(dataUrl: String): ImageBitmap? {
+internal fun decodeDataUrlBitmap(dataUrl: String, maxDimensionPx: Int = 1600): ImageBitmap? {
     val base64 = dataUrl.substringAfter("base64,", "")
     if (base64.isBlank()) return null
     return runCatching {
         val bytes = Base64.decode(base64, Base64.NO_WRAP)
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val sample = imageSamplingFactor(bounds.outWidth, bounds.outHeight, maxDimensionPx)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
     }.getOrNull()
 }
 
@@ -333,11 +321,7 @@ private fun decodeLocalFileBitmap(source: String, maxDimensionPx: Int): ImageBit
         val w = bounds.outWidth
         val h = bounds.outHeight
         if (w <= 0 || h <= 0) return null
-        var sample = 1
-        val limit = maxDimensionPx.coerceAtLeast(256)
-        while ((w / sample) > limit || (h / sample) > limit) {
-            sample *= 2
-        }
+        val sample = imageSamplingFactor(w, h, maxDimensionPx)
         BitmapFactory.decodeFile(
             file.absolutePath,
             BitmapFactory.Options().apply { inSampleSize = sample },
@@ -435,8 +419,7 @@ internal fun ChatMessageItem(
             !message.detail.isNullOrBlank()) {
             val error = remember(message.detail) { DesktopBridgeException("error", message.detail) }
             DesktopErrorLink(error, modifier, showSummary = true)
-        } else if (message.code == SystemNoticeCode.RuntimeFailed &&
-            io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
+        } else if (message.code == SystemNoticeCode.RuntimeFailed && LocalRemoteComposer.current == null) {
             ModelIssueCard37(message.id, message.detail.orEmpty(), modifier,
                 if (messageActionsEnabled && showMessageActions) ({ onRegenerateMessage(message.id) }) else null)
         } else if (message.code == SystemNoticeCode.Marker) {

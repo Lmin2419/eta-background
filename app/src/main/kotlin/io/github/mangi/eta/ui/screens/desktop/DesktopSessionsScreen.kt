@@ -398,6 +398,20 @@ internal fun DesktopSessionsContent(
             }
             return@MiuixScaffoldPage
         }
+        // 首次同步失败时 loaded 还是 false。继续画骨架会把失败伪装成仍在请求。
+        // 连接还在就只重读列表，连接已断则由上面的状态行重连，保留已同步的会话。
+        if (connected && !sessions.loading && sessions.error != null) {
+            item(key = "list-retry") {
+                EtaButton(stringResource(R.string.conversation_retry_earlier_messages), onRefresh,
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+        } else if (!connected && listed.isNotEmpty()) {
+            item(key = "list-offline") {
+                Text(stringResource(R.string.desktop_offline_hint),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = EtaTheme.colors.textSecondary, style = EtaTheme.type.footnote)
+            }
+        }
         item(key = "search") {
             EtaSearchField(
                 value = query,
@@ -467,11 +481,15 @@ internal fun DesktopSessionsContent(
         }
 
         val groups = groupByWorkspace(listed, sessions.workspaces)
-        if (!sessions.loaded && listed.isEmpty()) {
-            // 第一次加载列表：几行占位条，比转圈更安静。
-            item(key = "skeleton") { io.github.mangi.eta.ui.components.EtaSkeletonRows(modifier = Modifier.padding(top = 8.dp)) }
+        if (!sessions.loaded && listed.isEmpty() && connected && (sessions.loading || sessions.error == null)) {
+            item(key = "skeleton") {
+                val label = stringResource(R.string.desktop_loading)
+                Box(Modifier.semantics { contentDescription = label }) {
+                    io.github.mangi.eta.ui.components.EtaSkeletonRows(modifier = Modifier.padding(top = 8.dp))
+                }
+            }
         }
-        if (sessions.loaded && listed.isEmpty() && groups.none { it.workspace != null }) {
+        if (sessions.loaded && sessions.error == null && listed.isEmpty() && groups.none { it.workspace != null }) {
             item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.desktop_no_sessions),

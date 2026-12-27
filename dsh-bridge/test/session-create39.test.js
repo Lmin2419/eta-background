@@ -93,3 +93,22 @@ test('official fork wording recovers and attaches only the explicit created chil
   })
   assert.deepEqual(attached, ['already-created'])
 })
+
+test('0.4 never guesses a destination shared by two environments or one that changed during lookup', async () => {
+  const rows = [{ id: 'old', defaultEnvironmentId: 'a' }, { id: 'new', defaultEnvironmentId: 'b' }]
+  const attached = []
+  const registry = {
+    list: () => rows,
+    environments: { mainDirectory: id => id === 'a' ? '/old/project' : '/new/project' },
+    get: id => ({ ...rows.find(row => row.id === id), attachSession: async sid => attached.push(sid) }),
+  }
+  const moved = { from: '/old/project', to: '/new/project' }
+  const result = await recoverWorkspaceAttach(movedError(), registry)
+  assert.deepEqual(result.workspaceMoved, { ...moved, attachedWorkspaceId: 'new' })
+  rows.push({ id: 'other', defaultEnvironmentId: 'c' })
+  assert.deepEqual((await recoverWorkspaceAttach(movedError(), registry)).workspaceMoved, moved)
+  rows.pop()
+  registry.get = () => ({ defaultEnvironmentId: 'a', attachSession: async sid => attached.push(sid) })
+  assert.deepEqual((await recoverWorkspaceAttach(movedError(), registry)).workspaceMoved, moved)
+  assert.deepEqual(attached, ['already-created'])
+})

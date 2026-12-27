@@ -20,6 +20,7 @@ import io.github.mangi.eta.agent.model.AgentModelExecutionException
 import io.github.mangi.eta.agent.model.AgentModelFailure
 import io.github.mangi.eta.agent.model.AgentHttpClient
 import io.github.mangi.eta.agent.operate.ScreenOperator
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.operate.ScreenOperatorRunner
 import io.github.mangi.eta.agent.imagegen.ImageGenModelCapability
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
@@ -160,6 +161,11 @@ internal class AgentRuntimeRunExecutor(
                 ?.takeIf { it.source == AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE }
                 ?.let { AgentExternalArchivePayload.from(it.payload)?.adapterPayload }
                 ?.let(ScheduledTaskRunContext::fromAdapterPayload)
+                ?.let { task ->
+                    if (HarmonyContainer.active(appContext)) task.copy(
+                        capabilities = task.capabilities.copy(guiTools = false, backgroundScreen = false),
+                    ) else task
+                }
             val conversationId = uiPayload?.conversationId
                 ?.takeIf { it.isNotBlank() }
             memoryConversationId = conversationId
@@ -690,9 +696,7 @@ internal class AgentRuntimeRunExecutor(
                 capabilitiesProvider = { if (savings == null) AgentToolCapabilities.capture(appContext) else AgentToolCapabilities(rootAvailable = false) },
                 prompt = effectivePrompt,
                 assistantScreenContext = request.assistantScreenContext,
-                // 边看边点的用法只告诉主会话（子智能体没有这个工具）。
-                extraSystemContext = if (screenOperator != null) listOf(extraSystemContext, ScreenOperator.GUIDE)
-                    .filter { it.isNotBlank() }.joinToString("\n\n") else extraSystemContext,
+                extraSystemContext = extraSystemContext,
                 toolFilter = when {
                     savings != null -> { _ -> JSONArray() }
                     documents != null && Prefs.isToolEnabled("read_file") -> documents::decorate

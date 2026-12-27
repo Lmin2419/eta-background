@@ -2,6 +2,9 @@ package com.eta.shadow;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
+import io.github.mangi.eta.R;
+import io.github.mangi.eta.agent.runtime.TaskPreviewRegistry;
+import io.github.mangi.eta.ui.components.EtaToastCenter;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -346,6 +349,17 @@ public final class Boot {
             case "snapshot": return BackgroundObservation.scene(windowsOf(req.optInt("displayId", -1)), req).put("ok", true);
             case "input_state": return inputState(req);
             case "notify": return notifyUser(req);
+            case "preview_hint": {
+                AccessibilityService observer = service;
+                if (observer == null || !TaskPreviewRegistry.INSTANCE.mainDisplayAvailable(observer))
+                    return new JSONObject().put("ok", false);
+                boolean posted = new android.os.Handler(observer.getMainLooper()).post(() -> {
+                    if (observer == service && TaskPreviewRegistry.INSTANCE.mainDisplayAvailable(observer))
+                        EtaToastCenter.INSTANCE.show(observer, observer.getString(R.string.preview_recents_hint),
+                                android.widget.Toast.LENGTH_LONG, true);
+                });
+                return new JSONObject().put("ok", posted);
+            }
             default: return new JSONObject().put("ok", false).put("code", "UNKNOWN_CMD");
         }
     }

@@ -1,4 +1,5 @@
 package io.github.mangi.eta.ui.app
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.ui.components.composer.LocalReferenceHost
 import io.github.mangi.eta.ui.components.composer.ReferenceHost
 import io.github.mangi.eta.ui.layout.*
@@ -43,6 +44,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1164,6 +1167,10 @@ fun AgentAppRoot(
                 val backShowsHub = HomeBackRules.previewsHub(returnToSearch, selectedId, workbenchReturnId) { id ->
                     agentState.conversationPaneState.conversations.any { it.id == id }
                 }
+                // 保留返回手势的首页预览。新页面在前面时，读屏焦点不能退回预览里的输入框和标签。
+                val preview = if (navigator.current() == AppRoute.Home) Modifier
+                    else Modifier.clearAndSetSemantics { hideFromAccessibility() }
+                Box(Modifier.fillMaxSize().then(preview)) {
                 io.github.mangi.eta.ui.components.HomeDraftHost(
                     draftRelay, showHub,
                     if (showHub) hubTab == HubTab.Chat && !hubDrawerOpen && !hubManage.value
@@ -1333,6 +1340,7 @@ fun AgentAppRoot(
                             ?.let { stringResource(R.string.project_hub_input_placeholder, it.name) },
                     )
                     }
+                }
                 }
                 }
                 }
@@ -1552,8 +1560,9 @@ fun AgentAppRoot(
                 // 从系统设置、服务商页回来时重新看一遍各步的状态。
                 LaunchedEffect(resumed) { if (resumed) permissionHealth.refreshPermissionHealth() }
                 val modelReady by androidx.compose.runtime.produceState(false, resumed) { if (resumed) value = onboardingModelReady() }
-                val engineReady = io.github.mangi.eta.ui.components.rememberEngineReadiness(permissionHealth.permissionHealthState)
                 val phoneSystem = io.github.mangi.eta.ui.components.rememberPhoneSystem()
+                val engineReady = if (phoneSystem.harmony) false else
+                    io.github.mangi.eta.ui.components.rememberEngineReadiness(permissionHealth.permissionHealthState)
                 io.github.mangi.eta.ui.app.hub.OnboardingScreen(
                     steps = io.github.mangi.eta.ui.app.hub.Onboarding.steps(modelReady, permissionHealth.permissionHealthState, engineReady,
                         harmony = phoneSystem.harmony),
@@ -1581,6 +1590,7 @@ fun AgentAppRoot(
                             PermissionHealthAction.NavigateBack -> popRoute()
                             PermissionHealthAction.Refresh -> permissionHealth.refreshPermissionHealth()
                             is PermissionHealthAction.OpenItemAction -> {
+                                if (action.itemId != "overlay") HarmonySettings.explain(context, action.itemId)
                                 when (action.itemId) {
                                     LOCAL_NETWORK_PERMISSION_ITEM_ID -> requestLocalNetworkPermission()
                                     "calendar" -> requestOrOpenRuntimePermissions(
@@ -1613,7 +1623,7 @@ fun AgentAppRoot(
                                         OverlayPermissionSettings.open(context)
                                     }
                                     "background" -> {
-                                        if (RootAccess.isGranted && Build.MANUFACTURER.lowercase() in setOf("oppo", "realme", "oneplus")) {
+                                        if (!HarmonyContainer.active(context) && RootAccess.isGranted && Build.MANUFACTURER.lowercase() in setOf("oppo", "realme", "oneplus")) {
                                             uiScope.launch(Dispatchers.IO) {
                                                 BoundedRootCommandExecutor(AndroidAgentLogger).use {
                                                     it.execute(
@@ -1683,8 +1693,8 @@ fun AgentAppRoot(
                                         }
                                     }
                                     "notifications" -> {
-                                        context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                                        if (!startActivityIfAvailable(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))) openAppDetailsSettings(context)
                                     }
                                     "root" -> pushRoute(AppRoute.SystemEnhance)
                                 }

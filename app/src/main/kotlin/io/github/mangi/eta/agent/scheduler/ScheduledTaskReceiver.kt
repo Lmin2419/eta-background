@@ -60,8 +60,8 @@ internal class ScheduledTaskSystemReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
         val appContext = context.applicationContext
-        val recomputeAll = action == Intent.ACTION_TIME_CHANGED ||
-            action == Intent.ACTION_TIMEZONE_CHANGED
+        // 手调时钟只需重新登记闹钟。向前跳要走漏跑策略，向后跳不能重复已认领的时间点。
+        val zoneChanged = action == Intent.ACTION_TIMEZONE_CHANGED
         val pending = goAsync()
         receiverScope.launch {
             try {
@@ -72,7 +72,7 @@ internal class ScheduledTaskSystemReceiver : BroadcastReceiver() {
                     action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
                 ) {
                     ScheduledTaskRepository.reconcileAfterRestartOrClockChange(
-                        recomputeAllSchedules = recomputeAll,
+                        recomputeAllSchedules = zoneChanged,
                         rescheduleAlarm = true,
                         context = appContext,
                     )

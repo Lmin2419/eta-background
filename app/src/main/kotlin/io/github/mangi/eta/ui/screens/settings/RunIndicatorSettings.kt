@@ -83,6 +83,11 @@ private const val GLOW_OFF = 2
 /** 手机任务：流光（外观设置里的开关和样式）+ 进度显示在。 */
 @Composable
 internal fun PhoneRunIndicators(appearance: AppearanceSettings, update: ((AppearanceSettings) -> AppearanceSettings) -> Unit) {
+    if (rememberPhoneSystem().harmony) {
+        // 手机流光只在实际操作屏幕时出现，卓易通没有这项能力。
+        TaskProgressSurfacePreference(LocalContext.current, Prefs.localAgentPreferences())
+        return
+    }
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.run_indicators_glow),
         summary = stringResource(R.string.run_indicators_phone_glow_summary),
@@ -119,8 +124,10 @@ internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
         },
     )
     EtaPreferenceDivider(hasLeading = false)
-    val surfaces = DesktopProgressSurface.entries
-    val surface = prefs.progressSurface
+    val harmony = rememberPhoneSystem().harmony
+    val surfaces = DesktopProgressSurface.entries.filterNot { harmony && it == DesktopProgressSurface.SYSTEM }
+    // 和 DesktopLinkService 一样，旧的实况设置在卓易通用胶囊兜底，不覆盖切回安卓后的选择。
+    val surface = prefs.progressSurface.takeIf { it in surfaces } ?: DesktopProgressSurface.CAPSULE
     val drawable = rememberCapsuleDrawable(context)
     val summary = stringResource(when (surface) {
         DesktopProgressSurface.CAPSULE -> R.string.run_indicators_desktop_capsule_summary
@@ -132,11 +139,13 @@ internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
         summary = if (surface == DesktopProgressSurface.CAPSULE && !drawable) {
             summary + "\n" + stringResource(needsOverlayText(context))
         } else summary,
-        items = listOf(
-            stringResource(R.string.task_progress_surface_capsule),
-            stringResource(R.string.task_progress_surface_system),
-            stringResource(R.string.run_indicators_desktop_notification),
-        ),
+        items = surfaces.map {
+            stringResource(when (it) {
+                DesktopProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule
+                DesktopProgressSurface.SYSTEM -> R.string.task_progress_surface_system
+                DesktopProgressSurface.NOTIFICATION -> R.string.run_indicators_desktop_notification
+            })
+        },
         selectedIndex = surfaces.indexOf(surface),
         enabled = prefs.enabled,
         onSelectedIndexChange = { index ->
@@ -288,29 +297,35 @@ private fun <T> rememberOnResume(read: () -> T): T {
 /** 31.1：手机任务的进度显示在 自动 / 悬浮胶囊 / 系统实况通知。写入失败时提示，不改显示。 */
 @Composable
 internal fun TaskProgressSurfacePreference(context: Context, prefs: SharedPreferences?) {
-    val modes = TaskProgressSurface.entries
-    var mode by remember(prefs) { mutableStateOf(Prefs.taskProgressSurface(prefs)) }
+    val harmony = rememberPhoneSystem().harmony
+    val modes = TaskProgressSurface.entries.filterNot { harmony && it == TaskProgressSurface.AUTO }
+    var saved by remember(prefs) { mutableStateOf(Prefs.taskProgressSurface(prefs)) }
+    val mode = saved.takeIf { it in modes } ?: TaskProgressSurface.CAPSULE
     val drawable = rememberCapsuleDrawable(context)
     val summary = stringResource(when (mode) {
         TaskProgressSurface.AUTO -> R.string.task_progress_surface_auto_summary
         TaskProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule_summary
-        TaskProgressSurface.SYSTEM -> R.string.task_progress_surface_system_summary
+        TaskProgressSurface.SYSTEM -> if (harmony) R.string.run_indicators_desktop_notification_summary
+            else R.string.task_progress_surface_system_summary
     })
     val needsPermission = mode != TaskProgressSurface.SYSTEM && !drawable
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.task_progress_surface_title),
         summary = if (needsPermission) summary + "\n" + stringResource(needsOverlayText(context)) else summary,
-        items = listOf(
-            stringResource(R.string.task_progress_surface_auto),
-            stringResource(R.string.task_progress_surface_capsule),
-            stringResource(R.string.task_progress_surface_system),
-        ),
+        items = modes.map {
+            stringResource(when (it) {
+                TaskProgressSurface.AUTO -> R.string.task_progress_surface_auto
+                TaskProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule
+                TaskProgressSurface.SYSTEM -> if (harmony) R.string.run_indicators_desktop_notification
+                    else R.string.task_progress_surface_system
+            })
+        },
         selectedIndex = modes.indexOf(mode),
         enabled = prefs != null,
         onSelectedIndexChange = { index ->
             val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
             if (Prefs.setTaskProgressSurface(selected, prefs)) {
-                mode = selected
+                saved = selected
             } else {
                 EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
             }
