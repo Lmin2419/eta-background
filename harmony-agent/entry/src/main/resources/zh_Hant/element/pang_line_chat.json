@@ -29,6 +29,50 @@
       "value": "正在操作"
     },
     {
+      "name": "conversation_title_settings_enabled",
+      "value": "啟用自動產生標題"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation",
+      "value": "跟隨對話模型"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation_hint",
+      "value": "預設使用目前對話或主模型"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation_with_name",
+      "value": "跟隨對話模型 (%1$s)"
+    },
+    {
+      "name": "conversation_title_settings_group",
+      "value": "一般與模型"
+    },
+    {
+      "name": "conversation_title_settings_model",
+      "value": "產生標題模型"
+    },
+    {
+      "name": "conversation_title_settings_note",
+      "value": "新對話首輪回覆完成後將在背景自動提煉簡短標題；建議單獨設定輕量小模型並關閉或降低思考等級，避免較大的主力模型浪費 Token。"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_auto_minimal",
+      "value": "自動（優先關閉或最低）"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_effort",
+      "value": "思考等級"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_provider_default",
+      "value": "模型預設"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_unsupported",
+      "value": "目前模型不支援調整思考"
+    },
+    {
       "name": "conversation_title_settings_title",
       "value": "自動產生對話標題"
     }

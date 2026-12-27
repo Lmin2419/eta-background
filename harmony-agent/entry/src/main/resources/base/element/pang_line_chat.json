@@ -29,6 +29,50 @@
       "value": "正在操作"
     },
     {
+      "name": "conversation_title_settings_enabled",
+      "value": "启用自动生成标题"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation",
+      "value": "跟随对话模型"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation_hint",
+      "value": "默认使用当前对话或主模型"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation_with_name",
+      "value": "跟随对话模型 (%1$s)"
+    },
+    {
+      "name": "conversation_title_settings_group",
+      "value": "通用与模型"
+    },
+    {
+      "name": "conversation_title_settings_model",
+      "value": "生成标题模型"
+    },
+    {
+      "name": "conversation_title_settings_note",
+      "value": "新对话首轮回复完成后将在后台自动提炼简短标题；建议单独配置轻量小模型并关闭或降低思考等级，避免较大的主力模型浪费 Token。"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_auto_minimal",
+      "value": "自动（优先关闭或最低）"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_effort",
+      "value": "思考等级"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_provider_default",
+      "value": "模型默认"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_unsupported",
+      "value": "当前模型不支持调节思考"
+    },
+    {
       "name": "conversation_title_settings_title",
       "value": "自动生成对话标题"
     }

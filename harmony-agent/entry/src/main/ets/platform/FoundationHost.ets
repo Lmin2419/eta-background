@@ -107,6 +107,7 @@ export class FoundationHost {
       chats, profiles, drafts, uuid, diagnostics,runtimePreferences:this.runtimePreferences,appearance:this.appearance.repository,
       continueCurrentTextInBackground:true,
       elapsed: ():number => systemDateTime.getUptime(systemDateTime.TimeType.STARTUP),
+      titleTransport: ():HttpTransport => createProductChatTransport(),
       transport: (): HttpTransport => new DiagnosticTransport(createProductChatTransport(), diagnostics),
       load: (): Promise<void> => this.load(chats, profiles, drafts),
       environment: (): Promise<DiagnosticEnvironment> => this.environment()

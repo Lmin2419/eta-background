@@ -34,9 +34,10 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
   const publish = (kind: string): void => { if (kind === 'TEXT') { const next = [...text.values()].join(''); if (next !== lastText) { lastText = next; onText?.(next); } } else if (kind === 'THINKING') { const next = [...reasoning.values()].join(''); if (next !== lastReasoning) { lastReasoning = next; onReasoning?.(next); } } };
   const complete = responses ? completeOpenAiResponses : anthropic ? completeAnthropicMessages : gemini ? completeGeminiInteractions : completeOpenAiChatCompletions;
   const wire = native ? { stream: (...args: Parameters<NonNullable<HttpTransport['stream']>>) => transport.stream!(...args) } : compatibleChatTransport(transport, settings.streaming, control);
-  const request: ProviderRequest = { config: etaModelConfig(settings, baseUrl), messages: etaRequestMessages(messages), tools, sessionId: settings.sessionId || '' };
+  const request: ProviderRequest = { purpose:settings.purpose, config: etaModelConfig(settings, baseUrl), messages: etaRequestMessages(messages), tools, sessionId: settings.sessionId || '' };
   const receive: ProviderEventSink = event => {
     control.check();
+    if (settings.purpose==='title_generation'&&(event.type==='HostedToolStarted'||event.type==='BlockStart'&&event.kind==='TOOL_CALL'))throw Error('生成标题时拒绝调用工具');
     if (event.type === 'Usage') usage = event.usage;
     if (event.type === 'BlockDelta' || event.type === 'BlockEnd') {
       const target = event.kind === 'TEXT' ? text : event.kind === 'THINKING' ? reasoning : null;

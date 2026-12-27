@@ -28,7 +28,7 @@ export interface ProviderModelConfig {
   extraBodyJson?: string; customBody?: CustomBody[]; customHeaders?: CustomHeader[]; anthropicVersion?: string;
   contextWindow?: number | null; autoCompactionEnabled?: boolean;
 }
-export type ProviderPurpose = 'chat' | 'compaction' | 'reply_rewrite' | 'transcript_refine';
+export type ProviderPurpose = 'title_generation' | 'chat' | 'compaction' | 'reply_rewrite' | 'transcript_refine';
 export interface ProviderRequest { config: ProviderModelConfig; messages: JsonObject[]; tools: JsonObject[]; sessionId: string; purpose?: ProviderPurpose; }
 export function effectiveRequest(request: ProviderRequest): ProviderRequest {
   return !request.purpose || request.purpose === 'chat' ? request : { ...request, config: { ...request.config, hostedWebSearchEnabled: false, extraBodyJson: '', customBody: [] }, tools: [] };
