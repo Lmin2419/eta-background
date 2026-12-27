@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.ui.app.HarmonySettings
 import androidx.core.content.edit
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -285,6 +286,11 @@ private fun healthGuidance(health: ScheduledTaskHealthSnapshot): Triple<String, 
 }
 
 private fun openPrimaryHealthFix(context: Context, health: ScheduledTaskHealthSnapshot) {
+    HarmonySettings.explain(context, when {
+        !health.ignoringBatteryOptimizations -> "background"
+        !health.canScheduleExactAlarms -> "exact_alarm"
+        else -> "notifications"
+    })
     val intent = when {
         !health.ignoringBatteryOptimizations -> ScheduledTaskHealthChecker.batteryOptimizationIntent(context)
         !health.canScheduleExactAlarms -> ScheduledTaskHealthChecker.exactAlarmSettingsIntent(context)

@@ -76,6 +76,7 @@ internal fun rememberLocalNetworkPermissionRequest(onResult: () -> Unit): () -> 
 }
 
 private fun openLocalNetworkPermissionSettings(context: Context) {
+    HarmonySettings.explain(context, LOCAL_NETWORK_PERMISSION_ITEM_ID)
     try {
         context.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),

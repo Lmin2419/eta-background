@@ -36,6 +36,12 @@ fun SystemEnhanceScreen(
         onBack = { onAction(AgentSystemEnhanceAction.NavigateBack) },
         modifier = modifier,
     ) {
+        if (capabilities.tools.harmonyContainer) {
+            item(key = "container") {
+                EtaPreference(title = stringResource(R.string.harmony_system_enhancements))
+            }
+            return@MiuixScaffoldPage
+        }
         item(key = "access") {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding).padding(top = 8.dp, bottom = EtaPreferenceDefaults.GroupSpacing)) {
                 EtaPreference(

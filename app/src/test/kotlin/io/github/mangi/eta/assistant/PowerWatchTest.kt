@@ -1,5 +1,6 @@
 package io.github.mangi.eta.assistant
 
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import android.content.Context
 import android.util.AtomicFile
 import io.github.mangi.eta.agent.voice.EtaVoiceInteractionService
@@ -29,6 +30,24 @@ class PowerWatchTest {
         assertFalse(PowerWatch.enabled(app))
         assertFalse(PowerWatch.permitted(app))
         assertFalse(PowerWatch.pendingStop(app))
+    }
+
+    @Test fun storedAndroidConsentCannotRearmThePowerKeyOnContainerBoot() {
+        val app: Context = RuntimeEnvironment.getApplication()
+        val state = WatchConsent(AtomicFile(File(app.noBackupFilesDir, "power_shortcut")))
+        assertTrue(state.write(WatchChoice.START))
+        try {
+            HarmonyContainer.forTest = true
+            PowerBootReceiver().onReceive(app, android.content.Intent(android.content.Intent.ACTION_BOOT_COMPLETED))
+            kotlinx.coroutines.runBlocking { PowerWatch.recover(app) }
+            assertFalse(PowerWatch.permitted(app))
+            assertEquals(WatchChoice.START, state.read())
+            HarmonyContainer.forTest = false
+            assertTrue(PowerWatch.permitted(app))
+        } finally {
+            HarmonyContainer.forTest = null
+            state.write(WatchChoice.OFF)
+        }
     }
 
     @Test fun stopBeforeAdbKeepsCleanupIntentButNeverRelightsShortcut() {

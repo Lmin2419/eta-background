@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.ui.app.HarmonySettings
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import io.github.mangi.eta.ui.components.EtaWeekdayPicker
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaSegmented
@@ -95,6 +97,7 @@ internal fun ScheduledTaskEditorScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val harmony = rememberPhoneSystem().harmony
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val isEditing = !taskId.isNullOrBlank()
@@ -234,12 +237,14 @@ internal fun ScheduledTaskEditorScreen(
         else locationLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
     }
     val openAppDetails: () -> Unit = {
+        HarmonySettings.explain(context, "location")
         runCatching {
             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 android.net.Uri.fromParts("package", context.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
     val openListenerSettings: () -> Unit = {
+        HarmonySettings.explain(context, "notification_history")
         runCatching {
             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -638,13 +643,13 @@ internal fun ScheduledTaskEditorScreen(
                     onCheckedChange = { capabilities = capabilities.copy(deviceReadTools = it) },
                 )
                 EtaPreferenceDivider(hasLeading = false)
-                EtaSwitchPreference(
+                if (!harmony) EtaSwitchPreference(
                     title = stringResource(R.string.scheduled_ed_cap_device_action),
                     summary = stringResource(R.string.scheduled_ed_cap_device_action_summary),
                     checked = capabilities.deviceActionTools,
                     onCheckedChange = { capabilities = capabilities.copy(deviceActionTools = it) },
                 )
-                EtaPreferenceDivider(hasLeading = false)
+                if (!harmony) EtaPreferenceDivider(hasLeading = false)
                 EtaSwitchPreference(
                     title = stringResource(R.string.scheduled_cap_short_terminal),
                     checked = capabilities.terminalTools,
@@ -657,13 +662,15 @@ internal fun ScheduledTaskEditorScreen(
                     onCheckedChange = { capabilities = capabilities.copy(mcpTools = it) },
                 )
                 EtaPreferenceDivider(hasLeading = false)
-                EtaSwitchPreference(
+                if (harmony) {
+                    EtaPreference(title = stringResource(R.string.harmony_no_control))
+                } else EtaSwitchPreference(
                     title = stringResource(R.string.scheduled_ed_cap_gui),
                     summary = stringResource(R.string.scheduled_ed_cap_gui_summary),
                     checked = capabilities.guiTools,
                     onCheckedChange = { capabilities = capabilities.copy(guiTools = it) },
                 )
-                if (capabilities.guiTools) {
+                if (!harmony && capabilities.guiTools) {
                     EtaPreferenceDivider(hasLeading = false)
                     EtaSwitchPreference(
                         title = stringResource(R.string.scheduled_ed_background_screen),

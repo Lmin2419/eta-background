@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="harmony_permissions">In HarmonyOS Settings, open Permissions and look for PANG or Zhuoyitong.</string>
+    <string name="harmony_notifications">In HarmonyOS Settings, open Notifications and allow PANG or Zhuoyitong.</string>
+    <string name="harmony_background">In HarmonyOS Settings, open App launch and allow Zhuoyitong to start automatically and run in the background.</string>
+    <string name="harmony_files">In HarmonyOS Settings, check file access for Zhuoyitong. You can also import files into the workspace.</string>
+    <string name="harmony_exact_alarm">Look for Alarms and reminders in Zhuoyitong settings. Tasks may run late if it is missing.</string>
+    <string name="harmony_app_access">Check permissions for PANG in Zhuoyitong. Access is limited to apps inside the container.</string>
+    <string name="harmony_indicators">Task capsules, notifications and desktop task glow</string>
+    <string name="harmony_assistant">Power button wake is unavailable in Zhuoyitong. Use the microphone in chat.</string>
+    <string name="harmony_no_control">Zhuoyitong cannot control your phone. You can still chat, use files and connect to a computer.</string>
+    <string name="harmony_system_enhancements">Zhuoyitong has no Android system access. Choose your phone system under Settings › Phone tasks.</string>
+</resources>

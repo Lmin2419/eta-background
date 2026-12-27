@@ -36,7 +36,7 @@ internal object AgentToolCatalog {
             )
             if (browserTools) {
                 AgentWebToolCatalog.appendTo(tools, includeSearch = localWebSearch)
-                AgentBrowserToolCatalog.appendTo(tools)
+                AgentBrowserToolCatalog.appendTo(tools, externalApps = !capabilities.harmonyContainer)
             }
             AgentSkillToolCatalog.appendTo(
                 tools,

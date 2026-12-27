@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.widget.Toast
@@ -342,13 +343,14 @@ private fun RunTimelineRow(run: ScheduledTaskRun, isLive: Boolean, nowMs: Long, 
 @Composable
 private fun buildCapabilitiesSummary(task: ScheduledTask): String {
     val caps = task.capabilities
+    val harmony = rememberPhoneSystem().harmony
     val list = buildList {
         if (caps.browserTools) add(stringResource(R.string.scheduled_cap_short_browser))
         if (caps.deviceReadTools) add(stringResource(R.string.scheduled_cap_device_read_title))
-        if (caps.deviceActionTools) add(stringResource(R.string.scheduled_cap_device_action_title))
+        if (!harmony && caps.deviceActionTools) add(stringResource(R.string.scheduled_cap_device_action_title))
         if (caps.terminalTools) add(stringResource(R.string.scheduled_cap_short_terminal))
         if (caps.mcpTools) add("MCP")
-        if (caps.guiTools) {
+        if (!harmony && caps.guiTools) {
             add(stringResource(if (caps.backgroundScreen) R.string.scheduled_cap_short_gui_background else R.string.scheduled_cap_short_gui_foreground))
         }
     }

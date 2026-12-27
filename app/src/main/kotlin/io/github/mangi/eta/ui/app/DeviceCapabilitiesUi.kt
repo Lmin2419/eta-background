@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,11 +34,12 @@ internal data class DeviceCapabilitiesUi(
 @Composable
 internal fun rememberDeviceCapabilities(): DeviceCapabilitiesUi {
     val context = LocalContext.current.applicationContext
+    val harmony = rememberPhoneSystem().harmony
     val root by RootAccess.state.collectAsState()
     var xposedConnected by remember { mutableStateOf(EtaApp.serviceInstance != null) }
-    var tools by remember { mutableStateOf(AgentToolCapabilities.capture(context)) }
+    var tools by remember(harmony) { mutableStateOf(AgentToolCapabilities.capture(context)) }
     val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner, context) {
+    DisposableEffect(owner, context, harmony) {
         val listener = object : EtaApp.ServiceStateListener {
             override fun onServiceStateChanged(service: XposedService?) {
                 xposedConnected = service != null
@@ -45,7 +47,7 @@ internal fun rememberDeviceCapabilities(): DeviceCapabilitiesUi {
         }
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                RootAccess.refresh(context)
+                if (!harmony) RootAccess.refresh(context)
                 tools = AgentToolCapabilities.capture(context)
             }
         }
@@ -56,7 +58,8 @@ internal fun rememberDeviceCapabilities(): DeviceCapabilitiesUi {
             owner.lifecycle.removeObserver(observer)
         }
     }
-    return DeviceCapabilitiesUi(root, xposedConnected, tools.copy(rootAvailable = root.isGranted))
+    return if (harmony) DeviceCapabilitiesUi(RootAccessState(RootAccessStatus.UNAVAILABLE), false, tools)
+        else DeviceCapabilitiesUi(root, xposedConnected, tools.copy(rootAvailable = root.isGranted))
 }
 
 internal fun RootAccessState.description(context: Context): String = context.getString(

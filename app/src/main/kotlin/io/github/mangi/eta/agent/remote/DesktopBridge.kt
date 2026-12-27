@@ -1062,7 +1062,8 @@ internal object DesktopBridge {
         val data = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(file.readText()).jsonObject }.getOrNull() ?: return
         val rows = (data["sessions"] as? JsonArray).orEmpty()
             .mapNotNull { (it as? JsonObject)?.let(DesktopBridgeProtocol::parseSessionRow) }
-            .map { it.copy(running = false) }
+            // 缓存只恢复列表，主任务和子任务都等电脑重新确认，避免重开时闪过已完成的岛。
+            .map { it.copy(running = false, subagentsRunning = 0) }
         val workspaces = (data["workspaces"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(DesktopBridgeProtocol::parseWorkspace) }
         if (rows.isNotEmpty()) _sessions.value = DesktopSessionsState(rows = rows, workspaces = workspaces, loaded = true, cached = true)
     }

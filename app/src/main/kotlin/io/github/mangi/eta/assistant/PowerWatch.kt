@@ -1,5 +1,6 @@
 package io.github.mangi.eta.assistant
 
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -81,7 +82,7 @@ internal object PowerWatch {
 
     // Read independently from :voice at each long press. A pending stop must also work
     // when the user has lost Wi-Fi and cannot send a shell command to clean up yet.
-    fun permitted(context: Context): Boolean = consent(context).read() == WatchChoice.START
+    fun permitted(context: Context): Boolean = !HarmonyContainer.active(context) && consent(context).read() == WatchChoice.START
 
     fun pendingStop(context: Context): Boolean = consent(context).read() == WatchChoice.STOP
 
@@ -102,7 +103,7 @@ internal object PowerWatch {
             }
         }
 
-    private fun canStart(app: Context) = !StartupGuard.safeMode && Prefs.builtinAdbPaired() &&
+    private fun canStart(app: Context) = !StartupGuard.safeMode && !HarmonyContainer.active(app) && Prefs.builtinAdbPaired() &&
         app.packageName == "io.github.mangi.etax" && WirelessAdb.precheck(app) == null &&
         runCatching { AssistantRoleHelper.queryStatus(app).isDefaultAssistant }.getOrDefault(false)
 
@@ -144,7 +145,7 @@ internal object PowerWatch {
     fun onBroadcast(context: Context, action: String?) {
         if (action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, WIFI, RETRY)) return
         val app = context.applicationContext
-        if (!enabled(app)) return
+        if (HarmonyContainer.active(app) || !enabled(app)) return
         val cm = app.getSystemService(ConnectivityManager::class.java)
         if (action != WIFI && !WirelessAdb.onWifi(app)) {
             val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
@@ -159,7 +160,7 @@ internal object PowerWatch {
     suspend fun recover(app: Context) = gate.withLock {
         val choice = consent(app)
         val state = choice.read()
-        if (state == WatchChoice.OFF || StartupGuard.safeMode) return@withLock
+        if (state == WatchChoice.OFF || StartupGuard.safeMode || HarmonyContainer.active(app)) return@withLock
         if (applyChoice(app, choice, state == WatchChoice.START)) clearReminder(app) else remindOnce(app)
     }
 
