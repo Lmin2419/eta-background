@@ -94,7 +94,11 @@ class DesktopPlacement42Test {
             foreground.value = false
             link.value = connected
             sessions.value = running
-            fun await(reason: CapsulePlacement.Reason?, live: Boolean = false): DesktopCapsuleWindow? {
+            fun await(
+                reason: CapsulePlacement.Reason?,
+                live: Boolean = false,
+                expectedLink: DesktopBridgeClient.State = connected,
+            ): DesktopCapsuleWindow? {
                 repeat(200) {
                     shadowOf(Looper.getMainLooper()).idle()
                     val window = getField<DesktopCapsuleWindow?>(controller.get(), "capsule")
@@ -104,7 +108,7 @@ class DesktopPlacement42Test {
                         assertEquals(reason != null, window?.showing == true)
                         assertEquals(reason == CapsulePlacement.Reason.HARMONY, placed?.island?.covered == true)
                         assertSame(running, sessions.value)
-                        if (reason != null || live || !container) assertSame(connected, link.value)
+                        assertSame(expectedLink, link.value)
                         return window
                     }
                     Thread.sleep(10)
@@ -138,8 +142,9 @@ class DesktopPlacement42Test {
                 assertFalse(original.showing)
                 foreground.value = false
                 val resumed = sameSession()
-                link.value = DesktopBridgeClient.State.Connecting(1, null)
-                await(null)
+                val offline = DesktopBridgeClient.State.Connecting(1, null)
+                link.value = offline
+                await(null, expectedLink = offline)
                 assertFalse(resumed.showing)
                 link.value = connected
                 val restored = sameSession()
