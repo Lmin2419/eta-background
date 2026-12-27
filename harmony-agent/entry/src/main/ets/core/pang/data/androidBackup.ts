@@ -12,6 +12,7 @@ import { parseMetadata, safeHeaders } from '../../modelMetadata';
 import { restoreInventory, BackupInventory } from '../../import/backupInventory';
 import { parseBoundedLocalJson, exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
 import { MAX_BACKUP_BYTES } from './backupEncryption';
+import { ChildSettings, childDefaults, efforts } from '../tools/subagents';
 import { isChatImage } from '../media/attachmentKeys';
 import { decodeContextSnapshot } from '../../eta/context/agentContextSession';
 import { encodeTranscript } from '../../eta/storage/conversationCodec';
@@ -31,6 +32,7 @@ export interface BackupMedia {
 }
 export interface BackupPlan {
   skipped?:BackupIssue[];
+  subagents?:ChildSettings;
   files?:BackupMedia;
   inventory:BackupInventory;
   chats:ConversationDocument;
@@ -41,13 +43,13 @@ export interface BackupPlan {
   // Ephemeral values only. RDB receives no credentials or raw Android document.
   secrets:Map<string,string>;
 }
-export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; roles?:string;}
+export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; roles?:string; subagents?:ChildSettings;}
 export interface BackupPort {
   choose():Promise<Uint8Array|null>;
   open?(bytes:Uint8Array,password:string):Promise<string>;
   preview?(bytes:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>;
   apply(plan:BackupPlan):Promise<void>;
-  save(chats:ConversationDocument,profiles:ProfileDocument,password:string):Promise<boolean>;
+  save(chats:ConversationDocument,profiles:ProfileDocument,password:string,subagents?:ChildSettings):Promise<boolean>;
 }
 function invalid():never {throw Error('INVALID_BACKUP');}
 function row(value:unknown):JsonObject{return object(value)||invalid();}
@@ -138,6 +140,35 @@ export function backupProfiles(doc:JsonObject,imported:ModelProfile[],secrets:Ma
   return profiles;
 }
 
+// Android SubagentSettings.kt stores a model row ID, never a provider API key.
+// Restore choices without reviving old child sessions or auto-starting tools.
+export function backupSubagents(raw:unknown,models:Map<string,{id:string;model:string}>,issues:BackupIssue[]):ChildSettings|undefined{
+  if(raw==null)return;
+  const source=object(raw),settings=childDefaults();
+  const bad=():void=>{issues.push({kind:'settings',index:1});};
+  if(!source){bad();return;}
+  let invalidField=false;
+  if(source.modelId!=null){
+    const model=typeof source.modelId==='string'?models.get(source.modelId):undefined;
+    if(model){settings.profile=model.id;settings.model=model.model;}
+    else invalidField=true;
+  }
+  const effort=source.reasoningEffort;
+  if(effort!=null&&effort!=='default'){
+    if(typeof effort==='string'&&efforts.some(value=>value===effort))settings.effort=effort;
+    else invalidField=true;
+  }
+  for(const name of ['maxConcurrent','maxSteps'] as const){
+    const n=source[name];
+    if(n==null)continue;
+    if(typeof n!=='number'||!Number.isSafeInteger(n)){invalidField=true;continue;}
+    settings[name]=name==='maxConcurrent'?Math.max(1,Math.min(8,n)):Math.max(8,Math.min(64,n));
+  }
+  if(invalidField)bad();
+  settings.enabled=false;
+  return settings;
+}
+
 export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
   if(exceedsLocalJsonByteLimit(raw,MAX_BACKUP_BYTES))invalid();
   const doc=row(parseBoundedLocalJson(raw,raw.length,128)),memory=text(doc.memoryMd);
@@ -185,7 +216,9 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     persona:source.persona||{name:'用户',description:''},
     memories:array(source.assets).map(row).filter(a=>!!a.memoryMd).map(a=>({characterId:a.characterId,memoryMd:a.memoryMd}))
   }):undefined;
-  return {inventory,chats,profiles,memory,roles,notebook:notes,secrets};
+  const skipped:BackupIssue[]=[];
+  const subagents=inventory.schema>=6?backupSubagents(doc.subagentSettings,models,skipped):undefined;
+  return {inventory,chats,profiles,memory,roles,notebook:notes,secrets,subagents,skipped};
 }
 
 export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,commit:(rows:RestoreRows)=>Promise<void>):Promise<void>{
@@ -206,7 +239,7 @@ export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,c
     })});
     parseProfileDocument(profiles);
     await plan.files?.publish();
-    await commit({chats:plan.chats,profiles,memory:plan.memory,
+    await commit({chats:plan.chats,profiles,memory:plan.memory,subagents:plan.subagents,
       roles:plan.roles?JSON.stringify({version:1,roles:plan.roles,notebook:plan.notebook}):undefined});
     plan.files?.installed();
   }catch(error){
@@ -225,7 +258,7 @@ export interface BackupOutput {
 
 // Android v6 uses database model row IDs for selection and separate modelId wire names.
 export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDocument,profiles:ProfileDocument,memory:string,roles:LocalRole[],
-    store:SecretStorage,now=Date.now(),notes?:StoryNotebook):Promise<void>{
+    store:SecretStorage,now=Date.now(),notes?:StoryNotebook,subagents?:ChildSettings):Promise<void>{
   if(utf8Size(memory)>1024*1024)invalid();
   const modelIds=new Map<string,string>();
   let providers=0;
@@ -259,7 +292,9 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
   }
   const selected=profiles.profiles.find(p=>p.id===profiles.selectedId);
   const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,instructions:g.instructions||'',sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
-  const header={conversationGroups,selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,
+  const subagentSettings=subagents?{modelId:modelIds.get(JSON.stringify([subagents.profile,subagents.model]))||null,
+    reasoningEffort:subagents.effort||null,maxConcurrent:subagents.maxConcurrent,maxSteps:subagents.maxSteps}:null;
+  const header={conversationGroups,subagentSettings,selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,
     memoryMd:memory,conversationState:chats.selectedId?{selectedConversationId:chats.selectedId}:null,catalogRevision:profiles.officialCatalogRevision||0};
   await out.write('],'+JSON.stringify(header).slice(1,-1)+',"conversations":[');
   let count=0;
@@ -314,12 +349,12 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
 /** In-memory adapter retained for small fixtures and local format conversions.
  * Device exports always use the staged stream above. */
 export async function writeAndroidBackup(chats:ConversationDocument,profiles:ProfileDocument,memory:string,roles:LocalRole[],
-    store:SecretStorage,now=Date.now(),notes?:StoryNotebook):Promise<string>{
+    store:SecretStorage,now=Date.now(),notes?:StoryNotebook,subagents?:ChildSettings):Promise<string>{
   const parts:string[]=[];
   let size=0;
   await streamAndroidBackup({async write(fragment){
     size+=utf8Size(fragment);if(size>MAX_BACKUP_BYTES)invalid();parts.push(fragment);
-  }},chats,profiles,memory,roles,store,now,notes);
+  }},chats,profiles,memory,roles,store,now,notes,subagents);
   const raw=parts.join('');
   restoreInventory(row(JSON.parse(raw)));
   return raw;

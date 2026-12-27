@@ -4,6 +4,7 @@ import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
+import { ChildSettings } from '../core/pang/tools/subagents';
 import { ConversationDocument } from '../core/conversations';
 import { ProfileDocument } from '../core/profiles';
 import { PrivateBackupJournal, PrivateBackupMedia, PrivateBackupExport, appendBytes, readBackupSpan } from './BackupStage';
@@ -90,7 +91,7 @@ export class HarmonyBackup implements BackupPort {
   apply(plan:BackupPlan):Promise<void>{
     return installAndroidBackup(plan,this.vault,rows=>this.db.applyAndroidRows(rows));
   }
-  async save(chats:ConversationDocument,profiles:ProfileDocument,password:string):Promise<boolean>{
+  async save(chats:ConversationDocument,profiles:ProfileDocument,password:string,subagents?:ChildSettings):Promise<boolean>{
     const options=new picker.DocumentSaveOptions();
     options.newFileNames=['PANG-'+Date.now()+'.json'];
     const uris=await new picker.DocumentViewPicker(this.context).save(options);
@@ -99,7 +100,7 @@ export class HarmonyBackup implements BackupPort {
     const roles=createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID());
     const staging=await PrivateBackupExport.create(this.context);
     try{
-      await streamAndroidBackup(staging,chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes());
+      await streamAndroidBackup(staging,chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes(),subagents);
       const source=await staging.source();
       const file=await fs.open(uris[0],fs.OpenMode.READ_WRITE|fs.OpenMode.NOFOLLOW);
       try{

@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "pang_restore_scope",
-      "value": "Current data will be backed up automatically. Restoring replaces local conversations and settings and clears drafts, subagent settings and history. Only files embedded in the backup can be restored."
+      "value": "Current data will be backed up automatically. Restoring replaces local conversations and settings and clears drafts and subagent history. Only files embedded in the backup can be restored."
     },
     {
       "name": "pang_export_scope",
@@ -79,6 +79,10 @@
     {
       "name": "pang_skip_revision",
       "value": "Revision or journal"
+    },
+    {
+      "name": "pang_restore_children",
+      "value": "Subagent settings will be restored. To use subagents, turn them back on in Settings after restoring."
     }
   ]
 }

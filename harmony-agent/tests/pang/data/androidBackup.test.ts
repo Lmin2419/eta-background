@@ -299,6 +299,7 @@ import { conversationContext } from '../../../entry/src/main/ets/core/conversati
 import { attachmentAlias } from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
 import { PangLocalRoleRepository } from '../../../entry/src/main/ets/core/role/localRoleLibrary';
 import { RestoreInput, readAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/streamingRestore';
+import { validAvatarPng } from '../../../entry/src/main/ets/core/pang/data/backupImage';
 import { BackupJsonStream } from '../../../entry/src/main/ets/core/pang/data/backupJsonStream';
 import { streamAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/androidBackup';
 import { encryptedBackupSize, MAX_BACKUP_BYTES, readBackup } from '../../../entry/src/main/ets/core/pang/data/backupEncryption';
@@ -535,5 +536,41 @@ test('bound-only avatars receive fresh private aliases and export without leakin
     const saved=JSON.parse(parts.join(''));
     assert.equal(saved.roleplay.assets[0].avatarBase64,tinyPng);
     assert.doesNotMatch(saved.conversations[0].roleplayJson,/foreign|private|avatarKey|avatarPath/);
+  }finally{h.db.close();}
+});
+
+test('Android character PNGs require intact chunks and a bounded valid image header',()=>{
+  const bytes=Buffer.from(tinyPng,'base64');
+  const padded=Buffer.concat([Buffer.from('x'),bytes,Buffer.from('x')]);
+  assert.equal(validAvatarPng(padded.subarray(1,-1)),true);
+  for(const i of [0,8,18,32,42,bytes.length-1]){
+    const broken=Buffer.from(bytes);broken[i]^=1;
+    assert.equal(validAvatarPng(broken),false);
+  }
+  assert.equal(validAvatarPng(bytes.subarray(0,-12)),false);
+  assert.equal(validAvatarPng(bytes.subarray(0,10)),false);
+});
+
+test('v6 subagent settings remap the model ID and clear prior child sessions, never running a restored session',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-child-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const input={...sample(),subagentSettings:{modelId:'m',reasoningEffort:'high',maxConcurrent:3,maxSteps:48}};
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(input)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  const expected={enabled:false,profile:'p',model:'demo',effort:'high',maxConcurrent:3,maxSteps:48};
+  assert.deepEqual(plan.subagents,expected);
+  const h=harness();
+  try{
+    await h.sql.run("INSERT INTO documents VALUES('subagent_sessions',?)",['prior']);
+    await installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows));
+    assert.equal((await h.sql.rows('SELECT * FROM backup_previous_documents')).get('subagent_sessions'),'prior');
+    const stored=JSON.parse((await h.sql.rows('SELECT * FROM documents')).get('subagent_sessions')!);
+    assert.deepEqual(stored,{settings:expected,sessions:[]});
+    const output=await writeAndroidBackup(plan.chats,plan.profiles,plan.memory,plan.roles!,h.secrets,123,plan.notebook,plan.subagents);
+    assert.deepEqual(prepareAndroidBackup(output,()=>randomBytes(12).toString('hex')).subagents,expected);
+    const bad={...input,subagentSettings:{...input.subagentSettings,modelId:'missing',maxConcurrent:20}};
+    const again=prepareAndroidBackup(JSON.stringify(bad),()=>randomBytes(12).toString('hex'));
+    assert.equal(again.subagents?.profile,'');assert.equal(again.subagents?.maxConcurrent,8);
+    assert.deepEqual(again.skipped,[{kind:'settings',index:1}]);
   }finally{h.db.close();}
 });

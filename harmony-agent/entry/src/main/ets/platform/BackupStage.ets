@@ -7,6 +7,7 @@ import { image } from '@kit.ImageKit';
 import { attachmentAlias } from '../core/pang/media/attachmentKeys';
 import { MAX_DOCUMENT_BYTES } from '../core/pang/media/chatAttachments';
 import { BackupSource, MAX_BACKUP_BYTES } from '../core/pang/data/backupEncryption';
+import { MAX_AVATAR_BYTES, validAvatarPng } from '../core/pang/data/backupImage';
 import { BackupMedia, BackupOutput } from '../core/pang/data/androidBackup';
 import { BackupJournal } from '../core/pang/data/streamingRestore';
 
@@ -84,7 +85,8 @@ export class PrivateBackupMedia implements BackupMedia {
     let bytes:Uint8Array;
     try{
       bytes=await new util.Base64Helper().decode(base64);
-      if(bytes.length>(avatar?32*1024*1024:MAX_DOCUMENT_BYTES))return false;
+      if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))return false;
+      if(avatar&&!validAvatarPng(bytes))return false;
       const source=image.createImageSource(bytes.buffer);
       try{
         const size=(await source.getImageInfo()).size;
@@ -180,7 +182,8 @@ export class PrivateBackupExport implements BackupOutput {
           bytes=new Uint8Array(converted);mime='image/png';
         }finally{await pixels.release();await packer.release();}
       }
-      if(bytes.length>(avatar?32*1024*1024:MAX_DOCUMENT_BYTES))throw Error('BACKUP_IMAGE');
+      if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))throw Error('BACKUP_IMAGE');
+      if(avatar&&!validAvatarPng(bytes))throw Error('BACKUP_IMAGE');
       const encoded=await new util.Base64Helper().encodeToString(bytes);
       return avatar?encoded:'data:'+mime+';base64,'+encoded;
     }finally{await source.release();}

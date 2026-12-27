@@ -13,7 +13,8 @@ import { contextSnapshot } from '../../eta/model/conversation';
 import { decodeTranscript } from '../../eta/storage/conversationCodec';
 import { notebook, parseStory } from '../library/story';
 import { attachmentKey } from '../media/attachmentKeys';
-import { BackupIssue, BackupMedia, BackupPlan, SkipKind, appendBackupMessages, backupProfiles, backupProvider } from './androidBackup';
+import { BackupIssue, BackupMedia, BackupPlan, SkipKind, appendBackupMessages, backupProfiles, backupProvider, backupSubagents } from './androidBackup';
+import { MAX_AVATAR_BYTES } from './backupImage';
 import { BackupJsonStream } from './backupJsonStream';
 import { BackupCrypto, BackupSource, readBackup } from './backupEncryption';
 
@@ -165,8 +166,7 @@ class Stage {
         return;
       default:
         if(['schemaVersion','format','exportedAt','memoryMd','roleplay','catalogRevision','selectedProviderId',
-          'selectedModelId','conversationState'].includes(key))this.header[key]=value;
-        else if(key==='subagentSettings'&&value!=null)this.skip('settings',idx);
+          'selectedModelId','conversationState','subagentSettings'].includes(key))this.header[key]=value;
     }
   }
 
@@ -226,7 +226,7 @@ class Stage {
     const ext=extension(data);
     const pad=data.indexOf('=');
     if(!ext||data.length%4===1||/[^A-Za-z0-9+/=]/.test(data)||(pad>=0&&(data.length-pad>2||!/^={1,2}$/.test(data.slice(pad))))||
-       (avatar&&(ext!=='png'||data.length>Math.ceil(32*1024*1024/3)*4)))return;
+       (avatar&&(ext!=='png'||data.length>Math.ceil(MAX_AVATAR_BYTES/3)*4)))return;
     const key=attachmentKey(this.input.uuid(),(avatar?'avatar':'image')+'.'+ext,true);
     if(await this.input.files.stage(avatar?'role_'+owner:owner,key,data,avatar))return key;
     return;
@@ -375,6 +375,7 @@ class Stage {
       conversations:chats.conversations.length,records:this.messageCount,projects:projects.length,providers:imported.length,
       models:this.modelCount,checkpoints:this.checkpointCount,characters:null,assets:null,workspaceFiles:null,verifiedWorkspaceBytes:null}};
     const plan:BackupPlan={chats,profiles,memory,secrets:this.secrets,inventory,skipped:this.skipped,files:this.input.files};
+    if(schema>=6)plan.subagents=backupSubagents(h.subagentSettings,this.models,this.skipped);
     await this.restoreRoles(plan);
     return plan;
   }

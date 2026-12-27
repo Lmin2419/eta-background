@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "pang_restore_scope",
-      "value": "還原前會自動儲存目前資料。確認後替換本機對話和設定，並清空草稿、分身設定與記錄。只能還原備份裡實際包含的檔案。"
+      "value": "還原前會自動儲存目前資料。確認後替換本機對話和設定，並清空草稿與分身記錄。只能還原備份裡實際包含的檔案。"
     },
     {
       "name": "pang_export_scope",
@@ -79,6 +79,10 @@
     {
       "name": "pang_skip_revision",
       "value": "修訂或日誌"
+    },
+    {
+      "name": "pang_restore_children",
+      "value": "分身設定將隨備份還原。還原後如需使用，請在設定中重新啟用分身。"
     }
   ]
 }
