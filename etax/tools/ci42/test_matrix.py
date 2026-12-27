@@ -33,6 +33,16 @@ class DeviceMatrix(unittest.TestCase):
         self.assertEqual([{"api": api, "suite": s} for s in suites for api in (36, 37)],
                          jobs("codex43/6", suites))
 
+    def test_every_stress_seed_and_memory_scene_runs_once(self):
+        for branch in ("codex43/6", "codex43/all"):
+            rows = jobs(branch, ["pages", "stress", "leak39"])
+            checks = [r["suite"] for r in rows if r["api"] == 36]
+            self.assertEqual(["pages", "stress-preview", "stress-361-362", "stress-363-364",
+                              "stress-365-366", "stress-367-368", "stress-369-370", "leak39-browser",
+                              "leak39-preview", "leak39-conversation", "leak39-image", "leak39-assistant"],
+                             checks)
+            self.assertEqual(len(rows), len({tuple(row.items()) for row in rows}))
+
     def test_selection(self):
         self.assertEqual([], jobs("codex42/9", []))
         self.assertEqual([{"api":36, "suite":"pages"}], jobs("codex39/all", ["pages"]))

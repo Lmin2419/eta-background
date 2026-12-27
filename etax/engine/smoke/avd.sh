@@ -21,15 +21,14 @@ api=${API_LEVEL:-36}
 export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
 graphics=(-gpu swiftshader_indirect)
 isolated=false
-if [[ "$api" == 36 && ( "$SUITE" == pages || "$SUITE" == watch ) ]]; then
-  # The emulator process (not the instrumented app) exited with SIGSEGV
-  # under gfxstream in both suites. Keep GPU rendering through SwiftShader
-  # GLES; avoid restoring stale handles or starting a guest Vulkan context.
+if [[ "$api" == 36 && ( "$SUITE" == pages || "$SUITE" == watch || "$SUITE" == stress-* || "$SUITE" == leak39-* ) ]]; then
+  # Both SwiftShader configurations on Android 16 exited with SIGSEGV.
+  # Use Mesa on a cold guest and record the actual driver for comparison.
   isolated=true
-  graphics=(-gpu swiftshader -feature -Vulkan)
+  graphics=(-gpu lavapipe)
   ANDROID_AVD_HOME="$(mktemp -d "$RUNNER_TEMP/eta-$SUITE.XXXXXXXX")"
   stage "$SUITE-fresh-avd"
-  stage swiftshader-gles
+  stage lavapipe
 fi
 mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
 [[ "$api" == 30 || "$api" == 36 || "$api" == 37 ]] || exit 64
@@ -163,6 +162,10 @@ if [[ "$api" == 36 && "$isolated" == false && -z "${ROUND:-}" && ${snap[0]} == -
 
 fi
 host_diagnostics "$host_label-boot" || true
+if [[ "$isolated" == true ]]; then
+  adb shell dumpsys SurfaceFlinger | grep -E '^[[:space:]]*GLES:' | tee "$report/renderer.txt" ||
+    stage renderer-unspecified
+fi
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
@@ -608,23 +611,34 @@ PYTHON
     stage verify-checkpoints
     driver lossVerify
     driver verify ;;
-  stress)
+  stress|stress-*)
     adb install -t "$1"
-    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     stage stress-prepare
     adb shell cmd package compile -m speed -f "$pkg" | grep -i success
-    adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
     failed=0
-    rc=0
-    adb shell am instrument -w -e suite stress "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds.txt" || rc=$?
-    if (( rc != 0 )) || ! grep -q 'result=OK' "$report/rounds.txt"; then
-      failed=1
-      echo "Preview round instrumentation incomplete (rc=$rc); no executed round is replayed" >> "$report/compensation.txt"
-    fi
-    adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt" || failed=1
     can_compensate=true
-    if grep -Eq 'failure=|shortMsg=Process crashed|CRASH: |ANR in ' "$report/rounds.txt"; then
-      can_compensate=false
+    seeds=({361..370})
+    if [[ "$SUITE" == stress || "$SUITE" == stress-preview ]]; then
+      adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+      adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
+      rc=0
+      timeout -k 10 16m adb shell am instrument -w -e suite stress "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds.txt" || rc=$?
+      if (( rc != 0 )) || ! grep -q 'result=OK' "$report/rounds.txt"; then
+        failed=1
+        echo "Preview round instrumentation incomplete (rc=$rc); no executed round is replayed" >> "$report/compensation.txt"
+      fi
+      adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt" || failed=1
+      if grep -Eq 'failure=|shortMsg=Process crashed|CRASH: |ANR in ' "$report/rounds.txt"; then
+        can_compensate=false
+      fi
+      if [[ "$SUITE" == stress-preview ]]; then
+        [[ "$(grep -c 'previewClosed=.* released=true destroyed=true detached=true hostFocused=true' "$report/rounds.txt")" == 30 ]] || failed=1
+        exit "$failed"
+      fi
+    else
+      [[ "$SUITE" =~ ^stress-(36[13579])-(36[2468]|370)$ ]] || exit 64
+      seeds=("${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")
+      (( seeds[0] + 1 == seeds[1] )) || exit 64
     fi
     supplemented=0
     supplemented_ok=0
@@ -635,8 +649,10 @@ PYTHON
       copy_smoke_avd || return 1
       host_label="stress-$seed"
       emulator_log="$RUNNER_TEMP/$host_label.log"
+      local restore=(-snapshot pristine -no-snapshot-save)
+      if [[ "$isolated" == true ]]; then restore=(-no-snapshot -wipe-data); fi
       "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
-        -no-boot-anim -snapshot pristine -no-snapshot-save -gpu swiftshader_indirect -accel on \
+        -no-boot-anim "${restore[@]}" "${graphics[@]}" -accel on \
         > "$emulator_log" 2>&1 &
       pid=$!
       timeout 180 adb wait-for-device || return 1
@@ -646,7 +662,7 @@ PYTHON
       adb install -t "$1" || return 1
       host_diagnostics "$host_label-boot" || true
     }
-    for seed in 361 362 363 364 365 366 367 368 369 370; do
+    for seed in "${seeds[@]}"; do
       stage "monkey-$seed"
       dest="$report/seed-$seed.txt"
       if ! timeout 10 adb get-state 2>/dev/null | grep -qx device; then
@@ -693,16 +709,16 @@ PYTHON
     done
     printf 'supplemented_seed_starts=%s supplemented_seed_passes=%s\n' "$supplemented" "$supplemented_ok" >> "$report/compensation.txt"
     exit "$failed" ;;
-  leak39)
-    # Activated only when select_suites sees block 12's actual driver and
-    # analyzer. Independent matrix job and budget; never runs inside stress.
+  leak39|leak39-browser|leak39-preview|leak39-conversation|leak39-image|leak39-assistant)
+    scenes=(browser preview conversation image assistant)
+    if [[ "$SUITE" == leak39-* ]]; then scenes=("${SUITE#leak39-}"); fi
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     mkdir -p "$report/leak39"
     aggregate="$report/leak39-samples.jsonl"
     : > "$aggregate"
     failed=0
-    for scene in browser preview conversation image assistant; do
+    for scene in "${scenes[@]}"; do
       stage "leak39-$scene"
       # Fresh synthetic app state for each independent scene on this blank AVD.
       if ! adb shell pm clear "$pkg" | tr -d '\r' | grep -Fx Success; then
@@ -711,7 +727,7 @@ PYTHON
         continue
       fi
       rc=0
-      adb shell am instrument -w -e suite leak39 -e leakScene "$scene" \
+      timeout -k 10 16m adb shell am instrument -w -e suite leak39 -e leakScene "$scene" \
         "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds-$scene.txt" || rc=$?
       # Retrieve aggregate only, including partial observations. No raw hprof,
       # application data, log buffers or user content.
@@ -725,7 +741,7 @@ PYTHON
       fi
     done
     python3 etax/tools/ci39/leak/analyze.py "$aggregate" --out "$report/leak39" \
-      --require browser preview conversation image assistant || failed=1
+      --require "${scenes[@]}" || failed=1
     exit "$failed" ;;
   endurance39-small|endurance39-large)
     # One fixed fixture per empty final-integration AVD. A 210-minute host

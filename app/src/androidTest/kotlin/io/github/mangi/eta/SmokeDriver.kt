@@ -273,11 +273,15 @@ class SmokeDriver : Instrumentation() {
         }
         val opening = SystemClock.uptimeMillis() + 10_000
         var attached = false
+        // Waiting for a globally idle queue has no timeout. A continuously
+        // animating preview can starve IdleHandler long past this deadline.
         while (!attached && SystemClock.uptimeMillis() < opening) {
-            waitForIdleSync()
-            runOnMainSync { attached = preview?.window?.peekDecorView()?.isAttachedToWindow == true }
+            runOnMainSync {
+                attached = preview?.window?.peekDecorView()?.let { it.isAttachedToWindow && it.isLaidOut } == true
+            }
             if (!attached) SystemClock.sleep(50)
         }
+        check(attached) { "preview did not lay out" }
         val target = checkNotNull(preview)
         runOnMainSync {
             check(preview === target && !target.isFinishing)
@@ -286,8 +290,13 @@ class SmokeDriver : Instrumentation() {
             target.finish()
         }
         val deadline = SystemClock.uptimeMillis() + 10_000
-        while ((preview != null || !host.hasWindowFocus()) && SystemClock.uptimeMillis() < deadline) {
-            waitForIdleSync()
+        while (SystemClock.uptimeMillis() < deadline) {
+            var released = false
+            runOnMainSync {
+                released = preview == null && target.isDestroyed && !target.window.decorView.isAttachedToWindow &&
+                    host.hasWindowFocus()
+            }
+            if (released) break
             SystemClock.sleep(50)
         }
         runOnMainSync {

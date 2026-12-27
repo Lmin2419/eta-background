@@ -11,9 +11,23 @@ ANDROID_17 = ("launch", "pages", "overlay", "accessibility", "wireless", "vivo",
 POWER = ("power", "power-boot", "power-exceptions", "power-audio", "wake-ui")
 
 
+LONG_TESTS = {
+    # One uninterrupted 30-round window check, two full five-minute seeds per
+    # monkey job, and one uninterrupted 10+60-round run per leak scene.
+    "stress": ["stress-preview", *(f"stress-{n}-{n+1}" for n in range(361, 371, 2))],
+    "leak39": ["leak39-" + name for name in ("browser", "preview", "conversation", "image", "assistant")],
+}
+
+
+def split_long_tests(rows):
+    return [{"api": r["api"], "suite": suite} for r in rows
+            for suite in LONG_TESTS.get(r["suite"], [r["suite"]])]
+
+
 def jobs(branch, suites):
     if branch == "codex43/6":
-        return [{"api": api, "suite": s} for s in suites for api in (36, 37)]
+        return split_long_tests([{"api": api, "suite": s} for s in suites
+                                 for api in ((36, 37) if s in ("root", "shell", "ops-root", "ops-shell") else (36,))])
     if branch in ("codex43/1", "codex43/3") and suites == ["overlay"]:
         return [{"api": api, "suite": "overlay"} for api in (36, 37)]
     if branch == "codex42/10" and suites == ["power"]:
@@ -40,7 +54,7 @@ def jobs(branch, suites):
         result.extend({"api": api, "suite": "watch"} for api in (36, 37))
         if "recovery" in suites:
             result.append({"api": 37, "suite": "retirement"})
-    return result
+    return split_long_tests(result) if branch == "codex43/all" else result
 
 
 if __name__ == "__main__":
