@@ -4,6 +4,8 @@ import { StartupGuard } from '../platform/StartupGuard';
 import { UIAbility, Want, AbilityConstant, Configuration } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { StartupContentHost } from '../core/eta/startupSplash';
+import { isShareAction } from '../core/pang/shell/incomingShare';
+import { acceptShare } from '../platform/IncomingShare';
 import { TrialPlatform } from '../platform/TrialPlatform';
 import { FoundationHost } from '../platform/FoundationHost';
 import { LocalDiagnosticExitRuntime } from '../core/diagnostic/localReport';
@@ -12,6 +14,10 @@ export default class EntryAbility extends UIAbility {
   private startup: StartupContentHost = new StartupContentHost();
   private receive(want: Want): void {
     if(StartupGuard.blocked)return;
+    if(isShareAction(want.action)){
+      acceptShare(this.context,FoundationHost.get(this.context).controller,want);
+      return;
+    }
     if (want.uri === 'harmonyagent://assistant' || want.uri === 'harmonyagent://assistant/') {
       void FoundationHost.get(this.context).route(want).catch(() => {});
     }
@@ -24,7 +30,7 @@ export default class EntryAbility extends UIAbility {
     StartupGuard.begin(this.context);
     if(StartupGuard.blocked)return;
     const restored = want.parameters?.etaNavigation;
-    if (typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);
+    if (!isShareAction(want.action)&&typeof restored === 'string') FoundationHost.get(this.context).controller.restoreNavigation(restored);
     this.receive(want);
   }
   onSaveState(_reason: AbilityConstant.StateType, parameters: Record<string, Object>): AbilityConstant.OnSaveResult {
