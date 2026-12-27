@@ -72,6 +72,11 @@
       "timeout": 10
     },
     {
+      "tap": {
+        "id": "pang-data-backup-import"
+      }
+    },
+    {
       "waitFor": {
         "text": "选择 JSON 文件"
       },
