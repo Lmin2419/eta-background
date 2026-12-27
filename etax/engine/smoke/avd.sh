@@ -718,7 +718,10 @@ PYTHON
         failed=1
         echo "CRASH_OR_ANR" >> "$dest"
         can_compensate=false
-        adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -12 >> "$dest" || true
+        # A Monkey abort alone provides no process attribution. Keep source
+        # locations and failure types only, including Monkey's own crash trace.
+        { cat "$RUNNER_TEMP/monkey"; timeout 10 adb logcat -d -b crash -t 100; } |
+          python3 etax/engine/smoke/monkey_diagnostics.py "$pkg" >> "$dest" || true
       elif [[ "$host_label" != initial && "$cleanup_ok" == true ]] && (( elapsed >= 300 && rc == 124 )); then
         supplemented_ok=$((supplemented_ok + 1))
       fi
