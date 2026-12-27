@@ -1,0 +1,88 @@
+{
+  "name": "tools45-subagents",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-ui_misc_route_subagents"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-ui_misc_route_subagents"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "subagent-enable"
+      }
+    },
+    {
+      "tap": {
+        "id": "subagent-enable"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "subagent-state",
+        "text": "已启用"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-ui_misc_route_subagents"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-ui_misc_route_subagents"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "subagent-enable"
+      }
+    },
+    {
+      "tap": {
+        "id": "subagent-enable"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "subagent-state",
+        "text": "已禁用"
+      }
+    }
+  ]
+}

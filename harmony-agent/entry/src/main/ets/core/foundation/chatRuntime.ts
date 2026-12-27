@@ -63,7 +63,8 @@ export class FoundationChatRuntime {
     private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined,
     private takeSupplement:(id:string,runId:string)=>Promise<string>=async()=>'',
     private plotMemory:(characterId:string)=>Promise<string>=async()=>'',
-    private skills:()=>string=()=>'') {}
+    private skills:()=>string=()=>'',
+    private children?:import('../pang/tools/subagents').Subagents) {}
   acceptsSupplement(id:string):boolean{return Boolean(this.executions.get(id)?.acceptsSupplement&&this.active(id));}
   publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
     for(const {activity:a} of this.executions.values()){
@@ -113,7 +114,12 @@ export class FoundationChatRuntime {
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
         execution.transport = transport;
         const enabled=profile.metadata?.find(m=>m.id===model)?.toolCall!==false;
-        const base=enabled?await this.tools(conversationId):undefined;
+        const local=enabled?await this.tools(conversationId):undefined;
+        const base=enabled&&this.children?this.children.connect(conversationId,snapshot,this.profiles,
+          ()=>new LifecycleTextTransport(this.transport(),()=>this.foreground),
+          ()=>conversation.turns.filter(t=>t.status==='completed').flatMap(t=>[
+            {role:'user',content:t.request},{role:'assistant',content:t.reply}
+          ]),local):local;
         const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         if (stopped) throw new Error('CANCELLED');
         loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),

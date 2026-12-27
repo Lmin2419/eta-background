@@ -15,6 +15,9 @@ def main(app, overlay):
     voice = main_dir / 'ets/platform/VoiceDevice.ets'
     voice.write_text(once(voice.read_text(), "from '../../../default/ets/platform/SpeechService'",
                           "from '../../../emulator/ets/platform/SpeechService'"))
+    pdf = main_dir / 'ets/platform/PdfDevice.ets'
+    pdf.write_text(once(pdf.read_text(), "from '../../../default/ets/platform/PdfService'",
+                        "from '../../../emulator/ets/platform/PdfService'"))
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
     pages = main_dir / 'resources/base/profile/main_pages.json'

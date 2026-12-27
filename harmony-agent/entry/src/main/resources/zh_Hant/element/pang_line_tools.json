@@ -1,6 +1,42 @@
 {
   "string": [
     {
+      "name": "subagent_default_model",
+      "value": "預設模型"
+    },
+    {
+      "name": "subagent_settings_enable",
+      "value": "啟用分身"
+    },
+    {
+      "name": "subagent_settings_follow_primary",
+      "value": "跟隨主模型"
+    },
+    {
+      "name": "subagent_settings_group_general",
+      "value": "一般與模型"
+    },
+    {
+      "name": "subagent_settings_group_limits",
+      "value": "並行與步數上限"
+    },
+    {
+      "name": "subagent_settings_max_concurrent",
+      "value": "最大平行數量"
+    },
+    {
+      "name": "subagent_settings_max_steps",
+      "value": "單次步數上限"
+    },
+    {
+      "name": "subagent_settings_reasoning",
+      "value": "思考強度"
+    },
+    {
+      "name": "subagent_settings_reasoning_follow_default",
+      "value": "跟隨模型預設"
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "分身"
     }

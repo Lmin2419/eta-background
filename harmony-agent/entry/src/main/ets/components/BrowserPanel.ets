@@ -1,25 +1,93 @@
-import { webview } from '@kit.ArkWeb';
+// Embedded ArkWeb counterpart of the PANG browser. Only site origins are saved.
+import { common } from '@kit.AbilityKit';
+import { preferences } from '@kit.ArkData';
 import { BrowserHost } from '../platform/BrowserHost';
-import { publicHttpsUrl } from '../core/webTools';
+import { browserAddress,rememberSite } from '../core/pang/tools/chatBrowser';
+import { TypedText } from '../core/eta/typedText';
+
 @Component
 export struct BrowserPanel {
- @State private tabs:string[]=[];
- @State private url:string='https://www.example.com';
- @State private status:string='只控制助手内的网页；触摸页面会使旧观察失效';
- @State private loading:boolean=false;
- private host:BrowserHost=BrowserHost.instance;
- aboutToAppear():void{this.host.enabled=true;}
- aboutToDisappear():void{this.host.enabled=false;this.host.attached=false;this.host.invalidate();}
- private open():void{try{const url=publicHttpsUrl(this.url);this.host.invalidate();this.host.controller.loadUrl(url);}catch(e){this.status=(e as Error).message;}}
- build(){Column({space:6}){
-  Row({space:6}){TextInput({text:this.url,placeholder:'HTTPS 网页地址'}).layoutWeight(1).onChange((v:string)=>this.url=v);Button('打开').onClick(()=>this.open());Button('返回').onClick(()=>{this.host.invalidate();if(this.host.controller.accessBackward())this.host.controller.backward();})}
-  Scroll(){Row({space:6}){ForEach(this.tabs,(tab:string)=>{Button(tab.replace(/^https:\/\//,'').slice(0,25)).fontSize(10).height(26).onClick(()=>{this.url=tab;this.open();})},(tab:string)=>tab)}}.scrollable(ScrollDirection.Horizontal).width('100%')
-  Web({src:'about:blank',controller:this.host.controller}).javaScriptAccess(true).fileAccess(false).domStorageAccess(true).mixedMode(MixedMode.None).height(240).width('100%')
-   .onControllerAttached(()=>{this.host.attached=true;})
-   .onPageBegin(()=>{this.loading=true;this.host.invalidate();})
-   .onPageEnd((event)=>{this.loading=false;this.url=event?.url||this.url;if(this.url.startsWith('https://'))this.tabs=Array.from(new Set(this.tabs.concat([this.url]))).slice(-6);})
-   .onTouch(()=>this.host.invalidate())
-   .onLoadIntercept((event)=>{const url=event?.data.getRequestUrl()||'';if(url==='about:blank')return false;try{publicHttpsUrl(url);return false;}catch(_){this.status='已阻止非 HTTPS 或外部应用跳转';return true;}})
-  Text(this.loading?'页面加载中…':this.status).fontSize(11).width('100%')
- }.width('100%')}
+  chatId:string='';
+  onClose:()=>void=()=>{};
+  @State private tabs:string[]=[];
+  @State private url:string='';
+  @State private failed:boolean=false;
+  @State private loading:boolean=false;
+  private typed:TypedText=new TypedText();
+  private host:BrowserHost=BrowserHost.instance;
+  private store:preferences.Preferences|undefined;
+  aboutToAppear():void{
+    this.host.owner=this.chatId;
+    this.host.enabled=true;
+    try{
+      this.store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
+      const sites=JSON.parse(String(this.store.getSync('origins','[]'))) as string[];
+      for(const site of sites)this.tabs=rememberSite(this.tabs,site);
+    }catch(_){this.tabs=[];}
+  }
+  aboutToDisappear():void{
+    this.host.release(this.chatId);this.host.enabled=false;this.host.attached=false;
+    this.host.invalidate();
+  }
+  private open(text:string):void{
+    try{
+      this.url=browserAddress(text);
+      this.failed=false;
+      this.host.invalidate();
+      this.host.controller.loadUrl(this.url);
+    }catch(_){this.failed=true;}
+  }
+  private loaded(url:string):void{
+    this.loading=false;
+    if(url==='about:blank'||!url)return;
+    try{
+      this.url=browserAddress(url);
+      this.tabs=rememberSite(this.tabs,url);
+      this.store?.putSync('origins',JSON.stringify(this.tabs));
+      this.store?.flushSync();
+    }catch(_){this.failed=true;}
+  }
+  @Builder private icon(symbol:Resource,title:Resource,key:string,action:()=>void){
+    Button({type:ButtonType.Normal}){
+      Image(symbol).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
+    }.width(40).height(40).padding(0).id(key).accessibilityText(title).onClick(action)
+      .backgroundColor($r('app.color.eta_transparent'))
+  }
+  build(){
+    Column(){
+      Row(){
+        this.icon($r('app.media.ic_rounded_arrow_back'),$r('app.string.browser_back'),'browser-back',()=>{
+          this.host.invalidate();if(this.host.controller.accessBackward())this.host.controller.backward();
+        })
+        TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
+          .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);})
+          .onSubmit(()=>this.open(this.url))
+        Button($r('app.string.action_open')).id('browser-open').onClick(()=>this.open(this.url))
+        this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
+          this.host.invalidate();this.host.controller.refresh();
+        })
+        this.icon($r('app.media.ic_rounded_close'),$r('app.string.browser_close_page'),'browser-close',this.onClose)
+      }.width('100%')
+      if(this.tabs.length){
+        Scroll(){Row({space:6}){
+          ForEach(this.tabs,(tab:string)=>{
+            Button(tab.slice(8,38)).fontSize(12).height(28).onClick(()=>this.open(tab))
+          },(tab:string)=>tab)
+        }}.scrollable(ScrollDirection.Horizontal).width('100%')
+      }
+      if(this.failed){Text($r('app.string.browser_user_action_failed')).fontColor($r('app.color.miuix_error')).id('browser-error')}
+      if(this.loading){Text($r('app.string.tool_browser_loading')).fontColor($r('app.color.pang_text_secondary'))}
+      Web({src:'about:blank',controller:this.host.controller}).javaScriptAccess(true).fileAccess(false)
+        .domStorageAccess(true).mixedMode(MixedMode.None).layoutWeight(1).width('100%')
+        .onControllerAttached(()=>{this.host.attached=true;})
+        .onPageBegin(()=>{this.loading=true;this.host.invalidate();})
+        .onPageEnd((event)=>{this.loaded(event?.url||'');})
+        .onTouch(()=>this.host.invalidate())
+        .onLoadIntercept((event)=>{
+          const url=event?.data.getRequestUrl()||'';
+          if(url==='about:blank')return false;
+          try{browserAddress(url);return !url.startsWith('https://');}catch(_){this.failed=true;return true;}
+        })
+    }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
+  }
 }

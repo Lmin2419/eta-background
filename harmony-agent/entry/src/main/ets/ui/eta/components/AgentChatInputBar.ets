@@ -66,10 +66,24 @@ export struct AgentChatInputBar {
   }
   private speechText():ResourceStr {
     const voice=this.state.voice;
-    if(voice.hold)return $r('app.string.voice_release_to_send');
+    if(voice.hold)return voice.phase==='recognizing'?$r('app.string.speech_hold_recognizing_send'):$r('app.string.voice_release_to_send');
     if(voice.text)return voice.text;
     if(voice.phase==='error')return $r('app.string.voice_no_speech');
     return voice.phase==='listening'?$r('app.string.voice_listening'):$r('app.string.voice_recognizing');
+  }
+  private canConverse():boolean{
+    const settings=this.state.voice.preferences;
+    return this.state.voice.ready&&this.state.voice.available&&settings.synthesis&&settings.autoSpeak&&settings.recognition&&settings.continuous&&
+      this.state.voice.phase==='idle'&&!this.state.chat.active&&!this.state.chat.messageEdit&&!this.state.chat.queuedMessages.length&&
+      !this.text&&!this.state.chat.attachments?.length;
+  }
+  @Builder private converse(){
+    Button({type:ButtonType.Normal}){
+      Image($r('app.media.ic_rounded_record_voice_over')).width(C.ActionIconSize).height(C.ActionIconSize)
+        .fillColor($r('app.color.miuix_on_surface'))
+    }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+      .id('pang-start-voice-chat').accessibilityText($r('app.string.voice38_continuous'))
+      .enabled(!this.state.busy).onClick(()=>this.controller?.startVoiceConversation())
   }
   @Builder private microphone(){
     Button({type:ButtonType.Normal}){
@@ -99,6 +113,18 @@ export struct AgentChatInputBar {
   }
   @Builder private composer() {
     Column() {
+      if(this.state.voice.continuous||this.state.voice.phase==='waiting'){
+        Row({space:S.Dp8}){
+          Image($r('app.media.ic_rounded_record_voice_over')).width(C.ActionIconSize).height(C.ActionIconSize)
+            .fillColor($r('app.color.miuix_primary'))
+          Text(this.state.voice.continuous?$r('app.string.voice38_continuous'):$r('app.string.speech_auto_speak'))
+            .fontSize(F.Body2).fontColor($r('app.color.miuix_primary')).layoutWeight(1)
+          if(this.state.voice.phase==='waiting'){
+            Button($r('app.string.voice38_interrupt')).id('pang-end-voice-chat').fontSize(F.Body2)
+              .onClick(()=>{this.controller?.stop();})
+          }
+        }.width('100%').padding(S.Dp8)
+      }
       if(this.state.voice.phase==='preparing'||this.state.voice.phase==='playing'||this.state.voice.phase==='paused'){
         Row({space:S.Dp8}){
           Text(this.state.voice.phase==='preparing'?$r('app.string.speech_preview_loading'):$r('app.string.read_aloud_notification_title'))
@@ -135,6 +161,7 @@ export struct AgentChatInputBar {
         else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
         AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
+        if(this.canConverse()){this.converse()}
         if(this.state.voice.available&&this.state.voice.ready&&this.state.voice.preferences.recognition&&!this.state.chat.messageEdit){this.microphone()}
         Button({type:ButtonType.Normal}) {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})

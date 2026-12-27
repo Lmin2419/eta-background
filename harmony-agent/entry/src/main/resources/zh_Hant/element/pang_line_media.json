@@ -63,6 +63,22 @@
     {
       "name": "image_gen_settings_title",
       "value": "AI 生圖"
+    },
+    {
+      "name": "speech_hold_recognizing_send",
+      "value": "正在識別並傳送…"
+    },
+    {
+      "name": "voice38_continuous",
+      "value": "連續對話"
+    },
+    {
+      "name": "voice38_continuous_hint",
+      "value": "面板顯示時，唸完繼續聽。安靜 8 秒後收起。"
+    },
+    {
+      "name": "voice38_interrupt",
+      "value": "點一下打斷"
     }
   ]
 }

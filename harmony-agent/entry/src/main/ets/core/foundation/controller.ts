@@ -1,6 +1,7 @@
+import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
 import { readableAnswer } from '../speech/readableAnswer';
-import { VoiceDevice, VoiceSession, VoiceState, emptyVoice } from '../speech/voiceSession';
+import { VoiceDevice, VoiceSession, VoiceState, VoiceTurn, emptyVoice } from '../speech/voiceSession';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {McpUiStore,McpUiState,emptyMcpState} from '../eta/mcp/mcpUiStore';
@@ -40,7 +41,7 @@ import { PangLinePage } from '../pang/base/linePages';
 import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel } from '../pang/model/modelPresets';
 import { DocumentQuery } from '../pang/media/tableReader';
 import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from '../pang/media/chatAttachments';
-import { validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
+import { attachmentExt,validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
 import { ChatTools } from './chatTools';
 import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
@@ -82,6 +83,7 @@ export interface ChatView {
 }
 export interface DiagnosticView { facts: DiagnosticFact[]; lines: string[]; total: number }
 export interface ShellState {
+  browserOpen?:boolean;
   voice:VoiceState;
   mcp:McpUiState;
   memory:MemoryUiState;
@@ -98,6 +100,7 @@ export interface FoundationDependencies {
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
+  subagents?:import('../pang/tools/subagents').Subagents;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
@@ -174,7 +177,7 @@ export class FoundationController {
     this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
       if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
       return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
-    },()=>ports.activeSkills?.guidance()||'');
+    },()=>ports.activeSkills?.guidance()||'',ports.subagents);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {
@@ -189,6 +192,15 @@ export class FoundationController {
     if (!profile) return undefined;
     const model = conversation?.preferredModel || profile.model;
     return { key: profile.id + ':' + model, profileId: profile.id, provider: profile.name, model };
+  }
+  private browserChat='';
+  browserAvailable(id:string):boolean{
+    const nav=this.navigation;
+    return !!id&&this.browserChat===id&&this.canConfirmTool(id)&&!nav.linePages.size&&!nav.localPanel&&nav.sheet==='none'&&!this.localSelection.active();
+  }
+  toggleBrowser():void{
+    this.browserChat=this.browserChat===this.ports.chats.selectedId?'':this.ports.chats.selectedId;
+    this.changed();
   }
   snapshot(): ShellState {
     const chats = this.ports.chats, selected = chats.get(chats.selectedId), id = selected?.id || '';
@@ -229,7 +241,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
@@ -303,7 +315,7 @@ export class FoundationController {
         const keys=this.attachmentSet(target.id);
         this.queueStates.delete(target.id);this.edits.delete(target.id);
         if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
-        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.forgetAttachments(target.id,keys);
+        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.ports.subagents?.forget(target.id);await this.forgetAttachments(target.id,keys);
         if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');this.inputVersion++;
       }
       this.paneMutation=null;
@@ -429,6 +441,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
       if(this.mcpPage()&&this.mcp?.snapshot().modal){this.mcp.dismiss();return true;}
@@ -502,7 +515,7 @@ export class FoundationController {
   async previewAttachment(key:string,offset=0,query?:DocumentQuery):Promise<AttachmentPage>{
     const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
     if(!shelf||!validAttachment(key)||!this.attachmentSet(id).has(key))throw Error('附件不可用');
-    const page=await shelf.read(id,key,offset,6000,0,query);
+    const page=await shelf.read(id,key,offset,6000,attachmentExt(key)==='pdf'?-1:0,query);
     if(this.ports.chats.selectedId!==id||!this.attachmentSet(id).has(key))throw Error('附件已变更');
     return page;
   }
@@ -578,6 +591,48 @@ export class FoundationController {
     if(!answer||answer.kind!=='assistant'||answer.isStreaming||answer.content!==rendered)return;
     void this.voice.read(conversationId,readableAnswer(answer.content),this.voiceView().preferences.speed);
   }
+  startVoiceConversation():void{
+    const id=this.voiceOwner(),settings=this.ports.voicePreferences?.snapshot();
+    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||!settings.recognition||
+       this.runtime.active(id)||this.ports.drafts.message(id).text||this.pendingKeys(id).length||this.queueStates.get(id)?.length)return;
+    const version=this.inputVersion;
+    void this.voice.listen(id,false,text=>{
+      if(id!==this.voiceOwner()||version!==this.inputVersion||this.busy||this.runtime.active(id)||
+         this.ports.drafts.message(id).text||this.pendingKeys(id).length||this.queueStates.get(id)?.length)return;
+      const reply=voiceReply(text);
+      if(reply==='close')return;
+      this.reuse(text);
+      if(reply==='confirm')this.rememberDictation(id);
+      else void this.sendVoice(true);
+    },true);
+  }
+  private rememberDictation(id:string):void{
+    this.ports.drafts.rememberDictation(id);
+    if(!this.ports.chats.get(id)?.turns.length)void this.ports.chats.select(id).catch(()=>{this.error='草稿保存失败';this.changed();});
+    void this.flush();
+  }
+  private async sendVoice(continuous:boolean):Promise<void>{
+    const id=this.voiceOwner();
+    if(!id||this.busy)return;
+    if(this.runtime.active(id)||!this.canReadReply()||!this.ports.voicePreferences?.snapshot().autoSpeak){
+      if(!continuous)await this.send();
+      return;
+    }
+    const receipt=this.voice.awaitReply(id,continuous);
+    await this.sendInput(false,receipt);
+    if(!receipt.run&&this.voice.waiting()===receipt)this.voice.stop();
+  }
+  private completeVoiceReply(id:string,stopped:boolean,saved:boolean):void {
+    const receipt=this.voice.waiting();
+    if(!receipt||receipt.owner!==id)return;
+    const turn=this.ports.chats.get(id)?.turns.find(t=>t.id===receipt.run);
+    if(stopped||!saved||id!==this.voiceOwner()||turn?.status!=='completed'||this.queueStates.get(id)?.length||
+        !this.canReadReply()||this.runtime.activity(id)?.id!==receipt.run){this.voice.stop();return;}
+    const text=readableAnswer(turn.reply);
+    if(!text){this.voice.stop();return;}
+    const resume=receipt.continuous?()=>{if(this.voiceOwner()===id)this.startVoiceConversation();}:undefined;
+    void this.voice.read(id,text,this.voiceView().preferences.speed,resume);
+  }
   dictate(hold=false,start=-1,end=-1):void {
     const id=this.voiceOwner();
     if(!id||this.busy||this.ports.voicePreferences&&(!this.ports.voicePreferences.ready||!this.ports.voicePreferences.snapshot().recognition))return;
@@ -588,12 +643,8 @@ export class FoundationController {
       const next=draft.slice(0,start)+text+draft.slice(end);
       if(next.length>8000){this.error='请输入消息，最多 8000 字符';return;}
       this.reuse(next);
-      if(hold)void this.send();
-      else {
-        this.ports.drafts.rememberDictation(id);
-        if(!this.ports.chats.get(id)?.turns.length)void this.ports.chats.select(id).catch(()=>{this.error='草稿保存失败';this.changed();});
-        void this.flush();
-      }
+      if(hold)void this.sendVoice(false);
+      else this.rememberDictation(id);
     });
   }
   draft(text: string): void {
@@ -688,7 +739,7 @@ export class FoundationController {
       if (this.runtime.active(id)) throw new Error('请先停止此会话的回复');
       const keys=this.attachmentSet(id);
       await this.ports.chats.remove(id);
-      this.runtime.forget(id);this.queueStates.delete(id);this.edits.delete(id);await this.forgetAttachments(id,keys);
+      this.runtime.forget(id);await this.ports.subagents?.forget(id);this.queueStates.delete(id);this.edits.delete(id);await this.forgetAttachments(id,keys);
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
       this.inputVersion++;
     });
@@ -793,7 +844,7 @@ export class FoundationController {
     this.queueState(id,state);
     if(!this.runtime.acceptsSupplement(id))this.runtime.stop(id,undefined,false);
   }
-  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[]):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn):Promise<void>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     const choice=this.selection(id);if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
     const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
@@ -809,14 +860,19 @@ export class FoundationController {
     await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
-    this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
+    if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
+    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
+    if(voiceTurn)voiceTurn.run=run;
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
   }
   async send(immediateInterrupt=false):Promise<void> {
     this.voice.stop();
-    if(this.localSelection.active())return;
+    await this.sendInput(immediateInterrupt);
+  }
+  private async sendInput(immediateInterrupt:boolean,voiceTurn?:VoiceTurn):Promise<void>{
+    if(this.localSelection.active()||voiceTurn&&this.voice.waiting()!==voiceTurn)return;
     await this.action(async()=>{
       const id=this.ports.chats.selectedId,text=this.ports.drafts.message(id).text;
       const keys=this.pendingKeys(id),editing=this.edits.has(id);
@@ -830,7 +886,9 @@ export class FoundationController {
       }else{
         const edit=this.edits.get(id),target=edit?this.revisionTarget(id,edit.targetMessageId,'regenerate'):null;
         if(edit&&!target)throw new Error('要编辑的消息不存在');
-        await this.submit(id,text,target?.turnId||'',undefined,keys);this.edits.delete(id);this.editAttachments.delete(id);
+        await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn);
+        if(voiceTurn&&!voiceTurn.run)return;
+        this.edits.delete(id);this.editAttachments.delete(id);
       }
       if(!editing&&keys.length)this.ports.drafts.setAttachments(id,[]);
       if(this.ports.drafts.message(id).text===text)this.ports.drafts.setMessage(id,'');
@@ -849,6 +907,7 @@ export class FoundationController {
     });
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
+    this.completeVoiceReply(id,stopped,saved);
     if(!saved||!this.isForeground)return;
     if(!stopped)void this.titles?.generate(id);
     const head=this.queueStates.get(id)?.[0];
@@ -957,7 +1016,7 @@ export class FoundationController {
       this.mutation=null;
     });
   }
-  stop(): void { const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
+  stop(): void { this.voice.stop();const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
   reuse(text: string): void { if(this.localSelection.active())return;this.draft(text); this.inputVersion++; this.changed(); }
   async openProvider(id = '',protocol?:import('../protocols').ModelProtocol): Promise<void> {
     if (this.busy) return;
