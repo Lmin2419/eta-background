@@ -65,9 +65,23 @@ export class RuntimeDatabase {
   }
   serial<T>(fn:()=>Promise<T>):Promise<T>{const p=this.tail.then(fn);this.tail=p.then(()=>{},()=>{});return p;}
   read(key:string):Promise<string>{return this.serial(()=>this.readUnlocked(key));}
-  private async readUnlocked(key:string):Promise<string>{
-    const db=await this.database(),rows=await db.querySql('SELECT payload FROM documents WHERE id=?',[key]);
-    try{return rows.goToFirstRow()?rows.getString(0):'';}finally{rows.close();}
+  private readUnlocked(key:string):Promise<string>{return this.readPayload(key,false);}
+  private async readPayload(key:string,chat:boolean):Promise<string>{
+    // RDB cursors have a per-row size limit. Use SQLite character offsets,
+    // including for a long unsent draft or a retained 0.9 conversation.
+    const db=await this.database(),table=chat?'conversations':'documents';
+    const parts:string[]=[];
+    for(let offset=1;;offset+=16384){
+      const rows=await db.querySql('SELECT substr(payload,?,16384),length(payload) FROM '+table+' WHERE id=?',[offset,key]);
+      try{
+        if(!rows.goToFirstRow()){
+          if(offset===1&&!chat)return '';
+          throw Error('会话记录不完整');
+        }
+        parts.push(rows.getString(0));
+        if(offset+16384>rows.getLong(1))return parts.join('');
+      }finally{rows.close();}
+    }
   }
   async write(key:string,raw:string):Promise<void>{return this.serial(async()=>{
     const db=await this.database();
@@ -147,17 +161,23 @@ export class RuntimeDatabase {
     if(!meta)return '';
     const document=JSON.parse(meta) as ConversationDocument;
     document.conversations=[];
-    const db=await this.database(),rows=await db.querySql('SELECT payload FROM conversations ORDER BY rowid');
-    try{while(rows.goToNextRow())document.conversations.push(JSON.parse(rows.getString(0)) as Conversation);}finally{rows.close();}
+    const db=await this.database(),rows=await db.querySql('SELECT id FROM conversations ORDER BY rowid');
+    const ids:string[]=[];
+    try{while(rows.goToNextRow())ids.push(rows.getString(0));}finally{rows.close();}
+    for(const id of ids){
+      const chat=JSON.parse(await this.readPayload(id,true)) as Conversation;
+      if(chat.id!==id)throw Error('会话标识不匹配，原记录已保留');
+      document.conversations.push(chat);
+    }
     return JSON.stringify(document);
   }
   private async writeConversationsUnlocked(raw:string):Promise<void>{
     const document=parseConversationDocument(raw),db=await this.database();
-    const rows=await db.querySql('SELECT id,payload FROM conversations');const existing:Map<string,string>=new Map();
-    try{while(rows.goToNextRow())existing.set(rows.getString(0),rows.getString(1));}finally{rows.close();}
+    const rows=await db.querySql('SELECT id FROM conversations');const existing:Set<string>=new Set();
+    try{while(rows.goToNextRow())existing.add(rows.getString(0));}finally{rows.close();}
     db.beginTransaction();
     try{
-      for(const c of document.conversations){const payload=JSON.stringify(c);if(existing.get(c.id)!==payload)await db.executeSql('INSERT OR REPLACE INTO conversations(id,payload) VALUES(?,?)',[c.id,payload]);existing.delete(c.id);}
+      for(const c of document.conversations){const payload=JSON.stringify(c);if(!existing.has(c.id)||await this.readPayload(c.id,true)!==payload)await db.executeSql('INSERT OR REPLACE INTO conversations(id,payload) VALUES(?,?)',[c.id,payload]);existing.delete(c.id);}
       for(const id of existing.keys())await db.executeSql('DELETE FROM conversations WHERE id=?',[id]);
       await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',['conversation_meta',localProjectConversationMeta(document)]);
       db.commit();

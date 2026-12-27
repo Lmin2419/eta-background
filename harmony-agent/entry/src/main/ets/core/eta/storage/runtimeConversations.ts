@@ -32,6 +32,13 @@ function header(c: Conversation): Omit<Conversation,'turns'|'modelCheckpoint'> {
   const { turns, modelCheckpoint, ...fields } = c;
   return fields;
 }
+function turnRows(c: Conversation,turn: ChatTurn): MessageRow[] {
+  const rows=legacyRows({...c,turns:[turn]});
+  // The one-shot 0.9 importer marks an abandoned run as interrupted. A live
+  // run gets that notice only if the repository actually recovers it.
+  if (turn.status==='running' && rows[rows.length-1].type==='system_notice') rows.pop();
+  return rows;
+}
 function turnMetadata(turn: ChatTurn): string {
   // Bodies and attachment references have exactly one owner, the Eta message rows.
   // The sidecar keeps lossless PANG step IDs/times, supplements and usage.
@@ -123,15 +130,9 @@ export class RuntimeConversations {
 
   private async install(dao: MigrationDao, doc: ConversationDocument): Promise<void> {
     await this.writeChanges(dao, empty(), doc);
-    const actual = await this.read(dao);
-    verify(actual.selectedId === doc.selectedId && valueEqual(actual.projects, doc.projects));
-    verify(actual.conversations.length === doc.conversations.length);
-    for (let i = 0; i < doc.conversations.length; i++) {
-      const c = doc.conversations[i], stored = actual.conversations[i];
-      verify(valueEqual(header(c),header(stored)) && valueEqual(c.modelCheckpoint,stored.modelCheckpoint));
-      verify(c.turns.length === stored.turns.length);
-      for (let j = 0; j < c.turns.length; j++) verify(valueEqual(c.turns[j],stored.turns[j]));
-    }
+    // Validate with at most one page plus a split turn in memory. A large
+    // restore must not build a second complete copy of the backup.
+    await this.read(dao,doc);
     await this.raw.execute('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)', [ACTIVE, '1']);
   }
 
@@ -162,17 +163,17 @@ export class RuntimeConversations {
         const row = await this.sql.query('SELECT sortIndex FROM conversation_messages WHERE id=? AND conversationId=?',[key,c.id]);
         verify(row.length === 1);
         index = Number(row[0].sortIndex);
+        if (old && previous.length===c.turns.length && c.turns[prefix].id===previous[prefix].id &&
+            c.turns.slice(prefix+1).every((turn,i)=>turn===previous[prefix+1+i]) &&
+            await this.patchTurn(dao,c,previous[prefix],c.turns[prefix],index,prefix===c.turns.length-1)) continue;
         await dao.deleteMessagesFrom(c.id,index);
       } else if (prefix) index = await dao.nextMessageIndex(c.id);
       for (let i = prefix; i < c.turns.length; i++) {
         const turn = c.turns[i];
-        for (const row of legacyRows({...c,turns:[turn]})) {
+        for (const row of turnRows(c,turn)) {
           row.sortIndex = index++;
           await putMessage(dao,row);
-          if (row.type === 'user') {
-            const metadata = await storeText(dao,'conversation_messages',row.id,'turn',turnMetadata(turn));
-            await this.sql.execute('INSERT INTO pang_turns(id,metadata) VALUES(?,?)',[row.id,metadata]);
-          }
+          if (row.type === 'user') await this.putTurn(dao,row.id,turn);
         }
       }
     }
@@ -184,10 +185,35 @@ export class RuntimeConversations {
     }
   }
 
-  private async read(dao: MigrationDao): Promise<ConversationDocument> {
+  private async putTurn(dao: MigrationDao, id: string, turn: ChatTurn): Promise<void> {
+    const metadata = await storeText(dao,'conversation_messages',id,'turn',turnMetadata(turn));
+    await this.sql.execute('INSERT INTO pang_turns(id,metadata) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata',[id,metadata]);
+  }
+
+  /** Avoid rewriting even the user message when a streaming reply is updated.
+   * A new step can displace the previous answer in the active tail. */
+  private async patchTurn(dao: MigrationDao,c: Conversation,before: ChatTurn,after: ChatTurn,start: number,last: boolean): Promise<boolean> {
+    const oldRows=turnRows(c,before),rows=turnRows(c,after);
+    let aligned=0;
+    while (aligned<oldRows.length && oldRows[aligned].id===rows[aligned]?.id) aligned++;
+    if (!last && (aligned!==oldRows.length || aligned!==rows.length)) return false;
+    if (aligned<oldRows.length) await dao.deleteMessagesFrom(c.id,start+aligned);
+    for (let i=0;i<rows.length;i++) {
+      const row=rows[i];
+      if (i<aligned && (Object.keys(row) as (keyof MessageRow)[]).every(k=>row[k]===oldRows[i][k])) continue;
+      row.sortIndex=start+i;
+      await putMessage(dao,row);
+    }
+    await this.putTurn(dao,rows[0].id,after);
+    return true;
+  }
+
+  private async read(dao: MigrationDao, expected?: ConversationDocument): Promise<ConversationDocument> {
     const selectedId = await dao.selectedId() || '';
     const projects = JSON.parse(await readMigrationRecord(dao,PROJECTS) || 'null');
+    if (expected) verify(selectedId===expected.selectedId && valueEqual(projects ?? undefined,expected.projects));
     const byId = new Map<string,Conversation>();
+    const checking = new Map<string,{source: Conversation; index: number}>();
     for (let offset = 0;; offset += MESSAGE_PAGE_SIZE) {
       const page = await this.sql.query(
         'SELECT c.id,c.title,c.createdAt,c.updatedAt,h.metadata,k.historyJson FROM eta_conversations c ' +
@@ -202,15 +228,40 @@ export class RuntimeConversations {
           const cp = JSON.parse(await restoreText(dao,'conversation_context_checkpoints',id,'history',String(row.historyJson)));
           if (cp) c.modelCheckpoint = cp;
         }
+        if (expected) {
+          const source = expected.conversations[byId.size];
+          verify(!!source && valueEqual({...source,turns:[]},c));
+          checking.set(c.id,{source,index:0});
+        }
         byId.set(c.id,c);
       }
       if (page.length < MESSAGE_PAGE_SIZE) break;
     }
+    if (expected) verify(expected.conversations.length === byId.size);
     verify(selectedId ? byId.has(selectedId) : byId.size === 0);
+    const drain = (id:string,keepLast:boolean):void => {
+      const c = byId.get(id)!, cursor = checking.get(id)!;
+      const ready = c.turns.splice(0,Math.max(0,c.turns.length-(keepLast?1:0)));
+      for (const t of ready) verify(valueEqual(cursor.source.turns[cursor.index++],t));
+    };
+    let pending='';
     for (let offset = 0;; offset += MESSAGE_PAGE_SIZE) {
       const page = await dao.searchRowsPage(MESSAGE_PAGE_SIZE,offset);
+      if (expected && pending && pending!==page[0]?.conversationId) drain(pending,false);
       await this.readPage(dao,byId,page);
+      if (expected) {
+        const ids = new Set(page.map(row=>row.conversationId));
+        pending=page[page.length-1]?.conversationId || '';
+        for (const id of ids) drain(id,pending===id);
+      }
       if (page.length < MESSAGE_PAGE_SIZE) break;
+    }
+    if (expected) {
+      for (const [id,cursor] of checking) {
+        drain(id,false);
+        verify(cursor.index===cursor.source.turns.length);
+      }
+      return expected;
     }
     return {version:1,selectedId,conversations:[...byId.values()],...(projects ? {projects} : {})};
   }

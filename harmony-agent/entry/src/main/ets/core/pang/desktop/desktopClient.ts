@@ -4,6 +4,7 @@ import { DesktopCodec, DesktopError, DesktopSocket, DesktopTls, desktopPair } fr
 
 import {DeskControls, DeskFrame, DeskJobOutput, deskJob, emptyControls, list, needsPermissionConfirmation,
   num, object, projectControls, seq, str} from './desktopControls';
+import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} from './desktopSchedules';
 type Frame=DeskFrame;
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
@@ -33,12 +34,13 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState {
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
+  schedules:DeskSchedule[];scheduleReady:boolean;workPaths:string[];requestError:string;
   controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
   live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,workPaths:[],requestError:'',controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
@@ -115,6 +117,7 @@ export class DesktopClient {
   private loaded=false;
   private selected=0;
   private preview=0;
+  private scheduleVersion=0;
   constructor(private ports:DesktopPorts){}
   get online():boolean{return this.state.online;}
   snapshot():DeskState{
@@ -220,7 +223,7 @@ export class DesktopClient {
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
     return new Promise(resolve=>{
-      const limit=['hello','ping'].includes(op)?10000:['attachments.image','team.set'].includes(op)?60000:
+      const limit=['hello','ping'].includes(op)?10000:['attachments.image','team.set'].includes(op)||op.startsWith('schedule.')?60000:
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
       this.calls.set(id,{done:resolve,timer,quiet});
@@ -238,6 +241,7 @@ export class DesktopClient {
     this.state.online=true;this.state.connecting=false;
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
     this.pulse();
+    if(this.state.features.includes('schedule'))void this.schedules();
     this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
     this.readingEnabled=this.state.features.includes('reading');
     this.applyReading(list(data.reading),true);
@@ -249,6 +253,7 @@ export class DesktopClient {
     const data=await this.call('sessions.list');
     if(!data)return;
     this.state.rows=list(data.sessions).map(row).filter(r=>r.id);
+    this.state.workPaths=list(data.workspaces).map(w=>str(w.path));
     this.state.workspaces=list(data.workspaces).map(w=>({id:str(w.id),title:str(w.title)}));
     this.emit();
   }
@@ -338,7 +343,7 @@ export class DesktopClient {
   private async mutate(op:string,fields:Frame):Promise<Frame|null>{
     const s=this.state;
     if(s.pending||!s.online)return null;
-    s.pending=true;s.error='';this.emit();
+    s.pending=true;s.error='';s.requestError='';this.emit();
     const version=this.generation;
     const data=await this.call(op,fields);
     if(this.state!==s||this.generation!==version)return null;
@@ -346,6 +351,40 @@ export class DesktopClient {
     if((!data||data.accepted===false)&&!s.error)s.error='request';
     this.emit();
     return data?.accepted===false?null:data;
+  }
+  async schedules():Promise<void>{
+    if(!this.state.features.includes('schedule'))return;
+    const request=++this.scheduleVersion;
+    const data=await this.call('schedule.list');
+    if(!data||request!==this.scheduleVersion)return;
+    this.state.schedules=list(data.items).map(readSchedule).filter(item=>item.id);
+    this.state.scheduleReady=true;this.emit();
+  }
+  async historyPage(scheduleId:string,before=''):Promise<DeskHistory|null>{
+    if(!this.state.features.includes('schedule'))return null;
+    const data=await this.call('schedule.history',{scheduleId,before:before||undefined});
+    return data?readHistory(data):null;
+  }
+  async saveSchedule(draft:DeskDraft,item?:DeskSchedule):Promise<string>{
+    const reminders=this.state.features.includes('schedule-reminders');
+    if(!this.state.features.includes('schedule')||reminders&&item?.status==='ended')return 'unsupported';
+    const checked=checkDraft(draft,item,reminders);
+    if(checked.problem)return checked.problem;
+    if(item&&!Object.keys(checked.fields).length)return '';
+    const data=item?await this.mutate('schedule.edit',{scheduleId:item.id,expectedUpdatedAt:item.updatedAt||undefined,patch:checked.fields}):
+      await this.mutate('schedule.create',checked.fields);
+    if(!data)return this.state.requestError||'request';
+    await this.schedules();return '';
+  }
+  async scheduleAction(item:DeskSchedule,action:string):Promise<void>{
+    if(!this.state.features.includes('schedule')||!['run','delete','pause','resume'].includes(action))return;
+    const scheduleId=item.id,expectedUpdatedAt=item.updatedAt||undefined;
+    if(action!=='delete'&&(this.state.features.includes('schedule-reminders')||item.status==='ended'))return;
+    if(action==='run'&&item.running)return;
+    const result=action==='delete'?await this.mutate('schedule.delete',{scheduleId,expectedUpdatedAt}):
+      action==='run'?await this.mutate('schedule.run',{scheduleId}):
+      await this.mutate('schedule.edit',{scheduleId,expectedUpdatedAt,patch:{active:action==='resume'}});
+    if(result||this.state.requestError==='conflict')await this.schedules();
   }
   private can(feature:string):boolean{
     return this.online&&this.state.loaded&&!!this.state.sessionId&&this.state.features.includes(feature);
@@ -489,9 +528,10 @@ export class DesktopClient {
       const key=str(frame.id),call=this.calls.get(key);
       if(!call)return;
       clearTimeout(call.timer);this.calls.delete(key);
-      if(!frame.ok&&!call.quiet)s.error='request';
+      if(!frame.ok&&!call.quiet){s.error='request';s.requestError=str(object(frame.error).code);}
       call.done(frame.ok?object(frame.data):null);this.emit();return;
     }
+    if(frame.t==='schedule')void this.schedules();
     if(frame.t==='approval'){
       const next=approval(object(frame.approval));
       if(next.id&&next.sessionId&&!s.approvals.some(a=>a.id===next.id))s.approvals=s.approvals.concat(next);

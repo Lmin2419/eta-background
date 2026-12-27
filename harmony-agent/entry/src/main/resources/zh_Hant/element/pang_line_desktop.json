@@ -61,6 +61,10 @@
       "value": "電腦回應逾時"
     },
     {
+      "name": "desktop_error_conflict",
+      "value": "電腦上剛改過，重新整理後再試。"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。"
     },
@@ -297,12 +301,272 @@
       "value": "從下一步起生效"
     },
     {
+      "name": "desktop_refresh",
+      "value": "重新整理"
+    },
+    {
       "name": "desktop_retry",
       "value": "重試"
     },
     {
       "name": "desktop_running",
       "value": "執行中"
+    },
+    {
+      "name": "desktop_schedule_busy",
+      "value": "這個任務還在執行，跑完再試。"
+    },
+    {
+      "name": "desktop_schedule_cron_hint",
+      "value": "五段：分 時 日 月 週，按這台手機的時區。"
+    },
+    {
+      "name": "desktop_schedule_cwd",
+      "value": "工作區"
+    },
+    {
+      "name": "desktop_schedule_delete_body",
+      "value": "電腦上不再執行它；它已經開出的會話會保留。"
+    },
+    {
+      "name": "desktop_schedule_delete_title",
+      "value": "刪除這個任務？"
+    },
+    {
+      "name": "desktop_schedule_edit",
+      "value": "修改"
+    },
+    {
+      "name": "desktop_schedule_empty_summary",
+      "value": "到了設定的時間，電腦會把提示詞發到你選的會話裡。DSH 開著時才會執行。"
+    },
+    {
+      "name": "desktop_schedule_entry_count",
+      "value": "%1$d 個進行中"
+    },
+    {
+      "name": "desktop_schedule_entry_empty",
+      "value": "還沒有，點這裡新建"
+    },
+    {
+      "name": "desktop_schedule_entry_next",
+      "value": "%1$d 個進行中 · 下次 %2$s"
+    },
+    {
+      "name": "desktop_schedule_entry_summary",
+      "value": "電腦按時間自動執行的任務"
+    },
+    {
+      "name": "desktop_schedule_field_cron",
+      "value": "Cron 表達式"
+    },
+    {
+      "name": "desktop_schedule_field_every",
+      "value": "間隔"
+    },
+    {
+      "name": "desktop_schedule_field_prompt",
+      "value": "要發送的內容"
+    },
+    {
+      "name": "desktop_schedule_field_title",
+      "value": "名稱"
+    },
+    {
+      "name": "desktop_schedule_group_active",
+      "value": "進行中"
+    },
+    {
+      "name": "desktop_schedule_group_ended",
+      "value": "已結束"
+    },
+    {
+      "name": "desktop_schedule_group_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "desktop_schedule_history",
+      "value": "執行記錄"
+    },
+    {
+      "name": "desktop_schedule_history_empty",
+      "value": "還沒有執行過。"
+    },
+    {
+      "name": "desktop_schedule_history_pruned",
+      "value": "更早的記錄已在電腦上清理。"
+    },
+    {
+      "name": "desktop_schedule_keep_timing",
+      "value": "保持原來的時間（%1$s）；要改的話在上面選一種。"
+    },
+    {
+      "name": "desktop_schedule_kind_cron",
+      "value": "Cron"
+    },
+    {
+      "name": "desktop_schedule_kind_daily",
+      "value": "每天"
+    },
+    {
+      "name": "desktop_schedule_kind_every",
+      "value": "間隔"
+    },
+    {
+      "name": "desktop_schedule_kind_once",
+      "value": "一次"
+    },
+    {
+      "name": "desktop_schedule_kind_weekly",
+      "value": "每週"
+    },
+    {
+      "name": "desktop_schedule_last",
+      "value": "上次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_new",
+      "value": "新建任務"
+    },
+    {
+      "name": "desktop_schedule_next",
+      "value": "下次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_no_sessions",
+      "value": "沒有可選的會話。"
+    },
+    {
+      "name": "desktop_schedule_offline",
+      "value": "沒有連上電腦"
+    },
+    {
+      "name": "desktop_schedule_open_session",
+      "value": "打開對應會話"
+    },
+    {
+      "name": "desktop_schedule_pause",
+      "value": "暫停"
+    },
+    {
+      "name": "desktop_schedule_problem_cron",
+      "value": "Cron 表達式是五段。"
+    },
+    {
+      "name": "desktop_schedule_problem_date",
+      "value": "日期按「年-月-日」填，例如 2026-12-08。"
+    },
+    {
+      "name": "desktop_schedule_problem_interval",
+      "value": "間隔填一個整數。"
+    },
+    {
+      "name": "desktop_schedule_problem_past",
+      "value": "這個時間已經過了。"
+    },
+    {
+      "name": "desktop_schedule_problem_prompt",
+      "value": "寫上要發送的內容。"
+    },
+    {
+      "name": "desktop_schedule_problem_session",
+      "value": "選一個會話。"
+    },
+    {
+      "name": "desktop_schedule_problem_time",
+      "value": "時間按「時:分」填，例如 09:30。"
+    },
+    {
+      "name": "desktop_schedule_problem_title",
+      "value": "起個名字吧。"
+    },
+    {
+      "name": "desktop_schedule_problem_weekdays",
+      "value": "至少選一天。"
+    },
+    {
+      "name": "desktop_schedule_reminders_fixed",
+      "value": "提醒一直發到建立它的那個會話，不能改。"
+    },
+    {
+      "name": "desktop_schedule_reminders_note",
+      "value": "電腦上的 DSH 是 0.2.1：定時任務是發到某個已有會話裡的提醒，不能暫停，也不能立即執行。要這些功能請把 DSH 升到 0.2.2 或更新。"
+    },
+    {
+      "name": "desktop_schedule_resume",
+      "value": "恢復"
+    },
+    {
+      "name": "desktop_schedule_rule_cron",
+      "value": "Cron %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_custom",
+      "value": "自訂規則"
+    },
+    {
+      "name": "desktop_schedule_rule_daily",
+      "value": "每天 %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_once",
+      "value": "一次"
+    },
+    {
+      "name": "desktop_schedule_rule_weekly",
+      "value": "每%1$s %2$s"
+    },
+    {
+      "name": "desktop_schedule_run_now",
+      "value": "立即執行"
+    },
+    {
+      "name": "desktop_schedule_running",
+      "value": "正在執行"
+    },
+    {
+      "name": "desktop_schedule_target_new",
+      "value": "每次新會話"
+    },
+    {
+      "name": "desktop_schedule_target_new_once",
+      "value": "新會話"
+    },
+    {
+      "name": "desktop_schedule_target_session",
+      "value": "已有會話"
+    },
+    {
+      "name": "desktop_schedule_target_session_named",
+      "value": "會話「%1$s」"
+    },
+    {
+      "name": "desktop_schedule_title",
+      "value": "定時任務"
+    },
+    {
+      "name": "desktop_schedule_unit_days",
+      "value": "天"
+    },
+    {
+      "name": "desktop_schedule_unit_hours",
+      "value": "小時"
+    },
+    {
+      "name": "desktop_schedule_unit_minutes",
+      "value": "分鐘"
+    },
+    {
+      "name": "desktop_schedule_unsupported",
+      "value": "電腦上的插件還不能管理定時任務"
+    },
+    {
+      "name": "desktop_schedule_when",
+      "value": "時間"
+    },
+    {
+      "name": "desktop_schedule_where",
+      "value": "發到"
     },
     {
       "name": "desktop_session_settings",

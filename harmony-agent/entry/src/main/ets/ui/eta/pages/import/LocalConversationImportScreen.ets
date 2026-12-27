@@ -3,7 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
-import { CHAT_LIMITS } from '../../../../core/conversations';
+import { ETA_TEXT_IMPORT } from '../../../../core/conversations';
 import { ConversationImportSource, ImportTextPreview, ImportTextConversation, previewSelectedConversationJson } from '../../../../core/import/conversationPreview';
 import { planLocalTextImport, selectLocalTextImport } from '../../../../core/import/localConversationImport';
 import { externalChatPages } from '../../../../core/import/externalChatArchive';
@@ -59,10 +59,10 @@ export struct LocalConversationImportScreen {
         await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token),archive);
       if(!this.current(token))return;
       if(raw===null){this.status=$r('app.string.pang_import_cancelled');return;}
-      this.batches=format==='pang'?[previewSelectedConversationJson(raw,format)]:externalChatPages(raw,format,CHAT_LIMITS);
+      this.batches=format==='pang'?[previewSelectedConversationJson(raw,format)]:externalChatPages(raw,format,ETA_TEXT_IMPORT);
       const preview=this.batches[0];
       this.preview=preview;
-      try{planLocalTextImport(preview,CHAT_LIMITS);this.selectedIds=preview.conversations.map(c=>c.candidateId);this.eligible=true;}
+      try{planLocalTextImport(preview,ETA_TEXT_IMPORT);this.selectedIds=preview.conversations.map(c=>c.candidateId);this.eligible=true;}
       catch(_){this.problem=$r('app.string.pang_import_incompatible');}
     }catch(_){
       if(this.current(token))this.problem=$r('app.string.pang_import_read_failed');
@@ -102,7 +102,7 @@ export struct LocalConversationImportScreen {
     const sourcePreview=this.preview,token=this.generation;
     if(!sourcePreview||!this.selectedIds.length||!this.eligible||this.selecting||this.saving||!this.controller||!this.state.ready||this.state.busy)return;
     let preview:ImportTextPreview;
-    try{preview=selectLocalTextImport(sourcePreview,this.selectedIds,CHAT_LIMITS);}
+    try{preview=selectLocalTextImport(sourcePreview,this.selectedIds,ETA_TEXT_IMPORT);}
     catch(_){this.problem=$r('app.string.pang_import_incompatible');return;}
     this.confirmedPreview=preview;this.confirmedRevision=this.selectionRevision;
     this.getUIContext().showAlertDialog({title:$r('app.string.pang_import_confirm_title'),
@@ -175,7 +175,7 @@ export struct LocalConversationImportScreen {
           EtaTextButton({controlId:'pang-import-select-all-none',text:this.selectedIds.length===this.preview.conversations.length?$r('app.string.page_select_none_ba20eb'):$r('app.string.page_select_all_3e44b2'),
             isEnabled:!this.selecting&&!this.saving,onAction:()=>this.toggleAll()})
         }
-        ForEach(this.preview.conversations.slice(0,50),(c:ImportTextConversation)=>{this.card(c)},(c:ImportTextConversation)=>c.candidateId+'-'+this.generation)
+        ForEach(this.preview.conversations,(c:ImportTextConversation)=>{this.card(c)},(c:ImportTextConversation)=>c.candidateId+'-'+this.generation)
         Button({type:ButtonType.Normal}){
           Text($r('app.string.pang_import_append')).fontSize(T.Body).textAlign(TextAlign.Center)
             .fontColor(this.eligible&&this.selectedIds.length>0&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_tertiary'))
