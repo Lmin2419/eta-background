@@ -82,6 +82,29 @@ def shortcut_state():
     return re.search(r"(?m)^\s*PANG_SHORTCUT=(ON|OFF|STOP)\s*$", status)
 
 
+def route_state():
+    # This AVD starts with no prior assistant invocations. The log filter is
+    # deliberately limited to the one framework tag. Keep only fixed flags;
+    # no raw system/app output is retained, even when the command was denied.
+    permission = "android.permission.ACCESS_VOICE_INTERACTION_SERVICE"
+    inventory = shell("dumpsys", "package", "com.android.shell")
+    def granted(name):
+        return bool(re.search(r"(?m)^\s*" + re.escape(name) + r":\s*granted=true\b", inventory))
+    state = shell("dumpsys", "activity", "--user", "0", "service", VOICE, "pang-recent")
+    manager = shell("logcat", "-d", "-b", "system", "-v", "raw", "-s", "VoiceInteractionManager:D",
+                    optional=True)
+    return dict(
+        closePermission=granted("android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS"),
+        voicePermission=granted(permission),
+        consentVisible="PANG_SHORTCUT=ON" in state,
+        staleVisible="PANG_RECENT=0" in state,
+        showRequested="requestShow()" in manager,
+        permissionDenied=permission in manager and "SecurityException" in manager,
+        showError="error calling showSessionForActiveService()" in manager,
+        callbackFailed="onFailed()" in manager,
+    )
+
+
 def enable_fixture():
     # The only writer is this empty test APK's UID. Never replace a pre-existing choice.
     shell("run-as", APP, "mkdir", "-p", "no_backup")
@@ -101,6 +124,7 @@ def exercise(apk):
     failures = 0
     try:
         enable_fixture()
+        record(stage="before-watch", **route_state())
         pid = watch("start")
         require(watch("start") == pid, "duplicate-instance")
         original, _ = identity(pid)
@@ -110,6 +134,8 @@ def exercise(apk):
             clear_ui()
             home()
             failures += not trial("watch-long", n)
+            if n in (1, 30):
+                record(stage="after-watch-hold", n=n, **route_state())
         clear_ui()
         for n in range(1, 31):
             # Alternate sleep and wake. Each short press must really toggle power,
