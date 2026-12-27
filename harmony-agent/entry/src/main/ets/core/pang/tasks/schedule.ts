@@ -53,7 +53,7 @@ function field(raw:string,min:number,max:number):number[]{
 }
 export function parseCron(raw:string){
   const f=raw.trim().split(/\s+/);
-  if(f.length!==5||raw.length>200)throw Error('Cron 需要 5 段，按分、时、日、月、周填写');
+  if(f.length!==5)throw Error('Cron 需要 5 段，按分、时、日、月、周填写');
   const minutes=field(f[0],0,59),hours=field(f[1],0,23),days=field(f[2],1,31);
   const months=field(f[3],1,12),week=field(f[4],0,7).map(v=>v%7);
   return {minutes,hours,matches:(d:Date)=>{

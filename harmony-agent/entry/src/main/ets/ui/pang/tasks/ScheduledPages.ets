@@ -152,7 +152,7 @@ export struct ScheduledPages{
   @Builder private record(r:TaskRecord){
     Column({space:8}){
       this.note(this.status(r))
-      if(r.summary){Text(r.summary).fontSize(T.Callout).width('100%').copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_primary'))}
+      if(r.output||r.summary){Text(r.output||r.summary).fontSize(T.Callout).width('100%').copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_primary'))}
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
   }
   @Builder private detail(t:ScheduledTask){
@@ -211,7 +211,7 @@ export struct ScheduledPages{
         TextInput({text:this.interval}).type(InputType.Number).onChange((v:string)=>{this.interval=v;})
       }else if(this.plan.kind==='cron'){
         this.note($r('app.string.scheduled_ed_cron_label'))
-        TextInput({text:this.plan.cron}).onChange((v:string)=>{this.plan.cron=v;})
+        TextInput({text:this.plan.cron}).maxLength(120).onChange((v:string)=>{this.plan.cron=v;})
       }else{
         this.note($r('app.string.port_time'))
         TextInput({text:this.time}).onChange((v:string)=>{this.time=v;})

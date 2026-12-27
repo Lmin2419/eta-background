@@ -128,3 +128,23 @@ test('ScheduledTaskRepository admits more than 50 tasks and reopens the latest 1
  await assert.rejects(again.save({...draft(),prompt:'x'.repeat(8001)}));
  await assert.rejects(again.save({...draft(),name:'x'.repeat(81)}));
 });
+
+test('task output survives reopen past 4000 characters while the chained task receives the Android summary',async()=>{
+ const store=memory();let seq=0;
+ const output='# Answer\n\n```text\ncode block\n```\n'+ 'A'.repeat(5200)+'end';
+ const handoffs:string[]=[];
+ const open=()=>new ScheduledTasks(store,()=>String(++seq),async(t,previous)=>{
+  handoffs.push(previous);return t.name==='first'?output:'received';
+ },undefined,()=>at);
+ const tasks=open();await tasks.load();tasks.foreground(true);
+ try{
+  const next=await tasks.save({...draft(),name:'follow'});
+  const first=await tasks.save({...draft(),name:'first',then:next});
+  await tasks.run(first);
+ }finally{tasks.foreground(false);}
+ const cold=open();await cold.load();
+ const record=cold.snapshot().tasks[1].history[0];
+ assert.equal(record.output,output);
+ assert.equal(record.summary,'Answer '+ 'A'.repeat(213));
+ assert.deepEqual(handoffs,['',record.summary]);
+});

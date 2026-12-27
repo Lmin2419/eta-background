@@ -15,7 +15,13 @@ export interface TaskDraft {
   profileId:string;model:string;then:string;remind:boolean;timeout:number;
 }
 export interface TaskRecord {
-  at:number;source:'manual'|'timer'|'chain';status:'running'|'completed'|'failed'|'stopped'|'skipped';summary:string;
+  at:number;source:'manual'|'timer'|'chain';status:'running'|'completed'|'failed'|'stopped'|'skipped';summary:string;output?:string;
+}
+/** Android archives the answer separately from the short timeline / chain
+ * summary. Preserve the full response locally even for a single task. */
+function taskSummary(output:string):string{
+  const plain=output.replace(/```[\s\S]*?```/g,' ').replace(/[#>*`]+/g,' ').replace(/\s+/g,' ').trim();
+  return plain.slice(0,220).replace(/[\ud800-\udbff]$/,'')||'已完成执行';
 }
 export interface ScheduledTask extends TaskDraft{
   next:number|null;alarm?:number;failures:number;history:TaskRecord[];
@@ -86,6 +92,7 @@ export class ScheduledTasks {
       checkChain(tasks);let changed=false;
       for(const task of tasks){
         if(!task.id||typeof task.prompt!=='string'||!Array.isArray(task.history)||!task.schedule)throw Error('无效任务');
+        if(task.history.some(row=>!row||(row.output!==undefined&&typeof row.output!=='string')))throw Error('无效任务记录');
         if(task.history[0]?.status==='running'){
           task.history[0].status='stopped';task.history[0].summary='上次运行被中断，未重复执行';changed=true;
         }
@@ -186,10 +193,11 @@ export class ScheduledTasks {
       this.stopRun=()=>{stopped=true;control.stop();abort();reject(Error('已停止'));};
     });
     const timeout=setTimeout(()=>{timedOut=true;this.stop();},task.timeout*1000);
-    let summary='',status:TaskRecord['status']='completed';
+    let summary='',output='',status:TaskRecord['status']='completed';
     try{
       if(!this.visible)this.stop();
-      summary=(await Promise.race([stop,this.runText(task,previous,control,cancel=>{abort=cancel;})])).slice(0,4000);
+      output=await Promise.race([stop,this.runText(task,previous,control,cancel=>{abort=cancel;})]);
+      summary=taskSummary(output);
     }catch(_){
       status=stopped&&!timedOut?'stopped':'failed';
       summary=timedOut?'运行超时':stopped?'运行已停止':'任务执行失败，请检查模型、密钥和网络';
@@ -197,7 +205,7 @@ export class ScheduledTasks {
     try{
       await this.serial(async()=>{
         const tasks=this.snapshot().tasks,t=tasks.find(t=>t.id===id)!;
-        t.history[0]={...t.history[0],status,summary};
+        t.history[0]={...t.history[0],status,summary,...(status==='completed'&&output!==summary?{output}:{})};
         t.failures=status==='failed'?t.failures+1:0;
         if(t.failures>=5){t.enabled=false;t.next=null;t.alarm=undefined;}
         await this.write(tasks);
