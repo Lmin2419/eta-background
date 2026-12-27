@@ -200,9 +200,9 @@ internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHe
     if (compactWindow && level != CapsuleLevel.Card)
         return IntSize(small(wing(Int.MAX_VALUE)).width + 2 * slack, band + px(2))
     val widest = small(wing(Int.MAX_VALUE)).windowWidth
-    val line = dropTop + maxOf(px(IslandPlan.LINE_TOUCH_DP),
-        (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
-            2 * px(IslandPlan.LINE_PAD_DP) + slack)
+    // 和 2026122607 一样，各段分别取整，升级后窗口的下沿不能变。
+    val line = dropTop + (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
+        2 * px(IslandPlan.LINE_PAD_DP) + slack
     if (covered && level != CapsuleLevel.Card)
         return IntSize(maxOf(under(lineRoom + 2 * px(IslandPlan.LINE_SIDE_DP)).windowWidth, widest) + 2 * slack, line)
     return IntSize(maxOf(cardWidth, widest) + 2 * slack, when (level) {

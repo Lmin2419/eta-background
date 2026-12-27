@@ -314,7 +314,11 @@ internal fun TaskIsland(
                 IntRect(middle + it.left, plan.dropTop, middle + it.right, plan.dropTop + size.height)
             }
             val hintTouch = if (sentence != null) {
-                below(IntSize(spoken.width, maxOf(spoken.height, IslandPlan.LINE_TOUCH_DP.dp.roundToPx())))
+                // 分段取整后小窗可能比 44dp 少一像素。只向上借触摸空间，字、黑底和窗口都不动。
+                val heightPx = maxOf(spoken.height, IslandPlan.LINE_TOUCH_DP.dp.roundToPx())
+                val area = below(IntSize(spoken.width, heightPx))
+                val shift = (area.bottom - constraints.maxHeight).coerceIn(0, area.top)
+                area.translate(0, -shift)
             } else null
             val drop = if (showing && content != null) below(card) else hintTouch
             val island = IntRect(middle + small.left, 0, middle + small.right, plan.band)
