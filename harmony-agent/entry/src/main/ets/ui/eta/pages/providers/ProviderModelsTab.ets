@@ -1,11 +1,11 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 3b1794d.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ModelProtocol } from '../../../../core/protocols';
 import { ModelRequestEdit } from '../../../../core/foundation/providerEditor';
 import { customBodyError, outputOverride } from '../../../../core/pang/model/customBody';
 import { sameCatalogOrigin } from '../../../../core/eta/catalogRouting';
 import { ProviderCustomBody } from '../../../pang/model/ProviderCustomBody';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../components/EtaDropdownPreference';
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 3b1794d.
-// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../../core/eta/typedText';
 import { implementedProtocol } from '../../../../core/eta/protocol/foundationProviderBridge';
 import { window } from '@kit.ArkUI';
