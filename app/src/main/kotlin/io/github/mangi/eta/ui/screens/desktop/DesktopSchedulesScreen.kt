@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.remote.DesktopBridge
 import io.github.mangi.eta.agent.remote.DesktopBridgeClient
+import io.github.mangi.eta.agent.remote.DesktopConnectionIssue
 import io.github.mangi.eta.agent.remote.DesktopBridgeException
 import io.github.mangi.eta.agent.remote.DesktopSchedule
 import io.github.mangi.eta.agent.remote.DesktopScheduleDelivery
@@ -149,7 +150,7 @@ internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) 
             !connected -> item(key = "offline") {
                 ListEmptyState(
                     title = stringResource(R.string.desktop_schedule_offline),
-                    summary = (connection as? DesktopBridgeClient.State.Connecting)?.lastError ?: (connection as? DesktopBridgeClient.State.Unauthorized)?.message,
+                    summary = DesktopConnectionIssue.from(connection)?.let { stringResource(it.label) },
                     icon = EtaSymbols.Schedule,
                     // 空状态的按钮要能解决问题（苹果 ContentUnavailableView 的写法）：去连电脑，而不是「返回」（顶栏已有返回）。
                     action = { EtaButton(stringResource(R.string.desktop_configure), onOpenSettings) },

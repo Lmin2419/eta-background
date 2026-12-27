@@ -264,11 +264,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             is DesktopBridgeClient.State.Unauthorized -> Phase.Offline
             else -> Phase.Connecting
         }
-        val detail = when (state) {
-            is DesktopBridgeClient.State.Unauthorized -> state.message
-            is DesktopBridgeClient.State.Connecting -> state.lastError
-            else -> null
-        }
+        val detail = DesktopConnectionIssue.from(state)?.let { getString(it.label) }
         val active = phase == Phase.Connected && running.isNotEmpty()
         // 卓易通不显示安卓实况。仅运行期改用悬浮胶囊，不改偏好，「只在通知栏」仍照用户的选择。
         val fallback = prefs.fluidCloud && HarmonyContainer.active(this)

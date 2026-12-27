@@ -64,6 +64,8 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
     var token by rememberSaveable { mutableStateOf("") }
     var tokenVisible by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var saveFailure by remember { mutableStateOf<String?>(null) }
+    val saveFailed = stringResource(R.string.failure_computer_save)
     val invalidAddress = stringResource(R.string.desktop_address_invalid)
     val tokenRequired = stringResource(R.string.desktop_token_required)
     val invalidPairing = stringResource(R.string.desktop_pairing_invalid)
@@ -73,6 +75,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
     var advanced by rememberSaveable { mutableStateOf(false) }
 
     fun apply(config: DesktopBridgeConfig) {
+        saveFailure = null
         runCatching { DesktopBridge.configure(context, config) }
             .onSuccess {
                 address = config.address
@@ -80,7 +83,11 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                 pairing = ""
                 error = null
             }
-            .onFailure { error = it.message }
+            .onFailure { failure ->
+                error = saveFailed
+                saveFailure = failure.message?.trim()?.takeUnless { it.isEmpty() || it.equals("null", true) }
+                    ?.let { io.github.mangi.eta.agent.remote.safeDesktopError(it) }
+            }
     }
 
     fun pair(code: String) {
@@ -156,6 +163,10 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
+            if (error == saveFailed) saveFailure?.let { detail ->
+                DesktopErrorLink(io.github.mangi.eta.agent.remote.DesktopBridgeException("settings", detail),
+                    Modifier.padding(horizontal = 32.dp), detailTitle = saveFailed)
+            }
             error?.let {
                 Text(
                     text = it,
