@@ -9,6 +9,10 @@
       "value": "僅列出已完成對話中的受支援圖表、CSV/TSV 表格、HTML 和 SVG。圖表和表格可本機預覽；網頁和向量圖只開啟原對話，不執行網頁或指令碼。"
     },
     {
+      "name": "pang_gallery_static_scope",
+      "value": "僅列出已完成對話中的受支援成品。圖表、表格和簡單靜態向量圖可本機預覽；其他網頁與向量圖只開啟原對話，不執行網頁或指令碼。"
+    },
+    {
       "name": "pang_gallery_unavailable",
       "value": "本機對話尚未載入。"
     },

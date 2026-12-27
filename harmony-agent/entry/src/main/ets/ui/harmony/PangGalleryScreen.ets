@@ -203,7 +203,7 @@ export struct PangGalleryScreen {
 
   @Builder private content() {
     Column({space:S.Md}) {
-      Text($r('app.string.pang_gallery_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      Text(this.catalog.entries.some(entry=>entry.graphicPreview===true)?$r('app.string.pang_gallery_static_scope'):$r('app.string.pang_gallery_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
       if (!this.available) {
         Text($r('app.string.pang_gallery_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
       } else {
