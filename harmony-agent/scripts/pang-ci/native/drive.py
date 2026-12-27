@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""原生验收：在一次性模拟器里点真的 PANG，场景写法和 tests/ui 完全一样（见 docs/42-NATIVE.md）。
+
+只看、只点 PANG 自己：界面树由 PANG 自己写出来；PANG 不在最前面就停手，不碰系统设置和别的应用。
+用法：drive.py 一次性目录 尺寸 场景…"""
+import json, os, re, shlex, subprocess, sys, time
+from pathlib import Path
+
+HDC, KEY, APP = os.environ.get('HDC', 'hdc'), '127.0.0.1:55555', 'com.example.harmonyagent'
+FILES = f'/data/app/el2/100/base/{APP}/haps/entry/files'
+CRASH = re.compile(r'FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:')
+INTERACTIVE = {'Button', 'TextInput', 'TextArea', 'Search', 'Toggle', 'Checkbox', 'Radio', 'Slider', 'Select'}
+HIDDEN = ('Visibility.Hidden', 'Visibility.None')
+
+class Stop(Exception): pass
+
+def rect(value):
+    """预览写 x,y,w,h；原生写 [x1, y1],[x2,y2]。统一成 x,y,w,h。"""
+    found = [float(v) for v in re.findall(r'-?\d+(?:\.\d+)?', value or '')]
+    if len(found) != 4: return [0, 0, 0, 0]
+    return [found[0], found[1], found[2] - found[0], found[3] - found[1]] if '[' in value else found
+
+def flatten(tree):
+    found = []
+    def walk(node):
+        if not isinstance(node, dict): return
+        attrs = node.get('$attrs') or {}
+        if not isinstance(attrs, dict): attrs = {}
+        text = attrs.get('content') or attrs.get('label') or attrs.get('text') or attrs.get('value') or ''
+        found.append({'type': node.get('$type'), 'id': attrs.get('id', '') or '', 'text': text if isinstance(text, str) else '',
+                      'placeholder': attrs.get('placeholder', '') or '', 'a11y': attrs.get('accessibilityText', '') or '',
+                      'rect': rect(node.get('$rect')), 'enabled': attrs.get('enabled', True) not in (False, 'false'), 'attrs': attrs})
+        if attrs.get('visibility') in HIDDEN: return
+        children = node.get('$children') or []
+        if node.get('$type') == 'Navigation':
+            # 推入的新页盖住下面的页，下面的仍报告可见。
+            pages = [c for c in children if isinstance(c, dict) and c.get('$type') == 'NavDestination' and (c.get('$attrs') or {}).get('visibility') not in HIDDEN]
+            if pages: children = pages[-1:]
+        for child in children: walk(child)
+    walk(tree); return found
+
+def matches(node, want):
+    if node['rect'][2] <= 0 or node['rect'][3] <= 0: return False
+    checks = {'id': node['id'] == want.get('id'), 'text': node['text'] == want.get('text'), 'contains': str(want.get('contains')) in node['text'],
+              'placeholder': str(want.get('placeholder')) in node['placeholder'], 'a11y': node['a11y'] == want.get('a11y'),
+              'a11yContains': str(want.get('a11yContains')) in node['a11y'], 'type': node['type'] == want.get('type'), 'enabled': node['enabled'] == want.get('enabled'),
+              'attrs': all(str(node['attrs'].get(k)) == str(v) for k, v in (want.get('attrs') or {}).items())}
+    return all(checks[k] for k in want if k in checks)
+
+def find(nodes, want):
+    if 'within' in want:
+        box = find(nodes, want['within'])
+        if not box: return None
+        inner = {k: v for k, v in want.items() if k != 'within'}; x, y, w, h = box['rect']
+        return next((n for n in nodes if matches(n, inner) and x <= n['rect'][0] + n['rect'][2] / 2 <= x + w and y <= n['rect'][1] + n['rect'][3] / 2 <= y + h), None)
+    return next((n for n in nodes if matches(n, want)), None)
+
+def listing(nodes):
+    lines = []
+    for n in nodes:
+        if n['rect'][2] <= 0 or n['rect'][3] <= 0 or not (n['id'] or n['text'] or n['a11y'] or n['placeholder'] or n['type'] in INTERACTIVE): continue
+        row = ' | '.join([n['type'] or '?', 'id=' + n['id'] if n['id'] else '', repr(n['text'][:40]) if n['text'] else '', 'a11y=' + n['a11y'] if n['a11y'] else '',
+                          'placeholder=' + n['placeholder'] if n['placeholder'] else '', '' if n['enabled'] else 'disabled', '%d,%d %dx%d' % tuple(n['rect'])])
+        if row not in lines: lines.append(row)
+    return lines
+
+def center(node, offset=(0, 0)): x, y, w, h = node['rect']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
+
+class Phone:
+    """一次性模拟器里的 PANG。"""
+    def __init__(self, width, height): self.width, self.height, self.asked, self.pid, self.tree, self.nodes, self.spot = width, height, 0, '', None, [], None
+    def hdc(self, *args, timeout=60):
+        try:
+            out = subprocess.run([HDC, *args], capture_output=True, timeout=timeout); return (out.stdout + out.stderr).decode('utf-8', 'replace').strip()
+        except subprocess.TimeoutExpired: return 'TIMEOUT'
+    def sh(self, command, timeout=60): return self.hdc('-t', KEY, 'shell', command, timeout=timeout)
+
+    def boot(self):
+        end = time.time() + 600
+        while time.time() < end:
+            self.hdc('tconn', KEY, timeout=10)
+            if 'true' in self.sh('param get bootevent.boot.completed', 10): break
+            time.sleep(3)
+        else: raise Stop('模拟器没开完机')
+        time.sleep(6); self.sh('power-shell wakeup; power-shell setmode 602; hilog -G 8M'); time.sleep(1)
+        self.sh(f'uitest uiInput swipe {self.width // 2} {self.height - 60} {self.width // 2} {self.height // 6} 2000')
+    def install(self, hap):
+        out = self.hdc('-t', KEY, 'install', '-r', str(hap), timeout=180)
+        if 'successfully' not in out: raise Stop('装不上：' + out[-400:])
+    def launch(self, scene, fresh=True):
+        color, page = scene.get('screen', {}).get('color', 'light'), scene['page']
+        page = 'pages/Index' if page == 'pages/FoundationPreview' else page
+        clean = f'bm clean -d -n {APP}; ' if fresh else ''
+        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + ('' if scene.get('seed', True) else ' --ps pangSeed no'))
+        if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
+        end = time.time() + 40
+        while time.time() < end:
+            self.pid = self.sh(f'pidof {APP}').strip()
+            if self.pid:
+                try: self.look(first=True); return
+                except Stop: pass
+            time.sleep(0.4)
+        raise Stop('PANG 打开后没有画出界面')
+
+    def look(self, before='', first=False):
+        """可选先做一个动作，再让 PANG 写出当前界面树。"""
+        self.asked += 1; ask, tree = f'{FILES}/pang-native-ask', f'{FILES}/pang-native-tree-{self.asked}'
+        out = self.sh(f'{before}rm -f {FILES}/pang-native-tree-*; echo {self.asked} > {ask}; chmod 666 {ask}; i=0; while [ ! -f {tree} ] && [ $i -lt 100 ]; do sleep 0.03; i=$((i+1)); done; echo "pid $(pidof {APP})"; cat {tree}')
+        head, _, body = out.partition('\nfront\n')
+        if not body:
+            head, _, body = out.partition('\naway\n')
+            if body and not first: raise Stop('最前面不是 PANG，停手')
+        pid = (re.search(r'pid (\d*)\s*$', head) or ['', ''])[1]
+        if not first and pid != self.pid: raise Stop('PANG 闪退了')
+        try: self.tree = json.loads(body)
+        except ValueError: raise Stop('PANG 没有回应（界面卡住或还没画出来）：' + out[-300:]) from None
+        self.nodes = flatten(self.tree)
+        if first and len(self.nodes) < 5: raise Stop('还没画出界面')
+    def shot(self, target):
+        self.sh('rm -f /data/local/tmp/pang.jpeg; snapshot_display -f /data/local/tmp/pang.jpeg'); self.hdc('-t', KEY, 'file', 'recv', '/data/local/tmp/pang.jpeg', str(target))
+    def errors(self): return [line[:400] for line in self.sh(f'hilog -x -P {self.pid} | grep -E "FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:" | head -5').splitlines() if CRASH.search(line)]
+    def faults(self): return self.sh(f'ls -t /data/log/faultlog/faultlogger 2>/dev/null | grep {APP} | head -3')
+
+def act(phone, step, scale):
+    """把一步变成一条真的输入命令。"""
+    if 'back' in step: return 'uitest uiInput keyEvent Back'
+    if 'home' in step: return 'uitest uiInput keyEvent Home'
+    if 'tapAt' in step:
+        fx, fy = step['tapAt']
+        if not (0 < fx < 1 and 0 < fy < 1): raise Stop('tapAt 要写 0 到 1 之间的比例')
+        return 'uitest uiInput click %d %d' % (fx * phone.width, fy * phone.height)
+    if 'swipe' in step:
+        sw = step['swipe']
+        if 'on' in sw:
+            node = find(phone.nodes, sw['on'])
+            if not node: raise Stop('找不到要滑的地方：' + json.dumps(sw['on'], ensure_ascii=False))
+            (x, y), (w, h) = center(node), node['rect'][2:]
+        else: x, y, w, h = phone.width / 2, phone.height / 2, phone.width, phone.height
+        dx, dy = {'up': (0, -1), 'down': (0, 1), 'left': (-1, 0), 'right': (1, 0)}[sw['direction']]; dist = sw.get('distance', 0.6) / 2
+        a, b, c, d = x - dx * w * dist, y - dy * h * dist, x + dx * w * dist, y + dy * h * dist
+        speed = max(200, min(40000, (abs(c - a) + abs(d - b)) / max(0.05, sw.get('duration', 0.3))))
+        edge = lambda v, top: max(2, min(top - 3, v))
+        return 'uitest uiInput swipe %d %d %d %d %d' % (edge(a, phone.width), edge(b, phone.height), edge(c, phone.width), edge(d, phone.height), speed)
+    kind = 'tap' if 'tap' in step else 'longPress'; node = find(phone.nodes, step[kind])
+    if not node: raise Stop(('要点的' if kind == 'tap' else '要长按的') + '东西找不到：' + json.dumps(step[kind], ensure_ascii=False))
+    phone.spot = center(node, tuple(v * scale for v in step.get('offset', (0, 0))))
+    return 'uitest uiInput %s %d %d' % ('click' if kind == 'tap' else 'longClick', *phone.spot)
+
+ACTIONS = ('tap', 'longPress', 'swipe', 'back', 'tapAt')
+def do(phone, scene, step, report):
+    scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
+    if 'wait' in step: time.sleep(step['wait'])
+    elif 'waitFor' in step or 'expect' in step:
+        target = step.get('waitFor') or step.get('expect'); end = time.time() + step.get('timeout', 8) + 4
+        while True:
+            phone.look()
+            if find(phone.nodes, target): break
+            if time.time() > end: raise Stop('没等到：' + json.dumps(target, ensure_ascii=False))
+            time.sleep(0.2)
+    elif 'expectMissing' in step:
+        time.sleep(0.4); phone.look()
+        if find(phone.nodes, step['expectMissing']): raise Stop('不该还在：' + json.dumps(step['expectMissing'], ensure_ascii=False))
+    elif any(k in step for k in ACTIONS):
+        phone.look(); before = json.dumps(phone.tree, sort_keys=True); command = act(phone, step, scale)
+        phone.look(f'{command} >/dev/null; sleep {step.get("settle", 0.8)}; ')
+        if step.get('expectChange', True) and json.dumps(phone.tree, sort_keys=True) == before: raise Stop('做完这一步，界面没有任何变化')
+    elif 'type' in step:
+        phone.look()
+        if not phone.spot: raise Stop('先点输入框再输入')
+        phone.look('uitest uiInput text %s >/dev/null; sleep 0.6; ' % shlex.quote(step['type']))
+    elif 'key' in step:
+        if step['key'] != 'End': raise Stop('不认识的按键')
+        phone.look('uitest uiInput keyEvent 2082 >/dev/null; sleep 0.3; ')
+    elif 'restart' in step: phone.launch(scene, fresh=False)  # 数据留着，进程换新的：重启恢复就看这一步
+    elif 'background' in step:  # 回桌面待一会儿再回来，中途不点任何东西
+        phone.look(); phone.sh('uitest uiInput keyEvent Home'); time.sleep(float(step['background'])); phone.sh(f'aa start -b {APP} -a EntryAbility'); time.sleep(1.5); phone.look()
+    elif 'screenshot' in step: time.sleep(0.5); phone.look(); phone.shot(report / (step['screenshot'] + '.jpeg'))
+    elif 'dump' in step: phone.look(); phone.shot(report / (step['dump'] + '.jpeg')); (report / (step['dump'] + '-elements.txt')).write_text('\n'.join(listing(phone.nodes)) + '\n')
+    else: raise Stop('不认识的一步：' + json.dumps(step, ensure_ascii=False))
+
+def play(phone, path, out):
+    scene = json.loads(Path(path).read_text()); report = out / scene['name']; report.mkdir(parents=True, exist_ok=True)
+    began, steps, failure = time.time(), [], ''
+    try: phone.spot = None; phone.launch(scene)
+    except Stop as error: failure = str(error); steps.append({'step': 0, 'action': '打开', 'ok': False, 'error': failure})
+    if not failure:
+        for index, step in enumerate(scene['steps'], 1):
+            error = ''
+            try: do(phone, scene, step, report)
+            except Stop as stop: error = str(stop)
+            steps.append({'step': index, 'action': json.dumps(step, ensure_ascii=False), 'ok': not error, 'error': error})
+            if error and not step.get('continueOnFailure'): failure = f'第 {index} 步 {steps[-1]["action"]}：{error}'; break
+            if error: failure = failure or f'第 {index} 步：{error}'
+    seen = phone.errors() if phone.pid else []
+    if seen and not failure: failure = '应用报错：' + seen[0]
+    phone.shot(report / ('结尾.jpeg' if not failure else '没走通.jpeg'))
+    if failure:
+        (report / '没走通-界面.txt').write_text('\n'.join(listing(phone.nodes)) + '\n')
+        (report / '没走通-日志.txt').write_text('\n'.join(seen) + '\n' + phone.faults() + '\n' + phone.sh(f'hilog -x -P {phone.pid or 0} | tail -150'))
+    whole = scene['page'] == 'pages/FoundationPreview'
+    result = {'name': scene['name'], 'page': scene['page'], 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': len(scene['steps']), 'seconds': round(time.time() - began, 1)}
+    (report / 'result.json').write_text(json.dumps({**result, 'detail': steps}, ensure_ascii=False, indent=1))
+    print(('PASS ' if result['ok'] else 'FAIL ') + f"{result['kind']} {result['name']} {result['done']}/{result['steps']} {result['seconds']}s  {failure}", flush=True)
+    return result
+
+def main(root, size, scenes):
+    root = Path(root); out = root / 'report' / 'scenes'; out.mkdir(parents=True, exist_ok=True)
+    width, height = map(int, size.split('x')); phone = Phone(width, height); results = []
+    phone.boot(); phone.install(root / 'pang-native.hap')
+    (root / 'report' / f'guest-{size}.txt').write_text(phone.sh(f'param get const.product.software.version; uitest uiInput help; ls -ld {FILES}; getenforce; id'))
+    for scene in scenes: results.append(play(phone, scene, out))
+    (root / 'report' / f'results-{size}.json').write_text(json.dumps(results, ensure_ascii=False, indent=1))
+    return all(r['ok'] for r in results)
+
+if __name__ == '__main__': sys.exit(0 if main(sys.argv[1], sys.argv[2], sys.argv[3:]) else 1)

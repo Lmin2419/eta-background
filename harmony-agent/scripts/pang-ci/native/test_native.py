@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""验收脚本自己的检查：选择器、坐标、分组、假服务、安装包补丁。不需要模拟器。"""
+import json, sys, tempfile, threading, unittest, urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
+import drive, model_server, overlay, plan  # noqa: E402
+
+def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
+
+class Native(unittest.TestCase):
+    def test_rects_from_both_engines(self):
+        self.assertEqual(drive.rect('10,20,30,40'), [10, 20, 30, 40])
+        self.assertEqual(drive.rect('[10.00, 20.00],[40.00,60.00]'), [10, 20, 30, 40]); self.assertEqual(drive.rect(''), [0, 0, 0, 0])
+    def test_selectors_skip_hidden_and_covered_pages(self):
+        tree = node('root', '[0,0],[400,800]', [node('Navigation', '[0,0],[400,800]', [
+            node('Button', '[0,0],[50,50]', id='below'), node('NavDestination', '[0,0],[400,800]', [
+                node('Row', '[0,100],[400,200]', [node('Button', '[300,120],[360,180]', id='go', label='走', accessibilityText='去', enabled=True)], id='row'),
+                node('Column', '[0,0],[9,9]', [node('Text', '[0,0],[9,9]', content='藏起来')], visibility='Visibility.None')])])])
+        nodes = drive.flatten(tree)
+        self.assertIsNone(drive.find(nodes, {'id': 'below'})); self.assertIsNone(drive.find(nodes, {'text': '藏起来'}))
+        hit = drive.find(nodes, {'a11y': '去', 'enabled': True, 'within': {'id': 'row'}}); self.assertEqual(drive.center(hit), (330, 150))
+        self.assertIsNone(drive.find(nodes, {'text': '走', 'type': 'Text'}))
+    def test_actions_stay_on_screen(self):
+        phone = drive.Phone(360, 720); phone.nodes = drive.flatten(node('List', '[0,0],[360,720]', id='list'))
+        self.assertEqual(drive.act(phone, {'swipe': {'direction': 'up', 'distance': 1.5}}, .5), 'uitest uiInput swipe 180 717 180 2 3600')
+        self.assertEqual(drive.act(phone, {'tap': {'id': 'list'}, 'offset': [20, -40]}, .5), 'uitest uiInput click 190 340')
+        with self.assertRaises(drive.Stop): drive.act(phone, {'tap': {'id': 'nothing'}}, .5)
+        with self.assertRaises(drive.Stop): drive.act(phone, {'tapAt': [1.2, .5]}, .5)
+    def test_plan_covers_each_scene_once(self):
+        paths = plan.scenes('refs/heads/harmony/pang-claude'); jobs = plan.plan(paths, 6)
+        got = [p for j in jobs for v in json.loads(j['runs']).values() for p in v]
+        self.assertEqual(sorted(got), sorted(paths)); self.assertLessEqual(len(jobs), 6)
+        line = plan.scenes('refs/heads/harmony/pang-41-library'); self.assertTrue(line and set(line) < set(paths))
+    def test_model_server_matches_the_preview_words(self):
+        source = (plan.PROJECT / 'entry/src/main/ets/core/foundation/previewFixture.ts').read_text()
+        for part in model_server.REPLY + model_server.ARTIFACT: self.assertIn(part.replace('\\', '\\\\').replace('\n', '\\n'), source)
+        server = ThreadingHTTPServer(('127.0.0.1', 0), model_server.Handler); threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown); model_server.time.sleep = lambda _: None
+        ask = lambda text: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions', json.dumps({'stream': True, 'messages': [{'role': 'user', 'content': text}]}).encode())).read().decode()
+        self.assertIn('[DONE]', ask('hi')); self.assertNotIn('usage', ask('hi')); self.assertIn('"total_tokens": 15', ask('usage-fixture-40'))
+    def test_overlay_fits_the_current_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay')
+            pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
+            self.assertEqual(pages[0], 'pages/Index'); self.assertIn('pages/FoundationPreview', pages)
+            self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())
+    def test_product_never_ships_the_bridge(self):
+        for path in (plan.PROJECT / 'entry/src').rglob('*'):
+            if path.suffix in ('.ets', '.ts', '.json', '.json5'): self.assertNotIn('NativeBridge', path.read_text(), path)
+
+if __name__ == '__main__': unittest.main()

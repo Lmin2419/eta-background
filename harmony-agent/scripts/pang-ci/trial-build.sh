@@ -30,13 +30,7 @@ hap() { # 工程目录 模块目标 输出 签名参数…
 copy harmony-agent "$ROOT/main"
 copy harmony-agent/probes/float-ball "$ROOT/ball"
 
-if [[ ! -s "$ROOT/x86/libagent_hdc.so" ]]; then
-  work="$ROOT/native"; rm -rf "$work"; mkdir -p "$work" "$ROOT/x86"
-  git -C "$REPO" archive HEAD:harmony-agent scripts entry/src/main/cpp | tar xf - -C "$work"
-  sed -i 's/aarch64-linux-ohos/x86_64-linux-ohos/g; s/linux-aarch64 no-shared/linux-x86_64 no-shared/; s/OHOS_ARCH=arm64-v8a/OHOS_ARCH=x86_64/; s#libs/arm64-v8a#libs/x86_64#; s#native-build/arm64-v8a#native-build/x86_64#; s/AArch64/X86-64/g' "$work/scripts/build-native-ohos.sh"
-  OHOS_SDK_NATIVE="$SDK/native" bash "$work/scripts/build-native-ohos.sh"
-  cp "$work/entry/libs/x86_64/libagent_hdc.so" "$ROOT/x86/"
-fi
+bash "$PROJECT/scripts/pang-ci/x86-lib.sh"
 mkdir -p "$ROOT/main/entry/libs/x86_64"
 cp "$ROOT/x86/libagent_hdc.so" "$ROOT/main/entry/libs/x86_64/"
 

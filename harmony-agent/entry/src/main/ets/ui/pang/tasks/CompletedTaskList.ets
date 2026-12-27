@@ -44,7 +44,7 @@ export struct CompletedTaskList {
         }.width('100%').padding({top:S.Dp32,bottom:S.Dp32}).alignItems(HorizontalAlign.Center)
       }
       ForEach(this.rows,(row:CompletedLocalChatRecord)=>{
-        CompletedTaskRow({row:row,enabled:!this.busy&&this.onOpen!==undefined,formatTime:this.formatTime,onOpen:(record:CompletedLocalChatRecord)=>{if(!this.busy)this.onOpen?.(record);}})
+        CompletedTaskRow({row:row,rowsEnabled:!this.busy&&this.onOpen!==undefined,formatTime:this.formatTime,onOpen:(record:CompletedLocalChatRecord)=>{if(!this.busy)this.onOpen?.(record);}})
       },(row:CompletedLocalChatRecord)=>localChatRecordKey(row))
     }
   }.width('100%').padding({left:S.Dp16,right:S.Dp16})}
