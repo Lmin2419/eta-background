@@ -5,12 +5,24 @@
       "value": "Duplicate Character"
     },
     {
+      "name": "character_action_favorite",
+      "value": "Favorite"
+    },
+    {
+      "name": "character_action_unfavorite",
+      "value": "Remove from Favorites"
+    },
+    {
       "name": "character_duplicate_name",
       "value": "%1$s Copy"
     },
     {
       "name": "character_error_duplicate",
       "value": "Failed to duplicate character. Please try again"
+    },
+    {
+      "name": "character_error_favorite",
+      "value": "Failed to update favorite status. Please try again"
     },
     {
       "name": "eta_characters",

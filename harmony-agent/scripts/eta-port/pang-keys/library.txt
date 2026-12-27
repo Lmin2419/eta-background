@@ -11,3 +11,6 @@ project_delete_confirm_message
 project_delete_failed
 eta_move_group_up
 eta_move_group_down
+character_action_favorite
+character_action_unfavorite
+character_error_favorite

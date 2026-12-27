@@ -30,5 +30,9 @@
   {
     "file": "project-order-in-app-preview.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "character-favorite-in-app-preview.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]

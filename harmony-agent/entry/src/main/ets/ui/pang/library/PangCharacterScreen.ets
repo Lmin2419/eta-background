@@ -1,8 +1,8 @@
 // Android CharacterLibraryScreen/CharacterPortraitCard/CharacterHero/CharacterEditorScreen @ bc970716.
-// Only real local name/description records. No avatar, import/export, persona, model or role execution.
+// Real local name/description/favorite records. No avatar, import/export, persona, model or role execution.
 import { common } from '@kit.AbilityKit';
 import { i18n } from '@kit.LocalizationKit';
-import { LocalRole,PangLocalRoleRepository,validLocalRoleDraft } from '../../../core/role/localRoleLibrary';
+import { LocalRole,PangLocalRoleRepository,validLocalRoleDraft,copyLocalRole } from '../../../core/role/localRoleLibrary';
 import { CharacterTile,CharacterTileRow,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters,characterDuplicateCopyName } from '../../../core/pang/library/characterPresentation';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -33,14 +33,26 @@ export struct PangCharacterScreen {
  aboutToDisappear():void{this.releaseBack();this.releaseBack=()=>{};this.generation++;this.records=[];this.selected=null;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.reading=false;this.confirmingDelete=false;this.available=false;this.notice=null;this.busy=false;this.query='';}
  private refreshScale():void{try{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;const scale=context.config.fontSizeScale;if(scale!==undefined&&Number.isFinite(scale)&&scale>0&&scale!==this.fontScale)this.fontScale=scale;}catch(_){} }
  private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');const records=await repository.list();if(token!==this.generation)return;this.records=records;this.available=true;}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_unavailable');}finally{if(token===this.generation)this.busy=false;}}
- private choose(record:LocalRole):void{if(this.busy||!this.available)return;this.selected={id:record.id,name:record.name,description:record.description};this.notice=null;}
- private startEdit(record:LocalRole|null):void{if(!this.available||this.busy)return;this.selected=record?{id:record.id,name:record.name,description:record.description}:null;this.name=record?.name??'';this.description=record?.description??'';this.confirmingDelete=false;this.editing=true;this.descriptionEditing=false;this.reading=false;this.notice=null;}
+ private choose(record:LocalRole):void{if(this.busy||!this.available)return;this.selected=copyLocalRole(record);this.notice=null;}
+ private startEdit(record:LocalRole|null):void{if(!this.available||this.busy)return;this.selected=record?copyLocalRole(record):null;this.name=record?.name??'';this.description=record?.description??'';this.confirmingDelete=false;this.editing=true;this.descriptionEditing=false;this.reading=false;this.notice=null;}
  private cancelEdit():void{if(this.busy)return;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=null;}
  private consumeBack():boolean{if(this.busy)return true;if(this.confirmingDelete){this.confirmingDelete=false;return true;}if(this.descriptionEditing){this.descriptionEditing=false;return true;}if(this.reading){this.reading=false;return true;}if(this.editing){this.cancelEdit();return true;}if(this.selected){this.selected=null;this.notice=null;return true;}return false;}
  private back():void{if(!this.consumeBack())this.onBack();}
  private async save():Promise<void>{
   if(this.busy||!this.repository||!this.editing||this.descriptionEditing||!validLocalRoleDraft({name:this.name,description:this.description}))return;
   const token=this.generation;this.busy=true;this.notice=null;try{const saved=await this.repository.save({name:this.name,description:this.description},this.selected);if(token!==this.generation)return;this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}
+ }
+ private async toggleFavorite(record:LocalRole):Promise<void>{
+  if(this.busy||!this.available||!this.repository||this.editing||this.reading||this.confirmingDelete||
+    (this.selected!==null&&this.selected.id!==record.id))return;
+  const token=this.generation;this.busy=true;this.notice=null;
+  try{
+   const saved=await this.repository.toggleFavorite(record);
+   if(token!==this.generation)return;
+   this.records=saved.records;
+   if(this.selected?.id===saved.record.id)this.selected=saved.record;
+  }catch(_){if(token===this.generation)this.notice=$r('app.string.character_error_favorite');}
+  finally{if(token===this.generation)this.busy=false;}
  }
  private async duplicate():Promise<void>{
   if(this.busy||!this.available||!this.selected||!this.repository)return;
@@ -67,10 +79,17 @@ export struct PangCharacterScreen {
  @Builder private topActions(){if(!this.editing&&!this.selected){Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))}.width(44).height(44).backgroundColor($r('app.color.pang_surface')).accessibilityText($r('app.string.character_action_create')).id('character-create-top').enabled(this.available&&!this.busy).onClick(()=>{this.startEdit(null);})}
  else if(this.descriptionEditing){Button($r('app.string.action_done')).height(44).fontSize(T.Subhead).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).id('character-description-done').enabled(!this.busy).onClick(()=>{this.descriptionEditing=false;})}
  else if(this.editing){Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_check')).width(24).height(24).fillColor(validLocalRoleDraft({name:this.name,description:this.description})&&!this.busy?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))}.width(44).height(44).backgroundColor(Color.Transparent).enabled(!this.busy&&validLocalRoleDraft({name:this.name,description:this.description})).accessibilityText($r('app.string.character_action_save')).id('character-save-top').onClick(()=>{void this.save();})}}
- @Builder private portrait(record:LocalRole){Stack({alignContent:Alignment.Center}){
-   Text(characterMonogram(record.name)).fontSize(characterMonogramFont(this.cardWidth(),this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White).maxLines(1)
-   Column(){Blank().layoutWeight(1);Text(record.name).fontSize(T.Body).fontWeight(FontWeight.Medium).fontColor(Color.White).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').height('100%').alignItems(HorizontalAlign.Start).padding(12)
-  }.layoutWeight(1).aspectRatio(2/3).borderRadius(20).backgroundColor(characterMonogramColor(record.name,this.dark)).clip(true).accessibilityText(record.name).id('character-card-'+record.id).enabled(!this.busy).onClick(()=>{this.choose(record);})}
+ @Builder private portrait(record:LocalRole){Stack({alignContent:Alignment.TopEnd}){
+   // The portrait action and favorite action are sibling hit targets: star taps
+   // must never open the record. The center retains the existing card action ID.
+   Stack({alignContent:Alignment.Center}){
+     Text(characterMonogram(record.name)).fontSize(characterMonogramFont(this.cardWidth(),this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White).maxLines(1)
+     Column(){Blank().layoutWeight(1);Text(record.name).fontSize(T.Body).fontWeight(FontWeight.Medium).fontColor(Color.White).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').height('100%').alignItems(HorizontalAlign.Start).padding(12)
+   }.width('100%').height('100%').accessibilityText(record.name).id('character-card-'+record.id).enabled(!this.busy).onClick(()=>{this.choose(record);})
+   Button({type:ButtonType.Circle}){
+     Row(){Image(record.favorite===true?$r('app.media.ic_rounded_star'):$r('app.media.ic_rounded_star_outline')).width(16).height(16).fillColor(record.favorite===true?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary'))}.width(28).height(28).justifyContent(FlexAlign.Center).borderRadius(14).backgroundColor($r('app.color.pang_surface_raised'))
+   }.width(48).height(48).padding(0).margin({top:6,right:6}).backgroundColor(Color.Transparent).enabled(!this.busy).accessibilityText(record.favorite===true?$r('app.string.character_action_unfavorite'):$r('app.string.character_action_favorite')).id('character-grid-favorite-'+record.id).onClick(()=>{void this.toggleFavorite(record);})
+  }.layoutWeight(1).aspectRatio(2/3).borderRadius(20).backgroundColor(characterMonogramColor(record.name,this.dark)).clip(true)}
  @Builder private addTile(){Column({space:12}){
    Row(){Image($r('app.media.pang_symbol_add')).width(24).height(24).fillColor($r('app.color.pang_text_primary'))}.width(48).height(48).justifyContent(FlexAlign.Center).borderRadius(24).backgroundColor($r('app.color.pang_surface_sunken'))
    Text($r('app.string.character_action_new')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
@@ -90,7 +109,11 @@ export struct PangCharacterScreen {
  // Do not pass the selected record as a positional @Builder argument:
  // ArkUI captures it once. A copy changes selected while staying on the detail page.
  // The visible name, monogram and color must update with the actual action target.
- @Builder private hero(){if(this.selected){Column({space:24}){Stack(){Text(characterMonogram(this.selected.name)).fontSize(132*0.42/Math.max(1,this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White)}.width(132).height(198).borderRadius(20).backgroundColor(characterMonogramColor(this.selected.name,this.dark));Text(this.selected.name).fontSize(T.Title2).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).id('character-detail-name')}.width('100%').padding({top:12,bottom:20})}}
+ @Builder private hero(){if(this.selected){Column({space:24}){Stack(){Text(characterMonogram(this.selected.name)).fontSize(132*0.42/Math.max(1,this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White)}.width(132).height(198).borderRadius(20).backgroundColor(characterMonogramColor(this.selected.name,this.dark));Row(){
+   Text(this.selected.name).fontSize(T.Title2).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({maxWidth:'80%'}).id('character-detail-name')
+   Button({type:ButtonType.Circle}){Image(this.selected.favorite===true?$r('app.media.ic_rounded_star'):$r('app.media.ic_rounded_star_outline')).width(20).height(20).fillColor(this.selected.favorite===true?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary'))}.width(48).height(48).backgroundColor(Color.Transparent).enabled(!this.busy).accessibilityText(this.selected.favorite===true?$r('app.string.character_action_unfavorite'):$r('app.string.character_action_favorite')).id('character-detail-favorite').onClick(()=>{if(this.selected)void this.toggleFavorite(this.selected);})
+  }.width('100%').justifyContent(FlexAlign.Center).alignItems(VerticalAlign.Center)
+ }.width('100%').padding({top:12,bottom:20})}}
  @Builder private detail(){if(this.selected){this.hero();Column(){this.profileRow($r('app.string.character_section_description'),()=>{this.reading=true;});if(this.selected.description){Text(this.selected.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(3).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%').padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
  Text($r('app.string.character_detail_section_manage')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16,top:8})
  Column(){this.profileRow($r('app.string.character_action_edit'),()=>{this.startEdit(this.selected);});Divider().strokeWidth(0.5).color($r('app.color.pang_surface_sunken')).margin({left:16,right:16});this.profileRow($r('app.string.character_action_duplicate'),()=>{void this.duplicate();})}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)

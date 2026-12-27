@@ -1,5 +1,6 @@
 // Display-only ports from Android CharacterLibraryScreen.kt, CharacterAvatar.kt and EtaArtworkColors.kt @ bc970716.
 import type {LocalRole} from '../../role/localRoleLibrary';
+import {renderKey} from '../../eta/renderKey';
 export const CHARACTER_PORTRAIT_ASPECT=2/3;
 const PALETTE=['#AB4CBF','#6267DE','#347E93','#BD5634','#6C63C9','#3C8262'];
 export interface CharacterTile{ key:string;kind:'role'|'create'|'blank';record:LocalRole|null }
@@ -18,10 +19,15 @@ export function characterMonogramColor(name:string,dark:boolean):string{
 }
 export function characterMonogram(name:string):string{const initial=Array.from(name.trim())[0];return initial?initial.toUpperCase():'?';}
 export function characterMonogramFont(cardWidth:number,fontScale:number):number{return Math.max(12,cardWidth*0.86*0.42/Math.max(1,fontScale));}
-export function filteredLocalCharacters(roles:LocalRole[],query:string):LocalRole[]{const q=query.trim().toLowerCase();return roles.filter(r=>!q||r.name.toLowerCase().includes(q));}
+export function filteredLocalCharacters(roles:LocalRole[],query:string):LocalRole[]{
+ const q=query.trim().toLowerCase(),matching=roles.filter(r=>!q||r.name.toLowerCase().includes(q));
+ // Android favorites-first. Local v1 records do not contain update times,
+ // so preserve stored relative order within each section (never fabricate recency).
+ return matching.filter(r=>r.favorite===true).concat(matching.filter(r=>r.favorite!==true));
+}
 export function characterTileRows(roles:LocalRole[],query:string,columns:number):CharacterTileRow[]{
  const count=Math.max(1,Math.min(4,Math.floor(columns))),matching=filteredLocalCharacters(roles,query);
- const tiles:CharacterTile[]=matching.map((r):CharacterTile=>({key:'role:'+r.id,kind:'role',record:r}));
+ const tiles:CharacterTile[]=matching.map((r):CharacterTile=>({key:renderKey('role:'+r.id,r),kind:'role',record:r}));
  if(!query.trim()&&roles.length>0)tiles.push({key:'create',kind:'create',record:null});
  const rows:CharacterTileRow[]=[];for(let i=0;i<tiles.length;i+=count){const row=tiles.slice(i,i+count),key=row.map(t=>t.key).join('|');while(row.length<count)row.push({key:'blank:'+String(i+row.length),kind:'blank',record:null});rows.push({key,tiles:row});}return rows;
 }

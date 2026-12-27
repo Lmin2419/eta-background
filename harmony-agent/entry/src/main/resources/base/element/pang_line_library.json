@@ -5,12 +5,24 @@
       "value": "复制角色"
     },
     {
+      "name": "character_action_favorite",
+      "value": "收藏"
+    },
+    {
+      "name": "character_action_unfavorite",
+      "value": "取消收藏"
+    },
+    {
       "name": "character_duplicate_name",
       "value": "%1$s 副本"
     },
     {
       "name": "character_error_duplicate",
       "value": "角色复制失败，请重试"
+    },
+    {
+      "name": "character_error_favorite",
+      "value": "收藏状态保存失败，请重试"
     },
     {
       "name": "eta_characters",
