@@ -23,3 +23,10 @@ data_backup_export
 data_backup_export_summary
 data_backup_import_summary
 data_backup_warning_summary
+longimage39_gallery_action
+longimage39_gallery_saving
+longimage39_gallery_failed
+longimage39_gallery_cancelled
+artifact_saved
+ui_misc_share
+ui_misc_share_failed

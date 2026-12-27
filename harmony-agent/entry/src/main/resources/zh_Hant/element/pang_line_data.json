@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "artifact_saved",
+      "value": "已儲存"
+    },
+    {
       "name": "backup_encrypted_export",
       "value": "匯出加密備份"
     },
@@ -41,6 +45,22 @@
       "value": "未能產生或顯示完整預覽，請關閉後減少選取訊息重試。"
     },
     {
+      "name": "longimage39_gallery_action",
+      "value": "儲存到相簿"
+    },
+    {
+      "name": "longimage39_gallery_cancelled",
+      "value": "已取消儲存。"
+    },
+    {
+      "name": "longimage39_gallery_failed",
+      "value": "儲存失敗，未確認已成功儲存。"
+    },
+    {
+      "name": "longimage39_gallery_saving",
+      "value": "正在儲存…"
+    },
+    {
       "name": "longimage39_limit",
       "value": "圖片和圖表不會出現在長圖裡。"
     },
@@ -67,6 +87,14 @@
     {
       "name": "message_selection_user",
       "value": "我"
+    },
+    {
+      "name": "ui_misc_share",
+      "value": "分享"
+    },
+    {
+      "name": "ui_misc_share_failed",
+      "value": "分享失敗"
     }
   ]
 }

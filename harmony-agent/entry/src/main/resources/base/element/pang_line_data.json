@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "artifact_saved",
+      "value": "已保存"
+    },
+    {
       "name": "backup_encrypted_export",
       "value": "导出加密备份"
     },
@@ -41,6 +45,22 @@
       "value": "未能生成或显示完整预览，请关闭后减少选中消息重试。"
     },
     {
+      "name": "longimage39_gallery_action",
+      "value": "保存到相册"
+    },
+    {
+      "name": "longimage39_gallery_cancelled",
+      "value": "已取消保存。"
+    },
+    {
+      "name": "longimage39_gallery_failed",
+      "value": "保存失败，未确认已成功保存。"
+    },
+    {
+      "name": "longimage39_gallery_saving",
+      "value": "正在保存…"
+    },
+    {
       "name": "longimage39_limit",
       "value": "图片和图表不会出现在长图里。"
     },
@@ -67,6 +87,14 @@
     {
       "name": "message_selection_user",
       "value": "我"
+    },
+    {
+      "name": "ui_misc_share",
+      "value": "分享"
+    },
+    {
+      "name": "ui_misc_share_failed",
+      "value": "分享失败"
     }
   ]
 }

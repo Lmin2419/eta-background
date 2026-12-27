@@ -77,6 +77,7 @@ function stageEmulatorChatProduct(source,destination){
   stagePlatformImport(destination,'VoiceDevice','SpeechService','../../../emulator/ets/platform/SpeechService');
   stagePlatformImport(destination,'PdfDevice','PdfService','../../../emulator/ets/platform/PdfService');
   stagePlatformImport(destination,'IncomingShare','ShareInput','../../../emulator/ets/platform/ShareInput');
+  stagePlatformImport(destination,'ShareDevice','ShareService','../../../emulator/ets/platform/ShareService');
   console.log('Emulator-only chat fixture staged in disposable archive; original real default shim unchanged.');
 }
 
@@ -102,6 +103,7 @@ function stageTargetSources(project,destination,target){
   stagePlatformImport(destination,'VoiceDevice','SpeechService','./SpeechService');
   stagePlatformImport(destination,'PdfDevice','PdfService','./PdfService');
   stagePlatformImport(destination,'IncomingShare','ShareInput','./ShareInput');
+  stagePlatformImport(destination,'ShareDevice','ShareService','./ShareService');
   return {project:destination,moduleDir:stagedEntry,src:path.join(main,'ets')};
 }
 module.exports={stageTargetSources,stageEmulatorChatProduct};

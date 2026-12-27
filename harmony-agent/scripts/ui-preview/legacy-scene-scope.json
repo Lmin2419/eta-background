@@ -475,6 +475,13 @@
         "shell"
       ],
       "accepted_sha256": "f9a57e1ea0f60bf4d5af2f0d07f7bfaec4014210d0ecab673eadfb62ca2b7165"
+    },
+    "69-pang-long-image-output.json": {
+      "name": "69-pang-long-image-output",
+      "lines": [
+        "data"
+      ],
+      "accepted_sha256": "06aeca9198efb1422a22fbcc939d8bca46cfc86ca81273e11717ae0e014e05ea"
     }
   }
 }

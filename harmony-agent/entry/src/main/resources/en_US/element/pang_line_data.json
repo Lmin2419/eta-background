@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "artifact_saved",
+      "value": "Saved"
+    },
+    {
       "name": "backup_encrypted_export",
       "value": "Export encrypted backup"
     },
@@ -41,6 +45,22 @@
       "value": "Could not create or display the complete preview. Close and try again with fewer messages."
     },
     {
+      "name": "longimage39_gallery_action",
+      "value": "Save pages to gallery"
+    },
+    {
+      "name": "longimage39_gallery_cancelled",
+      "value": "Save cancelled."
+    },
+    {
+      "name": "longimage39_gallery_failed",
+      "value": "Could not save pages. No completed save was confirmed."
+    },
+    {
+      "name": "longimage39_gallery_saving",
+      "value": "Saving…"
+    },
+    {
       "name": "longimage39_limit",
       "value": "Images and charts do not appear in the long image."
     },
@@ -67,6 +87,14 @@
     {
       "name": "message_selection_user",
       "value": "Me"
+    },
+    {
+      "name": "ui_misc_share",
+      "value": "Share"
+    },
+    {
+      "name": "ui_misc_share_failed",
+      "value": "Share failed"
     }
   ]
 }
