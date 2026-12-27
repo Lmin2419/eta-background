@@ -1,2 +1,5 @@
 # 这条线的页面要用的安卓文案名（app/src/main/res/values-b+zh+Hans/*.xml 里的 name），一行一个。
 # 加完跑：python3 scripts/port-eta-pang.py --eta-root <安卓参照目录>
+ui_model_provider_e8c7f5
+ui_about_bed172
+data_backup_title
