@@ -4,6 +4,7 @@ import { ProfileRepository } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
+import { PangLocalRoleRepository } from '../role/localRoleLibrary';
 import { HttpTransport } from '../model';
 import { array, object } from '../eta/protocol/providerTypes';
 import { FakePhoneOpsTransport } from '../eta/device/phoneOpsController';
@@ -49,10 +50,11 @@ export function previewTerminalChunk(body:string):string{
 }
 
 /** Preview-only data and transport. The production entry does not import this module. */
-export function previewController(): FoundationController {
+export function previewController(withLocalRoles:boolean=false): FoundationController {
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
   setPhoneOpsPreviewTransport(() => new FakePhoneOpsTransport());
   let counter = 0;
+  let roleCounter=0;
   const memory = (initial = '') => { let raw = initial; return { read: async () => raw, write: async (value: string) => { raw = value; } }; };
   const profiles = new ProfileRepository(memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] })), { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
@@ -71,6 +73,6 @@ export function previewController(): FoundationController {
     };
   };
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
-  controller = new FoundationController({ chats, profiles, drafts, transport, appearance, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); } });
+  controller = new FoundationController({ chats, profiles, drafts, transport, appearance, localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); } });
   return controller;
 }

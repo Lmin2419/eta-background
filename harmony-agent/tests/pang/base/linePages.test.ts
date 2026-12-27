@@ -44,3 +44,19 @@ test('every settings row a line claims is a real Android row, has text, and appe
   assert.ok(shown.find(category=>category.key==='Models')?.sections[0].rows.includes('model_presets_title'));
   assert.ok(linePageSettingRows().includes('model_presets_title'));assert.equal(localSettingEntryCategory('model_presets_title'),'Models');
 });
+
+test('local character entry appears only when a local role repository is available',()=>{
+  const base={memory:false,appearance:false,language:false,linePages:true};
+  assert.ok(!availableShellSettingRows(base).includes('eta_characters'));
+  const rows=availableShellSettingRows({...base,localRoles:true});
+  assert.ok(rows.includes('eta_characters'));assert.ok(!rows.includes('pang_role_title'));
+  assert.equal(linePageForSettingRow('eta_characters'),'Characters');
+  assert.equal(localSettingEntryCategory('eta_characters'),'Tools');
+});
+test('line page back registration belongs to its actual owner',()=>{
+  const stack=new PangLinePageStack();assert.equal(stack.open('Characters'),true);
+  let calls=0;const releaseFirst=stack.attachBack(()=>true);
+  const releaseSecond=stack.attachBack(()=>{calls++;return true;});
+  releaseFirst();assert.equal(stack.back(),true);assert.equal(calls,1);assert.equal(stack.size,1);
+  releaseSecond();assert.equal(stack.back(),true);assert.equal(stack.size,0);
+});

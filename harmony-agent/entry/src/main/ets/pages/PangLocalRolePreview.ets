@@ -1,6 +1,6 @@
 // Dedicated synthetic Previewer entry. Excluded from production main_pages.
 import { PangLocalRoleRepository } from '../core/role/localRoleLibrary';
-import { PangLocalRoleScreen } from '../ui/harmony/PangLocalRoleScreen';
+import { PangCharacterScreen } from '../ui/pang/library/PangCharacterScreen';
 import { registerEtaFonts } from '../platform/EtaFonts';
 class PreviewRoleStorage {
   private raw:string='';
@@ -18,7 +18,7 @@ struct PangLocalRolePreview {
   build(){
     Column(){
       if(this.shown){
-        PangLocalRoleScreen({repository:this.repository,onBack:():void=>{this.shown=false;}})
+        PangCharacterScreen({repository:this.repository,onBack:():void=>{this.shown=false;}})
       }else{
         Button($r('app.string.pang_role_title')).id('pang-role-preview-open').onClick(()=>{this.shown=true;})
       }

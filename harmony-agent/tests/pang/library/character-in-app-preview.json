@@ -1,0 +1,206 @@
+{
+  "name": "41-library-character-in-app",
+  "page": "pages/PangCharacterOriginalLayoutPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "character-card-fixture-character-1"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-fixture-open-app"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-fixture-open-app"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-eta_characters"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "角色资料库"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-eta_characters"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-create-empty"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "还没有角色"
+      }
+    },
+    {
+      "screenshot": "real-app-character-library"
+    },
+    {
+      "tap": {
+        "id": "character-create-empty"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-name"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "character-save",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "character-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "cancelled fixture"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "character-create-empty"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "cancelled fixture"
+      }
+    },
+    {
+      "tap": {
+        "id": "character-create-empty"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-name"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local botanist"
+    },
+    {
+      "waitFor": {
+        "id": "character-save",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已保存"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "local botanist"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "character-card-role-fixture-1"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-eta_characters"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-eta_characters"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-card-role-fixture-1"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "real-app-character-reopened"
+    }
+  ]
+}

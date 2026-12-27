@@ -4,13 +4,13 @@
   "steps": [
     {
       "waitFor": {
-        "text": "新建角色"
+        "id": "character-create-empty"
       },
       "timeout": 20
     },
     {
       "expect": {
-        "text": "尚无本机角色资料。"
+        "text": "还没有角色"
       }
     },
     {
@@ -20,24 +20,24 @@
     },
     {
       "tap": {
-        "text": "新建角色"
+        "id": "character-create-empty"
       }
     },
     {
       "waitFor": {
-        "id": "pang-role-name"
+        "id": "character-name"
       },
       "timeout": 10
     },
     {
       "expect": {
-        "id": "pang-role-save",
+        "id": "character-save",
         "enabled": false
       }
     },
     {
       "tap": {
-        "id": "pang-role-name"
+        "id": "character-name"
       },
       "expectChange": false
     },
@@ -46,13 +46,14 @@
     },
     {
       "tap": {
-        "text": "取消编辑"
+        "a11y": "返回"
       }
     },
     {
-      "expect": {
-        "text": "尚无本机角色资料。"
-      }
+      "waitFor": {
+        "text": "还没有角色"
+      },
+      "timeout": 10
     },
     {
       "expectMissing": {
@@ -61,12 +62,12 @@
     },
     {
       "tap": {
-        "text": "新建角色"
+        "id": "character-create-empty"
       }
     },
     {
       "tap": {
-        "id": "pang-role-name"
+        "id": "character-name"
       },
       "expectChange": false
     },
@@ -75,7 +76,18 @@
     },
     {
       "tap": {
-        "id": "pang-role-description"
+        "text": "外貌、性格与经历"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-description"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-description"
       },
       "expectChange": false
     },
@@ -83,8 +95,13 @@
       "type": "synthetic gardening notes"
     },
     {
+      "tap": {
+        "id": "character-description-done"
+      }
+    },
+    {
       "waitFor": {
-        "id": "pang-role-save",
+        "id": "character-save",
         "enabled": true
       },
       "timeout": 10
@@ -94,7 +111,7 @@
     },
     {
       "tap": {
-        "text": "保存角色资料"
+        "id": "character-save"
       }
     },
     {
@@ -118,12 +135,12 @@
     },
     {
       "tap": {
-        "text": "返回角色列表"
+        "a11y": "返回"
       }
     },
     {
       "waitFor": {
-        "text": "local botanist"
+        "id": "character-card-fixture-role-1"
       },
       "timeout": 10
     },
@@ -148,35 +165,46 @@
     },
     {
       "waitFor": {
-        "text": "local botanist"
+        "id": "character-card-fixture-role-1"
       },
       "timeout": 10
     },
     {
       "tap": {
-        "text": "local botanist"
+        "id": "character-card-fixture-role-1"
       }
     },
     {
       "waitFor": {
-        "text": "编辑资料"
+        "text": "编辑角色"
       },
       "timeout": 10
     },
     {
       "tap": {
-        "text": "编辑资料"
+        "text": "编辑角色"
       }
     },
     {
       "waitFor": {
-        "id": "pang-role-description"
+        "id": "character-name"
       },
       "timeout": 10
     },
     {
       "tap": {
-        "id": "pang-role-description"
+        "text": "外貌、性格与经历"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-description"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-description"
       },
       "expectChange": false
     },
@@ -185,7 +213,12 @@
     },
     {
       "tap": {
-        "text": "保存角色资料"
+        "id": "character-description-done"
+      }
+    },
+    {
+      "tap": {
+        "id": "character-save"
       }
     },
     {
@@ -204,7 +237,7 @@
     },
     {
       "tap": {
-        "text": "删除角色资料"
+        "text": "删除角色"
       }
     },
     {
@@ -223,7 +256,7 @@
     },
     {
       "tap": {
-        "text": "取消删除"
+        "id": "character-delete-cancel"
       }
     },
     {
@@ -233,17 +266,28 @@
     },
     {
       "expectMissing": {
-        "text": "确认删除此资料"
+        "id": "character-delete-confirm"
       }
     },
     {
       "tap": {
-        "text": "删除角色资料"
+        "text": "删除角色"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-delete-confirm"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "local botanist"
       }
     },
     {
       "tap": {
-        "text": "确认删除此资料"
+        "id": "character-delete-confirm"
       }
     },
     {
@@ -254,7 +298,7 @@
     },
     {
       "expect": {
-        "text": "尚无本机角色资料。"
+        "text": "还没有角色"
       }
     },
     {
@@ -264,6 +308,33 @@
     },
     {
       "screenshot": "role-deleted"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-role-preview-open"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-role-preview-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "还没有角色"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "character-card-fixture-role-1"
+      }
     }
   ]
 }

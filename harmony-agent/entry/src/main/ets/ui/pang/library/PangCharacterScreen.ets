@@ -9,6 +9,8 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 export struct PangCharacterScreen {
  repository:PangLocalRoleRepository|null=null;
  onBack:()=>void=()=>{};
+ registerBack:(handler:()=>boolean)=>()=>void=(_handler:()=>boolean)=>()=>{};
+ private releaseBack:()=>void=()=>{};
  @StorageLink('darkTheme') dark:boolean=false;
  @State private records:LocalRole[]=[];
  @State private selected:LocalRole|null=null;
@@ -25,14 +27,15 @@ export struct PangCharacterScreen {
  @State private measuredWidth:number=0;
  @State private fontScale:number=1;
  private generation:number=0;
- aboutToAppear():void{this.generation++;this.refreshScale();void this.load();}
- aboutToDisappear():void{this.generation++;this.records=[];this.selected=null;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.reading=false;this.confirmingDelete=false;this.available=false;this.notice=null;this.busy=false;this.query='';}
+ aboutToAppear():void{this.generation++;this.releaseBack=this.registerBack(()=>this.consumeBack());this.refreshScale();void this.load();}
+ aboutToDisappear():void{this.releaseBack();this.releaseBack=()=>{};this.generation++;this.records=[];this.selected=null;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.reading=false;this.confirmingDelete=false;this.available=false;this.notice=null;this.busy=false;this.query='';}
  private refreshScale():void{try{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;const scale=context.config.fontSizeScale;if(scale!==undefined&&Number.isFinite(scale)&&scale>0&&scale!==this.fontScale)this.fontScale=scale;}catch(_){} }
  private async load():Promise<void>{if(this.busy)return;const repository=this.repository,token=this.generation;this.busy=true;this.notice=null;this.available=false;try{if(!repository)throw Error('not available');const records=await repository.list();if(token!==this.generation)return;this.records=records;this.available=true;}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_unavailable');}finally{if(token===this.generation)this.busy=false;}}
  private choose(record:LocalRole):void{if(this.busy||!this.available)return;this.selected={id:record.id,name:record.name,description:record.description};this.notice=null;}
  private startEdit(record:LocalRole|null):void{if(!this.available||this.busy)return;this.selected=record?{id:record.id,name:record.name,description:record.description}:null;this.name=record?.name??'';this.description=record?.description??'';this.confirmingDelete=false;this.editing=true;this.descriptionEditing=false;this.reading=false;this.notice=null;}
  private cancelEdit():void{if(this.busy)return;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=null;}
- private back():void{if(this.busy)return;if(this.confirmingDelete){this.confirmingDelete=false;return;}if(this.descriptionEditing){this.descriptionEditing=false;return;}if(this.reading){this.reading=false;return;}if(this.editing){this.cancelEdit();return;}if(this.selected){this.selected=null;this.notice=null;return;}this.onBack();}
+ private consumeBack():boolean{if(this.busy)return true;if(this.confirmingDelete){this.confirmingDelete=false;return true;}if(this.descriptionEditing){this.descriptionEditing=false;return true;}if(this.reading){this.reading=false;return true;}if(this.editing){this.cancelEdit();return true;}if(this.selected){this.selected=null;this.notice=null;return true;}return false;}
+ private back():void{if(!this.consumeBack())this.onBack();}
  private async save():Promise<void>{
   if(this.busy||!this.repository||!this.editing||this.descriptionEditing||!validLocalRoleDraft({name:this.name,description:this.description}))return;
   const token=this.generation;this.busy=true;this.notice=null;try{const saved=await this.repository.save({name:this.name,description:this.description},this.selected);if(token!==this.generation)return;this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}

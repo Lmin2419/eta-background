@@ -33,6 +33,8 @@ export class PangLinePageStack{
   }
   /** 页面里有没保存的内容、开着的面板时登记一下；返回 true 表示这次返回由页面自己处理。 */
   onBack(handler:(()=>boolean)|null):void{this.holdBack=handler;}
+  /** Page-owned registration: a leaving page must not clear a newer page callback. */
+  attachBack(handler:()=>boolean):()=>void{this.holdBack=handler;return ()=>{if(this.holdBack===handler)this.holdBack=null;};}
   back():boolean{
     if(!this.items.length)return false;
     if(this.holdBack?.())return true;

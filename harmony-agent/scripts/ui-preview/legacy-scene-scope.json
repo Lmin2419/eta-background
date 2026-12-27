@@ -322,7 +322,7 @@
     "40-pang-local-role-library.json": {
       "name": "40-pang-local-role-library",
       "original_sha256": "529e75881254defb5e8bafab4f14a15edd682cbd1e82cb6cf90cb486e53e2fa3",
-      "accepted_sha256": "529e75881254defb5e8bafab4f14a15edd682cbd1e82cb6cf90cb486e53e2fa3",
+      "accepted_sha256": "732b8fe42ff5f13f04907bc0327cabf3d2bd8a799c941112008362752eead314",
       "lines": [
         "library"
       ]

@@ -23,7 +23,7 @@ import { LocalConversationImportScreen } from '../pages/import/LocalConversation
 import { PangProjectsHubTab } from '../../pang/library/PangProjectsHubTab';
 import { PangUsageScreen } from '../../harmony/PangUsageScreen';
 import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
-import { PangLocalRoleScreen } from '../../harmony/PangLocalRoleScreen';
+import { PangCharacterScreen } from '../../pang/library/PangCharacterScreen';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { canReadGalleryFull, GalleryFullOwner, GalleryFullAccess } from '../../../core/pang/data/galleryFullOwner';
 import { PangGalleryScreen } from '../../harmony/PangGalleryScreen';
@@ -52,6 +52,8 @@ export struct AgentAppShell {
   private pathKey: string = '';
   private syncing: boolean = false;
   private galleryFullOwner:GalleryFullOwner=new GalleryFullOwner();
+  private legacyCharacterBack:(()=>boolean)|null=null;
+  private attachLegacyCharacterBack(handler:()=>boolean):()=>void{this.legacyCharacterBack=handler;return ()=>{if(this.legacyCharacterBack===handler)this.legacyCharacterBack=null;};}
   @State private widthVp: number = S.Dp0;
   @State private sheetVisible: boolean = false;
   aboutToAppear(): void { this.sync(); }
@@ -197,7 +199,7 @@ export struct AgentAppShell {
           else if (name === 'HarmonyDiagnostics') { DiagnosticsPage({ state: this.state, controller: this.controller }) }
           else if (name === 'LocalConversationImport') { LocalConversationImportScreen({ state: this.state, controller: this.controller, onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangBackupInventory') { PangBackupInventoryScreen({ pickerEnabled: !this.preview && this.state.ready, onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangLocalRoles') { PangLocalRoleScreen({ repository: this.controller?.ports.localRoles??null, onBack: (): void => { this.controller?.back(); } }) }
+          else if (name === 'PangLocalRoles') { PangCharacterScreen({ repository: this.controller?.ports.localRoles??null, onBack: (): void => { this.controller?.back(); },registerBack:(handler:()=>boolean)=>this.attachLegacyCharacterBack(handler) }) }
           else if (name === 'PangUsage') { PangUsageScreen({ readSnapshot: () => this.gallerySnapshot(), onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangLocalDiagnostics') { PangLocalDiagnosticsScreen({ appReady: this.state.ready, appBusy: this.state.busy, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangProjects') { PangProjectsHubTab({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id) }) }
@@ -221,7 +223,7 @@ export struct AgentAppShell {
       }.width('100%').height('100%')
     // 底色画在 NavDestination 上，才会一直铺到状态栏和屏幕底边，跟着页面一起滑。
     }.backgroundColor(name==='PangLocalHistory'||name==='PangLocalArchive'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
-      .hideTitleBar(true).onBackPressed(() => { if(name==='PangGallery'&&this.galleryFullOwner.back())return true;this.controller?.back(); return true; })
+      .hideTitleBar(true).onBackPressed(() => { if(name==='PangGallery'&&this.galleryFullOwner.back())return true;if(name==='PangLocalRoles'&&this.legacyCharacterBack?.())return true;this.controller?.back(); return true; })
   }
   @Builder private modelSheet() { RemoteModelImportSheet({ state: this.state, controller: this.controller }) }
   private attachGalleryFullOwner(back:()=>boolean,sync:()=>void):GalleryFullAccess|null {

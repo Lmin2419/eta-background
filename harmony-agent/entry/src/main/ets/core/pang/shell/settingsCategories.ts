@@ -92,10 +92,10 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.localBackup)rows.push('pang_backup_inventory_title');
   if(value.localImport)rows.push('pang_import_title');
   if(value.localDiagnostics)rows.push('pang_local_diag_title');
-  if(value.localRoles)rows.push('pang_role_title');
+  if(value.localRoles&&(!value.linePages||!linePageForSettingRow('eta_characters')))rows.push('pang_role_title');
   if(value.harmonyEntries)rows.push('phone_ops_title','pang_probe_title','background_diagnostics_title');
   if(value.sourceLink)rows.push('ui_about_github_star_title');
-  if(value.linePages)rows.push(...linePageSettingRows());
+  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>row!=='eta_characters'||value.localRoles===true));
   return rows;
 }
 

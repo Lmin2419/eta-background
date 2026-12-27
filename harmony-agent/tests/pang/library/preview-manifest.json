@@ -18,5 +18,9 @@
   {
     "file": "project-hub-archive-preview.json",
     "page": "pages/PangProjectHubArchivePreview"
+  },
+  {
+    "file": "character-in-app-preview.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]
