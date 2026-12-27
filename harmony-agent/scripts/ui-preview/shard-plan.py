@@ -23,7 +23,7 @@ LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/
 LINE_PAGES = {
     "base": (),
     "shell": ("pages/PangQueuePreview", "pages/PangQueueDraftPreview"),
-    "chat": ("pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview"),
+    "chat": ("pages/PangContextRingPreview", "pages/PangThinkingPreview", "pages/PangCodeViewportPreview", "pages/PangPartialResponsePreview", "pages/PangMarkdownLinkPreview"),
     "model": ("pages/PangModelPickerPreview", "pages/PangModelProviderPreview", "pages/PangModelPresetPreview", "pages/PangUsageCommonPreview", "pages/PangUsagePreview", "pages/PangModelCatalogPreview", "pages/PangModelContextPreview"),
     "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
     "media": ("pages/PangSelectedPngPreview",),

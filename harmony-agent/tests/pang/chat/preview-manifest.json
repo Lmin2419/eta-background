@@ -22,5 +22,9 @@
   {
     "file": "61-pang-partial-disconnect.json",
     "page": "pages/PangPartialResponsePreview"
+  },
+  {
+    "file": "62-pang-markdown-link-confirm.json",
+    "page": "pages/PangMarkdownLinkPreview"
   }
 ]
