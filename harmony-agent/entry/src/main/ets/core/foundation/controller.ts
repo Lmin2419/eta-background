@@ -84,6 +84,7 @@ export interface ShellState {
 }
 export interface FoundationDependencies {
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
+  toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
