@@ -198,6 +198,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private var entryInputPending = false
     private var entryEntranceComplete by mutableStateOf(false)
     private var entryContentReady = false
+    private var entryDrawn = false
     private var entryScreenContext: EtaAssistantScreenContext? = null
     private var hiddenForForegroundOperation = false
     private var handoffInProgress by mutableStateOf(false)
@@ -282,7 +283,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            AssistantSpeechForeground.ACTION_STOP -> { cancelSpeech(); stopAutoReading(); playback.stop() }
+            AssistantSpeechForeground.ACTION_STOP -> { entryInputPending = false; cancelSpeech(); stopAutoReading(); playback.stop() }
             ACTION_SHOW -> showEntry(intent.getStringExtra(EXTRA_SCREEN_CONTEXT_ID))
             ACTION_HANDOFF_READY -> finishHandoff()
             else -> Unit
@@ -332,6 +333,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         entryInputPending = true
         entryEntranceComplete = false
         entryContentReady = false
+        entryDrawn = false
         inputFocusRequestKey = -1
         inputText = ""
         uiState = EtaVoiceUiState()
@@ -345,18 +347,34 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         if (generation != entryGeneration || presentedEntryGeneration == generation) return
         presentedEntryGeneration = generation
         showWindow()
-        if (windowView == null) {
+        val view = windowView
+        if (view == null) {
             PowerProbe.reached(WakeStage.BLOCKED)
             if (!PowerProbe.testing) Toast.makeText(this, R.string.power_wake_interrupted, Toast.LENGTH_LONG).show()
             stopSelf()
             return
         }
-        io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
-        presentEntryInput()
+        if (Build.VERSION.SDK_INT >= 37) {
+            // Android 17 can spend seconds between accepting an overlay and drawing it.
+            // A probe which timed out in the meantime must never turn into a live mic.
+            val diagnostic = PowerProbe.testing
+            view.afterAssistantDraw {
+                if (generation != entryGeneration || view !== windowView || handoffExitRequested ||
+                    handoffInProgress || hiddenForForegroundOperation || diagnostic != PowerProbe.testing
+                ) return@afterAssistantDraw
+                entryDrawn = true
+                io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
+                presentEntryInput()
+            }
+        } else {
+            io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
+            presentEntryInput()
+        }
     }
 
     private fun presentEntryInput() {
         if (PowerProbe.testing) { entryInputPending = false; return }
+        if (Build.VERSION.SDK_INT >= 37 && !entryDrawn) return
         if (!entryInputPending || handoffExitRequested || windowView == null || activeRunId != null) return
         val settings = speechSettings ?: return
         val canRecord = settings.recognitionEnabled &&
@@ -578,7 +596,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                             pendingListen?.cancel()
                             if (speaking) interruptAndListen(manual = true) else startSpeech(hold, manual = true)
                         },
-                        onCancelSpeech = ::cancelSpeech,
+                        onCancelSpeech = { entryInputPending = false; cancelSpeech() },
                         onFinishSpeech = { speechInput.finish() },
                         onDownloadModel = { speechInput.downloadModel() },
                         onOpenSpeechSettings = {
