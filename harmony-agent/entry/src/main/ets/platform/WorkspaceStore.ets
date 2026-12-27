@@ -1,4 +1,4 @@
-import { fileIo as fs, picker } from '@kit.CoreFileKit';
+import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { WorkspaceBackend, WorkspaceFile, safeWorkspaceName } from '../core/workspace';
@@ -21,7 +21,7 @@ export class WorkspaceStore implements WorkspaceBackend {
     const files:WorkspaceFile[]=[];
     for(const name of fs.listFileSync(this.root)){
       if(name.startsWith('.'))continue;
-      const stat=fs.statSync(this.path(name));if(stat.isFile())files.push({name,size:stat.size,modifiedAt:stat.mtime*1000});
+      const stat=fs.statSync(this.path(name));if(stat.isFile())files.push({name,size:stat.size,modifiedAt:stat.mtimeNs===undefined?stat.mtime*1000:Number(stat.mtimeNs)/1000000});
     }
     return files.sort((a:WorkspaceFile,b:WorkspaceFile):number=>b.modifiedAt-a.modifiedAt);
   }
@@ -51,8 +51,10 @@ export class WorkspaceStore implements WorkspaceBackend {
     const document=new picker.DocumentViewPicker(context),uris=await document.select({maxSelectNumber:5});const names:string[]=[];
     for(const uri of uris){
       const current=await this.list();if(current.length>=100)throw new Error('工作区文件数量已达上限');
-      const rawName=decodeURIComponent(uri.split('/').pop()||'导入文件').split('?')[0].replace(/[\\/\x00-\x1f]/g,'_').replace(/^\.+/,'').slice(-80)||'导入文件.txt';
-      const name=util.generateRandomUUID().slice(0,8)+'-'+rawName;
+      const rawName=new fileUri.FileUri(uri).name.replace(/[\\/\x00-\x1f]/g,'_').trim().slice(-72).replace(/^\.+/,'').trim()||'document.txt';
+      const name=current.some(f=>f.name===rawName)||/^MEMORY(?:-role-.*)?\.md$/i.test(rawName)
+        ?util.generateRandomUUID().slice(0,8)+'-'+rawName:rawName;
+      if(fs.accessSync(this.path(name)))throw new Error('文件名冲突');
       const bytes=this.bytes(uri,4_000_000);
       if(current.reduce((sum:number,f:WorkspaceFile):number=>sum+f.size,0)+bytes.length>32_000_000)throw new Error('工作区超过 32MB');
       const temporary=this.root+'/.import-'+util.generateRandomUUID();const file=fs.openSync(temporary,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
@@ -62,8 +64,19 @@ export class WorkspaceStore implements WorkspaceBackend {
     return names;
   }
   async exportFile(context:common.UIAbilityContext,name:string):Promise<boolean>{
-    const document=new picker.DocumentViewPicker(context),uris=await document.save({newFileNames:[safeWorkspaceName(name)]});if(!uris.length)return false;
-    const source=fs.openSync(this.path(name),fs.OpenMode.READ_ONLY),target=fs.openSync(uris[0],fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
-    try{fs.copyFileSync(source.fd,target.fd);fs.fsyncSync(target.fd);}finally{fs.closeSync(source);fs.closeSync(target);}return true;
+    // Hold the selected inode while the system picker is open. An assistant
+    // replacing a file in the meantime must not silently change the export.
+    const source=fs.openSync(this.path(name),fs.OpenMode.READ_ONLY);
+    try{
+      const size=fs.statSync(source.fd).size;
+      const document=new picker.DocumentViewPicker(context),uris=await document.save({newFileNames:[safeWorkspaceName(name)]});
+      if(!uris.length)return false;
+      const target=fs.openSync(uris[0],fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
+      try{
+        fs.copyFileSync(source.fd,target.fd);fs.fsyncSync(target.fd);
+        if(fs.statSync(target.fd).size!==size)throw new Error('导出文件不完整');
+      }finally{fs.closeSync(target);}
+      return true;
+    }finally{fs.closeSync(source);}
   }
 }

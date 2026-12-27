@@ -107,6 +107,7 @@ export interface FoundationDependencies {
   subagents?:import('../pang/tools/subagents').Subagents;
   userSkills?:import('../pang/tools/userSkills').UserSkills;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
+  workspace?:import('../pang/tools/workspaceFiles').WorkspaceFiles;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   attachments?:AttachmentShelf;
@@ -400,6 +401,7 @@ export class FoundationController {
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
     if(name.startsWith('ImageGen')&&!this.ports.images)return false;
+    if(name==='Workspace'&&!this.ports.workspace)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
       if(!plan?.loaded||argument&&!plan.tasks.some(t=>t.id===argument))return false;

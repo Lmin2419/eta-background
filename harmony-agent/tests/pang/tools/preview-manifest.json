@@ -22,5 +22,9 @@
   {
     "file": "tools45-local-mcp.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools45-workspace.json",
+    "page": "pages/FoundationPreview"
   }
 ]

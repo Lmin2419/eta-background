@@ -23,7 +23,7 @@ export const PANG_SETTINGS_CATEGORIES: readonly PangSettingsCategory[] = [
   {key:'Conversation',titleKey:'settings_conversation_memory',summaryKey:'settings_cat_conversation_summary',hue:'Blue',symbol:'ChatFilled',direct:false,sections:[
     section('','settings_startup_conversation','conversation_title_settings_title'),section('settings_sec_replies','appearance_turn_stats','appearance_fold_process'),section('ui_memory_b55ff5','ui_memory_b55ff5','compaction_settings_title')]},
   {key:'Tools',titleKey:'settings_cat_tools',summaryKey:'settings_cat_tools_summary',hue:'Amber',symbol:'ExtensionFilled',direct:false,sections:[
-    section('','settings_tools_list'),section('settings_sec_web','ui_enable_web_browsing_tools_8b6b03','web_tools_settings_title','image_gen_settings_title'),section('settings_extensions','route_skills','route_mcp_servers','mcp_host_title','ui_misc_route_subagents','eta_characters'),section('settings_sec_files','ui_enable_terminal_file_tools_18bb43','ui_linux_tool_environment_314d22','route_terminal')]},
+    section('','settings_tools_list'),section('settings_sec_web','ui_enable_web_browsing_tools_8b6b03','web_tools_settings_title','image_gen_settings_title'),section('settings_extensions','route_skills','route_mcp_servers','mcp_host_title','ui_misc_route_subagents','eta_characters'),section('settings_sec_files','capability_workspace','ui_enable_terminal_file_tools_18bb43','ui_linux_tool_environment_314d22','route_terminal')]},
   {key:'PhoneTasks',titleKey:'settings_cat_phone',summaryKey:'settings_cat_phone_summary',hue:'Teal',symbol:'SmartphoneFilled',direct:false,sections:[
     section('','ui_enable_device_direct_tools_e2d595','route_scheduled_tasks'),section('settings_sec_speed','light_gui_round_effort_setting'),section('settings_sec_running','run_indicators_title','settings_keep_screen_on','bg_screen_main_wake_title'),section('settings_sec_notify','background_notifications_title','appearance_task_completion_alerts')]},
   {key:'Computer',titleKey:'desktop_title',summaryKey:'desktop_settings_entry_summary',hue:'Slate',symbol:'ComputerFilled',direct:true,sections:[section('','desktop_title')]},
@@ -84,6 +84,7 @@ export interface PangSettingsAvailability {
   /** 各条线已经能打开的页面，对应的行自动出现。 */
   readonly linePages?: boolean;
   readonly runtimePreferences?:boolean;
+  readonly workspace?:boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
@@ -96,7 +97,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.localRoles&&(!value.linePages||!linePageForSettingRow('eta_characters')))rows.push('pang_role_title');
   if(value.harmonyEntries)rows.push('phone_ops_title','pang_probe_title','background_diagnostics_title');
   if(value.sourceLink)rows.push('ui_about_github_star_title');
-  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='eta_characters'||value.localRoles===true)&&((row!=='compaction_settings_title'&&row!=='conversation_title_settings_title')||value.runtimePreferences===true)));
+  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='capability_workspace'||value.workspace===true)&&(row!=='eta_characters'||value.localRoles===true)&&((row!=='compaction_settings_title'&&row!=='conversation_title_settings_title')||value.runtimePreferences===true)));
   return rows;
 }
 

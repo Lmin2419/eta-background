@@ -12,7 +12,7 @@ export type PangRoutePresentation = 'page'|'window';
 export type PangExistingLocalCallback = 'home'|'settings'|'appearance'|'memory'|'providers'|
   'providerDetail'|'localUsage'|'localDiagnostics';
 
-// Android AppRoute names eligible for metadata. Unavailable routes have no callback.
+// Frozen Android reference classification used by routeReferenceScreens. Product additions are below.
 export const PANG_ANDROID_ROUTE_NAMES = [
   'Home','Browser','Tools','WebToolsSettings','ImageGenSettings','ImageGenGallery',
   'ArtifactLibrary','Skills','Tasks','ScheduledTasks','ScheduledTaskDetail','ScheduledTaskEditor',
@@ -25,9 +25,12 @@ export const PANG_ANDROID_ROUTE_NAMES = [
   'McpServerCalls','ModelProviderDetail','ModelProviderNew','DesktopSessions','DesktopChat',
   'DesktopBridgeSettings','DesktopSchedules'
 ] as const;
-export type PangAndroidRouteName = typeof PANG_ANDROID_ROUTE_NAMES[number];
+// Product line pages can now include the sandboxed workspace. This leaves the
+// original handover reference inventory and its screen counts reproducible.
+export const PANG_PRODUCT_ROUTES = [...PANG_ANDROID_ROUTE_NAMES,'Workspace'] as const;
+export type PangAndroidRouteName = typeof PANG_PRODUCT_ROUTES[number];
 
-// Explicitly unregistered: system/Linux and excluded C/action/evidence capabilities.
+// Unregistered at the reference snapshot only. Runtime validation uses PANG_PRODUCT_ROUTES.
 export const PANG_UNREGISTERED_ANDROID_ROUTES = [
   'Terminal','CommonTasks','AssistantOverlaySettings','SystemEnhance','ActionSafety',
   'ActionTimeline','IslandCalibration','EvidenceStorage','LinuxEnvironment','SharedFolders',

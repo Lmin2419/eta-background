@@ -38,6 +38,7 @@ export struct PangSettingsHome {
   private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
   private available():string[]{
     return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+      workspace:!!this.controller?.ports.workspace,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
       localDiagnostics:this.state.ready&&!!this.onOpenLocalDiagnostics&&!!this.controller,
@@ -68,6 +69,7 @@ export struct PangSettingsHome {
       case 'model_presets_title':return $r('app.string.model_presets_title');
       case 'conversation_title_settings_title':return $r('app.string.conversation_title_settings_title');
       case 'compaction_settings_title':return $r('app.string.compaction_settings_title');
+      case 'capability_workspace':return $r('app.string.capability_workspace');
       case 'settings_tools_list':return $r('app.string.settings_tools_list');
       case 'web_tools_settings_title':return $r('app.string.web_tools_settings_title');
       case 'image_gen_settings_title':return $r('app.string.image_gen_settings_title');
@@ -99,6 +101,7 @@ export struct PangSettingsHome {
       case 'model_presets_title':return $r('app.media.ic_rounded_tune');
       case 'conversation_title_settings_title':return $r('app.media.ic_rounded_edit_note');
       case 'compaction_settings_title':return $r('app.media.ic_rounded_compress');
+      case 'capability_workspace':return $r('app.media.ic_rounded_description');
       case 'settings_tools_list':return $r('app.media.ic_rounded_build');
       case 'web_tools_settings_title':return $r('app.media.ic_rounded_travel_explore');
       case 'image_gen_settings_title':return $r('app.media.ic_rounded_image');

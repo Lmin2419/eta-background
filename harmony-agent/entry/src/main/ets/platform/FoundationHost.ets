@@ -32,6 +32,7 @@ import { util } from '@kit.ArkTS';
 import { deviceInfo, systemDateTime } from '@kit.BasicServicesKit';
 import { HarmonyHttpTransport } from './ModelHttp';
 import { ChatAttachmentStore } from './pang/media/ChatAttachmentStore';
+import { WorkspaceFiles } from '../core/pang/tools/workspaceFiles';
 import { WorkspaceStore } from './WorkspaceStore';
 import { HarmonySystemPort } from './SystemPort';
 import { productTools, ApproveTool } from '../core/foundation/productTools';
@@ -107,6 +108,10 @@ export class FoundationHost {
       activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
         textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
+      workspace:new WorkspaceFiles(files,{
+        importFiles:()=>files.importFiles(context),
+        exportFile:(name:string)=>files.exportFile(context,name)
+      }),
       toolSettings,
       chatNotifications,
       attachments,images,

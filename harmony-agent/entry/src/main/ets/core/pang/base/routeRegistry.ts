@@ -1,4 +1,4 @@
-import { PangRouteDeclaration, PANG_ANDROID_ROUTE_NAMES } from './routeContract';
+import { PangRouteDeclaration, PANG_PRODUCT_ROUTES } from './routeContract';
 import { SHELL_ROUTES } from './routes/shell';
 import { CHAT_ROUTES } from './routes/chat';
 import { MODEL_ROUTES } from './routes/model';
@@ -22,8 +22,8 @@ const EXISTING_LOCAL_BINDINGS:Readonly<Partial<Record<PangRouteDeclaration['name
 });
 export function validPangRouteDeclarations(entries:readonly PangRouteDeclaration[]):boolean{
   const names=new Set(entries.map(e=>e.name));
-  return entries.length===PANG_ANDROID_ROUTE_NAMES.length&&names.size===entries.length&&
-    PANG_ANDROID_ROUTE_NAMES.every(name=>names.has(name))&&
+  return entries.length===PANG_PRODUCT_ROUTES.length&&names.size===entries.length&&
+    PANG_PRODUCT_ROUTES.every(name=>names.has(name))&&
     entries.every(e=>{
       const mapped=EXISTING_LOCAL_BINDINGS[e.name]??null;
       return e.available===(mapped!==null||e.linePage===true)&&e.existingLocalCallback===mapped&&
