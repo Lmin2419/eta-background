@@ -5,6 +5,7 @@ import { LocalLibraryGallery } from '../ui/pang/data/LocalLibraryGallery';
 import { LibraryFixtureSource,createLocalLibraryFixture,createNumberLibraryFixture,selectFixtureSource } from './PangLocalLibraryFixture';
 import { registerEtaFonts } from '../platform/EtaFonts';
 import { LocalImportFlowFixture, createLocalImportFlowFixture } from './PangLocalImportFlowFixture';
+import { MarkdownExportFlowFixture, createMarkdownExportFlowFixture, MARKDOWN_EXPORT_FIXTURE_TEXT } from './PangMarkdownExportFlowFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 @Entry
@@ -16,13 +17,19 @@ struct PangLocalLibraryPreview {
   @State private receipt:string='';
   @State private importShown:boolean=false;
   @State private importState:ShellState=emptyShellState();
+  @State private exportShown:boolean=false;
+  @State private exportState:ShellState=emptyShellState();
+  @State private exportReceipt:string='';
+  private exportFixture:MarkdownExportFlowFixture|undefined=undefined;
+  private exportUnsubscribe:(()=>void)|undefined=undefined;
   private importFixture:LocalImportFlowFixture|undefined=undefined;
   private importUnsubscribe:(()=>void)|undefined=undefined;
   private fixture:LibraryFixtureSource|undefined=undefined;
   private generation:number=0;
   aboutToAppear():void{registerEtaFonts(this.getUIContext());AppStorage.setOrCreate('darkTheme',false);void this.initialize();}
   aboutToDisappear():void{this.generation++;this.fixture=undefined;this.ready=false;this.shown=false;this.receipt='';
-    this.importUnsubscribe?.();this.importUnsubscribe=undefined;this.importFixture=undefined;this.importShown=false;}
+    this.importUnsubscribe?.();this.importUnsubscribe=undefined;this.importFixture=undefined;this.importShown=false;
+    this.exportUnsubscribe?.();this.exportUnsubscribe=undefined;this.exportFixture=undefined;this.exportShown=false;this.exportReceipt='';}
   private async initialize():Promise<void>{const generation=++this.generation;try{const f=await createLocalLibraryFixture();if(generation!==this.generation)return;this.fixture=f;this.ready=true;this.shown=true;}catch(_){if(generation===this.generation)this.failed=true;}}
   private async showNumberFixture():Promise<void>{
     // Explicit, test-only switch after leaving the ordinary gallery. Never mixes
@@ -40,9 +47,28 @@ struct PangLocalLibraryPreview {
     this.importUnsubscribe=fixture.controller.subscribe(()=>{this.importState=fixture.controller.snapshot();});
     this.importShown=true;void fixture.controller.initialize();
   }
-  onBackPress():boolean{return this.importShown?(this.importFixture?.controller.back()??false):false;}
+  private openExportFlow():void{
+    if(this.shown||this.importShown||this.exportShown||!this.ready)return;
+    const fixture=createMarkdownExportFlowFixture();this.exportFixture=fixture;
+    this.exportState=fixture.controller.snapshot();
+    this.exportReceipt='Test-only Markdown destination calls: 0; no filesystem';
+    this.exportUnsubscribe=fixture.controller.subscribe(()=>{
+      this.exportState=fixture.controller.snapshot();
+      this.exportReceipt='Test-only Markdown destination calls: '+fixture.attempts()+'; no filesystem'+
+        (fixture.capturedText()===MARKDOWN_EXPORT_FIXTURE_TEXT?'; exact synthetic A text':'');
+    });
+    this.exportShown=true;void fixture.controller.initialize();
+  }
+  onBackPress():boolean{
+    if(this.exportShown)return this.exportFixture?.controller.back()??false;
+    return this.importShown?(this.importFixture?.controller.back()??false):false;
+  }
   build(){Column(){
-    if(this.importShown&&this.importFixture){AgentAppShell({state:this.importState,keyboardVisible:false,preview:true,controller:this.importFixture.controller})}
+    if(this.exportShown&&this.exportFixture){
+      Text(this.exportReceipt).id('pang-markdown-export-fixture-receipt').fontSize(10)
+      AgentAppShell({state:this.exportState,keyboardVisible:false,preview:true,controller:this.exportFixture.controller}).layoutWeight(1)
+    }
+    else if(this.importShown&&this.importFixture){AgentAppShell({state:this.importState,keyboardVisible:false,preview:true,controller:this.importFixture.controller})}
     else if(this.shown&&this.ready){LocalLibraryGallery({readSnapshot:()=>this.snapshot(),onOpenSource:(id:string)=>this.openSource(id),onBack:()=>{this.shown=false;this.receipt='';}})}
     else if(this.ready){
       if(this.receipt){Text('Test-only persisted selected ID: '+this.receipt).id('pang-library-fixture-source-receipt')}
@@ -52,6 +78,7 @@ struct PangLocalLibraryPreview {
       }
       Button($r('app.string.library39_title')).id('pang-library-fixture-return').onClick(()=>{this.receipt='';this.shown=true;})
       Button('Test-only import flow').id('pang-library-fixture-import-flow').onClick(()=>this.openImportFlow())
+      Button('Test-only Markdown export flow').id('pang-library-fixture-export-flow').onClick(()=>this.openExportFlow())
     }else if(this.failed){Text($r('app.string.library39_failed')).id('pang-library-fixture-failed')}
   }.width('100%').height('100%')}
 }

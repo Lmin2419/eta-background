@@ -14,5 +14,9 @@
   {
     "file": "local-import-flow-preview.json",
     "page": "pages/PangLocalLibraryPreview"
+  },
+  {
+    "file": "markdown-export-flow-preview.json",
+    "page": "pages/PangLocalLibraryPreview"
   }
 ]
