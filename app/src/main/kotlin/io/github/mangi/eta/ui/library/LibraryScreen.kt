@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.library
 
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -19,7 +20,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -229,7 +230,7 @@ internal fun LibraryContent(
 private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend (LibraryEntry) -> LibraryPreview,
                         horizontal: Boolean, modifier: Modifier = Modifier, onOpen: (Rect?) -> Unit) {
     var preview by remember(entry) { mutableStateOf<LibraryPreview?>(null) }
-    var bounds by remember { mutableStateOf<Rect?>(null) }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentLoader by rememberUpdatedState(loader)
     LaunchedEffect(entry, scrolling) {
         if (!scrolling && preview == null) preview = currentLoader(entry)
@@ -239,7 +240,7 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
     val compact = preview == LibraryPreview.OpenOriginal || preview == LibraryPreview.Missing ||
         preview == LibraryPreview.LocalFile || preview == LibraryPreview.ExternalFile
     val previewPane: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }
+        Box(modifier.onPlaced { coordinates = it }
             .clip(EtaShapes.radiusMd).background(if (colors.isDark) colors.surfaceRaised else colors.surfaceSunken)
             .border(1.dp, colors.outline, EtaShapes.radiusMd).padding(12.dp),
             contentAlignment = Alignment.Center) {
@@ -252,11 +253,11 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
         if (entry.versions.size > 1) Text(stringResource(R.string.artifact_version, entry.versions.size),
             style = EtaTheme.type.caption, color = colors.textSecondary)
     }
-    if (horizontal) Row(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(bounds) },
+    if (horizontal) Row(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(coordinates?.takeIf { it.isAttached }?.boundsInWindow()) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         previewPane(Modifier.width(120.dp).heightIn(min = 56.dp).then(if (compact) Modifier else Modifier.height(104.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
-    } else Column(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(bounds) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    } else Column(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(coordinates?.takeIf { it.isAttached }?.boundsInWindow()) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         previewPane(Modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(1.25f)))
         Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
     }

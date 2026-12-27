@@ -24,7 +24,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.foundation.layout.*
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -461,7 +461,6 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     selecting: Boolean, unseen: Boolean? = null,
     onClick: () -> Unit, onLongClick: (androidx.compose.ui.geometry.Rect) -> Unit, groupName: String? = null, rowHeight: Dp) {
     val haptic = LocalHapticFeedback.current
-    var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val colors = EtaTheme.colors
     val preset = LocalAppearanceSettings.current.themePreset
     val source = io.github.mangi.eta.ui.navigation.rememberFlightSource(conversation.id)
@@ -479,8 +478,12 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     Row(Modifier.fillMaxWidth().heightIn(min = rowHeight).clip(EtaTheme.shapes.radiusMd)
         .semantics { this.selected = selected; if (selecting) role = Role.Checkbox }
         .background(background)
-        .onGloballyPositioned { source.coords = it; bounds = it.boundsInWindow() }
-        .combinedClickable(onClick = { if (!selecting) source.open(conversation.id, title); onClick() }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
+        .onPlaced { source.coords = it }
+        .combinedClickable(onClick = { if (!selecting) source.open(conversation.id, title); onClick() }, onLongClick = {
+            val coords = source.coords?.takeIf { it.isAttached } ?: return@combinedClickable
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onLongClick(coords.boundsInWindow())
+        })
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val selectionMotion = EtaTheme.motion
         androidx.compose.animation.AnimatedVisibility(selecting,
