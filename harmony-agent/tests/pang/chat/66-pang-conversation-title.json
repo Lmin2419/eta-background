@@ -1,0 +1,108 @@
+{
+  "name": "66-pang-conversation-title",
+  "page": "pages/PangCompactionSettingsInAppPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=true;writes=0;requests=0"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Conversation"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "启用自动生成标题"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "生成标题模型"
+      }
+    },
+    {
+      "tap": {
+        "text": "启用自动生成标题"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=true;writes=1;requests=0"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      }
+    },
+    {
+      "expect": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=true;writes=1;requests=0"
+      }
+    },
+    {
+      "tap": {
+        "text": "启用自动生成标题"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=true;writes=2;requests=0"
+      },
+      "timeout": 10
+    }
+  ]
+}

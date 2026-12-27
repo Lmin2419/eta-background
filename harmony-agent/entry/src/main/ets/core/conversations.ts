@@ -366,6 +366,14 @@ export class ConversationRepository {
       await this.commit(next);
     });
   }
+  async applyGeneratedTitle(id:string,first:string,expected:string,title:string,allowed:()=>boolean):Promise<void> {
+    return this.queue(async()=>{
+      this.requireLoaded();const next=clone(this.state),chat=next.conversations.find(c=>c.id===id);
+      if(!chat||chat.manualTitle||chat.title!==expected||chat.turns[0]?.id!==first||chat.turns[0].status!=='completed'||!title.trim()||!allowed())return;
+      chat.title=title.trim().slice(0,40);
+      await this.commit(next);
+    });
+  }
   async rename(id:string,title:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();if(!title.trim()) throw new Error('会话名称不能为空');const next=clone(this.state),c=this.find(next,id);if(!this.skipEmpty)this.idle(c);c.title=title.trim().slice(0,80);c.manualTitle=true;await this.commit(next);});
   }

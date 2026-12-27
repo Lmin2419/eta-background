@@ -29,6 +29,50 @@
       "value": "Working"
     },
     {
+      "name": "conversation_title_settings_enabled",
+      "value": "Enable auto-title"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation",
+      "value": "Follow conversation model"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation_hint",
+      "value": "Uses the current conversation or default model"
+    },
+    {
+      "name": "conversation_title_settings_follow_conversation_with_name",
+      "value": "Follow conversation model (%1$s)"
+    },
+    {
+      "name": "conversation_title_settings_group",
+      "value": "General & Model"
+    },
+    {
+      "name": "conversation_title_settings_model",
+      "value": "Title generation model"
+    },
+    {
+      "name": "conversation_title_settings_note",
+      "value": "Automatically summarizes a short title after the first turn of a new conversation. Using a lightweight small model with minimal or disabled reasoning helps save tokens."
+    },
+    {
+      "name": "conversation_title_settings_reasoning_auto_minimal",
+      "value": "Auto (minimal / off)"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_effort",
+      "value": "Reasoning level"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_provider_default",
+      "value": "Model default"
+    },
+    {
+      "name": "conversation_title_settings_reasoning_unsupported",
+      "value": "Not supported by selected model"
+    },
+    {
       "name": "conversation_title_settings_title",
       "value": "Auto-Generate Titles"
     }

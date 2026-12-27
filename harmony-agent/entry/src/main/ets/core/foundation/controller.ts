@@ -6,6 +6,7 @@ import {McpTransport} from '../eta/mcp/mcpHttpClient';
 import {AgentMemoryUiStore,MemoryUiState,emptyMemoryState} from '../eta/memory/agentMemoryStore';
 import {AgentMemoryRepository} from '../eta/memory/agentMemoryRepository';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
+import { ConversationTitles } from '../pang/chat/conversationTitle';
 import { RuntimePreferences, RuntimePreferencesRepository, defaultRuntimePreferences } from '../eta/runtimePreferences';
 // Ported interaction adapter from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -87,7 +88,7 @@ export interface FoundationDependencies {
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
-  load(): Promise<void>; transport(): HttpTransport; uuid(): string;
+  load(): Promise<void>; transport(): HttpTransport; titleTransport?():HttpTransport; uuid(): string;
   /** Dedicated Previewer fixture only. Production uses the system-selected
    * document; the default FoundationPreview does not install this input. */
   testOnlyLocalImportInput?:(source:import('../import/conversationPreview').ConversationImportSource,stillCurrent:()=>boolean)=>Promise<string|null>;
@@ -140,7 +141,9 @@ export class FoundationController {
   private listeners = new Set<() => void>();
   private draftTimer: ReturnType<typeof setTimeout> | undefined;
   private environment: DiagnosticEnvironment = emptyEnvironment();
+  private readonly titles?:ConversationTitles;
   constructor(readonly ports: FoundationDependencies) {
+    if(ports.runtimePreferences&&ports.titleTransport)this.titles=new ConversationTitles(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.titleTransport!());
     ports.chats.useEtaEmptyConversationPolicy(id=>Boolean(ports.drafts.message(id).attachments?.some(validAttachment)));
     this.mcp=ports.mcp&&ports.mcpTransport?new McpUiStore(ports.mcp,ports.mcpTransport,()=>this.changed()):undefined;
     this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
@@ -352,7 +355,7 @@ export class FoundationController {
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;
     if(name==='Characters'&&!this.ports.localRoles)return false;
-    if(name==='ContextCompactionSettings'&&!this.ports.runtimePreferences)return false;
+    if((name==='ContextCompactionSettings'||name==='ConversationTitleSettings')&&!this.ports.runtimePreferences)return false;
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
     if(name==='McpServers'||name==='McpServerDetail')void this.mcp?.open(argument);
     this.error='';this.changed();return true;
@@ -415,7 +418,7 @@ export class FoundationController {
     const leaving=this.navigation.localPanel;const hadSheet=this.navigation.sheet!=='none';const handled = this.navigation.back();if(handled&&!hadSheet&&leaving&&(leaving.kind==='localSearch'||leaving.kind==='history'||leaving.kind==='archive'))this.search='';if(wasMcpDetail&&this.navigation.routes[this.navigation.routes.length-1]?.name===AppRouteName.McpServers)void this.mcp?.open();this.changed(); return handled;
   }
   async setLanguage(language:string):Promise<void>{await this.action(async()=>{if(!this.ports.setLanguage)throw new Error('语言服务尚未初始化');this.ports.setLanguage(language);});}
-  async updateRuntimePreferences(patch:Partial<RuntimePreferences>):Promise<void>{await this.action(async()=>{if(!this.ports.runtimePreferences)throw Error('运行偏好尚未初始化');await this.ports.runtimePreferences.update(patch);});}
+  async updateRuntimePreferences(patch:Partial<RuntimePreferences>):Promise<void>{await this.action(async()=>{if(!this.ports.runtimePreferences)throw Error('运行偏好尚未初始化');await this.ports.runtimePreferences.update(patch);if(patch.titleEnabled===false)this.titles?.cancel();});}
   async updateAppearance(patch:Partial<AppearanceSettings>):Promise<void>{await this.action(async()=>{if(!this.ports.appearance)throw new Error('外观服务尚未初始化');await this.ports.appearance.update(patch);});}
   openMcp(id=''):void{if(this.busy||!this.mcp)return;if(this.mcpPage()){this.openLinePage('McpServerDetail',id);return;}if(this.navigation.screen==='memory')this.memory?.close();this.navigation.mcp(id);this.changed();void this.mcp.open(id);}
   async deleteMcp():Promise<void>{if(await this.mcp?.delete())this.back();}
@@ -727,6 +730,7 @@ export class FoundationController {
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
     if(!saved||!this.isForeground)return;
+    if(!stopped)void this.titles?.generate(id);
     const head=this.queueStates.get(id)?.[0];
     if(!head||this.recoveredQueue.has(head.id))return;
     const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);
@@ -854,6 +858,7 @@ export class FoundationController {
   }
   foreground(value: boolean): void {
     this.isForeground=value;
+    if(!value)this.titles?.cancel();
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
