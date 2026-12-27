@@ -1,6 +1,22 @@
 {
   "string": [
     {
+      "name": "doc_line_number",
+      "value": "Line %1$d of %2$d"
+    },
+    {
+      "name": "doc_next",
+      "value": "Next"
+    },
+    {
+      "name": "doc_previous",
+      "value": "Previous"
+    },
+    {
+      "name": "doc_unavailable",
+      "value": "Select this file again to restore access"
+    },
+    {
       "name": "image_gen_settings_title",
       "value": "AI Image Generation"
     }

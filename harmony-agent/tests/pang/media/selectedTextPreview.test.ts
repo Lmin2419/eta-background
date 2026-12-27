@@ -1,8 +1,9 @@
 // Ported subset from app/src/test/kotlin/io/github/mangi/eta/agent/document/DocumentReader38Test.kt @ bc970716.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { AttachmentPreviewSelection,AttachmentPreviewCandidate,ATTACHMENT_PREFIX_BYTES } from '../../../entry/src/main/ets/core/attachment/selectedAttachmentPreview';
-import { prepareSelectedText,SelectedTextBytes } from '../../../entry/src/main/ets/core/pang/media/selectedTextPreview';
+import { prepareSelectedText,prepareSelectedTextPages,SelectedTextBytes } from '../../../entry/src/main/ets/core/pang/media/selectedTextPreview';
 function fixture(name:string,bytes:Uint8Array,mime=name.endsWith('.md')?'text/markdown':'text/plain'):SelectedTextBytes {
   const s=new AttachmentPreviewSelection(),g=s.begin();
   assert.equal(s.complete(g,[{displayName:name,mimeType:mime,sizeBytes:bytes.length,header:bytes.slice(0,ATTACHMENT_PREFIX_BYTES)}]),'accepted');
@@ -35,4 +36,35 @@ test('reject incomplete, unsupported, mismatched or malformed inputs; never disc
   }
   assert.equal('bytes' in view,false);assert.ok(Object.isFrozen(view));assert.ok(Object.isFrozen(view.outline));
   valid.bytes.fill(0);assert.equal(view.text,'L1 小文件');
+});
+
+test('bounded page receipt reaches final lines without rereading or retaining the selected bytes',()=>{
+  const source='# Synthetic outline\n'+'x\n'.repeat(99)+'[literal](https://example.invalid)\nLast source line';
+  const input=fixture('synthetic.md',utf8(source)),pages=prepareSelectedTextPages(input)!;
+  assert.ok(source.length<ATTACHMENT_PREFIX_BYTES);
+  assert.equal(pages.length,2);
+  assert.equal(pages[0].first,1);assert.deepEqual(pages[0].slice,prepareSelectedText(input));
+  assert.equal(pages[0].slice.count,102);assert.equal(pages[0].slice.more,true);
+  assert.equal(pages[0].slice.text.split('\n').length,100);
+  assert.equal(pages[1].first,101);assert.equal(pages[1].slice.count,102);assert.equal(pages[1].slice.more,false);
+  assert.equal(pages[1].slice.text,'L101 [literal](https://example.invalid)\nL102 Last source line');
+  assert.ok(Object.isFrozen(pages)&&pages.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.slice)));
+  input.bytes.fill(0);
+  assert.equal(pages[1].slice.text,'L101 [literal](https://example.invalid)\nL102 Last source line');
+  assert.equal('bytes' in pages[1],false);assert.equal('uri' in pages[1],false);
+});
+
+test('native renderer consumes only prepared pages and fixture remains preview-only',()=>{
+  const root=new URL('../../../entry/src/main/',import.meta.url);
+  const view=readFileSync(new URL('ets/ui/pang/media/SelectedTextDocumentViewer.ets',root),'utf8');
+  assert.match(view,/Text\(line\)/);
+  assert.match(view,/doc_line_number/);assert.match(view,/doc_previous/);assert.match(view,/doc_next/);
+  assert.match(view,/this\.index=next;/);
+  assert.doesNotMatch(view,/fileIo|Web\(|loadUrl|Markdown\(|fetch\(|upload|send\(|save\(|share\(/);
+  const wrapper=readFileSync(new URL('ets/pages/PangSelectedPngPreview.ets',root),'utf8');
+  assert.match(wrapper,/prepareSelectedTextPages\(\{candidate,bytes\}\)/);
+  assert.match(wrapper,/bytes\.fill\(0\);\s*if\(pages\)/);
+  assert.match(wrapper,/private closeText\(\):void\{this\.textShown=false;this\.selection\.clear\(\);this\.textPages=\[\];\}/);
+  const registered=JSON.parse(readFileSync(new URL('resources/base/profile/main_pages.json',root),'utf8')).src;
+  assert.ok(!registered.includes('pages/PangSelectedPngPreview'));
 });

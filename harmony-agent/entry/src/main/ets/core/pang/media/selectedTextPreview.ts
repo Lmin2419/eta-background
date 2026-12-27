@@ -19,7 +19,12 @@ export interface LocalTextSlice {
 /** Strict complete UTF-8 only, bounded to the already-authorized prefix size.
  * Reject incomplete buffers rather than pretending the prefix is a full document.
  */
-export function prepareSelectedText(input:SelectedTextBytes):LocalTextSlice|null {
+export interface LocalTextPage { readonly first:number; readonly slice:LocalTextSlice; }
+export const LOCAL_TEXT_PAGE_LINES=100;
+
+/** The prepared pages contain only the already-selected literal display text.
+ * No byte buffer, URI or path remains in the page receipt. */
+export function prepareSelectedTextPages(input:SelectedTextBytes):readonly LocalTextPage[]|null {
   if(!input)return null;
   const c=input.candidate,b=input.bytes;
   if(!c||!c.id||c.status!=='preflight-only'||!['text/plain','text/markdown'].includes(c.mimeType)||
@@ -46,7 +51,18 @@ export function prepareSelectedText(input:SelectedTextBytes):LocalTextSlice|null
         outline.push((n+1)+' '+heading);
       }
     }
-    const text=lines.slice(0,100).map((line,i)=>'L'+(i+1)+' '+line).join('\n').trimEnd();
-    return Object.freeze({displayName:c.displayName,count:lines.length,text,outline:Object.freeze(outline),more:lines.length>100});
+    const pages:LocalTextPage[]=[];
+    const fixedOutline=Object.freeze(outline);
+    for(let start=0;start<lines.length;start+=LOCAL_TEXT_PAGE_LINES){
+      const text=lines.slice(start,start+LOCAL_TEXT_PAGE_LINES).map((line,i)=>'L'+(start+i+1)+' '+line).join('\n').trimEnd();
+      const slice:LocalTextSlice=Object.freeze({displayName:c.displayName,count:lines.length,text,outline:fixedOutline,more:start+LOCAL_TEXT_PAGE_LINES<lines.length});
+      pages.push(Object.freeze({first:start+1,slice}));
+    }
+    return Object.freeze(pages);
   }finally{copy.fill(0);}
+}
+
+/** Preserve the initial preview contract for existing callers. */
+export function prepareSelectedText(input:SelectedTextBytes):LocalTextSlice|null {
+  return prepareSelectedTextPages(input)?.[0].slice??null;
 }
