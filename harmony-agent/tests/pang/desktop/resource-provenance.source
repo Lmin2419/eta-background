@@ -1,0 +1,38 @@
+{
+  "commit": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "source_files": {
+    "base": {
+      "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+      "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6"
+    },
+    "en_US": {
+      "path": "app/src/main/res/values/strings.xml",
+      "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562"
+    },
+    "zh_Hant": {
+      "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+      "blob": "e31e81e139c07925f55574f9ff9bf225d388e019"
+    }
+  },
+  "resource_names": [
+    "desktop_title",
+    "desktop_recent",
+    "desktop_workspaces",
+    "desktop_other_sessions",
+    "desktop_archived_title",
+    "desktop_untitled",
+    "desktop_search_hint",
+    "desktop_search_empty",
+    "desktop_group_expanded",
+    "desktop_group_collapsed",
+    "desktop_not_configured",
+    "desktop_settings_entry_summary",
+    "desktop_configure",
+    "hig_desktop_tip",
+    "desktop_settings_title",
+    "desktop_state_idle",
+    "desktop_no_sessions",
+    "desktop_group_empty"
+  ],
+  "note": "Only exact pinned Android text; separate reference-only resources to avoid modifying shared generator."
+}

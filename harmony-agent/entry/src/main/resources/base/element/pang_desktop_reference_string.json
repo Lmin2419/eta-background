@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "desktop_title",
+      "value": "电脑"
+    },
+    {
+      "name": "desktop_recent",
+      "value": "最近"
+    },
+    {
+      "name": "desktop_workspaces",
+      "value": "工作区"
+    },
+    {
+      "name": "desktop_other_sessions",
+      "value": "其他"
+    },
+    {
+      "name": "desktop_archived_title",
+      "value": "已归档"
+    },
+    {
+      "name": "desktop_untitled",
+      "value": "新对话"
+    },
+    {
+      "name": "desktop_search_hint",
+      "value": "搜索标题和聊天内容"
+    },
+    {
+      "name": "desktop_search_empty",
+      "value": "没有匹配的会话"
+    },
+    {
+      "name": "desktop_group_expanded",
+      "value": "已展开"
+    },
+    {
+      "name": "desktop_group_collapsed",
+      "value": "已收起"
+    },
+    {
+      "name": "desktop_not_configured",
+      "value": "还没有配置电脑连接"
+    },
+    {
+      "name": "desktop_settings_entry_summary",
+      "value": "同步电脑上 DeepSeek Harness 的会话"
+    },
+    {
+      "name": "desktop_configure",
+      "value": "去配置"
+    },
+    {
+      "name": "hig_desktop_tip",
+      "value": "选择工作区，就可以在自己的电脑上开始对话。"
+    },
+    {
+      "name": "desktop_settings_title",
+      "value": "电脑连接"
+    },
+    {
+      "name": "desktop_state_idle",
+      "value": "未连接"
+    },
+    {
+      "name": "desktop_no_sessions",
+      "value": "电脑上还没有会话"
+    },
+    {
+      "name": "desktop_group_empty",
+      "value": "还没有会话，点右边的 + 在这里新建。"
+    }
+  ]
+}

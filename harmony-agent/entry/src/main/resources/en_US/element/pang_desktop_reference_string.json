@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "desktop_title",
+      "value": "Computer"
+    },
+    {
+      "name": "desktop_recent",
+      "value": "Recent"
+    },
+    {
+      "name": "desktop_workspaces",
+      "value": "Workspaces"
+    },
+    {
+      "name": "desktop_other_sessions",
+      "value": "Other"
+    },
+    {
+      "name": "desktop_archived_title",
+      "value": "Archived"
+    },
+    {
+      "name": "desktop_untitled",
+      "value": "New conversation"
+    },
+    {
+      "name": "desktop_search_hint",
+      "value": "Search titles and messages"
+    },
+    {
+      "name": "desktop_search_empty",
+      "value": "No matching sessions"
+    },
+    {
+      "name": "desktop_group_expanded",
+      "value": "Expanded"
+    },
+    {
+      "name": "desktop_group_collapsed",
+      "value": "Collapsed"
+    },
+    {
+      "name": "desktop_not_configured",
+      "value": "No computer connected yet"
+    },
+    {
+      "name": "desktop_settings_entry_summary",
+      "value": "Mirror DeepSeek Harness sessions from your computer"
+    },
+    {
+      "name": "desktop_configure",
+      "value": "Set up"
+    },
+    {
+      "name": "hig_desktop_tip",
+      "value": "Choose a workspace to start a conversation on your computer."
+    },
+    {
+      "name": "desktop_settings_title",
+      "value": "Computer Connection"
+    },
+    {
+      "name": "desktop_state_idle",
+      "value": "Not connected"
+    },
+    {
+      "name": "desktop_no_sessions",
+      "value": "No sessions on the computer yet"
+    },
+    {
+      "name": "desktop_group_empty",
+      "value": "No sessions yet. Tap + to start one here."
+    }
+  ]
+}

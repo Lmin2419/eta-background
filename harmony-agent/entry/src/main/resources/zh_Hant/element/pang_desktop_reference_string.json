@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "desktop_title",
+      "value": "電腦"
+    },
+    {
+      "name": "desktop_recent",
+      "value": "最近"
+    },
+    {
+      "name": "desktop_workspaces",
+      "value": "工作區"
+    },
+    {
+      "name": "desktop_other_sessions",
+      "value": "其他"
+    },
+    {
+      "name": "desktop_archived_title",
+      "value": "已封存"
+    },
+    {
+      "name": "desktop_untitled",
+      "value": "新對話"
+    },
+    {
+      "name": "desktop_search_hint",
+      "value": "搜尋標題和聊天內容"
+    },
+    {
+      "name": "desktop_search_empty",
+      "value": "沒有符合的會話"
+    },
+    {
+      "name": "desktop_group_expanded",
+      "value": "已展開"
+    },
+    {
+      "name": "desktop_group_collapsed",
+      "value": "已收起"
+    },
+    {
+      "name": "desktop_not_configured",
+      "value": "還沒有設定電腦連線"
+    },
+    {
+      "name": "desktop_settings_entry_summary",
+      "value": "同步電腦上 DeepSeek Harness 的會話"
+    },
+    {
+      "name": "desktop_configure",
+      "value": "去設定"
+    },
+    {
+      "name": "hig_desktop_tip",
+      "value": "選擇工作區，就可以在自己的電腦上開始對話。"
+    },
+    {
+      "name": "desktop_settings_title",
+      "value": "電腦連線"
+    },
+    {
+      "name": "desktop_state_idle",
+      "value": "未連線"
+    },
+    {
+      "name": "desktop_no_sessions",
+      "value": "電腦上還沒有會話"
+    },
+    {
+      "name": "desktop_group_empty",
+      "value": "還沒有會話，點右邊的 + 在這裡新建。"
+    }
+  ]
+}

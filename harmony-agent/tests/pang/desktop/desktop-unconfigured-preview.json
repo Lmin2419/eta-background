@@ -1,0 +1,15 @@
+{
+  "name":"41-desktop-unconfigured-reference",
+  "page":"pages/PangDesktopUnconfiguredReferencePreview",
+  "steps":[
+    {"waitFor":{"text":"还没有配置电脑连接"},"timeout":20},
+    {"expect":{"text":"电脑"}},
+    {"expect":{"text":"同步电脑上 DeepSeek Harness 的会话"}},
+    {"expect":{"id":"desktop-ref-settings-disabled","enabled":false}},
+    {"expect":{"id":"desktop-ref-setup-disabled","enabled":false}},
+    {"screenshot":"desktop-unconfigured-reference"},
+    {"tap":{"id":"desktop-ref-tip-close"}},
+    {"expectMissing":{"text":"选择工作区，就可以在自己的电脑上开始对话。"}},
+    {"screenshot":"desktop-tip-dismissed-reference"}
+  ]
+}
