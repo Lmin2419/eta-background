@@ -6,6 +6,7 @@ import {McpTransport} from '../eta/mcp/mcpHttpClient';
 import {AgentMemoryUiStore,MemoryUiState,emptyMemoryState} from '../eta/memory/agentMemoryStore';
 import {AgentMemoryRepository} from '../eta/memory/agentMemoryRepository';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
+import { ChatCompactions,CompactionPhase,savedSummary } from '../pang/chat/contextCompaction';
 import { ConversationTitles } from '../pang/chat/conversationTitle';
 import { RuntimePreferences, RuntimePreferencesRepository, defaultRuntimePreferences } from '../eta/runtimePreferences';
 // Ported interaction adapter from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt, AgentAppRoot.kt @ 3b1794d.
@@ -67,6 +68,8 @@ export interface ModelChoice { key: string; profileId: string; provider: string;
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
 export interface ChatView {
+  canCompact?:boolean;
+  compaction?:CompactionPhase;
   attachments?:string[];
   queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null; messageSelection:ChatMessageSelectionView;
   id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
@@ -141,8 +144,10 @@ export class FoundationController {
   private listeners = new Set<() => void>();
   private draftTimer: ReturnType<typeof setTimeout> | undefined;
   private environment: DiagnosticEnvironment = emptyEnvironment();
+  private readonly compactions?:ChatCompactions;
   private readonly titles?:ConversationTitles;
   constructor(readonly ports: FoundationDependencies) {
+    if(ports.runtimePreferences)this.compactions=new ChatCompactions(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.transport(),()=>ports.uuid(),()=>this.changed());
     if(ports.runtimePreferences&&ports.titleTransport)this.titles=new ConversationTitles(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.titleTransport!());
     ports.chats.useEtaEmptyConversationPolicy(id=>Boolean(ports.drafts.message(id).attachments?.some(validAttachment)));
     this.mcp=ports.mcp&&ports.mcpTransport?new McpUiStore(ports.mcp,ports.mcpTransport,()=>this.changed()):undefined;
@@ -207,7 +212,8 @@ export class FoundationController {
       mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
+      chat: { compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
+        attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,
       appVersion: this.environment.appVersion+(this.environment.versionCode?' ('+this.environment.versionCode+')':''), diagnostics: this.diagnosticView()
@@ -418,7 +424,8 @@ export class FoundationController {
     const leaving=this.navigation.localPanel;const hadSheet=this.navigation.sheet!=='none';const handled = this.navigation.back();if(handled&&!hadSheet&&leaving&&(leaving.kind==='localSearch'||leaving.kind==='history'||leaving.kind==='archive'))this.search='';if(wasMcpDetail&&this.navigation.routes[this.navigation.routes.length-1]?.name===AppRouteName.McpServers)void this.mcp?.open();this.changed(); return handled;
   }
   async setLanguage(language:string):Promise<void>{await this.action(async()=>{if(!this.ports.setLanguage)throw new Error('语言服务尚未初始化');this.ports.setLanguage(language);});}
-  async updateRuntimePreferences(patch:Partial<RuntimePreferences>):Promise<void>{await this.action(async()=>{if(!this.ports.runtimePreferences)throw Error('运行偏好尚未初始化');await this.ports.runtimePreferences.update(patch);if(patch.titleEnabled===false)this.titles?.cancel();});}
+  async updateRuntimePreferences(patch:Partial<RuntimePreferences>):Promise<void>{await this.action(async()=>{if(!this.ports.runtimePreferences)throw Error('运行偏好尚未初始化');await this.ports.runtimePreferences.update(patch);if(patch.titleEnabled===false)this.titles?.cancel();
+    if(patch.autoCompactionEnabled===false||patch.backgroundCompaction===false||patch.compactionModel!==undefined)this.compactions?.cancel();});}
   async updateAppearance(patch:Partial<AppearanceSettings>):Promise<void>{await this.action(async()=>{if(!this.ports.appearance)throw new Error('外观服务尚未初始化');await this.ports.appearance.update(patch);});}
   openMcp(id=''):void{if(this.busy||!this.mcp)return;if(this.mcpPage()){this.openLinePage('McpServerDetail',id);return;}if(this.navigation.screen==='memory')this.memory?.close();this.navigation.mcp(id);this.changed();void this.mcp.open(id);}
   async deleteMcp():Promise<void>{if(await this.mcp?.delete())this.back();}
@@ -728,11 +735,25 @@ export class FoundationController {
       this.inputVersion++;await this.flush();
     });
   }
+  compactionSummary(id:string):string{return savedSummary(this.ports.chats.get(id));}
+  cancelCompaction(id:string):void{this.compactions?.cancel(id);}
+  async compactContext(id:string):Promise<void>{
+    if(!this.ready||!this.isForeground||this.busy||this.navigation.screen!=='chat'||this.navigation.drawer||
+      this.navigation.linePages.size||this.navigation.localPanel||this.navigation.sheet!=='none'||this.localSelection.active()||
+      id!==this.ports.chats.selectedId||this.runtime.active(id)||this.edits.has(id)||!this.compactions)return;
+    await this.action(async()=>{
+      try{await this.compactions!.run(id,true);}
+      catch(_){throw Error('上下文压缩未完成，原始上下文已保留。');}
+    });
+  }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
     if(!saved||!this.isForeground)return;
     if(!stopped)void this.titles?.generate(id);
     const head=this.queueStates.get(id)?.[0];
-    if(!head||this.recoveredQueue.has(head.id))return;
+    if(!head||this.recoveredQueue.has(head.id)){
+      if(!stopped)void this.compactions?.run(id,false).catch(()=>this.log('chat','后台压缩未完成，保留原始上下文'));
+      return;
+    }
     const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);
     if(next.item)await this.submitQueued(id,next.state,next.item);else this.queueState(id,next.state);
   }
@@ -858,7 +879,7 @@ export class FoundationController {
   }
   foreground(value: boolean): void {
     this.isForeground=value;
-    if(!value)this.titles?.cancel();
+    if(!value){this.titles?.cancel();this.compactions?.cancel();}
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));

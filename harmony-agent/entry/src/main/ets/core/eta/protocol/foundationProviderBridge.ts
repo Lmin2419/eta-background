@@ -2,6 +2,8 @@
 // OpenAiResponsesProvider.kt and ResponsesEphemeralState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import type { HttpTransport, ModelSettings } from '../../model';
+import { ContextProvider, compactContext } from '../context/agentContextCompactor';
+import { pendingSignedContext } from '../context/ephemeralContext';
 import { runTextContext } from '../context/textContextRunner';
 import { ProviderEventSink, ProviderRequest } from './providerTypes';
 import { Message, ModelReply, RunControl, ToolCall } from '../../types';
@@ -26,14 +28,36 @@ export function etaRequestMessages(messages: Message[]): JsonObject[] {
   return messages.map(m => { const row: JsonObject = { role: m.role, content: m.content, ...(m._eta_context_summary ? { _eta_context_summary: true, _eta_compacted_users: m._eta_compacted_users, _eta_summary_through_user: m._eta_summary_through_user } : {}), ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}), ...(m.tool_call_id ? { tool_call_id: m.tool_call_id } : {}) };
     if (m.providerProtocol === 'responses' && m.providerParts) attachOutputItems(row, m.providerParts);if(m.providerProtocol==='anthropic'&&m.providerParts)attachAnthropicBlocks(row,m.providerParts);if(m.providerProtocol==='gemini'){if(m.providerParts)attachGeminiSteps(row,m.providerParts);attachGeminiSuggestions(row,m.providerSuggestions||[]);}if(m._eta_observation)row._eta_observation=true;if(m._eta_gemini_run_start)row._eta_gemini_run_start=true;return row; });
 }
-export async function completeFoundationProvider(settings: ModelSettings, baseUrl: string, transport: HttpTransport, tools: JsonObject[], messages: Message[], control: RunControl, onText?: (text: string) => void, onReasoning?: (text: string) => void): Promise<ModelReply> {
+function providerFor(settings:ModelSettings,transport:HttpTransport,control:RunControl):ContextProvider {
   const responses = settings.protocol === 'responses',anthropic=settings.protocol==='anthropic',gemini=settings.protocol==='gemini',native=responses||anthropic||gemini;
   if (native && !transport.stream) throw Error('当前协议需要流式网络传输');
+  const complete = responses ? completeOpenAiResponses : anthropic ? completeAnthropicMessages : gemini ? completeGeminiInteractions : completeOpenAiChatCompletions;
+  const wire = native ? { stream: (...args: Parameters<NonNullable<HttpTransport['stream']>>) => transport.stream!(...args) } : compatibleChatTransport(transport, settings.streaming, control);
+  return (request,run,sink)=>complete(request,run,wire,sink);
+}
+
+/** Compact an already completed batch. Signed tool exchanges must finish before their prefix changes. */
+export async function compactFoundationHistory(settings:ModelSettings,baseUrl:string,transport:HttpTransport,
+  messages:Message[],control:RunControl,operationId:string,keepRecentTurns=0):Promise<Message[]>{
+  const wire=etaRequestMessages(messages);
+  if(pendingSignedContext(wire))return messages;
+  const systemCount=wire.findIndex(m=>m.role!=='system');
+  if(systemCount<0)throw Error('暂无可压缩的对话');
+  const candidate=await compactContext(etaModelConfig(settings,baseUrl),providerFor(settings,transport,control),
+    control,wire,systemCount,new Set(),operationId,false,keepRecentTurns);
+  control.check();
+  // Preserve the original live user goal and its image parts; no raw tools are restored from storage.
+  return candidate.map(m=>{
+    const index=wire.indexOf(m);
+    return index>=0?messages[index]:m as unknown as Message;
+  });
+}
+export async function completeFoundationProvider(settings: ModelSettings, baseUrl: string, transport: HttpTransport, tools: JsonObject[], messages: Message[], control: RunControl, onText?: (text: string) => void, onReasoning?: (text: string) => void): Promise<ModelReply> {
+  const anthropic=settings.protocol==='anthropic',gemini=settings.protocol==='gemini';
+  const complete=providerFor(settings,transport,control);
   const text = new Map<number, string>(), reasoning = new Map<number, string>(); let usage: ProviderUsage | undefined;
   let lastText = '', lastReasoning = '';
   const publish = (kind: string): void => { if (kind === 'TEXT') { const next = [...text.values()].join(''); if (next !== lastText) { lastText = next; onText?.(next); } } else if (kind === 'THINKING') { const next = [...reasoning.values()].join(''); if (next !== lastReasoning) { lastReasoning = next; onReasoning?.(next); } } };
-  const complete = responses ? completeOpenAiResponses : anthropic ? completeAnthropicMessages : gemini ? completeGeminiInteractions : completeOpenAiChatCompletions;
-  const wire = native ? { stream: (...args: Parameters<NonNullable<HttpTransport['stream']>>) => transport.stream!(...args) } : compatibleChatTransport(transport, settings.streaming, control);
   const request: ProviderRequest = { purpose:settings.purpose, config: etaModelConfig(settings, baseUrl), messages: etaRequestMessages(messages), tools, sessionId: settings.sessionId || '' };
   const receive: ProviderEventSink = event => {
     control.check();
@@ -44,7 +68,7 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
       if (target) { target.set(event.index, event.type === 'BlockDelta' ? (target.get(event.index) || '') + event.delta : event.content); publish(event.kind); }
     }
   };
-  const result = settings.contextCompaction ? (await runTextContext(request, control, (r, c, e) => complete(r, c, wire, e), receive, settings.contextCompaction)).assistant! : await complete(request, control, wire, receive);
+  const result = settings.contextCompaction ? (await runTextContext(request, control, complete, receive, settings.contextCompaction)).assistant! : await complete(request, control, receive);
   const finalText = string(result.content), finalReasoning = string(result.reasoning_content);
   if (finalText !== lastText) onText?.(finalText); if (finalReasoning !== lastReasoning) onReasoning?.(finalReasoning);
   const parts = gemini?geminiSteps(result):anthropic?anthropicContentBlocks(result):outputItems(result);

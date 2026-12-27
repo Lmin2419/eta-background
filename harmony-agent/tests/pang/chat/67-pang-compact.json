@@ -1,0 +1,23 @@
+{
+  "name": "67-pang-compact",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"id":"eta-composer"},"expectChange":false},
+    {"type":"artifact-fixture-40"},
+    {"tap":{"id":"eta-send","enabled":true}},
+    {"waitFor":{"a11y":"复制"},"timeout":15},
+    {"waitFor":{"id":"eta-send-disabled"},"timeout":15},
+    {"wait":2},
+    {"expectMissing":{"id":"context-compact-more"}},
+    {"tap":{"id":"eta-conversation-more"},"settle":2},
+    {"waitFor":{"id":"context-compact-more"},"timeout":10},
+    {"tap":{"id":"context-compact-more"},"settle":2},
+    {"waitFor":{"id":"context-compaction-saved"},"timeout":15},
+    {"tap":{"id":"context-compaction-saved"}},
+    {"waitFor":{"id":"compaction-summary","text":"预览摘要"},"timeout":10},
+    {"screenshot":"compaction-summary"},
+    {"tap":{"text":"关闭"}},
+    {"waitFor":{"id":"eta-composer"}}
+  ]
+}

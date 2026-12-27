@@ -1,6 +1,7 @@
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
+import { encodeContextSnapshot } from './eta/context/agentContextSession';
 import { AgentContextSnapshot } from './eta/model/conversation';
 import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
@@ -451,6 +452,21 @@ export class ConversationRepository {
         found.status=event.kind==='result'?'completed':'failed';found.endedAt=this.now();found.detail=[found.detail,event.detail||''].filter(Boolean).join('\n').slice(0,2000);
       }
       c.updatedAt=this.now();await this.commit(next);
+    });
+  }
+  async saveCompletedCheckpoint(source:Conversation,snapshot:AgentContextSnapshot,check:()=>void):Promise<void>{
+    return this.queue(async()=>{
+      check();this.requireLoaded();
+      const next=clone(this.state),chat=this.find(next,source.id),sourceTurnIds=source.turns.map(t=>t.id);
+      // Appending a newer turn does not invalidate a completed prefix. Revisions,
+      // model changes and a newer checkpoint do, even if the title is identical.
+      if(!sourceTurnIds.length||sourceTurnIds.some((turn,i)=>chat.turns[i]?.id!==turn)||
+        chat.turns[sourceTurnIds.length-1].status!=='completed'||chat.profileId!==source.profileId||
+        chat.preferredModel!==source.preferredModel||chat.modelCheckpoint?.snapshot!==source.modelCheckpoint?.snapshot)
+        throw Error('会话已变更，原始上下文已保留');
+      chat.modelCheckpoint=parseLegacyCheckpoint({version:1,sourceTurnIds,snapshot:encodeContextSnapshot(snapshot),
+        omittedTurns:Math.max(0,sourceTurnIds.length-snapshot.consumedUserTurns)});
+      await this.commit(next);
     });
   }
   async saveModelCheckpoint(id:string,runId:string,snapshot:AgentContextSnapshot,check:()=>void):Promise<void>{return this.queue(async()=>{check();const next=clone(this.state),c=this.find(next,id);c.modelCheckpoint=checkpointFor(c,runId,snapshot);await this.commit(next);});}
