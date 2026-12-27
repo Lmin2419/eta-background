@@ -35,7 +35,7 @@ test('new memory-only resource set covers all three locales and specifically sta
   for (const part of parts)assert.ok(values.includes(part),locale+': '+part);
   assert.equal((values.match(/%1\$s/g)||[]).length,1);
  }
- const screen=readFileSync(new URL('../../entry/src/main/ets/ui/eta/screens/AgentMemoryScreen.ets',import.meta.url),'utf8');
+ const screen=readFileSync(new URL('../../entry/src/main/ets/ui/pang/library/PangMemoryScreen.ets',import.meta.url),'utf8');
  for(const old of ['ui_enable_memory_4b69b7','ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23','ui_core_memory_injection_budget_48b5d5','memory_budget_summary'])
   assert.ok(!screen.includes(old));
  assert.ok(screen.includes('ui_the_entire_contents_of_memory_md_will_be_deleted_and_83a8ac'));

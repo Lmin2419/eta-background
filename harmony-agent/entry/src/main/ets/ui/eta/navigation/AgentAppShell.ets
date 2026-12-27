@@ -11,7 +11,7 @@ import { RemoteModelImportSheet } from '../pages/providers/RemoteModelImportShee
 import { CommunityCatalogScreen, CommunityCatalogProviderScreen } from '../pages/providers/CommunityCatalogScreens';
 import { DiagnosticsPage } from '../screens/DiagnosticsPage';
 import {McpServersScreen} from '../screens/McpServersScreen';
-import {AgentMemoryScreen} from '../screens/AgentMemoryScreen';
+import { PangMemoryScreen } from '../../pang/library/PangMemoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AppearanceSettingsScreen } from '../screens/AppearanceSettingsScreen';
 import { localTasksFor } from '../../../core/tasks/localTaskView';
@@ -218,7 +218,7 @@ export struct AgentAppShell {
           }
           else if ((name === 'PangLocalHistory'&&this.state.localPanel?.kind==='history')||(name === 'PangLocalArchive'&&this.state.localPanel?.kind==='archive')) { this.localHistory() }
           else if (name === AppRouteName.McpServers || name === AppRouteName.McpServerDetail) { McpServersScreen({state:this.state,controller:this.controller,isDetail:name===AppRouteName.McpServerDetail}) }
-          else if (name === AppRouteName.Memory) { AgentMemoryScreen({state:this.state,controller:this.controller,keyboardVisible:this.keyboardVisible}) }
+          else if (name === AppRouteName.Memory) { PangMemoryScreen({state:this.state,controller:this.controller,keyboardVisible:this.keyboardVisible}) }
           else if (name === AppRouteName.AppearanceSettings) { AppearanceSettingsScreen({state:this.state,controller:this.controller}) }
         }.layoutWeight(1).width('100%')
       }.width('100%').height('100%')

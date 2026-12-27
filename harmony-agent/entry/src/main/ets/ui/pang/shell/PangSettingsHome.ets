@@ -240,7 +240,7 @@ export struct PangSettingsHome {
     if(key==='ui_model_provider_e8c7f5'){
       EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+this.state.chat.model:$r('app.string.settings_not_configured'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_cloud'))},onAction:()=>this.controller?.navigate('providers')})
     }else if(key==='ui_memory_b55ff5'){
-      EtaArrowPreference({title:$r('app.string.ui_memory_b55ff5'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.openMemory()})
+      EtaArrowPreference({title:$r('app.string.ui_memory_b55ff5'),controlId:'pang-settings-row-memory',hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.openMemory()})
     }else if(key==='appearance_title'){
       EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
     }else if(key==='settings_language'){

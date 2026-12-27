@@ -1,0 +1,143 @@
+{
+  "name": "44-library-memory-in-app",
+  "page": "pages/PangMemoryInAppPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Conversation"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-memory"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-memory"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-memory-mode-preview"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-memory-mode-edit"
+      }
+    },
+    {
+      "expect": {
+        "contains": "仅在本机手动保存记忆"
+      }
+    },
+    {
+      "expectMissing": {
+        "type": "TextArea"
+      }
+    },
+    {
+      "screenshot": "memory-real-app-entry"
+    },
+    {
+      "tap": {
+        "id": "pang-memory-mode-edit"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-memory-done",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "type": "TextArea",
+        "text": "synthetic memory fixture"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-memory-done"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "type": "TextArea"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-memory"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-memory"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "synthetic memory fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "type": "TextArea"
+      }
+    },
+    {
+      "screenshot": "memory-real-app-reopened"
+    }
+  ]
+}
