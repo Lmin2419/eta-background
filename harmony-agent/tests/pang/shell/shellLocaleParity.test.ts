@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // Literal source values from app/src/main/res/values*/strings.xml
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
@@ -27,6 +29,22 @@ test('ordinary settings labels use exact fixed Android text in each locale witho
       const matches=rows.filter(row=>row.name===key);
       assert.equal(matches.length,1,locale+': '+key);
       assert.equal(matches[0].value,values[index],locale+': '+key);
+    }
+  }
+});
+
+test('generated line resources omit empty files and arrays without hiding stale generated drift',()=>{
+  const project=new URL('../../../',import.meta.url);
+  execFileSync('python3',[fileURLToPath(new URL('pangLineResources.test.py',import.meta.url))],{stdio:'pipe'});
+  for(const locale of Object.keys(expected)){
+    const folder=new URL('entry/src/main/resources/'+locale+'/element/',project);
+    assert.equal(existsSync(new URL('pang_line_shell.json',folder)),false,locale);
+    for(const name of readdirSync(folder).filter(name=>/^pang_line_.*\.json$/.test(name))){
+      const file=JSON.parse(readFileSync(new URL(name,folder),'utf8'));
+      assert.ok(Object.keys(file).length>0,locale+': '+name);
+      for(const rows of Object.values(file)){
+        assert.ok(Array.isArray(rows)&&rows.length>0,locale+': '+name);
+      }
     }
   }
 });

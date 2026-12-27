@@ -108,6 +108,20 @@ def line_keys():
     return result
 
 
+def emit_line_resources(path, table, check):
+    # restool rejects an explicitly empty resource array. A line whose keys
+    # are already owned elsewhere needs no file; plural-only files must not
+    # acquire an empty string array either.
+    resources = {kind: rows for kind, rows in table.items() if rows}
+    if resources:
+        emit_json(path, resources, check)
+    elif path.exists() or path.is_symlink():
+        if check:
+            raise ValueError('Unexpected generated output: ' + str(path))
+        # The path is the reserved per-line generated output, not user data.
+        path.unlink()
+
+
 def legacy_json(relative):
     # Compatibility resources are pinned to the pre-port Harmony baseline, not
     # whatever previous generated values happen to be on disk.
@@ -209,10 +223,9 @@ def current_strings(root, output, check):
                 data=json.loads(path.read_text()); taken|={row['name'] for kind in ('string','plural') for row in data.get(kind,[])}
         for line,keys in lines.items():
             fresh=[key for key in sorted(keys) if key not in taken]; taken|=set(fresh)
-            if not keys: continue
             table={'string':[{'name':k,'value':strings[k]} for k in fresh if k in strings],
                 'plural':[{'name':k,'value':[{'quantity':q,'value':v} for q,v in plurals[k].items()]} for k in fresh if k in plurals]}
-            emit_json(folder/f'pang_line_{line}.json',{kind:rows for kind,rows in table.items() if rows or kind=='string'},check)
+            emit_line_resources(folder/f'pang_line_{line}.json',table,check)
         report[locale]={'sourceStrings':len(strings),'sourcePlurals':len(plurals),'updatedExisting':sorted(changed),
                         'newShellKeys':additional,'omittedUnsupported':excluded,'sourceInputs':inputs}
         if locale=='zh_Hant':
