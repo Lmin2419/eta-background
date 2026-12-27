@@ -5,6 +5,8 @@ import { DesktopCodec, DesktopError, DesktopSocket, DesktopTls, desktopPair } fr
 import {DeskControls, DeskFrame, DeskJobOutput, deskJob, emptyControls, list, needsPermissionConfirmation,
   num, object, projectControls, seq, str} from './desktopControls';
 import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} from './desktopSchedules';
+import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usageProjection,readLedger,
+  workspaceType,workspacePath,workspacePreview} from './desktopInspect';
 type Frame=DeskFrame;
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
@@ -35,12 +37,12 @@ function metadata(meta:Frame):string{
 export interface DeskState {
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;workPaths:string[];requestError:string;
-  controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
+  usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
   live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,workPaths:[],requestError:'',controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
@@ -223,7 +225,7 @@ export class DesktopClient {
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
     return new Promise(resolve=>{
-      const limit=['hello','ping'].includes(op)?10000:['attachments.image','team.set'].includes(op)||op.startsWith('schedule.')?60000:
+      const limit=['hello','ping'].includes(op)?10000:op==='workspace.bytes'?120000:['attachments.image','team.set','workspace.read'].includes(op)||op.startsWith('schedule.')?60000:
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
       this.calls.set(id,{done:resolve,timer,quiet});
@@ -314,7 +316,7 @@ export class DesktopClient {
     this.readingOnOpen=!!id;
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
-    this.state={...old,controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -398,6 +400,22 @@ export class DesktopClient {
   private project(frame:Frame):void{
     this.state.controls=projectControls(this.state.controls,frame);
     this.emit();
+  }
+  async ledger(beforeSeq?:number):Promise<DeskLedger|null>{
+    const data=await this.query('ledger','stats.turns',{beforeSeq});
+    return data?readLedger(data):null;
+  }
+  async files(path:string,search=''):Promise<DeskDirectory|null>{
+    if(!workspacePath(path))return null;
+    const query=search.trim();
+    const data=query?await this.query('browse','workspace.search',{query}):await this.query('browse','workspace.list',{path});
+    return data?directory(data,path,!!query):null;
+  }
+  async previewFile(path:string,offset=1):Promise<DeskPreview|null>{
+    if(!path||!workspacePath(path)||!Number.isSafeInteger(offset)||offset<1)return null;
+    const type=workspaceType(path);
+    const data=type?await this.query('browse','workspace.bytes',{path}):await this.query('browse','workspace.read',{path,offset});
+    return data?workspacePreview(data,type,offset):null;
   }
   async permissions():Promise<void>{
     const selected=this.selected;
@@ -552,7 +570,7 @@ export class DesktopClient {
     }
     if(current&&this.followed===id){
       if(frame.t==='snapshot'&&(!frame.resumed||seq(frame.cursor)>=this.cursor)){
-        s.controls=projectControls(s.controls,frame);
+        s.controls=projectControls(s.controls,frame);s.usage=usageProjection(s.usage,frame);
         this.acknowledge(id);
         if(!frame.resumed){s.items=[];this.history(frame);}
         else s.items=mergeDesktopMessages(s.items,list(frame.items));
@@ -561,6 +579,7 @@ export class DesktopClient {
         const live=object(frame.live);
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
+      if(frame.t==='projection')s.usage=usageProjection(s.usage,frame);
       if(frame.t==='projection'||frame.t==='jobs')s.controls=projectControls(s.controls,frame);
       if(frame.t==='item'){
         const f=object(frame.item),at=seq(f.seq);

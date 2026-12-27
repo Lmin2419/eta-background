@@ -37,6 +37,42 @@
       "value": "File too large to show"
     },
     {
+      "name": "desktop_context_breakdown_missing",
+      "value": "The breakdown appears after the next reply."
+    },
+    {
+      "name": "desktop_context_free",
+      "value": "Free"
+    },
+    {
+      "name": "desktop_context_messages",
+      "value": "Messages"
+    },
+    {
+      "name": "desktop_context_note",
+      "value": "Counts come from the computer and are estimates; compacting the conversation frees room."
+    },
+    {
+      "name": "desktop_context_session_total",
+      "value": "Whole conversation"
+    },
+    {
+      "name": "desktop_context_system",
+      "value": "System prompt"
+    },
+    {
+      "name": "desktop_context_title",
+      "value": "Context Usage"
+    },
+    {
+      "name": "desktop_context_tools",
+      "value": "Tool definitions"
+    },
+    {
+      "name": "desktop_context_used_of",
+      "value": "%1$s of %2$s (%3$d%%)"
+    },
+    {
       "name": "desktop_diff_truncated",
       "value": "Too many changes; showing part of them"
     },
@@ -77,12 +113,60 @@
       "value": "Killed by %1$s"
     },
     {
+      "name": "desktop_files_back",
+      "value": "Back to files"
+    },
+    {
+      "name": "desktop_files_binary",
+      "value": "This isn't a text file and can't be previewed here. Open it on the computer."
+    },
+    {
+      "name": "desktop_files_empty",
+      "value": "This folder is empty."
+    },
+    {
+      "name": "desktop_files_empty_file",
+      "value": "(empty file)"
+    },
+    {
+      "name": "desktop_files_more_lines",
+      "value": "Load more"
+    },
+    {
+      "name": "desktop_files_more_matches",
+      "value": "More matches; type more to narrow it down."
+    },
+    {
+      "name": "desktop_files_no_match",
+      "value": "No matching files."
+    },
+    {
+      "name": "desktop_files_pdf_page",
+      "value": "Page %1$d"
+    },
+    {
+      "name": "desktop_files_root",
+      "value": "Workspace"
+    },
+    {
+      "name": "desktop_files_search",
+      "value": "Search file names"
+    },
+    {
       "name": "desktop_files_title",
       "value": "Files"
     },
     {
       "name": "desktop_files_too_large",
       "value": "Files are too large: send up to about 10 MB at a time"
+    },
+    {
+      "name": "desktop_files_truncated",
+      "value": "Only the first 1000 items are shown."
+    },
+    {
+      "name": "desktop_files_up",
+      "value": "Up one folder"
     },
     {
       "name": "desktop_forget",
@@ -213,6 +297,42 @@
       "value": "Background jobs"
     },
     {
+      "name": "desktop_ledger_empty",
+      "value": "No finished rounds yet."
+    },
+    {
+      "name": "desktop_ledger_hit",
+      "value": "%1$d%% cached"
+    },
+    {
+      "name": "desktop_ledger_input",
+      "value": "input %1$s"
+    },
+    {
+      "name": "desktop_ledger_scheduled",
+      "value": "Scheduled"
+    },
+    {
+      "name": "desktop_ledger_title",
+      "value": "Timing"
+    },
+    {
+      "name": "desktop_ledger_total_time",
+      "value": "Total %1$s"
+    },
+    {
+      "name": "desktop_ledger_turn",
+      "value": "Round %1$d"
+    },
+    {
+      "name": "desktop_ledger_unfinished",
+      "value": "Not finished"
+    },
+    {
+      "name": "desktop_ledger_wall",
+      "value": "took %1$s"
+    },
+    {
       "name": "desktop_link_connected",
       "value": "Connected to computer"
     },
@@ -299,6 +419,10 @@
     {
       "name": "desktop_plan_pending",
       "value": "Applies from the next step"
+    },
+    {
+      "name": "desktop_preview_too_large",
+      "value": "The file is too large to preview here. Open it on the computer."
     },
     {
       "name": "desktop_refresh",
@@ -583,6 +707,46 @@
     {
       "name": "desktop_state_refused",
       "value": "Refused: %1$s"
+    },
+    {
+      "name": "desktop_stats_cache_read",
+      "value": "Cache read"
+    },
+    {
+      "name": "desktop_stats_cache_write",
+      "value": "Cache write"
+    },
+    {
+      "name": "desktop_stats_context",
+      "value": "Context in use"
+    },
+    {
+      "name": "desktop_stats_counts",
+      "value": "%1$d turns · %2$d steps"
+    },
+    {
+      "name": "desktop_stats_input",
+      "value": "Uncached input"
+    },
+    {
+      "name": "desktop_stats_llm",
+      "value": "Model time"
+    },
+    {
+      "name": "desktop_stats_output",
+      "value": "Output"
+    },
+    {
+      "name": "desktop_stats_tool",
+      "value": "Tool time"
+    },
+    {
+      "name": "desktop_stats_tps",
+      "value": "Output speed"
+    },
+    {
+      "name": "desktop_stats_ttft",
+      "value": "Avg time to first token"
     },
     {
       "name": "desktop_team_blocked",
