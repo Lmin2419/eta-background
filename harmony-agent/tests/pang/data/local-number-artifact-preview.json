@@ -1,0 +1,26 @@
+{
+  "name": "43-data-local-number-artifact",
+  "page": "pages/PangLocalLibraryPreview",
+  "screen": {"width":500,"height":1440,"density":320,"color":"light"},
+  "steps": [
+    {"waitFor":{"id":"pang-library-search"},"timeout":20},
+    {"tap":{"a11y":"返回"}},
+    {"waitFor":{"id":"pang-library-fixture-returned"},"timeout":10},
+    {"tap":{"id":"pang-library-fixture-number"}},
+    {"waitFor":{"id":"pang-library-entry-[\"number-own-1\",\"number-run\",0,\"chart\"]","enabled":true},"timeout":10},
+    {"expectMissing":{"contains":"Unclosed forbidden chart"}},
+    {"expectMissing":{"contains":"Deleted forbidden chart"}},
+    {"expectMissing":{"contains":"Interrupted forbidden chart"}},
+    {"tap":{"id":"pang-library-entry-[\"number-own-1\",\"number-run\",0,\"chart\"]","enabled":true}},
+    {"waitFor":{"id":"pang-artifact-number-value","text":"999999999999999"},"timeout":10},
+    {"expect":{"id":"pang-artifact-number-label","text":"Exact number label"}},
+    {"expect":{"id":"pang-artifact-number-scroll"}},
+    {"dump":"number-before-horizontal-scroll"},
+    {"swipe":{"direction":"left","distance":0.8,"on":{"id":"pang-artifact-number-scroll"}}},
+    {"expect":{"id":"pang-artifact-number-value","text":"999999999999999"}},
+    {"expect":{"id":"pang-artifact-number-label","text":"Exact number label"}},
+    {"dump":"number-after-horizontal-scroll"},
+    {"tap":{"a11y":"返回"}},
+    {"waitFor":{"id":"pang-library-entry-[\"number-own-1\",\"number-run\",0,\"chart\"]","enabled":true},"timeout":10}
+  ]
+}

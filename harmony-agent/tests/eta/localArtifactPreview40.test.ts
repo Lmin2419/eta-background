@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ConversationRepository } from '../../entry/src/main/ets/core/conversations';
 import { localArtifactCatalog, previewLocalArtifact, parseLocalChart } from '../../entry/src/main/ets/core/eta/presentation/localArtifactCatalog';
-import { localChartView, canPreviewLocalArtifact } from '../../entry/src/main/ets/core/eta/presentation/localArtifactPreview';
+import { localChartView, canPreviewLocalArtifact, previewChartMarkKey,previewTableRowKey,previewTableCellKey } from '../../entry/src/main/ets/core/eta/presentation/localArtifactPreview';
 
 test('signed bar preview preserves source values and scales against entire source domain',()=>{
   const data:[string,number][]=[['Loss',-25],['Zero',0],['Gain',50],...Array.from({length:13},(_,i):[string,number]=>['Sample '+i,1]),['Last',100]];
@@ -53,4 +53,19 @@ test('explicit local preview resolves current completed repository item, no writ
   const reference=entries[0].reference;
   await repo.remove(id);
   assert.equal(canPreviewLocalArtifact(previewLocalArtifact(repo.snapshot(),reference)),false);
+});
+
+test('same-index stateless mark and table render keys follow the actual displayed content', ()=>{
+  const a=localChartView(parseLocalChart('{"kind":"bar","data":[["A",2],["B",4]]}')!);
+  const b=localChartView(parseLocalChart('{"kind":"bar","data":[["A",2],["B",8]]}')!);
+  // A remains the same value while the source domain changes its bar length.
+  assert.equal(a.marks[0].value,b.marks[0].value);
+  assert.notEqual(previewChartMarkKey(a,a.marks[0],0),previewChartMarkKey(b,b.marks[0],0));
+  assert.equal(previewChartMarkKey(a,a.marks[0],0),previewChartMarkKey({...a},{...a.marks[0]},0));
+  assert.notEqual(previewChartMarkKey(a,a.marks[0],0),previewChartMarkKey({...a,bar:false,kind:'number'},a.marks[0],0));
+  assert.notEqual(previewChartMarkKey(a,a.marks[0],0),previewChartMarkKey(a,{...a.marks[0],label:'changed'},0));
+  assert.notEqual(previewTableRowKey(['one','two'],0),previewTableRowKey(['one','three'],0));
+  assert.notEqual(previewTableCellKey('two',1),previewTableCellKey('three',1));
+  assert.notEqual(previewTableRowKey(['one','two'],0),previewTableRowKey(['one','two'],1));
+  assert.equal(previewTableRowKey(['one','two'],0),previewTableRowKey(['one','two'],0));
 });

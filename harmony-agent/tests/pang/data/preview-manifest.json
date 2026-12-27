@@ -6,5 +6,13 @@
   {
     "file": "local-library-gallery-preview.json",
     "page": "pages/PangLocalLibraryPreview"
+  },
+  {
+    "file": "local-number-artifact-preview.json",
+    "page": "pages/PangLocalLibraryPreview"
+  },
+  {
+    "file": "local-import-flow-preview.json",
+    "page": "pages/PangLocalLibraryPreview"
   }
 ]

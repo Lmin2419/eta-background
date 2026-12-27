@@ -76,6 +76,9 @@ export interface ShellState {
 export interface FoundationDependencies {
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; uuid(): string;
+  /** Dedicated Previewer fixture only. Production uses the system-selected
+   * document; the default FoundationPreview does not install this input. */
+  testOnlyLocalImportInput?:(source:import('../import/conversationPreview').ConversationImportSource,stillCurrent:()=>boolean)=>Promise<string|null>;
   /** Optional so tests and the preview can run without a persistent log. */
   modelPresets?:ModelPresetRepository;
   /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
