@@ -16,7 +16,7 @@
 - 后台屏第一次滑动失败已修。
 - vivo 和华为真机都没有验证；从最近任务接管后台应用还没修好。
 
-[更新记录](etax/README.md#release-2026122701)
+[下载签名 APK：PANG-3.3.5-2026122701.apk](https://github.com/Lmin2419/eta-background/actions/runs/52064475413) · [更新记录](etax/README.md#release-2026122701)
 
 ## 我们新增与改进的功能
 
