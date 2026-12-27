@@ -2,10 +2,10 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
-import io.github.maimport android.annotation.SuppressLint
+import android.annotation.SuppressLint
 import io.github.mangi.eta.agent.model.CustomBodyFilter
 import io.github.mangi.eta.ui.components.EtaFormPage
-ngi.eta.ui.theme.EtaShapes
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference

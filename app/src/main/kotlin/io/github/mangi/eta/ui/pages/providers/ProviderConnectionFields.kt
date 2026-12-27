@@ -2,11 +2,11 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
-import io.github.maimport android.annotation.SuppressLint
+import android.annotation.SuppressLint
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-ngi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
