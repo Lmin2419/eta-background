@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.app.HarmonySettings
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import io.github.mangi.eta.ui.components.EtaRollingNumber
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
@@ -74,7 +76,7 @@ internal const val SettingsModelHeaderKey = "home-model"
 internal fun settingsHomeHeader(state: SettingsHomeState, actions: SettingsHomeActions): Map<String, @Composable () -> Unit> = mapOf(
     SettingsModelHeaderKey to {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
-            val missing = state.permissions.missingCount()
+            val missing = HarmonySettings.permissions(state.permissions, rememberPhoneSystem().harmony).missingCount()
             if (missing > 0) {
                 Row(Modifier.fillMaxWidth().heightIn(min = homeTouchHeight(44.dp)).clickable(role = Role.Button, onClick = actions.onPermissions)
                     .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

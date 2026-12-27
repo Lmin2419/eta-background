@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="harmony_permissions">在鸿蒙设置里搜「权限管理」，找 PANG 或卓易通。</string>
+    <string name="harmony_notifications">在鸿蒙设置里搜「通知管理」，允许 PANG 或卓易通发通知。</string>
+    <string name="harmony_background">在鸿蒙设置里搜「应用启动管理」，允许卓易通自启动和后台运行。</string>
+    <string name="harmony_files">在鸿蒙设置里查看卓易通的文件权限，也可以从工作区导入文件。</string>
+    <string name="harmony_exact_alarm">在卓易通设置里找「闹钟和提醒」。没有这项时，定时任务可能延迟。</string>
+    <string name="harmony_app_access">在卓易通里查看 PANG 的权限，只涉及容器内的应用。</string>
+    <string name="harmony_indicators">悬浮胶囊、通知栏和电脑任务流光</string>
+    <string name="harmony_assistant">卓易通不能接管电源键，请在对话里点麦克风。</string>
+    <string name="harmony_no_control">卓易通不能操作手机，仍可聊天、处理文件和连接电脑。</string>
+    <string name="harmony_system_enhancements">卓易通不支持安卓系统增强。可在「设置 › 手机任务」改选手机系统。</string>
+</resources>

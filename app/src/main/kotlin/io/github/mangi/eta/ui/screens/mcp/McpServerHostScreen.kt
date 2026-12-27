@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.mcp
 
+import io.github.mangi.eta.ui.app.HarmonySettings
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipDescription
@@ -108,17 +110,18 @@ internal fun McpServerHostScreen(
     var notificationsEnabled by remember { mutableStateOf(notificationsReady(context)) }
     var resumeCount by remember { mutableIntStateOf(0) }
     // 用户可能从系统设置或工具列表返回，恢复时重新读取权限与工具可用状态
-    LifecycleResumeEffect(Unit) {
+    val harmony = rememberPhoneSystem().harmony
+    LifecycleResumeEffect(harmony) {
         notificationsEnabled = notificationsReady(context)
         localNetworkGranted = localNetworkReady(context)
-        RootAccess.refresh(context)
+        if (!harmony) RootAccess.refresh(context)
         resumeCount += 1
         onPauseOrDispose { }
     }
-    val rootGranted = RootAccess.state.collectAsStateWithLifecycle().value.isGranted
+    val rootGranted = !harmony && RootAccess.state.collectAsStateWithLifecycle().value.isGranted
     // null 表示尚未计算完成，期间按可用显示，避免开关闪烁成灰色
     var availableTiers by remember { mutableStateOf<Set<McpExposureTier>?>(null) }
-    LaunchedEffect(resumeCount, rootGranted, settings.allowRoot) {
+    LaunchedEffect(resumeCount, rootGranted, settings.allowRoot, harmony) {
         availableTiers = withContext(Dispatchers.IO) {
             McpServerToolBridge.availableFunctions(context, settings.allowRoot).flatMapTo(mutableSetOf(), McpServerToolBridge::tiersOf)
         }
@@ -372,8 +375,9 @@ internal fun McpServerHostScreen(
                 } else {
                     EtaArrowPreference(
                         title = stringResource(R.string.mcp_host_confirm_sensitive),
-                        summary = stringResource(R.string.mcp_host_notification_missing),
+                        summary = stringResource(if (harmony) R.string.harmony_notifications else R.string.mcp_host_notification_missing),
                         onClick = {
+                            HarmonySettings.explain(context, "notifications")
                             runCatching {
                                 context.startActivity(
                                     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -383,7 +387,7 @@ internal fun McpServerHostScreen(
                         },
                     )
                 }
-                EtaSwitchPreference(
+                if (!harmony) EtaSwitchPreference(
                     title = stringResource(R.string.mcp_host_allow_root),
                     summary = stringResource(R.string.mcp_host_allow_root_summary),
                     checked = settings.allowRoot && rootGranted,

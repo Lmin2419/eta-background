@@ -23,6 +23,7 @@ internal fun rememberExecutionNotificationRequest(): () -> Unit {
         if (android.os.Build.VERSION.SDK_INT < 33) {
             if (!context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled() &&
                 !preferences.getBoolean("shown_system_notifications", false)) {
+                HarmonySettings.explain(context, "notifications")
                 val opened = runCatching {
                     context.startActivity(io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker.notificationSettingsIntent(context))
                 }.recoverCatching {

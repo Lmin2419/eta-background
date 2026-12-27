@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.permissions
 
+import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -24,12 +25,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (PermissionHealthAction) -> Unit, modifier: Modifier = Modifier) {
     var refreshEngine by remember { mutableIntStateOf(0) }
-    val rootReady = state.items.firstOrNull { it.id == "root" }?.status == PermissionStatusUi.Available
+    val system = rememberPhoneSystem()
+    val harmony = system.harmony
+    val available = HarmonySettings.permissions(state, harmony)
+    val rootReady = available.items.firstOrNull { it.id == "root" }?.status == PermissionStatusUi.Available
     // 31.1d：免 Root 后台屏（实验）——开关打开且配对过时，没有 Root 也能启动引擎。
     val adb by io.github.mangi.eta.agent.device.adb.WirelessAdb.state.collectAsState()
     var shellSwitch by remember { mutableStateOf(io.github.mangi.eta.config.Prefs.shellEngineEnabled()) }
     val shellEngine = !rootReady && shellSwitch && adb.paired
-    val engineReady = rememberEngineReadiness(state, refreshEngine, shellEngine)
+    val engineReady = if (harmony) false else rememberEngineReadiness(state, refreshEngine, shellEngine)
     // 引擎没就绪时按钮要真的做事：没有 Root 先去开 Root；有 Root 就直接用 Root 启动引擎，并告诉你结果。
     var startingEngine by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -69,13 +73,16 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             else -> startEngine()
         }
     }
-    // 卓易通里没有安卓的 Root、无线调试和 Shizuku。
-    val system = io.github.mangi.eta.ui.components.rememberPhoneSystem()
-    val harmony = system.harmony
     // 引擎是 App 自己的后台程序，不是一项权限；没有 Root 时 Root 也只是可选项（引擎那一行就能去开），都不算进「还没开」的数。
-    val (granted, missing) = state.items.filterNot {
-        it.id == "engine" || it.id == "root" && (!rootReady || harmony) || harmony && it.id == "accessibility"
+    val (granted, missing) = available.items.filterNot {
+        it.id == "engine" || it.id == "root" && !rootReady
     }.partition { it.status == PermissionStatusUi.Available }
+    @Composable
+    fun row(item: PermissionHealthItemUi) {
+        val summary = if (harmony) stringResource(HarmonySettings.path(item.id)) else null
+        PermissionRow(item, checking = false, manualPath = summary,
+            onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
+    }
     var showGranted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
@@ -103,7 +110,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         if (missing.isNotEmpty()) {
             itemsIndexed(missing, key = { _, it -> it.id }) { index, item ->
                 EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == missing.lastIndex, hasLeading = true) {
-                    PermissionRow(item, checking = false, onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
+                    row(item)
                 }
             }
             item(key = "group-missing-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
@@ -143,7 +150,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             }
             if (showGranted) itemsIndexed(granted, key = { _, it -> it.id }) { index, item ->
                 EtaPreferenceGroupItem(isFirst = false, isLast = index == granted.lastIndex, hasLeading = true) {
-                    PermissionRow(item, checking = false, onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
+                    row(item)
                 }
             }
             item(key = "group-granted-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
@@ -154,7 +161,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
 }
 
 @Composable
-private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyLabel: String? = null, onActionClick: () -> Unit) {
+private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyLabel: String? = null, manualPath: String? = null, onActionClick: () -> Unit) {
     val icon = when (item.id) {
         "accessibility" -> EtaSymbols.AccessibilityNew
         "overlay" -> EtaSymbols.Layers
@@ -180,7 +187,7 @@ private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyL
         "notification_policy" -> stringResource(R.string.eta_permission_dnd)
         else -> item.title
     }
-    val summary = when (item.id) {
+    val summary = manualPath ?: when (item.id) {
         "calendar" -> stringResource(R.string.eta_permission_calendar_summary)
         "notification_policy" -> stringResource(R.string.eta_permission_dnd_summary)
         else -> item.summary.ifBlank { stringResource(when (item.id) {

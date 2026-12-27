@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -168,6 +169,7 @@ internal fun SharedFoldersScreen(
                         if (TerminalRuntime.rootAvailable || Environment.isExternalStorageManager()) {
                             showPicker = true
                         } else {
+                            HarmonySettings.explain(context, "all_files")
                             try {
                                 publicAccessLauncher.launch(Intent(
                                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,

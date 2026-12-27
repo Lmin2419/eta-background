@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.labelRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -168,6 +169,8 @@ internal fun SettingsPageContent(
     val coroutineScope = rememberCoroutineScope()
     var taskNotificationsEnabled by remember { mutableStateOf(AgentExecutionService.taskNotificationsEnabled(context)) }
     val capabilities = rememberDeviceCapabilities()
+    val harmony = capabilities.tools.harmonyContainer
+    val permissions = HarmonySettings.permissions(permissionHealthState, harmony)
     val enhancementHistory = remember(context.applicationContext) { EnhancementSettingsHistory(context) }
     var hasConnectedFramework by remember { mutableStateOf(enhancementHistory.hasConnected) }
 
@@ -708,11 +711,16 @@ internal fun SettingsPageContent(
                 put(R.string.background_notifications_title) { title ->
                     EtaArrowPreference(
                         title = title,
-                        summary = stringResource(if (taskNotificationsEnabled) R.string.background_notifications_enabled
+                        summary = stringResource(if (harmony) R.string.harmony_notifications
+                            else if (taskNotificationsEnabled) R.string.background_notifications_enabled
                             else R.string.background_notifications_disabled),
                         startAction = { EtaPreferenceIcon(icon = EtaSymbols.Notifications, tint = EtaPreferenceColors.Indigo) },
-                        onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) },
+                        onClick = {
+                            HarmonySettings.explain(context, "notifications")
+                            runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                                .onFailure { onNavigate(AppRoute.Permissions) }
+                        },
                     )
                 }
                 put(R.string.appearance_task_completion_alerts) { title ->
@@ -732,7 +740,7 @@ internal fun SettingsPageContent(
                 put(R.string.run_indicators_title) { title ->
                     // 31.1 的「运行进度显示在」2026122105 搬进外观页的「运行提示」，和流光、电脑任务的胶囊放在一起选。
                     EtaArrowPreference(title = title,
-                        summary = stringResource(R.string.layout_run_indicators_entry_summary),
+                        summary = stringResource(if (harmony) R.string.harmony_indicators else R.string.layout_run_indicators_entry_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.Timelapse, tint = EtaPreferenceColors.Indigo) },
                         onClick = { onNavigate(AppRoute.AppearanceSettings) })
                 }
@@ -780,6 +788,7 @@ internal fun SettingsPageContent(
                 put(R.string.speech_settings_title) { title ->
                     EtaArrowPreference(
                         title = title,
+                        summary = if (harmony) stringResource(R.string.harmony_assistant) else null,
                         startAction = { EtaPreferenceIcon(icon = EtaSymbols.Mic, tint = EtaPreferenceColors.Pink) },
                         onClick = { onNavigate(AppRoute.SpeechSettings) },
                     )
@@ -939,6 +948,7 @@ internal fun SettingsPageContent(
                 put(R.string.ui_floating_window_permissions_076b77) { title ->
                     EtaArrowPreference(
                         title = title,
+                        summary = if (harmony) stringResource(R.string.overlay_settings_harmony) else null,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = EtaSymbols.Layers,
@@ -1117,7 +1127,7 @@ internal fun SettingsPageContent(
         }
     }
     val resources = androidx.compose.ui.platform.LocalResources.current
-    val categories = originalGroups.byCategory()
+    val categories = originalGroups.byCategory(harmony)
     val searchHits = if (searchQuery == null) emptyList() else categories.searchGroups().matchingSettings(searchQuery, resources::getString)
     val rows = buildMap<String, @Composable () -> Unit> {
         putAll(header)
@@ -1143,16 +1153,16 @@ internal fun SettingsPageContent(
                                     SettingsCategory.Conversation -> startupConversationItems[startupConversationModes.indexOf(startupConversationMode)]
                                     SettingsCategory.Tools -> featureValue(agentPrefs, Prefs.Keys.AGENT_BROWSER_TOOLS,
                                         R.string.layout_web_on, R.string.layout_web_off)
-                                    SettingsCategory.PhoneTasks -> featureValue(agentPrefs, Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
+                                    SettingsCategory.PhoneTasks -> if (harmony) stringResource(R.string.phone_system_harmony) else featureValue(agentPrefs, Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
                                         R.string.layout_phone_on, R.string.layout_phone_off)
                                     SettingsCategory.Computer -> {
                                         val link by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
                                         stringResource(if (link is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
                                             R.string.desktop_link_connected else R.string.layout_pc_disconnected)
                                     }
-                                    SettingsCategory.Assistant -> assistantRoleStatus.displayValue()
+                                    SettingsCategory.Assistant -> if (harmony) stringResource(R.string.speech_settings_title) else assistantRoleStatus.displayValue()
                                     SettingsCategory.Permissions -> {
-                                        val missing = permissionHealthState.missingCount()
+                                        val missing = permissions.missingCount()
                                         if (missing > 0) stringResource(R.string.layout_missing, missing)
                                         else stringResource(R.string.eta_permissions_ready)
                                     }
@@ -1160,7 +1170,7 @@ internal fun SettingsPageContent(
                                     SettingsCategory.About -> io.github.mangi.eta.BuildConfig.VERSION_CODE.toString()
                                 }
                             }
-                            SettingsCategoryCard(shown, permissionHealthState, values, onNavigate)
+                            SettingsCategoryCard(shown, permissions, values, onNavigate)
                         }
                     }
                     putAll(footer)
@@ -1168,6 +1178,11 @@ internal fun SettingsPageContent(
             }
             if (allowSearchEmptyState && !searchQuery.isNullOrBlank() && searchHits.isEmpty()) put("empty") {
                 io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty), action = { EtaButton(stringResource(R.string.eta_clear_search), onClearSearch) })
+            }
+        } else if (harmony) {
+            put("assistant_unavailable") {
+                Text(stringResource(R.string.harmony_assistant), Modifier.padding(16.dp),
+                    style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
             }
         } else {
             put("assistant_details_description") {

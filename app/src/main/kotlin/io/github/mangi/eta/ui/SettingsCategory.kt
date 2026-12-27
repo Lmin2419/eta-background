@@ -81,9 +81,19 @@ internal enum class SettingsCategory(
     }
 }
 
+/** 搜索和分类页同步过滤，保留用户之前在安卓上设置的值。 */
+internal val androidOnlySettings = setOf(
+    R.string.light_gui_round_effort_setting, R.string.bg_screen_main_wake_title,
+    R.string.ui_eta_system_assistant_003e9b, R.string.native_assistant_title, R.string.assistant_test_open,
+    R.string.ui_long_press_the_power_button_1958d0, R.string.ui_automatically_set_default_assistant_f86963,
+    R.string.eta_more_assistant_settings, R.string.ui_accessibility_enhancement_tools_8fd257,
+    R.string.ui_enforce_accessibility_55e838, R.string.capability_enhancements,
+)
+
 /** 所有设置行按分类和小组重排：分类 → 按 [SettingsCategory.sections] 顺序的小组。没登记的行放在「外观与通用」最后。 */
-internal fun List<SettingsGroup>.byCategory(): Map<SettingsCategory, List<SettingsGroup>> {
+internal fun List<SettingsGroup>.byCategory(harmony: Boolean = false): Map<SettingsCategory, List<SettingsGroup>> {
     val rows = linkedMapOf<Int, @Composable (String) -> Unit>().also { all -> forEach { all.putAll(it.rows) } }
+    if (harmony) rows.keys.removeAll(androidOnlySettings)
     val stray = rows.keys.filter { SettingsCategory.ofRow(it) == null }
     return SettingsCategory.entries.associateWith { category ->
         val groups = category.sections.mapIndexed { index, section ->
