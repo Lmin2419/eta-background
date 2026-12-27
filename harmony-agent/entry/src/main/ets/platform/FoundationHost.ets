@@ -1,3 +1,5 @@
+import { chatBrowser } from '../core/pang/tools/chatBrowser';
+import { BrowserHost } from './BrowserHost';
 import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
@@ -105,7 +107,12 @@ export class FoundationHost {
           } catch (_) {return false;}
         };
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,[remote],toolSettings.snapshot());
+        const extra:ChatTools[]=[remote];
+        if(this.controller.browserAvailable(id)){
+          const host=BrowserHost.instance;
+          extra.push(chatBrowser(host.tools,()=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id),approve));
+        }
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.snapshot());
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
