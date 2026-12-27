@@ -79,7 +79,7 @@ export struct BrowserPanel {
       if(this.loading){Text($r('app.string.tool_browser_loading')).fontColor($r('app.color.pang_text_secondary'))}
       Web({src:'about:blank',controller:this.host.controller}).javaScriptAccess(true).fileAccess(false)
         .domStorageAccess(true).mixedMode(MixedMode.None).layoutWeight(1).width('100%')
-        .onControllerAttached(()=>{this.host.attached=true;})
+        .onAppear(()=>{this.host.attached=true;}).onDisAppear(()=>{this.host.attached=false;this.host.invalidate();})
         .onPageBegin(()=>{this.loading=true;this.host.invalidate();})
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch(()=>this.host.invalidate())
