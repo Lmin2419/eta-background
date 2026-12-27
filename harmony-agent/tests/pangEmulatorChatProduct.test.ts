@@ -24,7 +24,7 @@ test('three real controller text turns through fixture require exactly preserved
  const id=()=>`synthetic-${++seq}`,secret={async put(){secretCalls++;},async get(){secretCalls++;return '';},async remove(){secretCalls++;}};
  async function reopen(){
   const profiles=new ProfileRepository(profileStore,secret,id),chats=new ConversationRepository(chatStore,id),drafts=new DraftRepository(draftStore);
-  const c=new FoundationController({chats,profiles,drafts,uuid:id,transport:()=>{requests++;return new SyntheticChatFixture();},load:async()=>{await profiles.load();await profiles.ensureBuiltInsMerged();await chats.load();await prepareSyntheticChat(profiles,chats);await drafts.load();}});
+  const c=new FoundationController({chats,profiles,drafts,uuid:id,chatTools:()=>{throw Error('text-only provider must never discover tools');},transport:()=>{requests++;return new SyntheticChatFixture();},load:async()=>{await profiles.load();await profiles.ensureBuiltInsMerged();await chats.load();await prepareSyntheticChat(profiles,chats);await drafts.load();}});
   await c.initialize();const actual=c.snapshot();assert.equal(actual.ready,true);assert.equal(actual.chat.provider,FIXTURE_LABEL);assert.equal(syntheticFixtureReady(actual),true);
   assert.equal(syntheticFixtureReady({...actual,ready:false}),false);assert.equal(syntheticFixtureReady({...actual,busy:true}),false);
   assert.equal(syntheticFixtureReady({...actual,selectedProviderId:'other'}),false);assert.equal(syntheticFixtureReady({...actual,picker:{...actual.picker,selectedModel:null}}),false);

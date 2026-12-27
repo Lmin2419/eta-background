@@ -36,7 +36,7 @@ export async function prepareSyntheticChat(profiles:ProfileRepository,chats:Conv
   const custom=profiles.document.profiles.filter(p=>!p.isBuiltIn);
   const conversations=chats.snapshot().conversations;
   if(custom.length===0&&conversations.length===0){
-    await profiles.save({id:'',name:FIXTURE_LABEL,baseUrl:FIXTURE_BASE,model:FIXTURE_MODEL,models:[FIXTURE_MODEL],protocol:'chat_completions',streaming:true,screenshots:false,allowInsecureHttp:false},'',false);
+    await profiles.save({id:'',name:FIXTURE_LABEL,baseUrl:FIXTURE_BASE,model:FIXTURE_MODEL,models:[FIXTURE_MODEL],metadata:[{id:FIXTURE_MODEL,name:FIXTURE_MODEL,source:'custom',toolCall:false}],protocol:'chat_completions',streaming:true,screenshots:false,allowInsecureHttp:false},'',false);
     return;
   }
   if(custom.length!==1||!validProfile(custom[0])||profiles.document.selectedId!==custom[0].id)reject();
