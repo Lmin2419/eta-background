@@ -1,20 +1,22 @@
 {"name":"media45-image-settings","page":"pages/FoundationPreview","steps":[
   {"waitFor":{"id":"eta-composer"},"timeout":20},
   {"tap":{"a11y":"会话历史"}},
-  {"tap":{"a11y":"设置"}},
+  {"tap":{"a11y":"设置"},"settle":2.5},
   {"waitFor":{"id":"pang-settings-category-Tools"},"timeout":10},
-  {"tap":{"id":"pang-settings-category-Tools"}},
+  {"tap":{"id":"pang-settings-category-Tools"},"settle":2.5},
   {"waitFor":{"id":"pang-settings-row-image_gen_settings_title"}},
   {"tap":{"id":"pang-settings-row-image_gen_settings_title"}},
   {"waitFor":{"id":"image-gallery"}},
   {"expect":{"id":"image-enable"}},
   {"expect":{"id":"image-provider"}},
   {"screenshot":"generation-settings"},
-  {"tap":{"id":"image-config-save"}},
+  {"tap":{"id":"image-config-save"},"settle":2.5},
   {"waitFor":{"text":"配置已保存"}},
-  {"tap":{"id":"image-gallery"}},
+  {"tap":{"id":"image-gallery"},"settle":2.5},
   {"waitFor":{"text":"还没有生成的图片"}},
   {"screenshot":"generation-gallery"},
-  {"tap":{"a11y":"返回"}},
-  {"waitFor":{"id":"image-gallery"}}
+  {"tap":{"a11y":"返回"},"settle":2.5},
+  {"waitFor":{"id":"image-gallery"}},
+  {"expect":{"id":"image-config-save","enabled":true}},
+  {"expectMissing":{"text":"还没有生成的图片"}}
 ]}
