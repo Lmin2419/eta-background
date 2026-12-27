@@ -117,7 +117,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
                     title = guidance.first,
                     summary = guidance.second,
                     startAction = { EtaPreferenceIcon(EtaSymbols.Warning, tint = EtaPreferenceColors.Orange) },
-                    endActions = {
+                    // 让整行仍然可点，操作名称在说明下面使用完整的文字宽度。
+                    bottomAction = {
                         Text(guidance.third, style = EtaTheme.type.subhead.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = EtaTheme.colors.textPrimary)
                     },
                     onClick = { openPrimaryHealthFix(context, health) },
