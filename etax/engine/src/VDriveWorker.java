@@ -2716,7 +2716,8 @@ class VDriveWorker implements VDrive.Worker {
                 || !current.pkg.equals(request.optString("package")) || !solePreviewTask(task, from, current.pkg))
             return fail("PREVIEW_UNAVAILABLE", "原任务已经不在预览里");
         JSONObject expected = request.optJSONObject("expectedGeometry");
-        if (!ScreenGeometry.valid(expected)) return fail("STALE_OBSERVATION", "请先等待预览画面");
+        if (!ScreenGeometry.valid(expected) || expected.optInt("displayId", -1) != from)
+            return fail("STALE_OBSERVATION", "请先等待预览画面");
         JSONObject invalid = ScreenGeometry.check(expected, geometry(from).json());
         if (invalid != null) return invalid;
         checkCanceled();
@@ -3111,24 +3112,26 @@ class VDriveWorker implements VDrive.Worker {
         final int reported = readInt(info.getClass(), info, "displayId");
         if (reported <= 0 || reported != displayId) return;
         final boolean busy = selfRaiseRunning || !selfRaiseQuiet(SystemClock.elapsedRealtime());
-        work.post(() -> {
-            if (retired || takenOver || current == null || taskId != launchedTaskId || reported != displayId) return;
-            int launcher = visibleLauncherType();
-            log("event=recents_restart_signal task=" + taskId + " display=" + reported + " busy=" + busy
-                    + " primaryType=" + launcher + " home=" + home
-                    + " cleared=" + cleared + " visible=" + visible);
-            // A restart is ambiguous, even in Overview. Offer directions only.
-            long now = SystemClock.elapsedRealtime();
-            if (busy || cleared || launcher < 0 || handingOver || selfRaiseRunning || !selfRaiseQuiet(now)
-                    || (recentsHintAt != 0 && now - recentsHintAt < 5000) || displayOfTask(taskId) != reported) return;
-            recentsHintAt = now;
-            try {
-                JSONObject reply = proxyA11y(new JSONObject().put("cmd", "preview_hint")
-                        .put("displayId", Display.DEFAULT_DISPLAY), 400);
-                if (reply != null && reply.optBoolean("ok"))
-                    log("event=recents_hint task=" + taskId + " display=" + reported);
-            } catch (org.json.JSONException malformed) { log("event=recents_hint_failed"); }
-        });
+        work.post(() -> handleRestartAttempt(taskId, reported, busy, home, cleared, visible));
+    }
+
+    void handleRestartAttempt(int taskId, int reported, boolean busy, boolean home, boolean cleared, boolean visible) {
+        if (retired || takenOver || current == null || taskId != launchedTaskId || reported != displayId) return;
+        int launcher = visibleLauncherType();
+        log("event=recents_restart_signal task=" + taskId + " display=" + reported + " busy=" + busy
+                + " primaryType=" + launcher + " home=" + home
+                + " cleared=" + cleared + " visible=" + visible);
+        // A restart is ambiguous, even in Overview. Offer directions only.
+        long now = SystemClock.elapsedRealtime();
+        if (busy || cleared || !visible || launcher < 0 || handingOver || selfRaiseRunning || !selfRaiseQuiet(now)
+                || (recentsHintAt != 0 && now - recentsHintAt < 5000) || displayOfTask(taskId) != reported) return;
+        recentsHintAt = now;
+        try {
+            JSONObject reply = proxyA11y(new JSONObject().put("cmd", "preview_hint")
+                    .put("displayId", Display.DEFAULT_DISPLAY), 400);
+            if (reply != null && reply.optBoolean("ok"))
+                log("event=recents_hint task=" + taskId + " display=" + reported);
+        } catch (org.json.JSONException malformed) { log("event=recents_hint_failed"); }
     }
 
     /** Binder thread: the system raised a task. Decide on the work thread, where commands also run. */
