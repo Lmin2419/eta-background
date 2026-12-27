@@ -7,7 +7,21 @@ import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
 import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
 import { VoiceDevice,VoiceStatus } from '../../../entry/src/main/ets/core/speech/voiceSession';
 
+import { readableAnswer } from '../../../entry/src/main/ets/core/speech/readableAnswer';
+import { speechChunks } from '../../../entry/src/main/ets/core/audio';
+
 class FakeDevice implements VoiceDevice {
+  played:string[]=[];
+  playback:VoiceStatus=()=>{};
+  pauses=0;
+  resumes=0;
+  stopped=0;
+  async speak(text:string,status:VoiceStatus):Promise<void>{
+    this.played.push(text);this.playback=status;status('','started');
+  }
+  pause():void{this.pauses++;}
+  resume():void{this.resumes++;this.playback('','started');}
+  stopSpeaking():void{this.stopped++;}
   available=true;
   starts=0;
   cancelled=0;
@@ -99,4 +113,39 @@ test('the device target requests microphone in use only after a gesture and reje
   assert.deepEqual(permission.usedScene,{abilities:['EntryAbility'],when:'inuse'});
   assert.equal(permission.reason,'$string:microphone_reason');
   assert.match(read('default/ets/platform/SpeechService.ets'),/async start\([\s\S]*requestPermissionsFromUser[\s\S]*request!==this.generation[\s\S]*authResults\[0\]!==0[\s\S]*createAudioCapturer/);
+});
+
+test('manual reading revalidates the revealed answer and handles pause, resume, supersession and leaving',async()=>{
+  const {open,voice}=await fixture();
+  let c=await open();c.draft('question');await c.send();await c.runtime.idle();c=await open();
+  const chat=c.snapshot().chat,assistant=chat.messages.find(m=>m.kind==='assistant')!;
+  c.readReply('other',assistant.id,'answer');
+  c.readReply(chat.id,chat.messages[0].id,'question');
+  c.readReply(chat.id,assistant.id,'stale text');
+  assert.deepEqual(voice.played,[]);
+  const read=()=>c.readReply(chat.id,assistant.id,'answer');
+  read();assert.deepEqual(voice.played,['answer']);
+  c.voice.togglePlayback();assert.equal(voice.pauses,1);
+  const late=voice.playback;late('','completed');
+  assert.equal(c.snapshot().voice.phase,'paused');
+  c.voice.togglePlayback();assert.equal(voice.resumes,1);assert.equal(c.snapshot().voice.phase,'playing');
+  c.dictate();await spin();assert.equal(c.snapshot().voice.phase,'listening');
+  late('','completed');assert.equal(c.snapshot().voice.phase,'listening');
+  read();const stopCount=voice.stopped;c.navigateHub('settings');assert.ok(voice.stopped>stopCount);
+  voice.playback('late error','failed');assert.equal(c.snapshot().voice.phase,'idle');
+});
+test('speech follows visible Markdown labels while skipping destinations, code, tables and images',()=>{
+  const source=['# Title','**hello** [name](https://example.org/destination)','![hidden](https://example.org/img)','',
+    '```ts','secret','```','','| header | other |','|---|---|','| private | cell |','','> visible','',
+    '- [x] done','- [ ] open','','https://example.org/private，正文','<script>ignored</script>'].join('\n');
+  const answer=readableAnswer(source);
+  assert.match(answer,/Title/);assert.match(answer,/hello name/);assert.match(answer,/visible/);assert.match(answer,/已完成：done/);
+  assert.match(answer,/未完成：open/);assert.match(answer,/正文/);
+  assert.doesNotMatch(answer,/hidden|destination|example|secret|header|private|ignored|https/);
+});
+test('a long answer survives chunk boundaries intact, including supplementary characters',()=>{
+  const text='a'.repeat(299)+'😀'+'世界'.repeat(13000);
+  const parts=speechChunks(text);
+  assert.equal(parts.join(''),text);
+  assert.ok(parts.every(p=>p.length<=300&&!/[\ud800-\udbff]$/.test(p)));
 });

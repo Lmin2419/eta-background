@@ -8,10 +8,14 @@ export interface VoiceDevice {
   start(result:(text:string)=>void,status:VoiceStatus):Promise<void>;
   finish():Promise<void>;
   cancel():void;
+  speak(text:string,status:VoiceStatus):Promise<void>;
+  pause():void;
+  resume():void;
+  stopSpeaking():void;
 }
 export interface VoiceState {
   available:boolean;
-  phase:'idle'|'opening'|'listening'|'recognizing'|'error';
+  phase:'idle'|'opening'|'listening'|'recognizing'|'preparing'|'playing'|'paused'|'error';
   hold:boolean;
   text:string;
 }
@@ -40,6 +44,7 @@ export class VoiceSession {
     this.commit=()=>{};
     this.state=emptyVoice();
     this.device?.cancel();
+    this.device?.stopSpeaking();
   }
   stop():void {if(!this.owner)return;this.reset();this.changed();}
   private failed(token:number,message:string):void {
@@ -50,6 +55,41 @@ export class VoiceSession {
     this.state.phase='error';
     this.state.text=message;
     this.changed();
+  }
+  async read(owner:string,text:string,completed?:()=>void):Promise<void>{
+    if(!this.device?.available||!owner)return;
+    this.reset();
+    this.owner=owner;
+    const token=this.generation;
+    this.state.phase='preparing';
+    this.changed();
+    if(token!==this.generation)return;
+    try{
+      await this.device.speak(text,(message,event)=>{
+        if(token!==this.generation||this.state.phase==='paused')return;
+        if(event==='started'){
+          this.state.phase='playing';
+          this.changed();
+        }else if(event==='completed'){
+          this.reset();
+          completed?.();
+          this.changed();
+        }else if(event==='failed')this.failed(token,message);
+      });
+    }catch(e){this.failed(token,e instanceof Error?e.message:'');}
+  }
+  togglePlayback():void {
+    const token=this.generation;
+    try{
+      if(this.state.phase==='playing'){
+        this.state.phase='paused';
+        this.device?.pause();
+      }else if(this.state.phase==='paused'){
+        this.state.phase='preparing';
+        this.device?.resume();
+      }else return;
+      this.changed();
+    }catch(e){this.failed(token,e instanceof Error?e.message:'');}
   }
   async listen(owner:string,hold:boolean,accept:(text:string)=>void):Promise<void>{
     if(!this.device?.available||!owner)return;

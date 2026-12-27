@@ -99,6 +99,17 @@ export struct AgentChatInputBar {
   }
   @Builder private composer() {
     Column() {
+      if(this.state.voice.phase==='preparing'||this.state.voice.phase==='playing'||this.state.voice.phase==='paused'){
+        Row({space:S.Dp8}){
+          Text(this.state.voice.phase==='preparing'?$r('app.string.speech_preview_loading'):$r('app.string.read_aloud_notification_title'))
+            .fontSize(F.Body2).layoutWeight(1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          if(this.state.voice.phase!=='preparing'){
+            Button(this.state.voice.phase==='playing'?$r('app.string.overlay_pause'):$r('app.string.overlay_resume'))
+              .id('pang-pause-speech').fontSize(F.Body2).onClick(()=>this.controller?.voice.togglePlayback())
+          }
+          Button($r('app.string.speech_read_stop')).id('pang-stop-speech').fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
+        }.padding(S.Dp8).width('100%')
+      }
       if(this.recording()||this.state.voice.phase==='error'){
         Row({space:S.Dp8}){
           Text(this.speechText()).id('pang-voice-feedback').layoutWeight(1).fontSize(F.Body2).maxLines(3)

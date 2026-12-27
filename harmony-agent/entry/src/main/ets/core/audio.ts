@@ -10,7 +10,16 @@ export function wavPcm(bytes:Uint8Array):Uint8Array{
  }
  if(!format||!pcm?.length||pcm.length%2||pcm.length>1_920_000)throw new Error('WAV 格式或时长无效');return pcm;
 }
-export function speechChunks(text:string):string[]{const cleaned=text.replace(/```[\s\S]*?```/g,'代码块已略过。').replace(/[*#`]/g,'').slice(0,12000),chunks:string[]=[];for(let at=0;at<cleaned.length;at+=300)chunks.push(cleaned.slice(at,at+300));return chunks;}
+export function speechChunks(text:string):string[]{const cleaned=text.replace(/```[\s\S]*?```/g,'代码块已略过。').replace(/[*#`]/g,''),chunks:string[]=[];
+ let current='';
+ for(const character of cleaned){
+  if(current.length+character.length>300){chunks.push(current);current='';}
+  current+=character;
+  if(current.length>=180&&/[。！？.!?\n]/.test(character)){chunks.push(current);current='';}
+ }
+ if(current)chunks.push(current);
+ return chunks;
+}
 
 // Core Speech Kit calls onComplete separately for synthesis (0) and playback
 // (1), potentially out of order. Only a matching playback receipt advances
