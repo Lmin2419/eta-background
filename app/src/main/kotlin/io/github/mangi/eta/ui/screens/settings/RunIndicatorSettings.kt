@@ -155,13 +155,13 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
     val draw = rememberCapsuleDrawable(context)
     val screen = LocalConfiguration.current
     val accessible = rememberOnResume { AgentAccessibilityService.current() != null }
-    val corrected = rememberOnResume { CameraHoles.corrected(CameraHoles.screen(context)) }
+    val corrected = rememberOnResume(screen) { CameraHoles.corrected(CameraHoles.screen(context)) }
     val place = remember(screen, around, phone.harmony, accessible, corrected) {
         CapsulePlacement.resolve(context, context.getSystemService(WindowManager::class.java),
             if (accessible) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
     }
     val normal = HarmonyContainer.detection(context) == HarmonyContainer.Detection.NO
-    val found = CameraHoles.current(context) != null
+    val found = rememberOnResume(screen) { CameraHoles.current(context) != null }
     PhoneSystemPicker(phone)
     EtaPreferenceDivider(hasLeading = false)
     CapsulePlacePicker(around) { next ->
@@ -272,12 +272,18 @@ private fun needsOverlayText(context: Context): Int =
 
 /** 现在读一次，每次回到这页再读一次。 */
 @Composable
-private fun <T> rememberOnResume(read: () -> T): T {
-    var value by remember { mutableStateOf(read()) }
+internal fun <T> rememberOnResume(key: Any? = Unit, read: () -> T): T {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
+    var value by remember(lifecycle, key) { mutableStateOf(read()) }
+    DisposableEffect(lifecycle, key) {
+        // 刚加入已打开的页面也会同步收到 ON_RESUME，不要为滚进来的每一行查两遍系统。
+        var waiting = !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) value = read()
+            if (event == Lifecycle.Event.ON_PAUSE) waiting = true
+            if (event == Lifecycle.Event.ON_RESUME && waiting) {
+                waiting = false
+                value = read()
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
