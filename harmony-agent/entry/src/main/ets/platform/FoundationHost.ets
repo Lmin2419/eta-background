@@ -17,6 +17,7 @@ import { bundleManager, common, Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { deviceInfo, systemDateTime } from '@kit.BasicServicesKit';
 import { HarmonyHttpTransport } from './ModelHttp';
+import { ChatAttachmentStore } from './pang/media/ChatAttachmentStore';
 import { WorkspaceStore } from './WorkspaceStore';
 import { HarmonySystemPort } from './SystemPort';
 import { productTools, ApproveTool } from '../core/foundation/productTools';
@@ -70,6 +71,7 @@ export class FoundationHost {
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const dependencies: FoundationDependencies = {
       chatNotifications,
+      attachments:new ChatAttachmentStore(context),
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>{

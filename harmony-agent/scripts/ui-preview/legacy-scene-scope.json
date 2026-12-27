@@ -438,6 +438,14 @@
         "tools"
       ],
       "accepted_sha256": "bf88b5a6ffdc6447ce2e6f01e6a812b7ec01d04a9dea09fa9d449e893522b348"
+    },
+    "65-pang-attachments.json": {
+      "name": "65-pang-attachments",
+      "lines": [
+        "chat",
+        "media"
+      ],
+      "accepted_sha256": "e61d269a04f0af86a020d1917ee387122f644c477366809c1090a27ea442e9e5"
     }
   }
 }

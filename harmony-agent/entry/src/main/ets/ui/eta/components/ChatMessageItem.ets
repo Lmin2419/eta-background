@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
+import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { AgentChatMessageUi, UserMessageUi, AgentMessageUi, ThinkingMessageUi, SystemNoticeMessageUi, userMessage } from '../../../core/eta/model/conversation';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
 import { EtaComponentSizes as S, MiuixFontSizes as F, EtaMarkdownDefaults as M, EtaMessageDefaults as C } from '../../../core/eta/tokens';
@@ -96,6 +97,9 @@ export struct ChatMessageItem {
   }.margin({top:S.Dp4})}
   @Builder private normalBody(){Column(){
     if(this.message.kind==='user'){
+      if((this.message as UserMessageUi).attachments?.length){
+        ChatAttachmentStrip({controller:this.controller,refs:(this.message as UserMessageUi).attachments||[]})
+      }
       Row(){Column(){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
         if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
       }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})

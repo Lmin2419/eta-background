@@ -1,6 +1,8 @@
 // Attachment entry pattern from AgentChatFileAttachments.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-// Only preview supported; no draft attachment, sending, storage or assistant tool.
+// The preview-only text reader is a separate choice below the three attachment actions.
+import { FoundationController } from '../../../core/foundation/controller';
+import { AttachmentKind } from '../../../core/pang/media/chatAttachments';
 import { common } from '@kit.AbilityKit';
 import { LocalTextPage } from '../../../core/pang/media/selectedTextPreview';
 import { chooseSelectedText } from '../../../core/pang/media/selectedTextPicker';
@@ -11,6 +13,7 @@ import { hideKeyboard } from '../../../platform/EtaKeyboard';
 
 @Component
 export struct SelectedTextAttachmentButton {
+  controller:FoundationController|undefined=undefined;
   @Prop @Watch('ownerChanged') owner:string='';
   @State private sheetVisible:boolean=false;
   @State private pending:boolean=false;
@@ -38,6 +41,16 @@ export struct SelectedTextAttachmentButton {
       else if(answer.status!=='cancelled'){this.failed=true;}
     }finally{this.reading=false;if(this.mounted){this.pending=false;}}
   }
+  @Builder private pick(kind:AttachmentKind,label:Resource,icon:Resource) {
+    Button({type:ButtonType.Normal}){
+      Row({space:S.Dp12}){
+        Image(icon).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))
+        Text(label).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
+      }.width('100%').padding(S.Dp12)
+    }.id('pang-attachment-pick-'+kind).width('100%').enabled(!this.pending).backgroundColor($r('app.color.eta_transparent')).onClick(()=>{
+      this.dismiss();void this.controller?.pickAttachment(kind);
+    })
+  }
   @Builder private content(){
     Column(){
       if(this.pages.length){
@@ -46,11 +59,15 @@ export struct SelectedTextAttachmentButton {
         Row(){Text($r('app.string.attachment_add')).fontSize(F.Body1).layoutWeight(1)
           Button($r('app.string.action_close')).id('pang-attachment-preview-close').onClick(()=>this.dismiss())
         }.width('100%')
+        this.pick('image',$r('app.string.attachment_image'),$r('app.media.pang_symbol_image'))
+        this.pick('camera',$r('app.string.attachment_camera'),$r('app.media.ic_rounded_photo_camera'))
+        this.pick('file',$r('app.string.attachment_file'),$r('app.media.pang_symbol_description'))
+        Divider().margin({top:S.Dp8,bottom:S.Dp12})
         Row(){
           Button({type:ButtonType.Normal}){
             Column({space:S.Dp8}){
               Image($r('app.media.pang_symbol_description')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))
-              Text($r('app.string.attachment_file')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+              Text($r('app.string.doc_source')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
             }.padding(S.Dp12)
           }.id('pang-attachment-preview-file').enabled(!this.pending).backgroundColor($r('app.color.miuix_surface_container_high')).onClick(()=>{void this.choose();})
         }.width('100%').justifyContent(FlexAlign.Start)

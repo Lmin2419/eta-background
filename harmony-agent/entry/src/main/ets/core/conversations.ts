@@ -8,6 +8,7 @@ import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
 import { planLocalTextImport } from './import/localConversationImport';
 import { TokenUsage, usageOf, sumUsage } from './usage';
+import { validAttachment } from './pang/media/attachmentKeys';
 import { chatStepName } from './toolSummary';
 import { Message, RunEvent } from './types';
 import { REASONING_EFFORTS, ReasoningEffort } from './eta/protocol/providerTypes';
@@ -37,7 +38,7 @@ export interface ConversationContext { messages: Message[]; omittedTurns: number
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
 export const TOOL_LABELS: Record<string,string> = {
   open_known_app:'打开已知应用',browser_snapshot:'网页截图',apps_list:'已知应用',system_status:'系统状态',contact_pick:'选择联系人',calendar_draft:'日历草稿',location_once:'获取位置',browser_open:'浏览器导航',browser_read:'读取网页',browser_click:'网页点击',browser_input:'网页输入',delegate_analysis:'次模型分析',skill_read_resource:'技能资源',
-  mcp_call:'MCP 工具',file_delete:'删除文件',file_list:'工作区文件',file_read:'读取文件',file_write:'保存文件',file_edit:'精确编辑',file_search:'搜索文件',memory_read:'读取记忆',memory_write:'保存记忆',time_now:'当前时间',web_fetch:'读取网页',web_search:'网页搜索',
+  read_file:'读取附件',mcp_call:'MCP 工具',file_delete:'删除文件',file_list:'工作区文件',file_read:'读取文件',file_write:'保存文件',file_edit:'精确编辑',file_search:'搜索文件',memory_read:'读取记忆',memory_write:'保存记忆',time_now:'当前时间',web_fetch:'读取网页',web_search:'网页搜索',
   long_press:'长按位置',drag:'拖动对象',scroll:'滚动容器',wait_for:'等待目标',observe_screen:'观察页面', tap_element:'点击控件', tap:'点击位置', swipe:'滑动页面',
   input_text:'输入文字', back:'返回上一页', home:'返回桌面', launch_app:'打开应用', wait:'等待页面', unknown:'未识别的工具'
 };
@@ -92,7 +93,7 @@ export function parseConversationDocument(raw:string):ConversationDocument {
         steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail,...(typeof argsLength==='number'?{argsLength}:{})});
       }
       turns.push({...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
-        mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning,32000),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,5):[]});
+        mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning,32000),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
@@ -128,7 +129,8 @@ export class ConversationRepository {
   /** In-memory identity of the committed document, independent of wall clock. */
   get contentRevision():number{return this.committedRevision;}
   private skipEmpty=false;
-  useEtaEmptyConversationPolicy():void{this.skipEmpty=true;}
+  private hasAttachments:(id:string)=>boolean=()=>false;
+  useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
   snapshot():ConversationDocument{return clone(this.state);}
   acceptCommitted(raw:string):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state=parseConversationDocument(raw);this.committedRevision++;this.loaded=true;this.changed();}
@@ -143,7 +145,7 @@ export class ConversationRepository {
   get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?clone(c):undefined;}
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();
-    return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))
+    return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0||this.hasAttachments(c.id)).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))
       .map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:(c.turns[c.turns.length-1]?.request||'还没有消息').slice(0,100),...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
       .sort((a,b)=>Number(Boolean(a.archived))-Number(Boolean(b.archived)) || (!a.archived&&!b.archived?Number(Boolean(b.pinned))-Number(Boolean(a.pinned)):0) || b.updatedAt-a.updatedAt);
   }
@@ -182,7 +184,7 @@ export class ConversationRepository {
     // Import preserves even previously persisted empty records, while the normal
     // new-chat policy still excludes never-saved empty drafts.
     const previousIds=new Set(previousDurable?.conversations.map(c=>c.id)||[]);
-    const durable=this.skipEmpty?{...next,conversations:next.conversations.filter(c=>c.turns.length>0||previousIds.has(c.id))}:next;
+    const durable=this.skipEmpty?{...next,conversations:next.conversations.filter(c=>c.turns.length>0||this.hasAttachments(c.id)||previousIds.has(c.id))}:next;
     if(this.skipEmpty&&!durable.conversations.some(c=>c.id===durable.selectedId))durable.selectedId=
       durable.conversations.some(c=>c.id===previousDurable?.selectedId)?previousDurable!.selectedId:durable.conversations[0]?.id||'';
     const raw=JSON.stringify(durable);
@@ -379,7 +381,7 @@ export class ConversationRepository {
       if(effort===null)delete c.reasoningOverride;else{if(!REASONING_EFFORTS.includes(effort)||!profileId||!model)throw Error('思考档位无效');c.profileId=profileId;c.preferredModel=model;c.reasoningOverride=effort;}
       await this.commit(next);});
   }
-  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId=''):Promise<{turnId:string;context:ConversationContext}> {
+  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[]):Promise<{turnId:string;context:ConversationContext}> {
     return this.queue(async()=>{
       this.requireLoaded();if(!request.trim() || request.length>CHAT_LIMITS.request) throw new Error('消息不能为空，且最多 8000 字符');
       if(this.state.conversations.reduce((n,c)=>n+c.turns.filter(t=>t.status==='running').length,0)>=this.concurrentLimit) throw new Error('已有任务运行中或等待恢复，请先停止');
@@ -390,7 +392,7 @@ export class ConversationRepository {
       if(c.turns.length>=CHAT_LIMITS.turns) throw new Error('当前会话已达 200 轮，请新建会话');
       const context=conversationContext(c),turnId=runId||this.id(),now=this.now();
       if(c.turns.some(t=>t.id===turnId))throw new Error('运行已经接纳，拒绝重复执行');
-      c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel:modelLabel.slice(0,256),startedAt:now,steps:[],notice:'',...(reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
+      c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel:modelLabel.slice(0,256),startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
       if(!reviseFromTurnId && c.turns.length===1 && !c.manualTitle && c.title==='新会话') c.title=localConversationTitle(request);
       if(c.profileId!==profileId||c.preferredModel!==modelLabel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;c.updatedAt=now;if(!runId)next.selectedId=id;
       await this.commit(next);return {turnId,context};

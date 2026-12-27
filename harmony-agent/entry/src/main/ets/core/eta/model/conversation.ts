@@ -7,6 +7,7 @@ export interface AgentFileReference { displayName: string; absolutePath: string;
 export interface PendingImageUi { id: string; uri: string; dataUrl: string; mimeType: string; }
 export interface PendingFileReferenceUi { id: string; reference: AgentFileReference; }
 export interface QueuedMessageUi {
+  attachments?:string[];
   id: string; content: string; pendingImages: PendingImageUi[];
   pendingFileReferences: PendingFileReferenceUi[]; immediateInterrupt: boolean;
 }
@@ -18,7 +19,7 @@ export type ToolActivityStatusUi = 'Running' | 'Success' | 'Failed' | 'Unknown';
 export type SystemNoticeCode = 'Stopped' | 'EmptyResult' | 'RuntimeFailed' | 'ModelRetry' | 'ContextCompaction' | 'Interrupted';
 export interface TokenUsageUi { contextTokens: number | null; inputTokens: number | null; outputTokens: number | null; reasoningTokens: number | null; cachedTokens: number | null; }
 export interface MessageBase { id: string; kind: string; }
-export interface UserMessageUi extends MessageBase { kind: 'user'; content: string; images: string[]; isEdited: boolean; }
+export interface UserMessageUi extends MessageBase { attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
 export interface AgentMessageUi extends MessageBase {
   kind: 'assistant'; content: string; isStreaming: boolean; renderMarkdown: boolean;
   usage: TokenUsageUi | null; characterEditable: boolean; candidateCount: number;
