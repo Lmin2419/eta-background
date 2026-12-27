@@ -34,7 +34,7 @@ export function openSelectedCsvArtifact(conversation:Conversation|null,selected:
     const body=turn.reply.slice(lines[index+1].start,lines[i].start);
     if(!body.trim())return null;
     // Android Artifact.read titles CSV with the first original line, retaining the raw body.
-    const title=body.replace(/^[\r\n]+|[\r\n]+$/g,'').split(/\r?\n/,1)[0].slice(0,64);
+    const title=body.replace(/^[\r\n]+|[\r\n]+$/g,'').split(/\r\n|\n|\r/,1)[0].slice(0,64);
     return {id:exactId,reference:{...reference},title,body,format:language};
   }
   return null;
