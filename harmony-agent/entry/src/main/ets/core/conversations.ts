@@ -89,7 +89,7 @@ export function parseConversationDocument(raw:string):ConversationDocument {
         const detail=s.detail===undefined?'':string(s.detail,2000);
         const argsLength=s.argsLength;
         if(argsLength!==undefined&&(typeof argsLength!=='number'||!Number.isSafeInteger(argsLength)||argsLength<0||argsLength>Math.min(500,detail.length)))throw new Error('步骤摘要无效，已保留原文件');
-        steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail,...(argsLength!==undefined?{argsLength}:{})});
+        steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail,...(typeof argsLength==='number'?{argsLength}:{})});
       }
       turns.push({...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning,32000),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,5):[]});
