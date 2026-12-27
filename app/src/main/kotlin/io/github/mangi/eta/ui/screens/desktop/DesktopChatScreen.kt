@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.visibleClock
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.CappedFontScale
@@ -30,11 +31,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.mangi.eta.agent.remote.DesktopApproval
 import top.yukonga.miuix.kmp.basic.Icon
-import kotlinx.coroutines.delay
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.agent.remote.DesktopSubagent
 import io.github.mangi.eta.agent.remote.DesktopItem
-import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import android.widget.Toast
@@ -215,13 +214,6 @@ internal fun DesktopChatScreen(
             val lastStart = state.items.lastOrNull { it is DesktopItem.TurnStart }
             val lastEnd = state.items.lastOrNull { it is DesktopItem.TurnEnd }
             lastStart?.takeIf { lastEnd == null || it.seq > lastEnd.seq }?.time
-        }
-    }
-    val runningForMs by produceState<Long?>(null, turnStartedAt) {
-        if (turnStartedAt == null) { value = null; return@produceState }
-        while (true) {
-            value = (System.currentTimeMillis() - turnStartedAt).coerceAtLeast(0)
-            delay(1_000)
         }
     }
     val attachmentsUnsupported = stringResource(R.string.desktop_attachments_unsupported)
@@ -470,6 +462,7 @@ internal fun DesktopChatScreen(
                 enter = fadeIn(tween(EtaTheme.motion.short)) + expandVertically(EtaTheme.motion.contentIn()),
                 exit = fadeOut(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.short))) + shrinkVertically(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium))),
             ) {
+                val runningForMs = turnStartedAt?.let { (visibleClock.now().wallMs - it).coerceAtLeast(0) }
                 DesktopRunStrip(runningForMs, onStop = { run { DesktopBridge.cancel(sessionId) } }, onDetails = { showSettings = true },
                     subagentsOnly = if (state.running) 0 else state.subagentsRunning, onSubagents = { openSubagents() })
             }

@@ -26,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,7 +53,6 @@ import io.github.mangi.eta.agent.terminal.FileActivityPayload
 import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -513,14 +511,7 @@ private fun ToolActivityDetail(
 private fun rememberRunningSeconds(id: String, running: Boolean): Int? {
     if (!running) return null
     val startedAt = rememberSaveable(id) { SystemClock.elapsedRealtime() }
-    var seconds by remember(id) { mutableIntStateOf(0) }
-    LaunchedEffect(id, startedAt) {
-        while (true) {
-            seconds = ((SystemClock.elapsedRealtime() - startedAt) / 1_000).toInt()
-            delay(1_000)
-        }
-    }
-    return seconds
+    return ((visibleClock.now().elapsedMs - startedAt).coerceAtLeast(0) / 1_000).toInt()
 }
 
 internal fun ToolActivityMessageUi.isTerminalTool(): Boolean =

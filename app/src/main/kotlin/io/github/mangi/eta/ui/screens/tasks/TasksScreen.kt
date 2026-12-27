@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import io.github.mangi.eta.ui.components.visibleClock
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.etaAnimateItem
@@ -221,15 +222,8 @@ internal fun CompletedTaskRow(task: CompletedTaskUi, onConversation: (String) ->
 @Composable
 internal fun TaskElapsedText(task: TaskNotificationState, visible: Boolean = true) {
     val started = task.firstPublishedAtElapsedMs ?: return
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val elapsed by produceState((task.completedAtElapsedMs ?: android.os.SystemClock.elapsedRealtime()) - started,
-        task.runId, task.completedAtElapsedMs, visible, lifecycle) {
-        if (task.completedAtElapsedMs != null) value = task.completedAtElapsedMs - started
-        else if (visible && lifecycle.isAtLeast(Lifecycle.State.STARTED)) while (isActive) {
-            value = android.os.SystemClock.elapsedRealtime() - started; delay(1000)
-        }
-    }
-    val seconds = (elapsed.coerceAtLeast(0) / 1000)
+    val now = task.completedAtElapsedMs ?: if (visible) visibleClock.now().elapsedMs else android.os.SystemClock.elapsedRealtime()
+    val seconds = ((now - started).coerceAtLeast(0) / 1000)
     Text(stringResource(R.string.eta_task_elapsed, "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"),
         style = EtaTheme.type.caption.copy(fontFeatureSettings = "tnum"), color = EtaTheme.colors.textTertiary)
 }
