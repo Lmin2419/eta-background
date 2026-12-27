@@ -30,7 +30,7 @@ export async function swapBackupRows(db:RestoreSql,rows:RestoreRows):Promise<voi
   const children=emptyChildDocument();
   if(rows.subagents)children.settings={...rows.subagents,enabled:false};
   docs.set('subagent_sessions',JSON.stringify(children));
-  docs.set('eta_memory_md',rows.memory);
+  if(!rows.preserveMemory)docs.set('eta_memory_md',rows.memory);
   docs.set('drafts',JSON.stringify({version:1,messages:[],providers:[]}));
   if(rows.roles!==undefined)docs.set('pang_local_role_library_v1',rows.roles);
   if(!db.replaceConversations)for(const chat of rows.chats.conversations)chats.set(chat.id,JSON.stringify(chat));

@@ -146,7 +146,7 @@ class Stage {
           r.id.length>128||typeof r.type!=='string'||!r.type||typeof r.content!=='string'||typeof r.sortIndex!=='number'||
           !Number.isSafeInteger(r.sortIndex)||r.sortIndex<0){this.skip('message',idx);return;}
         const owner=r.conversationId,orders=this.positions.get(owner)||new Set<number>();
-        if(this.messageIds.has(r.id)||orders.has(r.sortIndex))invalid();
+        if(this.messageIds.has(r.id)||orders.has(r.sortIndex)){this.skip('message',idx);return;}
         this.messageIds.add(r.id);orders.add(r.sortIndex);this.positions.set(owner,orders);
         const messages=this.messages.get(owner)||[];
         messages.push(await this.store(r,idx,r.sortIndex));this.messages.set(owner,messages);return;
@@ -156,7 +156,7 @@ class Stage {
         this.conversations.push(await this.store(r,idx));return;
       case 'contextCheckpoints':
         if(!r||typeof r.conversationId!=='string'){this.skip('checkpoint',idx);return;}
-        if(this.checkpoints.has(r.conversationId))invalid();
+        if(this.checkpoints.has(r.conversationId)){this.skip('checkpoint',idx);return;}
         this.checkpoints.set(r.conversationId,await this.store(r,idx));return;
       case 'providers':
         if(r&&object(r.provider))this.providers.push({idx,row:r});else this.skip('provider',idx);
@@ -329,7 +329,6 @@ class Stage {
         roles.push(role);byId.set(key,role);
       }catch(_){this.skip('role',item.idx);}
     }
-    if(!roles.length&&this.indices.get('characters'))return;
     const notes=notebook(undefined);
     if(roleplay.persona!=null){
       try{
@@ -361,20 +360,30 @@ class Stage {
       }
       count++;
     }
-    plan.roles=roles;plan.notebook=notes;
+    // Do not replace a whole local role library with an empty one because all
+    // imported cards were incompatible. Bound chat portraits can still restore.
+    if(roles.length||!this.indices.get('characters')){plan.roles=roles;plan.notebook=notes;}
+    else if(roleplay.persona!=null||notes.memories.length)this.skip('settings',1);
     plan.inventory.counts.characters=roles.length;plan.inventory.counts.assets=count;
   }
   async finish():Promise<BackupPlan>{
     const h=this.header,schema=time(h.schemaVersion),now=time(h.exportedAt);
     if(h.format!=='eta-backup'||schema<1||schema>6||h.exportedAt==null||time(h.catalogRevision)>2147483647)invalid();
-    const memory=str(h.memoryMd);
-    if(utf8Size(memory)>1024*1024)invalid();
+    let memory='',preserveMemory=false;
+    if(h.memoryMd!=null){
+      if(typeof h.memoryMd==='string'&&utf8Size(h.memoryMd)<=1024*1024)memory=h.memoryMd;
+      else{this.skip('memory',1);preserveMemory=true;}
+    }
+    if((h.selectedProviderId!=null&&typeof h.selectedProviderId!=='string')||
+       (h.selectedModelId!=null&&typeof h.selectedModelId!=='string')){
+      this.skip('selection',1);delete h.selectedProviderId;delete h.selectedModelId;
+    }
     const imported=this.profiles(),profiles=backupProfiles(h,imported,this.secrets),projects=this.projects(schema,now);
     const chats=await this.chats(now,projects,profiles.selectedId,schema);
     const inventory:BackupInventory={status:'metadata',source:'pang',schema,counts:{
       conversations:chats.conversations.length,records:this.messageCount,projects:projects.length,providers:imported.length,
       models:this.modelCount,checkpoints:this.checkpointCount,characters:null,assets:null,workspaceFiles:null,verifiedWorkspaceBytes:null}};
-    const plan:BackupPlan={chats,profiles,memory,secrets:this.secrets,inventory,skipped:this.skipped,files:this.input.files};
+    const plan:BackupPlan={chats,profiles,memory,preserveMemory,secrets:this.secrets,inventory,skipped:this.skipped,files:this.input.files};
     if(schema>=6)plan.subagents=backupSubagents(h.subagentSettings,this.models,this.skipped);
     await this.restoreRoles(plan);
     return plan;

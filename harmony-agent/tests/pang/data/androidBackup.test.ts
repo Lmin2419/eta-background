@@ -574,3 +574,24 @@ test('v6 subagent settings remap the model ID and clear prior child sessions, ne
     assert.deepEqual(again.skipped,[{kind:'settings',index:1}]);
   }finally{h.db.close();}
 });
+
+test('restore isolates conflicting records and leaves prior memory intact if the incoming memory is unusable',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-restore-collisions-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const doc=sample(),checkpoint={conversationId:'a',historyJson:'[]'};
+  const input={...doc,memoryMd:'字'.repeat(360000),
+    messages:[...doc.messages,{...doc.messages[0],content:'conflict'},{...doc.messages[1],id:'duplicate-position'}],
+    contextCheckpoints:[checkpoint,checkpoint]};
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(input)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  assert.equal(plan.chats.conversations[0].turns[0].reply,'answer');
+  assert.equal(plan.chats.conversations[0].turns.length,1);
+  assert.deepEqual(plan.skipped?.map(r=>r.kind).sort(),['checkpoint','memory','message','message']);
+  const h=harness();
+  try{
+    h.db.exec("INSERT INTO documents VALUES('eta_memory_md','keep')");
+    await installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows));
+    assert.equal((await h.sql.rows('SELECT * FROM documents')).get('eta_memory_md'),'keep');
+    assert.ok((await h.sql.rows('SELECT * FROM conversations')).has('a'));
+  }finally{h.db.close();}
+});

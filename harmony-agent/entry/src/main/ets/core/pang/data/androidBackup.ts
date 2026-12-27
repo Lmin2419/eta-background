@@ -38,12 +38,13 @@ export interface BackupPlan {
   chats:ConversationDocument;
   profiles:ProfileDocument;
   memory:string;
+  preserveMemory?:boolean;
   roles?:LocalRole[];
   notebook?:StoryNotebook;
   // Ephemeral values only. RDB receives no credentials or raw Android document.
   secrets:Map<string,string>;
 }
-export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; roles?:string; subagents?:ChildSettings;}
+export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; preserveMemory?:boolean; roles?:string; subagents?:ChildSettings;}
 export interface BackupPort {
   choose():Promise<Uint8Array|null>;
   open?(bytes:Uint8Array,password:string):Promise<string>;
@@ -239,7 +240,7 @@ export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,c
     })});
     parseProfileDocument(profiles);
     await plan.files?.publish();
-    await commit({chats:plan.chats,profiles,memory:plan.memory,subagents:plan.subagents,
+    await commit({chats:plan.chats,profiles,memory:plan.memory,preserveMemory:plan.preserveMemory,subagents:plan.subagents,
       roles:plan.roles?JSON.stringify({version:1,roles:plan.roles,notebook:plan.notebook}):undefined});
     plan.files?.installed();
   }catch(error){
