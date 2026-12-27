@@ -1,0 +1,22 @@
+{"name": "device-chat-restart", "page": "pages/FoundationPreview", "steps": [
+  {"waitFor": {"id": "eta-composer"}, "timeout": 20},
+  {"tap": {"id": "eta-composer"}, "expectChange": false},
+  {"type": "重启后还在吗 Restart 1"},
+  {"waitFor": {"id": "eta-composer", "text": "重启后还在吗 Restart 1"}},
+  {"tap": {"a11y": "发送", "enabled": true}},
+  {"waitFor": {"contains": "列表第二项"}, "timeout": 20},
+  {"waitFor": {"a11y": "重新生成"}, "timeout": 10},
+  {"screenshot": "before-restart"},
+  {"restart": true},
+  {"waitFor": {"id": "eta-composer"}, "timeout": 20},
+  {"tap": {"a11y": "会话历史"}},
+  {"tap": {"a11y": "重启后还在吗 Restart 1", "within": {"id": "pang-sidebar-list"}}, "expectChange": false},
+  {"waitFor": {"contains": "列表第二项"}, "timeout": 10},
+  {"expect": {"text": "重启后还在吗 Restart 1", "within": {"id": "eta-chat-message-list"}}},
+  {"screenshot": "after-restart"},
+  {"tap": {"id": "eta-composer"}, "expectChange": false},
+  {"type": "再来一句"},
+  {"tap": {"a11y": "发送", "enabled": true}},
+  {"waitFor": {"text": "再来一句", "within": {"id": "eta-chat-message-list"}}, "timeout": 10},
+  {"screenshot": "continued"}
+]}

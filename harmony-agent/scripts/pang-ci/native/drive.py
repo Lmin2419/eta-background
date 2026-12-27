@@ -10,6 +10,7 @@ HDC, KEY, APP = os.environ.get('HDC', 'hdc'), '127.0.0.1:55555', 'com.example.ha
 FILES = f'/data/app/el2/100/base/{APP}/haps/entry/files'
 CRASH = re.compile(r'FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:')
 INTERACTIVE = {'Button', 'TextInput', 'TextArea', 'Search', 'Toggle', 'Checkbox', 'Radio', 'Slider', 'Select'}
+FIELDS = ('TextInput', 'TextArea', 'Search')
 HIDDEN = ('Visibility.Hidden', 'Visibility.None')
 
 class Stop(Exception): pass
@@ -184,7 +185,15 @@ def do(phone, scene, step, report):
     elif 'type' in step:
         phone.look()
         if not phone.spot: raise Stop('先点输入框再输入')
-        phone.look('uitest uiInput text %s >/dev/null; sleep 0.6; ' % shlex.quote(step['type']))
+        field = lambda: next((n for n in phone.nodes if n['type'] in FIELDS and visible(n) and overlap(n['seen'], [*phone.spot, 1, 1])[2] > 0), None)
+        before = field(); old = before['text'] if before else ''
+        # 空输入框连点带输一条命令做完；已经有字时不再点，免得光标跑掉。
+        phone.look(('uitest uiInput text %s' % shlex.quote(step['type']) if old else 'uitest uiInput inputText %d %d %s' % (*phone.spot, shlex.quote(step['type']))) + ' >/dev/null; sleep 0.6; ')
+        after = field(); new = after['text'] if after else ''
+        # 系统的注入工具靠 Ctrl+V 贴字，偶尔把 V 也敲进去；这是工具的错，退格重输一次，再错就如实报。
+        if after and len(new) == len(old) + len(step['type']) + 1 and new.replace('V', '', 1).replace('v', '', 1).lower() in (old + step['type']).lower().replace('v', '', 1):
+            phone.look('i=0; while [ $i -lt %d ]; do uitest uiInput keyEvent 2055 >/dev/null; i=$((i+1)); done; ' % len(new) if len(new) <= 80 else '')
+            phone.look('uitest uiInput text %s >/dev/null; sleep 0.8; ' % shlex.quote(old + step['type'])); return '注入工具多敲了一个 V，已重输'
     elif 'key' in step:
         if step['key'] != 'End': raise Stop('不认识的按键')
         phone.look('uitest uiInput keyEvent 2082 >/dev/null; sleep 0.3; ')
