@@ -4,7 +4,7 @@
 import { i18n, intl } from '@kit.LocalizationKit';
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalUsageSummary,LocalUsageTotals,LocalUsageModel,localUsageSummary,formatLocalUsageCount } from '../../../core/eta/presentation/localUsage';
-import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey,compactUsageCount,usageAxisWeekday } from '../../../core/pang/model/usagePresentation';
+import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey,usageWeekKey,compactUsageCount,usageAxisWeekday } from '../../../core/pang/model/usagePresentation';
 import { PangSpacing as P,PangShapes as R,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -31,7 +31,12 @@ export struct UsageScreen {
   aboutToAppear():void{this.refresh();}
   aboutToDisappear():void{this.report=null;}
   private refresh():void{
-    try{const document=this.readSnapshot();this.report=document?localUsageSummary(document,this.now()):null;}
+    try{
+      const document=this.readSnapshot();
+      const next=document?localUsageSummary(document,this.now()):null;
+      if(next&&(!this.report||usageWeekKey(this.report)!==usageWeekKey(next)))this.selected=next.days.length-1;
+      this.report=next;
+    }
     catch(_){this.report=null;}
   }
   private amount(n:number|null):string{
@@ -99,10 +104,10 @@ export struct UsageScreen {
     Row({space:P.Xs}){
       Button($r('app.string.hig_usage_chart')).layoutWeight(1).fontSize(T.Body)
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(!this.table?$r('app.color.pang_surface'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-chart-toggle').onClick(()=>{this.table=false;})
+        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-chart-toggle').accessibilitySelected(!this.table).onClick(()=>{this.table=false;})
       Button($r('app.string.hig_usage_table')).layoutWeight(1).fontSize(T.Body)
         .fontColor($r('app.color.pang_text_primary')).backgroundColor(this.table?$r('app.color.pang_surface'):$r('app.color.eta_transparent'))
-        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-table-toggle').onClick(()=>{this.table=true;})
+        .constraintSize({minHeight:P.MinTouchTarget}).id('pang-usage-table-toggle').accessibilitySelected(this.table).onClick(()=>{this.table=true;})
     }.width('100%').padding(P.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface_sunken'))
   }
   private entries(summary:LocalUsageSummary):UsageChartEntry[]{return usageChartEntries(summary);}
@@ -137,7 +142,7 @@ export struct UsageScreen {
       Text(index===6?$r('app.string.usage_today_short'):this.axisLabel(entry)).fontSize(T.Caption)
         .id('pang-usage-chart-axis-'+index).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).maxLines(1)
         .textOverflow({overflow:TextOverflow.Ellipsis})
-    }.layoutWeight(1).alignItems(HorizontalAlign.Center).id('pang-usage-chart-day-'+index)
+    }.layoutWeight(1).alignItems(HorizontalAlign.Center).id('pang-usage-chart-day-'+index).accessibilitySelected(this.selected===index)
       .accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.exactAmount(entry.amount)))
       .onClick(()=>{this.selected=index;})
   }
@@ -192,8 +197,12 @@ export struct UsageScreen {
       }else if(!hasUsageHistory(this.report)){
         this.empty()
       }else{
-        this.today(this.report.today)
-        Column(){this.week(this.report)}.padding({left:P.Lg,right:P.Lg})
+        // Rebuild captured builder arguments together on refresh, including
+        // bars whose fraction changed only because the weekly maximum moved.
+        ForEach([this.report],(summary:LocalUsageSummary)=>{
+          this.today(summary.today)
+          Column(){this.week(summary)}.padding({left:P.Lg,right:P.Lg})
+        },(summary:LocalUsageSummary)=>usageWeekKey(summary))
         if(this.report.models.length){
           Column(){
             ForEach([this.report.models],(models:LocalUsageModel[])=>{
