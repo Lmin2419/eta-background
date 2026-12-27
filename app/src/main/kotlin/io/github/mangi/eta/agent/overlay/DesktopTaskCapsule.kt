@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
@@ -187,17 +189,23 @@ private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String
     Column(Modifier.padding(start = side.dp, end = side.dp, bottom = 8.dp)) {
         Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)) {
             tasks.take(DESKTOP_CAPSULE_MAX_ROWS).forEach { task ->
-                Row(
-                    Modifier.revealRow().fillMaxWidth().clickable(role = Role.Button) { onOpenTask(task.id) }
-                        .heightIn(min = CAPSULE_ROW_DP.dp).padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // 只有一个任务时标题已经在上面那一行，这里不再重复一遍。
-                    Text(if (tasks.size == 1) stringResource(R.string.desktop_capsule_open_one) else task.title,
-                        Modifier.weight(1f), color = colors.textPrimary, style = EtaTypography.subhead,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(EtaSymbols.ChevronRight, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(16.dp))
+                // 排队时会话可能插队。按下和抬起之间行被替换，不能把点击送给新会话。
+                key(task.id) {
+                    val motion = EtaTheme.motion
+                    val arrival = remember { Animatable(if (motion.reduceMotion) 1f else 0f) }
+                    LaunchedEffect(motion) { arrival.animateTo(1f, motion.beat()) }
+                    Row(
+                        Modifier.revealRow().graphicsLayer { alpha = arrival.value }.fillMaxWidth().clickable(role = Role.Button) { onOpenTask(task.id) }
+                            .heightIn(min = CAPSULE_ROW_DP.dp).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        // 只有一个任务时标题已经在上面那一行，这里不再重复一遍。
+                        Text(if (tasks.size == 1) stringResource(R.string.desktop_capsule_open_one) else task.title,
+                            Modifier.weight(1f), color = colors.textPrimary, style = EtaTypography.subhead,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(EtaSymbols.ChevronRight, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(16.dp))
+                    }
                 }
             }
         }
