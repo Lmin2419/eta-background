@@ -5,8 +5,8 @@ export const TOOL_ROUTES:readonly PangRouteDeclaration[] = [
   {name:'WebToolsSettings',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'web_tools_settings_title'},
   {name:'Skills',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'route_skills'},
   {name:'Subagents',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'ui_misc_route_subagents'},
-  {name:'McpServers',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'route_mcp_servers'},
-  {name:'McpServerDetail',line:'tools',presentation:'window',argument:'reserved-typed',available:false,existingLocalCallback:null},
+  {name:'McpServers',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'route_mcp_servers'},
+  {name:'McpServerDetail',line:'tools',presentation:'window',argument:'local-id',available:true,linePage:true,existingLocalCallback:null},
   {name:'McpServerHost',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
   {name:'McpServerCalls',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
 ];

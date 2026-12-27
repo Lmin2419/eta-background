@@ -1,3 +1,4 @@
+import { McpServerRepository } from '../eta/mcp/mcpRepository';
 import { ConversationRepository } from '../conversations';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository } from '../profiles';
@@ -87,6 +88,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   };
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
   controller = new FoundationController({ chats, profiles, drafts, transport, appearance,
+    mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
+    mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),
     chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'),device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{

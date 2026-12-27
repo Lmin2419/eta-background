@@ -24,7 +24,8 @@ export struct McpServersScreen {
  private server():McpServer|undefined{return this.state.mcp.servers.find(s=>s.id===this.state.mcp.selectedId);}
  private sync():void{
   // Navigation keeps the list destination mounted below detail; only the current route presents dialogs/toasts.
-  if(this.isDetail?this.state.screen!=='mcpDetail':this.state.screen!=='mcp'){this.dialog?.close();this.dialog=undefined;this.shown='';return;}
+  const page=this.state.linePages[this.state.linePages.length-1]?.name;
+  if(this.isDetail?this.state.screen!=='mcpDetail'&&page!=='McpServerDetail':this.state.screen!=='mcp'&&page!=='McpServers'){this.dialog?.close();this.dialog=undefined;this.shown='';return;}
   const modal=this.state.mcp.modal;
   if(this.shown!==modal){this.dialog?.close();this.dialog=undefined;this.shown=modal;if(modal){this.dialog=new CustomDialogController({builder:McpFormDialog({owner:this.controller,target:modal}),customStyle:true,cancel:()=>this.controller?.mcp?.dismiss()});this.dialog.open();}}
   const notice=this.state.mcp.notice;if(!modal&&notice&&notice!==this.lastNotice){this.getUIContext().getPromptAction().showToast({message:mcpNotice(notice,this.state.mcp.noticeCount)});this.controller?.mcp?.dismissNotice();}this.lastNotice=notice;

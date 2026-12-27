@@ -2,5 +2,9 @@
   {
     "file": "tools44-bundled-skills-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools45-mcp.json",
+    "page": "pages/FoundationPreview"
   }
 ]

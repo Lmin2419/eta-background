@@ -138,7 +138,11 @@ export class FoundationController {
     this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id));
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
-  changed(): void { const isMcp=this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
+  private mcpPage():boolean {
+    const name=this.navigation.linePages.snapshot().at(-1)?.name;
+    return name==='McpServers'||name==='McpServerDetail';
+  }
+  changed(): void { const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
   private selection(id=this.ports.chats.selectedId): ModelChoice | undefined {
     const conversation = this.ports.chats.get(id);
     const profileId = conversation?.profileId || this.ports.profiles.document.selectedId;
@@ -325,9 +329,12 @@ export class FoundationController {
   }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
+    if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
+    if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;
     if(name==='Characters'&&!this.ports.localRoles)return false;
     if(name==='ContextCompactionSettings'&&!this.ports.runtimePreferences)return false;
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
+    if(name==='McpServers'||name==='McpServerDetail')void this.mcp?.open(argument);
     this.error='';this.changed();return true;
   }
   // Explicit local Settings leaf navigation only. These do not invoke a picker,
@@ -367,7 +374,13 @@ export class FoundationController {
   }
   back(): boolean {
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
-    if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){this.navigation.back();this.changed();return true;}
+    if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
+      if(this.mcpPage()&&this.mcp?.snapshot().modal){this.mcp.dismiss();return true;}
+      const detail=this.navigation.linePages.snapshot().at(-1)?.name==='McpServerDetail';
+      this.navigation.back();
+      if(detail&&this.mcpPage())void this.mcp?.open();
+      this.changed();return true;
+    }
     // Back closes the existing local confirmation before it can pop its owning panel.
     if(this.navigation.localPanel&&this.paneMutation){this.dismissPaneMutation();return true;}
     if(this.navigation.localPanel&&this.mutation){this.dismissMessageMutation();return true;}
@@ -384,7 +397,7 @@ export class FoundationController {
   async setLanguage(language:string):Promise<void>{await this.action(async()=>{if(!this.ports.setLanguage)throw new Error('语言服务尚未初始化');this.ports.setLanguage(language);});}
   async updateRuntimePreferences(patch:Partial<RuntimePreferences>):Promise<void>{await this.action(async()=>{if(!this.ports.runtimePreferences)throw Error('运行偏好尚未初始化');await this.ports.runtimePreferences.update(patch);});}
   async updateAppearance(patch:Partial<AppearanceSettings>):Promise<void>{await this.action(async()=>{if(!this.ports.appearance)throw new Error('外观服务尚未初始化');await this.ports.appearance.update(patch);});}
-  openMcp(id=''):void{if(this.busy||!this.mcp)return;if(this.navigation.screen==='memory')this.memory?.close();this.navigation.mcp(id);this.changed();void this.mcp.open(id);}
+  openMcp(id=''):void{if(this.busy||!this.mcp)return;if(this.mcpPage()){this.openLinePage('McpServerDetail',id);return;}if(this.navigation.screen==='memory')this.memory?.close();this.navigation.mcp(id);this.changed();void this.mcp.open(id);}
   async deleteMcp():Promise<void>{if(await this.mcp?.delete())this.back();}
   openMemory():void{if(this.busy||!this.memory)return;const choice=this.selection(),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId),window=profile?.metadata?.find(m=>m.id===choice?.model)?.contextWindow??null;this.navigation.memory();this.changed();void this.memory.refresh(window);}
   openAppearance():void{if(this.busy)return;this.navigation.appearance();this.changed();}

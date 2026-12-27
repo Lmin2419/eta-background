@@ -1,6 +1,7 @@
 // 工具线的页面都从这里挂出来，只有这条线改它。
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { BundledSkillCatalogScreen } from './BundledSkillCatalogScreen';
+import { McpServersScreen } from '../../eta/screens/McpServersScreen';
 @Component
 export struct ToolsPages {
   @Prop state:ShellState=emptyShellState();
@@ -10,6 +11,9 @@ export struct ToolsPages {
   argument:string='';
   build(){
     Column(){
+      if(this.name==='McpServers'||this.name==='McpServerDetail'){
+        McpServersScreen({state:this.state,controller:this.controller,isDetail:this.name==='McpServerDetail'})
+      }
       if(this.name==='Skills'){BundledSkillCatalogScreen({onBack:()=>{this.controller?.back();}})}
     }.width('100%').height('100%')
   }
