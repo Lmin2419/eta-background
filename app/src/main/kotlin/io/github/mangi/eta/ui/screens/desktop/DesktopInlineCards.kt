@@ -139,7 +139,7 @@ internal fun DesktopAskCard(count: Int, plan: Boolean, onOpen: () -> Unit) {
 @Composable
 internal fun DesktopErrorLink(error: DesktopBridgeException, modifier: Modifier = Modifier, showSummary: Boolean = false, detailTitle: String? = null) {
     var details by remember(error.code, error.message) { mutableStateOf(false) }
-    val label = stringResource(R.string.desk37_details)
+    val label = stringResource(R.string.desktop_failure_details)
     Row(modifier.clickable(onClickLabel = label) { details = true }.heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(if (showSummary) error.display(LocalResources.current) else label,
@@ -155,7 +155,7 @@ internal fun DesktopErrorLink(error: DesktopBridgeException, modifier: Modifier 
 internal fun DesktopRejectedModelCard(error: DesktopBridgeException, onModel: () -> Unit, onDismiss: () -> Unit) {
     AttentionCard(title = error.display(LocalResources.current), body = { DesktopErrorLink(error) }) {
         EtaButton(stringResource(R.string.action_close), onDismiss, modifier = Modifier.weight(1f))
-        EtaButton(stringResource(R.string.desk37_choose), onModel, kind = EtaButtonKind.Primary, modifier = Modifier.weight(1f))
+        EtaButton(stringResource(R.string.desktop_failure_choose), onModel, kind = EtaButtonKind.Primary, modifier = Modifier.weight(1f))
     }
 }
 
@@ -170,7 +170,7 @@ internal fun DesktopRetryCard(message: String?, busy: Boolean, onModel: (() -> U
         },
     ) {
         if (hint?.chooseModel == true && onModel != null) {
-            EtaButton(stringResource(R.string.desk37_choose), onModel, enabled = !busy, modifier = Modifier.weight(1f))
+            EtaButton(stringResource(R.string.desktop_failure_choose), onModel, enabled = !busy, modifier = Modifier.weight(1f))
         }
         EtaButton(stringResource(R.string.desktop_retry_action), onRetry, kind = EtaButtonKind.Primary, enabled = !busy, modifier = Modifier.weight(1f))
     }

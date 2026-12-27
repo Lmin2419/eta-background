@@ -37,12 +37,12 @@ internal object AccessibilityRecoveryNotice {
         if (!manager.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        val title = context.getString(R.string.accessibility_lost_title_42)
+        val title = context.getString(R.string.device_accessibility_lost_title)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
         val review = PendingIntent.getActivity(context, NOTICE, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val message = context.getString(if (io.github.mangi.eta.assistant.VolumeShortcut.serviceSelected(context))
-            R.string.power_vol_lost else R.string.accessibility_lost_42)
+            R.string.power_vol_lost else R.string.device_accessibility_lost)
         manager.notify(NOTICE, Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title).setContentText(message)

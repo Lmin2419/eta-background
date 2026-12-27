@@ -873,7 +873,7 @@ fun AgentAppRoot(
                 if (io.github.mangi.eta.ui.app.hub.HubTab.Tasks !in hubBarTabs) add(entry(sym.TaskAlt, stringResource(R.string.hub_tab_tasks), io.github.mangi.eta.ui.app.hub.HubTab.Tasks) {
                     hubDrawerOpen = false; openTasks() })
                 add(entry(sym.Image, stringResource(R.string.hub_tab_images), io.github.mangi.eta.ui.app.hub.HubTab.Images) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Images) { pushRoute(AppRoute.ImageGenGallery) } })
-                add(entry(sym.Inventory2, stringResource(R.string.library39_title), null) {
+                add(entry(sym.Inventory2, stringResource(R.string.artifact_library_title), null) {
                     hubDrawerOpen = false; pushRoute(AppRoute.ArtifactLibrary())
                 })
                 add(entry(sym.Schedule, stringResource(R.string.hub_tab_scheduled), io.github.mangi.eta.ui.app.hub.HubTab.Scheduled) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Scheduled) { pushRoute(AppRoute.ScheduledTasks) } })
@@ -1453,7 +1453,7 @@ fun AgentAppRoot(
                     onBack = ::popRoute,
                     onOpenConversation = { id ->
                         if (agentState.conversationPaneState.conversations.any { it.id == id }) selectConversation(id)
-                        else io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.library39_missing)
+                        else io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.artifact_library_missing)
                     },
                     initialQuery = route.initialQuery,
                     initialEntryId = route.initialEntryId,
@@ -1947,7 +1947,7 @@ fun AgentAppRoot(
             WorkspacePage.Chat -> {
                 val pane = agentState.conversationPaneState
                 val threads = remember(pane.conversations) { pane.conversations.filter { it.archivedAt == null } }
-                WorkspaceList(R.string.fold37_recent, chatRows) {
+                WorkspaceList(R.string.conversation_pane_recent, chatRows) {
                     item { WorkspaceLink(stringResource(R.string.action_new_conversation), EtaSymbols.Add) { createConversation() } }
                     item { WorkspaceLink(stringResource(R.string.hub_settings_search), EtaSymbols.Search) { pushRoute(AppRoute.SettingsSearch) } }
                     item { WorkspaceLink(stringResource(R.string.route_settings), EtaSymbols.Settings) { pushRoute(AppRoute.Settings) } }

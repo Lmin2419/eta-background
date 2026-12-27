@@ -135,7 +135,7 @@ internal fun OneTapGrantCard(
             val summary = when {
                 channel == null && precheck == WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF &&
                     Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2 ->
-                    stringResource(R.string.pairing_return_legacy_42, stringResource(R.string.wireless_adb_action_pair))
+                    stringResource(R.string.device_pairing_return_legacy, stringResource(R.string.wireless_adb_action_pair))
                 channel == null -> stringResource(R.string.layout_one_tap_summary_pair)
                 missing == 0 && wireless -> stringResource(R.string.layout_one_tap_summary_all_on_adb)
                 missing == 0 -> stringResource(R.string.one_tap_summary_all_on)

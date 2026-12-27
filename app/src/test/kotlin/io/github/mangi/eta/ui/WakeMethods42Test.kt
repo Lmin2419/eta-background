@@ -46,17 +46,17 @@ class WakeMethods42Test {
                 fun row(id: Int) = panel.nodes().filter { node ->
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == activity.getString(id) }
                 }
-                listOf(R.string.vivo_assistant_guide, R.string.wake_assistant_42, R.string.tile_add_manually_42,
-                    R.string.wake_icon_42, R.string.wake_overlay_42, R.string.wake_widget_42,
-                    R.string.wake37_compare).forEach { assertEquals(activity.getString(it), 1, row(it).size) }
+                listOf(R.string.vivo_assistant_guide, R.string.device_wake_assistant, R.string.device_tile_add_manually,
+                    R.string.device_wake_icon, R.string.device_wake_overlay, R.string.device_wake_widget,
+                    R.string.power_assistant_compare).forEach { assertEquals(activity.getString(it), 1, row(it).size) }
                 assertTrue(row(R.string.native_assistant_title).isEmpty())
                 assertTrue(row(R.string.power_wake_headline_off).isEmpty())
                 panel.capture("vivo-wake")
-                panel.click(row(R.string.wake37_settings).last())
+                panel.click(row(R.string.power_assistant_settings).last())
                 assertTrue(overlayOpened)
-                panel.click(row(R.string.wake37_compare).single())
+                panel.click(row(R.string.power_assistant_compare).single())
                 assertEquals(1, row(R.string.vivo_compare_privacy).size)
-                assertEquals(1, row(R.string.wake37_before).size)
+                assertEquals(1, row(R.string.power_assistant_before).size)
             } finally { panel.close() }
         } finally {
             VendorSettings.setVivoVersionForTest(null)

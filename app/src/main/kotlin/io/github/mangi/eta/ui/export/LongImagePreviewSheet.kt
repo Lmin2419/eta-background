@@ -87,7 +87,7 @@ internal fun LongImagePreviewSheet(
         colors.canvas.toArgb(), colors.textPrimary.toArgb(),
         colors.textSecondary.toArgb(), colors.userBubble.toArgb(),
     )
-    val omitted = stringResource(R.string.longimage39_images_omitted)
+    val omitted = stringResource(R.string.chat_long_image_images_omitted)
     val labels = ConversationLongImage.Labels(user, assistant) { count -> String.format(omitted, count) }
     var result by remember(owner) { mutableStateOf<LongImagePreviewStage.Result?>(null) }
     var failed by remember(owner) { mutableStateOf(false) }
@@ -108,17 +108,17 @@ internal fun LongImagePreviewSheet(
             failed = true
         }
     }
-    EtaSheet(show = true, title = stringResource(R.string.longimage39_preview),
+    EtaSheet(show = true, title = stringResource(R.string.chat_long_image_preview),
         initiallyExpanded = true, scrollContent = true, allowDismiss = !saving,
         onDismissRequest = { if (!saving) onDismiss() }) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.longimage39_limit), color = colors.textSecondary, style = EtaTheme.type.footnote)
+            Text(stringResource(R.string.chat_long_image_limit), color = colors.textSecondary, style = EtaTheme.type.footnote)
             val files = result?.files
             when {
-                failed -> Text(stringResource(R.string.longimage39_failed), color = colors.textPrimary)
+                failed -> Text(stringResource(R.string.chat_long_image_failed), color = colors.textPrimary)
                 files == null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     EtaProgressTrack(null)
-                    Text(stringResource(R.string.longimage39_loading), color = colors.textSecondary, style = EtaTheme.type.footnote)
+                    Text(stringResource(R.string.chat_long_image_loading), color = colors.textSecondary, style = EtaTheme.type.footnote)
                 }
                 else -> {
                     val file = files[index]
@@ -141,12 +141,12 @@ internal fun LongImagePreviewSheet(
                     if (files.size > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         EtaIconButton({ if (!saving && index > 0) index-- }, enabled = !saving && index > 0) {
-                            Icon(EtaSymbols.ChevronLeft, stringResource(R.string.longimage39_previous), tint = colors.textPrimary)
+                            Icon(EtaSymbols.ChevronLeft, stringResource(R.string.chat_long_image_previous), tint = colors.textPrimary)
                         }
-                        Text(stringResource(R.string.longimage39_page, index + 1, files.size), color = colors.textSecondary,
+                        Text(stringResource(R.string.chat_long_image_page, index + 1, files.size), color = colors.textSecondary,
                             style = EtaTheme.type.footnote)
                         EtaIconButton({ if (!saving && index < files.lastIndex) index++ }, enabled = !saving && index < files.lastIndex) {
-                            Icon(EtaSymbols.ChevronRight, stringResource(R.string.longimage39_next), tint = colors.textPrimary)
+                            Icon(EtaSymbols.ChevronRight, stringResource(R.string.chat_long_image_next), tint = colors.textPrimary)
                         }
                     }
                     val motion = EtaTheme.motion
@@ -157,7 +157,7 @@ internal fun LongImagePreviewSheet(
                             (slideOutHorizontally(motion.calm()) { -side * it / 6 } + fadeOut(motion.contentOut(motion.short))) using null
                     }, label = "long_image_page") { shown ->
                         if (shown == null) EtaProgressTrack(null)
-                        else Image(shown.second.asImageBitmap(), stringResource(R.string.longimage39_page, shown.first + 1, files.size),
+                        else Image(shown.second.asImageBitmap(), stringResource(R.string.chat_long_image_page, shown.first + 1, files.size),
                             Modifier.fillMaxWidth().aspectRatio(shown.second.width.toFloat() / shown.second.height).clip(EtaTheme.shapes.radiusMd))
                     }
                 }

@@ -33,7 +33,7 @@ class RecoveryHints38Test {
             val context = app.createConfigurationContext(Configuration(app.resources.configuration).apply {
                 setLocale(Locale.forLanguageTag(tag))
             })
-            val action = context.getString(R.string.refine37_continue)
+            val action = context.getString(R.string.conversation_recovery_continue)
             val nextSteps = mutableSetOf<String>()
             stages.forEach { (stage, events) ->
                 val id = "recovery-hint-$tag-$stage"

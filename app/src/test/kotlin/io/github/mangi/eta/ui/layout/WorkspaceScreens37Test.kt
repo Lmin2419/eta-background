@@ -36,7 +36,7 @@ class WorkspaceScreens37Test {
         val panel = Stage3TestPanel(host.get()) {
             Box(Modifier.width(width.intValue.dp).fillMaxHeight()) {
                 AdaptiveWorkspace(WorkspacePage.Chat, tabs, HubTab.Chat, {}, HubBadges(), list = {
-                    WorkspaceList(R.string.fold37_recent, rows) {
+                    WorkspaceList(R.string.conversation_pane_recent, rows) {
                         items(36) { i -> WorkspaceLink("旅行日记 · 第 ${i+1} 天", EtaSymbols.Chat, i == 6) {} }
                     }
                 }) {

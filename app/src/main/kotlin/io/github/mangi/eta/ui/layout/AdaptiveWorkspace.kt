@@ -87,7 +87,7 @@ internal fun AdaptiveWorkspace(
         }
         if (sizes.list > 0) {
             val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-            val label = stringResource(R.string.fold37_resize)
+            val label = stringResource(R.string.conversation_pane_resize)
             fun resize(width: Int) { preferred = PaneSizes.at(available, width).list }
             fun save() { prefs.edit { putInt("listWidthDp", preferred) } }
             val maximum = PaneSizes.at(available, 360).list

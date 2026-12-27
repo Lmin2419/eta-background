@@ -37,7 +37,7 @@ class GlobalSearchEmpty39Test {
         assertFalse(empty.copy(creationsComplete = false).permitsEmptyState)
         assertFalse(empty.copy(failed = true).permitsEmptyState)
         assertFalse(empty.copy(creationsFailed = true).permitsEmptyState)
-        for (label in listOf(R.string.search_chats, R.string.search_tasks, R.string.search_skills, R.string.library39_title)) {
+        for (label in listOf(R.string.search_chats, R.string.search_tasks, R.string.search_skills, R.string.artifact_library_title)) {
             assertFalse(empty.copy(groups = listOf(SearchGroup(label, listOf(SearchRow("fixture", "Synthetic") {})))).permitsEmptyState)
         }
     }
@@ -89,7 +89,7 @@ class GlobalSearchEmpty39Test {
     fun librarySearchHintIsDiscoverableAtLargeFontWithoutChangingSettingsOnlyHint() {
         DeviceModeScreens.initEnvironment()
         val app = RuntimeEnvironment.getApplication()
-        val globalHint = app.getString(R.string.library39_global_search_hint)
+        val globalHint = app.getString(R.string.artifact_library_global_search_hint)
         val originalHint = app.getString(R.string.hub_settings_search_hint)
         val sources = GlobalSearchSources(
             refresh = {}, conversations = { emptyList() }, commands = { emptyList() },

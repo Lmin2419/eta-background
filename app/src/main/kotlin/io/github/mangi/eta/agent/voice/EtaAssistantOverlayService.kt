@@ -577,7 +577,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                         speechSettings?.recognitionEnabled == true
                     EtaVoicePanel(
                         state = uiState.copy(interruptible = speaking, interruptHint = interruptHint),
-                        speech = if (microphoneBusy) EtaSpeechState(errorRes = R.string.voice38_microphone_busy) else speechState,
+                        speech = if (microphoneBusy) EtaSpeechState(errorRes = R.string.voice_interruption_microphone_busy) else speechState,
                         recognitionEnabled = speechSettings?.recognitionEnabled,
                         entranceComplete = entryEntranceComplete,
                         onEntranceFinished = {

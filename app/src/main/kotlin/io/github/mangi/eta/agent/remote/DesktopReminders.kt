@@ -133,7 +133,7 @@ internal class DesktopReminders(private val context: Context, private val scope:
             .setStyle(Notification.BigTextStyle().bigText(text))
         if (reply && android.os.Build.VERSION.SDK_INT < 31) {
             builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
-                context.getString(R.string.open_reply_42), UnlockActionActivity.protect(context,
+                context.getString(R.string.device_open_reply), UnlockActionActivity.protect(context,
                     "desktop-reply-$id", DesktopLinkNav.openIntent(context, sessionId, id))).build())
         } else if (reply && android.os.Build.VERSION.SDK_INT >= 31) {
             val intent = receiverIntent(DesktopReminderReceiver.ACTION_REPLY, sessionId, id)

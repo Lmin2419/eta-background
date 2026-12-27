@@ -99,7 +99,7 @@ class PowerBootWorker(app: Context, params: WorkerParameters) : Worker(app, para
         val next = PendingIntent.getActivity(context, 3762, Intent(context, ReviewPowerActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         manager.notify(3762, Notification.Builder(context, channel).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title).setContentText(context.getString(R.string.wake37_attention))
+            .setContentTitle(title).setContentText(context.getString(R.string.power_assistant_attention))
             .setContentIntent(next).setAutoCancel(true).build())
     }
 }
@@ -114,9 +114,9 @@ class ReviewPowerActivity : Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         AlertDialog.Builder(this).setTitle(R.string.native_assistant_title)
-            .setMessage(R.string.wake37_attention)
-            .setPositiveButton(R.string.wake37_assistant) { _, _ -> AssistantRoleHelper.openSystemSettings(this) }
-            .setNeutralButton(R.string.wake37_settings) { _, _ -> openSideKey(this) }
+            .setMessage(R.string.power_assistant_attention)
+            .setPositiveButton(R.string.power_assistant_assistant) { _, _ -> AssistantRoleHelper.openSystemSettings(this) }
+            .setNeutralButton(R.string.power_assistant_settings) { _, _ -> openSideKey(this) }
             .setOnDismissListener { finish() }.show()
     }
 }

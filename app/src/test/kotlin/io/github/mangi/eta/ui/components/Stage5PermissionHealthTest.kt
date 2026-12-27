@@ -337,7 +337,7 @@ class Stage5PermissionHealthTest {
             val title = activity.getString(R.string.one_tap_title)
             assertNotNull(scrollToText(p, title))
             assertNotNull(findNode(activity.getString(R.string.wireless_adb_status_unpaired), p))
-            val returnToPair = activity.getString(R.string.pairing_return_legacy_42, activity.getString(R.string.wireless_adb_action_pair))
+            val returnToPair = activity.getString(R.string.device_pairing_return_legacy, activity.getString(R.string.wireless_adb_action_pair))
             val expectedSummary = if (android.os.Build.VERSION.SDK_INT in 30..32) returnToPair else activity.getString(R.string.layout_one_tap_summary_pair)
             assertNotNull(findNode(expectedSummary, p))
             // 有 Root 的人在同一张卡里直接去开 Root。

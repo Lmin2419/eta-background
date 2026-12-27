@@ -40,13 +40,13 @@ internal fun ReviewPhaseBreakdown39(phases: JSONObject, elapsed: Any?) {
     val colors = EtaTheme.colors
     val segmentColors = listOf(colors.outlineStrong, colors.textTertiary, colors.textPrimary,
         colors.accent, colors.textSecondary)
-    val labels = listOf(R.string.review39_observe, R.string.review39_model, R.string.review39_action,
-        R.string.review39_wait, R.string.review39_recheck)
+    val labels = listOf(R.string.step_review_observe, R.string.step_review_model, R.string.step_review_action,
+        R.string.step_review_wait, R.string.step_review_recheck)
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.review39_phase_title), style = EtaTheme.type.rowTitle, color = colors.textPrimary)
+        Text(stringResource(R.string.step_review_phase_title), style = EtaTheme.type.rowTitle, color = colors.textPrimary)
         ReviewPhases39.duration(elapsed)?.let {
-            Text(stringResource(R.string.review39_elapsed, it), style = EtaTheme.type.footnote, color = colors.textSecondary)
+            Text(stringResource(R.string.step_review_elapsed, it), style = EtaTheme.type.footnote, color = colors.textSecondary)
         }
         if (total > 0) Canvas(Modifier.fillMaxWidth().height(6.dp)) {
             var left = 0f
@@ -57,9 +57,9 @@ internal fun ReviewPhaseBreakdown39(phases: JSONObject, elapsed: Any?) {
             }
         }
         durations.forEachIndexed { i, value ->
-            Text(stringResource(R.string.review39_phase_value, stringResource(labels[i]), value),
+            Text(stringResource(R.string.step_review_phase_value, stringResource(labels[i]), value),
                 color = colors.textPrimary, style = EtaTheme.type.footnote)
         }
-        Text(stringResource(R.string.review39_action_note), color = colors.textSecondary, style = EtaTheme.type.footnote)
+        Text(stringResource(R.string.step_review_action_note), color = colors.textSecondary, style = EtaTheme.type.footnote)
     }
 }

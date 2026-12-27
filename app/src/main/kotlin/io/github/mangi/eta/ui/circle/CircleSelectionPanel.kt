@@ -41,15 +41,15 @@ internal fun CircleSelectionPanel(
     val currentRegions by rememberUpdatedState(regions)
     Column(modifier.fillMaxSize().background(palette.canvas).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.circle39_title), style = EtaTheme.type.title1,
+        Text(stringResource(R.string.selection_assistant_title), style = EtaTheme.type.title1,
             color = palette.textPrimary)
-        Text(stringResource(if (image == null) R.string.circle39_unavailable else R.string.circle39_instruction),
+        Text(stringResource(if (image == null) R.string.selection_assistant_unavailable else R.string.selection_assistant_instruction),
             style = EtaTheme.type.footnote, color = palette.textSecondary)
         if (image != null) {
             // Fit the whole source image without changing pixel mapping; the unused bands
             // share the page canvas rather than looking like additional image content.
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                Image(image, stringResource(R.string.circle39_image), Modifier.fillMaxSize(),
+                Image(image, stringResource(R.string.selection_assistant_image), Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit)
                 Canvas(Modifier.fillMaxSize().testTag("circle39-canvas").pointerInput(image) {
                     awaitEachGesture {
@@ -146,11 +146,11 @@ internal fun CircleSelectionPanel(
                 }
             }
         } else Spacer(Modifier.weight(1f))
-        EtaButton(stringResource(R.string.circle39_select), {
+        EtaButton(stringResource(R.string.selection_assistant_select), {
             chosen?.let(onConfirm)
         }, modifier = Modifier.fillMaxWidth(), enabled = image != null && chosen != null,
             kind = EtaButtonKind.Primary)
-        EtaButton(stringResource(R.string.circle39_cancel), onCancel,
+        EtaButton(stringResource(R.string.selection_assistant_cancel), onCancel,
             modifier = Modifier.fillMaxWidth(), kind = EtaButtonKind.Ghost)
     }
 }

@@ -111,7 +111,7 @@ internal class ArtifactWebActivity : ComponentActivity() {
                 Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).safeDrawingPadding()) {
                     WebArtifactBar(item, version, ::finish)
                     if (stopped) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        if (oldWebView) Text(stringResource(R.string.update_webview_42))
+                        if (oldWebView) Text(stringResource(R.string.device_update_webview))
                         else EtaButton(stringResource(R.string.artifact_retry), { if (CardProcess.ready) open() else finish() })
                     } else AndroidView(factory = { root }, modifier = Modifier.fillMaxWidth().weight(1f))
                 }

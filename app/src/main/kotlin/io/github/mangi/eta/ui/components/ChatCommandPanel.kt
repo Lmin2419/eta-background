@@ -34,7 +34,7 @@ import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 
 internal enum class ChatCommandKind(val label: Int) {
     Task(R.string.command_task), Skill(R.string.command_skill), Character(R.string.command_character),
-    File(R.string.ref42_file), Conversation(R.string.ref42_chat), Memory(R.string.ref42_memory), Mcp(R.string.ref42_mcp)
+    File(R.string.composer_reference_file), Conversation(R.string.composer_reference_chat), Memory(R.string.composer_reference_memory), Mcp(R.string.composer_reference_mcp)
 }
 
 internal data class ChatCommand(val kind: ChatCommandKind, val id: String, val name: String, val draft: String = "") {
@@ -154,8 +154,8 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
         .background(colors.surface).border(1.dp, colors.outline, shape).testTag(if (menu.references) "chat-reference-panel" else "chat-command-panel")) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(when {
-                menu.atLimit -> R.string.ref42_limit
-                menu.references -> R.string.ref42_header
+                menu.atLimit -> R.string.composer_reference_limit
+                menu.references -> R.string.composer_reference_header
                 else -> R.string.command_panel
             }), modifier = Modifier.weight(1f),
                 style = EtaTheme.type.subhead, color = colors.textSecondary)
@@ -187,7 +187,7 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
                         .clickable { menu.choose(item) }.semantics {
                             selected = active
                             if (menu.references) contentDescription = resources.getString(
-                                R.string.ref42_announce, resources.getString(item.kind.label), item.name,
+                                R.string.composer_reference_announce, resources.getString(item.kind.label), item.name,
                             )
                         }
                         .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),

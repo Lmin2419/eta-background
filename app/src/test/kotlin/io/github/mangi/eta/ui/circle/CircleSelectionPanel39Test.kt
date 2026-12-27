@@ -121,7 +121,7 @@ class CircleSelectionPanel39Test {
             fun label(id: Int) = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == host.get().getString(id) }
             }
-            panel.click(label(R.string.circle39_select))
+            panel.click(label(R.string.selection_assistant_select))
             val box = requireNotNull(selected)
             assertTrue(kotlin.math.abs(box.left - expected.left) <= 2)
             assertTrue(kotlin.math.abs(box.top - expected.top) <= 2)
@@ -137,13 +137,13 @@ class CircleSelectionPanel39Test {
             panel.advance(4)
             assertNull(selected)
             panel.capture("circle39/$name/resized")
-            panel.click(label(R.string.circle39_select))
+            panel.click(label(R.string.selection_assistant_select))
             val resized = requireNotNull(selected)
             assertTrue(abs(resized.left - expected.left) <= 2)
             assertTrue(abs(resized.top - expected.top) <= 2)
             assertTrue(abs(resized.right - 330) <= 2)
             assertTrue(abs(resized.bottom - 450) <= 2)
-            panel.click(label(R.string.circle39_cancel))
+            panel.click(label(R.string.selection_assistant_cancel))
             assertTrue(cancelled)
         } finally {
             panel.close()

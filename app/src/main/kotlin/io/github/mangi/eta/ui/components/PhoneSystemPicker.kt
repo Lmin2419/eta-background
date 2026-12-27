@@ -106,8 +106,8 @@ internal fun PhoneSystemPicker(choice: PhoneSystemChoice, modifier: Modifier = M
         }
     }
     if (confirmAndroid) {
-        EtaWindowDialog(show = true, title = stringResource(R.string.island42_switch),
-            summary = stringResource(R.string.island42_confirm), onDismissRequest = { confirmAndroid = false }) {
+        EtaWindowDialog(show = true, title = stringResource(R.string.task_island_switch),
+            summary = stringResource(R.string.task_island_confirm), onDismissRequest = { confirmAndroid = false }) {
             MiuixDialogActions(
                 confirmText = stringResource(R.string.phone_system_android),
                 onCancel = { confirmAndroid = false },

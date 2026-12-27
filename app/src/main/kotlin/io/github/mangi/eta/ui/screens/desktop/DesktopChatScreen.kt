@@ -292,7 +292,7 @@ internal fun DesktopChatScreen(
                 val newId = created.sessionId
                 if (created.workspaceMoved) {
                     io.github.mangi.eta.ui.components.EtaToastCenter.show(context,
-                        resources.getString(if (text != null) R.string.desk39_workspace_moved_unsent else R.string.desk39_workspace_moved), Toast.LENGTH_LONG)
+                        resources.getString(if (text != null) R.string.desktop_connection_workspace_moved_unsent else R.string.desktop_connection_workspace_moved), Toast.LENGTH_LONG)
                     onOpenDesktopSession(newId)
                     return@launch
                 }
@@ -731,7 +731,7 @@ internal fun DesktopChatScreen(
             ?: stringResource(R.string.desktop_context_none)
     } else null
     val legacyPlugin = desktopNeedsDeskUpgrade(server?.version) && connection is DesktopBridgeClient.State.Connected
-    val upgradeHint = if (legacyPlugin) stringResource(R.string.desk37_plugin) else null
+    val upgradeHint = if (legacyPlugin) stringResource(R.string.desktop_failure_plugin) else null
     val deskLedger = if (server?.supports("ledger") == true) {
         state.stats?.let { stats -> (stats.llmMs + stats.toolMs).takeIf { it > 0 } }?.let { resources.getString(R.string.desktop_ledger_total_time, formatDuration(resources, it)) }
             ?: stringResource(R.string.desktop_ledger_summary)

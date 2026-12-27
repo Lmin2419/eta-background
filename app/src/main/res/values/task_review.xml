@@ -50,13 +50,13 @@
     <string name="review_final_observe_failed">Could not observe the screen</string>
     <string name="review_final_action_failed">An action failed</string>
     <string name="review_final_unknown">Unknown</string>
-    <string name="review39_phase_title">Measured time by phase</string>
-    <string name="review39_elapsed">Overall elapsed: %1$d ms</string>
-    <string name="review39_observe">Observe screen</string>
-    <string name="review39_model">Model</string>
-    <string name="review39_action">Action tool</string>
-    <string name="review39_wait">Explicit wait</string>
-    <string name="review39_recheck">Recheck</string>
-    <string name="review39_phase_value">%1$s: %2$d ms</string>
-    <string name="review39_action_note">Action tool time may include internal waiting or rechecking; measured phases do not necessarily cover total elapsed time.</string>
+    <string name="step_review_phase_title">Measured time by phase</string>
+    <string name="step_review_elapsed">Overall elapsed: %1$d ms</string>
+    <string name="step_review_observe">Observe screen</string>
+    <string name="step_review_model">Model</string>
+    <string name="step_review_action">Action tool</string>
+    <string name="step_review_wait">Explicit wait</string>
+    <string name="step_review_recheck">Recheck</string>
+    <string name="step_review_phase_value">%1$s: %2$d ms</string>
+    <string name="step_review_action_note">Action tool time may include internal waiting or rechecking; measured phases do not necessarily cover total elapsed time.</string>
 </resources>

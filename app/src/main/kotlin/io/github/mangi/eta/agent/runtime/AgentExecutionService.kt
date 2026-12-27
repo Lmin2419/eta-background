@@ -898,7 +898,7 @@ internal class AgentExecutionService : Service() {
                 }
                 if (android.os.Build.VERSION.SDK_INT < 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
                     actions.add(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
-                        context.getString(R.string.open_reply_42), UnlockActionActivity.protect(context,
+                        context.getString(R.string.device_open_reply), UnlockActionActivity.protect(context,
                             "compose-${task.runId}", conversationIntent(context, task.conversationId, compose = true))).build())
                 } else if (android.os.Build.VERSION.SDK_INT >= 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
                     val replyIntent = Intent(context, AgentExecutionService::class.java).setAction(ACTION_REPLY)

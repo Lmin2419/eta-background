@@ -127,9 +127,9 @@ private fun DesktopBridgeException.describe(resources: android.content.res.Resou
     "archived" -> resources.getString(R.string.desktop_error_archived)
     "invalid", "refused" -> resources.getString(R.string.desktop_error_refused)
     "unavailable" -> resources.getString(R.string.desktop_error_unavailable)
-    "internal", "gateway/internal" -> resources.getString(R.string.desk39_diagnose)
+    "internal", "gateway/internal" -> resources.getString(R.string.desktop_connection_diagnose)
     "offline" -> resources.getString(R.string.desktop_error_offline)
-    "timeout" -> resources.getString(R.string.desk39_timeout)
-    else -> resources.getString(R.string.desk39_diagnose)
+    "timeout" -> resources.getString(R.string.desktop_connection_timeout)
+    else -> resources.getString(R.string.desktop_connection_diagnose)
 }
 

@@ -1956,7 +1956,7 @@ internal class AgentAppState(
                 }
                 io.github.mangi.eta.ui.components.EtaToastCenter.show(
                     appContext,
-                    appContext.getString(if (target.references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.ref42_deferred),
+                    appContext.getString(if (target.references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.composer_reference_deferred),
                     Toast.LENGTH_SHORT,
                 )
                 return
@@ -2075,7 +2075,7 @@ internal class AgentAppState(
                 )
                 io.github.mangi.eta.ui.components.EtaToastCenter.show(
                     appContext,
-                    appContext.getString(if (references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.ref42_deferred),
+                    appContext.getString(if (references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.composer_reference_deferred),
                     Toast.LENGTH_SHORT,
                 )
                 paused?.let { AgentRuntimeService.dispatchNotificationAction(AgentExecutionService.ACTION_RESUME_RUN, it.runId) }
@@ -2197,7 +2197,7 @@ internal class AgentAppState(
 
         if (references.isEmpty()) return submitIfAllowed(state)
         if (!ReferenceTokens.withinLimit(references)) {
-            EtaToastCenter.show(appContext, R.string.ref42_limit)
+            EtaToastCenter.show(appContext, R.string.composer_reference_limit)
             return
         }
         val sources = ReferenceSources(
@@ -2218,7 +2218,7 @@ internal class AgentAppState(
                     val id = (token.payload as? ComposerItemPayload.ConversationRef)?.conversationId
                     id != null && (id in pendingConversationDeletes || id !in conversationsById)
                 }) {
-                EtaToastCenter.show(appContext, R.string.ref42_missing, Toast.LENGTH_LONG)
+                EtaToastCenter.show(appContext, R.string.composer_reference_missing, Toast.LENGTH_LONG)
                 return@launch
             }
             submitIfAllowed(current)
@@ -2330,7 +2330,7 @@ internal class AgentAppState(
             state.messages.getOrNull(editBoundary.userMessageIndex + 1)?.id == OfflineTurn37.PREFIX + userMessage.id
         if ((editBoundary == null || editingWaiting) && !preserveCurrentDraft && state.roleplay == null &&
             OfflineTurn37.requiresNetwork(endpoint) && OfflineTurn37.disconnected(appContext)) {
-            val waiting = OfflineTurn37.marker(userMessage, appContext.getString(R.string.refine37_wait_net))
+            val waiting = OfflineTurn37.marker(userMessage, appContext.getString(R.string.conversation_recovery_wait_net))
             updateConversation(conversationId, state.copy(
                 input = "", draftReferences = emptyList(), inputSyncVersion = state.inputSyncVersion + 1,
                 pendingImages = emptyList(), pendingFileReferences = emptyList(),
@@ -2576,7 +2576,7 @@ internal class AgentAppState(
         if (isBranchingCurrentConversation || state.roleplay != null || conversationId.isReadOnlyExternalArchiveConversation()) return
         val endpoint = providers.enabledModel(state.effectiveModelId)?.provider?.baseUrl
         if (OfflineTurn37.requiresNetwork(endpoint) && OfflineTurn37.disconnected(appContext)) return
-        dispatchMessageToConversation(conversationId, state, appContext.getString(R.string.refine37_resume_prompt),
+        dispatchMessageToConversation(conversationId, state, appContext.getString(R.string.conversation_recovery_resume_prompt),
             emptyList(), emptyList(), editBoundary = null, preserveCurrentDraft = true)
     }
 

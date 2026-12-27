@@ -48,7 +48,7 @@ internal fun decodeProviderFrame(payload: String): org.json.JSONObject = try {
 } catch (_: org.json.JSONException) {
     throw AgentModelFailure(
         "INVALID_PROVIDER_FRAME", false,
-        io.github.mangi.eta.core.AppStrings.get(io.github.mangi.eta.R.string.refine37_bad_frame,
+        io.github.mangi.eta.core.AppStrings.get(io.github.mangi.eta.R.string.conversation_recovery_bad_frame,
             "服务返回的数据不完整，请检查模型接口再重试。"),
     )
 }

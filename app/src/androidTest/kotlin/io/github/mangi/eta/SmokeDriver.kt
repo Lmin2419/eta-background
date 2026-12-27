@@ -1186,7 +1186,7 @@ class SmokeDriver : Instrumentation() {
             checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
             snap("vivo-permissions-bottom")
             open(AppRoute.SettingsCategory("Assistant"))
-            val entry = text(if (sdk == 30) "wake_methods_42" else "native_assistant_title")
+            val entry = text(if (sdk == 30) "device_wake_methods" else "native_assistant_title")
             val wake = checkNotNull(find(entry, 6))
             command("input tap ${wake.centerX()} ${wake.centerY()}")
             SystemClock.sleep(1500)

@@ -51,8 +51,8 @@ class RefineSettings37Test {
 
     @Test fun summaryIsBrief() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
-        assertTrue(app.getString(io.github.mangi.eta.R.string.refine37_preset_guide).length <= 20)
-        assertTrue(app.getString(io.github.mangi.eta.R.string.refine37_usage_summary).length <= 16)
+        assertTrue(app.getString(io.github.mangi.eta.R.string.conversation_recovery_preset_guide).length <= 20)
+        assertTrue(app.getString(io.github.mangi.eta.R.string.conversation_recovery_usage_summary).length <= 16)
     }
 
     @Test fun light() = render("light")

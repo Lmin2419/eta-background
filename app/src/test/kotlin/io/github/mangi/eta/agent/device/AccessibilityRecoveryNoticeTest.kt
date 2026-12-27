@@ -28,7 +28,7 @@ class AccessibilityRecoveryNoticeTest {
         AccessibilityRecoveryNotice.connected(app)
         assertFalse(ShizukuAccess.healAccessibility(app))
         val row = manager.activeNotifications.single()
-        assertEquals(app.getString(R.string.accessibility_lost_title_42), row.notification.extras.getCharSequence("android.title"))
+        assertEquals(app.getString(R.string.device_accessibility_lost_title), row.notification.extras.getCharSequence("android.title"))
         assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, shadowOf(row.notification.contentIntent).savedIntent.action)
         manager.cancel(row.id)
         repeat(3) { assertFalse(ShizukuAccess.healAccessibility(app)) }

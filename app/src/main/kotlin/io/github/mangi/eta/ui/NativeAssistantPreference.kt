@@ -81,7 +81,7 @@ internal fun NativeAssistantPreference(context: Context, onOpenPermissions: () -
     var show by remember { mutableStateOf(false) }
     val state by NativeAssistantSettings.state.collectAsState()
     val legacy = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-    val title = stringResource(if (legacy) R.string.wake_methods_42 else R.string.native_assistant_title)
+    val title = stringResource(if (legacy) R.string.device_wake_methods else R.string.native_assistant_title)
     val canConfigure = remember(context, show) { powerPressAvailable(context) }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner, show) {
@@ -94,7 +94,7 @@ internal fun NativeAssistantPreference(context: Context, onOpenPermissions: () -
     EtaArrowPreference(
         title = title,
         modifier = Modifier.testTag("native_assistant_wake"),
-        summary = stringResource(if (legacy) R.string.wake_methods_summary_42 else R.string.native_assistant_entry_summary),
+        summary = stringResource(if (legacy) R.string.device_wake_methods_summary else R.string.native_assistant_entry_summary),
         startAction = { EtaPreferenceIcon(EtaSymbols.PowerSettingsNew, tint = EtaPreferenceColors.Yellow) },
         onClick = {
             show = true
@@ -228,12 +228,12 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
         }
 
         if (state.adapter == PowerKeyAdapter.COLOROS) ColorKeyGuide(state)
-        if (samsung) SystemKeyGuide(actions, R.string.wake37_side)
+        if (samsung) SystemKeyGuide(actions, R.string.power_assistant_side)
         if (vivo) Text(stringResource(R.string.power_system_switch), style = EtaTheme.type.headline, color = colors.textPrimary)
         if (state.detected == PowerKeyAdapter.HYPEROS) {
             val prefs = androidx.compose.ui.platform.LocalContext.current.powerPrefs()
             var enabled by remember { mutableStateOf(prefs.getBoolean(AUTO_REPAIR, true)) }
-            val label = stringResource(R.string.wake37_repair)
+            val label = stringResource(R.string.power_assistant_repair)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f), style = EtaTheme.type.headline, color = colors.textPrimary)
                 io.github.mangi.eta.ui.components.EtaSwitch(enabled, {
@@ -241,7 +241,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
                     prefs.edit { putBoolean(AUTO_REPAIR, it) }
                 }, label = label)
             }
-            Footnote(stringResource(R.string.wake37_scope))
+            Footnote(stringResource(R.string.power_assistant_scope))
         }
         // 三步
         Column(Modifier.fillMaxWidth().background(colors.surfaceSunken, EtaTheme.shapes.radiusLg).padding(vertical = 4.dp)) {
@@ -480,22 +480,22 @@ private fun SystemKeyGuide(actions: NativeAssistantActions, sideLabel: Int) {
         }
     }
     val steps = listOf(
-        Triple(R.string.wake37_assistant, checks.assistant, {
+        Triple(R.string.power_assistant_assistant, checks.assistant, {
             io.github.mangi.eta.agent.voice.AssistantRoleHelper.openSystemSettings(context)
             Unit
         }),
-        Triple(R.string.wake37_overlay, checks.overlay, actions.onOpenOverlay),
+        Triple(R.string.power_assistant_overlay, checks.overlay, actions.onOpenOverlay),
         Triple(sideLabel, checks.mapped, { io.github.mangi.eta.assistant.openSideKey(context) }),
     )
     Column(Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusLg)) {
         steps.forEachIndexed { i, (title, checked, launch) ->
             if (i > 0) StepDivider()
             StepRow(i + 1, stringResource(title), done = checked, active = !checked) {
-                EtaButton(stringResource(R.string.wake37_settings), launch, kind = EtaButtonKind.Tonal)
+                EtaButton(stringResource(R.string.power_assistant_settings), launch, kind = EtaButtonKind.Tonal)
             }
         }
     }
-    Footnote(stringResource(R.string.wake37_unverified))
+    Footnote(stringResource(R.string.power_assistant_unverified))
 }
 
 @Composable
@@ -508,13 +508,13 @@ private fun ColorKeyGuide(state: NativeAssistantUiState) {
             }
     }
     if (state.route != "root") {
-        Notice(stringResource(if (canSelect) R.string.wake37_select else R.string.wake37_need_root), null, false)
-        if (canSelect) EtaButton(stringResource(R.string.wake37_settings), {
+        Notice(stringResource(if (canSelect) R.string.power_assistant_select else R.string.power_assistant_need_root), null, false)
+        if (canSelect) EtaButton(stringResource(R.string.power_assistant_settings), {
             io.github.mangi.eta.agent.voice.AssistantRoleHelper.openSystemSettings(context)
         }, kind = EtaButtonKind.Tonal)
     }
     if (io.github.mangi.eta.assistant.OplusPowerContract.isTrial(Build.MODEL, Build.VERSION.SDK_INT)) {
-        Notice(stringResource(R.string.wake37_trial), null, true)
+        Notice(stringResource(R.string.power_assistant_trial), null, true)
     }
 }
 
@@ -528,7 +528,7 @@ private fun PowerComparisonPanel(configured: Boolean, onFinished: () -> Unit = {
     var samples by remember { mutableStateOf(emptyList<PowerComparison>()) }
     var failed by remember { mutableStateOf(false) }
     var applied by remember { mutableStateOf(PowerLearning.exists(ctx)) }
-    EtaArrowPreference(title = stringResource(if (legacy) R.string.wake37_compare else R.string.power_learn_title),
+    EtaArrowPreference(title = stringResource(if (legacy) R.string.power_assistant_compare else R.string.power_learn_title),
         onClick = { open = !open })
     if (!open) return
     if (applied) {
@@ -550,12 +550,12 @@ private fun PowerComparisonPanel(configured: Boolean, onFinished: () -> Unit = {
         }
     }
     if (index < 3) {
-        if (index > 0) EtaButton(stringResource(R.string.wake37_change), {
+        if (index > 0) EtaButton(stringResource(R.string.power_assistant_change), {
             if (VendorSettings.isVivo()) io.github.mangi.eta.assistant.openVivoPowerSettings(ctx)
             else io.github.mangi.eta.assistant.openSideKey(ctx)
         }, enabled = !busy, kind = EtaButtonKind.Tonal)
         val title = when (index) {
-            0 -> if (legacy) R.string.wake37_before else R.string.power_learn_one
+            0 -> if (legacy) R.string.power_assistant_before else R.string.power_learn_one
             1 -> R.string.power_learn_two
             else -> R.string.power_learn_three
         }
@@ -567,7 +567,7 @@ private fun PowerComparisonPanel(configured: Boolean, onFinished: () -> Unit = {
         }, enabled = !busy, loading = busy, kind = EtaButtonKind.Tonal)
     } else {
         val matches = LearnedPowerSwitch.candidates(samples[0], samples[1], samples[2])
-        if (matches.isEmpty()) Footnote(stringResource(R.string.wake37_none))
+        if (matches.isEmpty()) Footnote(stringResource(R.string.power_assistant_none))
         else {
             val description = matches.joinToString("\n") { it.display() }
             Text(description, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary)
@@ -585,8 +585,8 @@ private fun PowerComparisonPanel(configured: Boolean, onFinished: () -> Unit = {
         }
     }
     if (failed) Notice(stringResource(R.string.power_learn_failed), null, true)
-    if (partial) Footnote(stringResource(R.string.wake37_limited))
-    if (!busy && index > 0) EtaButton(stringResource(R.string.wake37_clear), {
+    if (partial) Footnote(stringResource(R.string.power_assistant_limited))
+    if (!busy && index > 0) EtaButton(stringResource(R.string.power_assistant_clear), {
         samples = emptyList()
         failed = false
     }, kind = EtaButtonKind.Ghost)
@@ -598,9 +598,9 @@ private fun OtherWakeMethods() {
     var fallback by remember { mutableStateOf(false) }
     val title = stringResource(R.string.quick_tile_voice_label)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.wake37_other), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
-        if (android.os.Build.VERSION.SDK_INT < 33) Footnote(stringResource(R.string.tile_add_manually_42))
-        else EtaButton(stringResource(R.string.wake37_tile), {
+        Text(stringResource(R.string.power_assistant_other), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        if (android.os.Build.VERSION.SDK_INT < 33) Footnote(stringResource(R.string.device_tile_add_manually))
+        else EtaButton(stringResource(R.string.power_assistant_tile), {
             fallback = runCatching {
                 val manager = checkNotNull(context.getSystemService(android.app.StatusBarManager::class.java))
                 val tile = android.content.ComponentName(context, io.github.mangi.eta.agent.voice.VoiceAssistantTileService::class.java)
@@ -612,13 +612,13 @@ private fun OtherWakeMethods() {
                 }
             }.isFailure
         }, kind = EtaButtonKind.Tonal)
-        EtaButton(stringResource(R.string.wake37_widget), {
+        EtaButton(stringResource(R.string.power_assistant_widget), {
             fallback = !pinWidget(context)
         }, kind = EtaButtonKind.Tonal)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.power_vol_title), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
         Footnote(stringResource(R.string.power_vol_hint))
-        EtaButton(stringResource(R.string.wake37_key), {
+        EtaButton(stringResource(R.string.power_assistant_key), {
             fallback = runCatching {
                 context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }.isFailure
@@ -643,7 +643,7 @@ private fun OtherWakeMethods() {
                 kind = EtaButtonKind.Ghost, enabled = !busy)
             if (result == VolumeResult.FAILED) Footnote(stringResource(R.string.power_learn_failed))
         }
-        if (fallback) Footnote(stringResource(R.string.wake37_other_path))
+        if (fallback) Footnote(stringResource(R.string.power_assistant_other_path))
     }
 }
 
@@ -670,28 +670,28 @@ private fun LegacyWakeMethods(actions: NativeAssistantActions) {
     if (remember { VendorSettings.isVivo() }) Notice(stringResource(R.string.vivo_assistant_guide), null, false)
     Column(Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusLg)) {
         StepRow(1, stringResource(R.string.ui_eta_system_assistant_003e9b), false, true,
-            stringResource(R.string.wake_assistant_42)) {
-            EtaButton(stringResource(R.string.wake37_settings), {
+            stringResource(R.string.device_wake_assistant)) {
+            EtaButton(stringResource(R.string.power_assistant_settings), {
                 assistantPath = !AssistantRoleHelper.openSystemSettings(context)
             }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-            if (assistantPath) Footnote(stringResource(R.string.wake37_assistant))
+            if (assistantPath) Footnote(stringResource(R.string.power_assistant_assistant))
         }
         StepDivider()
-        StepRow(2, stringResource(R.string.wake_tile_42), false, true, stringResource(R.string.tile_add_manually_42))
+        StepRow(2, stringResource(R.string.device_wake_tile), false, true, stringResource(R.string.device_tile_add_manually))
         StepDivider()
-        StepRow(3, stringResource(R.string.wake_icon_42), false, true,
-            stringResource(R.string.wake_long_press_42, stringResource(R.string.quick_tile_voice_label)))
+        StepRow(3, stringResource(R.string.device_wake_icon), false, true,
+            stringResource(R.string.device_wake_long_press, stringResource(R.string.quick_tile_voice_label)))
         StepDivider()
         StepRow(4, stringResource(R.string.ui_floating_window_permissions_076b77), false, true,
-            stringResource(R.string.wake_overlay_42)) {
-            EtaButton(stringResource(R.string.wake37_settings), actions.onOpenOverlay,
+            stringResource(R.string.device_wake_overlay)) {
+            EtaButton(stringResource(R.string.power_assistant_settings), actions.onOpenOverlay,
                 kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
         }
         StepDivider()
-        StepRow(5, stringResource(R.string.wake_widget_42), false, true) {
-            EtaButton(stringResource(R.string.wake37_widget), { widgetPath = !pinWidget(context) },
+        StepRow(5, stringResource(R.string.device_wake_widget), false, true) {
+            EtaButton(stringResource(R.string.power_assistant_widget), { widgetPath = !pinWidget(context) },
                 kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-            if (widgetPath) Footnote(stringResource(R.string.wake_widget_manual_42))
+            if (widgetPath) Footnote(stringResource(R.string.device_wake_widget_manual))
         }
     }
 }

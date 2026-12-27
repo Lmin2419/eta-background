@@ -181,20 +181,20 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
     }
     val misplaced = around && place.island == null
     val reason = stringResource(when (place.reason) {
-        Reason.ACCESSIBILITY -> R.string.island42_access
-        Reason.HARMONY -> R.string.island42_host
-        Reason.UNRECOGNIZED -> if (normal) R.string.island42_no_access else R.string.island42_unknown
-        Reason.ANDROID_CHOSEN -> R.string.island42_android
-        Reason.BELOW -> R.string.island42_manual
-        Reason.NO_CAMERA -> R.string.island42_no_camera
-        Reason.TOO_NARROW -> R.string.island42_narrow
+        Reason.ACCESSIBILITY -> R.string.task_island_access
+        Reason.HARMONY -> R.string.task_island_host
+        Reason.UNRECOGNIZED -> if (normal) R.string.task_island_no_access else R.string.task_island_unknown
+        Reason.ANDROID_CHOSEN -> R.string.task_island_android
+        Reason.BELOW -> R.string.task_island_manual
+        Reason.NO_CAMERA -> R.string.task_island_no_camera
+        Reason.TOO_NARROW -> R.string.task_island_narrow
     })
-    val position = stringResource(if (place.island == null) R.string.island42_below else R.string.island42_camera, reason)
-    val copyLabel = stringResource(R.string.island42_copy)
+    val position = stringResource(if (place.island == null) R.string.task_island_below else R.string.task_island_camera, reason)
+    val copyLabel = stringResource(R.string.task_island_copy)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
         Text(position,
             style = EtaTheme.type.footnote, color = if (misplaced) EtaTheme.colors.attentionText else EtaTheme.colors.textSecondary)
-        if (!draw) Text(stringResource(R.string.island42_allow),
+        if (!draw) Text(stringResource(R.string.task_island_allow),
             style = EtaTheme.type.footnote, color = EtaTheme.colors.attentionText)
         EtaButton(copyLabel, {
             runCatching {
@@ -203,19 +203,19 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
             }.onSuccess {
                 if (Build.VERSION.SDK_INT < 33) EtaToastCenter.show(context, R.string.copy_copied)
             }.onFailure {
-                EtaToastCenter.show(context, R.string.island42_copy_failed)
+                EtaToastCenter.show(context, R.string.task_island_copy_failed)
             }
         }, Modifier.padding(top = 8.dp))
         if (misplaced && place.reason in setOf(Reason.UNRECOGNIZED, Reason.ANDROID_CHOSEN)) {
             val button = Modifier.fillMaxWidth().padding(top = 8.dp)
             if (normal) {
-                EtaButton(stringResource(R.string.island42_enable), {
+                EtaButton(stringResource(R.string.task_island_enable), {
                     runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                        .onFailure { EtaToastCenter.show(context.applicationContext, R.string.island42_unavailable, Toast.LENGTH_SHORT) }
+                        .onFailure { EtaToastCenter.show(context.applicationContext, R.string.task_island_unavailable, Toast.LENGTH_SHORT) }
                 }, button)
             }
             if (!normal || place.reason == Reason.ANDROID_CHOSEN) {
-                EtaButton(stringResource(R.string.island42_fix), { phone.choose(true) }, button)
+                EtaButton(stringResource(R.string.task_island_fix), { phone.choose(true) }, button)
             }
         }
     }

@@ -134,7 +134,7 @@ class HarmonyPermissionsTest {
         assertContainerPermissions()
         val android = activity.getString(R.string.phone_system_android)
         click(android)
-        assertTrue(shown(activity.getString(R.string.island42_confirm)))
+        assertTrue(shown(activity.getString(R.string.task_island_confirm)))
         assertTrue(HarmonyContainer.active(activity))
         assertEquals("", Prefs.phoneSystem())
         click(activity.getString(R.string.action_cancel))

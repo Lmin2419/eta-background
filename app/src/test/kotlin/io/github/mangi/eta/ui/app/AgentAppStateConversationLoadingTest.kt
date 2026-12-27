@@ -1070,7 +1070,7 @@ class AgentAppStateConversationLoadingTest {
     }
 
     private fun awaitMissingReference() {
-        val expected = context.getString(io.github.mangi.eta.R.string.ref42_missing)
+        val expected = context.getString(io.github.mangi.eta.R.string.composer_reference_missing)
         awaitCondition { ShadowToast.getTextOfLatestToast() == expected }
     }
 

@@ -1509,13 +1509,13 @@ private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, select
     var imagePreview by remember(selected) {
         mutableStateOf<List<io.github.mangi.eta.ui.export.ConversationLongImage.Block>?>(null)
     }
-    val changed = stringResource(R.string.longimage39_selection_changed)
+    val changed = stringResource(R.string.chat_long_image_selection_changed)
     imagePreview?.let { blocks ->
         io.github.mangi.eta.ui.export.LongImagePreviewSheet(blocks, userName, assistantName) { imagePreview = null }
     }
     ChatComposerSurface(showFade = showFade) {
         EtaButton(
-            text = stringResource(R.string.longimage39_preview),
+            text = stringResource(R.string.chat_long_image_preview),
             onClick = {
                 val blocks = io.github.mangi.eta.ui.export.ConversationLongImage.project(messages, selected)
                 if (blocks.isEmpty() || blocks.size != selected.size ||

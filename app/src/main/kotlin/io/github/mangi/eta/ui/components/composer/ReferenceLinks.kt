@@ -36,8 +36,8 @@ internal fun referenceLinks(
     val host = LocalReferenceHost.current ?: return text
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val missingLabel = stringResource(R.string.ref42_deleted)
-    val memoryLabel = stringResource(R.string.ref42_memory)
+    val missingLabel = stringResource(R.string.composer_reference_deleted)
+    val memoryLabel = stringResource(R.string.composer_reference_memory)
     var sheet by remember(text.text) { mutableStateOf<Pair<String, String>?>(null) }
     var document by remember(text.text) { mutableStateOf<Pair<DocumentCitation, String?>?>(null) }
     sheet?.let { ItemDescriptionDialog(it.first, it.second) { sheet = null } }

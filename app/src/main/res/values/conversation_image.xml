@@ -18,15 +18,15 @@
     <item quantity="one">%1$s · %2$d text message</item>
     <item quantity="other">%1$s · %2$d text messages</item>
   </plurals>
-    <string name="longimage39_preview">Make a long image</string>
-    <string name="longimage39_limit">Images and charts do not appear in the long image.</string>
-    <string name="longimage39_images_omitted">Images not included: %d</string>
-    <string name="longimage39_failed">Could not create or display the complete preview. Close and try again with fewer messages.</string>
-    <string name="longimage39_loading">Preparing preview on this device…</string>
-    <string name="longimage39_page">%1$d / %2$d</string>
-    <string name="longimage39_previous">Previous</string>
-    <string name="longimage39_next">Next</string>
-    <string name="longimage39_selection_changed">Some selected messages are unavailable for preview. Select completed questions and answers again.</string>
+    <string name="chat_long_image_preview">Make a long image</string>
+    <string name="chat_long_image_limit">Images and charts do not appear in the long image.</string>
+    <string name="chat_long_image_images_omitted">Images not included: %d</string>
+    <string name="chat_long_image_failed">Could not create or display the complete preview. Close and try again with fewer messages.</string>
+    <string name="chat_long_image_loading">Preparing preview on this device…</string>
+    <string name="chat_long_image_page">%1$d / %2$d</string>
+    <string name="chat_long_image_previous">Previous</string>
+    <string name="chat_long_image_next">Next</string>
+    <string name="chat_long_image_selection_changed">Some selected messages are unavailable for preview. Select completed questions and answers again.</string>
   <string name="external_chat_import_known">, already here: %1$d</string>
   <string name="external_chat_import_unreadable">, unreadable: %1$d</string>
   <string name="external_chat_import_pick">Pick chats to move</string>
@@ -40,14 +40,14 @@
     <item quantity="one">Moved %1$d chat</item>
     <item quantity="other">Moved %1$d chats</item>
   </plurals>
-  <string name="longimage39_gallery_action">Save pages to gallery</string>
-  <string name="longimage39_gallery_saving">Saving…</string>
-  <plurals name="longimage39_gallery_saved">
+  <string name="chat_long_image_gallery_action">Save pages to gallery</string>
+  <string name="chat_long_image_gallery_saving">Saving…</string>
+  <plurals name="chat_long_image_gallery_saved">
     <item quantity="one">Saved %1$d page to gallery</item>
     <item quantity="other">Saved %1$d pages to gallery</item>
   </plurals>
-  <string name="longimage39_gallery_failed">Could not save pages. No completed save was confirmed.</string>
-  <string name="longimage39_gallery_cancelled">Save cancelled.</string>
-  <string name="longimage39_gallery_cleanup_incomplete">Some newly created gallery entries could not be removed. Check your gallery.</string>
-  <string name="longimage39_gallery_cancel">Cancel save</string>
+  <string name="chat_long_image_gallery_failed">Could not save pages. No completed save was confirmed.</string>
+  <string name="chat_long_image_gallery_cancelled">Save cancelled.</string>
+  <string name="chat_long_image_gallery_cleanup_incomplete">Some newly created gallery entries could not be removed. Check your gallery.</string>
+  <string name="chat_long_image_gallery_cancel">Cancel save</string>
 </resources>

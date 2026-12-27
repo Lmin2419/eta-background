@@ -62,7 +62,7 @@ internal class SpokenSentences {
                     if (!table && !final && !source.substring(next).contains('\n')) break
                     val isTable = table || following.contains('|') && following.all { it in "-|: \t\r" }
                     if (isTable) {
-                        emit(if (table) "" else AppStrings.get(R.string.voice38_table, "给你列了张表。"), next)
+                        emit(if (table) "" else AppStrings.get(R.string.voice_interruption_table, "给你列了张表。"), next)
                         table = true
                         continue
                     }
@@ -101,7 +101,7 @@ internal class SpokenSentences {
                             }
                         }
                         if (end < 0 && !complete) { blocked = true; break }
-                        text.append(if (code) codeNotice() else AppStrings.get(R.string.voice38_link, "附上了链接。"))
+                        text.append(if (code) codeNotice() else AppStrings.get(R.string.voice_interruption_link, "附上了链接。"))
                         i = if (end < 0) lineEnd else end.coerceAtMost(lineEnd)
                     } else {
                         text.append(ch)
@@ -115,7 +115,7 @@ internal class SpokenSentences {
         }
     }
 
-    private fun codeNotice() = AppStrings.get(R.string.voice38_code, "写好了一段代码。")
+    private fun codeNotice() = AppStrings.get(R.string.voice_interruption_code, "写好了一段代码。")
 
     private companion object { const val LIMIT = 30_000 }
 }

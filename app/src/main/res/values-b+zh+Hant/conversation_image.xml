@@ -16,15 +16,15 @@
   <plurals name="external_chat_preview_item">
     <item quantity="other">%1$s · %2$d 則文字訊息</item>
   </plurals>
-    <string name="longimage39_preview">產生長圖</string>
-    <string name="longimage39_limit">圖片和圖表不會出現在長圖裡。</string>
-    <string name="longimage39_images_omitted">未包含圖片：%d 張</string>
-    <string name="longimage39_failed">未能產生或顯示完整預覽，請關閉後減少選取訊息重試。</string>
-    <string name="longimage39_loading">正在本機準備預覽…</string>
-    <string name="longimage39_page">%1$d / %2$d</string>
-    <string name="longimage39_previous">上一頁</string>
-    <string name="longimage39_next">下一頁</string>
-    <string name="longimage39_selection_changed">部分選取訊息無法預覽，請重新選取已完成的問答。</string>
+    <string name="chat_long_image_preview">產生長圖</string>
+    <string name="chat_long_image_limit">圖片和圖表不會出現在長圖裡。</string>
+    <string name="chat_long_image_images_omitted">未包含圖片：%d 張</string>
+    <string name="chat_long_image_failed">未能產生或顯示完整預覽，請關閉後減少選取訊息重試。</string>
+    <string name="chat_long_image_loading">正在本機準備預覽…</string>
+    <string name="chat_long_image_page">%1$d / %2$d</string>
+    <string name="chat_long_image_previous">上一頁</string>
+    <string name="chat_long_image_next">下一頁</string>
+    <string name="chat_long_image_selection_changed">部分選取訊息無法預覽，請重新選取已完成的問答。</string>
   <string name="external_chat_import_known">，%1$d 段之前搬過</string>
   <string name="external_chat_import_unreadable">，另有 %1$d 段讀不出來</string>
   <string name="external_chat_import_pick">選要搬的對話</string>
@@ -36,13 +36,13 @@
   <plurals name="external_chat_import_done">
     <item quantity="other">搬來了 %1$d 段對話</item>
   </plurals>
-  <string name="longimage39_gallery_action">儲存到相簿</string>
-  <string name="longimage39_gallery_saving">正在儲存…</string>
-  <plurals name="longimage39_gallery_saved">
+  <string name="chat_long_image_gallery_action">儲存到相簿</string>
+  <string name="chat_long_image_gallery_saving">正在儲存…</string>
+  <plurals name="chat_long_image_gallery_saved">
     <item quantity="other">已儲存 %1$d 張到相簿</item>
   </plurals>
-  <string name="longimage39_gallery_failed">儲存失敗，未確認已成功儲存。</string>
-  <string name="longimage39_gallery_cancelled">已取消儲存。</string>
-  <string name="longimage39_gallery_cleanup_incomplete">本次新建的部分相簿項目未能清理，請檢查相簿。</string>
-  <string name="longimage39_gallery_cancel">取消儲存</string>
+  <string name="chat_long_image_gallery_failed">儲存失敗，未確認已成功儲存。</string>
+  <string name="chat_long_image_gallery_cancelled">已取消儲存。</string>
+  <string name="chat_long_image_gallery_cleanup_incomplete">本次新建的部分相簿項目未能清理，請檢查相簿。</string>
+  <string name="chat_long_image_gallery_cancel">取消儲存</string>
 </resources>

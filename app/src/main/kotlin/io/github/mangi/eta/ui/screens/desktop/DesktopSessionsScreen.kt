@@ -150,7 +150,7 @@ internal fun DesktopSessionsScreen(
 
     fun failed(error: DesktopBridgeException) { failure = error }
     failure?.let {
-        io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desk37_details),
+        io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_failure_details),
             scrollContent = true, onDismissRequest = { failure = null }) { DesktopFailureDetails(it) }
     }
 
@@ -188,7 +188,7 @@ internal fun DesktopSessionsScreen(
             try {
                 val created = DesktopBridge.createSession(workspace?.id, workspace?.path, preset)
                 if (created.workspaceMoved) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, resources.getString(R.string.desk39_workspace_moved), Toast.LENGTH_LONG)
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, resources.getString(R.string.desktop_connection_workspace_moved), Toast.LENGTH_LONG)
                 }
                 onOpenSession(created.sessionId)
             } catch (error: DesktopBridgeException) {
@@ -202,7 +202,7 @@ internal fun DesktopSessionsScreen(
     fun create(workspace: DesktopWorkspace?) {
         when (desktopPresetAction(presets)) {
             DesktopPresetAction.Ask -> pickFor = workspace to presets
-            DesktopPresetAction.Repair -> failed(DesktopBridgeException("preset", resources.getString(R.string.desk37_preset)))
+            DesktopPresetAction.Repair -> failed(DesktopBridgeException("preset", resources.getString(R.string.desktop_failure_preset)))
             DesktopPresetAction.Default -> createWith(workspace, null)
         }
     }
@@ -430,7 +430,7 @@ internal fun DesktopSessionsContent(
                 io.github.mangi.eta.ui.components.EtaPreferenceGroup {
                     io.github.mangi.eta.ui.components.EtaArrowPreference(
                         title = stringResource(R.string.desktop_schedule_title),
-                        summary = if (upgradeSchedule) stringResource(R.string.desk37_plugin) else schedulesSummary,
+                        summary = if (upgradeSchedule) stringResource(R.string.desktop_failure_plugin) else schedulesSummary,
                         enabled = !upgradeSchedule,
                         startAction = {
                             Icon(EtaSymbols.Schedule, contentDescription = null, modifier = Modifier.padding(end = 12.dp).size(22.dp),

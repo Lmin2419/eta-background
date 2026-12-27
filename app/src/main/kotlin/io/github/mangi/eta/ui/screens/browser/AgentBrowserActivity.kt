@@ -32,7 +32,7 @@ class AgentBrowserActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         if (io.github.mangi.eta.core.compat.LegacyWebView.unavailable()) {
-            android.widget.Toast.makeText(this, io.github.mangi.eta.R.string.update_webview_42, android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(this, io.github.mangi.eta.R.string.device_update_webview, android.widget.Toast.LENGTH_LONG).show()
             finish()
             return
         }

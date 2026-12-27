@@ -36,7 +36,7 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
     var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
     var openedOffset by rememberSaveable { mutableIntStateOf(0) }
     val restoredRow = remember { openedRow }
-    val restoredCreation = restoredRow?.startsWith("global-${R.string.library39_title}-") == true
+    val restoredCreation = restoredRow?.startsWith("global-${R.string.artifact_library_title}-") == true
     LaunchedEffect(restoredRow, extra?.complete, extra?.creationsComplete) {
         if (restoredRow != null && openedRow == restoredRow && extra?.complete == true &&
             (!restoredCreation || extra.creationsComplete)) {
@@ -72,7 +72,7 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                             query = value
                             state.requestScrollToItem(0)
                         }
-                    }, stringResource(if (global?.creations != null) R.string.library39_global_search_hint
+                    }, stringResource(if (global?.creations != null) R.string.artifact_library_global_search_hint
                         else R.string.hub_settings_search_hint),
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
                         onSearch = { focusManager.clearFocus() })

@@ -90,7 +90,7 @@ internal object Onboarding {
             model,
             OnboardingStep(PERMISSIONS, R.string.onboarding_step_permissions_title,
                 if (Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2)
-                    R.string.onboarding_permissions_legacy_42 else R.string.onboarding_step_permissions_summary,
+                    R.string.device_onboarding_permissions_legacy else R.string.onboarding_step_permissions_summary,
                 R.string.onboarding_action_open, ok("accessibility") && ok("overlay")),
             OnboardingStep(ENGINE, R.string.onboarding_step_engine_title, R.string.onboarding_step_engine_summary,
                 R.string.onboarding_action_open, ok("root") && engineReady == true),
