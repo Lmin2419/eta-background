@@ -1,12 +1,13 @@
 // Bounded one-page article subset of Android ConversationLongImage.kt @ bc970716.
 // Native measurement is injected; this pure layout never draws, clips, writes,
 // loads images, reads paths, emits markup, or pretends to be an image.
-import type { LongImageTextBlock } from './selectedLongImageText';
-export const LONG_IMAGE_WIDTH=320,LONG_IMAGE_MAX_HEIGHT=1024,LONG_IMAGE_MAX_PIXELS=2_000_000;
+import { articleLines, ArticleMeasure, PrintStyle } from './longImageArticle';
+import { ARTICLE_LIMITS, LongImageTextBlock } from './selectedLongImageText';
+export const LONG_IMAGE_WIDTH=320,LONG_IMAGE_MAX_HEIGHT=1024,LONG_IMAGE_MAX_PIXELS=1080*8192;
 export const LONG_IMAGE_BODY_FONT='14px sans-serif',LONG_IMAGE_LABEL_FONT='10px sans-serif';
 export const LONG_IMAGE_MAX_BLOCKS=16,LONG_IMAGE_MAX_CHARS=6000;
 const MARGIN=27,GAP=12,LINE=20,INSET=7;
-export interface LongImageLayoutLine { text:string;x:number;y:number;width:number;height:number }
+export interface LongImageLayoutLine { font?:string;style?:PrintStyle;text:string;x:number;y:number;width:number;height:number }
 export interface LongImageLayoutBlock { speaker:'user'|'assistant';top:number;bottom:number;labelY:number;lines:LongImageLayoutLine[] }
 export interface LongImageMemoryLayout { width:number;height:number;blocks:LongImageLayoutBlock[] }
 export interface LongImageRgb { red:number;green:number;blue:number }
@@ -60,23 +61,27 @@ export function layoutLongImageMemory(blocks:readonly LongImageTextBlock[],measu
  * The physical canvas is capped for high density displays. No bitmap is kept
  * for a page unless the user is currently viewing or saving that page. */
 export function layoutLongImagePages(blocks:readonly LongImageTextBlock[],measure:(text:string)=>number,
-  scale:number,requestedHeight=8192):LongImageMemoryLayout[]|null{
-  if(!blocks.length||blocks.length>LONG_IMAGE_MAX_BLOCKS||blocks.some(b=>!b.text.trim())||
-    blocks.reduce((n,b)=>n+b.text.length,0)>LONG_IMAGE_MAX_CHARS||!Number.isFinite(scale)||scale<=0)return null;
+  scale:number,requestedHeight=8192,styledMeasure?:ArticleMeasure):LongImageMemoryLayout[]|null{
+  const budget=styledMeasure?ARTICLE_LIMITS:{blocks:LONG_IMAGE_MAX_BLOCKS,characters:LONG_IMAGE_MAX_CHARS,blockCharacters:LONG_IMAGE_MAX_CHARS};
+  if(!blocks.length||blocks.length>budget.blocks||blocks.some(b=>!b.text.trim()||b.text.length>budget.blockCharacters)||
+    blocks.reduce((n,b)=>n+b.text.length,0)>budget.characters||!Number.isFinite(scale)||scale<=0)return null;
   const physicalWidth=Math.ceil(LONG_IMAGE_WIDTH*scale);
-  const maxHeight=Math.floor(Math.min(8192,Math.floor(LONG_IMAGE_MAX_PIXELS/physicalWidth),requestedHeight*scale)/scale);
+  const pixelBudget=styledMeasure?LONG_IMAGE_MAX_PIXELS:2_000_000;
+  const maxHeight=Math.floor(Math.min(8192,Math.floor(pixelBudget/physicalWidth),requestedHeight*scale)/scale);
   if(!Number.isSafeInteger(maxHeight)||maxHeight<2*MARGIN+2*INSET+16+LINE)return null;
   const pages:LongImageMemoryLayout[]=[];
   let placed:LongImageLayoutBlock[]=[],y=MARGIN;
   function flush():boolean{
-    if(!placed.length||pages.length>=300||!placed.some(b=>b.lines.some(line=>line.text.trim().length>0)))return false;
+    if(!placed.length||pages.length>=ARTICLE_LIMITS.pages||!placed.some(b=>b.lines.some(line=>line.text.trim().length>0)))return false;
     pages.push({width:LONG_IMAGE_WIDTH,height:y-GAP+MARGIN,blocks:placed});
     placed=[];y=MARGIN;return true;
   }
   try{
     for(const block of blocks){
       if(block.speaker!=='user'&&block.speaker!=='assistant')return null;
-      const lines=wrapRows(block.text,LONG_IMAGE_WIDTH-2*(MARGIN+INSET),measure,LONG_IMAGE_MAX_CHARS+1);
+      const width=LONG_IMAGE_WIDTH-2*(MARGIN+INSET);
+      const lines:Array<{text:string;indent:number;style?:PrintStyle;font?:string}>|null|undefined=styledMeasure?articleLines(block,width,styledMeasure):
+        wrapRows(block.text,width,measure,LONG_IMAGE_MAX_CHARS+1)?.map(text=>({text,indent:0}));
       if(!lines)return null;
       let at=0;
       while(at<lines.length){
@@ -84,10 +89,12 @@ export function layoutLongImagePages(blocks:readonly LongImageTextBlock[],measur
         if(capacity<1){if(!flush())return null;continue;}
         const top=y,labelY=y+INSET;
         y=labelY+16;
-        const body=lines.slice(at,at+capacity).map(text=>{
-          const line:LongImageLayoutLine={text,x:MARGIN+INSET,y,width:LONG_IMAGE_WIDTH-2*(MARGIN+INSET),height:LINE};
-          y+=LINE;return line;
-        });
+        const body:LongImageLayoutLine[]=[];
+        for(const row of lines.slice(at,at+capacity)){
+          const line:LongImageLayoutLine={text:row.text,x:MARGIN+INSET+row.indent,y,width:width-row.indent,height:LINE};
+          if(row.font && row.style){line.font=row.font;line.style=row.style;}
+          y+=LINE;body.push(line);
+        }
         const bottom=y+INSET;placed.push({speaker:block.speaker,top,bottom,labelY,lines:body});y=bottom+GAP;
         at+=body.length;
         if(at<lines.length&&!flush())return null;
@@ -96,6 +103,27 @@ export function layoutLongImagePages(blocks:readonly LongImageTextBlock[],measur
   }catch(_){return null;}
   return flush()?pages:null;
 }
+/** Cache measured lines only for the lifetime of the open preview. Switching
+ * pages reuses the layout without retaining previous bitmaps or native contexts. */
+export class LongImageArticle {
+  private source:LongImageTextBlock[]=[];
+  private density=0;
+  private pages:LongImageMemoryLayout[]=[];
+  clear():void{this.source=[];this.pages=[];this.density=0;}
+  measure(blocks:readonly LongImageTextBlock[],scale:number,native:ArticleMeasure):LongImageMemoryLayout[]|null{
+    if(this.pages.length&&this.density===scale&&this.source.length===blocks.length&&
+      blocks.every((block,i)=>block.text===this.source[i].text&&block.speaker===this.source[i].speaker))return this.pages;
+    this.clear();
+    const pages=layoutLongImagePages(blocks,text=>native(text,LONG_IMAGE_BODY_FONT),scale,8192,native);
+    if(pages){
+      this.density=scale;
+      this.source=blocks.map(b=>({...b}));
+      this.pages=pages;
+    }
+    return pages;
+  }
+}
+
 /** Native RGBA readback must show actual ink in every visible nonblank body
  * line, not just a colored background/card. Pure evidence check consumes only
  * a bounded memory buffer supplied by the native renderer. */

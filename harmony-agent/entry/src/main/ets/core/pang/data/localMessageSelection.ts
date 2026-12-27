@@ -7,6 +7,11 @@ import type { AgentChatMessageUi } from '../../eta/model/conversation';
 import { ExplicitLongImageSelection, LongImageTextBlock, projectSelectedLongImageText } from './selectedLongImageText';
 import { LONG_IMAGE_MAX_BLOCKS,LONG_IMAGE_MAX_CHARS } from './longImageMemoryLayout';
 
+/** Legacy single-bitmap consumers retain the small native budget. The app's
+ * paginated preview supplies ConversationLongImage.render's article budget. */
+interface SelectionLimits {readonly blocks:number;readonly characters:number;readonly blockCharacters:number}
+const singleBitmap:SelectionLimits={blocks:LONG_IMAGE_MAX_BLOCKS,characters:LONG_IMAGE_MAX_CHARS,blockCharacters:LONG_IMAGE_MAX_CHARS};
+
 export interface LocalMessageSelectionContext {
   conversation:Conversation|null;
   selectedConversationId:string;
@@ -58,7 +63,7 @@ function indexSource(c:Conversation,visible:readonly AgentChatMessageUi[]):Sourc
   for(const t of c.turns){putUnique(turns,t.id+'-user',t);putUnique(turns,t.id+'-assistant',t);}
   return {visible:messages,turns};
 }
-function witness(c:Conversation,index:SourceIndex,id:string):Witness|null {
+function witness(c:Conversation,index:SourceIndex,id:string,limits:SelectionLimits):Witness|null {
   if(!id)return null;
   const m=index.visible.get(id),turn=index.turns.get(id);
   if(!m||!turn)return null;
@@ -74,17 +79,17 @@ function witness(c:Conversation,index:SourceIndex,id:string):Witness|null {
   // Reuse the single-turn projector on the indexed actual durable turn, not an
   // N-turn scan for every candidate. Whole-selection preview rechecks full c.
   const blocks=projectSelectedLongImageText({...c,turns:[turn]},{conversationId:c.id,messageIds:[id]});
-  return blocks?.length===1&&blocks[0].text.length<=LONG_IMAGE_MAX_CHARS?{id,block:blocks[0]}:null;
+  return blocks?.length===1&&blocks[0].text.length<=limits.blockCharacters?{id,block:blocks[0]}:null;
 }
 /** IDs of exact, currently presented complete literal rows only. Used for
  * ordinary menus; the reducer revalidates each tap again. */
-export function eligibleLocalMessageIds(context:LocalMessageSelectionContext):string[]{
+export function eligibleLocalMessageIds(context:LocalMessageSelectionContext,limits:SelectionLimits=singleBitmap):string[]{
   const c=allowed(context);if(!c)return [];
   const index=indexSource(c,context.visibleMessages);
-  return context.visibleMessages.filter(m=>!!witness(c,index,m.id)).map(m=>m.id);
+  return context.visibleMessages.filter(m=>!!witness(c,index,m.id,limits)).map(m=>m.id);
 }
-function fits(witnesses:readonly Witness[]):boolean {
-  return witnesses.length<=LONG_IMAGE_MAX_BLOCKS&&witnesses.reduce((n,w)=>n+w.block.text.length,0)<=LONG_IMAGE_MAX_CHARS;
+function fits(witnesses:readonly Witness[],limits:SelectionLimits):boolean {
+  return witnesses.length<=limits.blocks&&witnesses.reduce((n,w)=>n+w.block.text.length,0)<=limits.characters;
 }
 function sameWitness(a:Witness,b:Witness|null):boolean {
   return !!b&&a.id===b.id&&a.block.speaker===b.block.speaker&&a.block.text===b.block.text;
@@ -92,6 +97,7 @@ function sameWitness(a:Witness,b:Witness|null):boolean {
 /** Immutable state transitions. Only an explicit, currently visible message
  * intent may enter or toggle selection. Public snapshots expose IDs only. */
 export class LocalMessageSelection {
+ constructor(private readonly limits:SelectionLimits=singleBitmap){}
  private state:SelectionState|null=null;
  private epoch:number=0;
  snapshot():LocalMessageSelectionSnapshot {
@@ -104,18 +110,18 @@ export class LocalMessageSelection {
  sync(context:LocalMessageSelectionContext):boolean {
    const s=this.state;if(!s)return false;
    const c=allowed(context);
-   if(!c||c.id!==s.conversationId||c.updatedAt!==s.revision||turnStamp(c)!==s.turnStamp||!fits(s.witnesses))return this.clear();
+   if(!c||c.id!==s.conversationId||c.updatedAt!==s.revision||turnStamp(c)!==s.turnStamp||!fits(s.witnesses,this.limits))return this.clear();
    const index=indexSource(c,context.visibleMessages);
-   if(!s.witnesses.every(w=>sameWitness(w,witness(c,index,w.id))))return this.clear();
+   if(!s.witnesses.every(w=>sameWitness(w,witness(c,index,w.id,this.limits))))return this.clear();
    return false;
  }
  start(context:LocalMessageSelectionContext,expectedConversationId:string,firstId?:string):boolean {
    this.sync(context);const c=allowed(context);
    if(!c||c.id!==expectedConversationId||this.state)return false;
    const index=indexSource(c,context.visibleMessages);
-   const first=firstId===undefined?null:witness(c,index,firstId);
+   const first=firstId===undefined?null:witness(c,index,firstId,this.limits);
    if(firstId!==undefined&&!first)return false;
-   if(firstId===undefined&&!context.visibleMessages.some(m=>!!witness(c,index,m.id)))return false;
+   if(firstId===undefined&&!context.visibleMessages.some(m=>!!witness(c,index,m.id,this.limits)))return false;
    if(!Number.isSafeInteger(this.epoch+1))return false;
    this.state={conversationId:c.id,revision:c.updatedAt,session:++this.epoch,turnStamp:turnStamp(c),witnesses:first?[first]:[],previewOpen:false};
    return true;
@@ -123,11 +129,11 @@ export class LocalMessageSelection {
  toggle(context:LocalMessageSelectionContext,expectedConversationId:string,session:number,id:string):boolean {
    this.sync(context);const s=this.state,c=allowed(context);
    if(!s||!c||s.conversationId!==expectedConversationId||c.id!==expectedConversationId||s.session!==session||s.previewOpen)return false;
-   const w=witness(c,indexSource(c,context.visibleMessages),id);if(!w)return false;
+   const w=witness(c,indexSource(c,context.visibleMessages),id,this.limits);if(!w)return false;
    const selected=s.witnesses.some(v=>v.id===id),next=selected?s.witnesses.filter(v=>v.id!==id):[...s.witnesses,w];
    // Reject the entire attempted toggle when over limit; never truncate or
    // silently remove prior selections. UI owner may show existing limit copy.
-   if(!fits(next))return false;
+   if(!fits(next,this.limits))return false;
    this.state={...s,witnesses:next};return true;
  }
  /** Return an ID-only intent, never rendered text or a retained conversation.
@@ -137,8 +143,8 @@ export class LocalMessageSelection {
    if(!s||!c||s.conversationId!==expectedConversationId||c.id!==expectedConversationId||s.session!==session||!s.witnesses.length)return null;
    const intent:ExplicitLongImageSelection={conversationId:c.id,messageIds:s.witnesses.map(w=>w.id)};
    const blocks=projectSelectedLongImageText(c,intent);
-   if(!blocks||blocks.length!==intent.messageIds.length||blocks.length>LONG_IMAGE_MAX_BLOCKS||
-     blocks.reduce((n,b)=>n+b.text.length,0)>LONG_IMAGE_MAX_CHARS)return null;
+   if(!blocks||blocks.length!==intent.messageIds.length||blocks.length>this.limits.blocks||
+     blocks.reduce((n,b)=>n+b.text.length,0)>this.limits.characters)return null;
    // Durable source order comes from projectSelectedLongImageText, never tap order.
    return intent;
  }

@@ -3,6 +3,7 @@
 import { common } from '@kit.AbilityKit';
 import { FoundationController } from '../../../core/foundation/controller';
 import { PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
+import { LongImageArticle } from '../../../core/pang/data/longImageMemoryLayout';
 import { LongImageBitmap,outputLongImage } from '../../../core/pang/data/longImageOutput';
 import { projectSelectedLongImageText } from '../../../core/pang/data/selectedLongImageText';
 import { imageOutputPort } from '../../../platform/ShareDevice';
@@ -18,6 +19,7 @@ export struct ChatLongImagePreviewPage {
   private mountedId:string='';
   private mountedSession:number=0;
   private source:string='';
+  private article:LongImageArticle=new LongImageArticle();
   private bitmap:LongImageBitmap|undefined=undefined;
   @State private pageIndex:number=0;
   @State private total:number=1;
@@ -28,7 +30,7 @@ export struct ChatLongImagePreviewPage {
     this.mountedId=this.conversationId;this.mountedSession=this.session;
     this.pageIndex=0;this.total=1;this.source=this.selectionSignature();this.ready=false;this.busy=false;this.status='';
   }
-  aboutToDisappear():void{this.bitmap=undefined;this.source='';}
+  aboutToDisappear():void{this.article.clear();this.bitmap=undefined;this.source='';}
   private selectionSignature():string{
     const selection=this.controller?.readSelectedLongImage(this.mountedId,this.mountedSession);
     const conversation=this.controller?.readSelectedLongImageConversation(this.mountedId,this.mountedSession);
@@ -61,7 +63,7 @@ export struct ChatLongImagePreviewPage {
       Column(){
         ForEach([this.pageIndex],(page:number)=>{
           PangLongImageMemoryPreview({
-            pageIndex:page,
+            pageIndex:page,article:this.article,
             readConversation:()=>this.controller?.readSelectedLongImageConversation(this.mountedId,this.mountedSession)??null,
             readSelection:()=>this.controller?.readSelectedLongImage(this.mountedId,this.mountedSession)??null,
             readPreviewFixturePalette:this.readPreviewFixturePalette,

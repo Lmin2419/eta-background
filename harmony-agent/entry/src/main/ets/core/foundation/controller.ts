@@ -174,6 +174,7 @@ export class FoundationController {
       this.runtime.active(id)||this.edits.has(id)||!earlier&&this.localSelection.active())return;
     const count=earlier?this.renderedHistory.count+EtaMessageDefaults.PageSize:EtaMessageDefaults.PageSize;
     if(count===this.renderedHistory.count)return;
+    if(earlier)this.localSelection.expectEarlier(id);
     this.renderedHistory={id,count};
     this.changed();
   }
