@@ -46,10 +46,13 @@ export default class EntryAbility extends UIAbility {
   onConfigurationUpdate(_configuration:Configuration):void{if(StartupGuard.blocked)return;void FoundationHost.get(this.context).appearance.refreshSystemBars().catch(()=>{});}
   onWindowStageCreate(stage: window.WindowStage): void { void this.prepare(stage); }
   private async prepare(stage: window.WindowStage): Promise<void> {
-    if(StartupGuard.blocked){await stage.loadContent('pages/Index');return;}
     await this.startup.load(async () => {
+      if(StartupGuard.blocked)return;
       const host=FoundationHost.get(this.context);
       try { await host.appearance.prepare(stage); } catch(e) { host.diagnostics.record('app','恢复外观失败',(e as Error).message); }
-    }, async () => { await stage.loadContent('pages/Index');try { await FoundationHost.get(this.context).appearance.afterContent(); } catch(e) { FoundationHost.get(this.context).controller.crash((e as Error).message); } });
+    }, async () => {
+      await stage.loadContent('pages/Index');
+      if(StartupGuard.blocked)return;
+      try { await FoundationHost.get(this.context).appearance.afterContent(); } catch(e) { FoundationHost.get(this.context).controller.crash((e as Error).message); } });
   }
 }
