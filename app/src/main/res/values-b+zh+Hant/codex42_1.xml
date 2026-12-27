@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="phone_system_android">安卓</string>
-  <string name="phone_system_harmony">鴻蒙</string>
-  <string name="phone_system_harmony_note">適合在卓易通裡用 PANG 的鴻蒙手機</string>
   <string name="onboarding_intro_harmony">三步把 PANG 用起來。用不到的可以跳過，之後在設定裡隨時回來。</string>
   <string name="onboarding_step_permissions_harmony_summary">在權限頁打開懸浮窗，離開 PANG 也能看任務進度。</string>
   <string name="onboarding_step_try_harmony_title">試一試</string>

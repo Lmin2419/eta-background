@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.db.ConversationContextCheckpointEntity
 import io.github.mangi.eta.data.db.ConversationEntity
@@ -54,6 +55,24 @@ class EtaBackupRepositoryTest {
         }
         ProviderRepository.init(context)
         AgentMemoryRepository.init(context)
+    }
+
+    @Test
+    fun restoringAnAndroidBackupKeepsThisPhonesSystemChoice() = runBlocking {
+        Prefs.initLocal(context)
+        val previous = Prefs.phoneSystem()
+        try {
+            Prefs.setPhoneSystem("android")
+            val output = ByteArrayOutputStream()
+            EtaBackupRepository.export(context, output)
+            val raw = output.toString(Charsets.UTF_8.name())
+            assertFalse(raw.contains(Prefs.Keys.PHONE_SYSTEM))
+            Prefs.setPhoneSystem("harmony")
+            EtaBackupRepository.import(context, ByteArrayInputStream(output.toByteArray()))
+            assertEquals("harmony", Prefs.phoneSystem())
+        } finally {
+            Prefs.setPhoneSystem(previous)
+        }
     }
 
     @Test

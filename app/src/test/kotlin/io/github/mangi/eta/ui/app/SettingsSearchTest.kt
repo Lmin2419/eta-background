@@ -67,6 +67,7 @@ class SettingsSearchTest {
         }
         fun hits(word: String) = groups.matchingSettings(word, app::getString).flatMap { it.rows.keys }
         mapOf(
+            "卓易通" to R.string.phone_system_title, "安卓手机" to R.string.phone_system_title,
             "灵动岛" to R.string.appearance_title, "胶囊" to R.string.run_indicators_title, "流光" to R.string.appearance_title,
             "无线调试" to R.string.ui_permission_health_3048bb, "一键" to R.string.ui_permission_health_3048bb, "shizuku" to R.string.ui_permission_health_3048bb,
             "侧键" to R.string.native_assistant_title, "听写" to R.string.speech_settings_title, "密钥" to R.string.ui_model_provider_e8c7f5,

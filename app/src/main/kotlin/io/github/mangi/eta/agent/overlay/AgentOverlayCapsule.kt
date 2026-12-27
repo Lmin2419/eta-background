@@ -154,6 +154,7 @@ internal fun AgentOverlayCapsule(
     onTucked: (Boolean) -> Unit = {},
     /** 摄像头位置还没校正过时，卡片最下面给一个入口。 */
     onCalibrate: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
 ) {
     var supplementMode by remember(selectedTaskId) { mutableStateOf(false) }
     var supplementText by remember(selectedTaskId) { mutableStateOf("") }
@@ -320,6 +321,7 @@ internal fun AgentOverlayCapsule(
                             }
                             // 「更多」留着：取消停止时回到这一页，不是一下子退到最外面。
                             CapsuleAction(R.string.action_stop, Modifier.revealRow().fillMaxWidth()) { confirm = true }
+                            if (onHide != null) CapsuleAction(R.string.capsule_hide_now, Modifier.revealRow().fillMaxWidth(), onClick = onHide)
                             if (onCalibrate != null) CalibrateHint(onCalibrate)
                             // 不让很长的任务列表把停止、预览和返回会话推到几屏以外。
                             if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, { more = false; onSelectTask(it) }, taskInk)
