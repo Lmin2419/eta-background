@@ -187,7 +187,7 @@ def act(phone, step, scale):
             node = find(phone.nodes, sw['on'], True)
             if not node: raise Stop('找不到要滑的地方：' + json.dumps(sw['on'], ensure_ascii=False))
             (x, y), (w, h) = center(node), node['seen'][2:]
-        else: x, y, w, h = phone.width / 2, phone.height / 2, phone.width, phone.height
+        else: w, h = phone.width, phone.height - phone.keyboard; x, y = w / 2, h / 2  # 键盘开着就只在键盘上面滑
         dx, dy = {'up': (0, -1), 'down': (0, 1), 'left': (-1, 0), 'right': (1, 0)}[sw['direction']]; dist = sw.get('distance', 0.6) / 2
         a, b, c, d = x - dx * w * dist, y - dy * h * dist, x + dx * w * dist, y + dy * h * dist
         speed = max(200, min(40000, (abs(c - a) + abs(d - b)) / max(0.05, sw.get('duration', 0.3))))

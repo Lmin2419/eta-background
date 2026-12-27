@@ -70,7 +70,7 @@
     "09-provider-edit.json": {
       "name": "09-provider-edit",
       "original_sha256": "b1875d588d3cb1806920386a83a5299f9ea4f915a2be1fd30ff75445d545f282",
-      "accepted_sha256": "b196a642d5ac5d6c5e8a855d557865916823734a0e5807f2f82476804cfaa6c1",
+      "accepted_sha256": "f23a125ee42fdac4b656c1d15446def16129a650bbdab82b3cc4afc2e5216ba6",
       "lines": [
         "model"
       ]
@@ -227,7 +227,7 @@
     "29-provider-order.json": {
       "name": "29-provider-order",
       "original_sha256": "de20dded95e4d6c3dbb772a641aa15354c558d127fb1d10886613e8adf451ea7",
-      "accepted_sha256": "1ead63277b0c70eafac89a757d428574d24998631439e44a571848689f8e7398",
+      "accepted_sha256": "89bb1d05375a8944f878c0d85aedbb4b0c626aca866339a3ad1ad27626aa5d42",
       "lines": [
         "model"
       ]
@@ -420,7 +420,7 @@
       "lines": [
         "base"
       ],
-      "accepted_sha256": "68155a23bd50a921cc017c88d8f5317cf84c97eae6c4de6d1952d63dac380d93"
+      "accepted_sha256": "4d32dd746f07de56907da48f1c8e6b2982f401ab779f48f69d2a2db8ce93bd7d"
     }
   }
 }

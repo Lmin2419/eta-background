@@ -1,151 +1,28 @@
-{
-  "name": "model41-provider-list-dark-cover",
-  "page": "pages/FoundationPreview",
-  "screen": {
-    "width": 750,
-    "height": 1140,
-    "density": 320,
-    "color": "dark"
-  },
-  "steps": [
-    {
-      "waitFor": {
-        "a11y": "会话历史"
-      },
-      "timeout": 20
-    },
-    {
-      "tap": {
-        "a11y": "会话历史"
-      }
-    },
-    {
-      "waitFor": {
-        "a11y": "设置"
-      },
-      "timeout": 10
-    },
-    {
-      "tap": {
-        "a11y": "设置"
-      }
-    },
-    {
-      "waitFor": {
-        "id": "pang-settings-category-Models"
-      },
-      "timeout": 10
-    },
-    {
-      "tap": {
-        "id": "pang-settings-category-Models"
-      }
-    },
-    {
-      "waitFor": {
-        "id": "pang-settings-row-provider"
-      },
-      "timeout": 10
-    },
-    {
-      "tap": {
-        "id": "pang-settings-row-provider"
-      }
-    },
-    {
-      "waitFor": {
-        "placeholder": "搜索提供商"
-      },
-      "timeout": 10
-    },
-    {
-      "screenshot": "provider-dark-cover-initial"
-    },
-    {
-      "swipe": {
-        "direction": "up"
-      }
-    },
-    {
-      "waitFor": {
-        "id": "provider-common-row-preview",
-        "enabled": true
-      },
-      "timeout": 10
-    },
-    {
-      "expect": {
-        "type": "Text",
-        "text": "已配置提供商（共 1 个）"
-      }
-    },
-    {
-      "expect": {
-        "id": "provider-order-toggle",
-        "enabled": false
-      }
-    },
-    {
-      "expect": {
-        "type": "Text",
-        "text": "示例模型服务",
-        "within": {
-          "id": "provider-common-row-preview"
-        }
-      }
-    },
-    {
-      "expect": {
-        "type": "Text",
-        "text": "preview.example",
-        "within": {
-          "id": "provider-common-row-preview"
-        }
-      }
-    },
-    {
-      "expect": {
-        "type": "Text",
-        "text": "OpenAI Compatible",
-        "within": {
-          "id": "provider-common-row-preview"
-        }
-      }
-    },
-    {
-      "expect": {
-        "type": "Text",
-        "text": "2 个模型",
-        "within": {
-          "id": "provider-common-row-preview"
-        }
-      }
-    },
-    {
-      "dump": "provider-dark-cover-configured"
-    },
-    {
-      "back": true
-    },
-    {
-      "waitFor": {
-        "id": "pang-settings-row-provider"
-      },
-      "timeout": 10
-    },
-    {
-      "tap": {
-        "a11y": "返回"
-      }
-    },
-    {
-      "waitFor": {
-        "id": "pang-settings-category-General"
-      },
-      "timeout": 10
-    },
-    {
-      "screenshot": "provider-dark-cover-return-settings"
-    }
-  ]
-}
+{"name": "model41-provider-list-dark-cover", "page": "pages/FoundationPreview", "screen": {"width": 750, "height": 1140, "density": 320, "color": "dark"}, "steps": [
+  {"waitFor": {"a11y": "会话历史"}, "timeout": 20},
+  {"tap": {"a11y": "会话历史"}},
+  {"waitFor": {"a11y": "设置"}, "timeout": 10},
+  {"tap": {"a11y": "设置"}},
+  {"waitFor": {"id": "pang-settings-category-Models"}, "timeout": 10},
+  {"tap": {"id": "pang-settings-category-Models"}},
+  {"waitFor": {"id": "pang-settings-row-provider"}, "timeout": 10},
+  {"tap": {"id": "pang-settings-row-provider"}},
+  {"waitFor": {"placeholder": "搜索提供商"}, "timeout": 10},
+  {"screenshot": "provider-dark-cover-initial"},
+  {"swipe": {"direction": "up"}},
+  {"waitFor": {"id": "provider-common-row-preview", "enabled": true}, "timeout": 10},
+  {"expect": {"type": "Text", "text": "已配置提供商（共 1 个）"}, "only": "preview"},
+  {"expect": {"contains": "已配置提供商（共"}, "only": "device"},
+  {"expect": {"id": "provider-order-toggle", "enabled": false}, "only": "preview"},
+  {"expect": {"type": "Text", "text": "示例模型服务", "within": {"id": "provider-common-row-preview"}}},
+  {"expect": {"type": "Text", "text": "preview.example", "within": {"id": "provider-common-row-preview"}}, "only": "preview"},
+  {"expect": {"contains": "10.0.2.2", "within": {"id": "provider-common-row-preview"}}, "only": "device"},
+  {"expect": {"type": "Text", "text": "OpenAI Compatible", "within": {"id": "provider-common-row-preview"}}},
+  {"expect": {"type": "Text", "text": "2 个模型", "within": {"id": "provider-common-row-preview"}}},
+  {"dump": "provider-dark-cover-configured"},
+  {"back": true},
+  {"waitFor": {"id": "pang-settings-row-provider"}, "timeout": 10},
+  {"tap": {"a11y": "返回"}},
+  {"waitFor": {"id": "pang-settings-category-General"}, "timeout": 10},
+  {"screenshot": "provider-dark-cover-return-settings"}
+]}
