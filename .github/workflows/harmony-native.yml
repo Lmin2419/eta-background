@@ -1,13 +1,11 @@
 name: Harmony Native
 
 # 原生验收：真的安装包装进公开的 OpenHarmony 模拟器，按场景点一遍。只点 PANG 自己，没有外网，不登录任何账号。
-# 子分支 harmony/pang-41-<线> 只跑自己那一线的场景；harmony/pang 和 harmony/pang-claude 跑全部。
+# 现在只在 Claude 的分支上跑；要不要给别的分支用，等用户决定。
 on:
   push:
     branches:
-      - harmony/pang
       - harmony/pang-claude
-      - 'harmony/pang-41-*'
     paths:
       - 'harmony-agent/**'
       - '!harmony-agent/docs/**'
@@ -42,7 +40,7 @@ jobs:
         id: plan
         run: |
           python3 -B scripts/pang-ci/native/test_native.py
-          matrix="$(python3 -B scripts/pang-ci/native/plan.py "$GITHUB_REF" ${{ startsWith(github.ref, 'refs/heads/harmony/pang-41-') && 2 || 6 }})"
+          matrix="$(python3 -B scripts/pang-ci/native/plan.py "$GITHUB_REF" 6)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
       - name: 缓存模拟器用的 x86_64 库
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0

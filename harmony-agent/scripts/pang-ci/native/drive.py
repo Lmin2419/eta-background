@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""原生验收：在一次性模拟器里点真的 PANG，场景写法和 tests/ui 完全一样（见 docs/42-NATIVE.md）。
+"""原生验收：在一次性模拟器里点真的 PANG，场景写法和 tests/ui 完全一样（见旁边的 README.md）。
 
 只看、只点 PANG 自己：界面树由 PANG 自己写出来；PANG 不在最前面就停手，不碰系统设置和别的应用。
 用法：drive.py 一次性目录 尺寸 场景…"""

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把场景分给几台模拟器：同一种屏幕大小放一起，按步数摊平。
 
-场景来自 tests/ui、tests/pang/<线>（和预览同一份）以及 tests/native/<线>（只在模拟器里跑，直接放文件就行，不用登记）。
+场景来自 tests/ui、tests/pang/<线>（和预览同一份）以及 tests/device/<线>（只在模拟器里跑，直接放文件就行，不用登记）。
 子分支 harmony/pang-41-<线> 只跑自己那一线。用法：plan.py <分支 ref> [台数]，输出 GitHub 用的矩阵。"""
 import importlib, json, sys
 from pathlib import Path
@@ -18,8 +18,8 @@ def scenes(ref):
     sys.path.insert(0, str(PROJECT / 'scripts/ui-preview')); shards = importlib.import_module('shard-plan')
     scope = shards.scope_for_ref(ref)
     paths = [s['path'] for s in shards.selected_scenes(PROJECT, scope)]
-    native = PROJECT / 'tests/native'
-    folders = [native] if scope == 'all' else [native / scope]
+    device = PROJECT / 'tests/device'
+    folders = [device] if scope == 'all' else [device / scope]
     paths += [p.relative_to(PROJECT).as_posix() for folder in folders if folder.is_dir() for p in sorted(folder.rglob('*.json'))]
     return paths
 
