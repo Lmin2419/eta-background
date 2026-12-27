@@ -8,7 +8,7 @@ import { renderKey } from '../../../core/eta/renderKey';
 
 interface WorkspaceRow {
   title:ResourceStr;
-  accessibilityLabel:ResourceStr;
+  accessibilityLabel:Resource;
   icon:Resource;
   id:string;
   selected:boolean;
@@ -52,7 +52,7 @@ export struct PangWorkspaceConversationList {
         ListItem(){this.link({title:$r('app.string.hub_settings_search'),accessibilityLabel:$r('app.string.pang_workspace_a11y_chat_search'),icon:$r('app.media.pang_symbol_search'),id:'pang-workspace-search',selected:false,action:this.onSearch})}
         ListItem(){this.link({title:$r('app.string.route_settings'),accessibilityLabel:$r('app.string.pang_workspace_a11y_chat_settings'),icon:$r('app.media.pang_symbol_settings'),id:'pang-workspace-settings',selected:false,action:this.onSettings})}
         ForEach(this.items.filter(item=>!item.archived),(item:ConversationSummary)=>{ListItem(){this.thread(item)}},
-          (item:ConversationSummary)=>renderKey(item.id,{item,selected:this.selectedId===item.id}))
+          (item:ConversationSummary)=>renderKey(item.id,[item,this.selectedId===item.id]))
       }.width('100%').layoutWeight(1).padding({bottom:G.Xxxl}).scrollBar(BarState.Auto)
     }.width('100%').height('100%').padding({left:G.Md,right:G.Md})
   }

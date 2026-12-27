@@ -54,7 +54,7 @@ export struct PangWorkspaceSettingsList {
       List({space:G.Xs}){
         ForEach(this.categories.filter(c=>!c.direct&&workspaceSettingsCategoryAllowed(c.key)),(c:PangSettingsCategory)=>{
           ListItem(){this.row({key:c.key,title:this.title(c.key),accessibilityLabel:this.accessibilityLabel(c.key),icon:this.icon(c.key),selected:this.selected===c.key})}
-        },(c:PangSettingsCategory)=>renderKey(c.key,{category:c,selected:this.selected===c.key}))
+        },(c:PangSettingsCategory)=>renderKey(c.key,[c,this.selected===c.key]))
       }.width('100%').layoutWeight(1).padding({bottom:G.Xxxl}).scrollBar(BarState.Auto)
     }.width('100%').height('100%').padding({left:G.Md,right:G.Md})
   }
