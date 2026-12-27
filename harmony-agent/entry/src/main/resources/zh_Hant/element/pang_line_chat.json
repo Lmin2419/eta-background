@@ -17,6 +17,18 @@
       "value": "上下文壓縮"
     },
     {
+      "name": "completion_searching",
+      "value": "正在搜尋"
+    },
+    {
+      "name": "completion_thinking",
+      "value": "正在想"
+    },
+    {
+      "name": "completion_working",
+      "value": "正在操作"
+    },
+    {
       "name": "conversation_title_settings_title",
       "value": "自動產生對話標題"
     }

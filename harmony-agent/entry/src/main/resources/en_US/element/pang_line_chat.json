@@ -17,6 +17,18 @@
       "value": "Context Compaction"
     },
     {
+      "name": "completion_searching",
+      "value": "Searching"
+    },
+    {
+      "name": "completion_thinking",
+      "value": "Preparing a reply"
+    },
+    {
+      "name": "completion_working",
+      "value": "Working"
+    },
+    {
       "name": "conversation_title_settings_title",
       "value": "Auto-Generate Titles"
     }

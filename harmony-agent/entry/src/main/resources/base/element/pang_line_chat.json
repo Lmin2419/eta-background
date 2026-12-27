@@ -17,6 +17,18 @@
       "value": "上下文压缩"
     },
     {
+      "name": "completion_searching",
+      "value": "正在搜"
+    },
+    {
+      "name": "completion_thinking",
+      "value": "正在想"
+    },
+    {
+      "name": "completion_working",
+      "value": "正在操作"
+    },
+    {
       "name": "conversation_title_settings_title",
       "value": "自动生成对话标题"
     }

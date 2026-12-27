@@ -101,7 +101,10 @@ export class FoundationChatRuntime {
             const clean = redactSecrets(event.text, secrets);
             if (event.kind === 'stream') { activity.reply = clean; run.capture(clean); projection.update('TEXT',clean); }
             else if (event.kind === 'reasoning') { activity.reasoning = clean; run.capture(clean, true); projection.update('THINKING',clean); }
-            else activity.phase = clean;
+            else {
+              activity.phase = clean;
+              projection.step(event,redactSecrets(event.detail||'',secrets));
+            }
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
           }, { allowDevice: false, allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);

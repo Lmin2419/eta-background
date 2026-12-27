@@ -8,13 +8,14 @@ import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
 import { planLocalTextImport } from './import/localConversationImport';
 import { TokenUsage, usageOf, sumUsage } from './usage';
+import { chatStepName } from './toolSummary';
 import { Message, RunEvent } from './types';
 import { REASONING_EFFORTS, ReasoningEffort } from './eta/protocol/providerTypes';
 
 export type ConversationMode = 'chat' | 'device';
 export type TurnStatus = 'running' | 'completed' | 'stopped' | 'failed' | 'interrupted';
 export type StepStatus = 'running' | 'completed' | 'failed' | 'interrupted';
-export interface ChatStep { id: string; tool: string; status: StepStatus; startedAt: number; endedAt?: number; detail?:string }
+export interface ChatStep { id: string; tool: string; status: StepStatus; startedAt: number; endedAt?: number; detail?:string; argsLength?:number }
 export interface ContextUsageSource {profileId:string;contextWindow:number|null}
 export interface ChatTurn {
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
@@ -36,7 +37,7 @@ export interface ConversationContext { messages: Message[]; omittedTurns: number
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
 export const TOOL_LABELS: Record<string,string> = {
   open_known_app:'打开已知应用',browser_snapshot:'网页截图',apps_list:'已知应用',system_status:'系统状态',contact_pick:'选择联系人',calendar_draft:'日历草稿',location_once:'获取位置',browser_open:'浏览器导航',browser_read:'读取网页',browser_click:'网页点击',browser_input:'网页输入',delegate_analysis:'次模型分析',skill_read_resource:'技能资源',
-  file_list:'工作区文件',file_read:'读取文件',file_write:'保存文件',file_edit:'精确编辑',file_search:'搜索文件',memory_read:'读取记忆',memory_write:'保存记忆',time_now:'当前时间',web_fetch:'读取网页',web_search:'网页搜索',
+  mcp_call:'MCP 工具',file_delete:'删除文件',file_list:'工作区文件',file_read:'读取文件',file_write:'保存文件',file_edit:'精确编辑',file_search:'搜索文件',memory_read:'读取记忆',memory_write:'保存记忆',time_now:'当前时间',web_fetch:'读取网页',web_search:'网页搜索',
   long_press:'长按位置',drag:'拖动对象',scroll:'滚动容器',wait_for:'等待目标',observe_screen:'观察页面', tap_element:'点击控件', tap:'点击位置', swipe:'滑动页面',
   input_text:'输入文字', back:'返回上一页', home:'返回桌面', launch_app:'打开应用', wait:'等待页面', unknown:'未识别的工具'
 };
@@ -85,7 +86,10 @@ export function parseConversationDocument(raw:string):ConversationDocument {
       const steps:ChatStep[]=[];const stepIds=new Set<string>();
       for (const s of t.steps) {
         if (!isRecord(s) || !['running','completed','failed','interrupted'].includes(String(s.status)) || typeof s.tool!=='string' || !Object.keys(TOOL_LABELS).includes(s.tool)) throw new Error('步骤格式无效，已保留原文件');
-        steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail:s.detail===undefined?'':string(s.detail,2000)});
+        const detail=s.detail===undefined?'':string(s.detail,2000);
+        const argsLength=s.argsLength;
+        if(argsLength!==undefined&&(typeof argsLength!=='number'||!Number.isSafeInteger(argsLength)||argsLength<0||argsLength>Math.min(500,detail.length)))throw new Error('步骤摘要无效，已保留原文件');
+        steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail,...(argsLength!==undefined?{argsLength}:{})});
       }
       turns.push({...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning,32000),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,5):[]});
@@ -404,11 +408,13 @@ export class ConversationRepository {
       this.requireLoaded();const next=clone(this.state),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t || t.status!=='running') throw new Error('运行记录已经结束，拒绝迟到步骤');
       if(!event.stepId || !event.toolName || !['tool','result','error'].includes(event.kind)) throw new Error('步骤事件无效');
-      const tool=Object.keys(TOOL_LABELS).includes(event.toolName)?event.toolName:'unknown';
+      const chatTool=t.mode==='chat'?chatStepName(event.toolName):'';
+      const tool=chatTool||(Object.keys(TOOL_LABELS).includes(event.toolName)?event.toolName:'unknown');
       const found=t.steps.find(s=>s.id===event.stepId);
       if(event.kind==='tool') {
         if(found || t.steps.length>=CHAT_LIMITS.steps) throw new Error('步骤重复或超过上限');
-        t.steps.push({id:event.stepId,tool,status:'running',startedAt:this.now(),detail:(event.detail||'').slice(0,500)});
+        const detail=(event.detail||'').slice(0,500);
+        t.steps.push({id:event.stepId,tool,status:'running',startedAt:this.now(),detail,...(chatTool?{argsLength:detail.length}:{})});
       } else {
         if(!found || found.status!=='running' || found.tool!==tool) throw new Error('步骤结果与开始记录不匹配');
         found.status=event.kind==='result'?'completed':'failed';found.endedAt=this.now();found.detail=[found.detail,event.detail||''].filter(Boolean).join('\n').slice(0,2000);

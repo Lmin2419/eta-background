@@ -5,3 +5,6 @@ compaction_settings_title
 conversation_title_settings_title
 compaction_settings_group
 compaction_settings_background
+completion_searching
+completion_working
+completion_thinking
