@@ -1,0 +1,16 @@
+<resources>
+    <string name="engine_preparing">Preparing…</string>
+    <string name="engine_preparation_summary">Waiting for background controls to be ready.</string>
+    <string name="engine_no_su">Root tools are missing. Try wireless debugging or use the main screen.</string>
+    <string name="engine_root_denied">Root access was denied. Check the permission in your Root manager before retrying.</string>
+    <string name="engine_manager_unavailable">The Root manager is unavailable. Open it and try again.</string>
+    <string name="engine_authorization_timeout">Root approval timed out. Check the permission prompt and try again.</string>
+    <string name="engine_verification_timeout">Checking the engine files took too long. Check free space and retry.</string>
+    <string name="engine_stop_timeout">The old engine did not stop in time. Wait a moment and retry.</string>
+    <string name="engine_replace_timeout">Replacing the engine files timed out. Check free space and retry.</string>
+    <string name="engine_launch_timeout">Starting the new engine timed out. Wait a moment and retry.</string>
+    <string name="engine_handshake_timeout">The new engine did not respond in time. Wait a moment and check its status.</string>
+    <string name="engine_restore_timeout">Restoring the engine timed out. Export diagnostics in Settings.</string>
+    <string name="engine_interrupted">Installation was interrupted. Check the engine status before retrying.</string>
+    <string name="engine_storage_failed">Could not write the engine files. Check free space and retry.</string>
+</resources>

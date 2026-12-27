@@ -64,6 +64,13 @@ class Stage7PolishTest {
                 panel.tapFinger(secondary.center.x, secondary.center.y)
                 assertEquals(listOf(PreviewAction.ReturnToAi, PreviewAction.Back), actions)
                 panel.capture("stage7_preview_${if (scale == 2f) "font200" else "normal"}")
+                ui.expanded = true
+                panel.advance(25)
+                val foreground = tag("preview_foreground").boundsInRoot
+                assertTrue(foreground.height >= 48 * density)
+                assertTrue(foreground.bottom < tag("preview_primary").boundsInRoot.top)
+                panel.tapFinger(foreground.center.x, foreground.center.y)
+                assertEquals(PreviewAction.BringToFront, actions.last())
             } finally { panel.close(); owner.pause().stop().destroy() }
         }
     }

@@ -18,7 +18,9 @@ import kotlinx.coroutines.runBlocking
  */
 object EngineAdbDeploy {
     const val INCOMING = "/data/local/tmp/eta-incoming"
-    private const val INSTALL_TIMEOUT_MS = 90_000
+    // The shared on-device installer times out each step. This outer transport
+    // limit also leaves room for a verified stop and restore after a failure.
+    private const val INSTALL_TIMEOUT_MS = 87_000
     private const val WRITE_TIMEOUT_MS = 30_000
     private val NAME = Regex("[a-z][a-z_]*\\.[a-z]+")
 

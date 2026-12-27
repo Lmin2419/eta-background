@@ -14,7 +14,8 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import io.github.mangi.eta.agent.device.EnginePreparation;
+import io.github.mangi.eta.agent.device.RootAccess;
 
 /**
  * 自启后台虚拟屏引擎（etax）。
@@ -73,14 +74,8 @@ public final class Engine {
         long deadline = SystemClock.elapsedRealtime() + waitMs;
         while (SystemClock.elapsedRealtime() < deadline) {
             if (isReady(ctx, 500)) return UP;
-            String r = lastReason;
-            // worker 已结束且是终态失败：不用再等
-            if (!WORKER_BUSY.get()
-                    && ("NO_ROOT".equals(r) || "NOT_BUNDLED".equals(r) || "NO_CONTEXT".equals(r)
-                        || "ADB_NOT_PAIRED".equals(r) || "ADB_WIRELESS_DEBUGGING_OFF".equals(r)
-                        || "ROOT_OWNED".equals(r) || "NOT_SHELL".equals(r))) {
-                return FAILED;
-            }
+            if (!WORKER_BUSY.get() && lastReason != null) return FAILED;
+            if ("STARTING".equals(lastReason)) return STARTING;
             try { Thread.sleep(300); } catch (InterruptedException e) { break; }
         }
         if (isReady(ctx, 500)) return UP;
@@ -141,7 +136,8 @@ public final class Engine {
             return "后台引擎恢复尚未完成，已限制重试频率，请稍后重新打开后台屏幕；"
                     + "不要重复发送可能已执行的点击或消息。可在设置中导出诊断查看恢复结果。";
         }
-        return ShadowSettings.engineFixHint();
+        String hint = EnginePreparation.hint(ShadowSettings.app(), r);
+        return hint != null ? hint : ShadowSettings.engineFixHint();
     }
 
     /** 免 Root 后台屏（实验）走内置无线调试时的提示。 */
@@ -172,12 +168,14 @@ public final class Engine {
         EngineJournal.record(ctx, "engine_start", "requested");
         Thread t = new Thread(new Runnable() {
             public void run() {
+                EnginePreparation.publish(true);
                 try { doEnsure(ctx); }
                 catch (Throwable error) { lastReason = "START_FAILED"; }
                 finally {
                     EngineJournal.record(ctx, "engine_result", lastReason == null ? "ready" : lastReason);
                     if (lastReason == null) { failures = 0; nextAttemptAt = 0; }
                     else nextAttemptAt = SystemClock.elapsedRealtime() + Math.min(60000L, 5000L << Math.min(failures++, 4));
+                    EnginePreparation.publish(false);
                     WORKER_BUSY.set(false);
                 }
             }
@@ -196,7 +194,7 @@ public final class Engine {
         }
         ShadowSettings.markEngineReady(false);
         if (io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.preferred()) deployOverAdb(ctx, stage);
-        else runSu(buildScript(stage.getAbsolutePath()));
+        else deployWithRoot(ctx, buildScript(stage.getAbsolutePath()));
         boolean ready = isReady(ctx, 2000);
         ShadowSettings.markEngineReady(ready);
         if (ready) lastReason = null;
@@ -302,44 +300,80 @@ public final class Engine {
     /** One installer owns stop, verification, atomic replacement and rollback. */
     private static String buildScript(String stage) {
         return "[ \"$(id -u 2>/dev/null)\" = 0 ] || { echo ETA_NO_ROOT; exit 97; }\n"
+                + "echo ETA_ENGINE_PHASE=PREPARE\n"
                 + "sh " + quote(stage + "/install_vdrive.sh") + " " + quote(stage) + "\n";
     }
 
-    /** 用 su 开一个 root shell，把脚本喂给它的 stdin 执行。 */
-    private static void runSu(String script) {
+    private static void deployWithRoot(Context ctx, String script) {
+        EngineJournal.record(ctx, "engine_route", "root");
+        for (int attempts = 0; ; attempts++) {
+            String code = runSu(ctx, script);
+            if (!"NO_SU".equals(code) && !"ROOT_MANAGER_UNAVAILABLE".equals(code)) {
+                lastReason = code;
+                return;
+            }
+            long now = SystemClock.elapsedRealtime();
+            long delay = EngineDeployment.bootRetry(code, RootAccess.previouslyGranted(ctx), now, attempts);
+            if (delay == 0) { lastReason = code; return; }
+            lastReason = "STARTING";
+            nextAttemptAt = now + delay;
+            EngineJournal.record(ctx, "engine_retry", code + "_" + delay + "ms");
+            try { Thread.sleep(delay); }
+            catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                lastReason = "INSTALL_INTERRUPTED";
+                return;
+            }
+            if (!RootAccess.previouslyGranted(ctx) || SystemClock.elapsedRealtime() >= 180_000L) {
+                lastReason = code;
+                return;
+            }
+            if (isReady(ctx, 500)) return;
+        }
+    }
+
+    private static EngineDeployment monitor(Context ctx) {
+        return new EngineDeployment(SystemClock.elapsedRealtime(),
+                sample -> EngineJournal.record(ctx, "engine_step", sample));
+    }
+
+    /** Feed commands on stdin. The installer owns rollback, the app bounds a stuck su or transport. */
+    private static String runSu(Context ctx, String script) {
         Process p = null;
+        EngineDeployment progress = monitor(ctx);
+        Thread reader = null;
         try {
-            ProcessBuilder pb = new ProcessBuilder("su");
-            pb.redirectErrorStream(true);   // 合并 stderr，免得错误输出撑满管道把 shell 卡住
-            p = pb.start();
+            p = new ProcessBuilder("su").redirectErrorStream(true).start();
+            final Process proc = p;
+            reader = new Thread(() -> drain(proc, progress), "eta-engine-progress");
+            reader.setDaemon(true);
+            reader.start();
             try (OutputStream os = p.getOutputStream()) {
                 os.write(script.getBytes("UTF-8"));
                 os.write("\nexit $?\n".getBytes("UTF-8"));
-                os.flush();
             }
-            final Process proc = p;
-            final AtomicReference<String> failure = new AtomicReference<>();
-            Thread reader = new Thread(new Runnable() {
-                public void run() { drain(proc, failure); }
-            });
-            reader.setDaemon(true);
-            reader.start();
-            boolean done = p.waitFor(90, TimeUnit.SECONDS);
-            // The child can exit before the pipe reader processes its last diagnostic.
-            if (done) reader.join(1000);
-            if (!done) {
-                lastReason = "TIMEOUT";
-                p.destroyForcibly();
-            } else if (p.exitValue() != 0) {
-                lastReason = failure.get() == null ? "INSTALL_FAILED" : failure.get();
+            while (true) {
+                long left = progress.remaining(SystemClock.elapsedRealtime());
+                if (left <= 0) {
+                    p.destroyForcibly();
+                    return progress.timeout();
+                }
+                if (p.waitFor(Math.min(500L, left), TimeUnit.MILLISECONDS)) break;
             }
-        } catch (java.io.IOException e) {
-            lastReason = p == null ? "NO_ROOT" : "SU_IO_FAILED";
-            android.util.Log.w(TAG, "engine deployment channel: " + e.getClass().getSimpleName());
-        } catch (Throwable t) {
-            android.util.Log.w(TAG, "engine start failed: " + t);
+            // su can exit before the pipe receives the final line.
+            reader.join(1000);
+            return progress.result(p.exitValue());
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return "INSTALL_INTERRUPTED";
+        } catch (java.io.IOException error) {
+            if (p == null) return EngineDeployment.spawnFailure(error.getMessage());
+            // A rejected su can close stdin before the write. Preserve a specific denial.
+            if (reader != null) try { reader.join(1000); }
+            catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+            return progress.result(1);
         } finally {
-            if (p != null) try { p.destroy(); } catch (Throwable ignored) { }
+            if (p != null) p.destroy();
         }
     }
 
@@ -353,10 +387,10 @@ public final class Engine {
             io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.Result result =
                     io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.deployBlocking(ctx, stage, names);
             if (result.problem != null) { lastReason = result.problem; return; }
-            if (result.exitCode == 0) return;
-            String failure = null;
-            for (String line : result.output.split("\n")) failure = deploymentFailure(line.trim(), failure);
-            lastReason = failure == null ? "INSTALL_FAILED" : failure;
+            EngineDeployment progress = monitor(ctx);
+            progress.accept("ETA_ENGINE_PHASE=PREPARE", SystemClock.elapsedRealtime());
+            for (String line : result.output.split("\n")) progress.accept(line.trim(), SystemClock.elapsedRealtime());
+            lastReason = progress.result(result.exitCode);
         } catch (Throwable error) {
             lastReason = "ADB_FAILED";
             android.util.Log.w(TAG, "engine shell deployment: " + error.getClass().getSimpleName());
@@ -367,20 +401,22 @@ public final class Engine {
         if ("ETA_NO_ROOT".equals(line)) return "NO_ROOT";
         if (previous != null || !line.startsWith("ETA_ENGINE_ERROR=")) return previous;
         String code = line.substring("ETA_ENGINE_ERROR=".length());
-        return code.matches("DEPLOY_BUSY|PORT_BUSY|PORT_CHECK_FAILED|PORT_CHECK_INTERRUPTED|CONTROL_PAYLOAD_MISSING|TOKEN_MISSING|TOKEN_INVALID|TOKEN_UNREADABLE|STOP_FAILED|START_FAILED|ROLLBACK_FAILED|ADB_TRANSFER_FAILED|ROOT_OWNED|NOT_SHELL") ? code : previous;
+        return code.matches("DEPLOY_BUSY|PORT_BUSY|PORT_CHECK_FAILED|PORT_CHECK_INTERRUPTED|CONTROL_PAYLOAD_MISSING|TOKEN_MISSING|TOKEN_INVALID|TOKEN_UNREADABLE|STOP_FAILED|START_FAILED|ROLLBACK_FAILED|ADB_TRANSFER_FAILED|ROOT_OWNED|NOT_SHELL|STORAGE_FAILED|INSTALL_INTERRUPTED|(VERIFY|STOP|REPLACE|START|HANDSHAKE|ROLLBACK|RESTORE)_TIMEOUT") ? code : previous;
     }
 
-    private static void drain(Process p, AtomicReference<String> failure) {
+    private static void drain(Process p, EngineDeployment progress) {
         try (InputStream in = p.getInputStream()) {
             StringBuilder line = new StringBuilder();
             for (int value; (value = in.read()) != -1;) {
                 if (value == '\n') {
-                    failure.set(deploymentFailure(line.toString(), failure.get()));
+                    progress.accept(line.toString().trim(), SystemClock.elapsedRealtime());
                     line.setLength(0);
                 } else if (line.length() < 512) line.append((char)value);
             }
-            failure.set(deploymentFailure(line.toString(), failure.get()));
-            if (failure.get() != null) android.util.Log.w(TAG, "engine deployment: " + failure.get());
-        } catch (Throwable ignored) { }
+            progress.accept(line.toString().trim(), SystemClock.elapsedRealtime());
+        } catch (java.io.IOException closed) {
+            // The installer may already have reported its failure before su closed the pipe.
+            android.util.Log.w(TAG, "engine output closed");
+        }
     }
 }

@@ -14,6 +14,7 @@ import android.view.WindowInsets
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -122,7 +123,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "vivo", "wake-ui", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("manual", "pages", "vivo", "wake-ui", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -151,6 +152,7 @@ class SmokeDriver : Instrumentation() {
                     check(targetContext.noBackupFilesDir.resolve("adb/adbkey.bin").readText() == "fixture-adb/adbkey.bin")
                 }
                 "overlay" -> overlay()
+                "manual" -> manualPreview()
                 "pages" -> pages()
                 "vivo", "wake-ui" -> vivo42()
                 "wireless" -> wireless42()
@@ -261,6 +263,40 @@ class SmokeDriver : Instrumentation() {
             check(AgentConversationStore.loadAllMessages(app,"crawl-b").size == 1)
         }
     }
+    /** Real task parked by run.py. Click the same two enabled controls TalkBack sees. */
+    private fun manualPreview() {
+        fun click(tag: String) {
+            fun activate(node: SemanticsNode): Boolean {
+                if (node.config.getOrNull(SemanticsProperties.TestTag) != tag) return node.children.any(::activate)
+                if (node.config.contains(SemanticsProperties.Disabled) || node.boundsInRoot.isEmpty) return false
+                return node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+            }
+            fun visit(view: View): Boolean {
+                if (!view.isShown || view.alpha == 0f) return false
+                if (view is ViewRootForTest) return activate(view.semanticsOwner.unmergedRootSemanticsNode)
+                return view is ViewGroup && (0 until view.childCount).any { visit(view.getChildAt(it)) }
+            }
+            val until = SystemClock.uptimeMillis() + 20_000L
+            var tapped = false
+            while (!tapped && SystemClock.uptimeMillis() < until) {
+                runOnMainSync { tapped = preview?.window?.peekDecorView()?.let(::visit) == true }
+                if (!tapped) SystemClock.sleep(80)
+            }
+            sendStatus(1, Bundle().apply { putString("manual", "$tag tapped=$tapped") })
+            check(tapped)
+        }
+        runOnMainSync {
+            host.startActivity(Intent(host, TaskPreviewActivity::class.java)
+                .putExtra("run_id", "eta-smoke")
+                .putExtra("package", "io.github.mangi.etax.smoke"))
+        }
+        click("preview_primary")
+        click("preview_foreground")
+        val until = SystemClock.uptimeMillis() + 12_000L
+        while (preview != null && SystemClock.uptimeMillis() < until) SystemClock.sleep(80)
+        check(preview == null)
+    }
+
     // Real secure, non-focusable window. Do not require a live model, engine or a user's task.
     private fun exercisePreview(step: Int, onClosed: ((Activity, View) -> Unit)? = null) {
         // Use the resumed host as caller. A separate task with empty affinity may return to
@@ -273,11 +309,15 @@ class SmokeDriver : Instrumentation() {
         }
         val opening = SystemClock.uptimeMillis() + 10_000
         var attached = false
+        // Waiting for a globally idle queue has no timeout. A continuously
+        // animating preview can starve IdleHandler long past this deadline.
         while (!attached && SystemClock.uptimeMillis() < opening) {
-            waitForIdleSync()
-            runOnMainSync { attached = preview?.window?.peekDecorView()?.isAttachedToWindow == true }
+            runOnMainSync {
+                attached = preview?.window?.peekDecorView()?.let { it.isAttachedToWindow && it.isLaidOut } == true
+            }
             if (!attached) SystemClock.sleep(50)
         }
+        check(attached) { "preview did not lay out" }
         val target = checkNotNull(preview)
         runOnMainSync {
             check(preview === target && !target.isFinishing)
@@ -286,8 +326,13 @@ class SmokeDriver : Instrumentation() {
             target.finish()
         }
         val deadline = SystemClock.uptimeMillis() + 10_000
-        while ((preview != null || !host.hasWindowFocus()) && SystemClock.uptimeMillis() < deadline) {
-            waitForIdleSync()
+        while (SystemClock.uptimeMillis() < deadline) {
+            var released = false
+            runOnMainSync {
+                released = preview == null && target.isDestroyed && !target.window.decorView.isAttachedToWindow &&
+                    host.hasWindowFocus()
+            }
+            if (released) break
             SystemClock.sleep(50)
         }
         runOnMainSync {

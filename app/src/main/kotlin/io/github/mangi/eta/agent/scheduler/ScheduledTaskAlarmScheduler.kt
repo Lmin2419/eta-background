@@ -7,6 +7,8 @@ import android.content.Intent
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * 单一主闹钟调度器。
@@ -21,7 +23,14 @@ internal object ScheduledTaskAlarmScheduler {
     /** 系统 AlarmManager 的最小提前量，确保刚过期的待执行点也能立即触发。 */
     private const val MIN_FUTURITY_MS = 5_000L
 
+    // 同一分钟多项任务可能同时收尾。把读取最近时间点和登记放在一起，防止旧查询覆盖新闹钟。
+    private val registration = Mutex()
+
     suspend fun syncNextAlarm(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        registration.withLock { registerNext(context, nowMs) }
+    }
+
+    private suspend fun registerNext(context: Context, nowMs: Long) {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return
         val nextTask = ScheduledTaskRepository.nextEnabledTask(appContext)

@@ -6,6 +6,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -20,6 +21,23 @@ public final class TasksActivity extends Activity {
     private boolean picture;
     private boolean enabled;
     private int height;
+    private boolean results;
+    private int downs, moves, ups, cancels;
+
+    // Only the fixture's list gesture. Observe the stream before ScrollView intercepts it.
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (results) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: downs++; break;
+                case MotionEvent.ACTION_MOVE: moves++; break;
+                case MotionEvent.ACTION_UP: ups++; break;
+                case MotionEvent.ACTION_CANCEL: cancels++; break;
+            }
+            android.util.Log.i("EtaSwipeFixture", "task=" + getTaskId() + " down=" + downs
+                    + " move=" + moves + " up=" + ups + " cancel=" + cancels);
+        }
+        return super.dispatchTouchEvent(event);
+    }
 
     private TextView row(String label, int background) {
         TextView v = new TextView(this);
@@ -86,6 +104,7 @@ public final class TasksActivity extends Activity {
     }
 
     private void searchResults() {
+        results = true;
         show("搜索结果", 0xff564eac);
         lower.removeAllViews();
         int viewport = lower.getHeight();
