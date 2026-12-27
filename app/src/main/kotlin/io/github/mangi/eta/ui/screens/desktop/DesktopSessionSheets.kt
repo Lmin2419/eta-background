@@ -59,7 +59,6 @@ import io.github.mangi.eta.ui.components.StatusRunning
 import io.github.mangi.eta.ui.components.StatusSuccess
 import io.github.mangi.eta.ui.model.AgentModelPickerUiState
 import io.github.mangi.eta.ui.theme.EtaTheme
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import java.time.Instant
 import java.time.LocalDate
@@ -449,7 +448,7 @@ internal fun DesktopSubagentSheet(
     val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() * 0.75f }
     EtaSheet(show, title = stringResource(R.string.desktop_subagents), onDismissRequest = onDismiss) {
         when {
-            children == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+            children == null -> DesktopWait(Unit, onDismiss)
             children.isEmpty() -> Text(
                 stringResource(R.string.desktop_subagents_empty),
                 style = EtaTheme.type.subhead,

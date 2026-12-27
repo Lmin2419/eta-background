@@ -65,13 +65,13 @@ import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.markdown.StaticMarkdown
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.key
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import java.io.File
 
@@ -104,23 +104,25 @@ internal fun DesktopFilesSheet(show: Boolean, sessionId: String, onDismiss: () -
         title = opened?.substringAfterLast('/') ?: stringResource(R.string.desktop_files_title),
         onDismissRequest = { opened = null; onDismiss() },
     ) {
+        if (!show) return@EtaSheet
         val file = opened
         if (file != null) {
-            DesktopFilePreview(sessionId, file, onBack = { opened = null })
+            key(sessionId, file) { DesktopFilePreview(sessionId, file, onBack = { opened = null }) }
         } else {
-            DesktopFileBrowser(sessionId, directory, onDirectory = { directory = it }, onOpen = { opened = it })
+            DesktopFileBrowser(sessionId, directory, onDirectory = { directory = it }, onOpen = { opened = it }, onCancel = onDismiss)
         }
     }
 }
 
 @Composable
-private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory: (String) -> Unit, onOpen: (String) -> Unit) {
+private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory: (String) -> Unit, onOpen: (String) -> Unit, onCancel: () -> Unit) {
     val res = LocalResources.current
     val context = LocalContext.current
     var listing by remember(sessionId, directory) { mutableStateOf<DesktopDirectory?>(null) }
     var failure by remember(sessionId, directory) { mutableStateOf<String?>(null) }
     var query by remember(sessionId) { mutableStateOf("") }
-    var matches by remember(sessionId) { mutableStateOf<Pair<List<DesktopSearchMatch>, Boolean>?>(null) }
+    var matches by remember(sessionId, query) { mutableStateOf<Pair<List<DesktopSearchMatch>, Boolean>?>(null) }
+    var searchError by remember(sessionId, query) { mutableStateOf<String?>(null) }
     LaunchedEffect(sessionId, directory) {
         try {
             listing = DesktopBridge.listDirectory(sessionId, directory)
@@ -130,14 +132,24 @@ private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory
         }
     }
     // 停止输入 350ms 后再搜，避免每敲一个字都问一次电脑。
-    LaunchedEffect(query) {
+    LaunchedEffect(sessionId, query) {
         if (query.isBlank()) { matches = null; return@LaunchedEffect }
         delay(350)
-        matches = try { DesktopBridge.searchFiles(sessionId, query.trim()) } catch (_: DesktopBridgeException) { emptyList<DesktopSearchMatch>() to false }
+        try {
+            matches = DesktopBridge.searchFiles(sessionId, query.trim())
+        } catch (error: DesktopBridgeException) {
+            searchError = error.display(res)
+        }
     }
     Column(Modifier.fillMaxWidth()) {
         EtaSearchField(query, { query = it }, stringResource(R.string.desktop_files_search), Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp))
         val found = matches
+        if (query.isNotBlank() && found == null) {
+            val message = searchError
+            if (message != null) PreviewMessage(message)
+            else DesktopWait(sessionId to query) { query = "" }
+            return@Column
+        }
         if (found != null) {
             if (found.first.isEmpty()) {
                 Text(stringResource(R.string.desktop_files_no_match), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
@@ -171,7 +183,7 @@ private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory
         }
         val current = listing
         when {
-            current == null && failure == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+            current == null && failure == null -> DesktopWait(sessionId to directory, onCancel)
             current == null -> Text(failure.orEmpty(), style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText, modifier = Modifier.padding(16.dp))
             current.entries.isEmpty() -> Text(stringResource(R.string.desktop_files_empty), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
             else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
@@ -224,9 +236,9 @@ private fun DesktopFilePreview(sessionId: String, path: String, onBack: () -> Un
         Text("/$path", style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 1, overflow = TextOverflow.StartEllipsis)
         Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 460.dp)) {
             when (kind) {
-                DesktopFileKind.Kind.Image -> ImagePreview(sessionId, path)
-                DesktopFileKind.Kind.Pdf -> PdfPreview(sessionId, path)
-                DesktopFileKind.Kind.Markdown, DesktopFileKind.Kind.Text -> TextPreview(sessionId, path, markdown = kind == DesktopFileKind.Kind.Markdown)
+                DesktopFileKind.Kind.Image -> ImagePreview(sessionId, path, onBack)
+                DesktopFileKind.Kind.Pdf -> PdfPreview(sessionId, path, onBack)
+                DesktopFileKind.Kind.Markdown, DesktopFileKind.Kind.Text -> TextPreview(sessionId, path, onBack, markdown = kind == DesktopFileKind.Kind.Markdown)
             }
         }
         EtaButton(stringResource(R.string.desktop_files_back), onBack, kind = EtaButtonKind.Ghost, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
@@ -247,7 +259,7 @@ private fun previewError(res: Resources, error: DesktopBridgeException): String 
 }
 
 @Composable
-private fun TextPreview(sessionId: String, path: String, markdown: Boolean) {
+private fun TextPreview(sessionId: String, path: String, onCancel: () -> Unit, markdown: Boolean) {
     val res = LocalResources.current
     val scope = rememberCoroutineScope()
     var pages by remember(path) { mutableStateOf<List<DesktopTextPage>?>(null) }
@@ -271,7 +283,7 @@ private fun TextPreview(sessionId: String, path: String, markdown: Boolean) {
     val list = pages
     when {
         failure != null && list == null -> PreviewMessage(failure!!)
-        list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+        list == null -> DesktopWait(sessionId to path, onCancel)
         else -> {
             val last = list.last()
             val chunks = remember(list, markdown) { if (markdown) emptyList() else list.map { desktopOutputBlocks(it.text) } }
@@ -302,7 +314,7 @@ private fun TextPreview(sessionId: String, path: String, markdown: Boolean) {
 }
 
 @Composable
-private fun ImagePreview(sessionId: String, path: String) {
+private fun ImagePreview(sessionId: String, path: String, onCancel: () -> Unit) {
     val res = LocalResources.current
     val image by produceState<Result<ImageBitmap?>?>(null, path) {
         value = try {
@@ -314,7 +326,7 @@ private fun ImagePreview(sessionId: String, path: String) {
     }
     val result = image
     when {
-        result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+        result == null -> DesktopWait(sessionId to path, onCancel)
         result.isFailure -> PreviewMessage(previewError(res, result.exceptionOrNull() as DesktopBridgeException))
         result.getOrNull() == null -> PreviewMessage(stringResource(R.string.desktop_files_unreadable))
         else -> {
@@ -337,7 +349,7 @@ private fun decodeScaled(bytes: ByteArray, maxSide: Int): Bitmap? {
 
 /** PDF 逐页渲染：先把文件放进缓存目录，页面滑到时才画（同一时间只画一页）。 */
 @Composable
-private fun PdfPreview(sessionId: String, path: String) {
+private fun PdfPreview(sessionId: String, path: String, onCancel: () -> Unit) {
     val res = LocalResources.current
     val context = LocalContext.current
     val document by produceState<Result<PdfDocument>?>(null, path) {
@@ -354,7 +366,7 @@ private fun PdfPreview(sessionId: String, path: String) {
     DisposableEffect(opened) { onDispose { opened?.close() } }
     val result = document
     when {
-        result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+        result == null -> DesktopWait(sessionId to path, onCancel)
         opened == null -> {
             val error = result.exceptionOrNull() as? DesktopBridgeException
             PreviewMessage(if (error == null || error.code == "unreadable") stringResource(R.string.desktop_files_unreadable) else previewError(res, error))
