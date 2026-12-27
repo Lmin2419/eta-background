@@ -132,6 +132,16 @@ class SmokeDriver : Instrumentation() {
                 check(targetContext.getSharedPreferences("eta_execution_notifications", 0).edit()
                     .putBoolean("requested", true).commit())
             }
+            // MainActivity owns the conversation index. Replacing its Compose content
+            // reuses that ViewModel, so persist the fixtures before the first load.
+            if (suite in listOf("pages", "stress", "leak39")) {
+                val app = targetContext.applicationContext as Application
+                seedConversations(app)
+                kotlinx.coroutines.runBlocking {
+                    check(AgentConversationStore.loadAllMessages(app, "crawl-a").size == 4)
+                    check(AgentConversationStore.loadAllMessages(app, "crawl-b").size == 1)
+                }
+            }
             host = startActivitySync(Intent(targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
             when (suite) {
@@ -217,8 +227,7 @@ class SmokeDriver : Instrumentation() {
     private fun command(cmd: String) {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(driver.executeShellCommand(cmd)).use { it.readBytes() }
     }
-    private fun seedConversations() {
-        val app = host.application
+    private fun seedConversations(app: Application = host.application) {
         val a = io.github.mangi.eta.ui.model.AgentChatHomeUiState(messages = listOf(
             io.github.mangi.eta.ui.model.UserMessageUi("u1", "帮我查一下明天的天气"),
             io.github.mangi.eta.ui.model.AgentMessageUi("a1", "明天多云转晴，最高 18 度。\n\n- 早上带件外套\n- 下午适合出门"),
@@ -350,7 +359,6 @@ class SmokeDriver : Instrumentation() {
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
-        seedConversations()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         fun sample(name: String): Int {
             var result = -1
@@ -451,7 +459,6 @@ class SmokeDriver : Instrumentation() {
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
-        seedConversations()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         runOnMainSync { host.setContent { } }
         waitForIdleSync()
@@ -646,6 +653,9 @@ class SmokeDriver : Instrumentation() {
                     runOnMainSync { ready = foregroundContains(expected) }
                     if (!ready) SystemClock.sleep(100)
                 }
+                if (!ready) sendStatus(1, Bundle().apply {
+                    putString("missingFixture", "scene=conversation step=$step id=$id focused=${host.hasWindowFocus()}")
+                })
                 check(ready) { "leak39 seeded conversation did not render" }
             }
             runOnMainSync { host.setContent { } }
@@ -1474,7 +1484,6 @@ class SmokeDriver : Instrumentation() {
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
-        seedConversations()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         val routes = kotlinx.coroutines.runBlocking {
             val role = io.github.mangi.eta.data.repository.CharacterRepository.create(
