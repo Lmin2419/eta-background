@@ -97,8 +97,12 @@ internal fun PhoneSystemPicker(choice: PhoneSystemChoice, modifier: Modifier = M
     val context = LocalContext.current
     var confirmAndroid by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(stringResource(R.string.phone_system_title), Modifier.semantics { heading() },
-            style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(EtaPreferenceDefaults.IconTextGap)) {
+            EtaPreferenceIcon(EtaSymbols.Smartphone)
+            Text(stringResource(R.string.phone_system_title), Modifier.semantics { heading() },
+                style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        }
         PhoneSystemOptions(choice.harmony) { harmony ->
             if (!harmony && choice.harmony && HarmonyContainer.detection(context) == HarmonyContainer.Detection.YES) {
                 confirmAndroid = true
