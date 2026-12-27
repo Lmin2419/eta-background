@@ -1,4 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/DesktopSessionControls.kt @ bc97071
+import { DesktopInspect } from './DesktopInspect';
+import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
 import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -9,6 +11,7 @@ export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
   @Prop controls:DeskControls=emptyControls();
   @Prop features:string[]=[];
+  @Prop usage:DeskUsage=emptyUsage();
   @Prop ready:boolean=false;
   @Prop error:boolean=false;
   @State private permissions:boolean=false;
@@ -171,6 +174,7 @@ export struct DesktopControls {
     Scroll(){
       Column({space:S.Sm}){
         if(this.error){this.caption($r('app.string.desktop_err_request_failed'))}
+        DesktopInspect({client:this.client,usage:this.usage,features:this.features})
         if(this.features.includes('permissions')){this.permissionSection()}
         if(this.features.includes('plan')){
           this.toggle($r('app.string.desktop_plan_mode'),this.controls.plan,this.controls.planPending,(on:boolean)=>{void this.client?.plan(on);})

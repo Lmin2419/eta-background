@@ -299,7 +299,9 @@ import { conversationContext } from '../../../entry/src/main/ets/core/conversati
 import { attachmentAlias } from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
 import { PangLocalRoleRepository } from '../../../entry/src/main/ets/core/role/localRoleLibrary';
 import { RestoreInput, readAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/streamingRestore';
+import { validAvatarPng } from '../../../entry/src/main/ets/core/pang/data/backupImage';
 import { BackupJsonStream } from '../../../entry/src/main/ets/core/pang/data/backupJsonStream';
+import { streamAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/androidBackup';
 import { encryptedBackupSize, MAX_BACKUP_BYTES, readBackup } from '../../../entry/src/main/ets/core/pang/data/backupEncryption';
 
 const tinyPng='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -390,7 +392,7 @@ test('300 encrypted Android conversations, 201 turns, inline image, avatar and c
   assert.equal(plan.inventory.counts.records,1000);
   assert.equal(plan.inventory.counts.checkpoints,1);
   assert.equal(fixture.status().closed,true);
-  assert.equal(fixture.status().records,1301);
+  assert.equal(fixture.status().records,1303); // 300 chats, 1000 messages, checkpoint, character, avatar asset
   assert.ok(fixture.files.every(f=>existsSync(f.from)&&!existsSync(f.to)));
   const path=join(dir,'restore.db'),conn=new SqliteConversationConnection(path);
   const runtime=new RuntimeConversations(conn);
@@ -465,4 +467,110 @@ test('a corrupt last tag releases all temporary records before a preview or ASSE
   await assert.rejects(readAndroidBackup(fixture.input,'test'));
   assert.ok(fixture.status().records>0);assert.ok(fixture.status().closed);
   assert.equal(fixture.files.length,0);assert.equal(fixture.status().installed,false);
+});
+
+test('Android file references carry no grant on Harmony and report the missing bytes without publishing paths',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-files-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const doc=sample();
+  doc.messages[1].content='# Files mentioned by the user:\n\n## Doc.pdf: /private/path/doc.pdf\n\n## My request:\nRead';
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(doc)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  assert.equal(plan.chats.conversations[0].turns[0].request,'[Doc.pdf]\nRead');
+  assert.deepEqual(plan.skipped,[{kind:'attachment',index:2}]);
+  assert.equal(fixture.files.length,0);
+});
+
+test('Android export emits per-record JSON with inline images, character assets and compatible checkpoints',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-roundtrip-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const data=sample();
+  const input={...data,roleplay:{...data.roleplay,assets:[{characterId:'r',memoryMd:'story',avatarBase64:tinyPng}]},
+    messages:data.messages.map(m=>m.type==='user'?{...m,imagesJson:JSON.stringify([tinyPng])}:m),
+    contextCheckpoints:[{conversationId:'a',historyJson:'[{"role":"user","content":"q"},{"role":"assistant","content":"a"}]'}]};
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(input)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  const parts:string[]=[];
+  const h=harness();
+  try{
+    await installAndroidBackup(plan,h.secrets,async()=>{});
+    await streamAndroidBackup({
+      async write(s){parts.push(s);},
+      async image(owner,key,avatar){
+        const image=readFileSync(join(dir,owner+'_'+attachmentAlias(key))).toString('base64');
+        return avatar?image:'data:image/png;base64,'+image;
+      }
+    },plan.chats,plan.profiles,plan.memory,plan.roles!,h.secrets,123,plan.notebook);
+    assert.ok(parts.length>plan.chats.conversations.length+plan.profiles.profiles.length);
+    const saved=JSON.parse(parts.join(''));
+    assert.deepEqual(JSON.parse(saved.messages[0].imagesJson),['data:image/png;base64,'+tinyPng]);
+    assert.equal(saved.roleplay.assets[0].avatarBase64,tinyPng);
+    assert.equal(saved.roleplay.assets[0].memoryMd,'story');
+    assert.equal(JSON.parse(saved.contextCheckpoints[0].historyJson)[1].content,'a');
+    assert.equal(prepareAndroidBackup(parts.join(''),()=>randomBytes(12).toString('hex')).chats.conversations[0].turns[0].request,'question');
+  }finally{h.db.close();}
+});
+
+test('bound-only avatars receive fresh private aliases and export without leaking Android paths or Harmony aliases',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-bound-avatar-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const doc=sample();
+  const story={characterId:'bound',characterName:'Guide',cardSnapshotJson:'{"name":"Guide"}',
+    avatarPath:'/private/elsewhere',avatarKey:'00000000-0000-0000-0000-000000000000.png~foreign.png'};
+  const input={...doc,conversations:doc.conversations.map(c=>({...c,roleplayJson:JSON.stringify(story)})),
+    roleplay:{characters:[],assets:[{characterId:'bound',avatarBase64:tinyPng}]}};
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(input)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  const alias=plan.chats.conversations[0].story?.avatarKey;
+  assert.ok(alias);assert.notEqual(alias,story.avatarKey);
+  assert.equal(plan.chats.conversations[1].story?.avatarKey,alias);
+  assert.equal(fixture.files.length,1);
+  assert.deepEqual(plan.roles,[]);
+  const h=harness(),parts:string[]=[];
+  try{
+    await installAndroidBackup(plan,h.secrets,async()=>{});
+    await streamAndroidBackup({async write(s){parts.push(s);},async image(owner,key,avatar){
+      assert.equal(owner,'role_bound');assert.equal(key,alias);assert.equal(avatar,true);
+      return tinyPng;
+    }},plan.chats,plan.profiles,plan.memory,plan.roles!,h.secrets,123,plan.notebook);
+    const saved=JSON.parse(parts.join(''));
+    assert.equal(saved.roleplay.assets[0].avatarBase64,tinyPng);
+    assert.doesNotMatch(saved.conversations[0].roleplayJson,/foreign|private|avatarKey|avatarPath/);
+  }finally{h.db.close();}
+});
+
+test('Android character PNGs require intact chunks and a bounded valid image header',()=>{
+  const bytes=Buffer.from(tinyPng,'base64');
+  const padded=Buffer.concat([Buffer.from('x'),bytes,Buffer.from('x')]);
+  assert.equal(validAvatarPng(padded.subarray(1,-1)),true);
+  for(const i of [0,8,18,32,42,bytes.length-1]){
+    const broken=Buffer.from(bytes);broken[i]^=1;
+    assert.equal(validAvatarPng(broken),false);
+  }
+  assert.equal(validAvatarPng(bytes.subarray(0,-12)),false);
+  assert.equal(validAvatarPng(bytes.subarray(0,10)),false);
+});
+
+test('v6 subagent settings remap the model ID and clear prior child sessions, never running a restored session',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-child-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const input={...sample(),subagentSettings:{modelId:'m',reasoningEffort:'high',maxConcurrent:3,maxSteps:48}};
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(input)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  const expected={enabled:false,profile:'p',model:'demo',effort:'high',maxConcurrent:3,maxSteps:48};
+  assert.deepEqual(plan.subagents,expected);
+  const h=harness();
+  try{
+    await h.sql.run("INSERT INTO documents VALUES('subagent_sessions',?)",['prior']);
+    await installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows));
+    assert.equal((await h.sql.rows('SELECT * FROM backup_previous_documents')).get('subagent_sessions'),'prior');
+    const stored=JSON.parse((await h.sql.rows('SELECT * FROM documents')).get('subagent_sessions')!);
+    assert.deepEqual(stored,{settings:expected,sessions:[]});
+    const output=await writeAndroidBackup(plan.chats,plan.profiles,plan.memory,plan.roles!,h.secrets,123,plan.notebook,plan.subagents);
+    assert.deepEqual(prepareAndroidBackup(output,()=>randomBytes(12).toString('hex')).subagents,expected);
+    const bad={...input,subagentSettings:{...input.subagentSettings,modelId:'missing',maxConcurrent:20}};
+    const again=prepareAndroidBackup(JSON.stringify(bad),()=>randomBytes(12).toString('hex'));
+    assert.equal(again.subagents?.profile,'');assert.equal(again.subagents?.maxConcurrent,8);
+    assert.deepEqual(again.skipped,[{kind:'settings',index:1}]);
+  }finally{h.db.close();}
 });

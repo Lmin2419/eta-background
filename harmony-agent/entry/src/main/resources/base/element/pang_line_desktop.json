@@ -37,6 +37,42 @@
       "value": "文件太大，不显示内容"
     },
     {
+      "name": "desktop_context_breakdown_missing",
+      "value": "下一次回复后就能看到明细。"
+    },
+    {
+      "name": "desktop_context_free",
+      "value": "剩余"
+    },
+    {
+      "name": "desktop_context_messages",
+      "value": "消息"
+    },
+    {
+      "name": "desktop_context_note",
+      "value": "数字由电脑估算；压缩上下文可以腾出空间。"
+    },
+    {
+      "name": "desktop_context_session_total",
+      "value": "整个会话"
+    },
+    {
+      "name": "desktop_context_system",
+      "value": "系统提示"
+    },
+    {
+      "name": "desktop_context_title",
+      "value": "上下文占用"
+    },
+    {
+      "name": "desktop_context_tools",
+      "value": "工具定义"
+    },
+    {
+      "name": "desktop_context_used_of",
+      "value": "%1$s / %2$s（%3$d%%）"
+    },
+    {
       "name": "desktop_diff_truncated",
       "value": "改动太多，只显示了一部分"
     },
@@ -77,12 +113,60 @@
       "value": "被 %1$s 终止"
     },
     {
+      "name": "desktop_files_back",
+      "value": "返回文件列表"
+    },
+    {
+      "name": "desktop_files_binary",
+      "value": "这不是文本文件，手机上没法预览，请在电脑上打开。"
+    },
+    {
+      "name": "desktop_files_empty",
+      "value": "这个文件夹是空的。"
+    },
+    {
+      "name": "desktop_files_empty_file",
+      "value": "（空文件）"
+    },
+    {
+      "name": "desktop_files_more_lines",
+      "value": "加载更多"
+    },
+    {
+      "name": "desktop_files_more_matches",
+      "value": "还有更多结果，多输入几个字缩小范围。"
+    },
+    {
+      "name": "desktop_files_no_match",
+      "value": "没有找到匹配的文件。"
+    },
+    {
+      "name": "desktop_files_pdf_page",
+      "value": "第 %1$d 页"
+    },
+    {
+      "name": "desktop_files_root",
+      "value": "工作区"
+    },
+    {
+      "name": "desktop_files_search",
+      "value": "搜索文件名"
+    },
+    {
       "name": "desktop_files_title",
       "value": "文件"
     },
     {
       "name": "desktop_files_too_large",
       "value": "文件太大：一次最多发约 10 MB"
+    },
+    {
+      "name": "desktop_files_truncated",
+      "value": "只显示前 1000 项。"
+    },
+    {
+      "name": "desktop_files_up",
+      "value": "上一级"
     },
     {
       "name": "desktop_forget",
@@ -213,6 +297,42 @@
       "value": "后台任务"
     },
     {
+      "name": "desktop_ledger_empty",
+      "value": "还没有跑完的轮次。"
+    },
+    {
+      "name": "desktop_ledger_hit",
+      "value": "缓存命中 %1$d%%"
+    },
+    {
+      "name": "desktop_ledger_input",
+      "value": "输入 %1$s"
+    },
+    {
+      "name": "desktop_ledger_scheduled",
+      "value": "定时"
+    },
+    {
+      "name": "desktop_ledger_title",
+      "value": "耗时统计"
+    },
+    {
+      "name": "desktop_ledger_total_time",
+      "value": "共 %1$s"
+    },
+    {
+      "name": "desktop_ledger_turn",
+      "value": "第 %1$d 轮"
+    },
+    {
+      "name": "desktop_ledger_unfinished",
+      "value": "未结束"
+    },
+    {
+      "name": "desktop_ledger_wall",
+      "value": "用时 %1$s"
+    },
+    {
       "name": "desktop_link_connected",
       "value": "已连接电脑"
     },
@@ -299,6 +419,10 @@
     {
       "name": "desktop_plan_pending",
       "value": "从下一步起生效"
+    },
+    {
+      "name": "desktop_preview_too_large",
+      "value": "文件太大，手机上没法预览，请在电脑上打开。"
     },
     {
       "name": "desktop_refresh",
@@ -583,6 +707,46 @@
     {
       "name": "desktop_state_refused",
       "value": "连接被拒绝：%1$s"
+    },
+    {
+      "name": "desktop_stats_cache_read",
+      "value": "缓存读取"
+    },
+    {
+      "name": "desktop_stats_cache_write",
+      "value": "缓存写入"
+    },
+    {
+      "name": "desktop_stats_context",
+      "value": "上下文占用"
+    },
+    {
+      "name": "desktop_stats_counts",
+      "value": "%1$d 轮 %2$d 步"
+    },
+    {
+      "name": "desktop_stats_input",
+      "value": "未缓存输入"
+    },
+    {
+      "name": "desktop_stats_llm",
+      "value": "模型用时"
+    },
+    {
+      "name": "desktop_stats_output",
+      "value": "输出"
+    },
+    {
+      "name": "desktop_stats_tool",
+      "value": "工具调用用时"
+    },
+    {
+      "name": "desktop_stats_tps",
+      "value": "输出速度（TPS）"
+    },
+    {
+      "name": "desktop_stats_ttft",
+      "value": "首 token 平均（TTFT）"
     },
     {
       "name": "desktop_team_blocked",

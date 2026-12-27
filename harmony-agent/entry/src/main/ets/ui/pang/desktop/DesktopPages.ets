@@ -363,10 +363,10 @@ export struct DesktopPages {
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
   }
   private hasControls():boolean{
-    return this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team'].includes(feature));
+    return this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
   @Builder private controlsPanel(){
-    DesktopControls({client:this.client,controls:this.desk.controls,features:this.desk.features,
+    DesktopControls({client:this.client,controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending,error:!!this.desk.error})
   }
   @Builder private chat(){

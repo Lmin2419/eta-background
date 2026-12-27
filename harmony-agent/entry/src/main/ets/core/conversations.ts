@@ -101,7 +101,7 @@ export function parseConversationDocument(raw:string):ConversationDocument {
       const steps:ChatStep[]=[];const stepIds=new Set<string>();
       for (const s of t.steps) {
         if (!isRecord(s) || !['running','completed','failed','interrupted'].includes(String(s.status)) || typeof s.tool!=='string' || !Object.keys(TOOL_LABELS).includes(s.tool)) throw new Error('步骤格式无效，已保留原文件');
-        const detail=s.detail===undefined?'':string(s.detail,2000);
+        const detail=s.detail===undefined?'':string(s.detail);
         const argsLength=s.argsLength;
         if(argsLength!==undefined&&(typeof argsLength!=='number'||!Number.isSafeInteger(argsLength)||argsLength<0||argsLength>Math.min(500,detail.length)))throw new Error('步骤摘要无效，已保留原文件');
         steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail,...(typeof argsLength==='number'?{argsLength}:{})});
@@ -116,13 +116,13 @@ export function parseConversationDocument(raw:string):ConversationDocument {
         });
       }
       turns.push({...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
-        mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
+        mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
     if (c.manualTitle!==undefined && typeof c.manualTitle!=='boolean') throw new Error('会话名称标记无效，已保留原文件');
     if(c.projectId!==undefined&&(typeof c.projectId!=='string'||!projects?.some(project=>project.id===c.projectId)))throw Error('会话项目标记无效，已保留原文件');
-    conversations.push({...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title,80),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel,256)});
+    conversations.push({...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel,256)});
   }
   const selected=string(value.selectedId,128);
   return {version:1,selectedId:ids.has(selected)?selected:(conversations[0]?.id||''),conversations,...(projects!==undefined?{projects}:{})};
@@ -194,7 +194,7 @@ export class ConversationRepository {
       // requires one actual text response with its initiating source, not that aggregate.
       if(!turn.usage&&meta.contextUsageSource&&turn.status==='running'&&turn.mode==='chat'&&meta.contextUsageSource.profileId===c.profileId)turn.contextUsageSource=parseContextUsageSource(meta.contextUsageSource);else delete turn.contextUsageSource;
       turn.usage=sumUsage(turn.usage,meta.usage);
-    }if(meta.contextNote)turn.contextNote=meta.contextNote.slice(0,4000);await this.commit(next);});}
+    }if(meta.contextNote)turn.contextNote=meta.contextNote;await this.commit(next);});}
   get selectedId():string {return this.state.selectedId;}
   get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?copyChat(c):undefined;}
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
@@ -555,7 +555,7 @@ export class ConversationRepository {
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t || t.status!=='running') throw new Error('运行记录已经结束，拒绝迟到回复');
-      t.status=status;t.reply=reply;t.notice=notice.slice(0,1000);t.endedAt=this.now();
+      t.status=status;t.reply=reply;t.notice=notice;t.endedAt=this.now();
       for(const s of t.steps) if(s.status==='running') {s.status='interrupted';s.endedAt=this.now();}
       c.updatedAt=this.now();await this.commit(next);
     });

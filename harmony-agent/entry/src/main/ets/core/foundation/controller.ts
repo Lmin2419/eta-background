@@ -174,6 +174,7 @@ export class FoundationController {
       this.runtime.active(id)||this.edits.has(id)||!earlier&&this.localSelection.active())return;
     const count=earlier?this.renderedHistory.count+EtaMessageDefaults.PageSize:EtaMessageDefaults.PageSize;
     if(count===this.renderedHistory.count)return;
+    if(earlier)this.localSelection.expectEarlier(id);
     this.renderedHistory={id,count};
     this.changed();
   }
@@ -822,7 +823,7 @@ export class FoundationController {
       await this.ports.drafts.flush();
       if(this.runtime.active()||this.ports.chats.snapshot().conversations.some(c=>c.turns.some(t=>t.status==='running')))throw Error('BACKUP_BUSY');
       await this.ports.backup.apply(plan);
-      this.ports.subagents?.acceptRestore();
+      this.ports.subagents?.acceptRestore(plan.subagents);
       for(const chat of this.ports.chats.snapshot().conversations)this.runtime.forget(chat.id);
       this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
       this.ports.drafts.acceptCleared();

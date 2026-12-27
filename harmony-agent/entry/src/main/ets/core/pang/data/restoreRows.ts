@@ -27,7 +27,9 @@ export async function swapBackupRows(db:RestoreSql,rows:RestoreRows):Promise<voi
   const tables=db.replaceConversations?['documents']:['documents','conversations'];
   if(!db.replaceConversations)docs.set('conversation_meta',localProjectConversationMeta(rows.chats));
   docs.set('profiles',rows.profiles);
-  docs.set('subagent_sessions',JSON.stringify(emptyChildDocument()));
+  const children=emptyChildDocument();
+  if(rows.subagents)children.settings={...rows.subagents,enabled:false};
+  docs.set('subagent_sessions',JSON.stringify(children));
   docs.set('eta_memory_md',rows.memory);
   docs.set('drafts',JSON.stringify({version:1,messages:[],providers:[]}));
   if(rows.roles!==undefined)docs.set('pang_local_role_library_v1',rows.roles);

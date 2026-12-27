@@ -94,7 +94,7 @@ export class PangLocalRoleRepository {
       const doc=parse(await this.storage.read()),current=doc.roles.find(r=>r.id===expected.id);
       if(!current||!same(current,expected))throw Error('role changed');
       const user=notebook(usePersona?doc.notebook:undefined).persona;
-      return parseStory({characterId:current.id,characterName:current.name,userName:user.name,userDescription:user.description,
+      return parseStory({characterId:current.id,avatarKey:current.avatarKey,characterName:current.name,userName:user.name,userDescription:user.description,
         cardSnapshotJson:roleCard(current)});
     });
   }

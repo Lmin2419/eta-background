@@ -65,10 +65,14 @@ test('500 chats and 2000 turns survive paging, search, an incremental reply and 
   const sql=new RuntimeSql();t.after(()=>sql.close());
   const conversations=Array.from({length:500},(_,i)=>chat(i,i===0?2000:1));
   for(const item of conversations[0].turns)item.reply='文'.repeat(1050)+item.id;
+  conversations[1].title='标题'.repeat(10000);
   conversations[0].turns[77].request='x'.repeat(16382)+'跨块搜索';
   conversations[0].turns[100].supplements=[{id:'extra',text:'补充'}];
   conversations[0].turns[100].reasoning='过程';
   conversations[0].turns[100].steps=[{id:'s',tool:'time_now',status:'completed',startedAt:100,endedAt:101,detail:'响应'}];
+  conversations[0].turns[101].steps=[{id:'s',tool:'web_search',status:'completed',startedAt:101,detail:'细节'.repeat(12000)}];
+  conversations[0].turns[101].notice='回答'.repeat(2000);
+  conversations[0].turns[101].contextNote='摘要'.repeat(5000);
   const data:ConversationDocument={version:1,selectedId:'c0',conversations};
   const {repo,legacy,db}=fixture(sql,data);
   assert.ok(legacy.raw.length>2_000_000);
@@ -107,9 +111,13 @@ test('500 chats and 2000 turns survive paging, search, an incremental reply and 
   const reopened=fixture(sql);
   await reopened.repo.load();
   assert.equal(reopened.legacy.reads,0);
+  assert.equal(reopened.repo.get('c1')?.title,'标题'.repeat(10000));
   const loaded=reopened.repo.get('c0')!;
   assert.equal(loaded.turns.length,2001);
   assert.equal(loaded.turns[100].steps[0].detail,'响应');
+  assert.equal(loaded.turns[101].steps[0].detail,'细节'.repeat(12000));
+  assert.equal(loaded.turns[101].notice,'回答'.repeat(2000));
+  assert.equal(loaded.turns[101].contextNote,'摘要'.repeat(5000));
   assert.equal(loaded.turns[100].supplements![0].text,'补充');
   assert.equal(loaded.turns.at(-1)?.request,request);
   assert.equal(loaded.turns.at(-1)?.reply,reply);

@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/roleplay/RoleplayRunContext.kt
 // and data/model/Character.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { isChatImage } from '../media/attachmentKeys';
 import { personaMessage } from '../../eta/context/roleplayRequestProjection';
 import { object, string } from '../../eta/protocol/providerTypes';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
@@ -9,6 +10,7 @@ export interface StoryMemory { characterId:string;memoryMd:string; }
 export interface StoryNotebook { persona:StoryPersona; memories:StoryMemory[]; }
 export interface CharacterStory {
   characterId:string;
+  avatarKey?:string;
   characterName:string;
   cardSnapshotJson:string;
   userName:string;
@@ -42,7 +44,9 @@ export function parseStory(value:unknown):CharacterStory{
   const cardSnapshotJson=validText(data.cardSnapshotJson);
   if(!object(JSON.parse(cardSnapshotJson)))throw Error('CHARACTER_INVALID');
   const user=persona({name:data.userName??'用户',description:data.userDescription??''});
-  return {characterName:data.characterName,characterId:data.characterId,cardSnapshotJson,userName:user.name,userDescription:user.description};
+  const avatar=data.avatarKey;
+  if(avatar!==undefined&&(typeof avatar!=='string'||!isChatImage(avatar)))throw Error('CHARACTER_INVALID');
+  return {...(avatar?{avatarKey:avatar}:{}),characterName:data.characterName,characterId:data.characterId,cardSnapshotJson,userName:user.name,userDescription:user.description};
 }
 export function storyGuidance(story:CharacterStory,memory:string):string{
   const data=object(JSON.parse(story.cardSnapshotJson))!;

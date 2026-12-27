@@ -4,7 +4,7 @@ import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument
 import { AgentConversationStore, MESSAGE_PAGE_SIZE, putConversation, putMessage } from './agentConversationStore';
 import { conversationRow, MessageRow } from './conversationDao';
 import { valueEqual } from './conversationCodec';
-import { storeText, restoreText } from './chunkedText';
+import { storeText, restoreText, CHUNK_CHARS, REFERENCE_PREFIX } from './chunkedText';
 import { decodeLegacySnapshot, legacyRows, readMigrationRecord } from './legacyConversationMigration';
 import { MigrationDao } from './migrationPorts';
 import { ConversationSqlConnection, SqlConversationDatabase, SqlValue, SqlRow, withConversationDao } from './sqlConversationDatabase';
@@ -143,7 +143,8 @@ export class RuntimeConversations {
       prior.delete(c.id);
       if (old === c) continue;
       if (!old || !valueEqual(header(old),header(c))) {
-        await putConversation(dao,{...conversationRow(c.id,c.title,c.updatedAt), createdAt:c.createdAt,
+        const title=await storeText(dao,'conversations',c.id,'title',c.title);
+        await putConversation(dao,{...conversationRow(c.id,title,c.updatedAt), createdAt:c.createdAt,
           modelId:c.preferredModel || null, reasoningEffort:c.reasoningOverride || 'default'});
         const payload = await storeText(dao,'conversations',c.id,'header',JSON.stringify(header(c)));
         await this.sql.execute('INSERT INTO pang_chat_headers(id,metadata) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata',[c.id,payload]);
@@ -172,7 +173,7 @@ export class RuntimeConversations {
         const turn = c.turns[i];
         for (const row of turnRows(c,turn)) {
           row.sortIndex = index++;
-          await putMessage(dao,row);
+          await this.putRow(dao,row);
           if (row.type === 'user') await this.putTurn(dao,row.id,turn);
         }
       }
@@ -182,6 +183,17 @@ export class RuntimeConversations {
     if (!valueEqual(before.projects,after.projects)) {
       const projects = JSON.stringify(after.projects ?? null);
       await dao.putMigrationRecord(PROJECTS,await storeText(dao,'migration_records',PROJECTS,'value',projects));
+    }
+  }
+
+  private async putRow(dao: MigrationDao,row: MessageRow): Promise<void> {
+    const value=row.resultSummary;
+    if (value!==null && (value.length>CHUNK_CHARS || value.startsWith(REFERENCE_PREFIX))) {
+      const resultSummary=await storeText(dao,'conversation_messages',row.id,'result',value);
+      await putMessage(dao,{...row,resultSummary});
+    } else {
+      if (row.type==='tool'||row.type==='system_notice') await dao.deleteTextChunks('conversation_messages',row.id,'result');
+      await putMessage(dao,row);
     }
   }
 
@@ -202,7 +214,7 @@ export class RuntimeConversations {
       const row=rows[i];
       if (i<aligned && (Object.keys(row) as (keyof MessageRow)[]).every(k=>row[k]===oldRows[i][k])) continue;
       row.sortIndex=start+i;
-      await putMessage(dao,row);
+      await this.putRow(dao,row);
     }
     await this.putTurn(dao,rows[0].id,after);
     return true;
@@ -222,7 +234,8 @@ export class RuntimeConversations {
       for (const row of page) {
         const id = String(row.id);
         const header = JSON.parse(await restoreText(dao,'conversations',id,'header',String(row.metadata)));
-        verify(header && header.id===id && header.title===row.title && header.createdAt===row.createdAt && header.updatedAt===row.updatedAt);
+        const title = await restoreText(dao,'conversations',id,'title',String(row.title));
+        verify(header && header.id===id && header.title===title && header.createdAt===row.createdAt && header.updatedAt===row.updatedAt);
         const c: Conversation = {...header,turns:[]};
         if (row.historyJson) {
           const cp = JSON.parse(await restoreText(dao,'conversation_context_checkpoints',id,'history',String(row.historyJson)));
@@ -289,6 +302,7 @@ export class RuntimeConversations {
         const turn = c.turns[c.turns.length-1];
         const key = JSON.parse(row.id);
         verify(!!turn && key[0] === c.id && key[1] === turn.id);
+        if (row.resultSummary) row.resultSummary=await text('result',row.resultSummary);
         if (row.type === 'assistant') turn.reply = await text('content',row.content);
         else if (row.type === 'thinking') turn.reasoning = await text('content',row.content);
         else if (row.type === 'tool') {

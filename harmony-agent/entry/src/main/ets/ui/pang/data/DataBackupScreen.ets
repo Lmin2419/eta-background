@@ -123,7 +123,7 @@ export struct DataBackupScreen {
       }else if(this.section==='plain'||this.section==='protect'){
         if(this.section==='protect'&&(!this.password||this.password!==this.repeat))return;
         const chats=controller.ports.chats.snapshot(),profiles=controller.ports.profiles.document;
-        if(await port.save(chats,profiles,this.password))message=$r('app.string.data_backup_exported',chats.conversations.length,profiles.profiles.length);
+        if(await port.save(chats,profiles,this.password,controller.ports.subagents?.snapshot()))message=$r('app.string.data_backup_exported',chats.conversations.length,profiles.profiles.length);
       }
     }catch(error){message=this.failure(error as Error);}
     finally{
@@ -179,6 +179,7 @@ export struct DataBackupScreen {
       Row(){Text($r('app.string.pang_backup_inventory_projects'));Blank();Text(String(this.preview.counts.projects||0))}.width('100%')
       Row(){Text($r('app.string.pang_backup_inventory_providers'));Blank();Text(String(this.preview.counts.providers||0))}.width('100%')
       Row(){Text($r('app.string.pang_backup_inventory_models'));Blank();Text(String(this.preview.counts.models||0))}.width('100%')
+      Row(){Text($r('app.string.pang_skip_checkpoint'));Blank();Text(String(this.preview.counts.checkpoints||0))}.width('100%')
       Row(){Text($r('app.string.pang_backup_inventory_characters'));Blank();Text(String(this.preview.counts.characters||0))}.width('100%')
     }
   }
@@ -187,6 +188,9 @@ export struct DataBackupScreen {
       .fontSize(T.Title3).fontColor($r('app.color.pang_text_primary'))
     if(this.section==='confirm'){
       this.counts()
+      if(this.plan?.subagents){
+        Text($r('app.string.pang_restore_children')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+      }
       Text($r('app.string.pang_restore_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
       Text($r('app.string.data_backup_import_confirm_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
     }else if(this.section==='plain'){

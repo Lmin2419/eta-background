@@ -40,7 +40,10 @@ const write=['file_write','file_edit','file_delete','calendar_draft'];
 // The profile catalog and chat IDs both change on an Android restore.
 export function emptyChildDocument():Document{return {settings:childDefaults(),sessions:[]};}
 export class Subagents {
-  acceptRestore():void{this.state=emptyChildDocument();}
+  acceptRestore(settings?:ChildSettings):void{
+    this.state=emptyChildDocument();
+    if(settings&&validSettings(settings))this.state.settings={...settings,enabled:false};
+  }
   private state:Document=emptyChildDocument();
   private queue:Promise<void>=Promise.resolve();
   private running=new Set<string>();
