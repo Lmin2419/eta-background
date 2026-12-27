@@ -1,3 +1,4 @@
+import { ToolPreferences } from './ToolPreferences';
 // 工具线的页面都从这里挂出来，只有这条线改它。
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { BundledSkillCatalogScreen } from './BundledSkillCatalogScreen';
@@ -11,6 +12,7 @@ export struct ToolsPages {
   argument:string='';
   build(){
     Column(){
+      if(this.name==='Tools'||this.name==='WebToolsSettings'){ToolPreferences({web:this.name==='WebToolsSettings',controller:this.controller})}
       if(this.name==='McpServers'||this.name==='McpServerDetail'){
         McpServersScreen({state:this.state,controller:this.controller,isDetail:this.name==='McpServerDetail'})
       }

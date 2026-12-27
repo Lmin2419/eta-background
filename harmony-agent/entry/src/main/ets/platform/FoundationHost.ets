@@ -1,4 +1,5 @@
 import {createDesktopClient} from './DesktopLink';
+import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {createEtaMcpRepository,HarmonyMcpTransport} from './EtaMcp';
@@ -71,8 +72,10 @@ export class FoundationHost {
     const files = new WorkspaceStore(context.filesDir);
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
+    const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const dependencies: FoundationDependencies = {
       desktop:createDesktopClient(),
+      toolSettings,
       chatNotifications,
       attachments:new ChatAttachmentStore(context),
       chatTools:async (id:string):Promise<ChatTools>=>{
@@ -89,7 +92,7 @@ export class FoundationHost {
           } catch (_) {return false;}
         };
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,[remote]);
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,[remote],toolSettings.snapshot());
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
@@ -119,7 +122,7 @@ export class FoundationHost {
       // The diagnostic log never throws; a broken log must not block the chat data.
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
-      await this.runtimePreferences.load(); recordProductChatStage('PREFERENCES_READY');
+      await this.runtimePreferences.load();await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');
       await profiles.ensureBuiltInsMerged(); recordProductChatStage('CATALOG_READY');
       await chats.load(); recordProductChatStage('CONVERSATIONS_READY');
