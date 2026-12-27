@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -58,7 +59,7 @@ internal fun ThemePresetPreference(
         endActions = { ThemeMiniature(EtaTheme.colors, appearance.themePreset, Modifier.size(60.dp, 38.dp)) },
         onClick = { show = true },
     )
-    io.github.mangi.eta.ui.components.EtaSheet(show = show, title = title, onDismissRequest = { show = false }) {
+    EtaSheet(show = show, title = title, onDismissRequest = { show = false }) {
         ThemePresetGallery(appearance) { preset ->
             update { it.copy(themePreset = preset) }
             show = false

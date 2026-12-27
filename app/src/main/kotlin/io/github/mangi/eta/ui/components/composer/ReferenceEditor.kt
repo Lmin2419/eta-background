@@ -1,8 +1,9 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalFoundationApi::class)
 
 package io.github.mangi.eta.ui.components.composer
 
 import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
@@ -176,7 +177,7 @@ internal fun rememberReferenceEditor(
         buildList {
             for ((kind, choices, more) in sections) {
                 choices.forEach { choice -> add(ChatCommand(kind.commandKind, choice.key, choice.title)) }
-                if (more) add(ChatCommand(kind.commandKind, "more", resources.getString(R.string.ref42_more)))
+                if (more) add(ChatCommand(kind.commandKind, "more", resources.getString(R.string.composer_reference_more)))
             }
         }
     }
@@ -209,10 +210,10 @@ internal fun rememberReferenceEditor(
     val semantics = Modifier.semantics {
         if (buffer.tokens.isNotEmpty()) {
             stateDescription = buffer.tokens.joinToString { token ->
-                resources.getString(R.string.ref42_announce, resources.getString(token.payload.referenceKind.commandKind.label), token.displayText)
+                resources.getString(R.string.composer_reference_announce, resources.getString(token.payload.referenceKind.commandKind.label), token.displayText)
             }
             customActions = buffer.tokens.map { token ->
-                CustomAccessibilityAction(resources.getString(R.string.ref42_remove, token.displayText)) { buffer.remove(field, token) }
+                CustomAccessibilityAction(resources.getString(R.string.composer_reference_remove, token.displayText)) { buffer.remove(field, token) }
             }
         }
     }
@@ -228,7 +229,7 @@ internal fun rememberReferenceEditor(
         val tokens = ReferenceTokens.withTypedIds(typed, selectedTokens, sources.conversations, sources.conversationId)
         if (tokens.isEmpty()) { send(raw); return@submit }
         if (!ReferenceTokens.withinLimit(tokens)) {
-            EtaToastCenter.show(context, resources.getString(R.string.ref42_limit), Toast.LENGTH_SHORT)
+            EtaToastCenter.show(context, resources.getString(R.string.composer_reference_limit), Toast.LENGTH_SHORT)
             return@submit
         }
         checking = true
@@ -239,7 +240,7 @@ internal fun rememberReferenceEditor(
                 if (missing != null) {
                     buffer.tokens = ReferenceTokens.shift(tokens, trimmed)
                     field.edit { selection = TextRange(missing.start + trimmed, missing.end + trimmed) }
-                    EtaToastCenter.show(context, resources.getString(R.string.ref42_missing), Toast.LENGTH_LONG)
+                    EtaToastCenter.show(context, resources.getString(R.string.composer_reference_missing), Toast.LENGTH_LONG)
                     return@launch
                 }
                 host.dispatch(tokens) { send(typed) }

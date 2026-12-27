@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.testing.awaitFor
 import io.github.mangi.eta.agent.device.RootAccessState
 import io.github.mangi.eta.agent.device.RootAccessStatus
 import io.github.mangi.eta.agent.runtime.AgentRunController
@@ -1283,6 +1284,7 @@ class AgentModelClientLoopTest {
         )
         val running = java.util.concurrent.atomic.AtomicInteger(0)
         val peak = java.util.concurrent.atomic.AtomicInteger(0)
+        val firstReaders = java.util.concurrent.CountDownLatch(3)
         val order = java.util.Collections.synchronizedList(mutableListOf<String>())
         val started = System.nanoTime()
         AgentModelClient.complete(
@@ -1291,14 +1293,17 @@ class AgentModelClientLoopTest {
             toolExecutor = AgentModelClient.ToolExecutor { call ->
                 val now = running.incrementAndGet()
                 peak.accumulateAndGet(now) { a, b -> maxOf(a, b) }
-                Thread.sleep(300)
+                if (call.id in listOf("r1", "r2", "r3")) {
+                    firstReaders.countDown()
+                    check(firstReaders.await(1, java.util.concurrent.TimeUnit.SECONDS)) { "三次只读操作没有并发运行" }
+                }
                 order += call.id
                 running.decrementAndGet()
                 AgentModelClient.ToolResult("""{"ok":true,"id":"${call.id}"}""")
             },
         )
         val elapsedMs = (System.nanoTime() - started) / 1_000_000
-        // 前三个只读并行（约 300ms），写一个（300ms），最后一个读（300ms）：远小于串行的 1500ms。
+        // 前三个读取必须同时进入，后续的写、读保持顺序。
         assertEquals(3, peak.get())
         assertTrue("elapsed=$elapsedMs", elapsedMs < 1_300)
         // 写操作在前三个读之后、最后一个读之前执行。
@@ -1533,7 +1538,9 @@ class AgentModelClientLoopTest {
             config = modelConfig(),
             prompt = "先查屏幕",
             toolExecutor = AgentModelClient.ToolExecutor {
-                Thread.sleep(5L)
+                // 用和计时器相同的毫秒刻度，确保写回的时间非零。
+                val enteredMs = System.nanoTime() / 1_000_000
+                check(awaitFor(100, { System.nanoTime() / 1_000_000 > enteredMs }))
                 controller.steer("继续收尾")
                 AgentModelClient.ToolResult(content = """{"ok":true}""")
             },

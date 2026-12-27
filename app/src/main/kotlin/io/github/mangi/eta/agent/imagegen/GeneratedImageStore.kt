@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.imagegen
 
+import android.util.Base64
+import java.nio.file.Files
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -227,10 +229,10 @@ internal object GeneratedImageStore {
     }
 
     private fun completedImages(dir: File): List<File> {
-        if (java.nio.file.Files.isSymbolicLink(dir.toPath())) throw IOException("Unexpected image folder")
+        if (Files.isSymbolicLink(dir.toPath())) throw IOException("Unexpected image folder")
         if (!dir.exists()) return emptyList()
         return (dir.listFiles() ?: throw IOException("Generated image folder unavailable")).filter { file ->
-            !java.nio.file.Files.isSymbolicLink(file.toPath()) && file.isFile && file.name != INDEX_FILE &&
+            !Files.isSymbolicLink(file.toPath()) && file.isFile && file.name != INDEX_FILE &&
                 !file.name.endsWith(".tmp") && !file.name.endsWith(".bak") && !file.name.endsWith(".new")
         }
     }
@@ -342,7 +344,7 @@ internal object GeneratedImageStore {
                 .takeIf { it.startsWith("image/") } ?: "image/png"
             val base64 = trimmed.substringAfter("base64,", "")
             if (base64.isBlank()) return null
-            val bytes = runCatching { android.util.Base64.decode(base64, android.util.Base64.DEFAULT) }
+            val bytes = runCatching { Base64.decode(base64, Base64.DEFAULT) }
                 .getOrNull() ?: return null
             return bytes to normalizeMimeType(mime, bytes)
         }

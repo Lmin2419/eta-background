@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import io.github.mangi.eta.agent.tool.AgentCommonTaskTools
 import io.github.mangi.eta.data.repository.CommonTaskRepository
 import kotlinx.coroutines.CoroutineScope
@@ -51,10 +52,7 @@ class CommonTasksStoreTest {
 
     private fun await(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!condition() && System.nanoTime() < deadline) {
-            ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS)
-            Thread.sleep(1)
-        }
+        awaitUntil(deadline, { condition() }) { ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS) }
         assertTrue("Timed out waiting for library update", condition())
     }
 }

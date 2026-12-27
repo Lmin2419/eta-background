@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -67,16 +71,16 @@ internal fun TurnSelectionContent(segments: List<TurnSegment>) {
     var copiedPart by remember(segments) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(copiedPart) { if (copiedPart != null) { kotlinx.coroutines.delay(2000); copiedPart = null } }
     // 09 第一期 1.3：长内容不用拖选择柄，一键复制整轮（含思考）或只复制回答。
-    @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     val copied = stringResource(R.string.copy_copied)
     val copy: (String) -> Unit = { text ->
-        clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
+        clipboard.setText(AnnotatedString(text))
     }
     val hasThinking = segments.any { it.thinking }
     // 按钮行和可选区域包在同一个 Column 里：组件只往父布局发一个节点（父布局是 Box 时不会叠在一起）。
     Column(Modifier.fillMaxWidth()) {
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(bottom = 10.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         EtaButton(if (copiedPart == true) copied else stringResource(R.string.eta_copy_all), { copy(turnPlainText(segments, includeThinking = true)); copiedPart = true },
             size = EtaButtonSize.Small)
         if (hasThinking) EtaButton(if (copiedPart == false) copied else stringResource(R.string.eta_copy_answer_only), { copy(turnPlainText(segments, includeThinking = false)); copiedPart = false },

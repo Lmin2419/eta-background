@@ -1,5 +1,6 @@
 package io.github.mangi.eta.hook.colordirect
 
+import androidx.core.content.IntentCompat
 import io.github.mangi.eta.core.HookSupport
 import io.github.mangi.eta.core.DexKitTargets
 import io.github.mangi.eta.core.HookInstallation
@@ -162,7 +163,7 @@ internal object ColorDirectHooks {
         if (startInfoClass != null && Parcelable::class.java.isAssignableFrom(startInfoClass)) {
             @Suppress("UNCHECKED_CAST")
             val typedStartInfoClass = startInfoClass as Class<Parcelable>
-            androidx.core.content.IntentCompat.getParcelableExtra(intent,
+            IntentCompat.getParcelableExtra(intent,
                 ModuleConfig.COLOR_DIRECT_EXTRA_START_INFO,
                 typedStartInfoClass
             )?.let { return it }

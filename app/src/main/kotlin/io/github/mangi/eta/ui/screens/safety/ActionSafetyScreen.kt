@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.safety
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.Context
@@ -138,7 +141,7 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
 
 @Composable
 private fun ConfirmSwitch(kind: CriticalActionKind, version: Int, title: Int, summary: Int,
-    icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color) {
+    icon: ImageVector, tint: Color) {
     val checked = remember(version) { ActionSafetySettings.confirmEnabled(kind) }
     EtaSwitchPreference(title = stringResource(title), summary = stringResource(summary), checked = checked,
         startAction = { EtaPreferenceIcon(icon, tint = tint) },
@@ -153,7 +156,7 @@ internal fun AppPickerDialog(title: String, candidates: List<ProtectedApp>, onPi
         val q = query.trim().lowercase()
         if (q.isEmpty()) candidates else candidates.filter { q in it.label.lowercase() || q in it.packageName.lowercase() }
     }
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = title, summary = null, onDismissRequest = onDismiss,
+    EtaSheet(show = true, title = title, summary = null, onDismissRequest = onDismiss,
         closeText = stringResource(R.string.action_cancel)) {
         Column(Modifier.fillMaxWidth()) {
             EtaSearchField(query, { query = it }, stringResource(R.string.safety_apps_search), Modifier.fillMaxWidth())

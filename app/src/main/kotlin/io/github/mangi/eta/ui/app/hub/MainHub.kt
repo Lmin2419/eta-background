@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import io.github.mangi.eta.ui.components.LocalHomeDraft
+import io.github.mangi.eta.ui.components.LocalReturningDraft
+import io.github.mangi.eta.ui.layout.LocalWorkspaceRail
 import androidx.compose.foundation.layout.width
 
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -138,20 +144,20 @@ internal fun MainHub(
     val selected = tabs.indexOf(tab).coerceAtLeast(0)
     val travel = rememberHubTravel(selected, tabs.size)
     val reduced = EtaTheme.motion.reduceMotion
-    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val direction = LocalLayoutDirection.current
     val shortcuts = tabs.filter { it != tab }.map { dest ->
         CustomAccessibilityAction(hubTabLabel(dest)) { onTab(dest); true }
     }
     val pageBackground = if (tab == HubTab.Chat) EtaTheme.colors.canvas else EtaTheme.colors.groupedCanvas
     BoxWithConstraints(Modifier.fillMaxSize().background(pageBackground).semantics { customActions = shortcuts }) {
-        val externalRail = io.github.mangi.eta.ui.layout.LocalWorkspaceRail.current
+        val externalRail = LocalWorkspaceRail.current
         val wide = !externalRail && maxWidth >= 840.dp
         val page = HubTabPage(bottomInset = if (wide || externalRail) 0.dp else HubBarReserve)
         Box(Modifier.fillMaxSize().padding(start = if (wide) 80.dp else 0.dp)) {
             CompositionLocalProvider(LocalHubTabPage provides page) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
                     val offset = if (reduced) 0f else (selected - travel.value).coerceIn(-1f, 1f)
-                    val sign = if (direction == androidx.compose.ui.unit.LayoutDirection.Rtl) -1f else 1f
+                    val sign = if (direction == LayoutDirection.Rtl) -1f else 1f
                     translationX = sign * offset * 16.dp.toPx()
                     alpha = 1f - .24f * kotlin.math.abs(offset)
                 }) { holder.SaveableStateProvider(tab.name) { content(tab) } }
@@ -160,15 +166,15 @@ internal fun MainHub(
         // 底栏图标不跟着系统字号放大（只有读屏和滑动标签名用文字）；标签名最多放大到 1.3 倍。
         val density = LocalDensity.current
         val barDensity = remember(density) {
-            androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, HubBarMaxFontScale))
+            Density(density.density, minOf(density.fontScale, HubBarMaxFontScale))
         }
         CompositionLocalProvider(LocalDensity provides barDensity, LocalHubTravel provides travel) {
             if (wide) {
                 PangTabRail(tabs, tab, onTab, badges, Modifier.align(Alignment.CenterStart).width(80.dp).fillMaxHeight()
                     .statusBarsPadding().navigationBarsPadding())
             } else if (!externalRail && !keyboardVisible) {
-                val departure = io.github.mangi.eta.ui.components.LocalHomeDraft.current?.trip
-                val returning = io.github.mangi.eta.ui.components.LocalReturningDraft.current
+                val departure = LocalHomeDraft.current?.trip
+                val returning = LocalReturningDraft.current
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .graphicsLayer { translationY = (returning?.let { 1f - it.move.value } ?: departure?.bar?.value ?: 0f) * size.height }
                     .etaBottomFog(pageBackground).navigationBarsPadding()

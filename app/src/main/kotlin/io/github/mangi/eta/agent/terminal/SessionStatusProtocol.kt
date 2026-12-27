@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
+import java.io.InputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
@@ -53,7 +54,7 @@ internal class ByteArrayOutputCollector {
     private var tailStart = 0
     private var tailSize = 0
 
-    fun readFrom(input: java.io.InputStream, maxBytes: Int = Int.MAX_VALUE, keepTailBytes: Int = 0) {
+    fun readFrom(input: InputStream, maxBytes: Int = Int.MAX_VALUE, keepTailBytes: Int = 0) {
         if (keepTailBytes > 0) synchronized(this) { tail = ByteArray(keepTailBytes); tailStart = 0; tailSize = 0 }
         runCatching {
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)

@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
+import io.github.mangi.eta.ui.components.EtaSwipeRow
+import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
@@ -76,7 +79,7 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
             item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(if (current == null) R.string.layout_choose_model else R.string.layout_default_preset),
-                    icon = io.github.mangi.eta.ui.components.EtaSymbols.Bookmark,
+                    icon = EtaSymbols.Bookmark,
                     action = {
                         if (current != null) EtaButton(stringResource(R.string.model_presets_save_title), {
                             name = current.displayName
@@ -104,7 +107,7 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
             }
         }
         if (presets.isNotEmpty()) item(key = "hint") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.model_presets_hint))
+            EtaPreferenceGroupFooter(stringResource(R.string.model_presets_hint))
         }
     }
 }
@@ -113,7 +116,7 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
 private fun PresetRow(preset: ModelPreset, summary: String, onRename: () -> Unit, onDelete: () -> Unit) {
     val anchor = rememberEtaMenuAnchor()
     var menu by remember { mutableStateOf(false) }
-    io.github.mangi.eta.ui.components.EtaSwipeRow(stringResource(R.string.action_delete), onDelete) {
+    EtaSwipeRow(stringResource(R.string.action_delete), onDelete) {
     EtaArrowPreference(
         title = preset.name,
         summary = summary,

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.ui.screens.permissions.EngineSmokeReportPreference
+import java.util.Locale
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.*
@@ -77,13 +79,13 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
                 ExportDiagnosticsPreference()
                 EtaPreferenceDivider(hasLeading = false)
                 // 开发用：看模拟器跑出来的引擎测试报告；原来放在权限页最下面，和权限没关系。
-                io.github.mangi.eta.ui.screens.permissions.EngineSmokeReportPreference()
+                EngineSmokeReportPreference()
             }
             // 清除是破坏性操作：单独一组、红字、不带图标（苹果设置页「清除历史记录」的写法）。
             EtaListGroup {
                 EtaPreference(title = stringResource(R.string.local_crashes_clear),
                     titleColor = top.yukonga.miuix.kmp.basic.BasicComponentColors(
-                        color = io.github.mangi.eta.ui.theme.EtaTheme.colors.dangerText,
+                        color = EtaTheme.colors.dangerText,
                         disabledColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.disabledOnSurface),
                     enabled = failed || !records.isNullOrEmpty(), onClick = { confirm = true })
             }
@@ -147,10 +149,10 @@ private fun StartupTimes(startups: List<StartupRecord>, dateFormat: DateFormat) 
     }
 }
 
-private fun seconds(ms: Long): String = String.format(java.util.Locale.getDefault(), "%.2f", ms / 1000.0)
+private fun seconds(ms: Long): String = String.format(Locale.getDefault(), "%.2f", ms / 1000.0)
 
 /** 崩溃记录的稳定 key：时间、进程、种类，撞上了再加序号。 */
-internal fun crashRecordKeys(records: List<io.github.mangi.eta.agent.runtime.CrashRecord>): List<Pair<String, io.github.mangi.eta.agent.runtime.CrashRecord>> {
+internal fun crashRecordKeys(records: List<CrashRecord>): List<Pair<String, CrashRecord>> {
     val seen = HashMap<String, Int>()
     return records.map { record ->
         val base = "${record.time}/${record.process}/${record.kind}"

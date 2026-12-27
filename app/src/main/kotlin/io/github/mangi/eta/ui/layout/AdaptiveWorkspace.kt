@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.layout
 
+import android.content.Context
 import androidx.core.content.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +54,7 @@ internal fun AdaptiveWorkspace(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences("eta_hub", Context.MODE_PRIVATE) }
     var preferred by remember { mutableIntStateOf(prefs.getInt("listWidthDp", 312).coerceIn(280,360)) }
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
@@ -87,7 +88,7 @@ internal fun AdaptiveWorkspace(
         }
         if (sizes.list > 0) {
             val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-            val label = stringResource(R.string.fold37_resize)
+            val label = stringResource(R.string.conversation_pane_resize)
             fun resize(width: Int) { preferred = PaneSizes.at(available, width).list }
             fun save() { prefs.edit { putInt("listWidthDp", preferred) } }
             val maximum = PaneSizes.at(available, 360).list

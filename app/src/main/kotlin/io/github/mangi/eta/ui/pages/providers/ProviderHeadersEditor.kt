@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.ui.res.pluralStringResource
@@ -116,7 +119,7 @@ private fun ProviderHeaderRow(
                 label = stringResource(R.string.catalog_i18n_field_name),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
             )
             EtaTextField(
                 value = row.header.value,
@@ -137,7 +140,7 @@ private fun ProviderHeaderRow(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
             )
         }
         EtaIconButton(onClick = onRemove) {

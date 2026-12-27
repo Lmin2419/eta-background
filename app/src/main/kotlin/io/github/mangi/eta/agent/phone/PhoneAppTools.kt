@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.phone
 
+import io.github.mangi.eta.agent.device.CalendarPermissions
+import org.json.JSONException
 import android.content.Context
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.device.DeviceToolContract
@@ -71,12 +73,12 @@ internal class PhoneAppTools(
                     .put("status", "unconfirmed")
         return try {
             JSONObject(payload)
-        } catch (_: org.json.JSONException) {
+        } catch (_: JSONException) {
             PhoneOperation.failure("PHONE_OPERATION_UNCONFIRMED", "操作结果格式不完整")
                 .put("status", "unconfirmed")
         }
     }
 
     private fun hasCalendarAccess(write: Boolean) =
-        io.github.mangi.eta.agent.device.CalendarPermissions.granted(context, write)
+        CalendarPermissions.granted(context, write)
 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
@@ -63,12 +64,8 @@ class ChatBatchDeleteRootTest {
             it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { s -> s.text == label } }
         fun waitFor(label: String, condition: () -> Boolean) {
             val end = System.nanoTime() + 15_000_000_000L
-            while (!condition()) {
-                check(System.nanoTime() < end) { "Missing $label. " + panel.nodes().flatMap {
+            check(awaitUntil(end, { condition() }) { panel.advance(3) }) { "Missing $label. " + panel.nodes().flatMap {
                     it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { item -> item.text } }.takeLast(60) }
-                panel.advance(3)
-                Thread.sleep(3)
-            }
         }
         fun click(label: String) {
             waitFor(label) { text(label) != null }

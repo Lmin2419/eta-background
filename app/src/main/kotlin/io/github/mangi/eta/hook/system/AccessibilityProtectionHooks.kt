@@ -1,5 +1,7 @@
 package io.github.mangi.eta.hook.system
 
+import java.lang.reflect.Field
+import java.lang.reflect.Method
 import android.content.Context
 import android.os.Handler
 import io.github.mangi.eta.core.HookInstallation
@@ -148,7 +150,7 @@ internal object SystemServerContextResolver {
         return null
     }
 
-    private fun findField(type: Class<*>, name: String): java.lang.reflect.Field? {
+    private fun findField(type: Class<*>, name: String): Field? {
         var current: Class<*>? = type
         while (current != null) {
             val candidate = current
@@ -158,7 +160,7 @@ internal object SystemServerContextResolver {
         return null
     }
 
-    private fun findMethod(type: Class<*>, name: String): java.lang.reflect.Method? {
+    private fun findMethod(type: Class<*>, name: String): Method? {
         var current: Class<*>? = type
         while (current != null) {
             val candidate = current

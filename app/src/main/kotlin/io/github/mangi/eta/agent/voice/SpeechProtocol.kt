@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import kotlinx.coroutines.TimeoutCancellationException
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.AsrProvider
@@ -29,7 +30,7 @@ internal fun Throwable.speechFailure(): SpeechFailure = when (this) {
         SpeechErrorCode.PERMISSION,
         AppStrings.get(R.string.voice_i18n_mic_permission_required, "请允许 Eta 使用麦克风"),
     )
-    is kotlinx.coroutines.TimeoutCancellationException -> SpeechFailure(
+    is TimeoutCancellationException -> SpeechFailure(
         SpeechErrorCode.TIMEOUT,
         AppStrings.get(R.string.voice_i18n_service_timeout, "语音服务响应超时，请重试"),
     )

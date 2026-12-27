@@ -1,5 +1,16 @@
 package io.github.mangi.eta.agent.voice
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.content.SharedPreferences
+import android.media.AudioManager
+import android.media.AudioRecordingConfiguration
+import android.telephony.TelephonyManager
+import androidx.core.content.ContextCompat
+import io.github.mangi.eta.assistant.NativeAssistantWakeEvidence
+import io.github.mangi.eta.core.compat.AppLanguage
+import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.assistant.PowerProbe
 import io.github.mangi.eta.assistant.WakeStage
@@ -103,8 +114,8 @@ import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
  * 让输入法、动画和厂商助手式浮窗拥有同一个窗口生命周期。
  */
 internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -364,11 +375,11 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     handoffInProgress || hiddenForForegroundOperation || diagnostic != PowerProbe.testing
                 ) return@afterAssistantDraw
                 entryDrawn = true
-                io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
+                NativeAssistantWakeEvidence.recordVisible(this)
                 presentEntryInput()
             }
         } else {
-            io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
+            NativeAssistantWakeEvidence.recordVisible(this)
             presentEntryInput()
         }
     }
@@ -393,36 +404,36 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
     }
 
-    private val audio by lazy { getSystemService(android.media.AudioManager::class.java) }
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
     private var modeListener: AutoCloseable? = null
     private fun watchCalls(): AutoCloseable {
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            val listener = android.media.AudioManager.OnModeChangedListener { mode ->
-                if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION)
+        if (Build.VERSION.SDK_INT >= 31) {
+            val listener = AudioManager.OnModeChangedListener { mode ->
+                if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION)
                     releaseVoice(busy = true)
             }
             audio.addOnModeChangedListener(mainExecutor, listener)
             return AutoCloseable { audio.removeOnModeChangedListener(listener) }
         }
         // R also checks MODE_RINGTONE / MODE_IN_CALL in the existing capture watchdog.
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
-                if (intent.action == android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED &&
-                    intent.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE) !=
-                    android.telephony.TelephonyManager.EXTRA_STATE_IDLE) releaseVoice(busy = true)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == TelephonyManager.ACTION_PHONE_STATE_CHANGED &&
+                    intent.getStringExtra(TelephonyManager.EXTRA_STATE) !=
+                    TelephonyManager.EXTRA_STATE_IDLE) releaseVoice(busy = true)
             }
         }
-        androidx.core.content.ContextCompat.registerReceiver(this, receiver,
-            android.content.IntentFilter(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED),
-            androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, receiver,
+            IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED)
         return AutoCloseable { unregisterReceiver(receiver) }
     }
-    private val recordingListener = object : android.media.AudioManager.AudioRecordingCallback() {
-        override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>) {
+    private val recordingListener = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
             if (configs.size > 1 || configs.any { it.isClientSilenced }) releaseVoice(busy = true)
         }
     }
-    private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == VoiceConversation.CONTINUOUS && followUp && !continuous()) cancelSpeech()
     }
 
@@ -434,10 +445,10 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             visible = speechSettings?.recognitionEnabled == true && !handoffExitRequested && !handoffInProgress &&
                 windowView?.isShown == true && !hiddenForForegroundOperation,
             interactive = getSystemService(PowerManager::class.java).isInteractive,
-            locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked,
-            calling = (android.os.Build.VERSION.SDK_INT < 31 && audio.mode == android.media.AudioManager.MODE_RINGTONE) ||
-                audio.mode == android.media.AudioManager.MODE_IN_CALL ||
-                audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION,
+            locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked,
+            calling = (Build.VERSION.SDK_INT < 31 && audio.mode == AudioManager.MODE_RINGTONE) ||
+                audio.mode == AudioManager.MODE_IN_CALL ||
+                audio.mode == AudioManager.MODE_IN_COMMUNICATION,
             busy = if (capturing) recordings.size > 1 || recordings.any { it.isClientSilenced }
                 else monitoringPlayback || recordings.isNotEmpty(),
             manual = manual,
@@ -562,7 +573,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             val appearance by remember { AppearanceSettingsRepository.settingsFlow() }
                 .collectAsState(initial = AppearanceSettings())
             AgentAppTheme(
-                appearance = appearance.copy(themeMode = io.github.mangi.eta.data.model.AppearanceThemeMode.SYSTEM),
+                appearance = appearance.copy(themeMode = AppearanceThemeMode.SYSTEM),
                 applyInterfaceScale = false,
                 couiOverlayHost = false,
             ) {
@@ -577,7 +588,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                         speechSettings?.recognitionEnabled == true
                     EtaVoicePanel(
                         state = uiState.copy(interruptible = speaking, interruptHint = interruptHint),
-                        speech = if (microphoneBusy) EtaSpeechState(errorRes = R.string.voice38_microphone_busy) else speechState,
+                        speech = if (microphoneBusy) EtaSpeechState(errorRes = R.string.voice_interruption_microphone_busy) else speechState,
                         recognitionEnabled = speechSettings?.recognitionEnabled,
                         entranceComplete = entryEntranceComplete,
                         onEntranceFinished = {

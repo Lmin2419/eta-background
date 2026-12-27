@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import android.os.SystemClock
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopBridgeClient
+import io.github.mangi.eta.ui.app.hub.LocalHubTabPage
+import io.github.mangi.eta.ui.navigation.AppRoute
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.ui.components.visibleClock
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -60,14 +66,14 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     /** 「进行中」里的电脑会话点「查看」时打开（09 第一期 1.2：和任务胶囊看到的一致）。 */
     onOpenDesktopSession: (String) -> Unit = {},
     /** 16.2「定时」分页里打开定时任务详情、新建定时任务。 */
-    onNavigate: (io.github.mangi.eta.ui.navigation.AppRoute) -> Unit = {}) {
+    onNavigate: (AppRoute) -> Unit = {}) {
     val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
     val active = remember(snapshots) { orderedActiveTasks(snapshots) }
-    val desktopState by io.github.mangi.eta.agent.remote.DesktopBridge.sessions.collectAsState()
-    val desktopLink by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
+    val desktopState by DesktopBridge.sessions.collectAsState()
+    val desktopLink by DesktopBridge.client.state.collectAsState()
     val desktopRunning = remember(desktopState, desktopLink) {
         io.github.mangi.eta.ui.components.desktopRunningSessions(desktopState,
-            desktopLink is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
+            desktopLink is DesktopBridgeClient.State.Connected)
     }
     // Keep existing deep-link indices; scheduled tasks now open from the toolbar.
     var tab by rememberSaveable { mutableIntStateOf(initialTab.takeIf { it in 0..2 } ?: if (active.isNotEmpty() || desktopRunning.isNotEmpty()) 0 else 2) }
@@ -84,13 +90,13 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     LaunchedEffect(Unit) { store.refresh() }
     val completed = remember(snapshots, archive) { completedTaskRows(snapshots, archive) }
     var createRequests by remember { mutableIntStateOf(0) }
-    val hubPage = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current
+    val hubPage = LocalHubTabPage.current
     FixedContentPage(
         title = stringResource(R.string.eta_tasks),
         onBack = onBack,
         actions = {
             if (tab == 2) CommonTaskCreateAction(store) { createRequests++ }
-            EtaIconButton(onClick = { onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTasks) }) {
+            EtaIconButton(onClick = { onNavigate(AppRoute.ScheduledTasks) }) {
                 Icon(EtaSymbols.Schedule, stringResource(R.string.route_scheduled_tasks))
             }
         },
@@ -222,7 +228,7 @@ internal fun CompletedTaskRow(task: CompletedTaskUi, onConversation: (String) ->
 @Composable
 internal fun TaskElapsedText(task: TaskNotificationState, visible: Boolean = true) {
     val started = task.firstPublishedAtElapsedMs ?: return
-    val now = task.completedAtElapsedMs ?: if (visible) visibleClock.now().elapsedMs else android.os.SystemClock.elapsedRealtime()
+    val now = task.completedAtElapsedMs ?: if (visible) visibleClock.now().elapsedMs else SystemClock.elapsedRealtime()
     val seconds = ((now - started).coerceAtLeast(0) / 1000)
     Text(stringResource(R.string.eta_task_elapsed, "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"),
         style = EtaTheme.type.caption.copy(fontFeatureSettings = "tnum"), color = EtaTheme.colors.textTertiary)
@@ -291,7 +297,7 @@ private object RootTaskFrameSource : TaskFrameSource {
     override suspend fun read(runId: String, pkg: String, owner: String, since: String): JSONObject? = withContext(Dispatchers.IO) {
         // Existing RPC has a 3s socket timeout. Cancellation prevents decode/publication and any next request;
         // it cannot retract an already sent read-only request from the root process.
-        runCatching { JSONObject(ShadowTools.preview(runId, pkg, owner, "preview_frame",
+        catchUnlessCancelled { JSONObject(ShadowTools.preview(runId, pkg, owner, "preview_frame",
             JSONObject().put("edge", 320).put("since", since).toString())) }.getOrNull()
     }
 }

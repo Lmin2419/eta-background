@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.runtime.SideEffect
+import io.github.mangi.eta.ui.components.coui.EtaDialogActionSink
+import io.github.mangi.eta.ui.components.coui.LocalEtaDialogActionSink
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,13 +20,13 @@ fun MiuixDialogActions(
     cancelEnabled: Boolean = true, confirmEnabled: Boolean = true, destructive: Boolean = false,
 ) {
     // 在 COUI 对话框里：按钮交给对话框底部按钮栏绘制（上游样式）。
-    val sink = io.github.mangi.eta.ui.components.coui.LocalEtaDialogActionSink.current
+    val sink = LocalEtaDialogActionSink.current
     if (sink != null) {
         val cancel = cancelText ?: stringResource(R.string.action_cancel)
-        val spec = io.github.mangi.eta.ui.components.coui.EtaDialogActionSink.Spec(confirmText, confirmEnabled, destructive, cancel, cancelEnabled)
+        val spec = EtaDialogActionSink.Spec(confirmText, confirmEnabled, destructive, cancel, cancelEnabled)
         sink.onConfirm = onConfirm
         sink.onCancel = onCancel
-        androidx.compose.runtime.SideEffect { if (sink.spec != spec) sink.spec = spec }
+        SideEffect { if (sink.spec != spec) sink.spec = spec }
         return
     }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

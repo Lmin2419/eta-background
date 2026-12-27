@@ -1,0 +1,4 @@
+<resources>
+    <string name="conversation_recovery_preset_guide">Tap a chat title and choose “Save as preset…”</string>
+    <string name="conversation_recovery_usage_summary">Today and 7 days by model</string>
+</resources>

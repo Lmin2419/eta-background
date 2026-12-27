@@ -1,5 +1,18 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.provider.Settings
+import androidx.annotation.VisibleForTesting
+import androidx.core.content.ContextCompat
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.safety.CriticalActionKind
+import io.github.mangi.eta.agent.safety.CriticalActionLedger
+import io.github.mangi.eta.agent.tool.PlanTool
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.core.compat.AppLanguage
+import java.util.Collections
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.core.compat.UnlockActionActivity
 import androidx.compose.ui.graphics.toArgb
@@ -63,13 +76,13 @@ internal data class TaskNotificationState(
     val completedAtElapsedMs: Long? = null,
     val completedAtMillis: Long? = null,
     val step: Int? = null, // Read-only display step; never drives runtime progress.
-    val plan: io.github.mangi.eta.agent.tool.PlanTool.Progress? = null,
+    val plan: PlanTool.Progress? = null,
 )
 
 /** One execution service; each task owns one card, including its final state. */
 internal class AgentExecutionService : Service() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private val stopQueue = ExecutionStopQueue { failure ->
@@ -314,12 +327,12 @@ internal class AgentExecutionService : Service() {
 
         /** 息屏或锁定中：通知正文用锁屏简版（见 [lockStateReceiver]）。 */
         @Volatile
-        @androidx.annotation.VisibleForTesting
+        @VisibleForTesting
         internal var lockScreenRedacted = false
 
         // 已完成的通知比执行服务活得久。只在还有卡片或服务时监听，并且不持有 Service。
         private var watchingLock = false
-        private val lockStateReceiver = object : android.content.BroadcastReceiver() {
+        private val lockStateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 val redact = when (intent.action) {
                     Intent.ACTION_SCREEN_OFF -> true
@@ -346,12 +359,12 @@ internal class AgentExecutionService : Service() {
             lockScreenRedacted = !app.getSystemService(PowerManager::class.java).isInteractive ||
                 app.getSystemService(KeyguardManager::class.java).isKeyguardLocked
             watchingLock = runCatching {
-                androidx.core.content.ContextCompat.registerReceiver(app, lockStateReceiver,
-                    android.content.IntentFilter().apply {
+                ContextCompat.registerReceiver(app, lockStateReceiver,
+                    IntentFilter().apply {
                         addAction(Intent.ACTION_SCREEN_OFF)
                         addAction(Intent.ACTION_SCREEN_ON)
                         addAction(Intent.ACTION_USER_PRESENT)
-                    }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+                    }, ContextCompat.RECEIVER_NOT_EXPORTED)
             }.isSuccess
         }
         /** 在跑的后台命令（说明，没有说明就是命令本身），按启动时间倒序；只在没有 AI 任务时显示。 */
@@ -484,7 +497,7 @@ internal class AgentExecutionService : Service() {
         }
 
         /** 每个任务只查一次实况提升结果，避免诊断记录刷屏。 */
-        private val liveUpdateChecked = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+        private val liveUpdateChecked = Collections.synchronizedSet(mutableSetOf<String>())
 
         /**
          * 运行中的卡片发出约 1 秒后看一眼系统有没有把它提升成实况通知（流体云），记进诊断：
@@ -499,7 +512,7 @@ internal class AgentExecutionService : Service() {
                     noteDeclinedPromotion(app, id)
                     val info = liveUpdateState(app, id) ?: "id=$id not_active"
                     RuntimeDiagnostics.record("live_update", info)
-                    io.github.mangi.eta.core.AndroidAgentLogger.info("Live update check: $info")
+                    AndroidAgentLogger.info("Live update check: $info")
                 }
             }, 1_000L)
         }
@@ -743,15 +756,15 @@ internal class AgentExecutionService : Service() {
 
         /** 胶囊画得出来：无障碍开着（用无障碍浮层，不要悬浮窗权限），或者给了悬浮窗权限。 */
         internal fun capsuleDrawable(context: Context): Boolean =
-            io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current() != null ||
-                android.provider.Settings.canDrawOverlays(context)
+            AgentAccessibilityService.current() != null ||
+                Settings.canDrawOverlays(context)
 
         /**
          * 这会儿任务进度由悬浮胶囊显示（31.1）：按「运行进度显示在」的档位要胶囊，而且胶囊画得出来。
          * 是的话任务通知不申请实况，免得胶囊和系统岛同时出现；画不出来时照旧交给系统。
          */
         internal fun capsuleOwnsTaskSurface(context: Context): Boolean =
-            io.github.mangi.eta.config.Prefs.taskProgressSurface()
+            Prefs.taskProgressSurface()
                 .wantsCapsule(liveUpdatesAvailable(context) && !promotionDeclined, Build.MANUFACTURER) &&
                 capsuleDrawable(context)
 
@@ -763,7 +776,7 @@ internal class AgentExecutionService : Service() {
         }
 
         /** 本机测试（Robolectric）不模拟实况通知权限，固定读成「没有」；测试里用它指定。 */
-        @androidx.annotation.VisibleForTesting
+        @VisibleForTesting
         @Volatile internal var promotionAllowedForTest: Boolean? = null
         internal fun taskNotificationsEnabled(context: Context): Boolean {
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -821,7 +834,7 @@ internal class AgentExecutionService : Service() {
             val copy = task?.let { taskNotificationCopy(context.resources, it, appName, it.step, elapsed) }
             // 17.2：这一轮因为「付款、发送、删除先问你」停下时，通知直接写要确认什么，并给「允许 / 不要」。
             val pendingConfirm = if (completed && !task.conversationId.isNullOrBlank())
-                io.github.mangi.eta.agent.safety.CriticalActionLedger.pendingFor(task.runId) else null
+                CriticalActionLedger.pendingFor(task.runId) else null
             val commandsOnly = backgroundCommandsOnly(task)
             val commandLabels = backgroundCommandLabels
             // 锁屏简版：不含任务标题、任务原文、要确认的内容和后台命令。
@@ -841,8 +854,8 @@ internal class AgentExecutionService : Service() {
                 task?.targetPackage.isNullOrBlank() -> destination(context, task, id)
                 else -> TaskPreviewActivity.pendingIntent(context, task, id)
             }
-            val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
             val colors = if (night) io.github.mangi.eta.ui.theme.darkEtaColors() else io.github.mangi.eta.ui.theme.lightEtaColors()
             val builder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
@@ -896,11 +909,11 @@ internal class AgentExecutionService : Service() {
                         context.getString(R.string.background_open_app), UnlockActionActivity.protect(context,
                             "app-${task.runId}", destination(context, task, id))).build())
                 }
-                if (android.os.Build.VERSION.SDK_INT < 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
+                if (Build.VERSION.SDK_INT < 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
                     actions.add(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
-                        context.getString(R.string.open_reply_42), UnlockActionActivity.protect(context,
+                        context.getString(R.string.device_open_reply), UnlockActionActivity.protect(context,
                             "compose-${task.runId}", conversationIntent(context, task.conversationId, compose = true))).build())
-                } else if (android.os.Build.VERSION.SDK_INT >= 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
+                } else if (Build.VERSION.SDK_INT >= 31 && !task.conversationId.isNullOrBlank() && pendingConfirm == null) {
                     val replyIntent = Intent(context, AgentExecutionService::class.java).setAction(ACTION_REPLY)
                         .setData(Uri.Builder().scheme("eta-task").authority("reply").appendPath(task.runId).build())
                         .putExtra(EXTRA_RUN_ID, task.runId).putExtra(EXTRA_CONVERSATION_ID, task.conversationId)
@@ -943,11 +956,11 @@ internal class AgentExecutionService : Service() {
             return builder.build()
         }
 
-        private fun confirmNoticeText(context: Context, pending: io.github.mangi.eta.agent.safety.CriticalActionLedger.Pending): String =
+        private fun confirmNoticeText(context: Context, pending: CriticalActionLedger.Pending): String =
             context.getString(when (pending.kind) {
-                io.github.mangi.eta.agent.safety.CriticalActionKind.PAY -> R.string.confirm_notice_pay
-                io.github.mangi.eta.agent.safety.CriticalActionKind.SEND -> R.string.confirm_notice_send
-                io.github.mangi.eta.agent.safety.CriticalActionKind.DELETE -> R.string.confirm_notice_delete
+                CriticalActionKind.PAY -> R.string.confirm_notice_pay
+                CriticalActionKind.SEND -> R.string.confirm_notice_send
+                CriticalActionKind.DELETE -> R.string.confirm_notice_delete
             }, pending.label)
 
         /** 「允许 / 不要」：用通知回复的同一条路发一句固定的话给这个对话（新的一轮）。 */
@@ -962,7 +975,7 @@ internal class AgentExecutionService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             return Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
                 context.getString(label), UnlockActionActivity.protect(context, intent.dataString!!, pending))
-                .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(requireUnlock) }.build()
+                .apply { if (Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(requireUnlock) }.build()
         }
 
         private fun runAction(context: Context, runId: String, id: Int, action: String, label: Int, icon: Int): Notification.Action {

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.device.adb
 
+import java.io.InputStream
 import java.io.DataInputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -66,7 +67,7 @@ internal class AdbPairingClient(
         }
     }
 
-    private fun exchange(rawIn: java.io.InputStream, out: OutputStream, password: ByteArray): Outcome {
+    private fun exchange(rawIn: InputStream, out: OutputStream, password: ByteArray): Outcome {
         val input = DataInputStream(rawIn)
         val spake = Spake2.client(random)
         writePacket(out, TYPE_SPAKE2_MSG, spake.generateMessage(password))

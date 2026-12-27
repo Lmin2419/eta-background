@@ -1,5 +1,12 @@
 package io.github.mangi.eta.agent.voice
 
+import android.app.KeyguardManager
+import io.github.mangi.eta.assistant.NativeAssistantWakeEvidence
+import io.github.mangi.eta.assistant.PowerWatch
+import io.github.mangi.eta.core.AndroidAgentLogger
+import io.github.mangi.eta.core.compat.AppLanguage
+import java.io.FileDescriptor
+import java.io.PrintWriter
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -15,17 +22,17 @@ import io.github.mangi.eta.core.AssistantContextFlags
 class EtaVoiceInteractionService : VoiceInteractionService() {
     // ActivityManager's DUMP-only inspection. Expose only consent and recent visibility,
     // never the timestamp, arguments or screen content. Respect existing wake confirmation.
-    override fun dump(fd: java.io.FileDescriptor, writer: java.io.PrintWriter, args: Array<out String>?) {
+    override fun dump(fd: FileDescriptor, writer: PrintWriter, args: Array<out String>?) {
         if (args?.singleOrNull() != "pang-recent") {
             super.dump(fd, writer, args)
             return
         }
-        if (!io.github.mangi.eta.assistant.PowerWatch.permitted(this)) {
+        if (!PowerWatch.permitted(this)) {
             writer.println("PANG_SHORTCUT=OFF")
             return
         }
         writer.println("PANG_SHORTCUT=ON")
-        val evidence = io.github.mangi.eta.assistant.NativeAssistantWakeEvidence
+        val evidence = NativeAssistantWakeEvidence
         val now = evidence.tick(this)
         val visible = evidence.read(this)
         val recent = visible != null && now.boot >= 0 && visible.boot == now.boot &&
@@ -33,8 +40,8 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
         writer.println(if (recent) "PANG_RECENT=1" else "PANG_RECENT=0")
     }
 
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     override fun onReady() {
@@ -45,7 +52,7 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
                 setInvocationEffectEnabled(true)
             } catch (_: SecurityException) {
                 // The role may have switched while this optional SystemUI effect was being enabled.
-                io.github.mangi.eta.core.AndroidAgentLogger.warn("Assistant invocation effect unavailable")
+                AndroidAgentLogger.warn("Assistant invocation effect unavailable")
             }
         }
         val pending = pendingPowerDeadline
@@ -60,7 +67,7 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
     }
 
     override fun onLaunchVoiceAssistFromKeyguard() {
-        if (Build.VERSION.SDK_INT >= 37 && getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
+        if (Build.VERSION.SDK_INT >= 37 && getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
             // Re-enter through the active assistant session, not a background Activity launch.
             showSession(Bundle(), 0)
             return
@@ -112,9 +119,9 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
 }
 
 open class EtaVoiceAssistActivity : Activity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

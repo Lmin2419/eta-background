@@ -1,9 +1,13 @@
 package io.github.mangi.eta.agent.device
 
+import android.graphics.Bitmap
+import android.os.Looper
+import android.util.Base64
+import io.github.mangi.eta.agent.device.adb.WirelessAdb
+import java.io.ByteArrayOutputStream
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
-import io.github.mangi.eta.agent.terminal.ShellProcessSupervisor
 import io.github.mangi.eta.core.AgentLogger
 
 import android.content.ClipData
@@ -12,11 +16,9 @@ import android.content.Context
 import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
-import java.io.IOException
 import java.io.StringReader
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
@@ -28,16 +30,9 @@ internal class RootShellDeviceController(
     private val rootAvailable: () -> Boolean = { RootAccess.isGranted },
     private val context: Context? = null,
 ) : AutoCloseable {
-    private val processSupervisor = ShellProcessSupervisor(rootAvailable = rootAvailable)
+    private val commands = DeviceShellCommands(logger, rootAvailable)
 
-    override fun close() {
-        processSupervisor.beginClosing()
-        val processes = processSupervisor.takeRemainingProcesses()
-        if (processes.isEmpty()) return
-        thread(name = "agent-gui-cleanup", isDaemon = true) {
-            processes.forEach(::finishProcess)
-        }
-    }
+    override fun close() = commands.close()
 
     data class Observation(
         val content: String,
@@ -309,19 +304,19 @@ internal class RootShellDeviceController(
         if (Build.VERSION.SDK_INT >= 33) return if (rootAvailable()) inputCommand(command, tool) else rejected
         val layout = service.inputLayout()
         fun retry(hint: String): String {
-            if (layout == null || AgentAccessibilityService.current() !== service || processSupervisor.isClosing ||
+            if (layout == null || AgentAccessibilityService.current() !== service || commands.isClosing ||
                 Thread.currentThread().isInterrupted) return errorJson(InputPermission.CODE, hint)
             coordinateLayoutError(layout)?.let { return it }
             return JSONObject(nodeActionJson(tool, perform())).put("hint", hint).toString()
         }
         if (rootAvailable()) return inputCommand(command, tool, ::retry)
         // 仅在无障碍明确没提交手势、无线调试已配对且开着时走一次 shell。不自动开调试。
-        if (layout == null || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return rejected
+        if (layout == null || Looper.myLooper() == Looper.getMainLooper()) return rejected
         var sent = false
         val anchor = service.currentUiActivitySequence()
         val shell = try {
-            io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
-                if (processSupervisor.isClosing || Thread.currentThread().isInterrupted ||
+            WirelessAdb.whenConnected(service) { connection ->
+                if (commands.isClosing || Thread.currentThread().isInterrupted ||
                     AgentAccessibilityService.current() !== service || service.inputLayout() != layout) return@whenConnected null
                 sent = true
                 connection.shell(command, timeoutMs = 8_000)
@@ -382,9 +377,9 @@ internal class RootShellDeviceController(
         return service.finishLegacyWrite(result) { ready ->
             val command = "input keyevent KEYCODE_PASTE"
             if (rootAvailable()) {
-                ready() && runSuText(command, timeoutSeconds = 3).exitCode == 0
+                ready() && commands.runSuText(command, timeoutSeconds = 3).exitCode == 0
             } else {
-                io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
+                WirelessAdb.whenConnected(service) { connection ->
                     ready() && connection.shell(command, timeoutMs = 3_000).exitCode == 0
                 }
             }
@@ -825,13 +820,13 @@ internal class RootShellDeviceController(
         try {
             if (!capture.complete || !service.matchesForegroundWindow(pkg, window)) return null
             val scale = minOf(1.0, 960.0 / maxOf(bitmap.width, bitmap.height))
-            val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap, maxOf(1, (bitmap.width * scale).toInt()),
+            val scaled = Bitmap.createScaledBitmap(bitmap, maxOf(1, (bitmap.width * scale).toInt()),
                 maxOf(1, (bitmap.height * scale).toInt()), true)
             try {
-                val bytes = java.io.ByteArrayOutputStream()
-                scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, bytes)
+                val bytes = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 78, bytes)
                 if (bytes.size() > 220_000) return null
-                return JSONObject().put("image", android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP))
+                return JSONObject().put("image", Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP))
                     .put("width", scaled.width).put("height", scaled.height)
             } finally { if (scaled !== bitmap) scaled.recycle() }
         } finally { bitmap.recycle() }
@@ -846,7 +841,7 @@ internal class RootShellDeviceController(
             val captured = try {
                 DisplayCapture.capture(context ?: service, service, excludedPackages,
                     root = if (rootAvailable()) ({
-                        runSuBytes("screencap -p", timeoutSeconds = 8).takeIf { it.exitCode == 0 }?.output
+                        commands.runSuBytes("screencap -p", timeoutSeconds = 8).takeIf { it.exitCode == 0 }?.output
                     }) else null)
             } catch (interrupted: InterruptedException) {
                 throw interrupted
@@ -938,7 +933,7 @@ internal class RootShellDeviceController(
             "Agent device action=capture_screenshot outcome=fallback source=root"
         }
         // 无需排除入口窗口时才回退 root screencap；否则宁可返回无图，也不把错误浮窗交给模型。
-        val result = runSuBytes("screencap -p", timeoutSeconds = 8)
+        val result = commands.runSuBytes("screencap -p", timeoutSeconds = 8)
         if (result.exitCode != 0 || result.output.isEmpty()) {
             logger.warn(
                 "Agent device action=capture_screenshot outcome=failed source=root " +
@@ -973,7 +968,7 @@ internal class RootShellDeviceController(
 
     private fun dumpUiNodes(maxNodes: Int): List<UiNode> {
         if (!rootAvailable()) return emptyList()
-        val result = runSuText(
+        val result = commands.runSuText(
             "uiautomator dump --compressed /data/local/tmp/eta_window.xml >/dev/null && " +
                 "cat /data/local/tmp/eta_window.xml && rm -f /data/local/tmp/eta_window.xml",
             timeoutSeconds = 10
@@ -1034,7 +1029,7 @@ internal class RootShellDeviceController(
 
     private fun focusedWindow(): JSONObject {
         if (!rootAvailable()) return JSONObject().put("source", "unavailable")
-        val result = runSuText("dumpsys window", timeoutSeconds = 8)
+        val result = commands.runSuText("dumpsys window", timeoutSeconds = 8)
         val focused = FocusedWindowParser.parse(result.output)
         return JSONObject()
             .put("raw", focused?.rawLine?.take(240).orEmpty())
@@ -1046,7 +1041,7 @@ internal class RootShellDeviceController(
     private fun screenSize(): Pair<Int, Int> {
         AgentAccessibilityService.current()?.displaySize()?.let { return it }
         if (!rootAvailable()) throw DeviceControlUnavailableException()
-        val result = runSuText("wm size", timeoutSeconds = 5)
+        val result = commands.runSuText("wm size", timeoutSeconds = 5)
         return AndroidDisplaySizeParser.parse(result.output)
             ?: error("无法读取屏幕尺寸：${result.output.take(160)}")
     }
@@ -1089,7 +1084,7 @@ internal class RootShellDeviceController(
                 isNodeAction = false,
             ),
         )
-        val result = runSuText(
+        val result = commands.runSuText(
             "input swipe ${gesture.start.x} ${gesture.start.y} " +
                 "${gesture.end.x} ${gesture.end.y} 300",
             timeoutSeconds = 8,
@@ -1239,7 +1234,7 @@ internal class RootShellDeviceController(
         if (!rootAvailable()) return rootRequired()
         val service = AgentAccessibilityService.current()
         val settleAnchor = service?.currentUiActivitySequence()
-        val result = runSuText(command, timeoutSeconds = 8)
+        val result = commands.runSuText(command, timeoutSeconds = 8)
         if (result.output == "ROOT_REQUIRED" && result.exitCode == -1) return rootRequired()
         if (command.startsWith("input ") && InputPermission.denied(result.exitCode, result.output)) {
             val hint = InputPermission.explain(context ?: service)
@@ -1330,86 +1325,6 @@ internal class RootShellDeviceController(
             match.groupValues[3].toInt(),
             match.groupValues[4].toInt()
         )
-    }
-
-    private fun runSuText(command: String, timeoutSeconds: Long): ShellTextResult {
-        if (!rootAvailable()) return ShellTextResult(-1, "ROOT_REQUIRED")
-        val result = runRootProcess(command, timeoutSeconds)
-        val output = listOf(result.output.decodeToString(), result.stderr.decodeToString())
-            .filter(String::isNotBlank).joinToString("\n").trim()
-        return ShellTextResult(result.exitCode, output)
-    }
-
-    private fun runSuBytes(command: String, timeoutSeconds: Long): ShellBytesResult {
-        if (!rootAvailable()) return ShellBytesResult(-1, ByteArray(0), "ROOT_REQUIRED")
-        val result = runRootProcess(command, timeoutSeconds)
-        return ShellBytesResult(result.exitCode, result.output, result.stderr.decodeToString())
-    }
-
-    private fun runRootProcess(command: String, timeoutSeconds: Long): ProcessBytesResult {
-        val envelope = RootCommandEnvelope(command)
-        val result = runProcess(timeoutSeconds, envelope.script)
-        val rootOutput = envelope.inspect(result.stderr.decodeToString())
-        val completed = result.exitCode >= 0 && result.stderrComplete && !processSupervisor.isClosing
-        if (rootOutput.denied(completed)) {
-            RootAccess.markDenied()
-            logger.warn("Agent root access outcome=denied code=ROOT_REQUIRED")
-            return ProcessBytesResult(-1, ByteArray(0), "ROOT_REQUIRED".toByteArray())
-        }
-        return result.copy(stderr = rootOutput.stderr.toByteArray())
-    }
-
-    private fun runProcess(
-        timeoutSeconds: Long,
-        command: String,
-    ): ProcessBytesResult {
-        val process = processSupervisor.startShellProcess("root", command, mergeStderr = false)
-            ?: return ProcessBytesResult(-1, ByteArray(0), "GUI_PROCESS_UNAVAILABLE".toByteArray())
-
-        val output = ByteArrayOutputCollector()
-        val stderr = ByteArrayOutputCollector()
-        val outputThread = thread(name = "agent-root-stdout") {
-            process.inputStream.use { input -> output.readFrom(input) }
-        }
-        val stderrThread = thread(name = "agent-root-stderr") {
-            process.errorStream.use { input -> stderr.readFrom(input) }
-        }
-
-        try {
-            val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
-            if (!finished) {
-                finishProcess(process)
-                outputThread.join(500)
-                stderrThread.join(500)
-                return ProcessBytesResult(
-                    ShellActionOutcomePolicy.PROCESS_TIMEOUT_EXIT_CODE,
-                    output.bytes(),
-                    "命令执行超时".toByteArray(),
-                )
-            }
-            outputThread.join(500)
-            stderrThread.join(500)
-            return ProcessBytesResult(process.exitValue(), output.bytes(), stderr.bytes(), stderr.completed)
-        } catch (interrupted: InterruptedException) {
-            Thread.currentThread().interrupt()
-            throw interrupted
-        } finally {
-            finishProcess(process)
-        }
-    }
-
-    private fun finishProcess(process: Process) {
-        // 取消线程与执行线程可能同时回收；清理期间暂存中断，避免特权终止命令立即中断。
-        val interrupted = Thread.interrupted()
-        try {
-            synchronized(process) {
-                if (process.isAlive) processSupervisor.terminateAndReap(process)
-                else processSupervisor.reapProcess(process)
-                processSupervisor.unregisterProcess(process)
-            }
-        } finally {
-            if (interrupted) Thread.currentThread().interrupt()
-        }
     }
 
     private fun errorJson(code: String, message: String): String =
@@ -1528,14 +1443,6 @@ internal class RootShellDeviceController(
             hint = hint,
         )
 
-    private data class ShellTextResult(val exitCode: Int, val output: String)
-    private data class ShellBytesResult(val exitCode: Int, val output: ByteArray, val stderr: String)
-    private data class ProcessBytesResult(
-        val exitCode: Int,
-        val output: ByteArray,
-        val stderr: ByteArray,
-        val stderrComplete: Boolean = false,
-    )
     private data class ResolvedUiAutomatorNode(
         val node: UiNode,
         val currentNodes: List<UiNode>,
@@ -1610,30 +1517,6 @@ internal class RootShellDeviceController(
                 code = code,
             )
         }
-    }
-
-    private class ByteArrayOutputCollector {
-        private val output = java.io.ByteArrayOutputStream()
-        @Volatile var completed: Boolean = false
-            private set
-
-        fun readFrom(input: java.io.InputStream) {
-            runCatching {
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) {
-                        completed = true
-                        break
-                    }
-                    output.write(buffer, 0, read)
-                }
-            }.onFailure { throwable ->
-                if (throwable !is IOException) throw throwable
-            }
-        }
-
-        fun bytes(): ByteArray = output.toByteArray()
     }
 
     companion object {

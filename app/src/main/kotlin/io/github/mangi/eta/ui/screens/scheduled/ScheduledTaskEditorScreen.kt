@@ -1,5 +1,16 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import io.github.mangi.eta.ui.components.EtaWeekdayPicker
@@ -98,7 +109,7 @@ internal fun ScheduledTaskEditorScreen(
 ) {
     val context = LocalContext.current
     val harmony = rememberPhoneSystem().harmony
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val isEditing = !taskId.isNullOrBlank()
     val preset = remember(presetId) { ScheduledTaskPresets.find(presetId) }
@@ -216,11 +227,11 @@ internal fun ScheduledTaskEditorScreen(
     else stringResource(R.string.scheduled_next_run_prefix, nextRunLabel.orEmpty())
 
     // 「连上 Wi-Fi」：填入当前 Wi-Fi 要定位权限；在后台认出 Wi-Fi 要「始终允许」。「收到通知」：要通知使用权。
-    fun granted(permission: String) = context.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    var backgroundLocation by remember { mutableStateOf(granted(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) }
+    fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+    var backgroundLocation by remember { mutableStateOf(granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) }
     var listenerEnabled by remember { mutableStateOf(AgentNotificationHistoryService.isEnabled(context)) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        backgroundLocation = granted(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    LifecycleResumeEffect(Unit) {
+        backgroundLocation = granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         listenerEnabled = AgentNotificationHistoryService.isEnabled(context)
         onPauseOrDispose { }
     }
@@ -230,24 +241,24 @@ internal fun ScheduledTaskEditorScreen(
         if (ssid != null) wifiSsid = ssid else EtaToastCenter.show(context, wifiUnreadableText, Toast.LENGTH_SHORT)
     }
     val locationLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestPermission(),
     ) { ok -> if (ok) readCurrentWifi() else EtaToastCenter.show(context, wifiUnreadableText, Toast.LENGTH_SHORT) }
     val fillCurrentWifi: () -> Unit = {
-        if (granted(android.Manifest.permission.ACCESS_FINE_LOCATION)) readCurrentWifi()
-        else locationLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) readCurrentWifi()
+        else locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
     }
     val openAppDetails: () -> Unit = {
         HarmonySettings.explain(context, "location")
         runCatching {
-            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                android.net.Uri.fromParts("package", context.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
     val openListenerSettings: () -> Unit = {
         HarmonySettings.explain(context, "notification_history")
         runCatching {
-            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
     val cooldownChoices = listOf(5, 15, 30, 60, 180)
@@ -423,7 +434,7 @@ internal fun ScheduledTaskEditorScreen(
                         label = stringResource(R.string.scheduled_editor_name_label_with_example),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
                     EtaTextField(
                         value = prompt,
@@ -432,7 +443,7 @@ internal fun ScheduledTaskEditorScreen(
                         minLines = 4,
                         maxLines = 10,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
                     )
                 }
             }
@@ -485,7 +496,7 @@ internal fun ScheduledTaskEditorScreen(
                                 label = stringResource(R.string.scheduled_ed_cron_label),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                             )
                         }
                     }
@@ -497,7 +508,7 @@ internal fun ScheduledTaskEditorScreen(
                                 label = stringResource(R.string.scheduled_wifi_ssid_label),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                             )
                         }
                         EtaPreferenceDivider(hasLeading = false)

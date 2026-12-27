@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.scheduler
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -96,7 +97,7 @@ internal object ScheduledTaskChains {
 
     /** 上一步成功落库后调用：接着拉起下一步。 */
     suspend fun onRunFinished(context: Context, task: ScheduledTask, run: ScheduledTaskRun) {
-        val tasks = runCatching { ScheduledTaskRepository.allTasks(context) }.getOrElse { return }.associateBy { it.id }
+        val tasks = catchUnlessCancelled { ScheduledTaskRepository.allTasks(context) }.getOrElse { return }.associateBy { it.id }
         val next = nextStep(task, run, tasks) ?: return
         val started = ScheduledTaskRunner.triggerChained(context, next, nextRunId(run.id), handoffText(context, task, run))
         if (!started) AndroidAgentLogger.warn("Scheduled chain step not started: step=${stepOf(run.id) + 1}")
@@ -104,7 +105,7 @@ internal object ScheduledTaskChains {
 
     /** 开机、打开 App 时补跑：上一步成功落库、但下一步还没开始的（进程中途被杀）。 */
     suspend fun resumePending(context: Context, nowMs: Long = System.currentTimeMillis()) {
-        val all = runCatching { ScheduledTaskRepository.allTasks(context) }.getOrElse { return }
+        val all = catchUnlessCancelled { ScheduledTaskRepository.allTasks(context) }.getOrElse { return }
         val byId = all.associateBy { it.id }
         for (task in all.filter { it.thenTaskId != null }) {
             val runs = ScheduledTaskRepository.listRuns(task.id, 5, context)

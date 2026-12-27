@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.interaction.InteractionSource
+import io.github.mangi.eta.data.model.AppearanceGlassStrength
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
+import io.github.mangi.eta.ui.components.coui.EtaPageRecordingDemand
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -43,7 +47,7 @@ internal val LocalEtaGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { 
  * 按需录制的背景层：[backdrop] 只在有玻璃元素取用它时才录（15 号方案第 0 期，整窗浮层宿主用）。
  * [etaGlass] 用的层正好是 [backdrop] 时挂上 [demand]，界面上没有这类元素时宿主停止录制。
  */
-internal class EtaGlassDemand(val backdrop: LayerBackdrop, val demand: io.github.mangi.eta.ui.components.coui.EtaPageRecordingDemand)
+internal class EtaGlassDemand(val backdrop: LayerBackdrop, val demand: EtaPageRecordingDemand)
 
 internal val LocalEtaGlassDemand = staticCompositionLocalOf<EtaGlassDemand?> { null }
 
@@ -74,10 +78,10 @@ internal object EtaGlassDefaults {
 @Composable
 internal fun etaGlassTintAlpha(): Float {
     if (EtaTheme.colors.increasedContrast) return 1f
-    val strength = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.glassStrength
+    val strength = LocalAppearanceSettings.current.glassStrength
     val dark = EtaTheme.colors.isDark
     return when (strength) {
-        io.github.mangi.eta.data.model.AppearanceGlassStrength.STANDARD -> if (dark) EtaGlassDefaults.BlurTintAlphaDark else EtaGlassDefaults.BlurTintAlpha
+        AppearanceGlassStrength.STANDARD -> if (dark) EtaGlassDefaults.BlurTintAlphaDark else EtaGlassDefaults.BlurTintAlpha
         else -> if (dark) strength.tintAlpha - 0.09f else strength.tintAlpha
     }
 }
@@ -116,7 +120,7 @@ internal fun Modifier.etaGlass(
     useLocalBackdrop: Boolean = true,
     solidAlpha: Float = EtaGlassDefaults.SolidTintAlpha,
     blurAlpha: Float? = null,
-    interactionSource: androidx.compose.foundation.interaction.InteractionSource? = null,
+    interactionSource: InteractionSource? = null,
 ): Modifier = composed {
     val base = tint ?: EtaTheme.colors.fillAt(elevation ?: EtaElevation.E1)
     val layer = backdrop ?: if (useLocalBackdrop) LocalEtaGlassBackdrop.current else null

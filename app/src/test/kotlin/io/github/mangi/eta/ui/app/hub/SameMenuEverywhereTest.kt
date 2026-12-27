@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -124,7 +125,7 @@ class SameMenuEverywhereTest {
         val menuItems = listOf(R.string.common_tasks_edit, R.string.common_tasks_copy, R.string.common_tasks_pin, R.string.common_tasks_delete)
             .map(app::getString)
         try {
-            repeat(100) { if (store.busy) { Thread.sleep(5); panel.advance() } }
+            check(awaitFor(600, { !store.busy }) { panel.advance() })
             panel.advance(20)
             assertEquals(1, store.tasks.size)
             longPress(panel.withText("整理周报"))

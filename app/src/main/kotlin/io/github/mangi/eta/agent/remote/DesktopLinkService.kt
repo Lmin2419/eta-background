@@ -1,5 +1,23 @@
 package io.github.mangi.eta.agent.remote
 
+import android.app.NotificationChannelGroup
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Point
+import android.hardware.display.DisplayManager
+import android.view.Display
+import android.view.RoundedCorner
+import androidx.compose.runtime.Composable
+import androidx.core.content.ContextCompat
+import io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse
+import io.github.mangi.eta.agent.overlay.AmbientGlowRegistry
+import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.core.compat.AppLanguage
+import io.github.mangi.eta.data.model.AppearanceGlowIntensity
+import io.github.mangi.eta.data.model.AppearanceGlowShape
+import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import io.github.mangi.eta.core.compat.UnlockActionActivity
 import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
@@ -71,8 +89,8 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
  * （电脑上的任务可能一直在跑），这些都在「设置 → 电脑」里单独打开。
  */
 internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistryOwner {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -104,7 +122,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private val orientation by lazy { OverlayOrientation(this) { placementRevision.value++ } }
     private var overlaySuppressed = false
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (capsule != null || glowView != null || endPulseView != null || overlaySuppressed) placementRevision.value++
     }
@@ -152,13 +170,13 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         DesktopLinkSettings.init(this)
         Prefs.localAgentPreferences()?.registerOnSharedPreferenceChangeListener(placementListener)
-        displayOff = getSystemService(android.hardware.display.DisplayManager::class.java)
-            .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_OFF
-        androidx.core.content.ContextCompat.registerReceiver(this, screenReceiver, android.content.IntentFilter().apply {
+        displayOff = getSystemService(DisplayManager::class.java)
+            .getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_OFF
+        ContextCompat.registerReceiver(this, screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
-        }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
         CapsuleSeat.attach(this) { updateCapsule(emptyList()) }
         ensureChannels(this)
         startInForeground(buildOngoing(LinkSummary()))
@@ -168,7 +186,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         reminders = DesktopReminders(this, scope).also { it.start() }
         scope.launch {
             combine(DesktopBridge.client.state, DesktopBridge.sessions, DesktopLinkSettings.state,
-                io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneLiveOwner,
+                AgentExecutionService.phoneLiveOwner,
                 combine(phoneTaskOpenWithGrace(), MainActivity.foreground, placementRevision, ::Triple)
             ) { state, sessions, prefs, phoneLive, (phoneOpen, inApp, revision) ->
                 // 手机上有任务占着灵动岛时，电脑任务不再另发一条实况（小米超级岛会两条都摆出来）；
@@ -205,9 +223,9 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             // 2026122105 起电脑任务的流光单独选（外观 › 运行提示 › 电脑任务）：开关和样式都不再跟手机任务的流光开关走，
             // 样式没单独选过时跟手机一样；手机任务的流光亮着时让开。
             var visible = false
-            combine(glowWanted, glowShapeWanted, io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settingsFlow(),
-                io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing) { wanted, ownShape, look, phone ->
-                val shape = io.github.mangi.eta.data.model.AppearanceGlowShape.entries.firstOrNull { it.persistedValue == ownShape }
+            combine(glowWanted, glowShapeWanted, AppearanceSettingsRepository.settingsFlow(),
+                AmbientGlowRegistry.phoneGlowShowing) { wanted, ownShape, look, phone ->
+                val shape = AppearanceGlowShape.entries.firstOrNull { it.persistedValue == ownShape }
                     ?: look.runtimeGlowShape
                 Triple(wanted, shape, phone)
             }.collect { (wanted, shape, phone) ->
@@ -312,10 +330,10 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
      * 手机上有没结束的任务；结束后再多算 [PHONE_GRACE_MS]。澎湃 OS 收起手机任务的岛要一点时间，
      * 电脑任务的「N 个运行中」胶囊马上挂上去会和还没收起的「思考中」叠在一起（2026121802）。
      */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private fun phoneTaskOpenWithGrace(): kotlinx.coroutines.flow.Flow<Boolean> {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun phoneTaskOpenWithGrace(): Flow<Boolean> {
         var seenOpen = false
-        return combine(io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen,
+        return combine(AgentExecutionService.phoneTaskOpen,
             CapsuleSeat.occupied) { task, window -> task || window }.distinctUntilChanged().transformLatest { open ->
             if (open) { seenOpen = true; emit(true) }
             else {
@@ -403,7 +421,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     // ---- 流光 --------------------------------------------------------------
 
     /** 流光样式跟外观设置走（2026121702）。 */
-    @Volatile private var glowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.EDGE
+    @Volatile private var glowShape = AppearanceGlowShape.EDGE
 
     private fun updateGlow(show: Boolean) {
         val context = AgentAccessibilityService.current() ?: this
@@ -428,7 +446,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private fun glowParams(wm: WindowManager, accessibility: Boolean): WindowManager.LayoutParams {
         @Suppress("DEPRECATION")
         val realHeight = runCatching {
-            val point = android.graphics.Point()
+            val point = Point()
             wm.defaultDisplay.getRealSize(point)
             point.y
         }.getOrDefault(WindowManager.LayoutParams.MATCH_PARENT)
@@ -485,12 +503,12 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         runCatching { startActivity(intent) }
     }
 
-    private fun overlayView(context: Context, content: @androidx.compose.runtime.Composable () -> Unit) = ComposeView(context).apply {
+    private fun overlayView(context: Context, content: @Composable () -> Unit) = ComposeView(context).apply {
         setViewTreeLifecycleOwner(this@DesktopLinkService)
         setViewTreeSavedStateRegistryOwner(this@DesktopLinkService)
         setContent {
-            val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
             val palette = if (dark) darkEtaColors() else lightEtaColors()
             MiuixTheme(colors = palette.toMiuixColors(if (dark) darkColorScheme() else lightColorScheme())) {
                 EtaTheme(palette) {
@@ -508,9 +526,9 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val accessibility = AgentAccessibilityService.current() != null
         if (!accessibility && !Settings.canDrawOverlays(this)) return
         val corners = cornerRadii(context)
-        val intensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT
+        val intensity = AppearanceGlowIntensity.SOFT
         val view = overlayView(context) {
-            io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse(corners, intensity, glowShape) { scope.launch { removeEndPulse() } }
+            AgentOverlayEndPulse(corners, intensity, glowShape) { scope.launch { removeEndPulse() } }
         }
         val params = glowParams(wm, accessibility)
         runCatching { wm.addView(view, params) }.onSuccess { endPulseView = view; endPulseParams = params }
@@ -524,16 +542,16 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     }
 
     private fun cornerRadii(context: Context): ScreenCornerRadii {
-        val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)
-            ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        val display = context.getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)
         val fallback = 32f * context.resources.displayMetrics.density
-        if (android.os.Build.VERSION.SDK_INT < 31) return ScreenCornerRadii(fallback, fallback, fallback, fallback)
+        if (Build.VERSION.SDK_INT < 31) return ScreenCornerRadii(fallback, fallback, fallback, fallback)
         fun radius(position: Int): Float = display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
         return ScreenCornerRadii(
-            topLeft = radius(android.view.RoundedCorner.POSITION_TOP_LEFT),
-            topRight = radius(android.view.RoundedCorner.POSITION_TOP_RIGHT),
-            bottomRight = radius(android.view.RoundedCorner.POSITION_BOTTOM_RIGHT),
-            bottomLeft = radius(android.view.RoundedCorner.POSITION_BOTTOM_LEFT),
+            topLeft = radius(RoundedCorner.POSITION_TOP_LEFT),
+            topRight = radius(RoundedCorner.POSITION_TOP_RIGHT),
+            bottomRight = radius(RoundedCorner.POSITION_BOTTOM_RIGHT),
+            bottomLeft = radius(RoundedCorner.POSITION_BOTTOM_LEFT),
         )
     }
 
@@ -573,7 +591,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         fun ensureChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
             val group = context.getString(R.string.desktop_link_channel_group)
-            manager.createNotificationChannelGroup(android.app.NotificationChannelGroup(CHANNEL_GROUP, group))
+            manager.createNotificationChannelGroup(NotificationChannelGroup(CHANNEL_GROUP, group))
             fun silent(channel: NotificationChannel) = channel.apply {
                 setSound(null, null)
                 enableVibration(false)

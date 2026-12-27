@@ -13,14 +13,12 @@
     <string name="trace_arg_inspect_app">Inspect app</string>
     <string name="trace_arg_input_text">Input text</string>
     <string name="trace_arg_append_text">Append text</string>
-    <string name="trace_arg_replace_text">Replace text</string>
     <string name="trace_arg_paste_text">Paste text</string>
     <string name="trace_arg_clear_text">Clear text</string>
     <string name="trace_arg_submit">Submit</string>
     <string name="trace_arg_get_clipboard">Read clipboard</string>
     <string name="trace_arg_search_apps">Search apps</string>
     <string name="trace_arg_launch_app">Open app</string>
-    <string name="trace_arg_present_to_user">Present to main screen</string>
     <string name="trace_arg_get_current_context">Read time &amp; location</string>
     <string name="trace_arg_observe_screen">Observe screen</string>
     <string name="trace_arg_with_screenshot">With screenshot</string>
@@ -48,7 +46,6 @@
     <string name="trace_arg_fetch_continue">Continue reading webpage</string>
     <string name="trace_arg_terminal_async">Background</string>
     <string name="trace_arg_read_history">Read conversation history</string>
-    <string name="trace_arg_memory_fallback">Memory</string>
     <string name="trace_arg_skills_list">List skills</string>
     <string name="trace_arg_skills_read">Read skill</string>
     <string name="trace_arg_skills_read_resource">Read skill resource</string>
@@ -228,7 +225,6 @@
     <string name="trace_res_saved">Saved</string>
     <string name="trace_res_deleted">Deleted</string>
     <string name="trace_res_opened">Opened</string>
-    <string name="trace_res_presented">Presented to main screen</string>
     <string name="trace_res_history_read">History page read</string>
     <string name="trace_res_screen_captured">Screen captured</string>
     <string name="trace_res_ui_captured">Current screen inspected</string>
@@ -317,8 +313,6 @@
     </plurals>
     <string name="trace_res_partial_scope">Limited scope</string>
     <string name="trace_res_truncated">Truncated</string>
-    <string name="trace_res_launch_unconfirmed">Launch requested; unconfirmed</string>
-    <string name="trace_res_virtual_display">Virtual display</string>
     <string name="trace_res_terminal_timeout">Failed · Timed out</string>
     <string name="trace_res_terminal_done">Completed</string>
     <string name="trace_res_terminal_exit_code">Failed · Exit code %1$d</string>
@@ -785,8 +779,6 @@
     <string name="runtime_err_missing_input">Agent Runtime request is missing runId or user input</string>
     <string name="runtime_err_full_result_unavailable">Full run result is unavailable</string>
     <string name="runtime_err_read_image_failed">Agent Runtime could not read the image</string>
-    <string name="runtime_err_no_model_configured">Please configure an available model in PANG first</string>
-    <string name="runtime_err_prepare_failed">Agent Runtime could not prepare the request</string>
     <string name="runtime_err_finished_recover">Task has finished; please restore the full result</string>
     <string name="runtime_err_fgs_start_failed">Unable to start the background execution service; return to PANG and try again</string>
     <string name="runtime_err_result_transfer_failed">Failed to transfer the full result. Saved history was not deleted; reopen the conversation to restore.</string>

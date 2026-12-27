@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -119,7 +120,7 @@ private fun ShapedPlaceholder(layout: LoadingLayout, modifier: Modifier, rows: I
 
 /** 空格只参与字体测量，墨迹在行盒中央，跟真实文字一起变高。 */
 @Composable
-private fun LoadingLine(style: androidx.compose.ui.text.TextStyle, fraction: Float) {
+private fun LoadingLine(style: TextStyle, fraction: Float) {
     val color = EtaTheme.colors.textSecondary.copy(alpha = .16f)
     Text(" ", style = style, modifier = Modifier.fillMaxWidth(fraction).drawWithContent {
         val h = size.height / 2

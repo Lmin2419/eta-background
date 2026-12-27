@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.testing.awaitFor
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import org.junit.After
@@ -45,12 +46,8 @@ class AgentBackgroundCompactionTest {
 
     private fun MutableList<AgentMessage>.isSummaryAt(index: Int) = (this[index] as? AgentMessage.Assistant)?.isContextSummary == true
 
-    private fun provider(block: (ProviderRequest) -> ProviderResponse) = object : AgentProviderClient {
-        override val id = "fixture"
-        override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, toolResultImages = true)
-        override fun complete(request: ProviderRequest, runController: AgentRunController, onEvent: (ProviderEvent) -> Unit) =
-            block(request)
-    }
+    private fun provider(block: (ProviderRequest) -> ProviderResponse) =
+        fixtureProvider { request, _ -> block(request) }
 
     private fun session(
         messages: MutableList<AgentMessage>,
@@ -137,8 +134,16 @@ class AgentBackgroundCompactionTest {
         session.observeInputTokens(65_000)
         session.compact()
         session.observeInputTokens(90_000)
-        Thread { Thread.sleep(150); gate.countDown() }.start()
+        val caller = Thread.currentThread()
+        val waiting = java.util.concurrent.CompletableFuture.supplyAsync {
+            try {
+                awaitFor(2_000, { caller.state == Thread.State.TIMED_WAITING })
+            } finally {
+                gate.countDown()
+            }
+        }
         session.compact()
+        assertTrue("前台应等待后台压缩完成", waiting.get(3, TimeUnit.SECONDS))
         assertEquals(1, calls)
         assertTrue(messages.isSummaryAt(1))
         assertFalse(events.any { it is AgentEvent.ContextCompaction && it.phase == AgentEvent.ContextCompaction.PHASE_STARTED })

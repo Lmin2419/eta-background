@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.context
 
+import io.github.mangi.eta.core.ModuleConfig
+import java.io.File
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,7 +13,7 @@ import org.json.JSONObject
 internal object DmpSqliteProtocol {
     const val PROTOCOL_VERSION = 1
     const val MARKER = "ETA_DMP_SQLITE_RESULT:"
-    const val APP_PACKAGE = io.github.mangi.eta.core.ModuleConfig.ETA_PACKAGE
+    const val APP_PACKAGE = ModuleConfig.ETA_PACKAGE
     const val DATABASE_PACKAGE = "com.oplus.dmp"
     const val DATABASE_SUFFIX = "-mini-search.db"
     const val TABLE_NAME = "metainfo"
@@ -79,10 +81,10 @@ internal object DmpSqliteProtocol {
     fun resolveDatabasePath(
         userId: Int,
         resource: String,
-        dataDirectory: java.io.File = java.io.File(java.io.File.separator, "data"),
+        dataDirectory: File = File(File.separator, "data"),
     ): String? {
         if (userId !in 0..21474 || !isValidResource(resource)) return null
-        return java.io.File(dataDirectory, "user/$userId/$DATABASE_PACKAGE/databases/$resource$DATABASE_SUFFIX").absolutePath
+        return File(dataDirectory, "user/$userId/$DATABASE_PACKAGE/databases/$resource$DATABASE_SUFFIX").absolutePath
     }
 
     fun isPlaintextSqliteHeader(header: ByteArray): Boolean {

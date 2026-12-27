@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.export
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -62,7 +63,7 @@ internal fun LongImageGalleryActions(
     }
     Column {
         EtaButton(
-            text = stringResource(if (saving) R.string.longimage39_gallery_saving else R.string.longimage39_gallery_action),
+            text = stringResource(if (saving) R.string.chat_long_image_gallery_saving else R.string.chat_long_image_gallery_action),
             onClick = {
                 if (ready && !disposed.get() && !saving &&
                     outcome !is LongImageGallerySave.Outcome.Saved && !needsCheck && latestStart()) {
@@ -88,17 +89,17 @@ internal fun LongImageGalleryActions(
                             if (disposed.get()) {
                                 val message = when (receipt) {
                                     is LongImageGallerySave.Outcome.Saved ->
-                                        app.resources.getQuantityString(R.plurals.longimage39_gallery_saved, receipt.pages, receipt.pages)
+                                        app.resources.getQuantityString(R.plurals.chat_long_image_gallery_saved, receipt.pages, receipt.pages)
                                     is LongImageGallerySave.Outcome.Failed ->
-                                        app.getString(R.string.longimage39_gallery_failed) +
+                                        app.getString(R.string.chat_long_image_gallery_failed) +
                                             if (receipt.cleanupComplete) "" else "\n" +
-                                                app.getString(R.string.longimage39_gallery_cleanup_incomplete)
+                                                app.getString(R.string.chat_long_image_gallery_cleanup_incomplete)
                                     is LongImageGallerySave.Outcome.Cancelled ->
-                                        app.getString(R.string.longimage39_gallery_cancelled) +
+                                        app.getString(R.string.chat_long_image_gallery_cancelled) +
                                             if (receipt.cleanupComplete) "" else "\n" +
-                                                app.getString(R.string.longimage39_gallery_cleanup_incomplete)
+                                                app.getString(R.string.chat_long_image_gallery_cleanup_incomplete)
                                 }
-                                EtaToastCenter.show(app, message, android.widget.Toast.LENGTH_LONG)
+                                EtaToastCenter.show(app, message, Toast.LENGTH_LONG)
                             } else {
                                 outcome = receipt
                             }
@@ -114,7 +115,7 @@ internal fun LongImageGalleryActions(
             kind = EtaButtonKind.Primary,
         )
         if (saving) EtaButton(
-            text = stringResource(R.string.longimage39_gallery_cancel),
+            text = stringResource(R.string.chat_long_image_gallery_cancel),
             onClick = { cancel.set(true); cancelRequested = true },
             enabled = !cancelRequested,
             kind = EtaButtonKind.Ghost,
@@ -122,19 +123,19 @@ internal fun LongImageGalleryActions(
         )
         when (val receipt = outcome) {
             is LongImageGallerySave.Outcome.Saved -> Text(
-                pluralStringResource(R.plurals.longimage39_gallery_saved, receipt.pages, receipt.pages),
+                pluralStringResource(R.plurals.chat_long_image_gallery_saved, receipt.pages, receipt.pages),
                 color = EtaTheme.colors.textPrimary,
             )
             is LongImageGallerySave.Outcome.Failed -> Text(
-                stringResource(R.string.longimage39_gallery_failed), color = EtaTheme.colors.textSecondary,
+                stringResource(R.string.chat_long_image_gallery_failed), color = EtaTheme.colors.textSecondary,
             )
             is LongImageGallerySave.Outcome.Cancelled -> Text(
-                stringResource(R.string.longimage39_gallery_cancelled), color = EtaTheme.colors.textSecondary,
+                stringResource(R.string.chat_long_image_gallery_cancelled), color = EtaTheme.colors.textSecondary,
             )
             null -> Unit
         }
         if (needsCheck) Text(
-            stringResource(R.string.longimage39_gallery_cleanup_incomplete),
+            stringResource(R.string.chat_long_image_gallery_cleanup_incomplete),
             color = EtaTheme.colors.textSecondary,
         )
     }

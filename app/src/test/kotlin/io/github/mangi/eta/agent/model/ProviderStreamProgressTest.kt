@@ -22,10 +22,10 @@ import org.junit.Test
 class ProviderStreamProgressTest {
     @Test
     fun commentsAndMetadataDoNotKeepAStalledHttpStreamAlive() {
-        withSseServer({ output ->
+        withSseServer({ output, disconnected ->
             repeat(150) {
                 output.frame(": keepalive\n\nevent: usage\ndata: 12\n\n")
-                Thread.sleep(20)
+                if (disconnected.await(20, TimeUnit.MILLISECONDS)) return@withSseServer
             }
         }) { request ->
             val failure = assertThrows(AgentModelFailure::class.java) {
@@ -38,11 +38,11 @@ class ProviderStreamProgressTest {
 
     @Test
     fun thinkingAndToolDeltasCanKeepAStreamGoingBeyondItsInitialBudget() {
-        withSseServer({ output ->
+        withSseServer({ output, disconnected ->
             repeat(9) { index ->
                 val event = if (index % 2 == 0) "thinking" else "tool"
                 output.frame("event: $event\ndata: chunk\n\n")
-                Thread.sleep(160)
+                if (disconnected.await(160, TimeUnit.MILLISECONDS)) return@withSseServer
             }
             output.frame("event: done\ndata: answer\n\n")
         }) { request ->
@@ -60,7 +60,7 @@ class ProviderStreamProgressTest {
         val finishStream = CountDownLatch(1)
         val worker = Executors.newSingleThreadExecutor()
         try {
-            withSseServer({ output ->
+            withSseServer({ output, _ ->
                 output.frame("event: usage\ndata: 12\n\n")
                 if (resumeStream.await(4, TimeUnit.SECONDS)) {
                     output.frame("event: usage\ndata: 13\n\n")
@@ -77,7 +77,9 @@ class ProviderStreamProgressTest {
                 }
                 assertTrue(received.await(3, TimeUnit.SECONDS))
                 controller.pause()
-                Thread.sleep(1_250)
+                assertThrows(java.util.concurrent.TimeoutException::class.java) {
+                    result.get(1_250, TimeUnit.MILLISECONDS)
+                }
                 assertFalse(result.isDone)
                 controller.resume()
                 resumeStream.countDown()
@@ -123,13 +125,15 @@ class ProviderStreamProgressTest {
         flush()
     }
 
-    private fun <T> withSseServer(write: (OutputStream) -> Unit, run: (Request) -> T): T {
+    private fun <T> withSseServer(write: (OutputStream, CountDownLatch) -> Unit, run: (Request) -> T): T {
+        // 两组帧速率是被测超时协议的输入，客户端结束后立即停止发送。
+        val disconnected = CountDownLatch(1)
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             try {
                 exchange.responseHeaders.add("Content-Type", "text/event-stream")
                 exchange.sendResponseHeaders(200, 0)
-                exchange.responseBody.use(write)
+                exchange.responseBody.use { write(it, disconnected) }
             } catch (_: IOException) {
                 // Cancelling the client also closes the fixture's response.
             } finally {
@@ -140,6 +144,7 @@ class ProviderStreamProgressTest {
         try {
             return run(Request.Builder().url("http://127.0.0.1:${server.address.port}/").build())
         } finally {
+            disconnected.countDown()
             server.stop(0)
         }
     }

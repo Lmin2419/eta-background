@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.device.adb
 
+import android.os.Build
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -30,8 +32,8 @@ import kotlinx.coroutines.launch
  * 只由用户在权限页点按钮启动；10 分钟没配上自己结束。
  */
 class WirelessAdbService : Service() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -205,7 +207,7 @@ class WirelessAdbService : Service() {
 
     private fun promote(notification: Notification) {
         runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= 34)
+            if (Build.VERSION.SDK_INT >= 34)
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(NOTIFICATION_ID, notification)
         }

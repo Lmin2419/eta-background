@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.mcp.server
 
+import android.os.Build
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,8 +24,8 @@ import io.github.mangi.eta.ui.MainActivity
  * 避免显示为“1 项任务正在运行”或在用户停止对话任务时误关 MCP 服务。
  */
 internal class McpServerForegroundService : Service() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private var foregroundActive = false
@@ -63,7 +65,7 @@ internal class McpServerForegroundService : Service() {
         if (foregroundActive) return
         try {
             val notification = buildNotification(this, EtaMcpServerHost.status.value)
-            if (android.os.Build.VERSION.SDK_INT >= 34)
+            if (Build.VERSION.SDK_INT >= 34)
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(NOTIFICATION_ID, notification)
             foregroundActive = true

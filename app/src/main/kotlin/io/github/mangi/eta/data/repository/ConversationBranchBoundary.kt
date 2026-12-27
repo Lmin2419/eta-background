@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import org.json.JSONException
 import io.github.mangi.eta.agent.model.AgentModelClient.ConversationMessage
 import io.github.mangi.eta.agent.roleplay.RoleplayMessageState
 import io.github.mangi.eta.data.model.ConversationBranchMessage
@@ -70,7 +71,7 @@ internal object ConversationBranchBoundary {
                 "assistant" -> {
                     if (pending.isNotEmpty()) return false
                     if (message.toolCallsJson.isNotBlank()) {
-                        val calls = try { JSONArray(message.toolCallsJson) } catch (_: org.json.JSONException) {
+                        val calls = try { JSONArray(message.toolCallsJson) } catch (_: JSONException) {
                             return false
                         }
                         for (index in 0 until calls.length()) {

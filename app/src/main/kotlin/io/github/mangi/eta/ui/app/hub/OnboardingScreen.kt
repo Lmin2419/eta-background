@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalDensity
+import io.github.mangi.eta.ui.components.PhoneSystemChoice
+import io.github.mangi.eta.ui.components.PhoneSystemPicker
 import android.os.Build
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -54,7 +58,7 @@ internal object Onboarding {
     const val PREF_SEEN = "onboarding_seen"
 
     /** 本机测试（Robolectric）不自动弹引导，免得打乱其他页面的测试。 */
-    val autoShowEnabled: Boolean get() = android.os.Build.FINGERPRINT != "robolectric"
+    val autoShowEnabled: Boolean get() = Build.FINGERPRINT != "robolectric"
     const val MODELS = "models"
     const val PERMISSIONS = "permissions"
     const val ENGINE = "engine"
@@ -90,7 +94,7 @@ internal object Onboarding {
             model,
             OnboardingStep(PERMISSIONS, R.string.onboarding_step_permissions_title,
                 if (Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2)
-                    R.string.onboarding_permissions_legacy_42 else R.string.onboarding_step_permissions_summary,
+                    R.string.device_onboarding_permissions_legacy else R.string.onboarding_step_permissions_summary,
                 R.string.onboarding_action_open, ok("accessibility") && ok("overlay")),
             OnboardingStep(ENGINE, R.string.onboarding_step_engine_title, R.string.onboarding_step_engine_summary,
                 R.string.onboarding_action_open, ok("root") && engineReady == true),
@@ -102,8 +106,8 @@ internal object Onboarding {
 
 @Composable
 internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> Unit, onFinish: () -> Unit, onBack: () -> Unit,
-    system: io.github.mangi.eta.ui.components.PhoneSystemChoice = io.github.mangi.eta.ui.components.rememberPhoneSystem()) {
-    val largeType = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f && steps.any { it.key == Onboarding.PERMISSIONS }
+    system: PhoneSystemChoice = io.github.mangi.eta.ui.components.rememberPhoneSystem()) {
+    val largeType = LocalDensity.current.fontScale >= 1.5f && steps.any { it.key == Onboarding.PERMISSIONS }
     MiuixScaffoldPage(title = stringResource(R.string.onboarding_title), onBack = onBack) {
         item(key = "intro") {
             Text(stringResource(if (system.harmony) R.string.onboarding_intro_harmony else R.string.onboarding_intro),
@@ -111,11 +115,11 @@ internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> U
                 style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
         }
         // 大字号下先露出模型和权限步骤，系统选项仍紧挨权限入口。
-        if (!largeType) item(key = "phone_system") { io.github.mangi.eta.ui.components.PhoneSystemPicker(system) }
+        if (!largeType) item(key = "phone_system") { PhoneSystemPicker(system) }
         steps.forEachIndexed { index, step ->
             item(key = step.key) { StepCard(index + 1, step) { onStep(step.key) } }
             if (largeType && step.key == Onboarding.PERMISSIONS) {
-                item(key = "phone_system") { io.github.mangi.eta.ui.components.PhoneSystemPicker(system) }
+                item(key = "phone_system") { PhoneSystemPicker(system) }
             }
         }
         item(key = "finish") {
@@ -136,7 +140,7 @@ private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // 字号调大时圆跟着变大，数字不会顶到边。
-        val side = with(androidx.compose.ui.platform.LocalDensity.current) { maxOf(30.dp, EtaTheme.type.subhead.lineHeight.toDp() + 6.dp) }
+        val side = with(LocalDensity.current) { maxOf(30.dp, EtaTheme.type.subhead.lineHeight.toDp() + 6.dp) }
         Box(
             Modifier.size(side).clip(CircleShape)
                 .background(if (step.done) EtaTheme.colors.success else EtaTheme.colors.surfaceSunken),
@@ -152,6 +156,6 @@ private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
         // 一屏只有一个主按钮（底部「开始使用」，23 号第 19.3 节）：每一步用灰底主色字的次要按钮，做完了只留主色字。
         EtaButton(stringResource(if (step.done) R.string.onboarding_done_step else step.action), onClick,
             kind = if (step.done) EtaButtonKind.Ghost else EtaButtonKind.Tonal,
-            insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp))
+            insideMargin = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
     }
 }

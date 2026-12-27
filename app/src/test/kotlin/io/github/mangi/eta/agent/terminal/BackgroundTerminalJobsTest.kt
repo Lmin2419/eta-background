@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
-import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -169,12 +169,5 @@ class BackgroundTerminalJobsTest {
         assertTrue(published.isEmpty())
         // 记录保留：Root 恢复后仍可认领、查看和停止。
         assertEquals(1, JSONObject(jobs.list(activeOnly = true)).getJSONArray("tasks").length())
-    }
-
-    private object NoopLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
     }
 }

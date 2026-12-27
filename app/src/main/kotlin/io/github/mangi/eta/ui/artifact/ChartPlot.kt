@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.artifact
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -97,7 +98,7 @@ internal fun ChartPlot(chart: Chart, selected: Int, choose: (Int) -> Unit) {
             if (bar) {
                 val w = min(step * .60f, 44.dp.toPx())
                 val h = abs(base - p.y)
-                val r = minOf(io.github.mangi.eta.ui.theme.EtaShapes.xs.toPx(), w / 2, h / 2)
+                val r = minOf(EtaShapes.xs.toPx(), w / 2, h / 2)
                 drawRoundRect(if (active) colors.accent else colors.textSecondary,
                     Offset(p.x - w / 2, min(base, p.y)), Size(w, h), CornerRadius(r, r))
             } else if (active || step >= 11.dp.toPx()) {

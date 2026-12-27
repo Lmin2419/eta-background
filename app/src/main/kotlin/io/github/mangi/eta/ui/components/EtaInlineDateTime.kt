@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.format.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -22,7 +25,7 @@ import java.util.Locale
 @Composable
 internal fun EtaInlineDateTime(title: String, date: LocalDate?, hour: Int, minute: Int,
     onDate: (LocalDate) -> Unit = {}, onTime: (Int, Int) -> Unit) {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     var panel by rememberSaveable { mutableStateOf("") }
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -55,7 +58,7 @@ private fun EtaMonthGrid(date: LocalDate, locale: Locale, onDate: (LocalDate) ->
     val month = YearMonth.from(date).plusMonths(offset.toLong())
     val first = WeekFields.of(locale).firstDayOfWeek
     val prefix = Math.floorMod(month.atDay(1).dayOfWeek.value-first.value,7)
-    val monthFormat = remember(locale) { DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale,"yMMMM"), locale) }
+    val monthFormat = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale,"yMMMM"), locale) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
         val previous = month.minusMonths(1).format(monthFormat)
         EtaIconButton(onClick={offset--}) { Icon(EtaSymbols.ChevronLeft, previous) }
@@ -65,7 +68,7 @@ private fun EtaMonthGrid(date: LocalDate, locale: Locale, onDate: (LocalDate) ->
     }
     Row(Modifier.fillMaxWidth()) {
         repeat(7) { i -> Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
-            Text(first.plus(i.toLong()).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE,locale),style=EtaTheme.type.caption)
+            Text(first.plus(i.toLong()).getDisplayName(TextStyle.NARROW_STANDALONE,locale),style=EtaTheme.type.caption)
         } }
     }
     repeat((month.lengthOfMonth()+prefix+6)/7) { week ->

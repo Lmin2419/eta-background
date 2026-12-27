@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.overlay
 
+import android.view.ViewTreeObserver
+import android.view.WindowInsetsController
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Point
@@ -143,10 +146,10 @@ internal class OverlaySignalHistory {
             record(Signal.WindowInsets, occupied.left, occupied.top, occupied.right, occupied.bottom)
         }
         // 不覆盖 Compose 安装的 insets 监听。
-        val layout = android.view.ViewTreeObserver.OnGlobalLayoutListener { read() }
-        val bars = android.view.WindowInsetsController.OnControllableInsetsChangedListener { _, _ -> read() }
+        val layout = ViewTreeObserver.OnGlobalLayoutListener { read() }
+        val bars = WindowInsetsController.OnControllableInsetsChangedListener { _, _ -> read() }
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            private var controller: android.view.WindowInsetsController? = null
+            private var controller: WindowInsetsController? = null
             override fun onViewAttachedToWindow(v: View) {
                 v.viewTreeObserver.addOnGlobalLayoutListener(layout)
                 controller = v.windowInsetsController
@@ -169,7 +172,7 @@ internal object CapsuleSeat {
     private var phone: Any? = null
     private var desktop: Any? = null
     private var yieldDesktop: (() -> Unit)? = null
-    val occupied = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val occupied = MutableStateFlow(false)
 
     fun attach(owner: Any, hide: () -> Unit) {
         desktop = owner

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.testing.awaitUntil
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -104,7 +105,7 @@ class RemoteImageViewerTest {
         val p = panel!!
         fun waitFor(condition: () -> Boolean) {
             val end = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(8)
-            while (!condition() && System.nanoTime() < end) { p.advance(2); Thread.sleep(8) }
+            awaitUntil(end, { condition() }) { p.advance(2) }
             org.junit.Assert.assertTrue(condition())
         }
         val more = activity.getString(R.string.action_more)

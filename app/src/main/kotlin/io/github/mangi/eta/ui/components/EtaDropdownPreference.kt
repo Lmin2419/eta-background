@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.foundation.clickable
@@ -40,7 +43,7 @@ internal fun EtaDropdownPreference(
     bottomAction: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     useWindow: Boolean = true,
-    onMenuAnchor: ((androidx.compose.ui.geometry.Rect?) -> Unit)? = null,
+    onMenuAnchor: ((Rect?) -> Unit)? = null,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -60,13 +63,13 @@ internal fun EtaDropdownPreference(
         // approximate intrinsic glyph width or reserve the header arrow's column beside it.
         BasicText(selectedValue, Modifier.fillMaxWidth().padding(top = 2.dp),
             style = EtaTheme.type.subhead.copy(color = color), softWrap = true,
-            maxLines = Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
+            maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
     }) else null
     // 与上游设置页一致：选项用 COUI 菜单从这一行展开，当前项打勾。
     val anchor = rememberEtaMenuAnchor()
-    var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var bounds by remember { mutableStateOf(Rect.Zero) }
     val notifyAnchor by androidx.compose.runtime.rememberUpdatedState(onMenuAnchor)
-    if (expanded && available && onMenuAnchor != null) androidx.compose.runtime.DisposableEffect(Unit) {
+    if (expanded && available && onMenuAnchor != null) DisposableEffect(Unit) {
         notifyAnchor?.invoke(bounds)
         onDispose { notifyAnchor?.invoke(null) }
     }
@@ -102,7 +105,7 @@ internal fun EtaDropdownPreference(
                 textAlign = TextAlign.End,
                 // 正常字号紧凑排列；大字号的完整值在标题下方。
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Row {

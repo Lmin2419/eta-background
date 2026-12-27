@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.navigation
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.animation.core.Animatable
@@ -86,9 +88,9 @@ internal fun EtaLevelHost(
     val motion = EtaTheme.motion
     val flight = remember { RowFlight() }
     val host = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    var flying by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var flying by remember { mutableStateOf<Rect?>(null) }
     var label by remember { mutableStateOf("") }
-    var window by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    var window by remember { mutableStateOf(IntSize.Zero) }
     val face = EtaTheme.colors.surfaceRaised
     val page = if (topColor.isSpecified) topColor else EtaTheme.colors.canvas
     val outerCovered = LocalEtaLevelCovered.current
@@ -166,7 +168,7 @@ internal fun EtaLevelHost(
 
     Box(modifier.fillMaxSize().onGloballyPositioned {
         if (window != it.size) {
-            if (window != androidx.compose.ui.unit.IntSize.Zero) {
+            if (window != IntSize.Zero) {
                 flight.clear()
                 flying = null
             }

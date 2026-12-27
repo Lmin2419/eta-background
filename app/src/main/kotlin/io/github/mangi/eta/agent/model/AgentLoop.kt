@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.agent.runtime.GuiRounds
+import kotlinx.coroutines.sync.Semaphore
 import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentEvent
@@ -403,7 +405,7 @@ internal class AgentLoop(
             }
 
             previousRoundAllGui = toolCalls.isNotEmpty() &&
-                toolCalls.all { io.github.mangi.eta.agent.runtime.GuiRounds.isScreenTool(it.name) }
+                toolCalls.all { GuiRounds.isScreenTool(it.name) }
             if (toolCalls.isNotEmpty()) {
                 if (forcedWrapUpReason != null) {
                     // 收尾回合保持工具 Schema 不变以保护缓存前缀；若模型仍请求工具，补齐拒绝配对并直接收束。
@@ -771,7 +773,7 @@ internal class AgentLoop(
         maxParallel: Int,
         cancelledCode: String,
     ): List<ToolOutcome> {
-        val permits = kotlinx.coroutines.sync.Semaphore(maxParallel.coerceIn(1, calls.size))
+        val permits = Semaphore(maxParallel.coerceIn(1, calls.size))
         runController.throwIfCancelled()
         calls.forEach { toolCall ->
             synchronized(toolBatchLock) {

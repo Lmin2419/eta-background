@@ -77,7 +77,7 @@ internal fun globalSearchGroups(query: String, sources: GlobalSearchSources): Gl
         SearchGroup(R.string.search_chats, chats.map { chat -> SearchRow(chat.id, chat.text.ifBlank { unnamed }) { current.openChat(chat.id) } }),
         SearchGroup(R.string.search_tasks, commands(ChatCommandKind.Task)),
         SearchGroup(R.string.search_skills, commands(ChatCommandKind.Skill)),
-        SearchGroup(R.string.library39_title, matchedCreations.map { item ->
+        SearchGroup(R.string.artifact_library_title, matchedCreations.map { item ->
             SearchRow(item.id, item.title.ifBlank { unnamed }) { current.openCreation(item, query) }
         }),
     ), complete, failed, !creations.scanning, creations.failed)
@@ -122,7 +122,7 @@ internal fun LazyListScope.globalRows(
     if (failed) item { Text(stringResource(R.string.search_chats_unavailable), Modifier.padding(16.dp),
         color = EtaTheme.colors.textSecondary, style = EtaTheme.type.subhead) }
     if (creationsFailed) item(key = "global-creations-unavailable") {
-        Text(stringResource(R.string.library39_failed), Modifier.padding(16.dp), color = EtaTheme.colors.textSecondary, style = EtaTheme.type.subhead)
+        Text(stringResource(R.string.artifact_library_failed), Modifier.padding(16.dp), color = EtaTheme.colors.textSecondary, style = EtaTheme.type.subhead)
     }
     if (settingsMatched && groups.any { it.rows.isNotEmpty() }) item(key = "global-settings") { SearchHeading(R.string.search_settings_group) }
 }

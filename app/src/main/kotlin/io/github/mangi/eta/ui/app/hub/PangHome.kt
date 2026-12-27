@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import android.view.KeyEvent
 import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
 import io.github.mangi.eta.ui.components.ChatCommandPanel
 import androidx.compose.runtime.SideEffect
@@ -251,5 +252,5 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
 }
 
 internal fun submitOnEnter(key: Int, plain: Boolean, flags: Int, composing: Boolean): Boolean =
-    (key == android.view.KeyEvent.KEYCODE_ENTER || key == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) &&
-        plain && !composing && flags and android.view.KeyEvent.FLAG_SOFT_KEYBOARD == 0
+    (key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+        plain && !composing && flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0

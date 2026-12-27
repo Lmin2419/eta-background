@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -77,7 +78,7 @@ internal fun Modifier.pageCapsule(pages: CapsulePager?, select: (String) -> Unit
     val scope = rememberCoroutineScope()
     val motion = EtaTheme.motion
     val latest by rememberUpdatedState(select)
-    androidx.compose.runtime.DisposableEffect(pages) { onDispose { pages.settling?.cancel() } }
+    DisposableEffect(pages) { onDispose { pages.settling?.cancel() } }
     return pointerInput(pages) {
         fun finish(commit: Boolean) {
             val target = if (commit) pages.direction.toFloat() else 0f

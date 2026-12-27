@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.widget
 
+import io.github.mangi.eta.data.db.LauncherConversation
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import android.appwidget.AppWidgetManager
@@ -200,7 +201,7 @@ private fun WidgetMic(style: WidgetStyle) {
 }
 
 @Composable
-private fun RecentWidgetRow(chat: io.github.mangi.eta.data.db.LauncherConversation, style: WidgetStyle, modifier: GlanceModifier) {
+private fun RecentWidgetRow(chat: LauncherConversation, style: WidgetStyle, modifier: GlanceModifier) {
     val context = LocalContext.current
     val label = chat.title.ifBlank { context.getString(R.string.hig_widget_untitled) }
     Row(modifier.clickable(actionStartActivity(widgetLaunch(context, chat.id)))

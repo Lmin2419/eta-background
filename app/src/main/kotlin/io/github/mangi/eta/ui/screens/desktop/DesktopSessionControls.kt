@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.agent.remote.DesktopPlanState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -113,7 +119,7 @@ internal object DesktopSessionControls {
      * 计划模式要去的状态：`pending` 表示切换已申请、从下一步起生效，
      * 所以「开着 + 待定」是正在退出，「关着 + 待定」是正在进入。
      */
-    fun planTarget(plan: io.github.mangi.eta.agent.remote.DesktopPlanState?): Boolean = plan != null && plan.active != plan.pending
+    fun planTarget(plan: DesktopPlanState?): Boolean = plan != null && plan.active != plan.pending
 
     fun goalPhase(res: Resources, goal: DesktopGoal): String = when (goal.phase) {
         "active" -> res.getString(R.string.desktop_goal_active)
@@ -184,7 +190,7 @@ internal fun DesktopModeStrip(
 
 @Composable
 private fun ModePill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     text: String,
     trailing: String?,
     onClick: () -> Unit,
@@ -195,7 +201,7 @@ private fun ModePill(
         modifier
             .clip(EtaTheme.shapes.radiusFull)
             .background(EtaTheme.colors.controlFill, EtaTheme.shapes.radiusFull)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 32.dp)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -225,7 +231,7 @@ internal fun DesktopPermissionDialog(show: Boolean, current: String?, onDismiss:
             failed = true
         }
     }
-    io.github.mangi.eta.ui.components.EtaSheet(show = confirm == null, title = stringResource(R.string.desktop_permission_title),
+    EtaSheet(show = confirm == null, title = stringResource(R.string.desktop_permission_title),
         summary = stringResource(R.string.desktop_permission_dialog_summary), onDismissRequest = onDismiss, scrollContent = true) {
         val options = catalog?.options
         when {
@@ -299,7 +305,7 @@ internal fun DesktopGoalDialog(show: Boolean, sessionId: String, goal: DesktopGo
         }
     }
 
-    io.github.mangi.eta.ui.components.EtaSheet(show = !confirmClear, title = stringResource(R.string.desktop_goal_title),
+    EtaSheet(show = !confirmClear, title = stringResource(R.string.desktop_goal_title),
         summary = if (goal == null) stringResource(R.string.desktop_goal_summary) else null, onDismissRequest = onDismiss, scrollContent = true) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (goal != null && !editing) {
@@ -335,7 +341,7 @@ internal fun DesktopGoalDialog(show: Boolean, sessionId: String, goal: DesktopGo
                     label = stringResource(R.string.desktop_goal_hint),
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 6,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (goal != null) EtaButton(stringResource(R.string.action_cancel), { editing = false }, kind = EtaButtonKind.Ghost,
@@ -493,7 +499,7 @@ internal fun DesktopPresetDialog(presets: List<DesktopAgentPreset>?, onDismiss: 
     val res = LocalResources.current
     val usable = presets.filter { it.broken == null }.sortedByDescending { it.isDefault }
     var picked by remember(presets) { mutableStateOf(usable.firstOrNull { it.isDefault }?.id ?: usable.firstOrNull()?.id) }
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_preset_title),
+    EtaSheet(show = true, title = stringResource(R.string.desktop_preset_title),
         summary = stringResource(R.string.desktop_preset_summary), onDismissRequest = onDismiss, scrollContent = true) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // 不再限高：限高又不滚动时，第四个以后的工作模式看不到；面板自己滚动。

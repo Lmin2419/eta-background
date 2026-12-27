@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="artifact_library_title">Library</string>
+    <string name="artifact_library_web">Pages</string>
+    <string name="artifact_library_chart">Charts</string>
+    <string name="artifact_library_table">Tables</string>
+    <string name="artifact_library_image">Pictures</string>
+    <string name="artifact_library_file">Files</string>
+    <string name="artifact_library_all">All</string>
+    <string name="artifact_library_search">Search titles</string>
+    <string name="artifact_library_scanning">Finding your creations…</string>
+    <string name="artifact_library_empty">Ask PANG to make a chart. It will appear here.</string>
+    <string name="artifact_library_no_matches">No matching creations</string>
+    <string name="artifact_library_missing">Original file is missing</string>
+    <string name="artifact_library_original">Go to the original chat</string>
+    <string name="artifact_library_failed">Could not read the library. Try opening it again.</string>
+    <string name="artifact_library_global_search_hint">Library, chats, settings, skills, tasks</string>
+</resources>

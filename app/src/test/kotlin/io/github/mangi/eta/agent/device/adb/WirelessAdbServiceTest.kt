@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.device.adb
 
+import io.github.mangi.eta.testing.awaitFor
+import io.github.mangi.eta.testing.awaitUntil
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -19,20 +21,20 @@ class WirelessAdbServiceTest {
     @After fun reset() = WirelessAdb.update { WirelessAdb.State() }
 
     private fun waitForPhase(wanted: WirelessAdb.Phase) {
-        val until = System.currentTimeMillis() + 5_000
-        while (WirelessAdb.state.value.phase != wanted && System.currentTimeMillis() < until) {
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20))
-            Thread.sleep(10)
-        }
+        val until = System.nanoTime() + 5_000_000_000L
+        awaitUntil(until, { WirelessAdb.state.value.phase == wanted }) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20)) }
         assertEquals(wanted, WirelessAdb.state.value.phase)
     }
 
     @Test fun cancellingIsNotReportedAsAFailure() {
         val controller = Robolectric.buildService(WirelessAdbService::class.java).create()
         controller.get().startWork { awaitCancellation() }
+        val job = org.robolectric.util.ReflectionHelpers.getField<kotlinx.coroutines.Job>(controller.get(), "workJob")
         controller.destroy()
         waitForPhase(WirelessAdb.Phase.IDLE)
-        Thread.sleep(200)
+        check(awaitFor(2_000, { job.isCompleted }) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        })
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(WirelessAdb.Phase.IDLE, WirelessAdb.state.value.phase)
         assertEquals(null, WirelessAdb.state.value.problem)

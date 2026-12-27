@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import android.content.SharedPreferences
+import androidx.compose.runtime.Stable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -41,7 +43,7 @@ internal fun rememberPhoneSystem(): PhoneSystemChoice {
     val choice = remember(context) { PhoneSystemChoice(HarmonyContainer.active(context), HarmonyContainer::choose) }
     DisposableEffect(context, choice) {
         val prefs = Prefs.localAgentPreferences()
-        val observer = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        val observer = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == Prefs.Keys.PHONE_SYSTEM) choice.refresh(HarmonyContainer.active(context))
         }
         prefs?.registerOnSharedPreferenceChangeListener(observer)
@@ -50,7 +52,7 @@ internal fun rememberPhoneSystem(): PhoneSystemChoice {
     return choice
 }
 
-@androidx.compose.runtime.Stable
+@Stable
 internal class PhoneSystemChoice(initial: Boolean, private val save: (Boolean) -> Unit) {
     var harmony by mutableStateOf(initial)
         private set
@@ -110,8 +112,8 @@ internal fun PhoneSystemPicker(choice: PhoneSystemChoice, modifier: Modifier = M
         }
     }
     if (confirmAndroid) {
-        EtaWindowDialog(show = true, title = stringResource(R.string.island42_switch),
-            summary = stringResource(R.string.island42_confirm), onDismissRequest = { confirmAndroid = false }) {
+        EtaWindowDialog(show = true, title = stringResource(R.string.task_island_switch),
+            summary = stringResource(R.string.task_island_confirm), onDismissRequest = { confirmAndroid = false }) {
             MiuixDialogActions(
                 confirmText = stringResource(R.string.phone_system_android),
                 onCancel = { confirmAndroid = false },

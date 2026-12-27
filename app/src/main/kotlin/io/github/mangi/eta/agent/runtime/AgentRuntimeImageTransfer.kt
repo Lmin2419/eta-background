@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.core.StorageUsage
+import java.io.IOException
+import java.nio.file.Files
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -503,20 +506,20 @@ internal object AgentRuntimeImageTransfer {
         startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
 
     private fun staleFiles(directory: File): List<File> {
-        if (java.nio.file.Files.isSymbolicLink(directory.toPath())) throw java.io.IOException("Unexpected image cache")
+        if (Files.isSymbolicLink(directory.toPath())) throw IOException("Unexpected image cache")
         if (!directory.exists()) return emptyList()
         val cutoff = System.currentTimeMillis() - STALE_FILE_AGE_MILLIS
-        return (directory.listFiles() ?: throw java.io.IOException("Image cache unavailable")).filter { file ->
-            !java.nio.file.Files.isSymbolicLink(file.toPath()) && file.isFile && file.name.startsWith("image-") && file.name.endsWith(".bin") && file.lastModified() < cutoff
+        return (directory.listFiles() ?: throw IOException("Image cache unavailable")).filter { file ->
+            !Files.isSymbolicLink(file.toPath()) && file.isFile && file.name.startsWith("image-") && file.name.endsWith(".bin") && file.lastModified() < cutoff
         }
     }
 
     fun staleUsage(context: Context) =
-        io.github.mangi.eta.core.StorageUsage.of(staleFiles(File(context.cacheDir, CACHE_DIRECTORY)))
+        StorageUsage.of(staleFiles(File(context.cacheDir, CACHE_DIRECTORY)))
 
     fun clearStale(context: Context) {
         for (file in staleFiles(File(context.cacheDir, CACHE_DIRECTORY))) {
-            java.nio.file.Files.deleteIfExists(file.toPath())
+            Files.deleteIfExists(file.toPath())
         }
     }
 }

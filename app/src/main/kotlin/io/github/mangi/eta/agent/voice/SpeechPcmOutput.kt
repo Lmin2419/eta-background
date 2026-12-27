@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import android.os.Build
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -61,7 +62,7 @@ internal class SpeechPcmOutput : SpeechAudioOutput {
         if (finished) return
         // 短音频可能永远填不满启动阈值，结束输入时按实际帧数启动，不补静音或截掉正文。
         if (!started && frames > 0) {
-            if (android.os.Build.VERSION.SDK_INT >= 31) audio.setStartThresholdInFrames(frames.toInt())
+            if (Build.VERSION.SDK_INT >= 31) audio.setStartThresholdInFrames(frames.toInt())
             else audio.setBufferSizeInFrames(frames.toInt())
             audio.play()
             started = true

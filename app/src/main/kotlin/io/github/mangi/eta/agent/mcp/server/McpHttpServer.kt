@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.mcp.server
 
+import java.util.concurrent.ConcurrentHashMap
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -56,7 +57,7 @@ internal class McpHttpServer(
     }
     private val closed = AtomicBoolean(false)
     private val threadIds = AtomicInteger()
-    private val openSockets = java.util.concurrent.ConcurrentHashMap.newKeySet<Socket>()
+    private val openSockets = ConcurrentHashMap.newKeySet<Socket>()
     private val workers = ThreadPoolExecutor(
         0, maxConnections, 30L, TimeUnit.SECONDS, SynchronousQueue<Runnable>(),
     ) { runnable -> Thread(runnable, "eta-mcp-http-${threadIds.incrementAndGet()}").apply { isDaemon = true } }

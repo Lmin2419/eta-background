@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import android.content.pm.ApplicationInfo
 import io.github.mangi.eta.core.compat.packageInfoCompat
 import android.Manifest
 import android.content.Context
@@ -53,11 +54,11 @@ internal class AppInspectionTool(private val context: Context) {
             .put("version_name", info.versionName?.take(256) ?: JSONObject.NULL)
             .put("version_name_truncated", (info.versionName?.length ?: 0) > 256).put("version_code", info.longVersionCode)
             .put("uid", application.uid).put("enabled", application.enabled)
-            .put("stopped", application.flags and android.content.pm.ApplicationInfo.FLAG_STOPPED != 0)
+            .put("stopped", application.flags and ApplicationInfo.FLAG_STOPPED != 0)
             .put("observed_at_ms", System.currentTimeMillis())
             .put("enabled_setting", runCatching { manager.getApplicationEnabledSetting(packageName) }.getOrNull() ?: JSONObject.NULL)
             .put("state_note", "enabled 表示系统报告的应用启用状态；stopped 不等于禁用；enabled_setting=0 表示默认设置。查询不能确定由谁修改。")
-            .put("system_app", application.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0)
+            .put("system_app", application.flags and ApplicationInfo.FLAG_SYSTEM != 0)
             .put("source_path", application.sourceDir ?: JSONObject.NULL)
             .put("split_source_paths", JSONArray(splitPaths.take(32)))
             .put("split_paths_truncated", splitPaths.size > 32)

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import kotlinx.coroutines.CancellationException
 import android.app.ActivityManager
 import android.os.PowerManager
 import androidx.compose.animation.core.Animatable
@@ -92,7 +93,7 @@ private fun Modifier.recordModePage(frame: PageFrame?): Modifier {
         frame.recorded.await()
         try {
             frame.image = layer.toImageBitmap()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             // 设备不支持读取图层时，让调色板直接渐变。

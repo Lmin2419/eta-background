@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.permissions
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import io.github.mangi.eta.core.compat.readAtMost
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,8 +50,8 @@ internal fun EngineSmokeReportPreference() {
         onDismissRequest = { selected = null }) {
         if (summary != null) MiuixDialogActions(confirmText = stringResource(android.R.string.copy),
             cancelText = stringResource(R.string.action_close), onCancel = { selected = null }, onConfirm = {
-                context.getSystemService(android.content.ClipboardManager::class.java)
-                    ?.setPrimaryClip(android.content.ClipData.newPlainText(title, summary))
+                context.getSystemService(ClipboardManager::class.java)
+                    ?.setPrimaryClip(ClipData.newPlainText(title, summary))
                 selected = null
             })
     }

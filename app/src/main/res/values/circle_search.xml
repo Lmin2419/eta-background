@@ -1,0 +1,8 @@
+<resources>
+    <string name="selection_assistant_title">Select a region</string>
+    <string name="selection_assistant_unavailable">No image is available for selection.</string>
+    <string name="selection_assistant_instruction">Draw around the part you want to keep.</string>
+    <string name="selection_assistant_image">Selected image</string>
+    <string name="selection_assistant_select">Use selection</string>
+    <string name="selection_assistant_cancel">Cancel</string>
+</resources>

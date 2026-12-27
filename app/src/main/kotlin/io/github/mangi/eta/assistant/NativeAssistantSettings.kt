@@ -1,5 +1,8 @@
 package io.github.mangi.eta.assistant
 
+import android.app.role.RoleManager
+import io.github.mangi.eta.agent.device.adb.AdbException
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
@@ -162,16 +165,16 @@ internal object RootAssistantChannel : AssistantChannel {
 
 /** 内置无线调试：一次配置用同一条 ADB 连接（见 [io.github.mangi.eta.agent.device.adb.WirelessAdb.withShell]）。 */
 internal class AdbAssistantChannel(
-    private val session: io.github.mangi.eta.agent.device.adb.AdbGrantRunner.ShellSession,
+    private val session: AdbGrantRunner.ShellSession,
 ) : AssistantChannel {
     override val viaAdb = true
     override fun run(command: String, input: ByteArray, asSystem: Boolean): String {
         if (asSystem) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
         val result = try {
             session.run(command, input, timeoutMs = 30_000)
-        } catch (e: io.github.mangi.eta.agent.device.adb.AdbException) {
+        } catch (e: AdbException) {
             throw AssistantSetupFailure(
-                if (e.kind == io.github.mangi.eta.agent.device.adb.AdbException.Kind.TIMEOUT) "COMMAND_TIMEOUT" else "COMMAND_RESULT_UNKNOWN")
+                if (e.kind == AdbException.Kind.TIMEOUT) "COMMAND_TIMEOUT" else "COMMAND_RESULT_UNKNOWN")
         }
         // 小工具自己的期限到了会以 124 退出；其他非 0 都当结果不确定。
         if (result.exitCode == 124) throw AssistantSetupFailure("COMMAND_TIMEOUT")
@@ -316,7 +319,7 @@ internal object NativeAssistantSettings {
                     else -> transact(app, action, null, route)
                 }
             } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (error is CancellationException) throw error
                 // 别让面板一直停在「正在处理」。
                 AndroidAgentLogger.warn("Native assistant $action failed: ${error.javaClass.simpleName}")
                 mutableState.value = mutableState.value.copy(busy = false,
@@ -503,6 +506,6 @@ internal object NativeAssistantSettings {
 
     /** 不要特权：PANG 自己是不是默认数字助理。 */
     private fun assistantRoleHeld(app: Context): Boolean = runCatching {
-        app.getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT)
+        app.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
     }.getOrDefault(false)
 }

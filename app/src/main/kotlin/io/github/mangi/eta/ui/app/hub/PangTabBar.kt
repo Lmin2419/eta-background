@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import io.github.mangi.eta.ui.theme.EtaMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -96,7 +101,7 @@ internal fun PangTabBar(
     val labels = tabs.map { hubTabLabel(it) }
     val haptics = rememberEtaHaptics()
     val travel = LocalHubTravel.current ?: rememberHubTravel(selectedIndex, count)
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var target by remember { mutableIntStateOf(selectedIndex) }
     val scrubbing by remember(travel) { androidx.compose.runtime.derivedStateOf { travel.finger != null } }
     LaunchedEffect(travel, selectedIndex, travel.tapped) {
@@ -205,8 +210,8 @@ internal fun PangTabBar(
         AnimatedVisibility(
             visible = scrubbing,
             modifier = Modifier.align(Alignment.TopStart).offset(x = cell * shownAt, y = (-40).dp).width(cell),
-            enter = fadeIn(motion.beat(io.github.mangi.eta.ui.theme.EtaMotion.Beat.Finish)) + scaleIn(motion.settle(), initialScale = 0.92f),
-            exit = fadeOut(motion.beat(io.github.mangi.eta.ui.theme.EtaMotion.Beat.Finish)) + scaleOut(motion.beat(io.github.mangi.eta.ui.theme.EtaMotion.Beat.Finish), targetScale = 0.8f),
+            enter = fadeIn(motion.beat(EtaMotion.Beat.Finish)) + scaleIn(motion.settle(), initialScale = 0.92f),
+            exit = fadeOut(motion.beat(EtaMotion.Beat.Finish)) + scaleOut(motion.beat(EtaMotion.Beat.Finish), targetScale = 0.8f),
             label = "tab-scrub-label",
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -271,13 +276,13 @@ internal fun TabInk(tab: HubTab, modifier: Modifier, progress: () -> Float) {
 
 @Composable
 private fun PangBadge(count: Int, modifier: Modifier) {
-    val diameter = with(androidx.compose.ui.platform.LocalDensity.current) {
+    val diameter = with(LocalDensity.current) {
         EtaTypography.micro.lineHeight.toDp().coerceAtLeast(16.dp)
     }
     Box(modifier.defaultMinSize(minWidth = diameter, minHeight = diameter).clip(RoundedCornerShape(50))
         .background(EtaTheme.colors.danger).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
         Text(if (count > 9) "9+" else count.toString(), Modifier.width(IntrinsicSize.Max), maxLines = 1,
             style = EtaTypography.tabular(EtaTypography.micro).copy(fontWeight = FontWeight.Bold),
-            color = androidx.compose.ui.graphics.Color.White)
+            color = Color.White)
     }
 }

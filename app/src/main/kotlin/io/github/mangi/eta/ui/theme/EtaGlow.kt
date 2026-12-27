@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.theme
 
+import io.github.mangi.eta.data.model.AppearanceThemePreset
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Immutable
@@ -52,7 +53,7 @@ internal object EtaGlowPalettes {
     fun resolve(appearance: AppearanceSettings, systemAccent: Color?): GlowStops {
         preset(appearance.glowPalette)?.let { return it }
         return when {
-            !appearance.usesGeneratedAccent -> if (appearance.themePreset == io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC) CORAL
+            !appearance.usesGeneratedAccent -> if (appearance.themePreset == AppearanceThemePreset.CLASSIC) CORAL
                 else fromSeed(appearance.themePreset.colors(false).brand)
             appearance.accentColor == AppearanceAccentColor.SYSTEM -> systemAccent?.let(::fromSeed) ?: CORAL
             else -> fromSeed(appearance.accentSeedColor())

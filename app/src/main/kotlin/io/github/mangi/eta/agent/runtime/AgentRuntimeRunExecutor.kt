@@ -1,5 +1,22 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.browser.AgentBrowserSession
+import io.github.mangi.eta.agent.device.RootAccess
+import io.github.mangi.eta.agent.device.adb.EngineAdbDeploy
+import io.github.mangi.eta.agent.document.DocumentReadTool
+import io.github.mangi.eta.agent.media.ModelImageBudget
+import io.github.mangi.eta.agent.model.ModelIssue37
+import io.github.mangi.eta.agent.safety.ActionSafetyGate
+import io.github.mangi.eta.agent.safety.ActionSafetySettings
+import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import java.util.concurrent.CancellationException
 import io.github.mangi.eta.agent.model.looksLikeGaveUp
 import android.content.Context
 import io.github.mangi.eta.R
@@ -149,7 +166,7 @@ internal class AgentRuntimeRunExecutor(
                         .filter { SkillCompatibilityChecker.evaluate(it).available },
                 )
             }.getOrElse { error ->
-                if (error is java.util.concurrent.CancellationException || error is Error) throw error
+                if (error is CancellationException || error is Error) throw error
                 AndroidAgentLogger.warn("Agent skill index load skipped: type=${error.safeLogType()}")
                 SkillContext.EMPTY
             }
@@ -218,7 +235,7 @@ internal class AgentRuntimeRunExecutor(
             if (request.config.terminalTools || request.config.deviceDirectTools) {
                 // 启动探测由 App 拥有；模型首轮等待其结果，并在历史曾授权但临时未就绪时自动复检。
                 runController.throwIfCancelled()
-                io.github.mangi.eta.agent.device.RootAccess.awaitOrRetryIfPreviouslyGranted(appContext)
+                RootAccess.awaitOrRetryIfPreviouslyGranted(appContext)
             }
             val pendingSkillConflict = PendingSkillConflictCapabilityParser.parse(request.history)
             val mcpSnapshot = if (savings != null || scheduledRunContext?.capabilities?.mcpTools == false) {
@@ -244,8 +261,8 @@ internal class AgentRuntimeRunExecutor(
             }
             fun createLocalTools(
                 targetBrowserRunId: String,
-                targetBrowserSession: io.github.mangi.eta.agent.browser.AgentBrowserSession? = null,
-                targetBrowserSessionProvider: (() -> io.github.mangi.eta.agent.browser.AgentBrowserSession)? = null,
+                targetBrowserSession: AgentBrowserSession? = null,
+                targetBrowserSessionProvider: (() -> AgentBrowserSession)? = null,
                 targetGuiControl: GuiControlCoordinator.RunControl?,
             ): AgentLocalTools = AgentLocalTools(
                 context = appContext,
@@ -255,7 +272,7 @@ internal class AgentRuntimeRunExecutor(
                 browserSessionProvider = targetBrowserSessionProvider,
                 guiControl = targetGuiControl,
                 imageBudgetProvider = {
-                    io.github.mangi.eta.agent.media.ModelImageBudget.forProviderType(request.config.providerType)
+                    ModelImageBudget.forProviderType(request.config.providerType)
                 },
                 browserToolsEnabled = {
                     request.config.browserTools && currentPermissions().browserTools
@@ -288,9 +305,9 @@ internal class AgentRuntimeRunExecutor(
                             AgentOverlayVisibilityPolicy.requiresEntrySurfaceDismissal(toolName)) &&
                         !TaskPreviewRegistry.mainDisplayAvailable(appContext)) {
                         return@before ToolExecutionDecision.Reject("SCREEN_LOCKED",
-                            if (android.os.Build.VERSION.SDK_INT == 30) {
+                            if (Build.VERSION.SDK_INT == 30) {
                                 "安卓 11 上锁屏后会暂停，打开手机后点继续。本次前台操作未执行，不要重放输入。"
-                            } else if (io.github.mangi.eta.agent.device.RootAccess.isGranted) {
+                            } else if (RootAccess.isGranted) {
                                 "主屏已关闭或锁定，前台操作没有执行。要继续这件事，改用后台虚拟屏：launch_app 传 " +
                                     "execution_location=\"background\" 和精确 package_name 打开应用，再 observe_screen 重新观察，" +
                                     "之后的界面操作都在后台执行；不用等用户解锁，不要唤醒主屏，也不要重放已执行的输入。"
@@ -352,24 +369,24 @@ internal class AgentRuntimeRunExecutor(
                 backend = backgroundScreen,
                 readScreenshot = executor::readBackgroundScreenshot,
                 // 31.1d：免 Root 后台屏（实验）打开时，后台屏的引擎经内置无线调试以 shell 身份部署。
-                rootAvailable = { executor.isRootAvailable() || io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.enabled() },
+                rootAvailable = { executor.isRootAvailable() || EngineAdbDeploy.enabled() },
                 mainDisplayLocked = { !TaskPreviewRegistry.mainDisplayAvailable(appContext) },
-                pauseOnLock = android.os.Build.VERSION.SDK_INT == 30,
+                pauseOnLock = Build.VERSION.SDK_INT == 30,
             )
             evidenceScreen = taskScreen
             TaskPreviewRegistry.register(request.runId, runController, taskScreen)
-            val actionSafety = io.github.mangi.eta.agent.safety.ActionSafetyGate(
+            val actionSafety = ActionSafetyGate(
                 conversationKey = conversationId ?: request.runId,
                 runId = request.runId,
-                settings = io.github.mangi.eta.agent.safety.ActionSafetySettings::snapshot,
+                settings = ActionSafetySettings::snapshot,
                 resolveUriPackage = { uri ->
                     appContext.packageManager.resolveActivity(
-                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(uri)),
-                        android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+                        Intent(Intent.ACTION_VIEW, Uri.parse(uri)),
+                        PackageManager.MATCH_DEFAULT_ONLY,
                     )?.activityInfo?.packageName
                 },
                 foregroundPackage = {
-                    io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()?.currentPackageName()
+                    AgentAccessibilityService.current()?.currentPackageName()
                 },
             )
             val routingExecutor = RoutingToolExecutor(
@@ -582,7 +599,7 @@ internal class AgentRuntimeRunExecutor(
             val documents = conversationId?.takeIf {
                 scheduledRunContext == null && savings == null && request.operation == AgentRuntimeWire.OP_CHAT &&
                     request.handoff?.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE
-            }?.let { io.github.mangi.eta.agent.document.DocumentReadTool(appContext, it, request.config.supportsImageInput) }
+            }?.let { DocumentReadTool(appContext, it, request.config.supportsImageInput) }
             val runToolExecutor = AgentModelClient.ToolExecutor { call ->
                 if (call.name == "read_file" && Prefs.isToolEnabled(call.name)) {
                     documents?.read(call)?.let { return@ToolExecutor it }
@@ -720,14 +737,14 @@ internal class AgentRuntimeRunExecutor(
                 backgroundCompaction = if (savings != null || request.operation == AgentRuntimeWire.OP_REWRITE_REPLY ||
                     request.operation == AgentRuntimeWire.OP_COMPACT) null
                 else runCatching {
-                    runBlocking { io.github.mangi.eta.data.repository.RuntimeConfigRepository.backgroundCompactionPolicy(request.effectiveModelSessionId) }
+                    runBlocking { RuntimeConfigRepository.backgroundCompactionPolicy(request.effectiveModelSessionId) }
                 }.getOrNull(),
                 // 10 号方案第一期：交卷前自检，设置里「回答前自动复核」默认开。读不到设置时按开处理。
                 completionReview = savings == null && runCatching {
-                    runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().completionReviewEnabled }
+                    runBlocking { AppearanceSettingsRepository.settings().completionReviewEnabled }
                 }.getOrDefault(true),
                 lightGuiRounds = runCatching {
-                    runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().lightGuiRoundEffort }
+                    runBlocking { AppearanceSettingsRepository.settings().lightGuiRoundEffort }
                 }.getOrDefault(true),
             ) { event ->
                 timing.accept(event)
@@ -762,8 +779,8 @@ internal class AgentRuntimeRunExecutor(
                 runController.cancellationReason
             } else {
                 ((modelFailure?.cause ?: throwable) as? AgentModelFailure)?.let {
-                    io.github.mangi.eta.agent.model.ModelIssue37.describe(it)
-                } ?: io.github.mangi.eta.agent.model.ModelIssue37.safe(throwable.message ?: throwable.javaClass.simpleName)
+                    ModelIssue37.describe(it)
+                } ?: ModelIssue37.safe(throwable.message ?: throwable.javaClass.simpleName)
             }
             if (cancelled) {
                 AndroidAgentLogger.info("Agent runtime stopped")
@@ -807,8 +824,8 @@ internal class AgentRuntimeRunExecutor(
             timing.beginCleanup()
             if (!runController.isCancelled) runCatching {
                 val target = evidenceScreen?.evidenceWindow() ?: return@runCatching
-                val bitmap = io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()
-                    ?.finalTaskWindow(target.first, target.second) ?: return@runCatching
+                val bitmap = AgentAccessibilityService.current()
+                    ?.screenshots?.finalTaskWindow(target.first, target.second) ?: return@runCatching
                 try {
                     if (evidenceScreen?.evidenceWindow() == target) evidence.saveScreenshot(request.runId, evidenceEpoch, bitmap)
                 } finally { bitmap.recycle() }
@@ -829,9 +846,9 @@ internal class AgentRuntimeRunExecutor(
                 estimatedSavingsCny = if (modelStarted && usage.hasPriceableCounts()) savings?.estimate(totals.input, totals.output) else null))
             val today = UsageLedger.summarize(UsageLedger.records(appContext, days = 1), System.currentTimeMillis()).today
             if (UsageLedger.shouldAlert(appContext, today.total)) {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext,
+                EtaToastCenter.show(appContext,
                     appContext.getString(io.github.mangi.eta.R.string.usage_alert_toast, formatTokens(today.total)),
-                    android.widget.Toast.LENGTH_LONG)
+                    Toast.LENGTH_LONG)
             }
         }.onFailure { AndroidAgentLogger.warn("Usage ledger unavailable: ${it.safeLogType()}") }
 

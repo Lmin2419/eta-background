@@ -70,7 +70,6 @@
   <string name="skill_i18n_github_invalid_repository">GitHub repository 無效</string>
   <string name="skill_i18n_github_tree_too_large">儲存庫目錄過大，GitHub 未傳回完整結果；請提供明確的 Skill 路徑</string>
   <string name="skill_i18n_github_too_many_candidates">候選 Skill 超過 %1$d 個，請縮小儲存庫路徑</string>
-  <string name="skill_i18n_github_commit_mismatch">GitHub 傳回的 commit 與已檢查版本不一致</string>
   <string name="skill_i18n_github_missing_default_branch">GitHub 未傳回預設分支</string>
   <string name="skill_i18n_github_invalid_commit_sha">GitHub 未傳回有效 commit/tree SHA</string>
   <string name="skill_i18n_github_invalid_json">GitHub 傳回了無效 JSON</string>

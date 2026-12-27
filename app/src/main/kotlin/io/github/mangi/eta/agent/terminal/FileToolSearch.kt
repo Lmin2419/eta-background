@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
+import org.json.JSONException
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.Base64
@@ -244,7 +245,7 @@ internal class FileToolSearch(
         State(frames, pending, json.getInt("skipped").also { require(it >= 0) })
     } catch (_: IllegalArgumentException) {
         throw FileToolException("INVALID_CURSOR", "搜索游标无效或不属于当前搜索条件")
-    } catch (_: org.json.JSONException) {
+    } catch (_: JSONException) {
         throw FileToolException("INVALID_CURSOR", "搜索游标无效")
     }
 

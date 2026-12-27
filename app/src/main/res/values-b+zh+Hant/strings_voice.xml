@@ -7,9 +7,6 @@
     <string name="voice_i18n_fg_content_text">僅在助手浮窗可見時執行</string>
     <string name="voice_i18n_fg_action_stop">停止</string>
     <string name="voice_i18n_fg_permission_denied">系統不允許目前浮窗使用音訊，請檢查麥克風權限與預設數位助理設定</string>
-    <string name="voice_i18n_suggestion_summarize_screen">總結螢幕內容</string>
-    <string name="voice_i18n_suggestion_explain_page">解釋目前頁面</string>
-    <string name="voice_i18n_suggestion_extract_key_info">擷取關鍵資訊</string>
 
     <!-- Speech input & recognition progress -->
     <string name="voice_i18n_progress_connecting">正在連線</string>
@@ -229,7 +226,6 @@
     <string name="speech_account_voices_retry">重試</string>
     <string name="speech_account_voices_empty">目前帳號未傳回可用音色</string>
     <string name="speech_account_voices_no_match">沒有相符的音色</string>
-    <string name="speech_account_voice_selected">已選</string>
     <string name="speech_account_voice_cat_all">全部</string>
     <string name="speech_account_voice_cat_cloned">聲音複刻</string>
     <string name="speech_account_voice_cat_designed">音色設計</string>

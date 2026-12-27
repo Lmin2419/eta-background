@@ -30,9 +30,9 @@ internal fun RetryCountdown37(id: String, modifier: Modifier = Modifier, progres
         archived()
     } else {
         Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.refine37_countdown, seconds) + progress, Modifier.weight(1f),
+            Text(stringResource(R.string.conversation_recovery_countdown, seconds) + progress, Modifier.weight(1f),
                 style = EtaTheme.type.tabular(EtaTheme.type.footnote), color = EtaTheme.colors.textSecondary)
-            EtaButton(stringResource(R.string.refine37_now), { RetryWindows.live(id)?.now() })
+            EtaButton(stringResource(R.string.conversation_recovery_now), { RetryWindows.live(id)?.now() })
         }
     }
 }

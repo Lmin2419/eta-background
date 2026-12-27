@@ -70,7 +70,6 @@
   <string name="skill_i18n_github_invalid_repository">Invalid GitHub repository name</string>
   <string name="skill_i18n_github_tree_too_large">Repository tree is too large and GitHub returned truncated results; please specify an explicit Skill path</string>
   <string name="skill_i18n_github_too_many_candidates">More than %1$d candidate Skills found; please narrow the repository path</string>
-  <string name="skill_i18n_github_commit_mismatch">The commit returned by GitHub does not match the inspected version</string>
   <string name="skill_i18n_github_missing_default_branch">GitHub did not return a default branch</string>
   <string name="skill_i18n_github_invalid_commit_sha">GitHub did not return a valid commit/tree SHA</string>
   <string name="skill_i18n_github_invalid_json">GitHub returned invalid JSON</string>

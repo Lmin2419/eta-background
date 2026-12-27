@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.phone
 
+import java.math.BigDecimal
+import java.time.DateTimeException
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import org.json.JSONArray
@@ -57,7 +59,7 @@ internal object PhoneOperation {
         if (raw !is Number) error("INVALID_ARGUMENT", "$key 必须是整数")
         val value =
             try {
-                java.math.BigDecimal(raw.toString()).longValueExact()
+                BigDecimal(raw.toString()).longValueExact()
             } catch (_: ArithmeticException) {
                 error("INVALID_ARGUMENT", "$key 必须是整数")
             } catch (_: NumberFormatException) {
@@ -81,7 +83,7 @@ internal object PhoneOperation {
     fun time(args: JSONObject, key: String): Long =
         try {
             OffsetDateTime.parse(text(args, key, true, 64)).toInstant().toEpochMilli()
-        } catch (_: java.time.DateTimeException) {
+        } catch (_: DateTimeException) {
             error("INVALID_ARGUMENT", "$key 必须是带时区偏移的 ISO 8601 时间")
         } catch (_: ArithmeticException) {
             error("INVALID_ARGUMENT", "$key 超出时间范围")
@@ -91,7 +93,7 @@ internal object PhoneOperation {
         text(args, "timezone", false, 80)?.also {
             try {
                 ZoneId.of(it)
-            } catch (_: java.time.DateTimeException) {
+            } catch (_: DateTimeException) {
                 error("INVALID_ARGUMENT", "timezone 无效")
             }
         } ?: ZoneId.systemDefault().id

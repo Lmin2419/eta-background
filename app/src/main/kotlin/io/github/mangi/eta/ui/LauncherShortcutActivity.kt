@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui
 
+import android.content.Context
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -7,9 +9,9 @@ import io.github.mangi.eta.agent.voice.EtaVoiceAssistActivity
 
 /** Static shortcuts start a fresh task. Keep that task separate from the user's open conversation. */
 class LauncherShortcutActivity : Activity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

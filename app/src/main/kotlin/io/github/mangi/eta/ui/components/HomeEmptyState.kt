@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import io.github.mangi.eta.agent.runtime.FinishedUnseen
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,7 +60,7 @@ internal fun HomeGreeting() {
         EtaPawArrival(size = 52.dp)
         Text(stringResource(EtaGreeting.now()), Modifier.fillMaxWidth().padding(top = 12.dp).semantics { heading() },
             style = EtaTheme.type.greeting, color = EtaTheme.colors.textPrimary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            textAlign = TextAlign.Center)
     }
 }
 
@@ -169,9 +172,9 @@ private fun HomeSuggestionChip(card: HomeSuggestion, modifier: Modifier) {
  */
 @Composable
 private fun HomeWorkbench(running: List<HomeBackgroundItem>, shortcuts: ChatHomeShortcuts, arrival: Animatable<Float, *>) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val untitled = stringResource(R.string.desktop_untitled)
-    val unseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
+    val unseen by FinishedUnseen.state.collectAsState()
     Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().graphicsLayer {
         alpha = arrival.value; translationY = (1f - arrival.value) * 8.dp.toPx()
     }) {

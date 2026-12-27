@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.Intent
@@ -212,7 +213,7 @@ class TaskPreviewActivityTest {
             JSONObject().put("displayId", 7).put("width", 1080).put("height", 2400).put("rotation", 0), "7:${++frames}:$frames:960")
         fun until(what: String, done: () -> Boolean) {
             val end = System.nanoTime() + 5_000_000_000L
-            while (!done() && System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(2) }
+            awaitUntil(end, { done() }) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)) }
             assertTrue(what, done())
         }
         try {

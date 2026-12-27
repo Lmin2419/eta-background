@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import android.content.ActivityNotFoundException
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -96,17 +99,17 @@ internal fun SkillShareDialog(id: String, onDismiss: () -> Unit) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
+                EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
             } finally { saving = false }
         }
     }
     fun send(intent: Intent) {
         try { context.startActivity(Intent.createChooser(intent, title)) }
-        catch (_: android.content.ActivityNotFoundException) {
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
+        catch (_: ActivityNotFoundException) {
+            EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
         }
     }
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = title, onDismissRequest = { if (!saving) onDismiss() },
+    EtaSheet(show = true, title = title, onDismissRequest = { if (!saving) onDismiss() },
         summary = when {
             failed -> stringResource(R.string.skill_transfer_failed)
             item == null -> stringResource(R.string.skills_checking_package)
@@ -122,9 +125,9 @@ internal fun SkillShareDialog(id: String, onDismiss: () -> Unit) {
             }
             EtaButton(text = stringResource(R.string.skill_transfer_zip), enabled = !saving && pendingZip == null, onClick = {
                 pendingZip = export.zip.name
-                try { save.launch("${id}.zip") } catch (_: android.content.ActivityNotFoundException) {
+                try { save.launch("${id}.zip") } catch (_: ActivityNotFoundException) {
                     pendingZip = null
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
+                    EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
                 }
             }, modifier = Modifier.fillMaxWidth())
             export.link?.let { link ->

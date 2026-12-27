@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.components
 
+import android.view.KeyEvent
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.agent.document.DocumentIntake
+import io.github.mangi.eta.agent.voice.EtaSpeechPhase
 import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
 import androidx.compose.runtime.SideEffect
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
@@ -196,8 +204,8 @@ internal fun AgentChatInputBar(
     val keyboard = LocalSoftwareKeyboardController.current
     val hapticFeedback = LocalHapticFeedback.current
     val focusRequester = remember { FocusRequester() }
-    val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
-    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    @OptIn(ExperimentalLayoutApi::class)
     val imeShown = WindowInsets.isImeVisible
     val inputMaxLines = chatInputMaxLines(io.github.mangi.eta.ui.layout.rememberWindowHeight(), imeShown)
     LaunchedEffect(focusInputRequest, windowFocused) {
@@ -262,7 +270,7 @@ internal fun AgentChatInputBar(
     var holdCancelling by remember { mutableStateOf(false) }
     val isHoldingSpeech =
         dictationState.active && dictationState.holdToTalk &&
-            dictationState.phase != io.github.mangi.eta.agent.voice.EtaSpeechPhase.RECOGNIZING
+            dictationState.phase != EtaSpeechPhase.RECOGNIZING
     LaunchedEffect(isHoldingSpeech) {
         if (!isHoldingSpeech) holdCancelling = false
     }
@@ -301,14 +309,14 @@ internal fun AgentChatInputBar(
     var wasEditingMessage by remember { mutableStateOf(isEditingMessage) }
     var syncedVersion by remember { mutableIntStateOf(inputSyncVersion) }
     val documentState = if (pendingFileReferences.isEmpty()) emptyMap()
-        else io.github.mangi.eta.agent.document.DocumentIntake.states.collectAsState().value
+        else DocumentIntake.states.collectAsState().value
     val waitingForFile = pendingFileReferences.any { pending ->
         documentState[pending.reference.absolutePath]?.let { (it.unit == null && !it.attachmentOnly) || it.error != null } == true
     }
     val canSend = !waitingForFile && (textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
         pendingFileReferences.isNotEmpty())
-    var fileOrigin by remember(pendingFileReferences) { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var fileOrigin by remember(pendingFileReferences) { mutableStateOf<Rect?>(null) }
     val anchor = LocalDraftAnchor.current
     val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
         if (canSend && !isCompacting) {
@@ -457,7 +465,7 @@ internal fun AgentChatInputBar(
                             else if (!composing && !event.isShiftPressed && !event.isCtrlPressed &&
                                 !event.isAltPressed && !event.isMetaPressed &&
                                 (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
-                                event.nativeKeyEvent.flags and android.view.KeyEvent.FLAG_SOFT_KEYBOARD == 0) {
+                                event.nativeKeyEvent.flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0) {
                                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submitCurrentDraft(false)
                                 true
                             } else false
@@ -471,7 +479,7 @@ internal fun AgentChatInputBar(
                     outputTransformation = refs?.output,
                     modifier = (refs?.semantics ?: Modifier).fillMaxWidth().animateContentSize(uiMotion.follow())
                         .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }.then(keys),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = KeyboardType.Text),
                     textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(EtaTheme.colors.accent),
                     lineLimits = TextFieldLineLimits.MultiLine(
@@ -607,7 +615,7 @@ private fun PendingImageStrip(
     val listState = rememberLazyListState()
     val previewer = LocalChatImagePreviewer.current
     val owner = remember(images) { Any() }
-    val bounds = remember(owner) { mutableMapOf<String, androidx.compose.ui.geometry.Rect>() }
+    val bounds = remember(owner) { mutableMapOf<String, Rect>() }
     val viewLabel = stringResource(R.string.chat_view_image)
     var previousCount by remember { mutableIntStateOf(images.size) }
     LaunchedEffect(images.size) {
@@ -627,7 +635,7 @@ private fun PendingImageStrip(
             key = { it.id },
         ) { image ->
             val index = images.indexOfFirst { it.id == image.id }
-            androidx.compose.runtime.DisposableEffect(bounds, image.id) {
+            DisposableEffect(bounds, image.id) {
                 onDispose { bounds.remove(image.id) }
             }
             Box(
@@ -682,7 +690,7 @@ private fun PendingImageStrip(
  * 输入框最多长到几行。平常 8 行；矮窗口（小折叠外屏约 400dp 高、横屏手机）5 行，键盘弹出时再减到 3 行，
  * 不然键盘加输入框就把对话全盖住了。
  */
-internal fun chatInputMaxLines(windowHeight: androidx.compose.ui.unit.Dp, imeVisible: Boolean): Int = when {
+internal fun chatInputMaxLines(windowHeight: Dp, imeVisible: Boolean): Int = when {
     windowHeight >= 560.dp -> 8
     imeVisible -> 3
     else -> 5

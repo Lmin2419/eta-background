@@ -1,5 +1,13 @@
 package io.github.mangi.eta.data.datastore
 
+import io.github.mangi.eta.data.model.AppearanceGlassStrength
+import io.github.mangi.eta.data.model.AppearanceGlowIntensity
+import io.github.mangi.eta.data.model.AppearanceGlowMark
+import io.github.mangi.eta.data.model.AppearanceGlowPalette
+import io.github.mangi.eta.data.model.AppearanceGlowShape
+import io.github.mangi.eta.data.model.AppearanceGlowStyle
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.data.model.ContextCompactionSettings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
@@ -167,7 +175,7 @@ internal object SettingsDataStore {
         write { it[CONVERSATION_TITLE_SETTINGS] = speechJson.encodeToString(settings) }
     }
 
-    fun contextCompactionSettingsFlow(): Flow<io.github.mangi.eta.data.model.ContextCompactionSettings> {
+    fun contextCompactionSettingsFlow(): Flow<ContextCompactionSettings> {
         ensureInitialized()
         return dataStore.data
             .catch { cause ->
@@ -175,15 +183,15 @@ internal object SettingsDataStore {
             }
             .map { prefs ->
                 prefs[CONTEXT_COMPACTION_SETTINGS]?.let { raw ->
-                    runCatching { speechJson.decodeFromString<io.github.mangi.eta.data.model.ContextCompactionSettings>(raw) }.getOrNull()
-                }?.normalized() ?: io.github.mangi.eta.data.model.ContextCompactionSettings()
+                    runCatching { speechJson.decodeFromString<ContextCompactionSettings>(raw) }.getOrNull()
+                }?.normalized() ?: ContextCompactionSettings()
             }
     }
 
-    suspend fun contextCompactionSettings(): io.github.mangi.eta.data.model.ContextCompactionSettings =
+    suspend fun contextCompactionSettings(): ContextCompactionSettings =
         contextCompactionSettingsFlow().first()
 
-    suspend fun setContextCompactionSettings(settings: io.github.mangi.eta.data.model.ContextCompactionSettings) {
+    suspend fun setContextCompactionSettings(settings: ContextCompactionSettings) {
         ensureInitialized()
         write { it[CONTEXT_COMPACTION_SETTINGS] = speechJson.encodeToString(settings.normalized()) }
     }
@@ -452,17 +460,17 @@ internal object SettingsDataStore {
             monetEnabled = this[APPEARANCE_MONET_ENABLED] ?: false,
             paletteStyle = AppearancePaletteStyle.fromPersistedValue(this[APPEARANCE_PALETTE_STYLE]),
             // 30 号第 1 节：四套主题收成一套（2026121802）。以前选过留白、看板、手记的，一律按经典显示；存的值不动。
-            themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC,
+            themePreset = AppearanceThemePreset.CLASSIC,
             accentColor = AppearanceAccentColor.fromPersistedValue(this[APPEARANCE_ACCENT_COLOR]),
             customAccentArgb = this[APPEARANCE_CUSTOM_ACCENT] ?: 0xFF3482FF,
-            glowPalette = io.github.mangi.eta.data.model.AppearanceGlowPalette.fromPersistedValue(this[APPEARANCE_GLOW_PALETTE]),
+            glowPalette = AppearanceGlowPalette.fromPersistedValue(this[APPEARANCE_GLOW_PALETTE]),
             pureBlackEnabled = this[APPEARANCE_PURE_BLACK_ENABLED] ?: false,
             blurEnabled = this[APPEARANCE_BLUR_ENABLED] ?: true,
             runtimeGlowEnabled = this[APPEARANCE_RUNTIME_GLOW_ENABLED] ?: true,
-            runtimeGlowIntensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.fromPersistedValue(this[APPEARANCE_RUNTIME_GLOW_INTENSITY]),
-            runtimeGlowStyle = io.github.mangi.eta.data.model.AppearanceGlowStyle.fromPersistedValue(this[APPEARANCE_RUNTIME_GLOW_STYLE]),
-            runtimeGlowBackgroundMark = io.github.mangi.eta.data.model.AppearanceGlowMark.fromPersistedValue(this[APPEARANCE_RUNTIME_GLOW_MARK]),
-            runtimeGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.fromPersistedValue(
+            runtimeGlowIntensity = AppearanceGlowIntensity.fromPersistedValue(this[APPEARANCE_RUNTIME_GLOW_INTENSITY]),
+            runtimeGlowStyle = AppearanceGlowStyle.fromPersistedValue(this[APPEARANCE_RUNTIME_GLOW_STYLE]),
+            runtimeGlowBackgroundMark = AppearanceGlowMark.fromPersistedValue(this[APPEARANCE_RUNTIME_GLOW_MARK]),
+            runtimeGlowShape = AppearanceGlowShape.fromPersistedValue(
                 this[APPEARANCE_RUNTIME_GLOW_SHAPE], legacyMark = this[APPEARANCE_RUNTIME_GLOW_MARK],
             ),
             cameraRingOffsetXDp = this[APPEARANCE_CAMERA_RING_X] ?: 0f,
@@ -479,7 +487,7 @@ internal object SettingsDataStore {
             highRefreshRate = when (this[APPEARANCE_HIGH_REFRESH_RATE]) { "on" -> true; "off" -> false; else -> null },
             predictiveBackEnabled = this[APPEARANCE_PREDICTIVE_BACK_ENABLED] ?: true,
             interfaceScale = this[APPEARANCE_INTERFACE_SCALE] ?: 1f,
-            glassStrength = io.github.mangi.eta.data.model.AppearanceGlassStrength.fromPersistedValue(this[APPEARANCE_GLASS_STRENGTH]),
+            glassStrength = AppearanceGlassStrength.fromPersistedValue(this[APPEARANCE_GLASS_STRENGTH]),
             showTurnStats = this[APPEARANCE_SHOW_TURN_STATS] ?: true,
             foldFinishedProcess = this[APPEARANCE_FOLD_PROCESS] ?: true,
             renderDiagnosticsEnabled = this[APPEARANCE_RENDER_DIAGNOSTICS] ?: false,

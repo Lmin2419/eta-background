@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.mangi.eta.ui.components.StatusRing
+import io.github.mangi.eta.ui.model.ConversationSummaryUi
+import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -19,7 +25,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 
 @Composable
 internal fun ThemeAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    tint: androidx.compose.ui.graphics.Color = EtaTheme.colors.textPrimary) {
+    tint: Color = EtaTheme.colors.textPrimary) {
     Box(modifier.size(48.dp).clip(EtaShapes.radiusXl)
         .clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, Modifier.size(22.dp), tint = tint)
@@ -37,13 +43,13 @@ internal fun ThemeHomeHeader(
     onVoice: (() -> Unit)?,
     onNew: () -> Unit,
     modifier: Modifier = Modifier,
-    ink: androidx.compose.ui.graphics.Color = EtaTheme.colors.textPrimary,
+    ink: Color = EtaTheme.colors.textPrimary,
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         if (title != null) {
             top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f).semantics { heading() }.padding(end = 8.dp),
                 style = EtaTheme.type.largeTitle, color = ink, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                overflow = TextOverflow.Ellipsis)
         } else Spacer(Modifier.weight(1f))
         if (onVoice != null) ThemeAction(EtaSymbols.Mic,
             androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.hub_compose_voice), onVoice, tint = ink)
@@ -70,21 +76,21 @@ internal fun ThemeSectionTitle(title: String, action: String? = null, onAction: 
 
 /** 首页里的一行对话：标题、一行预览、时间；运行中的带状态环。长按弹和「全部对话」同一个菜单。 */
 @Composable
-internal fun ThemeConversationRow(item: io.github.mangi.eta.ui.model.ConversationSummaryUi, onOpen: (String) -> Unit) {
+internal fun ThemeConversationRow(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
     val longPress = LocalThemeConversationLongPress.current
     val moreLabel = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_more)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(EtaTheme.shapes.radiusSm)
         .themeConversationClick(item, onOpen, longPress, moreLabel).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (item.isActiveRun) {
-            io.github.mangi.eta.ui.components.StatusRing(io.github.mangi.eta.ui.model.TaskVisualStatus.Running, size = 16.dp)
+            StatusRing(TaskVisualStatus.Running, size = 16.dp)
             Spacer(Modifier.width(10.dp))
         }
-        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f)) {
             top.yukonga.miuix.kmp.basic.Text(item.title, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (item.preview.isNotBlank()) top.yukonga.miuix.kmp.basic.Text(item.preview, style = EtaTheme.type.footnote,
-                color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (item.timeLabel.isNotBlank()) top.yukonga.miuix.kmp.basic.Text(item.timeLabel, Modifier.padding(start = 8.dp),
             style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)

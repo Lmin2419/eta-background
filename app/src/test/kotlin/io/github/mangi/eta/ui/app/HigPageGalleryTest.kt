@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -59,10 +60,7 @@ class HigPageGalleryTest {
                         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text in stillLoading }
                     }
                 }
-                while (!destinationVisible() && System.nanoTime() < deadline) {
-                    panel.advance(3)
-                    Thread.sleep(5)
-                }
+                awaitUntil(deadline, { destinationVisible() }) { panel.advance(3) }
                 assertTrue("$name remained on its launch placeholder", destinationVisible())
             }) { AgentAppRoot(initialRoute = route) }
             assertEquals(name, PixelCopy.SUCCESS, shot.result)

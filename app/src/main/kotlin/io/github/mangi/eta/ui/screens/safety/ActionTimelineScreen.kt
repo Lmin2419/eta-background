@@ -1,5 +1,14 @@
 package io.github.mangi.eta.ui.screens.safety
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalConfiguration
+import java.io.File
+import java.time.format.FormatStyle
+import org.json.JSONObject
 import io.github.mangi.eta.ui.components.EtaAnimatedContent
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.animation.togetherWith
@@ -106,7 +115,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
             items.mapNotNull { it.packageName }.distinct().associateWith { appLabel(context, it) ?: it }
         }
     }
-    val runs by produceState(emptyList<java.io.File>(), version) {
+    val runs by produceState(emptyList<File>(), version) {
         value = withContext(Dispatchers.IO) { if (entries == null) ReviewArchive.recent() else emptyList() }
     }
     val scope = rememberCoroutineScope()
@@ -115,10 +124,10 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
     var confirmClear by remember { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     val weekday = remember(locale) { DateTimeFormatter.ofPattern("EEE", locale) }
     val dayFormat = remember(locale) {
-        DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     }
     val todayLabel = stringResource(R.string.timeline_today)
     val yesterdayLabel = stringResource(R.string.timeline_yesterday)
@@ -163,7 +172,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
                                 scope.launch {
                                     review = withContext(Dispatchers.IO) { runCatching {
                                         require(file.length() in 1..4_000_000)
-                                        ReviewFile(file, org.json.JSONObject(file.readText()))
+                                        ReviewFile(file, JSONObject(file.readText()))
                                     }.getOrNull() }
                                 }
                             })
@@ -227,7 +236,7 @@ private fun TimelineRow(entry: TimelineEntry, time: String, app: String?) {
     }
 }
 
-private data class ReviewFile(val file: java.io.File, val task: org.json.JSONObject)
+private data class ReviewFile(val file: File, val task: JSONObject)
 
 @Composable
 private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
@@ -235,7 +244,7 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
     val overview = ReviewOverview38.from(task)
     val count = overview.recordedCount
     if (count == 0) {
-        androidx.activity.compose.BackHandler(onBack = onClose)
+        BackHandler(onBack = onClose)
         MiuixScaffoldPage(title = stringResource(R.string.review_title), onBack = onClose) {
             item { ReviewOverviewHeader(overview) }
             task.optJSONObject("phase_ms")?.let { phases ->
@@ -258,7 +267,7 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
             play = false
         }
     }
-    androidx.activity.compose.BackHandler(onBack = onClose)
+    BackHandler(onBack = onClose)
     MiuixScaffoldPage(title = stringResource(R.string.review_title), onBack = onClose) {
         item { ReviewOverviewHeader(overview) }
         task.optJSONObject("phase_ms")?.let { phases ->
@@ -270,12 +279,12 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
                 val detail = task.optJSONObject("detail")
                 val frame = detail?.optJSONObject("frames")?.optJSONObject(pos.toString())
                     ?: detail?.takeIf { pos == count - 1 && it.has("jpeg") }
-                val image by produceState<android.graphics.Bitmap?>(null, pos, review.file) {
+                val image by produceState<Bitmap?>(null, pos, review.file) {
                     value = withContext(Dispatchers.Default) {
                         val jpeg = frame?.optString("jpeg").orEmpty()
                         if (jpeg.isBlank()) null else runCatching {
-                            val data = android.util.Base64.decode(jpeg, android.util.Base64.NO_WRAP)
-                            android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size)
+                            val data = Base64.decode(jpeg, Base64.NO_WRAP)
+                            BitmapFactory.decodeByteArray(data, 0, data.size)
                         }.getOrNull()
                     }
                 }
@@ -368,7 +377,7 @@ private fun ReviewOverviewHeader(overview: ReviewOverview38) {
 }
 
 @Composable
-private fun ScreenMap(step: org.json.JSONObject, image: android.graphics.Bitmap?, frame: org.json.JSONObject?) {
+private fun ScreenMap(step: JSONObject, image: Bitmap?, frame: JSONObject?) {
     val colors = EtaTheme.colors
     val bitmap = remember(image) { image?.asImageBitmap() }
     val nodes = step.getJSONArray("nodes")
@@ -398,14 +407,14 @@ private fun ScreenMap(step: org.json.JSONObject, image: android.graphics.Bitmap?
 }
 
 @Composable
-private fun ExportReview(task: org.json.JSONObject) {
+private fun ExportReview(task: JSONObject) {
     var include by remember(task) { mutableStateOf(false) }
     var notice by remember(task) { mutableStateOf(0) }
     var approved by remember(task) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         val snapshot = approved
         approved = null

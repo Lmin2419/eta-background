@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.geometry.Rect
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.core.AppStrings
@@ -78,7 +80,7 @@ internal fun TurnStatsLine(
 ) {
     if (!usage.hasPerformanceStats) return
     var open by remember { mutableStateOf(false) }
-    var anchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var anchor by remember { mutableStateOf(Rect.Zero) }
     val steps = (usage.stepCount ?: 1).coerceAtLeast(1)
     val llmMs = usage.llmMs ?: 0L
     val toolMs = usage.toolMs ?: 0L
@@ -95,11 +97,11 @@ internal fun TurnStatsLine(
     val total = (llmMs + toolMs).takeIf { it > 0L }?.let(::formatStatShort)
     val line = listOfNotNull(speedText, ttftLabel, total).joinToString(" · ")
     if (line.isEmpty()) return
-    val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
+    val colors = EtaTheme.colors
     val description = stringResource(R.string.turn_stats_open)
     Text(
         text = line,
-        style = io.github.mangi.eta.ui.theme.EtaTypography.tabular(io.github.mangi.eta.ui.theme.EtaTheme.type.micro),
+        style = EtaTypography.tabular(EtaTheme.type.micro),
         color = colors.textTertiary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -147,7 +149,7 @@ internal fun ContextUsageStatsPopoverPopup(
     onCompact: () -> Unit,
     onDismissRequest: () -> Unit,
     show: Boolean = true,
-    anchor: androidx.compose.ui.geometry.Rect = androidx.compose.ui.geometry.Rect.Zero,
+    anchor: Rect = Rect.Zero,
     backgroundCompacting: Boolean = false,
 ) {
     val stats = usage.sessionStats
@@ -167,8 +169,8 @@ internal fun ContextUsageStatsPopoverPopup(
         if (backgroundCompacting) {
             Text(
                 text = stringResource(R.string.context_background_compacting),
-                style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
-                color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary,
+                style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
         }
@@ -327,7 +329,7 @@ internal fun ContextUsageStatsPopoverPopup(
 internal fun ChatStatsPopoverPopup(
     onDismissRequest: () -> Unit,
     show: Boolean = true,
-    @Suppress("UNUSED_PARAMETER") anchor: androidx.compose.ui.geometry.Rect = androidx.compose.ui.geometry.Rect.Zero,
+    @Suppress("UNUSED_PARAMETER") anchor: Rect = Rect.Zero,
     @Suppress("UNUSED_PARAMETER") align: EtaPopoverAlign = EtaPopoverAlign.Start,
     content: @Composable ColumnScope.() -> Unit,
 ) {

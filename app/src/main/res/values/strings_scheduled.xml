@@ -2,24 +2,15 @@
 <resources>
     <!-- List screen & health banner -->
     <string name="scheduled_section_quick_start">Quick start</string>
-    <string name="scheduled_empty_hint">Scheduled tasks run silently in the background and only notify you when there is something worth your attention. You can also tell PANG directly in chat, e.g. \"Summarize today\'s important notifications every night at 10 PM.\"</string>
-    <string name="scheduled_section_all_tasks">All tasks · %1$d/%2$d enabled</string>
-    <string name="scheduled_unnamed_task">Untitled task</string>
     <string name="scheduled_meta_next_run">Next %1$s</string>
     <string name="scheduled_status_running_background">Running in background…</string>
     <string name="scheduled_status_awaiting_first_run">Waiting for first run</string>
     <string name="scheduled_status_paused">Paused</string>
-    <string name="scheduled_status_currently_paused">Currently paused</string>
-    <string name="scheduled_toast_toggle_failed">Failed to update scheduled task switch</string>
 
     <string name="scheduled_health_battery_title">Allow Unrestricted Background Battery</string>
-    <string name="scheduled_health_battery_summary">Android Doze cuts off background network access after 10 seconds for restricted apps. Enabling unrestricted battery helps scheduled reasoning and web checks finish reliably.</string>
     <string name="scheduled_health_battery_action">Open settings</string>
     <string name="scheduled_health_exact_alarm_title">Exact Alarm Permission Not Granted</string>
-    <string name="scheduled_health_exact_alarm_summary">Without exact alarm permission, scheduled tasks may trigger several minutes late. Grant it for on-time wake-ups.</string>
-    <string name="scheduled_health_exact_alarm_action">Allow exact alarms</string>
     <string name="scheduled_health_notification_title">Notifications Are Turned Off</string>
-    <string name="scheduled_health_notification_summary">Scheduled tasks will still run in the background, but result summaries and failure alerts cannot be delivered.</string>
     <string name="scheduled_health_notification_action">Enable notifications</string>
 
     <!-- Detail screen -->
@@ -28,19 +19,11 @@
     <string name="scheduled_field_model">Model</string>
     <string name="scheduled_model_follow_default">Follow global default model</string>
     <string name="scheduled_model_unavailable_fallback">Model unavailable (falling back to default)</string>
-    <string name="scheduled_model_current_default">Current default: %1$s</string>
-    <string name="scheduled_model_use_global_default">Use the default model from global settings</string>
     <string name="scheduled_model_follow_default_named">Follow default (%1$s)</string>
     <string name="scheduled_detail_field_notify_session">Notifications &amp; session</string>
-    <string name="scheduled_progress_badge_show">Show progress</string>
     <string name="scheduled_progress_badge_show_full">Show run progress</string>
     <string name="scheduled_progress_badge_silent">Silent run</string>
-    <string name="scheduled_session_badge_dedicated">Dedicated channel</string>
-    <string name="scheduled_session_badge_isolated">Isolated archive</string>
     <string name="scheduled_detail_field_capabilities">Capabilities</string>
-    <string name="scheduled_detail_miuix_model_meta">Model: %1$s · %2$s · %3$s</string>
-    <string name="scheduled_detail_miuix_capabilities_meta">Capabilities: %1$s</string>
-    <string name="scheduled_detail_memo_title">Task Memo</string>
     <string name="scheduled_detail_memo_title_with_hint">Task memo (used for next-run comparison)</string>
     <string name="scheduled_action_clear_memo">Clear Memo</string>
     <string name="scheduled_action_clear">Clear</string>
@@ -51,9 +34,6 @@
     <string name="scheduled_clear_memo_dialog_title">Clear Task Memo</string>
     <string name="scheduled_clear_memo_dialog_message">After clearing, the next scheduled run will no longer reference the previously recorded state or cursor.</string>
     <string name="scheduled_next_run_prefix">Next run: %1$s</string>
-    <string name="scheduled_detail_enable_schedule_title">Enable Schedule</string>
-    <string name="scheduled_detail_enable_schedule_on_summary">Automatically wakes and runs in the background on the schedule above</string>
-    <string name="scheduled_detail_enable_schedule_off_summary">Automatic triggers paused; you can still run manually anytime</string>
     <string name="scheduled_timeline_tap_live">Tap to watch live progress</string>
     <string name="scheduled_timeline_tap_conversation">Tap to view full conversation and follow up</string>
     <string name="scheduled_toast_stopping">Stopping current run…</string>
@@ -67,52 +47,18 @@
     <string name="scheduled_cap_none">Chat reasoning only</string>
     <string name="scheduled_cap_short_browser">Web &amp; browser</string>
     <string name="scheduled_cap_short_terminal">Terminal &amp; files</string>
-    <string name="scheduled_cap_short_gui">App UI control</string>
-    <string name="scheduled_cap_browser_title">Web search &amp; built-in browser</string>
-    <string name="scheduled_cap_browser_summary">Fetch web pages with the shared logged-in WebView even while locked</string>
     <string name="scheduled_cap_device_read_title">Device Info Reading</string>
-    <string name="scheduled_cap_device_read_summary">Notification history, calendar, app usage, system status, and personal records</string>
     <string name="scheduled_cap_device_action_title">Device Controls</string>
-    <string name="scheduled_cap_device_action_summary">Allow write actions such as system settings, volume, and alarms</string>
-    <string name="scheduled_cap_terminal_title">Terminal, files &amp; Linux</string>
-    <string name="scheduled_cap_terminal_summary">Run Android/Linux commands and read or write workspace files</string>
-    <string name="scheduled_cap_mcp_title">MCP Remote Tools</string>
-    <string name="scheduled_cap_mcp_summary">Call MCP server tools enabled in PANG</string>
-    <string name="scheduled_cap_gui_title">App UI Automation (GUI)</string>
-    <string name="scheduled_cap_gui_summary">Off by default; runs silently on a virtual display when supported, otherwise sends a reminder to run after unlock</string>
 
     <!-- Editor screen -->
     <string name="scheduled_editor_section_content">Task content</string>
-    <string name="scheduled_editor_name_label">Task name</string>
-    <string name="scheduled_editor_name_placeholder">e.g. Daily evening briefing</string>
     <string name="scheduled_editor_name_label_with_example">Task name (e.g. Daily evening briefing)</string>
-    <string name="scheduled_editor_prompt_label">What should PANG do</string>
-    <string name="scheduled_editor_prompt_placeholder">Describe the goal, data sources, and expected output format in natural language</string>
     <string name="scheduled_editor_section_schedule">Schedule</string>
     <string name="schedule_trigger_kind">Trigger</string>
     <string name="scheduled_editor_trigger_time">Trigger time</string>
-    <string name="scheduled_editor_interval_label">Repeat interval</string>
-    <string name="scheduled_editor_once_delay_label">Delay from now</string>
-    <string name="scheduled_editor_cron_label">5-field Cron expression (min hr dom mon dow)</string>
-    <string name="scheduled_editor_schedule_preview">Schedule preview</string>
-    <string name="scheduled_editor_section_delivery">Notifications</string>
-    <string name="scheduled_editor_result_notification">Result notifications</string>
     <string name="scheduled_editor_show_progress_title">Show Progress Notification While Running</string>
-    <string name="scheduled_editor_show_progress_summary">When off, runs silently in the background without a status bar capsule and only delivers the result upon completion</string>
-    <string name="scheduled_editor_advanced_collapse">Hide advanced settings</string>
-    <string name="scheduled_editor_advanced_expand">Advanced settings (model, permissions, session &amp; quiet hours)</string>
-    <string name="scheduled_editor_advanced_summary">Defaults are optimized for silent background execution while locked</string>
-    <string name="scheduled_editor_section_model">Model &amp; reasoning</string>
-    <string name="scheduled_editor_reasoning_effort">Reasoning effort</string>
     <string name="scheduled_effort_follow_default">Follow global default</string>
     <string name="scheduled_effort_model_default">Model default</string>
-    <string name="scheduled_editor_section_capabilities">Per-task capabilities</string>
-    <string name="scheduled_editor_section_session_policy">Session &amp; safeguards</string>
-    <string name="scheduled_editor_session_mode">Result destination</string>
-    <string name="scheduled_editor_misfire_policy">When missed</string>
-    <string name="scheduled_editor_quiet_hours_title">Quiet Hours (23:00 – 07:30)</string>
-    <string name="scheduled_editor_quiet_hours_summary">Recurring triggers falling within quiet hours are skipped automatically</string>
-    <string name="scheduled_editor_timeout">Max duration per run</string>
 
     <string name="scheduled_trigger_daily">Daily</string>
     <string name="scheduled_trigger_weekdays">Weekdays</string>
@@ -126,7 +72,6 @@
     <string name="scheduled_delivery_option_silent">Archive silently</string>
 
     <string name="scheduled_session_option_isolated">New chat per run</string>
-    <string name="scheduled_session_option_dedicated">Dedicated channel (append chronologically)</string>
 
     <string name="scheduled_misfire_option_catchup">Catch up within 3 hrs</string>
     <string name="scheduled_misfire_option_skip">Skip if missed</string>
@@ -136,26 +81,7 @@
     <string name="scheduled_timeout_10m">10 minutes</string>
     <string name="scheduled_timeout_15m">15 minutes</string>
 
-    <plurals name="scheduled_delay_days">
-        <item quantity="one">In %1$d day</item>
-        <item quantity="other">In %1$d days</item>
-    </plurals>
-    <plurals name="scheduled_delay_hours">
-        <item quantity="one">In %1$d hour</item>
-        <item quantity="other">In %1$d hours</item>
-    </plurals>
-    <plurals name="scheduled_delay_minutes">
-        <item quantity="one">In %1$d min</item>
-        <item quantity="other">In %1$d mins</item>
-    </plurals>
 
-    <string name="scheduled_weekday_narrow_mon">Mo</string>
-    <string name="scheduled_weekday_narrow_tue">Tu</string>
-    <string name="scheduled_weekday_narrow_wed">We</string>
-    <string name="scheduled_weekday_narrow_thu">Th</string>
-    <string name="scheduled_weekday_narrow_fri">Fr</string>
-    <string name="scheduled_weekday_narrow_sat">Sa</string>
-    <string name="scheduled_weekday_narrow_sun">Su</string>
 
     <!-- UI Formatting -->
     <string name="scheduled_delivery_badge_always">Notify every run</string>

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.screens.tasks.TaskThumbnail
 import io.github.mangi.eta.ui.components.EtaAnimatedContent as AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -79,10 +80,10 @@ internal fun ConversationLiveTasks(conversationId: String?, onOpenTasks: () -> U
                 .clickable { openTaskPreview(context, task) }
                 .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // 16.1 实时小屏：任务在后台屏上动手时，直接看到它点到哪（只在对话页可见时取帧，约两秒一帧）。
-                val liveScreen = !task.completed && io.github.mangi.eta.agent.runtime.TaskPreviewRegistry.isBackground(task.runId)
+                val liveScreen = !task.completed && TaskPreviewRegistry.isBackground(task.runId)
                 if (liveScreen) Box(Modifier.padding(vertical = 4.dp).border(1.5.dp,
                     if (status == TaskVisualStatus.Attention) EtaTheme.colors.attention else EtaTheme.colors.accent, EtaTheme.shapes.radiusSm)) {
-                    io.github.mangi.eta.ui.screens.tasks.TaskThumbnail(task, visible = true, modifier = Modifier.size(48.dp, 104.dp))
+                    TaskThumbnail(task, visible = true, modifier = Modifier.size(48.dp, 104.dp))
                 } else Box(Modifier.width(40.dp).height(28.dp)) {
                     TaskApplicationIcon(task.targetPackage, Modifier.size(28.dp))
                     Box(Modifier.offset(x = 24.dp, y = 24.dp).size(16.dp).background(stripColor, CircleShape), contentAlignment = Alignment.Center) {

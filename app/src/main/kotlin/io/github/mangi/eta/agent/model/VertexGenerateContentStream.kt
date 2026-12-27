@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.model
 
+import org.json.JSONException
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
@@ -300,7 +301,7 @@ internal class VertexGenerateContentStream(
         JSONObject(parsed.toString())
     } catch (_: IllegalArgumentException) {
         malformed()
-    } catch (_: org.json.JSONException) {
+    } catch (_: JSONException) {
         malformed()
     }
 

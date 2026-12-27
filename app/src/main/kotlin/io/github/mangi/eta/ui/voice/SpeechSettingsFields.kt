@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.voice
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaListSkeleton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +86,7 @@ internal fun SpeechLoadingState(failure: String?, onBack: () -> Unit) {
     if (failure != null) {
         ListEmptyState(title = failure, icon = EtaSymbols.Error, action = { EtaButton(stringResource(R.string.action_back), onBack) })
     } else {
-        io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
+        EtaListSkeleton(rows = 3)
     }
 }
 
@@ -128,8 +133,8 @@ internal fun SpeechField(
         } else {
             null
         },
-        keyboardOptions = (if (singleLine) androidx.compose.ui.text.input.ImeAction.Next else androidx.compose.ui.text.input.ImeAction.Default).let { action ->
-            if (secret) io.github.mangi.eta.ui.components.secretKeyboardOptions(action) else androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = action)
+        keyboardOptions = (if (singleLine) ImeAction.Next else ImeAction.Default).let { action ->
+            if (secret) io.github.mangi.eta.ui.components.secretKeyboardOptions(action) else KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = action)
         }
     )
 }
@@ -141,7 +146,7 @@ internal fun SpeechField(
 @Composable
 internal fun SpeechSaveBlock(store: SpeechSettingsStore, validate: () -> Unit) {
     store.validator = validate
-    androidx.compose.runtime.DisposableEffect(store) { onDispose { store.flush() } }
+    DisposableEffect(store) { onDispose { store.flush() } }
     val message = store.message ?: return
     Text(
         text = message,

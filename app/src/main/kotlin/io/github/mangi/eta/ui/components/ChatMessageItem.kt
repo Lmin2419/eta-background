@@ -1,5 +1,24 @@
 package io.github.mangi.eta.ui.components
 
+import android.graphics.Bitmap
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
+import io.github.mangi.eta.agent.document.DocumentAnswerLinks
+import io.github.mangi.eta.agent.document.DocumentCitation
+import io.github.mangi.eta.agent.runtime.ProcessExitReasons
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
+import org.json.JSONObject
 import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
@@ -154,7 +173,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 用户消息、电脑会话的回答和工具结果共用；[ownerId] 区分是哪条消息的图。
  */
 @Composable
-internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 120.dp) {
+internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Modifier = Modifier, size: Dp = 120.dp) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val previewer = LocalChatImagePreviewer.current
         val imageBounds = remember(ownerId) { mutableMapOf<Int, LayoutCoordinates>() }
@@ -173,8 +192,8 @@ internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Mo
 }
 
 /** At most 49 reads from the decoded thumbnail, never copy or reopen the source. */
-internal fun thumbnailTone(bitmap: android.graphics.Bitmap): Color? {
-    if (bitmap.isRecycled || bitmap.config == android.graphics.Bitmap.Config.HARDWARE) return null
+internal fun thumbnailTone(bitmap: Bitmap): Color? {
+    if (bitmap.isRecycled || bitmap.config == Bitmap.Config.HARDWARE) return null
     val count = IntArray(64)
     val red = IntArray(64)
     val green = IntArray(64)
@@ -377,7 +396,7 @@ internal fun ChatMessageItem(
             onDelete = { onDeleteMessage(message.id) },
             modifier = modifier,
         )
-        is AgentMessageUi -> androidx.compose.runtime.CompositionLocalProvider(LocalAnswerSources provides message.sources) {
+        is AgentMessageUi -> CompositionLocalProvider(LocalAnswerSources provides message.sources) {
             AgentMessageBlock(
                 message = message,
                 allowSpeech = true,
@@ -448,7 +467,7 @@ internal fun ChatMessageItem(
                                 append("\n\n")
                                 // 31.2：中断提示的 detail 存的是退出原因代号，按当前语言显示。
                                 val reason = if (message.code == SystemNoticeCode.Interrupted) {
-                                    io.github.mangi.eta.agent.runtime.ProcessExitReasons.text(detail)
+                                    ProcessExitReasons.text(detail)
                                 } else null
                                 append(if (reason != null) stringResource(reason) else detail)
                             }
@@ -530,10 +549,10 @@ private fun UserMessageBubble(
     val selecting = selection?.active == true
     val isSelected = selection?.selected?.contains(message.id) == true
     // 用户消息：统一 18dp 圆角、不带尾角，字号略小于回复正文，退到次要层级。
-    val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
-    val journal = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY
-    val board = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE
-    val focus = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON
+    val preset = LocalAppearanceSettings.current.themePreset
+    val journal = !assistantOverlay && preset == AppearanceThemePreset.MULBERRY
+    val board = !assistantOverlay && preset == AppearanceThemePreset.TIDE
+    val focus = !assistantOverlay && preset == AppearanceThemePreset.CELADON
     val quoteInk = EtaTheme.colors.textSecondary
     val article = journal || board
     val shape = EtaTheme.shapes.userBubble
@@ -550,7 +569,7 @@ private fun UserMessageBubble(
                 .then(when {
                     board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)
                     journal -> Modifier.fillMaxWidth().drawBehind {
-                        drawRect(quoteInk, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
+                        drawRect(quoteInk, size = Size(2.dp.toPx(), size.height))
                     }
                     // 留白：用主题的浅主色衬底，和 AI 的回答一眼分开（以前是没有底色的灰字）。
                     focus -> Modifier.sentBackground(sentFromComposer, EtaTheme.colors.accentSoft, shape)
@@ -570,7 +589,7 @@ private fun UserMessageBubble(
                     references = if (selecting || assistantOverlay) emptyList() else message.references,
                     style = when {
                     // 你发的话和回答同一个字号（16）；看板的简报、手记的引文只加粗，不再放大。
-                    journal || board -> EtaTheme.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    journal || board -> EtaTheme.type.body.copy(fontWeight = FontWeight.SemiBold)
                     else -> EtaTheme.type.body
                 }, color = if (focus) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textPrimary,
                     // 打码处用次要色，点一下显示原文、再点遮回去；复制拿到的还是原文。
@@ -596,17 +615,17 @@ private fun InlineUserMessageEditor(editor: ChatInlineEditor, hasAttachments: Bo
     val field = rememberSaveable(editor.messageId, saver = TextFieldState.Saver) { TextFieldState(editor.initialText) }
     val refs = rememberReferenceEditor(field, true, enabled = !editor.preserveFollowing)
     val text = field.text.toString()
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(editor.messageId) { focus.requestFocus(); keyboard?.show() }
     Column {
         refs?.menu?.let { ChatCommandPanel(it) }
         BasicTextField(state = field, modifier = (refs?.semantics ?: Modifier).fillMaxWidth().focusRequester(focus),
             inputTransformation = refs?.input, outputTransformation = refs?.output,
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 8),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(EtaTheme.colors.accent),
+            cursorBrush = SolidColor(EtaTheme.colors.accent),
             textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaButton(stringResource(R.string.action_cancel), editor.onCancel, size = EtaButtonSize.Small, kind = EtaButtonKind.Tonal)
             EtaButton(stringResource(if (editor.preserveFollowing) R.string.chat_save_message else R.string.eta_edit_resend),
@@ -727,7 +746,7 @@ private fun RunPerformanceMarker(message: SystemNoticeMessageUi, modifier: Modif
 @Composable
 private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modifier) {
     val parsed = remember(message.detail) {
-        runCatching { org.json.JSONObject(message.detail.orEmpty()) }.getOrNull()
+        runCatching { JSONObject(message.detail.orEmpty()) }.getOrNull()
     } ?: return
     // 电脑会话的「运行工作流」节点：同一个标记换成成员卡片。
     val workflow = remember(parsed) { if (parsed.optString("icon") == "workflow") parseWorkflowRun(parsed.optJSONObject("workflow")) else null }
@@ -773,7 +792,7 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
         ) {
             Icon(icon, null, Modifier.padding(end = 6.dp).size(16.dp), tint = EtaTheme.colors.textTertiary)
             Text(title, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary,
-                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             if (details.isNotBlank()) Icon(EtaSymbols.ChevronRight, contentDescription = null,
                 modifier = Modifier.size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
@@ -932,12 +951,12 @@ private fun AgentMessageBlock(
             if (defaultId != null && support != null &&
                 support.models.providerGroups.any { group -> group.models.any { it.id == defaultId } }) {
                 Text(stringResource(R.string.savings_retry_default),
-                    Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { support.onRegenerate(message.id, defaultId) }
+                    Modifier.clickable(role = Role.Button) { support.onRegenerate(message.id, defaultId) }
                         .padding(vertical = 8.dp),
-                    style = EtaTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = EtaTheme.colors.textPrimary)
+                    style = EtaTheme.type.footnote.copy(fontWeight = FontWeight.Medium), color = EtaTheme.colors.textPrimary)
             }
         }
-        val showTurnStats = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.showTurnStats
+        val showTurnStats = LocalAppearanceSettings.current.showTurnStats
         if (showTurnStats && !assistantOverlay && !message.isStreaming && revealComplete &&
             message.usage != null && message.usage.hasPerformanceStats) {
             TurnStatsLine(usage = message.usage)
@@ -950,9 +969,9 @@ private fun AgentMessageBlock(
         )) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = actions && message.content.isNotBlank() && revealComplete,
-                enter = if (uiMotion.reduceMotion) androidx.compose.animation.EnterTransition.None
+                enter = if (uiMotion.reduceMotion) EnterTransition.None
                     else fadeIn(tween(uiMotion.short, delayMillis = if (keepStreamingMarkdown) uiMotion.micro else 0)),
-                exit = if (uiMotion.reduceMotion) androidx.compose.animation.ExitTransition.None
+                exit = if (uiMotion.reduceMotion) ExitTransition.None
                     else fadeOut(tween(uiMotion.micro)),
             ) {
                 // 往左让出触控区的留白，图标左边和正文左边对齐。
@@ -1041,13 +1060,13 @@ private val AnswerActionCenterOffset = 11.dp
 /** 回答操作行末尾的「复核报错再试」小胶囊。 */
 @Composable
 private fun RecheckChip(enabled: Boolean, onClick: () -> Unit) {
-    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = remember { MutableInteractionSource() }
     Row(
         Modifier.padding(start = 6.dp).heightIn(min = 32.dp)
             .etaPressScale(press, pressedScale = 0.95f)
             .clip(EtaTheme.shapes.radiusFull)
             .background(EtaTheme.colors.surfaceSunken)
-            .clickable(interactionSource = press, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .clickable(interactionSource = press, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1091,7 +1110,7 @@ internal fun AnswerActionButton(
         }
         if (icon == EtaSymbols.Check || icon == EtaSymbols.ContentCopy) {
             ActionGlyph(StrokeKind.Copy, icon == EtaSymbols.Check, iconTint, Modifier.size(18.dp), contentDescription)
-        } else io.github.mangi.eta.ui.components.EtaAnimatedContent(
+        } else EtaAnimatedContent(
             targetState = icon,
             transitionSpec = {
                 (androidx.compose.animation.fadeIn(tween(uiMotion.short)) + androidx.compose.animation.scaleIn(uiMotion.pop(), initialScale = 0.6f))
@@ -1507,11 +1526,11 @@ private inline fun WithAnswerDecorations(
 ) {
     // Preserve the composition across the first token, links appearing and finalization.
     if (keepStreaming || message.isStreaming) {
-        io.github.mangi.eta.agent.document.DocumentAnswerLinks {
+        DocumentAnswerLinks {
             FirstWord(message.isStreaming && message.content.isBlank()) { content() }
         }
-    } else if (io.github.mangi.eta.agent.document.DocumentCitation.ROOT in message.content) {
-        io.github.mangi.eta.agent.document.DocumentAnswerLinks { content() }
+    } else if (DocumentCitation.ROOT in message.content) {
+        DocumentAnswerLinks { content() }
     } else content()
 }
 
@@ -1521,7 +1540,7 @@ private fun Modifier.menuLift(
     mounted: Boolean,
     open: Boolean,
     scale: Float,
-    spec: androidx.compose.animation.core.FiniteAnimationSpec<Float>,
+    spec: FiniteAnimationSpec<Float>,
 ): Modifier {
     if (!mounted || EtaTheme.motion.reduceMotion) return this
     val lift = remember { androidx.compose.animation.core.Animatable(1f) }

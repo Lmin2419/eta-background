@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.backup
 
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.EtaProgressTrack
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -276,7 +277,7 @@ internal fun BackupDialog(exporting: Boolean, encrypted: Boolean, onCancel: () -
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     val mismatch = exporting && confirmation.isNotEmpty() && confirmation != password
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = true,
         title = stringResource(if (exporting) R.string.backup_encrypted_export else R.string.data_backup_import_confirm_title),
         summary = stringResource(if (exporting) R.string.backup_password_keep else R.string.data_backup_import_confirm_summary),

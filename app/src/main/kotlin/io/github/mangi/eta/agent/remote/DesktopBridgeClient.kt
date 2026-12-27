@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import kotlinx.coroutines.CompletableDeferred
@@ -96,7 +97,7 @@ internal class DesktopBridgeClient(
 
     private suspend fun announceHeartbeat(ws: WebSocket) {
         // 旧插件不认识这个操作，忽略即可：它仍按 15 秒 ping，手机回 pong。
-        runCatching { request(ws, "client.heartbeat", mapOf("intervalMs" to JsonPrimitive(heartbeatMs)), HEARTBEAT_TIMEOUT_MS) }
+        catchUnlessCancelled { request(ws, "client.heartbeat", mapOf("intervalMs" to JsonPrimitive(heartbeatMs)), HEARTBEAT_TIMEOUT_MS) }
     }
 
     private fun startHeartbeat(ws: WebSocket) {

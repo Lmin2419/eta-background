@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.markdown
 
+import androidx.compose.foundation.layout.PaddingValues
+import io.github.mangi.eta.ui.artifact.ArtifactCard
+import io.github.mangi.eta.ui.components.EtaAnimatedContent
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
 import io.github.mangi.eta.ui.components.LocalAnswerSources
@@ -113,7 +116,7 @@ internal fun LazyMarkdownContent(
     document: MarkdownDocument,
     style: MarkdownStyle,
     modifier: Modifier = Modifier,
-    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scope = remember(style) { MarkdownRenderScope(style, reveal = null) }
     val density = LocalDensity.current
@@ -282,8 +285,8 @@ private fun MarkdownText(
 
 @Composable
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
-    io.github.mangi.eta.ui.artifact.ArtifactCard(block.language, block.text.text, scope.reveal != null) {
-        MarkdownSourceBlock(if (it == block.text.text) block else block.copy(text = androidx.compose.ui.text.AnnotatedString(it)), scope)
+    ArtifactCard(block.language, block.text.text, scope.reveal != null) {
+        MarkdownSourceBlock(if (it == block.text.text) block else block.copy(text = AnnotatedString(it)), scope)
     }
 }
 
@@ -391,7 +394,7 @@ private fun CopyButton(text: String?, tint: Color) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionGlyph(StrokeKind.Copy, copied, color, Modifier.size(14.dp))
-        io.github.mangi.eta.ui.components.EtaAnimatedContent(
+        EtaAnimatedContent(
             targetState = copied,
             transitionSpec = {
                 (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(uiMotion.short)) +

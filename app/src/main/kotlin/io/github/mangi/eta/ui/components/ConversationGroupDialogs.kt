@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -56,7 +57,7 @@ internal fun ConversationGroupDialogs(state: ConversationPaneUiState, actions: P
     if (editing != null) key(editing) {
         var value by remember { mutableStateOf(editing.name) }
         var error by remember { mutableStateOf<String?>(null) }
-        io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog(
+        EtaCouiInputDialog(
             visible = true,
             title = stringResource(if (editing.id == null) R.string.eta_new_group else R.string.eta_rename_group),
             value = value,

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.core.compat
 
+import android.content.res.Resources
+import java.util.WeakHashMap
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
@@ -17,7 +19,7 @@ internal object AppLanguage {
     fun store(context: Context, locale: Locale?) {
         prefs(context).edit { putString(KEY, locale?.toLanguageTag()) }
         // A service may already be attached when the next notification is requested.
-        val locales = if (locale == null) android.content.res.Resources.getSystem().configuration.locales
+        val locales = if (locale == null) Resources.getSystem().configuration.locales
             else LocaleList(locale)
         synchronized(active) {
             for (ctx in active.keys.toList()) {
@@ -28,7 +30,7 @@ internal object AppLanguage {
         }
     }
 
-    private val active = java.util.WeakHashMap<Context, Unit>()
+    private val active = WeakHashMap<Context, Unit>()
 
     fun configuration(context: Context): Configuration? =
         if (Build.VERSION.SDK_INT >= 33) null

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,7 +71,7 @@ internal fun ChatFindHeader(find: ChatFindState, conversation: String, loaded: A
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { find.loading = false; find.failed = true }
     }
-    androidx.activity.compose.BackHandler { find.close() }
+    BackHandler { find.close() }
     EtaSearchField(find.query, find::edit, stringResource(R.string.find_chat_hint),
         Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp).focusRequester(input),
         onSearch = { find.move(1) })

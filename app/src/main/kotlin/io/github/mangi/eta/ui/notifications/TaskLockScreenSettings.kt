@@ -29,8 +29,8 @@ internal fun TaskLockScreenPreference() {
     val context = LocalContext.current
     var allowed by remember(context) { mutableStateOf(allowTaskLockDetails(context)) }
     EtaSwitchPreference(
-        title = stringResource(R.string.task37_show_locked),
-        summary = stringResource(R.string.task37_locked_summary),
+        title = stringResource(R.string.task_privacy_show_locked),
+        summary = stringResource(R.string.task_privacy_locked_summary),
         checked = allowed,
         onCheckedChange = {
             setTaskLockDetails(context, it)

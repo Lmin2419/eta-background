@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import kotlinx.coroutines.TimeoutCancellationException
 import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -71,7 +72,7 @@ internal class SpeechOssUpload(
                 check(preferences.edit().putStringSet("pending", remaining).commit())
             }
         } catch (error: Exception) {
-            if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
+            if (error is CancellationException && error !is TimeoutCancellationException) throw error
             AndroidAgentLogger.warn("Eta speech OSS cleanup pending: type=${error.javaClass.simpleName}")
         }
     }

@@ -1,5 +1,12 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.agent.remote.DesktopActionCard
+import io.github.mangi.eta.agent.remote.DesktopHunk
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import io.github.mangi.eta.agent.remote.DesktopBridge
 import io.github.mangi.eta.agent.remote.DesktopBlock
 import io.github.mangi.eta.agent.remote.DesktopItem
@@ -111,7 +118,7 @@ internal object DesktopChatProjector {
         withCards(merge(committed(state.items, labels), state, labels), state.cards)
 
     /** 用投影里的推荐卡（电脑认可的卡和它的处理状态）替换回答里解析出的卡片。 */
-    fun withCards(messages: List<AgentChatMessageUi>, cards: List<io.github.mangi.eta.agent.remote.DesktopActionCard>): List<AgentChatMessageUi> {
+    fun withCards(messages: List<AgentChatMessageUi>, cards: List<DesktopActionCard>): List<AgentChatMessageUi> {
         if (cards.isEmpty()) return messages
         val byId = cards.associateBy { "card-${it.cardId}" }
         return messages.map { message -> byId[message.id]?.let(::cardMarker) ?: message }
@@ -138,7 +145,7 @@ internal object DesktopChatProjector {
         val turnEndReasons = HashMap<Int, String>()
         // 「改动的文件」：工具结果里的改动按轮汇总；一轮结束时先用它们出卡片，电脑的改动统计到了再换上。
         val callTurns = HashMap<String, Int>()
-        val turnHunks = HashMap<Int, MutableList<io.github.mangi.eta.agent.remote.DesktopHunk>>()
+        val turnHunks = HashMap<Int, MutableList<DesktopHunk>>()
         val changeRows = HashMap<Int, Int>()
         for (item in items) {
             when (item) {
@@ -372,7 +379,7 @@ internal object DesktopChatProjector {
      * 一轮改动的文件。[seq] 是电脑上那条 `workspace/changes` 的序号（有它就能取电脑的统计和逐文件对比），
      * [hunks] 是这一轮文件工具自己带回的改动，电脑的统计拿不到时用它。
      */
-    private fun changesMarker(turn: Int, seq: Long?, hunks: List<io.github.mangi.eta.agent.remote.DesktopHunk>): SystemNoticeMessageUi {
+    private fun changesMarker(turn: Int, seq: Long?, hunks: List<DesktopHunk>): SystemNoticeMessageUi {
         val files = DesktopToolPresentation.fileDiffs(hunks)
         val byPath = hunks.groupBy { it.path }
         val changes = JsonObject(buildMap {
@@ -399,7 +406,7 @@ internal object DesktopChatProjector {
     }
 
     /** 回答末尾的推荐卡（桌面把 action-card 代码块画成卡片，手机同样）；[card] 来自投影时带着处理状态。 */
-    fun cardMarker(card: io.github.mangi.eta.agent.remote.DesktopActionCard): SystemNoticeMessageUi =
+    fun cardMarker(card: DesktopActionCard): SystemNoticeMessageUi =
         SystemNoticeMessageUi(
             id = "card-${card.cardId}",
             code = SystemNoticeCode.Marker,
@@ -533,7 +540,7 @@ internal object DesktopChatProjector {
         else -> value.toString()
     }
 
-    fun exactTokens(value: Long): String = "%,d".format(java.util.Locale.ROOT, value)
+    fun exactTokens(value: Long): String = "%,d".format(Locale.ROOT, value)
 
     fun formatRate(value: Double): String = if (value >= 100) value.toLong().toString() else trimDecimal(value)
 
@@ -551,11 +558,11 @@ internal object DesktopChatProjector {
     }
 
     fun defaultClock(epochMs: Long): String {
-        val zone = java.time.ZoneId.systemDefault()
-        val time = java.time.Instant.ofEpochMilli(epochMs).atZone(zone)
-        val today = java.time.LocalDate.now(zone)
+        val zone = ZoneId.systemDefault()
+        val time = Instant.ofEpochMilli(epochMs).atZone(zone)
+        val today = LocalDate.now(zone)
         val pattern = if (time.toLocalDate() == today) "HH:mm" else "M月d日 HH:mm"
-        return time.format(java.time.format.DateTimeFormatter.ofPattern(pattern))
+        return time.format(DateTimeFormatter.ofPattern(pattern))
     }
 
     private fun userMessage(item: DesktopItem.User, labels: Labels): UserMessageUi {

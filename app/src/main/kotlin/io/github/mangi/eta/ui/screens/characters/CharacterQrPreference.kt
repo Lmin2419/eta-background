@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import android.content.ActivityNotFoundException
+import android.util.Log
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -66,7 +70,7 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
     val scope = rememberCoroutineScope()
     val image = bitmap
     val tooLarge = !loading && image == null
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = title, onDismissRequest = { show = false },
+    EtaSheet(show = true, title = title, onDismissRequest = { show = false },
         summary = stringResource(when {
             !tooLarge -> R.string.role_qr_hint
             fallbackLink != null -> R.string.role_qr_use_link
@@ -97,8 +101,8 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
                         exportFile()
                     } else try {
                         shareCharacterLink(context, link, title)
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
+                    } catch (_: ActivityNotFoundException) {
+                        EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
                     }
                 } else if (image != null && !sharing) {
                     sharing = true
@@ -113,8 +117,8 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Exception) {
-                            android.util.Log.w("CharacterQrShare", "Image share failed (" + error.javaClass.simpleName + ")")
-                            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
+                            Log.w("CharacterQrShare", "Image share failed (" + error.javaClass.simpleName + ")")
+                            EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
                         } finally {
                             sharing = false
                         }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.graphics.BitmapFactory
 import android.view.PixelCopy
@@ -115,10 +116,7 @@ class SprintLayoutTest {
                             .orEmpty().any { "观测员" in it.text }
                     }
                     val deadline = System.nanoTime() + 10_000_000_000L
-                    while (!showsRole() && System.nanoTime() < deadline && store.notice == null) {
-                        Thread.sleep(25)
-                        panel.advance(4)
-                    }
+                    awaitUntil(deadline, { showsRole() || store.notice != null }) { panel.advance(4) }
                     assertTrue("$name $mode " + store.notice, showsRole())
                 }) {
                     DeviceModeScreens.SettingsProviders {

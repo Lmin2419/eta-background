@@ -1,5 +1,18 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.text.style.TextAlign
+import io.github.mangi.eta.agent.runtime.FinishedUnseen
+import io.github.mangi.eta.data.db.LauncherConversation
+import io.github.mangi.eta.ui.app.ConversationTimeLabels
+import io.github.mangi.eta.ui.app.LocalBlurEnabled
+import io.github.mangi.eta.ui.components.coui.EtaFloatingSurface
+import io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop
+import io.github.mangi.eta.ui.theme.EtaMotion
+import kotlinx.coroutines.flow.Flow
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
@@ -77,7 +90,7 @@ internal data class PaneDesktopSession(val id: String, val title: String, val up
     /** 跑完了还没在手机上看过（DesktopBridge.unread）。 */
     val unread: Boolean = false)
 internal data class PaneManagementActions(
-    val recentlyDeleted: kotlinx.coroutines.flow.Flow<List<io.github.mangi.eta.data.db.LauncherConversation>> = kotlinx.coroutines.flow.flowOf(emptyList()),
+    val recentlyDeleted: Flow<List<LauncherConversation>> = kotlinx.coroutines.flow.flowOf(emptyList()),
     val restore: (Set<String>) -> Unit = {},
     /** 从「最近删除」里彻底删掉，不能撤销。 */
     val deleteForever: (Set<String>) -> Unit = {},
@@ -117,7 +130,7 @@ internal fun ConversationPanePanel(
      * 16.1：放在主页「对话」标签里时传入——列表顶部换成主页自己的标题、搜索、输入卡片（这里插进列表），
      * 不显示侧栏标题、功能格和底部玻璃栏；底部给浮动导航让出 [hubBottomInset]。
      */
-    hubHeader: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
+    hubHeader: (LazyListScope.() -> Unit)? = null,
     hubBottomInset: Dp = 0.dp,
     showRecentlyDeletedEntry: Boolean = true,
 ) {
@@ -144,7 +157,7 @@ internal fun ConversationPanePanel(
     // 长按对话的菜单从按住的位置展开（上游 COUI 菜单）。
     val paneMenuAnchor = rememberEtaMenuAnchor()
     // 底部玻璃栏采样的列表画面（上游侧栏的 COUI 背景采样）；关闭模糊或本机测试时不采样。
-    val paneBackdrop = trackRenderSource("侧栏(COUI)", if (!hub && io.github.mangi.eta.ui.app.LocalBlurEnabled.current && EtaCouiSupport.shaders)
+    val paneBackdrop = trackRenderSource("侧栏(COUI)", if (!hub && LocalBlurEnabled.current && EtaCouiSupport.shaders)
         rememberEtaBackdrop(diagnosticName = "conversation-pane") else null)
     val selecting = selectedIds.isNotEmpty()
     val motion = EtaTheme.motion
@@ -159,7 +172,7 @@ internal fun ConversationPanePanel(
         onBackCompleted = { if (selecting) selectedIds = emptySet() else { archived = false; onSearchChange("") } })
     val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
     val taskStatuses = remember(snapshots) { conversationTaskStatuses(snapshots) }
-    val finishedUnseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
+    val finishedUnseen by FinishedUnseen.state.collectAsState()
     val today = LocalDate.now()
     val sections = remember(state.conversations, state.groups, state.searchQuery, archived, today) { projectConversationSections(state, archived, today) }
     val groupNames = remember(state.groups) { state.groups.associate { it.id to it.name } }
@@ -246,11 +259,11 @@ internal fun ConversationPanePanel(
                         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size),
-                                style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             // 绑了目录的分组就是项目：在组名下面小字标出目录，一眼能分清。
                             group.workingDirLabel?.let { dir ->
                                 Text(dir, style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis)
+                                    overflow = TextOverflow.MiddleEllipsis)
                             }
                         }
                         status?.let { StatusRing(it, size = 12.dp) }
@@ -411,18 +424,18 @@ internal fun ConversationPanePanel(
                 EtaSheetTextAction(stringResource(R.string.hig_trash_delete_all),
                     { purge = trash.mapTo(linkedSetOf()) { it.id } }, destructive = true)
             })) {
-            androidx.compose.foundation.lazy.LazyColumn {
+            LazyColumn {
                 if (trash.isEmpty()) item {
                     Text(stringResource(R.string.hig_trash_empty), Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        textAlign = TextAlign.Center)
                 }
                 items(trash.size, key = { trash[it].id }) { index ->
                     val row = trash[index]
                     Row(etaAnimateItem().fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(row.title.ifBlank { stringResource(R.string.conversation_export_default_name) },
                             Modifier.weight(1f), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
-                            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
                         EtaButton(stringResource(R.string.hig_restore), { management.restore(setOf(row.id)) }, kind = EtaButtonKind.Ghost)
                         EtaIconButton({ purge = setOf(row.id) }) {
                             Icon(EtaSymbols.Delete, stringResource(R.string.action_delete), tint = EtaTheme.colors.dangerText)
@@ -459,7 +472,7 @@ internal fun conversationTaskStatuses(tasks: List<TaskNotificationState>): Map<S
 @Composable
 private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: Boolean, query: String, taskStatus: TaskVisualStatus?,
     selecting: Boolean, unseen: Boolean? = null,
-    onClick: () -> Unit, onLongClick: (androidx.compose.ui.geometry.Rect) -> Unit, groupName: String? = null, rowHeight: Dp) {
+    onClick: () -> Unit, onLongClick: (Rect) -> Unit, groupName: String? = null, rowHeight: Dp) {
     val haptic = LocalHapticFeedback.current
     val colors = EtaTheme.colors
     val preset = LocalAppearanceSettings.current.themePreset
@@ -501,23 +514,23 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         if (preset == AppearanceThemePreset.MULBERRY) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(markedTitle, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
-                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (!selecting && query.isBlank() && conversation.archivedAt == null &&
                     conversation.preview.isNotBlank() && conversation.preview != title) {
                     Text(conversation.preview, style = EtaTheme.type.footnote, color = colors.textSecondary,
-                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         } else Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
             color = if (selected) colors.onAccentSoft else colors.textPrimary, maxLines = if (rowHeight > 48.dp) 2 else 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            overflow = TextOverflow.Ellipsis)
         if (selecting && taskStatus != null) StatusRing(taskStatus, size = 12.dp)
         if (conversation.archivedAt != null && query.isNotBlank()) Text(stringResource(R.string.eta_archived),
             Modifier.background(colors.surfaceRaised, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
             style = EtaTheme.type.caption, color = colors.textSecondary)
         if (groupName != null && query.isNotBlank()) Text(groupName,
             Modifier.widthIn(max = 80.dp).background(colors.surfaceRaised, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
-            style = EtaTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            style = EtaTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(conversation.timeLabel, style = EtaTheme.type.caption, color = colors.textTertiary, maxLines = 1)
     }
 }
@@ -538,7 +551,7 @@ private fun DesktopPaneHeader(name: String?, online: Boolean, collapsed: Boolean
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(EtaSymbols.Computer, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
             Text(listOfNotNull(stringResource(R.string.desktop_entry), name?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                Modifier.weight(1f, fill = false), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Modifier.weight(1f, fill = false), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(6.dp).background(if (online) EtaTheme.colors.success else EtaTheme.colors.textTertiary, EtaTheme.shapes.radiusFull))
             Spacer(Modifier.weight(1f))
             Icon(EtaSymbols.ChevronRight, null, Modifier.size(24.dp).rotate(if (collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
@@ -560,11 +573,11 @@ private fun DesktopPaneRow(row: PaneDesktopSession, onClick: () -> Unit, modifie
             else Icon(EtaSymbols.Computer, stringResource(R.string.desktop_entry), Modifier.size(22.dp), tint = colors.textSecondary)
         }
         Text(row.title.ifBlank { stringResource(R.string.desktop_untitled) }, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
-            color = colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (row.unread && row.status == null) UnseenDot(UnseenLevel.Done)
         val yesterday = stringResource(R.string.eta_yesterday)
-        Text(remember(row.updatedAt, yesterday) { io.github.mangi.eta.ui.app.ConversationTimeLabels.label(row.updatedAt, yesterdayLabel = yesterday, recentLabel = "") },
-            style = io.github.mangi.eta.ui.theme.EtaTypography.tabular(EtaTheme.type.caption), color = colors.textTertiary, maxLines = 1)
+        Text(remember(row.updatedAt, yesterday) { ConversationTimeLabels.label(row.updatedAt, yesterdayLabel = yesterday, recentLabel = "") },
+            style = EtaTypography.tabular(EtaTheme.type.caption), color = colors.textTertiary, maxLines = 1)
     }
 }
 
@@ -582,10 +595,10 @@ private fun PaneBottomDock(
     onOpenPermissions: () -> Unit, onOpenSettings: () -> Unit, backdrop: EtaBackdrop?,
 ) {
     // 15 号方案：搜索框、权限钮、设置钮都是 Miuix 液态玻璃（COUI 原生搜索栏随 thirdparty/coui 退役）。
-    androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalEtaCouiBackdrop provides backdrop) {
         Row(Modifier.fillMaxWidth().height(PaneDockHeight).padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
+            EtaFloatingSurface(
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = EtaTheme.shapes.radiusFull,
                 capsule = true,
@@ -607,7 +620,7 @@ private fun PaneBottomDock(
 
 @Composable
 internal fun CircleIconButton(icon: ImageVector, description: String, onClick: () -> Unit, glass: Boolean = true,
-    tint: Color? = null, iconSize: androidx.compose.ui.unit.Dp = 22.dp) {
+    tint: Color? = null, iconSize: Dp = 22.dp) {
     CircleIconButton(icon, description, onClick, io.github.mangi.eta.ui.app.hub.homeTouchHeight(), glass, tint, iconSize)
 }
 
@@ -615,13 +628,13 @@ internal fun CircleIconButton(icon: ImageVector, description: String, onClick: (
 internal fun CircleIconButton(icon: ImageVector, description: String, onClick: () -> Unit, touchSize: Dp,
     glass: Boolean = true, tint: Color? = null, iconSize: Dp = 22.dp) {
     val iconTint = tint ?: EtaTheme.colors.textPrimary
-    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = remember { MutableInteractionSource() }
     // 30 号第 3、5 节：圆钮 40dp 浅灰实色（触控区默认 48dp），按下缩到 0.95 再弹回；玻璃退役。
     // [glass] 沿用旧名：true 是放在内容底（白）上的浅灰圆，false 是放在灰底或面板上的白圆加细边。
     Box(Modifier.requiredSize(touchSize)
         .clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
-        Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = io.github.mangi.eta.ui.theme.EtaMotion.PressScale)
+        Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = EtaMotion.PressScale)
             .then(if (glass) Modifier.background(EtaTheme.colors.barButtonFill, EtaTheme.shapes.radiusFull)
                 else Modifier.background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusFull)
                     .border(0.5.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusFull)),
@@ -687,7 +700,7 @@ private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
                             .background(colors.brand, EtaTheme.shapes.radiusFull).padding(horizontal = 5.dp, vertical = 1.dp))
                 }
                 Text(tile.label, style = EtaTheme.type.caption, color = colors.textSecondary, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    overflow = TextOverflow.Ellipsis)
             }
         }
     }

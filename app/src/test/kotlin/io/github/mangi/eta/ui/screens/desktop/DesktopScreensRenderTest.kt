@@ -451,8 +451,8 @@ class DesktopScreensRenderTest {
             fun node(id: Int) = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == context.getString(id) }
             }
-            node(io.github.mangi.eta.R.string.desk39_rate_limit)
-            node(io.github.mangi.eta.R.string.desk37_details)
+            node(io.github.mangi.eta.R.string.desktop_connection_rate_limit)
+            node(io.github.mangi.eta.R.string.desktop_failure_details)
             assertEquals(0, retries)
             panel.click(node(io.github.mangi.eta.R.string.desktop_retry_action))
             assertEquals(1, retries)

@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigationevent.NavigationEventTransitionState
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlinx.coroutines.CancellationException
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -213,8 +217,8 @@ private fun ChatImageViewerOverlay(
         onBackCompleted = previewer::dismiss,
     )
 
-    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
-    val back = backState.transitionState as? androidx.navigationevent.NavigationEventTransitionState.InProgress
+    val motion = EtaTheme.motion
+    val back = backState.transitionState as? NavigationEventTransitionState.InProgress
     LaunchedEffect(targetOpen, back, motion) {
         if (targetOpen && back != null && !motion.reduceMotion) {
             progress.snapTo(1f - back.latestEvent.progress.coerceIn(0f, 1f))
@@ -246,7 +250,7 @@ private fun ChatImageViewerOverlay(
                 if (index == page) failed.remove(source)
                 val url = try {
                     remoteLoader(source)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     null
@@ -471,7 +475,7 @@ private fun ChatImageViewerOverlay(
 
 @Composable
 private fun ViewerActionPill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     enabled: Boolean = true,
     onClick: () -> Unit,

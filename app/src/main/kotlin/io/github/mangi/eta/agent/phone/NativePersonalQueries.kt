@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.phone
 
+import java.time.DateTimeException
 import android.net.Uri
 import io.github.mangi.eta.agent.context.PersonalContextTimeUnit
 import java.time.OffsetDateTime
@@ -123,7 +124,7 @@ internal class NativePersonalQueries(
             )
     }
 
-    private fun parseTime(value: String) = try { OffsetDateTime.parse(value).toInstant() } catch (_: java.time.DateTimeException) {
+    private fun parseTime(value: String) = try { OffsetDateTime.parse(value).toInstant() } catch (_: DateTimeException) {
         PhoneOperation.error("INVALID_ARGUMENT", "时间必须是带偏移的 ISO 8601 格式")
     }
 

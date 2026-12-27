@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import android.app.ApplicationExitInfo
 import android.content.Context
@@ -104,8 +105,7 @@ class StartupHealthTest {
         StartupTrace.activityCreated()
         StartupTrace.firstFrame(context)
         StartupTrace.firstFrame(context)
-        val deadline = System.currentTimeMillis() + 5_000
-        while (StartupLog(context).records().isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        check(awaitFor(5_000, { StartupLog(context).records().isNotEmpty() }))
         val records = StartupLog(context).records()
         assertEquals(1, records.size)
         // Robolectric 里进程起来的时刻是 0，只能算界面重开；冷启动的分段和慢步骤由 classify 的测试覆盖。

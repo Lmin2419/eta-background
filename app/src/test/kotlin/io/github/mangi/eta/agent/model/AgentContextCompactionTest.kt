@@ -28,7 +28,7 @@ class AgentContextCompactionTest {
         messages += user
         val compacted = AgentContextCompactor(
             config,
-            provider { request, _ ->
+            fixtureProvider { request, _ ->
                 assertFalse(request.messages.toString().contains("PRIVATE_AUTOMATIC_SCREEN_CONTENT"))
                 response("已完成此前的任务。")
             },
@@ -59,7 +59,7 @@ class AgentContextCompactionTest {
             "继续",
             AgentModelClient.ToolExecutor { error("不应执行工具") },
             history = listOf(AgentModelClient.ConversationMessage("assistant", original)),
-            provider = provider { request, _ ->
+            provider = fixtureProvider { request, _ ->
                 requests++
                 assertEquals(ProviderRequestPurpose.CHAT, request.purpose)
                 assertTrue(request.messages.toString().contains(original))
@@ -98,7 +98,7 @@ class AgentContextCompactionTest {
         val events = mutableListOf<AgentEvent>()
         var summaries = 0
         val snapshots = mutableListOf<AgentContextSnapshot>()
-        val provider = provider { request, emit ->
+        val provider = fixtureProvider { request, emit ->
             if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                 summaries++
                 assertTrue(request.effectiveTools.isNotEmpty())
@@ -140,7 +140,7 @@ class AgentContextCompactionTest {
             AgentModelClient.ToolExecutor { error("不应执行工具") },
             history = history(),
             compactOnly = true,
-            provider = provider { request, _ ->
+            provider = fixtureProvider { request, _ ->
                 assertEquals(ProviderRequestPurpose.COMPACTION, request.purpose)
                 response("历史工作已完成，保留后续问题。")
             },
@@ -160,7 +160,7 @@ class AgentContextCompactionTest {
             original,
             1,
             "operation",
-            provider { _, _ -> response("半截摘要", "length") },
+            fixtureProvider { _, _ -> response("半截摘要", "length") },
             AgentRunController(),
             { emptySet() },
             {},
@@ -182,7 +182,7 @@ class AgentContextCompactionTest {
                 original,
                 1,
                 "operation",
-                provider { _, _ ->
+                fixtureProvider { _, _ ->
                     if (cancel) controller.cancel()
                     response("有界摘要")
                 },
@@ -220,7 +220,7 @@ class AgentContextCompactionTest {
         messages += pending
         val compacted = AgentContextCompactor(
             config,
-            provider { request, _ ->
+            fixtureProvider { request, _ ->
                 val text = request.messages.toString()
                 listOf("SECRET_ARGUMENT", "SECRET_RESULT", "PRIVATE_THINKING", "OPAQUE_SECRET", "PRIVATE_IMAGE").forEach {
                     assertFalse("摘要包含敏感数据 $it", text.contains(it))
@@ -273,7 +273,7 @@ class AgentContextCompactionTest {
             messages,
             1,
             "operation",
-            provider { _, _ ->
+            fixtureProvider { _, _ ->
                 fail("签名未用前不能改写历史")
                 response("不应执行")
             },
@@ -312,7 +312,7 @@ class AgentContextCompactionTest {
 
         val compacted = AgentContextCompactor(
             config,
-            provider { _, _ -> response("此前任务已完成。") },
+            fixtureProvider { _, _ -> response("此前任务已完成。") },
             AgentRunController(),
         ).compact(messages, 1, emptySet())
 
@@ -322,7 +322,7 @@ class AgentContextCompactionTest {
         assertTrue(compacted.toString().contains("toolu_old"))
         val fullCompacted = AgentContextCompactor(
             config,
-            provider { _, _ -> response("此前任务已完成。") },
+            fixtureProvider { _, _ -> response("此前任务已完成。") },
             AgentRunController(),
         ).compact(messages, 1, retainRecentTail = false)
         assertFalse(fullCompacted.toString().contains("STALE_SIGNATURE"))
@@ -365,7 +365,7 @@ class AgentContextCompactionTest {
                 "继续",
                 AgentModelClient.ToolExecutor { error("不应执行工具") },
                 history = history(),
-                provider = provider { request, emit ->
+                provider = fixtureProvider { request, emit ->
                     if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                         summaryRequests++
                         response("之前的任务已完成。")
@@ -393,7 +393,7 @@ class AgentContextCompactionTest {
                 "查询",
                 AgentModelClient.ToolExecutor { error("不应执行工具") },
                 history = history(),
-                provider = provider { _, emit ->
+                provider = fixtureProvider { _, emit ->
                     requests++
                     emit(ProviderEvent.HostedToolStarted("hosted", "web_search"))
                     throw AgentModelFailure("CONTEXT_OVERFLOW", false, "fixture")
@@ -410,7 +410,7 @@ class AgentContextCompactionTest {
         val seen = mutableListOf<String>()
         val result = AgentContextCompactor(
             config,
-            provider { request, _ ->
+            fixtureProvider { request, _ ->
                 requests++
                 val historyText = (request.messages[1] as AgentMessage.User).plainText()
                 seen += historyText
@@ -432,7 +432,7 @@ class AgentContextCompactionTest {
             "继续",
             AgentModelClient.ToolExecutor { error("不应执行工具") },
             history = history(),
-            provider = provider { request, emit ->
+            provider = fixtureProvider { request, emit ->
                 if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                     response("不完整", "length")
                 } else {
@@ -464,7 +464,7 @@ class AgentContextCompactionTest {
         val events = mutableListOf<AgentEvent>()
         val capturedRequests = mutableListOf<ProviderRequest>()
         var round = 0
-        val provider = provider { request, emit ->
+        val provider = fixtureProvider { request, emit ->
             capturedRequests += ProviderRequest(
                 config = request.config,
                 messages = request.messages.toList(),
@@ -553,7 +553,7 @@ class AgentContextCompactionTest {
         val firstMessages = typedHistory()
         val firstCompacted = AgentContextCompactor(
             config = config,
-            provider = provider { _, _ -> response("第一段摘要。") },
+            provider = fixtureProvider { _, _ -> response("第一段摘要。") },
             controller = AgentRunController(),
             mainTools = AgentToolDefinition.fromJsonArray(
                 AgentToolCatalog.build(terminalTools = false, browserTools = false),
@@ -570,7 +570,7 @@ class AgentContextCompactionTest {
         var attempts = 0
         val secondCompacted = AgentContextCompactor(
             config = config,
-            provider = provider { request, emit ->
+            provider = fixtureProvider { request, emit ->
                 attempts++
                 if (attempts == 1) {
                     assertTrue(request.tools.isNotEmpty())
@@ -614,7 +614,7 @@ class AgentContextCompactionTest {
         assertEquals(chatAdditionalTools.toString(), compactAdditionalTools.toString())
 
         val capturedRequests = mutableListOf<ProviderRequest>()
-        val recordingProvider = provider { request, _ ->
+        val recordingProvider = fixtureProvider { request, _ ->
             capturedRequests += request
             response("已完成。")
         }
@@ -658,7 +658,7 @@ class AgentContextCompactionTest {
             toolExecutor = AgentModelClient.ToolExecutor { error("不应执行工具") },
             history = singleTurn,
             compactOnly = true,
-            provider = provider { _, _ -> response("### 当前目标\n- 内存泄漏已排查完成。") },
+            provider = fixtureProvider { _, _ -> response("### 当前目标\n- 内存泄漏已排查完成。") },
         )
         val snapshot = checkNotNull(result.contextSnapshot)
         assertEquals(1, snapshot.messages.size)
@@ -677,7 +677,7 @@ class AgentContextCompactionTest {
             toolExecutor = AgentModelClient.ToolExecutor { error("不应执行工具") },
             history = history(),
             onEvent = events::add,
-            provider = provider { request, _ ->
+            provider = fixtureProvider { request, _ ->
                 if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                     compactionRequests++
                     response("### 当前目标\n- 此前历史已压缩。")
@@ -708,7 +708,7 @@ class AgentContextCompactionTest {
                 prompt = "继续",
                 toolExecutor = AgentModelClient.ToolExecutor { error("不应执行工具") },
                 history = history(),
-                provider = provider { request, _ ->
+                provider = fixtureProvider { request, _ ->
                     if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                         disabledCompactions++
                         response("不应触发")
@@ -730,7 +730,7 @@ class AgentContextCompactionTest {
                 prompt = "继续",
                 toolExecutor = AgentModelClient.ToolExecutor { error("不应执行工具") },
                 history = history(),
-                provider = provider { request, _ ->
+                provider = fixtureProvider { request, _ ->
                     if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                         persistentCompactions++
                         response("压缩摘要")
@@ -764,7 +764,7 @@ class AgentContextCompactionTest {
         var isolatedPromptText = ""
         val outcome = AgentContextCompactor(
             config = config,
-            provider = provider { request, _ ->
+            provider = fixtureProvider { request, _ ->
                 attempts++
                 if (attempts == 1) {
                     assertTrue(request.tools.isNotEmpty())
@@ -807,11 +807,4 @@ class AgentContextCompactionTest {
             rawStopReason = stop,
         ),
     )
-
-    private fun provider(block: (ProviderRequest, (ProviderEvent) -> Unit) -> ProviderResponse) = object : AgentProviderClient {
-        override val id = "fixture"
-        override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, toolResultImages = true)
-        override fun complete(request: ProviderRequest, runController: AgentRunController, onEvent: (ProviderEvent) -> Unit): ProviderResponse =
-            block(request, onEvent)
-    }
 }

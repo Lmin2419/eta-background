@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import android.os.SystemClock
 import androidx.compose.ui.draw.drawBehind
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
@@ -152,7 +153,7 @@ private fun GeneratingPlaceholderCard(
     isCoui: Boolean,
     assistantOverlay: Boolean,
 ) {
-    val started = remember(messageId) { android.os.SystemClock.elapsedRealtime() }
+    val started = remember(messageId) { SystemClock.elapsedRealtime() }
     val elapsedSeconds = ((visibleClock.now().elapsedMs - started).coerceAtLeast(0) / 1_000).toInt()
     val pulse = rememberDrawPhasePulse(true, 0.36f, 0.85f, EtaTheme.motion.imagePulse)
 

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -32,7 +33,7 @@ internal fun EtaSwipeRow(trailing: String, onTrailing: () -> Unit, modifier: Mod
     Box(modifier.fillMaxWidth().clipToBounds().semantics { customActions = screenActions }) {
         if (enabled && dx != 0f) {
             val isLeading = dx > 0f
-            Box(Modifier.align(if (isLeading) androidx.compose.ui.AbsoluteAlignment.CenterLeft else androidx.compose.ui.AbsoluteAlignment.CenterRight).width(if (isLeading || !twoActions) 96.dp else 192.dp),
+            Box(Modifier.align(if (isLeading) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).width(if (isLeading || !twoActions) 96.dp else 192.dp),
                 contentAlignment = Alignment.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                 EtaButton(if (isLeading) leading.orEmpty() else trailing, {

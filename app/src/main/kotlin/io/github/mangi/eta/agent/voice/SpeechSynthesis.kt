@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import java.io.EOFException
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.SpeechCredentials
@@ -45,7 +46,7 @@ internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: Spe
         val decoder = SpeechAudioStreamDecoder(qwen, onAudio)
         val source = response.body.source()
         while (!source.exhausted() && !decoder.finished) {
-            val line = try { source.readUtf8LineStrict(SpeechHttp.MAX_JSON_BYTES) } catch (error: java.io.EOFException) {
+            val line = try { source.readUtf8LineStrict(SpeechHttp.MAX_JSON_BYTES) } catch (error: EOFException) {
                 if (source.buffer.size > SpeechHttp.MAX_JSON_BYTES) {
                     throw SpeechFailure(
                         SpeechErrorCode.PROTOCOL,

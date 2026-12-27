@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -91,10 +92,11 @@ class Stage9SubagentSettingsTest {
         val panel = Stage3TestPanel(owner.get()) { SubagentSettingsScreen({}) }
         fun text(value: String, seconds: Long = 20): androidx.compose.ui.semantics.SemanticsNode {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
-            do {
-                panel.nodes().firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value } }?.let { return it }
-                panel.advance(); Thread.sleep(5)
-            } while (System.nanoTime() < deadline)
+            awaitUntil(deadline, {
+                panel.nodes().firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value } }
+                    ?.let { return it }
+                false
+            }) { panel.advance() }
             panel.capture("stage9b-picker-missing")
             error("Missing $value: " + panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text })
         }
@@ -118,9 +120,7 @@ class Stage9SubagentSettingsTest {
         val write = scope.async { block() }
         try {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
-            while (!write.isCompleted && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle(); tick(); Thread.sleep(1)
-            }
+            awaitUntil(deadline, { write.isCompleted }) { shadowOf(Looper.getMainLooper()).idle(); tick() }
             assertTrue("DataStore persistence did not finish", write.isCompleted)
             runBlocking { write.await() }
         } finally { scope.cancel() }
