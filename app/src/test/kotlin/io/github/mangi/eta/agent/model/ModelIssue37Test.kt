@@ -17,6 +17,14 @@ class ModelIssue37Test {
         assertEquals(ModelIssue37.Balance, ModelIssue37.fromNotice(ModelIssue37.describe(quota)))
     }
 
+    @Test fun unknownDiagnosticsHaveNoEmptyDialogAndPrivateFieldsStayOutOfCopy() {
+        for (invalid in listOf("", "  ", "NULL", " null\n")) assertNull(ModelIssue37.diagnostic(invalid))
+        val copied = checkNotNull(ModelIssue37.diagnostic("E_UNKNOWN user_token=sample-value\nhttps://example.org/sensitive"))
+        assertTrue(copied.contains("E_UNKNOWN"))
+        assertFalse(copied.contains("sample-value"))
+        assertFalse(copied.contains("sensitive"))
+    }
+
     @Test fun copiedDiagnosticNeverIncludesCommonCredentials() {
         for (sample in listOf("Bearer secret", "Authorization: Bearer secret", "?api_key=secret",
             "sk-secret", """{"token":"secret"}""", "X-API-KEY: secret")) {

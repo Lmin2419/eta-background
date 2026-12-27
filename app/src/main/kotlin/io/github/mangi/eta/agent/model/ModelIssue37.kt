@@ -36,6 +36,10 @@ internal enum class ModelIssue37(val textId: Int, private val fallback: String, 
         private val secret = Regex("""(?i)\b(?:bearer\s+[^\s,;]+|(?:authorization|(?:x-)?api[-_]?key|token|password|cookie)["']?\s*[:=].*|sk-[\w-]+|AIza[\w-]+|eyJ[\w.-]+)""")
         fun safe(text: String) = secret.replace(text, "•••").take(1024)
 
+        fun diagnostic(text: String): String? = text.trim()
+            .takeUnless { it.isEmpty() || it.equals("null", ignoreCase = true) }
+            ?.let { safe(io.github.mangi.eta.agent.remote.safeDesktopError(it)) }
+
         fun describe(failure: AgentModelFailure): String {
             val cause = failure.cause as? AgentModelFailure
             val issue = if (failure.billing || cause?.billing == true) Balance else classify(failure)

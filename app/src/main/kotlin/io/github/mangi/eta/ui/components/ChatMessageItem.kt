@@ -435,8 +435,7 @@ internal fun ChatMessageItem(
             !message.detail.isNullOrBlank()) {
             val error = remember(message.detail) { DesktopBridgeException("error", message.detail) }
             DesktopErrorLink(error, modifier, showSummary = true)
-        } else if (message.code == SystemNoticeCode.RuntimeFailed &&
-            io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
+        } else if (message.code == SystemNoticeCode.RuntimeFailed && LocalRemoteComposer.current == null) {
             ModelIssueCard37(message.id, message.detail.orEmpty(), modifier,
                 if (messageActionsEnabled && showMessageActions) ({ onRegenerateMessage(message.id) }) else null)
         } else if (message.code == SystemNoticeCode.Marker) {
