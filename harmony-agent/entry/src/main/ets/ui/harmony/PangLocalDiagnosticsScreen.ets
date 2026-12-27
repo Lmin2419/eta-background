@@ -9,6 +9,7 @@ import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
 export struct PangLocalDiagnosticsScreen {
   @Prop appReady:boolean=false;
   @Prop appBusy:boolean=false;
+  @Prop safeMode:boolean=false;
   @Prop blurEnabled:boolean=true;
   @Prop progressiveBlur:boolean=false;
   onBack:()=>void=()=>{};
@@ -44,7 +45,7 @@ export struct PangLocalDiagnosticsScreen {
     });
     if(!this.current(token))return;
     const version=metadata?.version??null,code=metadata?.code??null;
-    const result=localDiagnosticReport(version,code,this.appReady,this.appBusy,this.locale(),LocalDiagnosticExitRuntime.read());
+    const result=localDiagnosticReport(version,code,this.appReady,this.appBusy,this.locale(),LocalDiagnosticExitRuntime.read()??'unknown',this.safeMode);
     this.report=result.report;this.checking=false;
     this.notice=result.versionAvailable?$r('app.string.pang_local_diag_ready'):$r('app.string.pang_local_diag_version_unavailable');
   }
