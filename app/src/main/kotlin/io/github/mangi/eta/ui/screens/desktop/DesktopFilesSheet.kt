@@ -426,13 +426,17 @@ internal class PdfDocument private constructor(private val file: File, private v
     }
 
     companion object {
-        fun open(context: Context, bytes: ByteArray): PdfDocument {
+        fun open(
+            context: Context,
+            bytes: ByteArray,
+            createRenderer: (ParcelFileDescriptor) -> PdfRenderer = { PdfRenderer(it) },
+        ): PdfDocument {
             val file = File.createTempFile("desktop-preview", ".pdf", context.cacheDir)
             try {
                 file.writeBytes(bytes)
                 val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 try {
-                    return PdfDocument(file, descriptor, PdfRenderer(descriptor))
+                    return PdfDocument(file, descriptor, createRenderer(descriptor))
                 } catch (error: Throwable) {
                     runCatching { descriptor.close() }.onFailure(error::addSuppressed)
                     throw error

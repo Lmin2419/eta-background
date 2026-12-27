@@ -26,9 +26,17 @@ class DesktopWaitTest {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         fun files() = app.cacheDir.listFiles().orEmpty().filter { it.name.startsWith("desktop-preview") }.toSet()
         val before = files()
-        org.junit.Assert.assertThrows(Exception::class.java) {
-            PdfDocument.open(app, "invalid PDF".toByteArray())
+        lateinit var descriptor: java.io.FileDescriptor
+        val malformed = java.io.IOException("damaged document")
+        val failure = org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            PdfDocument.open(app, "invalid PDF".toByteArray()) {
+                descriptor = it.fileDescriptor
+                org.junit.Assert.assertTrue(descriptor.valid())
+                throw malformed
+            }
         }
+        org.junit.Assert.assertSame(malformed, failure)
+        org.junit.Assert.assertFalse(descriptor.valid())
         assertEquals(before, files())
     }
 
