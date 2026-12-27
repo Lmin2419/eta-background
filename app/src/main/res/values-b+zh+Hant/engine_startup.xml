@@ -1,0 +1,16 @@
+<resources>
+    <string name="engine_preparing">正在準備</string>
+    <string name="engine_preparation_summary">正在準備背景操作，稍等一下。</string>
+    <string name="engine_no_su">找不到 Root 工具。可以改用無線偵錯或在主螢幕上操作。</string>
+    <string name="engine_root_denied">Root 請求被拒絕了。請在 Root 管理員裡檢查授權後再試。</string>
+    <string name="engine_manager_unavailable">還連不上 Root 管理員。請打開它再試。</string>
+    <string name="engine_authorization_timeout">等 Root 授權逾時。請查看授權提示後再試。</string>
+    <string name="engine_verification_timeout">檢查引擎檔案逾時。請檢查剩餘空間後再試。</string>
+    <string name="engine_stop_timeout">舊引擎沒能及時停下。請稍後再試。</string>
+    <string name="engine_replace_timeout">替換引擎檔案逾時。請檢查剩餘空間後再試。</string>
+    <string name="engine_launch_timeout">新引擎啟動逾時。請稍後再試。</string>
+    <string name="engine_handshake_timeout">新引擎沒能及時回應。請稍後再檢查狀態。</string>
+    <string name="engine_restore_timeout">還原引擎檔案逾時。請在設定裡匯出診斷。</string>
+    <string name="engine_interrupted">安裝中斷了。請先檢查引擎狀態再試。</string>
+    <string name="engine_storage_failed">無法寫入引擎檔案。請檢查剩餘空間後再試。</string>
+</resources>

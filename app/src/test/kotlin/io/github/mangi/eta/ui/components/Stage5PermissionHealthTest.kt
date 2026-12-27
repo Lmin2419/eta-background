@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.EnginePreparation
 import io.github.mangi.eta.ui.model.*
 import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
 import kotlinx.coroutines.CompletableDeferred
@@ -216,6 +217,34 @@ class Stage5PermissionHealthTest {
         p.advance(30)
         assertEquals(1, starts)
         assertTrue(actions.isEmpty())
+    }
+
+    @Test
+    fun pendingEngineShowsPreparationWithoutPollingOrRequestingRoot() {
+        var probes = 0
+        val state = allIdsState(emptySet())
+        val probe = EngineReadinessProbe { probes++; false }
+        try {
+            EnginePreparation.publish(true)
+            panel = Stage3TestPanel(activity) {
+                CompositionLocalProvider(LocalLifecycleOwner provides activity, LocalEngineReadinessProbe provides probe) {
+                    PermissionHealthScreen(state, onAction = { actions.add(it) })
+                }
+            }
+            val p = panel!!
+            p.advance(30)
+            assertNotNull(scrollToText(p, activity.getString(R.string.engine_preparing)))
+            assertNull(findNode(activity.getString(R.string.eta_engine_start), p))
+            assertEquals(0, probes)
+            EnginePreparation.publish(false)
+            p.advance(30)
+            scrollToTop(p)
+            assertNotNull(scrollToText(p, activity.getString(R.string.eta_engine_start)))
+            assertEquals(1, probes)
+            assertTrue(actions.isEmpty())
+        } finally {
+            EnginePreparation.publish(false)
+        }
     }
 
     private fun allIdsState(missing: Set<String>): PermissionHealthUiState {

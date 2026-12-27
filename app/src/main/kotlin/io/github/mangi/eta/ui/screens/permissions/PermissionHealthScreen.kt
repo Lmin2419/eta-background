@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.EnginePreparation
 import io.github.mangi.eta.ui.components.*
 import io.github.mangi.eta.ui.model.*
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -29,7 +30,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     val adb by io.github.mangi.eta.agent.device.adb.WirelessAdb.state.collectAsState()
     var shellSwitch by remember { mutableStateOf(io.github.mangi.eta.config.Prefs.shellEngineEnabled()) }
     val shellEngine = !rootReady && shellSwitch && adb.paired
-    val engineReady = rememberEngineReadiness(state, refreshEngine, shellEngine)
+    val preparing by EnginePreparation.preparing.collectAsState()
+    val engineReady = if (preparing) null else rememberEngineReadiness(state, refreshEngine, shellEngine)
     // 引擎没就绪时按钮要真的做事：没有 Root 先去开 Root；有 Root 就直接用 Root 启动引擎，并告诉你结果。
     var startingEngine by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -38,6 +40,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     val starter = LocalEngineStarter.current
     val engine = PermissionHealthItemUi("engine", stringResource(R.string.eta_ready_engine),
         stringResource(when {
+            preparing -> R.string.engine_preparation_summary
             engineReady == true -> R.string.eta_engine_ready_summary
             shellEngine -> R.string.eta_engine_shell_stopped_summary
             !rootReady -> R.string.eta_engine_need_root_summary
@@ -111,8 +114,12 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         // 后台引擎要 Root 或安卓的无线调试，卓易通里都没有，不摆一个点不开的按钮。
         if (!harmony) item(key = "engine") {
             EtaListGroup(title = stringResource(R.string.permission_group_engine)) {
-                PermissionRow(engine, checking = engineReady == null || startingEngine,
-                    busyLabel = if (startingEngine) stringResource(R.string.eta_engine_starting) else null, onActionClick = { onEngine() })
+                PermissionRow(engine, checking = engineReady == null || startingEngine || preparing,
+                    busyLabel = when {
+                        preparing -> stringResource(R.string.engine_preparing)
+                        startingEngine -> stringResource(R.string.eta_engine_starting)
+                        else -> null
+                    }, onActionClick = { onEngine() })
                 if (!rootReady) {
                     EtaPreferenceDivider(hasLeading = false)
                     ShellEngineSection(paired = adb.paired, checked = shellSwitch, onChange = { next ->

@@ -50,6 +50,12 @@ internal object RootAccess {
         refresh(context)
     }
 
+    /** Read the existing grant history without requesting or changing authorization. */
+    @JvmStatic
+    fun previouslyGranted(context: Context): Boolean =
+        state.value.status != RootAccessStatus.DENIED &&
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(LAST_GRANTED, false)
+
     /** 首次发现 su 时请求一次；拒绝后只有显式 request 才会再次申请。 */
     fun refresh(context: Context): Job = startProbe(context, explicit = false)
 
