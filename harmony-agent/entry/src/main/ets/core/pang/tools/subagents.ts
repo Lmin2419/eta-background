@@ -12,6 +12,15 @@ export const childDefaults=():ChildSettings=>({enabled:false,profile:'',model:''
 export const efforts=['','low','medium','high'];
 interface ChildSession {chat:string;name:string;readonly:boolean;history:Message[];}
 interface Document {settings:ChildSettings;sessions:ChildSession[];}
+// SubagentSessionStore.boundHistoryWithNotice. Android's 16 scopes / 24 agents
+// are RAM cache eviction values. Persistent sessions are not deleted on eviction.
+export function childHistory(history:Message[]):Message[]{
+  if(history.length<=96)return history;
+  const drop=history.length-96;
+  const boundary=history.findIndex((item,i)=>i>=drop&&item.role==='user');
+  const start=boundary<0?drop:boundary;
+  return [{role:'user',content:'[Eta 子智能体历史裁剪提示：更早的 '+start+' 条消息已超出保留窗口并省略，以下为最近保留的完整对话轮次。]'},...history.slice(start)];
+}
 function validName(name:string):boolean{return /^[a-z][a-z0-9-]{0,31}$/.test(name)&&name!=='lead';}
 function validSettings(s:ChildSettings):boolean{
   return typeof s.enabled==='boolean'&&typeof s.profile==='string'&&typeof s.model==='string'&&!!s.model===!!s.profile&&
@@ -73,8 +82,8 @@ export class Subagents {
     local:ChatTools|undefined,args:Record<string,unknown>,control:RunControl,clients:Set<OpenAIClient>):Promise<ToolResult>{
     const cfg=this.snapshot();
     if(!cfg.enabled)return error('DISABLED');
-    if(typeof args.description!=='string'||!args.description.trim()||args.description.length>120||
-      typeof args.prompt!=='string'||!args.prompt.trim()||args.prompt.length>24000||
+    if(typeof args.description!=='string'||!args.description.trim()||
+      typeof args.prompt!=='string'||!args.prompt.trim()||
       ['fork','readonly'].some(k=>args[k]!==undefined&&typeof args[k]!=='boolean')||
       ['name','resume'].some(k=>args[k]!==undefined&&(typeof args[k]!=='string'||!validName(String(args[k]))))||
       (args.resume&&(args.fork||args.name)))return error('INVALID_SUBAGENT');
@@ -104,7 +113,7 @@ export class Subagents {
       client=new OpenAIClient({...modelRoute(profile,model),model,apiKey,screenshots:false,sessionId:chat+'-child-'+name,
         reasoningEffort:cfg.effort||profile.reasoningEffort},transport(),defs);
       clients.add(client);
-      const user:Message={role:'user',content:scrub(args.prompt)};
+      const user:Message={role:'user',content:scrub((previous?'':'['+args.description.trim().slice(0,120).replace(/[\uD800-\uDBFF]$/,'')+']\n')+args.prompt.trim())};
       const seed=previous?.history||(args.fork?history():[]);
       const messages:Message[]=[...seed,user];
       for(let step=0;step<cfg.maxSteps;step++){
@@ -114,9 +123,9 @@ export class Subagents {
         const answer=reply.message;
         if(!answer.tool_calls?.length){
           if(typeof answer.content!=='string'||!answer.content.trim())return error('EMPTY_SUBAGENT_RESULT');
-          const result=scrub(answer.content).slice(0,24000);
-          const session:ChildSession={chat,name,readonly,history:[...seed,user,{role:'assistant',content:result}].slice(-16)};
-          await this.update(doc=>({...doc,sessions:[...doc.sessions.filter(s=>s.chat!==chat||s.name!==name),session].slice(-32)}));
+          const result=scrub(answer.content);
+          const session:ChildSession={chat,name,readonly,history:childHistory([...seed,user,{role:'assistant',content:result}])};
+          await this.update(doc=>({...doc,sessions:[...doc.sessions.filter(s=>s.chat!==chat||s.name!==name),session]}));
           return {ok:true,message:result,data:{subagent_id:name,steps:step+1}};
         }
         messages.push(answer);
@@ -126,7 +135,7 @@ export class Subagents {
           const params=JSON.parse(call.function.arguments) as Record<string,unknown>;
           if(typeof params!=='object'||!params||Array.isArray(params))return error('CHILD_BAD_ARGUMENTS');
           const output=await local.device.execute(call.function.name,params,control);
-          messages.push({role:'tool',tool_call_id:call.id,content:scrub(JSON.stringify(output)).slice(0,32000)});
+          messages.push({role:'tool',tool_call_id:call.id,content:scrub(JSON.stringify(output))});
         }
       }
       return error('CHILD_STEP_LIMIT');

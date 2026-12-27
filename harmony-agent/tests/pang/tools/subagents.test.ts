@@ -56,3 +56,19 @@ test('subagent step budget is enforced at execution time',async()=>{
   assert.equal((await f.execute(task)).code,'CHILD_STEP_LIMIT');assert.equal(f.calls.length,8);
   await assert.rejects(f.s.save({...childDefaults(),maxSteps:65}));
 });
+
+test('F5 Android history begins at a complete user boundary, sessions survive beyond 32',async()=>{
+  const f=await setup();
+  for(let i=0;i<35;i++)assert.ok((await f.execute({...task,name:'agent-'+i})).ok);
+  for(let i=0;i<50;i++)assert.ok((await f.execute({description:'next',prompt:'follow'+i,resume:'agent-0'})).ok);
+  const doc=JSON.parse(await f.store.read());
+  assert.equal(doc.sessions.length,35);
+  const history=doc.sessions.at(-1).history;
+  assert.equal(history.length,97);assert.match(history[0].content,/历史裁剪提示/);
+  assert.equal(history[1].role,'user');assert.equal(history[1].content,'follow2');
+  const reopened=new Subagents(f.store);await reopened.load();
+  assert.ok((await f.connect(reopened).device.execute('subagent',
+    {description:'next',prompt:'long'.repeat(7000),resume:'agent-1'},new RunControl())).ok);
+  assert.match(f.bodies.at(-1)!,/Outline/);
+  assert.ok(f.bodies.at(-1)!.includes('long'.repeat(7000)));
+});
