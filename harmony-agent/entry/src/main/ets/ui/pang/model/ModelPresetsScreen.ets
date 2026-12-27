@@ -57,7 +57,7 @@ struct PresetRow{
   @Prop preset:ModelPreset={id:'',name:'',profileId:'',modelId:'',effort:null};
   @Prop modelLabel:ResourceStr='';
   @Prop effortLabel:ResourceStr='';
-  @Prop enabled:boolean=true;
+  @Prop rowEnabled:boolean=true;
   onRename:()=>void=()=>{};
   onRemove:()=>void=()=>{};
   @State private menuVisible:boolean=false;
@@ -84,7 +84,7 @@ struct PresetRow{
       .fillColor($r('app.color.eta_preference_arrow')).matchTextDirection(true).accessibilityLevel('no')
   }
   build(){
-    EtaPreferenceRow({controlId:'model-preset-row-'+this.preset.id,isEnabled:this.enabled,hasCustomTitle:true,hasActions:true,
+    EtaPreferenceRow({controlId:'model-preset-row-'+this.preset.id,isEnabled:this.rowEnabled,hasCustomTitle:true,hasActions:true,
       titleAction:()=>{this.rowTitle();},endActions:()=>{this.arrow();},
       onAction:()=>{this.menuVisible=true;}}).bindMenu(this.menuVisible,this.menu,{onDisappear:()=>{this.menuVisible=false;}})
   }
@@ -209,7 +209,7 @@ export struct ModelPresetsScreen{
   @Builder private renderPresetRows(rows:ModelPreset[]){
     ForEach(rows,(preset:ModelPreset,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      PresetRow({preset,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),enabled:!this.busy,
+      PresetRow({preset,modelLabel:this.modelLabel(preset),effortLabel:this.effortLabel(preset.effort),rowEnabled:!this.busy,
         onRename:()=>this.openName(preset),onRemove:()=>this.remove(preset)})
     },(preset:ModelPreset)=>preset.id+':'+preset.name+':'+String(preset.effort))
   }

@@ -5,7 +5,7 @@ import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/t
 @Component
 struct CompletedTaskRow {
   @Prop row:CompletedLocalChatRecord={conversationId:'',runId:'',title:'',status:'failed',completedAt:null,durationMs:null};
-  @Prop enabled:boolean=false;
+  @Prop rowsEnabled:boolean=false;
   formatTime:(time:number)=>string=()=>'';
   onOpen:(row:CompletedLocalChatRecord)=>void=()=>{};
   private statusLabel():Resource{return this.row.status==='completed'?$r('app.string.task_visual_success'):$r('app.string.task_visual_failed');}
@@ -26,8 +26,8 @@ struct CompletedTaskRow {
       Text(this.row.title||$r('app.string.eta_tasks')).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
       Text(this.subtitle()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
     }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-  }.width('100%').padding({top:S.Dp12,bottom:S.Dp12}).constraintSize({minHeight:S.Dp44}).enabled(this.enabled)
-    .onClick(()=>{if(this.enabled)this.onOpen(this.row);})}
+  }.width('100%').padding({top:S.Dp12,bottom:S.Dp12}).constraintSize({minHeight:S.Dp44}).enabled(this.rowsEnabled)
+    .onClick(()=>{if(this.rowsEnabled)this.onOpen(this.row);})}
 }
 @Component
 export struct CompletedTaskList {
