@@ -3,6 +3,34 @@
     {
       "name": "fold37_recent",
       "value": "最近对话"
+    },
+    {
+      "name": "hig_widget_untitled",
+      "value": "未命名对话"
+    },
+    {
+      "name": "quick_tile_voice_label",
+      "value": "PANG 语音"
+    },
+    {
+      "name": "widget_compose",
+      "value": "写消息"
+    },
+    {
+      "name": "widget_description",
+      "value": "写下一条消息，或打开正在进行的任务"
+    },
+    {
+      "name": "widget_idle",
+      "value": "暂无进行中的任务"
+    },
+    {
+      "name": "widget_name",
+      "value": "对话与任务"
+    },
+    {
+      "name": "widget_running",
+      "value": "%1$d 个任务进行中"
     }
   ]
 }

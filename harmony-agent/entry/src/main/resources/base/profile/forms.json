@@ -1,0 +1,17 @@
+{
+  "forms": [
+    {
+      "name": "PangChat",
+      "displayName": "$string:widget_name",
+      "description": "$string:widget_description",
+      "src": "./ets/widget/ChatCard.ets",
+      "uiSyntax": "arkts",
+      "isDefault": true,
+      "isDynamic": true,
+      "colorMode": "auto",
+      "updateEnabled": false,
+      "defaultDimension": "2*4",
+      "supportDimensions": ["2*2","2*4","4*4"]
+    }
+  ]
+}

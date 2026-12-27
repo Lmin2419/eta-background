@@ -113,6 +113,13 @@ export struct AgentChatInputBar {
   }
   @Builder private composer() {
     Column() {
+      if(this.state.voice.phase==='prompt'){
+        Row({space:S.Dp8}){
+          Button($r('app.string.voice_tap_to_speak')).layoutWeight(1).id('pang-launch-voice')
+            .onClick(()=>{this.controller?.dictate();})
+          Button($r('app.string.voice_use_keyboard')).fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
+        }.width('100%').padding(S.Dp8)
+      }
       if(this.state.voice.continuous||this.state.voice.phase==='waiting'){
         Row({space:S.Dp8}){
           Image($r('app.media.ic_rounded_record_voice_over')).width(C.ActionIconSize).height(C.ActionIconSize)

@@ -1,3 +1,4 @@
+import { LauncherIntent } from '../pang/shell/chatWidget';
 import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
@@ -520,14 +521,53 @@ export class FoundationController {
     return page;
   }
   private incoming:Promise<void>=Promise.resolve();
+  private promptOnForeground='';
+  private async launcherReady():Promise<boolean>{
+    if(!this.ready&&!this.busy)await this.initialize();
+    if(this.busy)await new Promise<void>(resolve=>{
+      const off=this.subscribe(()=>{if(!this.busy){off();resolve();}});
+    });
+    return this.ready;
+  }
+  launchFromDesktop(action:LauncherIntent,id:string):Promise<boolean>{
+    const operation=this.incoming.then(async()=>{
+      if(!await this.launcherReady())return false;
+      const chats=this.ports.chats,previous=chats.selectedId,prior=chats.get(previous);
+      const target=id?chats.get(id):undefined;
+      if(action==='recent'&&(!target||target.archived||!target.turns.length))return false;
+      if(action!=='recent'&&action!=='tasks'&&action!=='voice'&&action!=='new_chat')return false;
+      this.voice.stop();this.promptOnForeground='';this.pickerSession.cancel();this.localSelection.clear();
+      this.mutation=null;this.paneMutation=null;this.navigation.clearLocalPanel();this.search='';
+      this.navigation.push('chat');
+      if(!prior?.turns.length&&this.ports.drafts.message(previous).text){
+        this.ports.drafts.rememberText(previous);
+        await this.flush();
+      }
+      if(action==='recent'||action==='tasks'){
+        if(action==='tasks'&&(!target||target.archived||!this.runtime.active(id)))this.navigateHub('tasks');
+        else await this.selectConversation(id);
+      }else if(action==='voice'&&(!this.ports.voice?.available||!this.ports.voicePreferences?.snapshot().recognition)){
+        this.navigateHub('settings');
+        if(!this.openSettingsCategory('Assistant')||!this.openLinePage('SpeechSettings'))return false;
+      }else{
+        await this.newConversation();
+        if(this.error)return false;
+        if(action==='voice'){
+          // A public Want may be sent by another app. Only the user's in-app tap authorizes audio capture.
+          if(this.isForeground)this.voice.prompt(chats.selectedId);
+          else this.promptOnForeground=chats.selectedId;
+        }
+      }
+      return !this.error;
+    });
+    this.incoming=operation.then(()=>{},()=>{});
+    return operation;
+  }
   /** Receive grants in launch order. Native sharing never starts a model request. */
   receiveShare(rows:ShareRecord[],selfBundle:string):Promise<boolean>{
     const operation=this.incoming.then(async()=>{
-      if(!this.ready&&!this.busy)await this.initialize();
-      if(this.busy)await new Promise<void>(resolve=>{
-        const off=this.subscribe(()=>{if(!this.busy){off();resolve();}});
-      });
-      if(!this.ready)return false;
+      if(!await this.launcherReady())return false;
+      this.promptOnForeground='';
       return this.action(async()=>{
         const share=normalizeSharedContent(rows,selfBundle);
         const chats=this.ports.chats,drafts=this.ports.drafts,shelf=this.ports.attachments;
@@ -1089,6 +1129,10 @@ export class FoundationController {
   foreground(value: boolean): void {
     this.isForeground=value;
     this.voice.foreground(value);
+    if(value&&this.promptOnForeground){
+      const expected=this.promptOnForeground;this.promptOnForeground='';
+      if(expected===this.voiceOwner())this.voice.prompt(expected);
+    }
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
     this.ports.scheduled?.foreground(value);
     if(!value&&this.localSelection.clear())this.changed();
