@@ -234,6 +234,18 @@
     },
     {
       "expect": {
+        "id": "character-detail-name",
+        "text": "local botanist 副本"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "character-detail-name",
+        "text": "local botanist"
+      }
+    },
+    {
+      "expect": {
         "text": "复制角色"
       }
     },
@@ -294,6 +306,18 @@
       "timeout": 10
     },
     {
+      "expect": {
+        "id": "character-detail-name",
+        "text": "local botanist 副本"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "character-detail-name",
+        "text": "local botanist"
+      }
+    },
+    {
       "tap": {
         "text": "删除角色"
       }
@@ -306,6 +330,12 @@
     },
     {
       "expect": {
+        "text": "local botanist 副本"
+      }
+    },
+    {
+      "expect": {
+        "id": "character-delete-target-name",
         "text": "local botanist 副本"
       }
     },
@@ -353,6 +383,27 @@
     },
     {
       "screenshot": "character-copy-deleted-original-remains"
+    },
+    {
+      "tap": {
+        "id": "character-card-role-fixture-1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-detail-name",
+        "text": "local botanist"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "character-detail-name",
+        "text": "local botanist 副本"
+      }
+    },
+    {
+      "screenshot": "character-original-name-after-copy-delete"
     }
   ]
 }
