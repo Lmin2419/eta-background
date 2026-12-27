@@ -92,7 +92,8 @@ export struct AgentModelPicker {
           Text(this.presetOption(preset)?.displayName||$r('app.string.model_presets_unavailable')).fontSize(F.Footnote1)
             .fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
           Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
-          Text(this.label(preset.effort)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+          Text(this.label(preset.effort)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+            .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
         }.width('100%')
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       if(this.presetSelected(preset)){
@@ -292,7 +293,9 @@ export struct AgentModelPicker {
     Column(){
       if(pickerShowsSearch(this.state.picker)){
         TextInput({text:this.typedQuery.show(this.state.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')})
-          .fontSize(F.Body1).onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
+          .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
+          .backgroundColor($r('app.color.pang_surface_sunken')).caretColor($r('app.color.pang_accent'))
+          .onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
           .margin({bottom:S.Dp8})
       }
       List({scroller:this.scroller}){

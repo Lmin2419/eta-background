@@ -38,7 +38,8 @@ export struct PresetNameDialog{
   }
   @Builder private content(){
     TextInput({text:this.name,placeholder:$r('app.string.model_presets_name_hint')})
-      .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).enabled(!this.busy)
+      .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
+      .backgroundColor($r('app.color.pang_surface_sunken')).caretColor($r('app.color.pang_accent')).enabled(!this.busy)
       .id('model-preset-name').onChange((name:string)=>{this.name=name;})
     if(this.failed){
       Text($r('app.string.provider_save_failed')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).margin({top:S.Dp8})
@@ -74,7 +75,8 @@ struct PresetRow{
         Text(this.modelLabel).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(1)
           .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         Text('·').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
-        Text(this.effortLabel).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+        Text(this.effortLabel).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
       }.width('100%')
     }.width('100%').alignItems(HorizontalAlign.Start)
   }

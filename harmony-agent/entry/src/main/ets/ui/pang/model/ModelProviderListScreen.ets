@@ -1,4 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderListScreen.kt @ bc970716.
+// Search field interactions from ui/components/EtaSearchField.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { providerSections, ProviderSections, moveProviderOrder, providerCustomHost, providerDragTarget } from '../../../core/pang/model/providerList';
@@ -11,6 +12,8 @@ import { modelBrandResource } from '../../eta/components/ModelBrandResources';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceRow, EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceDivider, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { renderKey } from '../../../core/eta/renderKey';
@@ -22,6 +25,7 @@ export struct ModelProviderListScreen {
   controller: FoundationController|undefined=undefined;
   onBack: () => void=()=>{};
   @State private query: string='';
+  @State private searchFocused:boolean=false;
   @State private ordering: boolean=false;
   @State private showDisabled: boolean=false;
   @State private orderSaving: boolean=false;
@@ -85,15 +89,33 @@ export struct ModelProviderListScreen {
     }
   }
   @Builder private search() {
-    Row({space:S.Dp8}){
-      Image($r('app.media.pang_symbol_search')).width(S.Dp20).height(S.Dp20)
-        .fillColor($r('app.color.miuix_on_surface_variant_summary')).accessibilityLevel('no')
-      TextInput({text:this.query,placeholder:$r('app.string.ui_search_provider_74e049')})
-        .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
-        .backgroundColor($r('app.color.eta_transparent')).layoutWeight(1)
-        .onChange((v:string)=>{this.query=v;}).id('provider-search')
-    }.width('100%').constraintSize({minHeight:S.Dp44}).borderRadius(S.Dp24)
-      .backgroundColor($r('app.color.miuix_secondary')).padding({left:S.Dp16,right:S.Dp8})
+    Row(){
+      Row({space:S.Dp8}){
+        Image($r('app.media.pang_symbol_search')).width(S.Dp20).height(S.Dp20)
+          .fillColor($r('app.color.pang_text_tertiary')).accessibilityLevel('no')
+        TextInput({text:this.query,placeholder:$r('app.string.ui_search_provider_74e049')})
+          .fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).caretColor($r('app.color.pang_text_primary'))
+          .placeholderColor($r('app.color.pang_text_tertiary')).enterKeyType(EnterKeyType.Search)
+          .backgroundColor($r('app.color.eta_transparent')).layoutWeight(1).padding({top:S.Dp10,bottom:S.Dp10})
+          .accessibilityText($r('app.string.ui_search_provider_74e049')).id('provider-search')
+          .onFocus(()=>{this.searchFocused=true;}).onBlur(()=>{this.searchFocused=false;})
+          .onChange((v:string)=>{this.query=v;})
+        if(this.query.length){
+          Button({type:ButtonType.Normal}){
+            Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_tertiary'))
+          }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+            .focusOnTouch(false).id('provider-search-clear').accessibilityText($r('app.string.eta_clear_search'))
+            .onClick(()=>{this.query='';this.getUIContext().getFocusController().requestFocus('provider-search');})
+        }
+      }.layoutWeight(1).constraintSize({minHeight:S.Dp44}).borderRadius(S.Dp24)
+        .backgroundColor($r('app.color.miuix_secondary')).padding({left:S.Dp14,right:S.Dp4})
+      if(this.searchFocused){
+        Button($r('app.string.action_cancel')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
+          .backgroundColor($r('app.color.eta_transparent')).padding({left:S.Dp8,right:S.Dp8})
+          .constraintSize({minHeight:S.Dp44}).focusOnTouch(false).id('provider-search-cancel')
+          .onClick(()=>{this.query='';hideKeyboard(this.getUIContext());})
+      }
+    }.width('100%')
   }
   @Builder private addIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_add'),color:$r('app.color.eta_preference_blue')})}
   @Builder private catalogIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_storefront'),color:$r('app.color.eta_preference_blue')})}
@@ -115,19 +137,22 @@ export struct ModelProviderListScreen {
     return n===1?$r('app.string.pang_model_count_one',n):$r('app.string.pang_model_count_other',n);
   }
   @Builder private listSummary(p:ModelProfile){
-    Row({space:S.Dp4}){
+    Flex({direction:FlexDirection.Row,alignItems:ItemAlign.Center}){
       if(p.id===this.state.selectedProviderId){
-        Text($r('app.string.pang_model_provider_default')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          .maxLines(1).flexShrink(0)
-        Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
-      }
-      Text(this.modelCountLabel(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).flexShrink(0)
-      if(providerCustomHost(p)){
-        Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
-        Text(providerCustomHost(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        Text($r('app.string.pang_model_provider_default')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
           .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+        Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).flexShrink(0)
+          .margin({left:S.Dp4,right:S.Dp4})
       }
-    }.width('100%').alignItems(VerticalAlign.Center)
+      Text(this.modelCountLabel(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      if(providerCustomHost(p)){
+        Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).flexShrink(0)
+          .margin({left:S.Dp4,right:S.Dp4})
+        Text(providerCustomHost(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(2)
+      }
+    }.width('100%')
   }
   private remove(p:ModelProfile): void {
     if(p.isBuiltIn)return;
@@ -154,12 +179,13 @@ export struct ModelProviderListScreen {
   }
   @Builder private title(p:ModelProfile) {
     Column({space:S.Dp2}){
-      Text(p.name).fontSize(F.Headline1).fontColor(p.isEnabled!==false?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
-        .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+      Text(p.name).fontSize(T.RowTitle).fontColor(p.isEnabled!==false?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
       if(!this.ordering){
         this.listSummary(p)
         // Keep the existing product's protocol status visible in the replacement.
-        Text(this.type(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1)
+        Text(this.type(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
+          .textOverflow({overflow:TextOverflow.Ellipsis})
         if(!implementedProtocol(p.protocol)){Text($r('app.string.eta_port_unavailable')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
       }else if(p.isEnabled===false){
         Text($r('app.string.ui_disabled_0fe5a9')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
@@ -170,9 +196,9 @@ export struct ModelProviderListScreen {
     Button({type:ButtonType.Normal}){
       Image(p.id===this.state.selectedProviderId?$r('app.media.pang_symbol_check_circle_filled'):$r('app.media.ic_rounded_radio_button_unchecked'))
         .width(S.Dp22).height(S.Dp22)
-        .fillColor(p.id===this.state.selectedProviderId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_actions'))
+        .fillColor(p.id===this.state.selectedProviderId?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
     }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
-      .enabled(p.isEnabled!==false&&implementedProtocol(p.protocol))
+      .enabled(p.isEnabled!==false&&implementedProtocol(p.protocol)).accessibilitySelected(p.id===this.state.selectedProviderId)
       .accessibilityText(p.id===this.state.selectedProviderId?$r('app.string.provider_selected'):$r('app.string.provider_set_current'))
       .id('provider-select-'+p.id).onClick(()=>{void this.controller?.selectDefaultProvider(p.id);})
   }
