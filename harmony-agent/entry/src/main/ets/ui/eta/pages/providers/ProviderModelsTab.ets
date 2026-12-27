@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../../core/eta/typedText';
 import { implementedProtocol } from '../../../../core/eta/protocol/foundationProviderBridge';
 import { window } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
@@ -62,6 +63,7 @@ struct ModelEditDialog {
 }
 @Component
 export struct ProviderModelsTab {
+  private typedQuery:TypedText=new TypedText();
   @Prop @Watch('refresh') state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   private source:EtaListDataSource<ProviderModelUi>=new EtaListDataSource<ProviderModelUi>();private entriesKey:string='';private dialog?:CustomDialogController;
   aboutToAppear():void{this.refresh();}aboutToDisappear():void{this.dialog?.close();}
@@ -97,7 +99,7 @@ export struct ProviderModelsTab {
     }.width('100%').padding({left:S.Dp24,right:S.Dp24})}
     List(){
       if(!this.state.editor.selectionMode){ListItem(){ProviderSection({title:$r('app.string.ui_model_management_183414'),content:() => { this.actions(); }})}}
-      ListItem(){TextInput({text:this.state.editor.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp4,bottom:S.Dp8}).onChange((v:string)=>this.controller?.editor.modelSearch(v))}
+      ListItem(){TextInput({text:this.typedQuery.show(this.state.editor.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp4,bottom:S.Dp8}).onChange((v:string)=>this.controller?.editor.modelSearch(this.typedQuery.typed(v)))}
       if(this.state.editor.message||this.state.editor.error){ListItem(){Text(this.state.editor.error||this.state.editor.message).fontSize(F.Body2).fontColor(this.state.editor.error?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary')).padding(S.Dp16)}}
       LazyForEach(this.source,(model:ProviderModelUi)=>{ListItem(){this.row(model)}.padding({left:S.Dp16,right:S.Dp16})},(model:ProviderModelUi)=>renderKey(model.id,model))
     }.width('100%').layoutWeight(1).scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring)

@@ -35,6 +35,9 @@ class Native(unittest.TestCase):
         nodes = drive.own_popups(ours, (400, 800)); self.assertEqual(drive.center(drive.find(nodes, {'text': '归档'})), (150, 320)); self.assertIsNone(drive.find(nodes, {'text': '下面的字'}))
         for other in ('com.ohos.settings', 'com.ohos.permissionmanager'):
             with self.assertRaisesRegex(drive.Stop, '不是 PANG'): drive.own_popups({'children': [window(drive.APP, '30', 'false'), window(other, '40', 'true')]}, (400, 800))
+    def test_random_ids_only_in_the_two_known_places(self):
+        real = 'card-["0f5109ff-6743-47ba-aa46-e7941a6cd0f9","44cfea75-a706-4cb3-80c7-c5184e6a5071",25,"chart"]'
+        self.assertTrue(drive.same_id(real, 'card-["c1","r2",25,"chart"]')); self.assertFalse(drive.same_id(real, 'card-["c1","r2",127,"table"]')); self.assertFalse(drive.same_id('row-' + real[6:42], 'row-c1'))
     def test_actions_stay_on_screen(self):
         phone = drive.Phone(360, 720); phone.nodes = drive.flatten(node('List', '[0,0],[360,720]', id='list'), (360, 720))
         self.assertEqual(drive.act(phone, {'swipe': {'direction': 'up', 'distance': 1.5}}, .5), 'uitest uiInput swipe 180 717 180 2 3600')

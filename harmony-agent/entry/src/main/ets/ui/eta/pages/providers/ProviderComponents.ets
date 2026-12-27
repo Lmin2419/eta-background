@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderComponents.kt,
 // ModelProviderDetailScreen.kt @ 3b1794d. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../../core/eta/typedText';
 import { EtaComponentSizes as S, EtaPageDefaults as P, MiuixFontSizes as F } from '../../../../core/eta/tokens';
 import { EmptyEtaSlot } from '../../components/EtaCard';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle } from '../../components/EtaPreferenceStyle';
@@ -39,11 +40,12 @@ export struct ProviderPage {
 }
 @Component
 export struct ProviderTextField {
+  private typedValue:TypedText=new TypedText();
   @Prop value:string='';@Prop label:ResourceStr='';@Prop isEnabled:boolean=true;@Prop secret:boolean=false;
   onChange:(value:string)=>void=()=>{};
   build(){Column({space:S.Dp4}){
     Text(this.label).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
-    TextInput({text:this.value,placeholder:this.label}).type(this.secret?InputType.Password:InputType.Normal).showPasswordIcon(true)
-      .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(this.isEnabled).onChange(this.onChange)
+    TextInput({text:this.typedValue.show(this.value),placeholder:this.label}).type(this.secret?InputType.Password:InputType.Normal).showPasswordIcon(true)
+      .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(this.isEnabled).onChange((value:string)=>this.onChange(this.typedValue.typed(value)))
   }.width('100%')}
 }

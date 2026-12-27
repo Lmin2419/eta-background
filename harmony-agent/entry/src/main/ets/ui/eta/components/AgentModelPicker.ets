@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentModelPicker.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { AgentModelOptionUi, AgentModelProviderGroupUi } from '../../../core/eta/modelPicker';
 import { EtaComponentSizes as S, MiuixFontSizes as F, EtaChatDefaults as C, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
@@ -31,6 +32,7 @@ class PickerEntry {
 }
 @Component
 export struct AgentModelPickerContent {
+  private typedQuery:TypedText=new TypedText();
   @Prop @Watch('queryChanged') state: ShellState = emptyShellState();
   @Prop isSheet: boolean = false;
   controller: FoundationController | undefined = undefined;
@@ -92,9 +94,9 @@ export struct AgentModelPickerContent {
   build() {
     Column() {
       if(this.isSheet) {
-        TextInput({text:this.state.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')})
+        TextInput({text:this.typedQuery.show(this.state.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')})
           .fontSize(F.Body1).margin({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp8})
-          .onChange((query:string)=>this.controller?.searchModels(query))
+          .onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
         if(this.state.picker.providerGroups.length>1) {
           Scroll() {
             Row({space:S.Dp8}) {

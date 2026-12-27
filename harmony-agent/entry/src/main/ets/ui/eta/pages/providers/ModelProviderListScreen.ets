@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderListScreen.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { resolveProviderSource } from '../../../../core/eta/providerSourceRegistry';
 import { implementedProtocol } from '../../../../core/eta/protocol/foundationProviderBridge';
@@ -15,6 +16,7 @@ import { renderKey } from '../../../../core/eta/renderKey';
 import { providerCustomHost, providerVisibleRowKey, providerVisibleListKey } from '../../../../core/pang/model/providerListDisplay';
 @Component
 export struct ModelProviderListScreen {
+  private typedSearch:TypedText=new TypedText();
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private ordering:boolean=false;
   @State private orderSaving:boolean=false;
@@ -113,7 +115,7 @@ export struct ModelProviderListScreen {
     },(p:ModelProfile)=>providerVisibleRowKey(p,this.state.selectedProviderId))
   }}
   @Builder private content(){Column(){
-    TextInput({text:this.state.providerSearch,placeholder:$r('app.string.ui_search_provider_74e049')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp8}).onChange((value:string)=>this.controller?.searchProviders(value))
+    TextInput({text:this.typedSearch.show(this.state.providerSearch),placeholder:$r('app.string.ui_search_provider_74e049')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp8}).onChange((value:string)=>this.controller?.searchProviders(this.typedSearch.typed(value)))
     if(!this.ordering){ProviderSection({title:$r('app.string.ui_add_new_provider_74df54'),content:() => { this.create(); }})}
     // Keep the mode branch in this observed owner, not inside a child @BuilderParam.
     // ArkUI otherwise retained the former normal row subtree after the ordering toggle changed.

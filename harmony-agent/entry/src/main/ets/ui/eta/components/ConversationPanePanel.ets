@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
 import { ConversationPanelMetrics as M, EtaComponentSizes as S, MiuixFontSizes as F, EtaFontWeights as W } from '../../../core/eta/tokens';
@@ -82,6 +83,7 @@ struct ConversationPaneRow {
 }
 @Component
 export struct ConversationPanePanel {
+  private typedSearch:TypedText=new TypedText();
   @Prop @Watch('syncDialog') state:ShellState=emptyShellState();
   @Prop viewMode:PangConversationPaneMode='sidebar';
   controller:FoundationController|undefined=undefined;
@@ -117,7 +119,7 @@ export struct ConversationPanePanel {
     Row(){
       Text('PANG').fontFamily('serif').fontSize(T.BrandTitle).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
     }.width('100%').padding({left:M.PaneHorizontalPadding+S.Dp8,right:M.PaneHorizontalPadding,top:S.Dp16,bottom:S.Dp4})
-    Search({value:this.state.search,placeholder:$r('app.string.conversation_search_hint')}).id('eta-conversation-search').searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(value))
+    Search({value:this.typedSearch.show(this.state.search),placeholder:$r('app.string.conversation_search_hint')}).id('eta-conversation-search').searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(this.typedSearch.typed(value)))
       .margin({top:M.TopInset,bottom:M.AfterActionBar,left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding})
     List({space:M.RowGap}){
       if(this.state.paneGroups.length===0){ListItem(){Text(this.state.search.trim()?$r('app.string.conversation_no_results'):$r('app.string.conversation_empty')).fontSize(F.Body2).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:M.RowHorizontalPadding,right:M.RowHorizontalPadding,top:M.EmptyVerticalPadding,bottom:M.EmptyVerticalPadding})}}

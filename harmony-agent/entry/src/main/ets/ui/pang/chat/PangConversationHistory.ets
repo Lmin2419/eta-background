@@ -1,5 +1,6 @@
 // Ported from ChatHubTab.kt:143 and ConversationPanePanel.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../core/eta/typedText';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
 import { PangConversationPaneProjection, PangConversationPaneSection, projectPangConversationPane } from '../../../core/pang/chat/conversationPane';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
@@ -16,6 +17,7 @@ function EmptyPangHistoryRow(_item:ConversationSummaryUi) {}
 export struct PangConversationHistory {
   @Prop @Watch('refresh') groups:ConversationDrawerGroup[]=[];
   @Prop @Watch('refresh') searchQuery:string='';
+  private typedSearch:TypedText=new TypedText();
   @Prop @Watch('refresh') archived:boolean=false;
   @Require @BuilderParam rowContent:(item:ConversationSummaryUi)=>void=EmptyPangHistoryRow;
   onBack:()=>void=()=>{};
@@ -74,10 +76,10 @@ export struct PangConversationHistory {
         if(!this.archived){
           ListItem(){Row(){this.backButton()}.width('100%')}
           ListItem(){
-            Search({value:this.searchQuery,placeholder:$r('app.string.conversation_search_hint')})
+            Search({value:this.typedSearch.show(this.searchQuery),placeholder:$r('app.string.conversation_search_hint')})
               .id('pang-history-search').searchButton('').width('100%').constraintSize({minHeight:S.MinTouchTarget})
               .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
-              .onChange((value:string)=>this.onSearchChange(value))
+              .onChange((value:string)=>this.onSearchChange(this.typedSearch.typed(value)))
           }
         }
         if(this.pane.sections.length===0){

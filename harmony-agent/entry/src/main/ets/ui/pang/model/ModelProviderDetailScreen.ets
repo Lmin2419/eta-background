@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderDetailScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { ProviderSection } from '../../eta/pages/providers/ProviderComponents';
@@ -19,6 +20,7 @@ import { modelEndpoint } from '../../../core/model';
 import { implementedProtocol } from '../../../core/eta/protocol/foundationProviderBridge';
 @Component
 export struct ModelProviderDetailScreen {
+  private typedPrompt:TypedText=new TypedText();
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private widthVp:number=S.Dp0;
@@ -49,7 +51,7 @@ export struct ModelProviderDetailScreen {
   @Builder private preferences(){Column(){
     EtaSwitchPreference({title:$r('app.string.ui_enable_this_provider_683a76'),checked:this.state.editor.draft.isEnabled!==false,isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('isEnabled',v)});EtaPreferenceDivider({hasLeading:false})
     Column(){
-      TextArea({text:this.state.editor.draft.systemPrompt||'',placeholder:$r('app.string.ui_system_prompt_word_193981')}).height(S.Dp120).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(!this.state.editor.busy).onChange((v:string)=>this.controller?.editor.text('systemPrompt',v))
+      TextArea({text:this.typedPrompt.show(this.state.editor.draft.systemPrompt||''),placeholder:$r('app.string.ui_system_prompt_word_193981')}).height(S.Dp120).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(!this.state.editor.busy).onChange((v:string)=>this.controller?.editor.text('systemPrompt',this.typedPrompt.typed(v)))
       Text($r('app.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp8})
     }.padding(S.Dp16)
     EtaPreferenceDivider({hasLeading:false})

@@ -63,9 +63,15 @@ def own_popups(layout, screen):
     for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
     return found
 
+def same_id(real, wanted):
+    if real == wanted: return True
+    # 预览里会话和回合的编号固定叫 c1、r2，真的安装包是随机编号：只放过方括号里的这两处，其余照样要一致。
+    if '["c1","r2",' not in wanted: return False
+    return re.fullmatch(re.escape(wanted).replace('"c1"', '"[0-9a-f-]{36}"').replace('"r2"', '"[0-9a-f-]{36}"'), real) is not None
+
 def matches(node, want):
     if node['rect'][2] <= 0 or node['rect'][3] <= 0: return False
-    checks = {'id': node['id'] == want.get('id'), 'text': node['text'] == want.get('text'), 'contains': str(want.get('contains')) in node['text'],
+    checks = {'id': same_id(node['id'], want.get('id') or ''), 'text': node['text'] == want.get('text'), 'contains': str(want.get('contains')) in node['text'],
               'placeholder': str(want.get('placeholder')) in node['placeholder'], 'a11y': node['a11y'] == want.get('a11y'),
               'a11yContains': str(want.get('a11yContains')) in node['a11y'], 'type': node['type'] == want.get('type'), 'enabled': node['enabled'] == want.get('enabled'),
               'attrs': all(str(node['attrs'].get(k)) == str(v) for k, v in (want.get('attrs') or {}).items())}

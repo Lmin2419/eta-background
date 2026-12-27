@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentModelPicker.kt,
 // HomeConversationTopBar.kt and EtaEffortSlider.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { AgentModelOptionUi, AgentModelProviderGroupUi } from '../../../core/eta/modelPicker';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -12,6 +13,7 @@ import { renderKey } from '../../../core/eta/renderKey';
 
 @Component
 export struct AgentModelPicker {
+  private typedQuery:TypedText=new TypedText();
   @Prop @Watch('sync') state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
   onManageModels:(()=>void)|undefined=undefined;
@@ -168,8 +170,8 @@ export struct AgentModelPicker {
   build(){
     Column(){
       if(pickerShowsSearch(this.state.picker)){
-        TextInput({text:this.state.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')})
-          .fontSize(F.Body1).onChange((query:string)=>this.controller?.searchModels(query))
+        TextInput({text:this.typedQuery.show(this.state.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')})
+          .fontSize(F.Body1).onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
           .margin({bottom:S.Dp8})
       }
       Scroll(){

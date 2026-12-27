@@ -27,7 +27,7 @@
   {"tap": {"id": "pang-trial-back", "enabled": true}},
   {"wait": 3},
   {"expect": {"contains": "后台："}},
-  {"swipe": {"direction": "up", "distance": 0.6, "duration": 0.45}},
+  {"swipe": {"direction": "up", "distance": 0.6, "duration": 0.45}, "only": "preview"},
   {"wait": 1},
   {"expect": {"contains": "结束：还在记"}},
   {"tap": {"id": "pang-trial-back"}},
