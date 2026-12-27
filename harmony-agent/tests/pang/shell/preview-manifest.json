@@ -10,5 +10,9 @@
   {
     "file": "62-pang-language-regional-selection.json",
     "page": "pages/PangLanguagePreferencePreview"
+  },
+  {
+    "file": "63-pang-adaptive-workspace-candidate.json",
+    "page": "pages/PangAdaptiveWorkspacePreview"
   }
 ]

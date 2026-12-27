@@ -48,6 +48,9 @@ export struct AgentAppShell {
   controller: FoundationController | undefined = undefined;
   @Prop keyboardVisible: boolean = false;
   @Prop preview: boolean = false;
+  // The candidate outer workspace owns the rail when explicitly supplied.
+  // The normal product and all existing entry points keep the default false.
+  @Prop externalWorkspaceRail:boolean=false;
   private pathStack: NavPathStack = new NavPathStack();
   private pathKey: string = '';
   private syncing: boolean = false;
@@ -263,7 +266,7 @@ export struct AgentAppShell {
     return 'chat';
   }
   private showHub(): boolean {
-    return this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
+    return !this.externalWorkspaceRail && this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {

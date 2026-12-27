@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 
 // Literal source values from app/src/main/res/values*/strings.xml
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
-const keys=['data_backup_title','ui_about_bed172','ui_model_provider_e8c7f5'];
+const keys=['data_backup_title','ui_about_bed172','ui_model_provider_e8c7f5','fold37_recent'];
 const expected:Record<string,string[]>={
-  base:['数据备份','关于','模型提供商'],
-  en_US:['Data Backup','About','Model Providers'],
-  zh_Hant:['資料備份','關於','模型供應商'],
+  base:['数据备份','关于','模型提供商','最近对话'],
+  en_US:['Data Backup','About','Model Providers','Recent conversations'],
+  zh_Hant:['資料備份','關於','模型供應商','最近對話'],
 };
 interface StringRow {name:string;value:string;}
 test('ordinary settings labels use exact fixed Android text in each locale without duplicate declarations',()=>{
@@ -38,7 +38,10 @@ test('generated line resources omit empty files and arrays without hiding stale 
   execFileSync('python3',[fileURLToPath(new URL('pangLineResources.test.py',import.meta.url))],{stdio:'pipe'});
   for(const locale of Object.keys(expected)){
     const folder=new URL('entry/src/main/resources/'+locale+'/element/',project);
-    assert.equal(existsSync(new URL('pang_line_shell.json',folder)),false,locale);
+    // This line now has one newly generated Android key; require it exactly.
+    const shellFile=new URL('pang_line_shell.json',folder);
+    assert.equal(existsSync(shellFile),true,locale);
+    assert.deepEqual(JSON.parse(readFileSync(shellFile,'utf8')),{string:[{name:'fold37_recent',value:expected[locale][3]}]},locale);
     for(const name of readdirSync(folder).filter(name=>/^pang_line_.*\.json$/.test(name))){
       const file=JSON.parse(readFileSync(new URL(name,folder),'utf8'));
       assert.ok(Object.keys(file).length>0,locale+': '+name);
