@@ -1,0 +1,32 @@
+{
+  "android": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "keys": [
+    "imagegen_store_error_read_image_failed"
+  ],
+  "sources": [
+    {
+      "locale": "en_US",
+      "path": "app/src/main/res/values/strings_imagegen.xml",
+      "blob": "24d807d415572f63187f1f70062b2b5188b6748f",
+      "values": [
+        "Could not read image data"
+      ]
+    },
+    {
+      "locale": "base",
+      "path": "app/src/main/res/values-b+zh+Hans/strings_imagegen.xml",
+      "blob": "2110704435c343b1a7c4897d22a7b2dbb37274a2",
+      "values": [
+        "无法读取图片数据"
+      ]
+    },
+    {
+      "locale": "zh_Hant",
+      "path": "app/src/main/res/values-b+zh+Hant/strings_imagegen.xml",
+      "blob": "4775a14416ed71eb55f89084c78ed4e3e095bada",
+      "values": [
+        "無法讀取圖片資料"
+      ]
+    }
+  ]
+}
