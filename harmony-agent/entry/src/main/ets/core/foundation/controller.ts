@@ -41,7 +41,7 @@ import { PangLinePage } from '../pang/base/linePages';
 import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel } from '../pang/model/modelPresets';
 import { DocumentQuery } from '../pang/media/tableReader';
 import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from '../pang/media/chatAttachments';
-import { validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
+import { attachmentExt,validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
 import { ChatTools } from './chatTools';
 import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
@@ -503,7 +503,7 @@ export class FoundationController {
   async previewAttachment(key:string,offset=0,query?:DocumentQuery):Promise<AttachmentPage>{
     const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
     if(!shelf||!validAttachment(key)||!this.attachmentSet(id).has(key))throw Error('附件不可用');
-    const page=await shelf.read(id,key,offset,6000,0,query);
+    const page=await shelf.read(id,key,offset,6000,attachmentExt(key)==='pdf'?-1:0,query);
     if(this.ports.chats.selectedId!==id||!this.attachmentSet(id).has(key))throw Error('附件已变更');
     return page;
   }

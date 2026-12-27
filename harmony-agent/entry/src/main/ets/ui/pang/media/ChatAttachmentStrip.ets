@@ -89,6 +89,15 @@ export struct ChatAttachmentStrip {
       }
       else if(this.page.image){
         Image(this.page.image).width('100%').layoutWeight(1).objectFit(ImageFit.Contain).accessibilityText(attachmentLabel(this.selected))
+        if(this.page.unit==='Page'){
+          Text(this.pagePosition()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          Row({space:S.Dp12}){
+            Button($r('app.string.doc_previous')).enabled((this.page.page||1)>1)
+              .onClick(()=>{void this.readPage(this.selected,[{offset:0,page:(this.page.page||1)-1}]);})
+            Button($r('app.string.doc_next')).id('attachment-pdf-next').enabled((this.page.page||1)<(this.page.count||0))
+              .onClick(()=>{void this.readPage(this.selected,[{offset:0,page:(this.page.page||1)+1}]);})
+          }
+        }
       }else if(this.page.opaque){
         Text(['doc','xls','ppt'].includes(attachmentExt(this.selected))?$r('app.string.doc_legacy'):$r('app.string.doc_attached')).fontColor($r('app.color.miuix_on_surface'))
         Text(String(this.page.bytes||0)+' B').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))

@@ -6,6 +6,7 @@ import { camera, cameraPicker } from '@kit.CameraKit';
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { image } from '@kit.ImageKit';
+import { pdfAttachment } from '../../PdfDevice';
 import { zlib } from '@kit.BasicServicesKit';
 import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
 import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
@@ -160,6 +161,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       if(bytes>MAX_DOCUMENT_BYTES)throw Error('文件过大');
       if(isChatImage(key))return {text:'',image:imageLimit>0?await encodePhoto(path,imageLimit):this.thumbnail(owner,key)};
       const ext=attachmentExt(key),codec=new DocumentCodec();
+      if(ext==='pdf')return await pdfAttachment(path,bytes,query,offset,budget,imageLimit);
       if(['docx','pptx','xlsx'].includes(ext))return await readOffice(await documentBytes(path,bytes),ext,query,offset,budget,codec);
       if(isTextDocument(key)){
         const text=codec.decode(await documentBytes(path,bytes));
