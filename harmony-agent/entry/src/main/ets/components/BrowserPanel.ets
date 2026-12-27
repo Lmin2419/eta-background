@@ -83,8 +83,11 @@ export struct BrowserPanel {
         .onPageBegin(()=>{this.loading=true;this.host.invalidate();})
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch(()=>this.host.invalidate())
-        .onLoadIntercept((event)=>{
-          const url=event?.data.getRequestUrl()||'';
+        // Some ArkWeb runtimes expose only the API 8 callback. Apply the same
+        // navigation policy to both its URL and request variants.
+        .onUrlLoadIntercept((event)=>{
+          const data=event?.data;
+          const url=typeof data==='string'?data:data?.getRequestUrl()||'';
           if(url==='about:blank')return false;
           try{browserAddress(url);return !url.startsWith('https://');}catch(_){this.failed=true;return true;}
         })
