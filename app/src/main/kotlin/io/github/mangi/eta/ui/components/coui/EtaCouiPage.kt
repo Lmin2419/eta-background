@@ -9,6 +9,14 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.layout
@@ -164,7 +172,12 @@ internal fun EtaCouiScaffold(
             top.yukonga.miuix.kmp.theme.MiuixTheme(colors = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme,
                 textStyles = styles.copy(title1 = EtaTheme.type.largeTitle, main = styles.main.copy(fontFamily = io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold))) {
             GlassTopAppBar(
-                modifier = Modifier.etaBarFog(containerColor, top = true) { glassActive }.semantics { heading() },
+                // 状态栏可能矮于挖孔；横屏的缺口还可能贴着返回键。整窗只在这里消费一次。
+                modifier = Modifier.etaBarFog(containerColor, top = true) { glassActive }
+                    .then(if (inWindow) Modifier else Modifier.windowInsetsPadding(
+                        WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))
+                    .semantics { heading() },
                 // 苹果的大标题和卡片左边对齐（离屏幕边 16）。Miuix 把大标题固定内缩 26 且不开放参数：
                 // 这里把顶栏内容层左右各放宽 10，再把返回钮、右侧按钮各往里推 10，按钮仍在原位，
                 // 大标题落到 16；收起后的小标题居中，两边对称放宽不影响。
@@ -186,7 +199,7 @@ internal fun EtaCouiScaffold(
                 backdrop = if (pageBackdrop != null && glassActive) pageBackdrop else null,
                 scrollBehavior = behavior,
                 backgroundAlpha = { 0f },
-                defaultWindowInsetsPadding = !inWindow,
+                defaultWindowInsetsPadding = false,
                 // 放在主页标签里时（16 号方案）没有上一页，不显示返回键。
                 navigationIcon = {
                     if (io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current == null) {
@@ -247,6 +260,7 @@ internal fun EtaCouiLazyPage(
             modifier = Modifier
                 .fillMaxSize()
                 .horizontalCutoutPadding()
+                .navigationBarsPadding()
                 .then(if (extraNestedScroll != null) Modifier.nestedScroll(extraNestedScroll) else Modifier)
                 .scrollEndHaptic()
                 .overScrollVertical()

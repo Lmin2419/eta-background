@@ -68,16 +68,18 @@ internal fun AdaptiveWorkspace(
         }
         if (sizes.rail > 0) {
             PangTabRail(tabs, selected, onTab, badges, Modifier.reveal().width(sizes.rail.dp).fillMaxHeight()
-                .statusBarsPadding().navigationBarsPadding().testTag("workspace-rail"))
+                .displayCutoutPadding().statusBarsPadding().navigationBarsPadding().testTag("workspace-rail"))
         }
         if (page != null && sizes.list > 0) {
-            Box(Modifier.reveal().padding(start = sizes.rail.dp).width(sizes.list.dp).fillMaxHeight()
+            Box(Modifier.reveal().padding(start = sizes.rail.dp).consumeWindowInsets(PaddingValues(start = sizes.rail.dp))
+                .width(sizes.list.dp).fillMaxHeight()
                 .clipToBounds().background(colors.groupedCanvas).testTag("workspace-list")) {
                 list(page)
             }
         }
         // One permanent content slot: width and rail visibility never key or replace NavDisplay.
-        Box(Modifier.fillMaxSize().padding(start = sizes.reserved.dp).clipToBounds()
+        Box(Modifier.fillMaxSize().padding(start = sizes.reserved.dp)
+            .consumeWindowInsets(PaddingValues(start = sizes.reserved.dp)).clipToBounds()
             .graphicsLayer {
                 translationX = -sign * minOf(sizes.reserved, 24).dp.toPx() * (1f - entering.value)
             }.testTag("workspace-detail")) {
@@ -117,7 +119,7 @@ internal fun AdaptiveWorkspace(
 @Composable
 internal fun WorkspaceList(title: Int, state: LazyListState, rows: LazyListScope.() -> Unit) {
     val colors = EtaTheme.colors
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp)) {
+    Column(Modifier.fillMaxSize().displayCutoutPadding().statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp)) {
         Text(stringResource(title), Modifier.padding(horizontal = 10.dp, vertical = 18.dp).semantics { heading() },
             color = colors.textPrimary, style = EtaTheme.type.headline)
         LazyColumn(Modifier.weight(1f), state, verticalArrangement = Arrangement.spacedBy(4.dp),

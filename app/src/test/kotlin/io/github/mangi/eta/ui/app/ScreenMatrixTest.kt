@@ -113,7 +113,8 @@ class ScreenMatrixTest {
         check(pages.isNotEmpty())
         val samples = if (selection == null) listOf(Case(360, 300, false, 100, "zh-CN"),
             Case(600, 960, false, 100, "zh-CN"), Case(411, 896, false, 100, "zh-CN"),
-            Case(250, 428, false, 100, "zh-CN")) else cases
+            Case(250, 428, false, 100, "zh-CN"), Case(600, 411, false, 100, "zh-CN"),
+            Case(840, 600, false, 100, "zh-CN"), Case(250, 428, false, 200, "zh-CN")) else cases
         val dir = File("build/reports/screen-matrix").apply { mkdirs() }
         val failed = mutableListOf<String>()
         for ((name, route) in pages) {
@@ -121,17 +122,13 @@ class ScreenMatrixTest {
             try {
                 inspect(route, samples, File(dir, "$name.tsv")) { panel, sample, audit ->
                     if (selection == null) {
+                        for (issue in audit.issues) failed += "$name ${sample.name}: $issue"
                         if (route == AppRoute.Home) {
                             saveWithCutout(panel, sample, File(dir, "$name-${sample.name}.png"))
-                            for (issue in audit.issues) if (issue.fault == ScreenFault.SystemArea) failed += "${sample.name}: $issue"
                         } else {
                             if (audit.readingOrder.isEmpty() || panel.nodes().any {
                                     it.config.getOrNull(SemanticsProperties.TestTag) == "home-composer"
                                 }) failed += "Missing page or exposed Home on $name"
-                            for (issue in audit.issues) if (issue.fault == ScreenFault.DuplicateName ||
-                                issue.fault == ScreenFault.SmallTarget) {
-                                failed += "$name: $issue"
-                            }
                         }
                     }
                 }
