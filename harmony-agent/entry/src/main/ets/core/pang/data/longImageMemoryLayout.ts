@@ -4,7 +4,8 @@
 import type { LongImageTextBlock } from './selectedLongImageText';
 export const LONG_IMAGE_WIDTH=320,LONG_IMAGE_MAX_HEIGHT=1024,LONG_IMAGE_MAX_PIXELS=2_000_000;
 export const LONG_IMAGE_BODY_FONT='14px sans-serif',LONG_IMAGE_LABEL_FONT='10px sans-serif';
-const MARGIN=27,GAP=12,LINE=20,INSET=7,MAX_BLOCKS=16,MAX_CHARS=6000;
+export const LONG_IMAGE_MAX_BLOCKS=16,LONG_IMAGE_MAX_CHARS=6000;
+const MARGIN=27,GAP=12,LINE=20,INSET=7;
 export interface LongImageLayoutLine { text:string;x:number;y:number;width:number;height:number }
 export interface LongImageLayoutBlock { speaker:'user'|'assistant';top:number;bottom:number;labelY:number;lines:LongImageLayoutLine[] }
 export interface LongImageMemoryLayout { width:number;height:number;blocks:LongImageLayoutBlock[] }
@@ -23,7 +24,7 @@ function widthOf(text:string,measure:(text:string)=>number):number|null{
  * wraps simple Latin, CJK, kana, Hangul and common punctuation at whitespace
  * or scalar boundaries; unsupported wide text is not truncated. */
 export function wrapLongImageLiteral(text:string,maxWidth:number,measure:(text:string)=>number):string[]|null{
-  if(typeof text!=='string'||!Number.isFinite(maxWidth)||maxWidth<=0||text.length>MAX_CHARS||/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/.test(text))return null;
+  if(typeof text!=='string'||!Number.isFinite(maxWidth)||maxWidth<=0||text.length>LONG_IMAGE_MAX_CHARS||/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/.test(text))return null;
   const result:string[]=[];
   for(const paragraph of text.split(/\r\n|\r|\n/)){
     const measured=widthOf(paragraph,measure);if(measured===null)return null;
@@ -48,8 +49,8 @@ export function wrapLongImageLiteral(text:string,maxWidth:number,measure:(text:s
   return result.length<=64?result:null;
 }
 export function layoutLongImageMemory(blocks:readonly LongImageTextBlock[],measure:(text:string)=>number):LongImageMemoryLayout|null{
-  if(!blocks.length||blocks.length>MAX_BLOCKS||blocks.some(b=>!b.text.trim())||
-    blocks.reduce((n,b)=>n+b.text.length,0)>MAX_CHARS)return null;
+  if(!blocks.length||blocks.length>LONG_IMAGE_MAX_BLOCKS||blocks.some(b=>!b.text.trim())||
+    blocks.reduce((n,b)=>n+b.text.length,0)>LONG_IMAGE_MAX_CHARS)return null;
   let y=MARGIN;const placed:LongImageLayoutBlock[]=[];
   try{
     for(const block of blocks){
