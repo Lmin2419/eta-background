@@ -1,23 +1,24 @@
-{
-  "name": "65-pang-attachments",
-  "page": "pages/FoundationPreview",
-  "steps": [
-    {"waitFor":{"id":"pang-attachment-preview-add"},"timeout":20},
-    {"tap":{"id":"pang-attachment-preview-add"}},
-    {"expect":{"id":"pang-attachment-pick-image","enabled":true}},
-    {"expect":{"id":"pang-attachment-pick-camera","enabled":true}},
-    {"tap":{"id":"pang-attachment-pick-file"}},
-    {"waitFor":{"text":"demo.txt"}},
-    {"screenshot":"draft-attachment"},
-    {"tap":{"id":"eta-composer"},"expectChange":false},
-    {"type":"read"},
-    {"tap":{"id":"eta-send","enabled":true}},
-    {"waitFor":{"contains":"这是预览数据"},"timeout":15},
-    {"waitFor":{"a11y":"复制"},"timeout":15},
-    {"tap":{"text":"demo.txt"}},
-    {"expect":{"id":"pang-attachment-page","text":"Synthetic attachment text."}},
-    {"screenshot":"history-attachment"},
-    {"tap":{"id":"pang-attachment-close"}},
-    {"expectMissing":{"id":"pang-attachment-page"}}
-  ]
-}
+{"name": "65-pang-attachments", "page": "pages/FoundationPreview", "steps": [
+  {"waitFor": {"id": "pang-attachment-preview-add"}, "timeout": 20},
+  {"tap": {"id": "pang-attachment-preview-add"}},
+  {"expect": {"id": "pang-attachment-pick-image", "enabled": true}},
+  {"expect": {"id": "pang-attachment-pick-camera", "enabled": true}},
+  {"tap": {"id": "pang-attachment-pick-file"}},
+  {"waitFor": {"text": "My phone"}, "timeout": 15, "only": "device"},
+  {"screenshot": "system-file-picker", "only": "device"},
+  {"back": true, "only": "device"},
+  {"waitFor": {"id": "eta-composer"}, "timeout": 10, "only": "device"},
+  {"expectMissing": {"text": "demo.txt"}, "only": "device"},
+  {"waitFor": {"text": "demo.txt"}, "only": "preview"},
+  {"screenshot": "draft-attachment", "only": "preview"},
+  {"tap": {"id": "eta-composer"}, "expectChange": false, "only": "preview"},
+  {"type": "read", "only": "preview"},
+  {"tap": {"id": "eta-send", "enabled": true}, "only": "preview"},
+  {"waitFor": {"contains": "这是预览数据"}, "timeout": 15, "only": "preview"},
+  {"waitFor": {"a11y": "复制"}, "timeout": 15, "only": "preview"},
+  {"tap": {"text": "demo.txt"}, "only": "preview"},
+  {"expect": {"id": "pang-attachment-page", "text": "Synthetic attachment text."}, "only": "preview"},
+  {"screenshot": "history-attachment", "only": "preview"},
+  {"tap": {"id": "pang-attachment-close"}, "only": "preview"},
+  {"expectMissing": {"id": "pang-attachment-page"}, "only": "preview"}
+]}

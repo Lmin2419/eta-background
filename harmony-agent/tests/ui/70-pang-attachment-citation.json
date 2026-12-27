@@ -1,22 +1,23 @@
-{
-  "name": "70-pang-attachment-citation",
-  "page": "pages/FoundationPreview",
-  "steps": [
-    {"waitFor":{"id":"pang-attachment-preview-add"},"timeout":20},
-    {"tap":{"id":"pang-attachment-preview-add"}},
-    {"tap":{"id":"pang-attachment-pick-file"}},
-    {"waitFor":{"text":"demo.txt"},"timeout":10},
-    {"tap":{"id":"eta-composer"},"expectChange":false},
-    {"type":"cite-fixture-45"},
-    {"tap":{"id":"eta-send","enabled":true}},
-    {"waitFor":{"a11y":"复制"},"timeout":15},
-    {"waitFor":{"text":"文档出处"},"timeout":15},
-    {"screenshot":"native-document-link"},
-    {"tap":{"text":"文档出处"}},
-    {"waitFor":{"id":"pang-attachment-page","text":"Synthetic attachment text."},"timeout":15},
-    {"screenshot":"cited-document-page"},
-    {"tap":{"id":"pang-attachment-close"}},
-    {"waitFor":{"text":"文档出处"},"timeout":10},
-    {"expectMissing":{"id":"pang-attachment-page"}}
-  ]
-}
+{"name": "70-pang-attachment-citation", "page": "pages/FoundationPreview", "steps": [
+  {"waitFor": {"id": "pang-attachment-preview-add"}, "timeout": 20},
+  {"tap": {"id": "pang-attachment-preview-add"}},
+  {"tap": {"id": "pang-attachment-pick-file"}},
+  {"waitFor": {"text": "My phone"}, "timeout": 15, "only": "device"},
+  {"screenshot": "system-file-picker", "only": "device"},
+  {"back": true, "only": "device"},
+  {"waitFor": {"id": "eta-composer"}, "timeout": 10, "only": "device"},
+  {"expectMissing": {"text": "demo.txt"}, "only": "device"},
+  {"waitFor": {"text": "demo.txt"}, "timeout": 10, "only": "preview"},
+  {"tap": {"id": "eta-composer"}, "expectChange": false, "only": "preview"},
+  {"type": "cite-fixture-45", "only": "preview"},
+  {"tap": {"id": "eta-send", "enabled": true}, "only": "preview"},
+  {"waitFor": {"a11y": "复制"}, "timeout": 15, "only": "preview"},
+  {"waitFor": {"text": "文档出处"}, "timeout": 15, "only": "preview"},
+  {"screenshot": "native-document-link", "only": "preview"},
+  {"tap": {"text": "文档出处"}, "only": "preview"},
+  {"waitFor": {"id": "pang-attachment-page", "text": "Synthetic attachment text."}, "timeout": 15, "only": "preview"},
+  {"screenshot": "cited-document-page", "only": "preview"},
+  {"tap": {"id": "pang-attachment-close"}, "only": "preview"},
+  {"waitFor": {"text": "文档出处"}, "timeout": 10, "only": "preview"},
+  {"expectMissing": {"id": "pang-attachment-page"}, "only": "preview"}
+]}

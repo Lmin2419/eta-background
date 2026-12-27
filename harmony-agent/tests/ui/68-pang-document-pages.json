@@ -1,23 +1,24 @@
-{
-  "name": "68-pang-document-pages",
-  "page": "pages/FoundationPreview",
-  "steps": [
-    {"waitFor":{"id":"pang-attachment-preview-add"},"timeout":20},
-    {"tap":{"id":"pang-attachment-preview-add"}},
-    {"tap":{"id":"pang-attachment-pick-file"}},
-    {"waitFor":{"text":"demo.txt"}},
-    {"tap":{"id":"pang-attachment-preview-add"}},
-    {"tap":{"id":"pang-attachment-pick-file"}},
-    {"waitFor":{"text":"data.csv"}},
-    {"tap":{"text":"data.csv"},"settle":2},
-    {"waitFor":{"id":"pang-attachment-page","contains":"B1=Count"}},
-    {"tap":{"id":"attachment-advance","enabled":true},"settle":2},
-    {"waitFor":{"id":"pang-attachment-page","contains":"A9=Last"}},
-    {"expect":{"id":"attachment-advance","enabled":false}},
-    {"tap":{"text":"上一页"},"settle":2},
-    {"waitFor":{"id":"pang-attachment-page","contains":"A2=Alpha"}},
-    {"screenshot":"table-page"},
-    {"tap":{"id":"pang-attachment-close"}},
-    {"expectMissing":{"id":"pang-attachment-page"}}
-  ]
-}
+{"name": "68-pang-document-pages", "page": "pages/FoundationPreview", "steps": [
+  {"waitFor": {"id": "pang-attachment-preview-add"}, "timeout": 20},
+  {"tap": {"id": "pang-attachment-preview-add"}},
+  {"tap": {"id": "pang-attachment-pick-file"}},
+  {"waitFor": {"text": "My phone"}, "timeout": 15, "only": "device"},
+  {"screenshot": "system-file-picker", "only": "device"},
+  {"back": true, "only": "device"},
+  {"waitFor": {"id": "eta-composer"}, "timeout": 10, "only": "device"},
+  {"expectMissing": {"text": "demo.txt"}, "only": "device"},
+  {"waitFor": {"text": "demo.txt"}, "only": "preview"},
+  {"tap": {"id": "pang-attachment-preview-add"}, "only": "preview"},
+  {"tap": {"id": "pang-attachment-pick-file"}, "only": "preview"},
+  {"waitFor": {"text": "data.csv"}, "only": "preview"},
+  {"tap": {"text": "data.csv"}, "settle": 2, "only": "preview"},
+  {"waitFor": {"id": "pang-attachment-page", "contains": "B1=Count"}, "only": "preview"},
+  {"tap": {"id": "attachment-advance", "enabled": true}, "settle": 2, "only": "preview"},
+  {"waitFor": {"id": "pang-attachment-page", "contains": "A9=Last"}, "only": "preview"},
+  {"expect": {"id": "attachment-advance", "enabled": false}, "only": "preview"},
+  {"tap": {"text": "上一页"}, "settle": 2, "only": "preview"},
+  {"waitFor": {"id": "pang-attachment-page", "contains": "A2=Alpha"}, "only": "preview"},
+  {"screenshot": "table-page", "only": "preview"},
+  {"tap": {"id": "pang-attachment-close"}, "only": "preview"},
+  {"expectMissing": {"id": "pang-attachment-page"}, "only": "preview"}
+]}

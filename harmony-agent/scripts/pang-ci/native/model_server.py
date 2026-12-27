@@ -25,6 +25,11 @@ CITATION = '[文档出处](https://files.pang.invalid/00000000-0000-0000-0000-00
 def summarizing(body):
     rows = body.get('messages') or [{}]
     return str(rows[0].get('content')).startswith('你负责为随身助手生成继续任务所需的上下文摘要') and not body.get('tools')
+def titled(body):
+    # 起标题的请求：照着用户那句话回，侧栏里的名字就和没有这个功能时一样，场景好找。
+    rows = json.dumps(body.get('messages') or [], ensure_ascii=False)
+    if '你是对话标题生成器' not in rows or '<conversation_turn>' not in rows: return ''
+    return rows.split('User: ', 1)[1].split('\\n', 1)[0]
 def chunks(text):
     if text == BROKEN: return ['Retained incomplete fixture text.']
     if text == 'cite-fixture-45': return [CITATION]
@@ -55,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if text == 'search-fixture-45':
                 send(json.dumps({'choices': [{'delta': {'tool_calls': [SEARCH]}, 'finish_reason': 'tool_calls'}]})); send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
-            for part in ['预览摘要'] if summarizing(body) else chunks(text):
+            for part in ['预览摘要'] if summarizing(body) else [titled(body)] if titled(body) else chunks(text):
                 time.sleep(pace(text)); send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
             if text == BROKEN: self.wfile.write(b'0\r\n\r\n'); return
             send(json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}))

@@ -127,7 +127,7 @@
     "16-new-conversation.json": {
       "name": "16-new-conversation",
       "original_sha256": "1e9ea8e1bfefec750d50c50c5f43a5fd57dd73d09754e8fb7af316c9b4b825b6",
-      "accepted_sha256": "460d0325b414805dfeea846e863cfe159f6e4902f55dfc0cd5331019682d7758",
+      "accepted_sha256": "4800a15d0c5eb583f2613db1e64e138f3f89927c14df413d13cee1826a679ac6",
       "lines": [
         "chat"
       ]
@@ -445,7 +445,7 @@
         "chat",
         "media"
       ],
-      "accepted_sha256": "e61d269a04f0af86a020d1917ee387122f644c477366809c1090a27ea442e9e5"
+      "accepted_sha256": "0f662cff906c97548c92c115caf3283bf37b6efa82016f85d5db4b0a416428f1"
     },
     "65-pang-backup-password.json": {
       "name": "65-pang-backup-password",
@@ -466,7 +466,7 @@
       "lines": [
         "media"
       ],
-      "accepted_sha256": "a1c8979d107f0dd4f9b36e8becae15218eba3f6e0c38f05cef1cd927495aefbc"
+      "accepted_sha256": "d358e2d0e0f9c1e9923242149ab8cd5d8bc66eefba9d70ff513727ca12d1d96b"
     },
     "media45-speech-settings.json": {
       "name": "media45-speech-settings",
@@ -489,7 +489,7 @@
         "chat",
         "media"
       ],
-      "accepted_sha256": "b5691e6015e6f00103fdddc97000fb32cce44d067751d6eb307a2f4c1328c71c"
+      "accepted_sha256": "aafcd8de4845c43d0f25d09e70611a8aafaf7b6cd12c50848f6b23b51d2301b6"
     }
   }
 }
