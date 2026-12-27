@@ -11,6 +11,14 @@
     {
       "name": "pang_transfer_limits",
       "value": "文件上限 8 MB，最多 50 个对话，每个对话最多 200 轮。内容过长或超出本地容量时，导入会取消。"
+    },
+    {
+      "name": "pang_backup_body_invalid",
+      "value": "无法备份或恢复自定义请求体。请检查安全存储、JSON 格式、重复字段和系统保留字段。每项上限为 16 KB。"
+    },
+    {
+      "name": "pang_backup_model_incompatible",
+      "value": "此备份包含不兼容的模型设置。请检查单模型请求头、重复的模型 ID、思考档位、Vertex AI 和协议覆盖。模型地址必须与服务商使用相同的 HTTPS 来源。"
     }
   ]
 }

@@ -11,6 +11,14 @@
     {
       "name": "pang_transfer_limits",
       "value": "Up to 8 MB, 50 chats and 200 turns per chat. Import stops if messages are too long or the local storage limit is exceeded."
+    },
+    {
+      "name": "pang_backup_body_invalid",
+      "value": "Cannot transfer the custom request body. Check secure storage, JSON syntax, duplicate fields and reserved fields. Each body is limited to 16 KB."
+    },
+    {
+      "name": "pang_backup_model_incompatible",
+      "value": "Incompatible model settings. Check model-specific headers, duplicate model IDs, thinking levels, Vertex AI and protocol overrides. Model URLs must share the provider’s HTTPS origin."
     }
   ]
 }
