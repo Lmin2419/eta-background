@@ -467,6 +467,14 @@
         "media"
       ],
       "accepted_sha256": "a1c8979d107f0dd4f9b36e8becae15218eba3f6e0c38f05cef1cd927495aefbc"
+    },
+    "media45-speech-settings.json": {
+      "name": "media45-speech-settings",
+      "lines": [
+        "media",
+        "shell"
+      ],
+      "accepted_sha256": "f9a57e1ea0f60bf4d5af2f0d07f7bfaec4014210d0ecab673eadfb62ca2b7165"
     }
   }
 }
