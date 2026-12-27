@@ -25,7 +25,7 @@ internal data class ScreenIssue(val fault: ScreenFault, val label: String, val d
 internal data class ScreenAudit(val issues: List<ScreenIssue>, val readingOrder: List<String>)
 
 private data class Region(
-    val id: Int, val parents: Set<Int>, val control: Boolean, val label: String, val bounds: Rect,
+    val id: Int, val parents: Set<Int>, val control: Boolean, val label: String, val bounds: Rect, val emptyEditor: Boolean, val placeholder: Boolean,
 )
 
 /** All coordinates are window pixels. Pass the actual cutout rectangles, including landscape side holes. */
@@ -44,14 +44,22 @@ internal fun auditScreen(
     val reading = mutableListOf<String>()
     val regions = mutableListOf<Region>()
 
+    fun Rect.contains(other: Rect) = left <= other.left && top <= other.top && right >= other.right && bottom >= other.bottom
+
     fun region(n: SemanticsNode, parents: Set<Int>, control: Boolean, label: String, bounds: Rect) {
         if (bounds.isEmpty) return
         if (systemAreas.any { it.overlaps(bounds) }) issues += ScreenIssue(ScreenFault.SystemArea, label, bounds.toString())
+        val placeholder = n.config.getOrNull(SemanticsProperties.TestTag) == "shared-editor-placeholder"
+        val emptyEditor = n.config.getOrNull(SemanticsProperties.EditableText)?.text == ""
         for (other in regions) {
             if (n.id == other.id || other.id in parents || n.id in other.parents) continue
             val intersection = bounds.intersect(other.bounds)
             // A shared edge can round out by one pixel on a non-integral display density.
             if (intersection.width <= 1f || intersection.height <= 1f) continue
+            // A transparent, empty editor can sit directly over its hint while a shared editor moves
+            // between pages. A filled field, two labels or even a partially covered hint still fails.
+            if (emptyEditor && other.placeholder && bounds.contains(other.bounds) ||
+                other.emptyEditor && placeholder && other.bounds.contains(bounds)) continue
             val fault = when {
                 other.control && control -> ScreenFault.ControlOverlap
                 !other.control && !control -> ScreenFault.TextOverlap
@@ -59,7 +67,7 @@ internal fun auditScreen(
             }
             issues += ScreenIssue(fault, label, "${other.label} $intersection")
         }
-        regions += Region(n.id, parents, control, label, bounds)
+        regions += Region(n.id, parents, control, label, bounds, emptyEditor, placeholder)
     }
 
     fun paint(layout: TextLayoutResult, band: Rect, label: String) {
@@ -118,8 +126,12 @@ internal fun auditScreen(
                 var sampled = false
                 for (line in 0 until layout.lineCount) {
                     val text = value.substring(layout.getLineStart(line), layout.getLineEnd(line, visibleEnd = true)).trim()
-                    val box = Rect(start.x + layout.getLineLeft(line), start.y + layout.getLineTop(line),
-                        start.x + layout.getLineRight(line), start.y + layout.getLineBottom(line))
+                    // Center/end alignment can retain the paragraph's wider max constraint after
+                    // BasicText shrinks to its intrinsic width. The reported line width is unchanged.
+                    val width = layout.getLineRight(line) - layout.getLineLeft(line)
+                    val left = layout.getLineLeft(line).coerceIn(0f, (layout.size.width - width).coerceAtLeast(0f))
+                    val box = Rect(start.x + left, start.y + layout.getLineTop(line),
+                        start.x + left + width, start.y + layout.getLineBottom(line))
                     val visible = box.intersect(bounds)
                     if (visible.isEmpty || text.isEmpty()) continue
                     // A partially scrolled line is reachable. A fixed-height child clipping inside that viewport is not.
