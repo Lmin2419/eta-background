@@ -90,11 +90,7 @@ export struct PangProjectsHubTab {
   @Builder private empty(){Column({space:8}){
       Row(){Image($r('app.media.pang_symbol_folder')).width(26).height(26).fillColor($r('app.color.pang_text_secondary'))}.width(56).height(56).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
       Text($r('app.string.projects_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      Text($r('app.string.project_instructions_label')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
-    TextArea({text:this.guidance,placeholder:$r('app.string.project_instructions_placeholder')})
-      .fontSize(T.Body).constraintSize({minHeight:72,maxHeight:128}).maxLength(16000).backgroundColor($r('app.color.pang_surface'))
-      .borderRadius(R.Md).id('project-hub-instructions').enabled(!this.busy).onChange((value:string)=>{this.guidance=value;})
-    Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+      Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
       Button($r('app.string.project_create')).fontSize(T.Body).backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button')).height(44).id('project-hub-empty-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
     }.width('100%').padding({top:48,left:24,right:24})}
   @Builder private chatRow(row:ProjectHubChat){Row(){Text(row.title).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').constraintSize({minHeight:44}).padding({left:62,right:16,top:8,bottom:8}).id('project-hub-chat-'+row.id).onClick(()=>{if(!this.busy)void this.perform(()=>this.onOpenSource(row.id),false);})}
