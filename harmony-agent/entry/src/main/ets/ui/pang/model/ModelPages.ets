@@ -2,6 +2,8 @@
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ModelPresetsScreen } from './ModelPresetsScreen';
 import { UsageScreen } from './UsageScreen';
+import { ModelProviderListScreen } from './ModelProviderListScreen';
+import { ModelProviderDetailScreen } from './ModelProviderDetailScreen';
 import { ConversationDocument } from '../../../core/conversations';
 @Component
 export struct ModelPages {
@@ -16,7 +18,11 @@ export struct ModelPages {
   }
   build(){
     Column(){
-      if(this.name==='ModelPresets'){
+      if(this.name==='ModelProviders'){
+        ModelProviderListScreen({state:this.state,controller:this.controller,onBack:()=>{this.controller?.back();}})
+      }else if(this.name==='ModelProviderDetail'||this.name==='ModelProviderNew'){
+        ModelProviderDetailScreen({state:this.state,controller:this.controller})
+      }else if(this.name==='ModelPresets'){
         ModelPresetsScreen({state:this.state,controller:this.controller,repository:this.controller?.ports.modelPresets,onBack:()=>{this.controller?.back();}})
       }else if(this.name==='Usage'){
         UsageScreen({readSnapshot:()=>this.usageSnapshot(),onBack:()=>{this.controller?.back();}})

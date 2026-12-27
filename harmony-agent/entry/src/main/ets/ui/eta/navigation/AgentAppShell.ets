@@ -5,8 +5,6 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { AppRouteName, encodeRoute } from '../../../core/eta/routes';
 import { EtaPageDefaults as P, EtaProviderDefaults as ProviderMetrics, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { AgentHomeScreen } from '../screens/AgentHomeScreen';
-import { ModelProviderListScreen } from '../pages/providers/ModelProviderListScreen';
-import { ModelProviderDetailScreen } from '../pages/providers/ModelProviderDetailScreen';
 import { RemoteModelImportSheet } from '../pages/providers/RemoteModelImportSheet';
 import { CommunityCatalogScreen, CommunityCatalogProviderScreen } from '../pages/providers/CommunityCatalogScreens';
 import { DiagnosticsPage } from '../screens/DiagnosticsPage';
@@ -190,8 +188,9 @@ export struct AgentAppShell {
         this.error()
         Column() {
           if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, controller:this.controller, page:linePageFromIdentity(name) }) }
-          else if (name === AppRouteName.ModelProviders) { ModelProviderListScreen({ state: this.state, controller: this.controller }) }
-          else if (name === AppRouteName.ModelProviderDetail || name === AppRouteName.ModelProviderNew) { ModelProviderDetailScreen({ state: this.state, controller: this.controller }) }
+          // Retain the existing typed provider navigation and editor lifecycle; all three
+          // product destinations render the model line's real Android-port pages.
+          else if (name === AppRouteName.ModelProviders || name === AppRouteName.ModelProviderDetail || name === AppRouteName.ModelProviderNew) { ModelPages({state:this.state,controller:this.controller,name:name}) }
           else if (name === AppRouteName.CommunityCatalog) { CommunityCatalogScreen({state:this.state,controller:this.controller}) }
           else if (name === AppRouteName.CommunityCatalogProvider) { CommunityCatalogProviderScreen({state:this.state,controller:this.controller}) }
           else if (name === 'HarmonyDiagnostics') { DiagnosticsPage({ state: this.state, controller: this.controller }) }

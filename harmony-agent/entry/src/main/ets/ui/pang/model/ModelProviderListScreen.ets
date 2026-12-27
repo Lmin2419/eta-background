@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderListScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { providerSections, ProviderSections, moveProviderOrder, providerCustomHost, providerDragTarget, providerMembershipKey } from '../../../core/pang/model/providerList';
+import { providerSections, ProviderSections, moveProviderOrder, providerCustomHost, providerDragTarget } from '../../../core/pang/model/providerList';
 import { resolveProviderSource } from '../../../core/eta/providerSourceRegistry';
 import { implementedProtocol } from '../../../core/eta/protocol/foundationProviderBridge';
 import { ModelProfile } from '../../../core/profiles';
@@ -14,6 +14,7 @@ import { EtaPreferenceDivider, EtaPreferenceIcon } from '../../eta/components/Et
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { renderKey } from '../../../core/eta/renderKey';
+import { providerVisibleRowKey, providerVisibleListKey } from '../../../core/pang/model/providerListDisplay';
 
 @Component
 export struct ModelProviderListScreen {
@@ -146,12 +147,20 @@ export struct ModelProviderListScreen {
         .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
     }
   }
+  private type(p:ModelProfile):Resource {
+    if(p.protocol==='anthropic')return $r('app.string.eta_provider_type_anthropic');
+    if(p.protocol==='gemini')return $r('app.string.eta_provider_type_gemini');
+    return $r('app.string.eta_provider_type_openai');
+  }
   @Builder private title(p:ModelProfile) {
     Column({space:S.Dp2}){
       Text(p.name).fontSize(F.Headline1).fontColor(p.isEnabled!==false?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
         .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
       if(!this.ordering){
         this.listSummary(p)
+        // Keep the existing product's protocol status visible in the replacement.
+        Text(this.type(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1)
+        if(!implementedProtocol(p.protocol)){Text($r('app.string.eta_port_unavailable')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
       }else if(p.isEnabled===false){
         Text($r('app.string.ui_disabled_0fe5a9')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       }
@@ -175,7 +184,7 @@ export struct ModelProviderListScreen {
           startAction:()=>{this.logo(p);},titleAction:()=>{this.title(p);},endActions:()=>{this.select(p);},
           onAction:()=>{void this.controller?.openProvider(p.id);},onLongClick:()=>this.remove(p)})
           .opacity(p.isEnabled===false?P.DisabledAlpha:1)
-      },(p:ModelProfile)=>renderKey(p.id,p.name+':'+p.isEnabled+':'+(p.models?.length||0)+':'+providerCustomHost(p)+':'+this.state.selectedProviderId))
+      },(p:ModelProfile)=>providerVisibleRowKey(p,this.state.selectedProviderId))
     }
   }
   @Builder private disabledChevron(){
@@ -201,7 +210,7 @@ export struct ModelProviderListScreen {
     }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .enabled(this.canMove(p.id,direction))
       .id('provider-order-'+(direction<0?'up-':'down-')+p.id)
-      .accessibilityText(direction<0?$r('app.string.provider_i18n_move_up'):$r('app.string.provider_i18n_move_down'))
+      .accessibilityText(direction<0?$r('app.string.pang_provider_order_up',p.name):$r('app.string.pang_provider_order_down',p.name))
       .onClick(()=>{void this.move(p.id,direction);})
   }
   @Builder private dragHandle(p:ModelProfile) {
@@ -266,14 +275,17 @@ export struct ModelProviderListScreen {
         if(this.sections().enabled.length===0&&this.sections().disabled.length===0){this.empty()}
         if(this.sections().enabled.length){
           // The ProviderSection's title prop can update while its captured body stays stale.
-          // Key only the visible enabled group by ordered IDs; the same array supplies count/body.
+          // Native navigation keeps the list mounted below Detail. Rebuild the captured group
+          // when displayed data or selected status changes; key never includes secrets.
           ForEach([this.sections().enabled],(group:ModelProfile[])=>{
             ProviderSection({title:$r('app.string.provider_i18n_enabled_count',group.length),
               content:()=>{this.rows(group);}})
-          },(group:ModelProfile[])=>providerMembershipKey(group))
+          },(group:ModelProfile[])=>providerVisibleListKey(group,this.state.selectedProviderId,this.sections().searching))
         }
         if(this.sections().disabled.length){
-          ProviderSection({content:()=>{this.disabledHeader();}})
+          ForEach([this.sections().disabled],(group:ModelProfile[])=>{
+            ProviderSection({content:()=>{this.disabledHeader();}})
+          },(group:ModelProfile[])=>providerVisibleListKey(group,this.state.selectedProviderId,this.sections().searching)+':'+this.sections().disabledExpanded)
         }
       }
     }.width('100%')

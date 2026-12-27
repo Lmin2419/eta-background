@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { previewController } from '../entry/src/main/ets/core/foundation/previewFixture';
+import { moveProviderOrder } from '../entry/src/main/ets/core/pang/model/providerList';
 
 test('existing preview fixture can create a second provider and save an explicit full stable-ID order',async()=>{
   const controller=previewController();
@@ -28,16 +29,18 @@ test('existing preview fixture can create a second provider and save an explicit
 });
 
 test('provider-order view preserves normal list and sends full expected-order CAS without optimistic mutation',()=>{
-  const path=new URL('../entry/src/main/ets/ui/eta/pages/providers/ModelProviderListScreen.ets',import.meta.url);
+  const path=new URL('../entry/src/main/ets/ui/pang/model/ModelProviderListScreen.ets',import.meta.url);
   const source=readFileSync(path,'utf8');
   assert.match(source,/state\.providerSearch\.trim\(\)/);
   assert.match(source,/state\.chat\.active/);
   assert.match(source,/paneGroups\.some\(group=>group\.items\.some\(item=>item\.isActiveRun\)\)/);
   assert.match(source,/expected=this\.state\.providers\.map\(p=>p\.id\)/);
-  assert.match(source,/next=expected\.slice\(\)/);
+  assert.match(source,/next=moveProviderOrder\(expected,from,from\+direction\)/);
+  const expected=['a','b','c'];const next=moveProviderOrder(expected,1,0);
+  assert.deepEqual(next,['b','a','c']);assert.deepEqual(expected,['a','b','c']);assert.notEqual(next,expected);
   assert.match(source,/reorderProviders\(next,expected\)/);
   assert.doesNotMatch(source,/state\.providers\s*=|state\.providers\.sort\(/);
   assert.match(source,/orderFailed=!\(await this\.controller\.reorderProviders/);
-  assert.match(source,/this\.selected\(p\)/);
+  assert.match(source,/this\.select\(p\)/);
   assert.match(source,/this\.remove\(p\)/);
 });
