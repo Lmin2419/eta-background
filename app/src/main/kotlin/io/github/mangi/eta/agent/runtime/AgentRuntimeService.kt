@@ -5,7 +5,6 @@ import io.github.mangi.eta.agent.overlay.localizedText
 import io.github.mangi.eta.R
 
 import java.util.concurrent.Executors
-import java.util.concurrent.RejectedExecutionException
 import android.annotation.SuppressLint
 import android.app.Service
 import android.app.ActivityOptions
@@ -48,7 +47,6 @@ import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.device.RootAccess
-import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.overlay.AgentHapticFeedback
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
@@ -125,11 +123,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         get() = savedStateRegistryController.savedStateRegistry
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val resultIo = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "agent-result-io") }
     private val serviceMessenger = Messenger(IncomingHandler())
 
     private val runs = RuntimeRunRegistry()
     private val guiControl = GuiControlCoordinator.shared
+    private val results = RuntimeResults(this, runs, guiControl)
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @Volatile private var destroyed = false
     @Volatile private var lastGuiOwnerRunId: String? = null
@@ -334,7 +332,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         finishingCapsule = null
         serviceScope.cancel()
         AgentExecutionService.updateTasks(this, emptyList())
-        resultIo.shutdownNow()
+        results.close()
         mainHandler.removeCallbacksAndMessages(null)
         AgentOverlayClearance.detach(clearanceHost)
         phoneQuestion.dismiss()
@@ -372,7 +370,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 AgentRuntimeWire.MSG_START_RUN -> {
                     val data = msg.data
                     if (data == null) {
-                        finishWithFailure(
+                        results.finishWithFailure(
                             AppStrings.get(R.string.runtime_err_missing_body, "Agent Runtime 请求缺少消息体"),
                             msg.replyTo,
                         )
@@ -384,7 +382,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         AndroidAgentLogger.warnThrottled("runtime_invalid_start_request") {
                             "Agent runtime rejected invalid start request: type=${throwable.safeLogType()}"
                         }
-                        finishWithFailure(
+                        results.finishWithFailure(
                             AppStrings.get(R.string.runtime_err_invalid_format, "Agent Runtime 请求格式无效"),
                             msg.replyTo,
                         )
@@ -393,7 +391,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     val request = incoming.request
                     if (request.runId.isBlank() || (request.operation != AgentRuntimeWire.OP_COMPACT && request.prompt.isBlank() && incoming.images.isEmpty() && !incoming.hasDeferredPrompt)) {
                         incoming.close()
-                        finishWithFailure(
+                        results.finishWithFailure(
                             AppStrings.get(
                                 R.string.runtime_err_missing_input,
                                 "Agent Runtime 请求缺少 runId 或用户输入",
@@ -426,51 +424,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     steerRun(msg.data, msg.replyTo)
                 }
 
-                AgentRuntimeWire.MSG_ACK_RESULT -> {
-                    val runId = AgentRuntimeWire.runIdFromBundle(msg.data ?: return)
-                    dispatchResultIo { AgentRuntimeResultStore.remove(this@AgentRuntimeService, runId) }
-                }
-
-                AgentRuntimeWire.MSG_READ_CONTEXT_RESULT -> {
-                    val runId = AgentRuntimeWire.runIdFromBundle(msg.data ?: return)
-                    val owner = msg.data.getString("context_owner").orEmpty()
-                    val replyTo = msg.replyTo
-                    dispatchResultIo {
-                        val target = AgentRuntimeResultStore.readOwned(this@AgentRuntimeService, runId, owner)
-                        sendResultNow(
-                            replyTo,
-                            target?.result ?: AgentRuntimeWire.RunResult(
-                                runId,
-                                false,
-                                "",
-                                AppStrings.get(
-                                    R.string.runtime_err_full_result_unavailable,
-                                    "完整运行结果不可用",
-                                ),
-                                contextSnapshotRef = runId,
-                            ),
-                        )
-                    }
-                }
-
-                AgentRuntimeWire.MSG_DRAIN_RESULTS -> {
-                    sendDrainedResults(msg.replyTo, msg.data?.getBoolean("complete_result_refs") == true)
-                }
-
-                AgentRuntimeWire.MSG_QUERY_ACTIVE_RUN -> {
-                    sendActiveRun(msg.replyTo)
-                }
-
-                AgentRuntimeWire.MSG_QUERY_ACTIVE_RUNS -> {
-                    sendActiveRuns(msg.replyTo)
-                }
-
-                AgentRuntimeWire.MSG_ATTACH_RUN -> {
-                    attachRun(
-                        runId = AgentRuntimeWire.runIdFromBundle(msg.data ?: return),
-                        replyTo = msg.replyTo,
-                    )
-                }
+                else -> results.handleQuery(msg)
             }
         }
     }
@@ -524,7 +478,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                             AndroidAgentLogger.warnThrottled("runtime_request_prepare_failed") {
                                 "Agent runtime request preparation failed: type=${throwable.safeLogType()}"
                             }
-                            failBeforeExecution(
+                            results.failBeforeExecution(
                                 run,
                                 when (throwable) {
                                     is AgentRuntimeImageTransfer.ImageTransferException ->
@@ -601,8 +555,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     ): RuntimeRunRegistry.Run? {
         if (destroyed) {
             incoming?.close()
-            sendRequestIngestedTo(replyTo, request.runId)
-            sendResultTo(
+            results.sendRequestIngestedTo(replyTo, request.runId)
+            results.sendResultTo(
                 replyTo,
                 AgentRuntimeWire.RunResult(
                     request.runId,
@@ -619,8 +573,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 runId = request.runId,
                 operation = request.operation,
                 onCommitting = { mainHandler.post { if (!destroyed) publishExecutionState() } },
-                eventSink = { event -> sendEventTo(replyTo, event) },
-                resultSink = { result -> sendResultTo(replyTo, result) },
+                eventSink = { event -> results.sendEventTo(replyTo, event) },
+                resultSink = { result -> results.sendResultTo(replyTo, result) },
                 beforeTerminalPublish = { result ->
                     runs.finish(request.runId, session)?.let { finished ->
                         finished.releaseIncoming()
@@ -642,20 +596,20 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 },
             )
             RuntimeRunRegistry.Run(request, session, incoming) {
-                sendRequestIngestedTo(replyTo, request.runId)
+                results.sendRequestIngestedTo(replyTo, request.runId)
             }
         }
         val run = when (admission) {
             is RuntimeRunRegistry.Admission.Accepted -> admission.run
             is RuntimeRunRegistry.Admission.Duplicate -> {
                 incoming?.close()
-                sendRequestIngestedTo(replyTo, request.runId)
+                results.sendRequestIngestedTo(replyTo, request.runId)
                 if (replyTo != null) {
                     val attached = admission.run.session.attach(
-                        eventSink = { event -> sendEventTo(replyTo, event) },
-                        resultSink = { result -> sendResultTo(replyTo, result) },
+                        eventSink = { event -> results.sendEventTo(replyTo, event) },
+                        resultSink = { result -> results.sendResultTo(replyTo, result) },
                     )
-                    if (!attached) sendResultTo(
+                    if (!attached) results.sendResultTo(
                         replyTo,
                         AgentRuntimeWire.RunResult(
                             request.runId,
@@ -674,9 +628,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             }
             is RuntimeRunRegistry.Admission.Rejected -> {
                 incoming?.close()
-                sendRequestIngestedTo(replyTo, request.runId)
+                results.sendRequestIngestedTo(replyTo, request.runId)
                 AndroidAgentLogger.debug { "Agent runtime request rejected: code=${admission.code}" }
-                sendResultTo(replyTo, AgentRuntimeWire.RunResult(
+                results.sendResultTo(replyTo, AgentRuntimeWire.RunResult(
                     request.runId, false, "", admission.message,
                     operation = request.operation, rewriteTargetMessageId = request.rewriteTargetMessageId,
                 ))
@@ -694,7 +648,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 this, "run:${request.runId}", allowBoundFallback = allowBoundFallback,
             ) { mainHandler.post { cancelRun(request.runId) } }
             if (!executionHeld && !allowBoundFallback) {
-                failBeforeExecution(
+                results.failBeforeExecution(
                     run,
                     AppStrings.get(
                         R.string.runtime_err_fgs_start_failed,
@@ -723,25 +677,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         return run
     }
 
-    private fun failBeforeExecution(run: RuntimeRunRegistry.Run, message: String) {
-        run.releaseIncoming()
-        val result = AgentRuntimeWire.RunResult(
-            run.runId, false, "", message,
-            operation = run.request.operation, rewriteTargetMessageId = run.request.rewriteTargetMessageId,
-        )
-        dispatchResultIo {
-            // A cancellation during preparation must commit after the initial entry write,
-            // so a late database write cannot resurrect an already completed task.
-            runCatching { run.entryPersistence.join() }
-            run.session.complete(result) {
-                runCatching { persistRunArtifacts(run.snapshotRequest(), result, emptyList()) }
-                    .onFailure { throwable ->
-                        AndroidAgentLogger.error("Agent runtime preparation result persistence failed: type=${throwable.safeLogType()}")
-                    }
-            }
-        }
-    }
-
     private fun executePreparedRun(run: RuntimeRunRegistry.Run) {
         if (!runs.contains(run)) return
         val screenOnBinding = run.session.controller.register { mainHandler.post(::updateKeepScreenOn) }
@@ -753,13 +688,13 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             try {
                 try { run.entryPersistence.join() } catch (_: Exception) {
                     RuntimeDiagnostics.record("entry_persistence", "checkpoint_failed")
-                    failBeforeExecution(run, "无法保存任务记录，请稍后重试")
+                    results.failBeforeExecution(run, "无法保存任务记录，请稍后重试")
                     return@thread
                 }
                 try {
                     run.session.controller.throwIfCancelled()
                 } catch (_: AgentRunCancelledException) {
-                    failBeforeExecution(run, run.session.controller.cancellationReason)
+                    results.failBeforeExecution(run, run.session.controller.cancellationReason)
                     return@thread
                 }
                 executeRun(run)
@@ -785,7 +720,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 onAcceptedEvent = { event, _ ->
                     handleAcceptedRunEvent(run, event)
                 },
-                persistArtifacts = ::persistRunArtifacts,
+                persistArtifacts = results::persistRunArtifacts,
                 onBackgroundScreenPhase = { phase -> mainHandler.post {
                     if (!destroyed && !run.session.isTerminal) {
                         run.backgroundScreenPhase = phase
@@ -864,22 +799,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
 
-    private fun persistRunArtifacts(
-        request: AgentRuntimeWire.RunRequest,
-        result: AgentRuntimeWire.RunResult,
-        events: List<AgentEvent>,
-    ) {
-        // outbox 是终态与在途 checkpoint 之间的提交点；失败时保留 checkpoint 供下次恢复。
-        persistCompletedRun(request, result)
-        runCatching { persistArchivedRun(request, result, events) }
-            .onFailure { throwable ->
-                AndroidAgentLogger.error(
-                    "Agent runtime archive persistence failed: type=${throwable.safeLogType()}"
-                )
-            }
-        AssistantRunRecovery.changed()
-    }
-
     private fun postTerminalOverlay(
         run: RuntimeRunRegistry.Run,
         result: AgentRuntimeWire.RunResult,
@@ -936,217 +855,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
 
-    private fun sendEventTo(
-        target: Messenger?,
-        event: AgentEvent,
-    ) {
-        runCatching {
-            val msg = Message.obtain(null, AgentRuntimeWire.MSG_EVENT)
-            msg.data = AgentRuntimeWire.eventToBundle(event)
-            target?.send(msg)
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_event_delivery_failed") {
-                "Agent runtime event delivery failed: type=${throwable.safeLogType()}"
-            }
-        }
-    }
-
-    private fun dispatchResultIo(block: () -> Unit) {
-        try {
-            resultIo.execute {
-                try { block() } catch (failure: Exception) {
-                    AndroidAgentLogger.warnThrottled("runtime_result_io_failed") {
-                        "Agent runtime result I/O failed: type=${failure.safeLogType()}"
-                    }
-                }
-            }
-        } catch (_: RejectedExecutionException) {
-            AndroidAgentLogger.info("Agent runtime result delivery deferred after service stop")
-        }
-    }
-
-    private fun sendResultTo(target: Messenger?, result: AgentRuntimeWire.RunResult) {
-        dispatchResultIo { sendResultNow(target, result) }
-    }
-
-    private fun sendResultNow(
-        target: Messenger?,
-        result: AgentRuntimeWire.RunResult,
-    ) {
-        runCatching {
-            val msg = Message.obtain(null, AgentRuntimeWire.MSG_RESULT)
-            msg.data = AgentRuntimeWire.toBundle(result, cacheDir)
-            AgentWireText.send(target, msg)
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_result_delivery_failed") {
-                "Agent runtime result delivery failed: type=${throwable.safeLogType()}"
-            }
-            // 不把传输失败伪装成已交付终态；引用使新客户端保留 outbox，等待完整恢复。
-            val fallback = AgentRuntimeWire.RunResult(
-                result.runId,
-                false,
-                "",
-                AppStrings.get(
-                    R.string.runtime_err_result_transfer_failed,
-                    "完整结果传输失败，已保存的历史未删除。请重新打开会话恢复。",
-                ),
-                contextSnapshotRef = result.runId,
-                operation = result.operation,
-            )
-            try {
-                target?.send(Message.obtain(null, AgentRuntimeWire.MSG_RESULT).apply {
-                    data = AgentRuntimeWire.toBundle(fallback)
-                })
-            } catch (deliveryFailure: Exception) {
-                AndroidAgentLogger.warnThrottled("runtime_result_failure_notice_undelivered") {
-                    "Agent runtime result notice undelivered: type=${deliveryFailure.safeLogType()}"
-                }
-            }
-        }
-    }
-
-    private fun sendRequestIngestedTo(
-        target: Messenger?,
-        runId: String,
-    ) {
-        runCatching {
-            val msg = Message.obtain(null, AgentRuntimeWire.MSG_REQUEST_INGESTED)
-            msg.data = AgentRuntimeWire.ackBundle(runId)
-            target?.send(msg)
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_ingest_ack_failed") {
-                "Agent runtime ingest acknowledgement failed: type=${throwable.safeLogType()}"
-            }
-        }
-    }
-
-    private fun sendDrainedResults(replyTo: Messenger?, referencesOnly: Boolean) {
-        dispatchResultIo { sendDrainedResultsNow(replyTo, referencesOnly) }
-    }
-
-    private fun sendDrainedResultsNow(replyTo: Messenger?, referencesOnly: Boolean) {
-        runCatching {
-            val msg = Message.obtain(null, AgentRuntimeWire.MSG_DRAIN_RESULTS_RESPONSE)
-            msg.data = AgentRuntimeWire.completedRunsToBundle(
-                if (referencesOnly) AgentRuntimeResultStore.pendingPage(this) else AgentRuntimeResultStore.list(this, 8)
-            )
-            replyTo?.send(msg)
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_drain_results_failed") {
-                "Agent runtime drain results failed: type=${throwable.safeLogType()}"
-            }
-        }
-    }
-
-    private fun sendActiveRun(replyTo: Messenger?) {
-        runCatching {
-            val msg = Message.obtain(null, AgentRuntimeWire.MSG_QUERY_ACTIVE_RUN_RESPONSE)
-            val snapshots = runs.snapshots()
-            val runId = snapshots.firstOrNull { it.runId == guiControl.state.value.ownerRunId }?.runId
-                ?: snapshots.firstOrNull()?.runId.orEmpty()
-            msg.data = AgentRuntimeWire.ackBundle(runId)
-            replyTo?.send(msg)
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_active_run_delivery_failed") {
-                "Agent runtime active run delivery failed: type=${throwable.safeLogType()}"
-            }
-        }
-    }
-
-    private fun sendActiveRuns(replyTo: Messenger?) {
-        runCatching {
-            replyTo?.send(Message.obtain(null, AgentRuntimeWire.MSG_QUERY_ACTIVE_RUNS_RESPONSE).apply {
-                data = AgentRuntimeWire.activeRunsToBundle(runs.snapshots())
-            })
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_active_runs_delivery_failed") {
-                "Agent runtime active runs delivery failed: type=${throwable.safeLogType()}"
-            }
-        }
-    }
-
-    private fun attachRun(runId: String, replyTo: Messenger?) {
-        val session = runs.get(runId)?.session
-        val attached = replyTo != null &&
-            runId.isNotBlank() &&
-            session?.runId == runId &&
-            session.attach(
-                eventSink = { event -> sendEventTo(replyTo, event) },
-                resultSink = { result -> sendResultTo(replyTo, result) },
-                onReplayComplete = { sendAttachRunResponse(runId, replyTo, attached = true) },
-            )
-        if (!attached) sendAttachRunResponse(runId, replyTo, attached = false)
-    }
-
-    private fun sendAttachRunResponse(runId: String, replyTo: Messenger?, attached: Boolean) {
-        runCatching {
-            val msg = Message.obtain(null, AgentRuntimeWire.MSG_ATTACH_RUN_RESPONSE)
-            msg.data = AgentRuntimeWire.attachRunResponseBundle(runId, attached)
-            replyTo?.send(msg)
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_attach_run_delivery_failed") {
-                "Agent runtime attach response failed: type=${throwable.safeLogType()}"
-            }
-        }
-    }
-
-    private fun persistCompletedRun(
-        request: AgentRuntimeWire.RunRequest,
-        result: AgentRuntimeWire.RunResult
-    ) {
-        val handoff = request.handoff ?: return
-        AgentRuntimeResultStore.add(
-            this,
-            AgentRuntimeWire.CompletedRun(
-                handoff = handoff,
-                result = result,
-                createdAt = System.currentTimeMillis()
-            )
-        )
-    }
-
-    private fun persistArchivedRun(
-        request: AgentRuntimeWire.RunRequest,
-        result: AgentRuntimeWire.RunResult,
-        events: List<AgentEvent>
-    ) {
-        val handoff = request.handoff ?: return
-        AgentExternalArchivePayload.from(handoff.payload) ?: return
-        val userImagePreviews = if (
-            handoff.source == AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE
-        ) {
-            request.images
-                .asSequence()
-                .take(MAX_ARCHIVED_USER_IMAGE_PREVIEWS)
-                .mapNotNull { image ->
-                    AgentImageCodec.previewFromReference(this, image)?.reference
-                }
-                .toList()
-        } else {
-            emptyList()
-        }
-        AgentRunArchiveStore.add(
-            this,
-            AgentRunArchiveStore.ArchivedRun(
-                handoff = handoff,
-                events = events,
-                result = result,
-                createdAt = System.currentTimeMillis(),
-                userImagePreviews = userImagePreviews,
-            )
-        )
-    }
-
-    private fun finishWithFailure(
-        message: String,
-        replyTo: Messenger? = null,
-    ) {
-        sendResultTo(
-            replyTo,
-            AgentRuntimeWire.RunResult(runId = "", ok = false, content = "", error = message),
-        )
-    }
-
     private fun requestStop(runId: String?) {
         if (runId == null || runs.get(runId) == null) {
             if (!guiControl.state.value.userPaused && displayedRun?.runId == runId &&
@@ -1161,7 +869,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val run = runs.get(runId) ?: return
         if (run.preparing) {
             run.session.controller.cancel()
-            failBeforeExecution(
+            results.failBeforeExecution(
                 run,
                 AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR),
             )
@@ -1179,7 +887,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun steerRun(data: Bundle?, replyTo: Messenger?) {
         if (data == null) {
-            sendSteerResponse("", replyTo, accepted = false)
+            results.sendSteerResponse("", replyTo, accepted = false)
             return
         }
         var runId = ""
@@ -1199,7 +907,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // 暂停时又说了一句，就是让它接着做；这一轮收不下也要先跑完，后面的消息才轮得到。
         if (run != null && text.isNotBlank()) resumeIfPaused(run)
         if (run == null || event == null) {
-            sendSteerResponse(runId, replyTo, accepted = false)
+            results.sendSteerResponse(runId, replyTo, accepted = false)
             return
         }
         AndroidAgentLogger.info(
@@ -1209,24 +917,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (displayedRun === run && guiControl.state.value.ownerRunId == run.runId && !guiControl.state.value.userPaused) {
             state.value = run.overlayState
         }
-        sendSteerResponse(runId, replyTo, accepted = true, supplementIndex = event.index)
-    }
-
-    private fun sendSteerResponse(
-        runId: String,
-        replyTo: Messenger?,
-        accepted: Boolean,
-        supplementIndex: Int = 0,
-    ) {
-        runCatching {
-            val msg = Message.obtain(null, AgentRuntimeWire.MSG_STEER_RESPONSE)
-            msg.data = AgentRuntimeWire.steerResponseBundle(runId, accepted, supplementIndex)
-            replyTo?.send(msg)
-        }.onFailure { throwable ->
-            AndroidAgentLogger.warnThrottled("runtime_steer_response_delivery_failed") {
-                "Agent runtime steer response failed: type=${throwable.safeLogType()}"
-            }
-        }
+        results.sendSteerResponse(runId, replyTo, accepted = true, supplementIndex = event.index)
     }
 
     private fun requestPause(runId: String?) {
@@ -2297,7 +1988,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         /** 注入点击只是一个点，目标控件常贴着胶囊边缘，判定范围向外多留一点。 */
         private const val CAPSULE_CLEARANCE_SLOP_DP = 8
         private const val FALLBACK_SCREEN_CORNER_DP = 28
-        private const val MAX_ARCHIVED_USER_IMAGE_PREVIEWS = 4
     }
 
     private class RuntimeConfigUnavailableException : IllegalStateException()
