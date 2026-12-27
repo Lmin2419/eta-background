@@ -15,6 +15,26 @@
     {
       "name": "eta_characters",
       "value": "角色"
+    },
+    {
+      "name": "eta_delete_group",
+      "value": "删除分组"
+    },
+    {
+      "name": "eta_delete_group_body",
+      "value": "删除分组后，里面的 %1$d 个会话会回到列表，不会被删除"
+    },
+    {
+      "name": "project_delete_confirm_message",
+      "value": "项目内的对话将移回历史对话，不会删除任何消息，也不会删除设备上的本地文件夹。"
+    },
+    {
+      "name": "project_delete_confirm_title",
+      "value": "删除项目「%1$s」？"
+    },
+    {
+      "name": "project_delete_failed",
+      "value": "删除项目失败"
     }
   ]
 }

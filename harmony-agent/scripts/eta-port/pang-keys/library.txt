@@ -4,3 +4,8 @@ eta_characters
 character_action_duplicate
 character_duplicate_name
 character_error_duplicate
+eta_delete_group
+eta_delete_group_body
+project_delete_confirm_title
+project_delete_confirm_message
+project_delete_failed

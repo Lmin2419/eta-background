@@ -20,6 +20,7 @@ import { PangLocalChatNotice } from '../../harmony/PangLocalChatNotice';
 import { PangTaskCenter } from '../../harmony/PangTaskCenter';
 import { PangTrialScreen } from '../../harmony/PangTrialScreen';
 import { LocalConversationImportScreen } from '../pages/import/LocalConversationImportScreen';
+import { LocalProjectDeletionTarget } from '../../../core/eta/presentation/localProjects';
 import { PangProjectsHubTab } from '../../pang/library/PangProjectsHubTab';
 import { PangUsageScreen } from '../../harmony/PangUsageScreen';
 import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
@@ -202,7 +203,7 @@ export struct AgentAppShell {
           else if (name === 'PangLocalRoles') { PangCharacterScreen({ repository: this.controller?.ports.localRoles??null,language:this.state.language, onBack: (): void => { this.controller?.back(); },registerBack:(handler:()=>boolean)=>this.attachLegacyCharacterBack(handler) }) }
           else if (name === 'PangUsage') { PangUsageScreen({ readSnapshot: () => this.gallerySnapshot(), onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangLocalDiagnostics') { PangLocalDiagnosticsScreen({ appReady: this.state.ready, appBusy: this.state.busy, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangProjects') { PangProjectsHubTab({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id),newChatAvailable:this.state.ready&&!!this.controller,onNewConversationInProject:async (id:string):Promise<boolean>=>await (this.controller?.newConversationInLocalProject(id)??Promise.resolve(false)) }) }
+          else if (name === 'PangProjects') { PangProjectsHubTab({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), deletionAvailable:this.state.ready&&!!this.controller,onDelete:(target:LocalProjectDeletionTarget)=>this.deleteProject(target),onOpenSource: (id:string) => this.openGallerySource(id),newChatAvailable:this.state.ready&&!!this.controller,onNewConversationInProject:async (id:string):Promise<boolean>=>await (this.controller?.newConversationInLocalProject(id)??Promise.resolve(false)) }) }
           else if (name === 'PangGallery') { PangGalleryScreen({ readSnapshot: () => this.gallerySnapshot(), onOpenSource: (id: string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); },attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
           else if (name === 'PangTasks') { PangTaskCenter({ view: localTasksFor(this.controller, this.state), controller: this.controller, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangProbe') { PangTrialScreen({ preview: this.preview, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
@@ -252,6 +253,11 @@ export struct AgentAppShell {
     const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
     await c.ports.chats.renameLocalProject(id,name);
     return c.ports.chats.snapshot().projects?.some(p=>p.id===id)===true;
+  }
+  private async deleteProject(target:LocalProjectDeletionTarget):Promise<boolean> {
+    const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
+    await c.ports.chats.deleteLocalProject(target,true);
+    return !c.ports.chats.snapshot().projects?.some(p=>p.id===target.id);
   }
   private async moveProjectConversation(id:string,projectId:string|null):Promise<boolean> {
     const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;

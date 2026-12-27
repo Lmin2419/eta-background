@@ -6,6 +6,22 @@ import type { ConversationDocument } from '../../conversations';
 export interface LocalProject { id: string; name: string; createdAt: number; updatedAt: number }
 export interface LocalProjectSummary { id: string; name: string; updatedAt: number; conversationCount: number }
 export interface LocalProjectConversation { id: string; title: string; projectId: string | null; running: boolean }
+export interface LocalProjectDeletionTarget {
+  id:string; name:string; createdAt:number; updatedAt:number; memberIds:string[]; count:number;
+}
+/** Confirmation binds the named visible project and actual membership,
+ * including empty drafts and archived conversations, not only the visible rows. */
+export function localProjectDeletionTarget(document:ConversationDocument,id:string):LocalProjectDeletionTarget|null{
+  const project=document.projects?.find(p=>p.id===id);
+  if(!project)return null;
+  const members=document.conversations.filter(c=>c.projectId===id);
+  return {id:project.id,name:project.name,createdAt:project.createdAt,updatedAt:project.updatedAt,
+    memberIds:members.map(c=>c.id).sort(),count:members.filter(c=>c.turns.length>0).length};
+}
+export function sameLocalProjectDeletionTarget(a:LocalProjectDeletionTarget,b:LocalProjectDeletionTarget):boolean{
+  return a.id===b.id&&a.name===b.name&&a.createdAt===b.createdAt&&a.updatedAt===b.updatedAt&&a.count===b.count&&
+    a.memberIds.length===b.memberIds.length&&a.memberIds.every((id,index)=>id===b.memberIds[index]);
+}
 export const LOCAL_PROJECT_LIMIT = 50;
 
 export function validLocalProjectName(name: string): string {

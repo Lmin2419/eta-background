@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { AgentContextSnapshot } from './eta/model/conversation';
-import { LocalProject, LOCAL_PROJECT_LIMIT, parseLocalProjects, validLocalProjectName } from './eta/presentation/localProjects';
+import { LocalProject, LocalProjectDeletionTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, parseLocalProjects, validLocalProjectName } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
@@ -274,6 +274,28 @@ export class ConversationRepository {
       this.requireLoaded();const next=clone(this.state),project=next.projects?.find(p=>p.id===id),title=validLocalProjectName(name);
       if(!project)throw Error('项目不存在');if(project.name===title)return;
       project.name=title;project.updatedAt=time(this.now());await this.commit(next);
+    });
+  }
+  /** Android project deletion unassigns members instead of deleting history.
+   * The explicit named confirmation must still match the current local project.
+   * Never remove messages, conversation IDs or any files, even for a blank draft. */
+  async deleteLocalProject(expected:LocalProjectDeletionTarget,confirmed:boolean):Promise<void>{
+    const target=clone(expected);
+    return this.queue(async()=>{
+      this.requireLoaded();
+      if(confirmed!==true)throw Error('未确认删除项目');
+      const current=localProjectDeletionTarget(this.state,target.id);
+      if(!current||!sameLocalProjectDeletionTarget(current,target))throw Error('项目已变化，请重新确认');
+      const next=clone(this.state);
+      for(const conversation of next.conversations){
+        if(conversation.projectId!==target.id)continue;
+        this.idle(conversation);
+        delete conversation.projectId;
+      }
+      next.projects=(next.projects||[]).filter(project=>project.id!==target.id);
+      const previousRaw=this.skipEmpty?await this.storage.read():'';
+      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      await this.commit(next,previousDurable);
     });
   }
   /** Move existing history into/out of theme project only, preserving chat identity and context. */

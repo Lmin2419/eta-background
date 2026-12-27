@@ -15,6 +15,26 @@
     {
       "name": "eta_characters",
       "value": "角色"
+    },
+    {
+      "name": "eta_delete_group",
+      "value": "刪除分組"
+    },
+    {
+      "name": "eta_delete_group_body",
+      "value": "刪除分組後，裡面的 %1$d 個會話會回到列表，不會被刪除"
+    },
+    {
+      "name": "project_delete_confirm_message",
+      "value": "專案內的對話將移回歷史對話，不會刪除任何訊息，也不會刪除裝置上的本機資料夾。"
+    },
+    {
+      "name": "project_delete_confirm_title",
+      "value": "刪除專案「%1$s」？"
+    },
+    {
+      "name": "project_delete_failed",
+      "value": "刪除專案失敗"
     }
   ]
 }
