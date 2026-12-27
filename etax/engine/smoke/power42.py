@@ -321,10 +321,10 @@ def trial(group, number, short=False):
            beforeOn=initial, afterOn=final, passed=ok, released=True, **evidence)
     if not short and (number == 1 or not ok):
         capture("%s-%02d" % (group, number))
-        if group == "boot" and first is None:
+        if group in ("boot", "watch-long") and first is None:
             # Failure was already counted above. Distinguish a missing window
             # from slow cold rendering without extending the pass threshold.
-            note_late_boot(number, start)
+            note_late_boot(number, start, group)
         if group in ("locked", "no-mic", "no-overlay", "foreground", "background", "boot", "killed"):
             # Keep the early image and also capture the settled contents.
             time.sleep(1.8)
@@ -332,14 +332,14 @@ def trial(group, number, short=False):
     return ok
 
 
-def note_late_boot(number, start):
+def note_late_boot(number, start, group="boot"):
     late = None
     while time.monotonic() < start + 30:
         if windows():
             late = round((time.monotonic() - start) * 1000)
             break
         time.sleep(.25)
-    record(stage="late-boot", n=number, lateDrawMs=late)
+    record(stage="late-" + group, n=number, lateDrawMs=late)
 
 
 def pid():
@@ -375,13 +375,13 @@ def home():
     time.sleep(.6)
 
 
-def boot_ready(launcher):
+def boot_ready(launcher, mode="5"):
     # Wait for the same OS work as a real completed boot, not a timer. Do
     # not activate any application or clear/skip any pending receiver.
     wait(lambda: shell("am", "get-started-user-state", "0") == "RUNNING_UNLOCKED",
          45, "user-still-starting")
     shell("am", "wait-for-broadcast-barrier", timeout=75)
-    wait(lambda: configured("5"), 30, "assistant-lost-on-reboot")
+    wait(lambda: configured(mode), 30, "assistant-lost-on-reboot")
     wait(lambda: drawn_launcher(shell("dumpsys", "window", "windows"), launcher),
          60, "boot-launcher-not-visible")
     policy = shell("dumpsys", "window", "policy")

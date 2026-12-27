@@ -154,6 +154,15 @@ class PowerTest(unittest.TestCase):
                              [("am", "get-started-user-state", "0"), ("am", "wait-for-broadcast-barrier"),
                               ("dumpsys", "window", "windows"), ("dumpsys", "window", "policy")])
 
+    def test_watcher_still_requires_power_menu_before_press(self):
+        with patch.object(lab, "shell", side_effect=["RUNNING_UNLOCKED", "", "", "  showing=false"]), \
+             patch.object(lab, "configured", return_value=True) as config, \
+             patch.object(lab, "awake", return_value=True), patch.object(lab, "drawn_launcher", return_value=True), \
+             patch.object(lab, "press") as send:
+            lab.boot_ready("com.example.home", mode="1")
+            config.assert_called_once_with("1")
+            send.assert_not_called()
+
     def test_input_error_does_not_wait_forever_or_replay(self):
         with patch.object(lab, "input_writer", side_effect=RuntimeError("unavailable")) as sender, \
              patch.object(lab, "windows", return_value=set()), patch.object(lab, "awake", return_value=True):
