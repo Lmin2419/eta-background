@@ -457,7 +457,7 @@ private const val GLIDE_DEGREES = 90f
 @Composable
 internal fun rememberCapsuleBirth(): Pair<Animatable<Float, *>, Animatable<Float, *>> {
     val motion = EtaTheme.motion
-    val card = LocalCapsulePart.current == CapsulePart.Card
+    val card = LocalRestoredCapsule.current || LocalCapsulePart.current == CapsulePart.Card
     val grow = remember { Animatable(if (motion.reduceMotion || card) 1f else 0f) }
     val drop = remember { Animatable(if (card) 1f else 0f) }
     LaunchedEffect(Unit) {

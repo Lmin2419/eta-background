@@ -6,6 +6,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import io.github.mangi.eta.ui.app.ContinueInterrupted37
 import io.github.mangi.eta.ui.app.ModelIssueCard37
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.ui.screens.desktop.DesktopErrorLink
 import io.github.mangi.eta.ui.app.RetryCountdown37
 import io.github.mangi.eta.ui.app.WaitingForNetwork37
 import io.github.mangi.eta.ui.app.OfflineTurn37
@@ -429,6 +431,10 @@ internal fun ChatMessageItem(
             RetryCountdown37(windowId, modifier, progress) {
                 Text(stringResource(R.string.system_notice_model_retry) + progress, modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             }
+        } else if (message.code == SystemNoticeCode.RuntimeFailed && LocalRemoteComposer.current != null &&
+            !message.detail.isNullOrBlank()) {
+            val error = remember(message.detail) { DesktopBridgeException("error", message.detail) }
+            DesktopErrorLink(error, modifier, showSummary = true)
         } else if (message.code == SystemNoticeCode.RuntimeFailed &&
             io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
             ModelIssueCard37(message.id, message.detail.orEmpty(), modifier,

@@ -496,6 +496,43 @@ class AgentRuntimeScreenOnTest {
         }
     }
 
+    @Test
+    fun rotatingWithAnOpenCardDetachesBothWindowsAndKeepsTheRun() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        io.github.mangi.eta.agent.device.HarmonyContainer.forTest = true
+        val original = org.robolectric.RuntimeEnvironment.getQualifiers()
+        val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = controller.get()
+            val run = service.registerRun("rotate", ownsGui = false)
+            service.invoke("publishExecutionState")
+            service.invoke("toggleCapsule")
+            val card = service.field<io.github.mangi.eta.agent.overlay.CapsuleCardWindow>("capsuleCard")
+            val expanded = service.field<MutableState<Boolean>>("capsuleExpanded")
+            assertTrue(card.showing && expanded.value)
+            fun turn(direction: String) {
+                org.robolectric.RuntimeEnvironment.setQualifiers(direction)
+                service.onConfigurationChanged(service.resources.configuration)
+            }
+            turn("+land")
+            assertFalse(card.showing || expanded.value)
+            assertNull(service.field<ComposeView?>("capsuleView"))
+            service.invoke("publishExecutionState")
+            assertNull(service.field<ComposeView?>("capsuleView"))
+            turn("+port")
+            assertNull(service.field<ComposeView?>("capsuleView"))
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(750))
+            org.junit.Assert.assertNotNull(service.field<ComposeView?>("capsuleView"))
+            assertFalse(card.showing || expanded.value)
+            assertTrue(service.field<RuntimeRunRegistry.Run?>("displayedRun") === run && !run.session.isTerminal)
+        } finally {
+            controller.destroy()
+            org.robolectric.RuntimeEnvironment.setQualifiers(original)
+            io.github.mangi.eta.agent.device.HarmonyContainer.forTest = null
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
     /** 31.1：选「悬浮胶囊」时有实况也画胶囊；选「系统实况通知」时没有实况也不画。 */
     @Test
     @Config(sdk = [37])

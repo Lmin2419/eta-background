@@ -148,7 +148,8 @@ internal fun TaskIsland(
     val part = LocalCapsulePart.current
     // 盖上来的卡片一出现就是收起的样子，和下面挂着的那个一样，不再从摄像头里长一遍。
     val onTop = part == CapsulePart.Card
-    val birth = remember(plan) { Animatable(if (motion.reduceMotion || expanded || onTop) 1f else 0f) }
+    val restored = LocalRestoredCapsule.current
+    val birth = remember(plan) { Animatable(if (restored || motion.reduceMotion || expanded || onTop) 1f else 0f) }
     LaunchedEffect(tucked, plan, motion) { birth.animateTo(if (tucked) 0f else 1f, if (tucked) motion.calm() else motion.morph()) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()

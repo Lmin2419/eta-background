@@ -1,7 +1,7 @@
 name: Eta disposable Android
 on:
   push:
-    branches: [codex36/a, codex36/all, codex37/1, codex37/7, codex37/9, codex37/all, codex38/1, codex38/4, codex38/7, codex38/10, codex38/all, codex39/0, codex39/1, codex39/2, codex39/5, codex39/12, codex39/all, codex42/1, codex42/2, codex42/6, codex42/7, codex42/8, codex42/9, codex42/10, codex42/all]
+    branches: [codex36/a, codex36/all, codex37/1, codex37/7, codex37/9, codex37/all, codex38/1, codex38/4, codex38/7, codex38/10, codex38/all, codex39/0, codex39/1, codex39/2, codex39/5, codex39/12, codex39/all, codex42/1, codex42/2, codex42/6, codex42/7, codex42/8, codex42/9, codex42/10, codex42/all, codex43/1, codex43/3, codex43/4, codex43/5, codex43/6, codex43/7, codex43/8, codex43/all]
     paths-ignore: ["etax/design/**", "docs/**", "harmony-agent/**", "dsh-bridge/**", "*.md", "etax/README.md"]
 permissions:
   contents: read
@@ -23,9 +23,11 @@ jobs:
         run: |
           # Block 0's final evidence commit may follow several [skip ci]
           # changes. Validate every available suite, not just its last diff.
-          if [[ "$GITHUB_REF_NAME" == codex42/10 ]]; then
+          if [[ "$GITHUB_REF_NAME" == codex43/1 || "$GITHUB_REF_NAME" == codex43/3 ]]; then
+            echo 'suites=["overlay"]'
+          elif [[ "$GITHUB_REF_NAME" == codex42/10 ]]; then
             echo 'suites=["power"]'
-          elif [[ "$GITHUB_REF_NAME" == codex39/0 || "$GITHUB_REF_NAME" == codex39/all || "$GITHUB_REF_NAME" == codex42/all ]]; then
+          elif [[ "$GITHUB_REF_NAME" == codex39/0 || "$GITHUB_REF_NAME" == codex39/all || "$GITHUB_REF_NAME" == codex42/all || "$GITHUB_REF_NAME" == codex43/all ]]; then
             python3 etax/engine/smoke/select_suites.py --all
           else
             python3 etax/engine/smoke/select_suites.py "$BEFORE"

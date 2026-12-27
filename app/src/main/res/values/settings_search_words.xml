@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 设置搜索用的词：不显示在界面上，只用来搜到「在这一行点进去的页面里」的设置和常见叫法。 -->
 <resources>
+  <string name="settings_words_phone_system">Android phone, HarmonyOS phone, Zhuoyitong, Huawei, tablet, dynamic island, capsule</string>
   <string name="settings_words_appearance">Dark mode, night, colors, accent, dynamic island, capsule, pill, floating, screen glow, edge light, run indicators, live updates, camera cutout, swipe back</string>
   <string name="settings_words_run_indicators">Dynamic island, capsule, pill, floating, screen glow, edge light, live updates, progress, camera cutout</string>
   <string name="settings_words_permissions">Turn everything on, one tap, wireless debugging, ADB, pairing code, Shizuku, root, accessibility, overlay, notifications, battery, background running, microphone, location, calendar, all files, engine, background screen</string>
