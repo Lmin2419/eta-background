@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_import_intro",
-      "value": "Choose one local JSON file (up to 8 MB). Only user and assistant text is imported; attachments, tools, settings, credentials and background tasks are omitted. Nothing is sent automatically."
+      "value": "Choose one local JSON file (up to 8 MB). ChatGPT and Claude also support ZIP archives up to 64 MiB with up to 8 MB of chat JSON. Only user and assistant text is imported; attachments, tools, settings, credentials and background tasks are omitted. Nothing is sent automatically."
     },
     {
       "name": "pang_import_choose",
@@ -22,7 +22,7 @@
     },
     {
       "name": "pang_import_read_failed",
-      "value": "Could not read this JSON or the format is unsupported. History is unchanged."
+      "value": "Could not read this file or the format is unsupported. History is unchanged."
     },
     {
       "name": "pang_import_save_failed",

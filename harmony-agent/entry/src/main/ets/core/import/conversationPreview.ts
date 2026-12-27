@@ -5,7 +5,7 @@ import { exceedsLocalJsonByteLimit, parseBoundedLocalJson } from './boundedLocal
 export type ConversationImportSource = 'chatgpt' | 'claude' | 'pang';
 export type ImportedTextRole = 'user' | 'assistant';
 export interface ImportTextMessage { readonly role: ImportedTextRole; readonly text: string; readonly sourceOrder: number }
-export interface ImportTextConversation { readonly candidateId: string; readonly title: string; readonly messages: readonly ImportTextMessage[] }
+export interface ImportTextConversation { readonly createdAt?:number; readonly updatedAt?:number; readonly candidateId: string; readonly title: string; readonly messages: readonly ImportTextMessage[] }
 export interface ImportTextPreview {
   readonly source: ConversationImportSource;
   readonly conversations: readonly ImportTextConversation[];
@@ -74,6 +74,7 @@ function chatgpt(raw: unknown, b: PreviewBuilder): void {
   const ids = new Set<string>();
   for (const value of list(raw, MAX_CONVERSATIONS)) {
     const conversation = obj(value);
+    if(Array.isArray(conversation.chat_messages))return fail();
     unique(ids, conversation.id ?? conversation.conversation_id);
     const name = title(conversation.title);
     const mapping = obj(conversation.mapping);
@@ -88,18 +89,18 @@ function chatgpt(raw: unknown, b: PreviewBuilder): void {
       const node = obj(mapping[id]);
       if (node.id !== undefined && node.id !== id) return fail();
       chain.push(node);
-      next = node.parent;
+      next = node.parent ?? null;
       if (chain.length > MAX_MESSAGES) return fail();
     }
     b.skip(keys.length - visited.size);
     const messages: ImportTextMessage[] = [];
     for (const [order,node] of chain.reverse().entries()) {
-      if (node.message === null) continue;
+      if (node.message === null || node.message === undefined) continue;
       const message = obj(node.message);
       const role = obj(message.author).role;
       if (role !== 'user' && role !== 'assistant') { b.skip(); continue; }
       const content = obj(message.content);
-      if (content.content_type !== 'text') { b.skip(); continue; }
+      if (content.content_type !== 'text' && content.content_type !== 'multimodal_text') { b.skip(); continue; }
       const parts: string[] = [];
       for (const part of list(content.parts, 300)) {
         if (typeof part === 'string') parts.push(text(part)); else b.skip();
@@ -113,12 +114,14 @@ function claude(raw: unknown, b: PreviewBuilder): void {
   const ids = new Set<string>();
   for (const value of list(raw, MAX_CONVERSATIONS)) {
     const conversation = obj(value);
+    if(conversation.mapping !== null && conversation.mapping !== undefined)return fail();
     unique(ids, conversation.uuid);
     const name = title(conversation.name);
     const rows = list(conversation.chat_messages, MAX_MESSAGES); b.inspect(rows.length);
     const messages: ImportTextMessage[] = [], messageIds = new Set<string>();
     for (const [order,row] of rows.entries()) {
-      const message = obj(row); unique(messageIds, message.uuid);
+      const message = obj(row);
+      if(message.uuid !== undefined && message.uuid !== null)unique(messageIds, message.uuid);
       const role = message.sender === 'human' ? 'user' : message.sender === 'assistant' ? 'assistant' : undefined;
       if (!role) { b.skip(); continue; }
       const parts: string[] = [];
@@ -127,7 +130,8 @@ function claude(raw: unknown, b: PreviewBuilder): void {
           const block = obj(value);
           if (block.type === 'text') parts.push(text(block.text)); else b.skip();
         }
-      } else if (typeof message.text === 'string') parts.push(text(message.text));
+      }
+      if (!parts.length && typeof message.text === 'string') parts.push(text(message.text));
       const m = b.message(role, parts.join('\n'), order); if (m) messages.push(m);
     }
     b.add(name, messages);

@@ -294,10 +294,12 @@ export class ConversationRepository {
       const now=this.now();
       if(!Number.isFinite(now)||now<0)throw new Error('本地时间无效；没有修改历史');
       for(const item of plan){
+        const createdAt=Math.min(item.createdAt??item.updatedAt??now,now);
+        const updatedAt=Math.max(createdAt,Math.min(item.updatedAt??createdAt,now));
         const turns:ChatTurn[]=item.turns.map(turn=>({id:fresh(),request:turn.request,reply:turn.reply,
-          status:turn.missingReply?'interrupted':'completed',mode:'chat',modelLabel:'',startedAt:now,endedAt:now,steps:[],
+          status:turn.missingReply?'interrupted':'completed',mode:'chat',modelLabel:'',startedAt:createdAt,endedAt:updatedAt,steps:[],
           notice:turn.missingReply?'本地导入的末条记录没有回复；没有发送请求。':''}));
-        next.conversations.push({id:fresh(),title:item.title,createdAt:now,updatedAt:now,profileId:'',mode:'chat',turns});
+        next.conversations.push({id:fresh(),title:item.title,createdAt,updatedAt,profileId:'',mode:'chat',turns});
       }
       const previousRaw=this.skipEmpty?await this.storage.read():'';
       const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;

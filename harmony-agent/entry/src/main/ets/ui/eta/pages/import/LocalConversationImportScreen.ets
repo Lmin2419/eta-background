@@ -1,11 +1,12 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/backup/ExternalChatPreviewSheet.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
-// Local ArkUI adaptation of picker, preview and confirmation; text-only selected conversation append, not Android ZIP import.
+// Local ArkUI adaptation of picker, preview and confirmation; text-only append from selected JSON or Android-compatible conversation ZIP.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { CHAT_LIMITS } from '../../../../core/conversations';
 import { ConversationImportSource, ImportTextPreview, ImportTextConversation, previewSelectedConversationJson } from '../../../../core/import/conversationPreview';
 import { planLocalTextImport, selectLocalTextImport } from '../../../../core/import/localConversationImport';
+import { externalChatPages } from '../../../../core/import/externalChatArchive';
 import { chooseLocalConversationJson } from '../../../../platform/LocalConversationJsonPicker';
 import { EtaComponentSizes as S } from '../../../../core/eta/tokens';
 import { PangSpacing as P, PangShapes as R, PangTypography as T } from '../../../../core/eta/pangTokens';
@@ -21,6 +22,8 @@ export struct LocalConversationImportScreen {
   attachCanLeave:(check:()=>boolean)=>()=>void=(_check:()=>boolean)=>()=>{};
   private releaseCanLeave:()=>void=()=>{};
   @State private source:ConversationImportSource='chatgpt';
+  private batches:ImportTextPreview[]=[];
+  @State private batch:number=0;
   @State private preview:ImportTextPreview|undefined=undefined;
   @State private selecting:boolean=false;
   @State private saving:boolean=false;
@@ -35,33 +38,41 @@ export struct LocalConversationImportScreen {
   private disposed:boolean=false;
   aboutToAppear():void{this.disposed=false;this.releaseCanLeave=this.attachCanLeave(()=>!this.saving);}
   aboutToDisappear():void{
-    this.disposed=true;this.releaseCanLeave();this.releaseCanLeave=()=>{};this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.preview=undefined;this.selectedIds=[];this.eligible=false;
+    this.disposed=true;this.releaseCanLeave();this.releaseCanLeave=()=>{};this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.batches=[];this.batch=0;this.preview=undefined;this.selectedIds=[];this.eligible=false;
   }
   private current(token:number):boolean{return !this.disposed&&this.generation===token;}
   private invalidate():void{
-    this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.preview=undefined;this.selectedIds=[];this.eligible=false;this.selecting=false;this.status='';this.problem='';
+    this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.batches=[];this.batch=0;this.preview=undefined;this.selectedIds=[];this.eligible=false;this.selecting=false;this.status='';this.problem='';
   }
   private selectSource(source:ConversationImportSource):void{
     if(this.selecting||this.saving||this.source===source)return;
     this.invalidate();this.source=source;
   }
-  private async pick():Promise<void>{
+  private async pick(archive:boolean=false):Promise<void>{
+    if(archive&&this.source==='pang')return;
     if(this.selecting||this.saving||this.disposed)return;
     this.invalidate();const token=this.generation,format=this.source;
     this.selecting=true;
     try{
       const testInput=this.controller?.ports.testOnlyLocalImportInput;
-      const raw=testInput?await testInput(format,()=>this.current(token)):
-        await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token));
+      const raw=!archive&&testInput?await testInput(format,()=>this.current(token)):
+        await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token),archive);
       if(!this.current(token))return;
       if(raw===null){this.status=$r('app.string.pang_import_cancelled');return;}
-      const preview=previewSelectedConversationJson(raw,format);
+      this.batches=format==='pang'?[previewSelectedConversationJson(raw,format)]:externalChatPages(raw,format,CHAT_LIMITS);
+      const preview=this.batches[0];
       this.preview=preview;
       try{planLocalTextImport(preview,CHAT_LIMITS);this.selectedIds=preview.conversations.map(c=>c.candidateId);this.eligible=true;}
       catch(_){this.problem=$r('app.string.pang_import_incompatible');}
     }catch(_){
       if(this.current(token))this.problem=$r('app.string.pang_import_read_failed');
     }finally{if(this.current(token))this.selecting=false;}
+  }
+  private changeBatch(index:number):void{
+    const preview=this.batches[index];
+    if(!preview||this.selecting||this.saving||this.disposed)return;
+    this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.problem='';
+    this.batch=index;this.preview=preview;this.selectedIds=preview.conversations.map(c=>c.candidateId);
   }
   private setSelected(id:string,checked:boolean):void{
     if(!this.preview||!this.eligible||this.selecting||this.saving||!this.preview.conversations.some(c=>c.candidateId===id))return;
@@ -79,7 +90,7 @@ export struct LocalConversationImportScreen {
     try{
       const count=await this.controller.ports.chats.appendImportedText(preview,true);
       if(this.current(token)){
-        this.preview=undefined;this.selectedIds=[];this.selectionRevision++;this.eligible=false;
+        this.batches=[];this.batch=0;this.preview=undefined;this.selectedIds=[];this.selectionRevision++;this.eligible=false;
         this.status=$r('app.string.pang_import_saved',count);
       }
     }catch(_){
@@ -134,14 +145,29 @@ export struct LocalConversationImportScreen {
         this.sourceButton('claude','Claude JSON')
         this.sourceButton('pang','PANG JSON (v6)')
       }.width('100%')
-      Button({type:ButtonType.Normal}){
-        Text($r('app.string.pang_import_choose')).fontSize(T.Body)
-          .fontColor(this.selecting||this.saving?$r('app.color.pang_text_tertiary'):$r('app.color.pang_on_primary_button')).textAlign(TextAlign.Center)
-      }.width('100%').constraintSize({minHeight:P.MinTouchTarget})
-        .padding({left:P.Lg,right:P.Lg,top:P.Sm,bottom:P.Sm}).borderRadius(R.Xl)
-        .backgroundColor(this.selecting||this.saving?$r('app.color.pang_surface_sunken'):$r('app.color.pang_primary_button'))
-        .enabled(!this.selecting&&!this.saving).onClick(()=>{void this.pick();})
+      Row({space:P.Sm}){
+        Button({type:ButtonType.Normal}){
+          Text($r('app.string.pang_import_choose')).fontSize(T.Body)
+            .fontColor(this.selecting||this.saving?$r('app.color.pang_text_tertiary'):$r('app.color.pang_on_primary_button')).textAlign(TextAlign.Center)
+        }.layoutWeight(1).constraintSize({minHeight:P.MinTouchTarget})
+          .padding({left:P.Lg,right:P.Lg,top:P.Sm,bottom:P.Sm}).borderRadius(R.Xl)
+          .backgroundColor(this.selecting||this.saving?$r('app.color.pang_surface_sunken'):$r('app.color.pang_primary_button'))
+          .enabled(!this.selecting&&!this.saving).onClick(()=>{void this.pick();})
+        if(this.source!=='pang'){
+          EtaTextButton({controlId:'pang-import-external-zip',text:'ZIP',isEnabled:!this.selecting&&!this.saving,
+            onAction:()=>{void this.pick(true);}})
+        }
+      }.width('100%')
       if(this.preview){
+        if(this.batches.length>1){
+          Row({space:P.Sm}){
+            EtaTextButton({controlId:'pang-import-previous',text:$r('app.string.doc_previous'),isEnabled:this.batch>0&&!this.saving,
+              onAction:()=>this.changeBatch(this.batch-1)})
+            Text($r('app.string.longimage39_page',this.batch+1,this.batches.length)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            EtaTextButton({controlId:'pang-import-next',text:$r('app.string.doc_next'),isEnabled:this.batch+1<this.batches.length&&!this.saving,
+              onAction:()=>this.changeBatch(this.batch+1)})
+          }.width('100%').justifyContent(FlexAlign.Center)
+        }
         Text($r('app.string.pang_import_summary',this.preview.counts.conversations,this.preview.counts.messages,this.preview.counts.omitted))
           .fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).width('100%')
         Text($r('app.string.pang_import_preview_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')

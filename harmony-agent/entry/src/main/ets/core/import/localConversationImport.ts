@@ -2,7 +2,7 @@ import { ImportTextPreview } from './conversationPreview';
 
 export interface ImportLimits { conversations: number; turns: number; request: number; reply: number }
 export interface LocalTextTurn { request: string; reply: string; missingReply: boolean }
-export interface LocalTextConversation { title: string; turns: LocalTextTurn[] }
+export interface LocalTextConversation { createdAt?:number; updatedAt?:number; title: string; turns: LocalTextTurn[] }
 export function planLocalTextImport(preview: ImportTextPreview, limits: ImportLimits): LocalTextConversation[] {
   if (!['chatgpt','claude','pang'].includes(preview.source) || !Array.isArray(preview.conversations) ||
       !preview.conversations.length || preview.conversations.length>limits.conversations)
@@ -33,7 +33,12 @@ export function planLocalTextImport(preview: ImportTextPreview, limits: ImportLi
     }
     if(pending!==undefined)turns.push({request:pending,reply:'',missingReply:true});
     if(turns.length>limits.turns) throw new Error('单个会话轮次超过本地限制；没有修改历史。');
-    result.push({title:c.title,turns});
+    const row:LocalTextConversation={title:c.title,turns};
+    if(preview.source!=='pang'){
+      if(c.createdAt!==undefined&&Number.isSafeInteger(c.createdAt)&&c.createdAt>=0)row.createdAt=c.createdAt;
+      if(c.updatedAt!==undefined&&Number.isSafeInteger(c.updatedAt)&&c.updatedAt>=0)row.updatedAt=c.updatedAt;
+    }
+    result.push(row);
   }
   return result;
 }

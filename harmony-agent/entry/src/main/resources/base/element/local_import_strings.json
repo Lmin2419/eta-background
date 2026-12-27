@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_import_intro",
-      "value": "选择一个本地 JSON（最多 8 MB）。仅导入用户和助手的文字，不导入附件、工具、配置、密钥或后台任务。不会自动发送。"
+      "value": "选择一个本地 JSON（最多 8 MB）。ChatGPT、Claude 支持 ZIP（最多 64 MiB，其中会话 JSON 合计最多 8 MB）。仅导入用户和助手的文字，不导入附件、工具、配置、密钥或后台任务。不会自动发送。"
     },
     {
       "name": "pang_import_choose",
@@ -22,7 +22,7 @@
     },
     {
       "name": "pang_import_read_failed",
-      "value": "无法读取所选 JSON 或格式不受支持；没有修改历史。"
+      "value": "无法读取所选文件或格式不受支持；没有修改历史。"
     },
     {
       "name": "pang_import_save_failed",
