@@ -58,5 +58,9 @@
   {
     "file": "model43-local-failure-notices.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model43-preset-apply-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

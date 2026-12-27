@@ -314,6 +314,18 @@ export class ConversationRepository {
   async preferences(id:string,profileId:string,requestedMode:ConversationMode,preferredModel?:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);if(c.profileId!==profileId||preferredModel!==undefined&&c.preferredModel!==preferredModel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;if(preferredModel!==undefined)c.preferredModel=preferredModel.slice(0,256);await this.commit(next);});
   }
+  /** User-selected, idle ordinary conversation only. Pair and effort commit in one durable write. */
+  async applyLocalModelPreset(id:string,profileId:string,model:string,effort:ReasoningEffort|null,stillCurrent:()=>boolean):Promise<void>{
+    return this.queue(async()=>{
+      this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);
+      if(next.selectedId!==id||c.mode!=='chat'||!profileId.trim()||profileId.length>128||!model.trim()||model.length>256||
+        /[\u0000-\u001f\u007f]/.test(profileId+model)||effort!==null&&!REASONING_EFFORTS.includes(effort)||!stillCurrent())throw Error('模型不可用，请重新选择');
+      if(c.profileId===profileId&&c.preferredModel===model&&(c.reasoningOverride??null)===effort)return;
+      c.profileId=profileId;c.preferredModel=model;
+      if(effort===null)delete c.reasoningOverride;else c.reasoningOverride=effort;
+      await this.commit(next);
+    });
+  }
   async setReasoningOverride(id:string,profileId:string,model:string,effort:ReasoningEffort|null):Promise<void>{
     return this.queue(async()=>{this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);
       if((c.profileId&&c.profileId!==profileId)||(c.preferredModel&&c.preferredModel!==model))throw Error('模型已变化，请重新选择');

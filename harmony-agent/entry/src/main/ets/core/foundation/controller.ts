@@ -30,7 +30,7 @@ import { EtaShellNavigation, Screen, Sheet, PangLocalPanel } from '../eta/etaShe
 import { AppRoute, AppRouteName } from '../eta/routes';
 import { PangAndroidRouteName, PangSettingsCategoryKey } from '../pang/base/routeContract';
 import { PangLinePage } from '../pang/base/linePages';
-import { ModelPresetRepository } from '../pang/model/modelPresets';
+import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel } from '../pang/model/modelPresets';
 import { ChatTools } from './chatTools';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
@@ -407,6 +407,33 @@ export class FoundationController {
       this.navigation.sheet = 'none'; this.pickerSession.cancel();
     });
     if(!saved) {this.pickerSession.cancel();this.changed();}
+  }
+  /** Local preset list/pair resolution uses the full picker, not filtered provider search. */
+  localPresetModel(target:PresetTarget,renderedPicker?:AgentModelPickerUiState):AgentModelOptionUi|null{
+    const profiles=this.ports.profiles.document.profiles;
+    // Rendering may reuse its existing snapshot. Mutation below always rebuilds the full picker.
+    return availablePresetModel(profiles,renderedPicker||projectModelPicker(foundationPickerProviders(profiles),null,null),target);
+  }
+  private canApplyLocalPreset(id:string):boolean{
+    const c=this.ports.chats.get(id);
+    return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&this.navigation.sheet==='models'&&
+      !!c&&c.mode==='chat'&&this.ports.chats.selectedId===id&&!this.runtime.active(id)&&
+      !this.pickerSession.pendingId&&!this.edits.has(id)&&!(this.queueStates.get(id)?.length)&&!this.queuedHandoffs.has(id)&&!this.mutation&&!this.paneMutation;
+  }
+  /** A tap only commits local preferences. Never send, queue, reconfigure profiles, or change the default. */
+  async applyLocalModelPreset(id:string,expected:ModelPreset):Promise<boolean>{
+    const presets=this.ports.modelPresets;
+    if(!presets||this.busy||!this.canApplyLocalPreset(id))return false;
+    return this.action(async()=>{
+      try{
+        await presets.selectStored(expected,async target=>{
+          const stillCurrent=()=>this.canApplyLocalPreset(id)&&this.localPresetModel(target)!==null;
+          if(!stillCurrent())throw Error('模型不可用，请重新选择');
+          await this.ports.chats.applyLocalModelPreset(id,target.profileId,target.modelId,target.effort,stillCurrent);
+        });
+      }catch(_){throw Error('模型不可用，请重新选择');}
+      this.navigation.sheet='none';this.pickerSession.cancel();
+    });
   }
   reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{
     const c=this.ports.chats.get(id),choice=this.selection(id),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
