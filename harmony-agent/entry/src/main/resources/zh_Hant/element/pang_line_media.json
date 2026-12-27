@@ -61,8 +61,68 @@
       "value": "這頁沒有文字層。可以貼上辨識出的文字、切換看圖模型，或只傳檔案。"
     },
     {
+      "name": "image_gen_gallery_title",
+      "value": "已生成圖片"
+    },
+    {
       "name": "image_gen_settings_title",
       "value": "AI 生圖"
+    },
+    {
+      "name": "imagegen_action_clear",
+      "value": "清空"
+    },
+    {
+      "name": "imagegen_action_save_config",
+      "value": "儲存設定"
+    },
+    {
+      "name": "imagegen_action_test",
+      "value": "試畫測試"
+    },
+    {
+      "name": "imagegen_action_testing",
+      "value": "試畫中…"
+    },
+    {
+      "name": "imagegen_card_prompt_label",
+      "value": "提示詞"
+    },
+    {
+      "name": "imagegen_enable_title",
+      "value": "啟用 AI 生圖"
+    },
+    {
+      "name": "imagegen_field_api_key_local",
+      "value": "API Key（只存在本機，加密儲存）"
+    },
+    {
+      "name": "imagegen_field_model_id",
+      "value": "模型 ID"
+    },
+    {
+      "name": "imagegen_gallery_delete_image_desc",
+      "value": "刪除圖片"
+    },
+    {
+      "name": "imagegen_gallery_delete_message",
+      "value": "刪除後將無法在聊天記錄中再次載入這張本機原圖。"
+    },
+    {
+      "name": "imagegen_gallery_delete_title",
+      "value": "刪除這張圖片"
+    },
+    {
+      "name": "imagegen_gallery_empty_title",
+      "value": "還沒有生成的圖片"
+    },
+    {
+      "name": "imagegen_section_defaults",
+      "value": "生成預設偏好"
+    },
+    {
+      "name": "imagegen_section_service",
+      "value": "生圖服務"
     },
     {
       "name": "speech_hold_recognizing_send",

@@ -99,6 +99,7 @@ export interface ShellState {
 export interface FoundationDependencies {
   voice?:VoiceDevice;
   voicePreferences?:VoicePreferencesRepository;
+  images?:import('../pang/media/imageGen').ImageStudio;
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
@@ -359,6 +360,7 @@ export class FoundationController {
         }
         this.ports.drafts.setQueue(chat.id,restored);
       }
+      await this.ports.images?.load();
       await this.ports.scheduled?.load();
       this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
@@ -397,6 +399,7 @@ export class FoundationController {
   }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
+    if(name.startsWith('ImageGen')&&!this.ports.images)return false;
     if(name.startsWith('ScheduledTask')){
       const plan=this.ports.scheduled?.snapshot();
       if(!plan?.loaded||argument&&!plan.tasks.some(t=>t.id===argument))return false;

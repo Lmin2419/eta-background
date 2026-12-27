@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { FoundationController } from '../../../core/foundation/controller';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { AgentChatMessageUi, UserMessageUi, AgentMessageUi, ThinkingMessageUi, SystemNoticeMessageUi, userMessage } from '../../../core/eta/model/conversation';
@@ -112,6 +113,7 @@ export struct ChatMessageItem {
       }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})
         .bindContextMenu(this.userMenu,ResponseType.LongPress,{onAppear:()=>{this.captureSelectionMenu();EtaHaptics.perform(EtaHaptic.LongPress);}})
       }.width('100%').justifyContent(FlexAlign.End)
+      if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id})}
     }else if(this.message.kind==='assistant'){
       Column(){StreamingMarkdown({content:this.content(),streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})}.width('100%').bindContextMenu(this.selectionMenu,ResponseType.LongPress,{onAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})
       if(this.revealed&&!(this.message as AgentMessageUi).isStreaming){

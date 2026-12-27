@@ -61,8 +61,68 @@
       "value": "这页没有文字层。可以粘贴识别出的文字、切换看图模型，或只发文件。"
     },
     {
+      "name": "image_gen_gallery_title",
+      "value": "已生成图片"
+    },
+    {
       "name": "image_gen_settings_title",
       "value": "AI 生图"
+    },
+    {
+      "name": "imagegen_action_clear",
+      "value": "清空"
+    },
+    {
+      "name": "imagegen_action_save_config",
+      "value": "保存配置"
+    },
+    {
+      "name": "imagegen_action_test",
+      "value": "试画测试"
+    },
+    {
+      "name": "imagegen_action_testing",
+      "value": "试画中…"
+    },
+    {
+      "name": "imagegen_card_prompt_label",
+      "value": "提示词"
+    },
+    {
+      "name": "imagegen_enable_title",
+      "value": "启用 AI 生图"
+    },
+    {
+      "name": "imagegen_field_api_key_local",
+      "value": "API Key（只存在本机，加密保存）"
+    },
+    {
+      "name": "imagegen_field_model_id",
+      "value": "模型 ID"
+    },
+    {
+      "name": "imagegen_gallery_delete_image_desc",
+      "value": "删除图片"
+    },
+    {
+      "name": "imagegen_gallery_delete_message",
+      "value": "删除后将无法在聊天历史中再次加载这张本地原图。"
+    },
+    {
+      "name": "imagegen_gallery_delete_title",
+      "value": "删除这张图片"
+    },
+    {
+      "name": "imagegen_gallery_empty_title",
+      "value": "还没有生成的图片"
+    },
+    {
+      "name": "imagegen_section_defaults",
+      "value": "生成默认偏好"
+    },
+    {
+      "name": "imagegen_section_service",
+      "value": "生图服务"
     },
     {
       "name": "speech_hold_recognizing_send",
