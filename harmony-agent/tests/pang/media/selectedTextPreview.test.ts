@@ -60,6 +60,11 @@ test('native renderer consumes only prepared pages and fixture remains preview-o
   assert.match(view,/Text\(line\)/);
   assert.match(view,/doc_line_number/);assert.match(view,/doc_previous/);assert.match(view,/doc_next/);
   assert.match(view,/this\.index=next;/);
+  // Actual preview run 52078271344 showed Builder by-value enabled parameters
+  // retained page one's state after the line content and counter had updated.
+  assert.match(view,/\.enabled\(this\.index>0\)\.id\('pang-selected-text-prev'\)/);
+  assert.match(view,/\.enabled\(this\.index\+1<this\.pages\.length&&this\.pages\[this\.index\]\?\.slice\.more===true\)/);
+  assert.doesNotMatch(view,/@Builder private pageButton/);
   assert.doesNotMatch(view,/fileIo|Web\(|loadUrl|Markdown\(|fetch\(|upload|send\(|save\(|share\(/);
   const wrapper=readFileSync(new URL('ets/pages/PangSelectedPngPreview.ets',root),'utf8');
   assert.match(wrapper,/prepareSelectedTextPages\(\{candidate,bytes\}\)/);

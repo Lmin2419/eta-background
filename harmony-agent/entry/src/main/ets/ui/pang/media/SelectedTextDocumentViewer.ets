@@ -19,16 +19,6 @@ export struct SelectedTextDocumentViewer {
     this.index=next;
     try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
   }
-  @Builder private pageButton(direction:number,enabled:boolean){
-    Button({type:ButtonType.Normal}){
-      Image(direction<0?$r('app.media.ic_rounded_chevron_left'):$r('app.media.ic_rounded_chevron_right'))
-        .width(S.Dp24).height(S.Dp24)
-        .fillColor(enabled?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
-    }.width(P.MinTouchTarget).height(P.MinTouchTarget).padding(S.Dp0)
-      .backgroundColor($r('app.color.eta_transparent'))
-      .accessibilityText(direction<0?$r('app.string.doc_previous'):$r('app.string.doc_next'))
-      .enabled(enabled).id(direction<0?'pang-selected-text-prev':'pang-selected-text-next').onClick(()=>this.move(direction))
-  }
   build(){
     Column(){
       Row(){
@@ -52,11 +42,24 @@ export struct SelectedTextDocumentViewer {
         }.width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Auto).id('pang-selected-text-scroll')
         if((this.current()?.slice.count||0)>1){
           Row(){
-            this.pageButton(-1,this.index>0)
+            // Read the changing page index inside each Button's native update
+            // closure. A Builder's by-value enabled argument stayed at page one.
+            Button({type:ButtonType.Normal}){
+              Image($r('app.media.ic_rounded_chevron_left')).width(S.Dp24).height(S.Dp24)
+                .fillColor(this.index>0?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
+            }.width(P.MinTouchTarget).height(P.MinTouchTarget).padding(S.Dp0)
+              .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.doc_previous'))
+              .enabled(this.index>0).id('pang-selected-text-prev').onClick(()=>this.move(-1))
             Text($r('app.string.doc_line_number',this.current()?.first||1,this.current()?.slice.count||1))
               .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
               .layoutWeight(1).id('pang-selected-text-position')
-            this.pageButton(1,this.current()?.slice.more===true&&this.index+1<this.pages.length)
+            Button({type:ButtonType.Normal}){
+              Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp24).height(S.Dp24)
+                .fillColor(this.index+1<this.pages.length&&this.pages[this.index]?.slice.more===true?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
+            }.width(P.MinTouchTarget).height(P.MinTouchTarget).padding(S.Dp0)
+              .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.doc_next'))
+              .enabled(this.index+1<this.pages.length&&this.pages[this.index]?.slice.more===true)
+              .id('pang-selected-text-next').onClick(()=>this.move(1))
           }.width('100%').padding({left:P.Sm,right:P.Sm})
         }
       }else{
