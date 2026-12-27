@@ -1,8 +1,9 @@
 // Android CharacterLibraryScreen/CharacterPortraitCard/CharacterHero/CharacterEditorScreen @ bc970716.
 // Only real local name/description records. No avatar, import/export, persona, model or role execution.
 import { common } from '@kit.AbilityKit';
+import { i18n } from '@kit.LocalizationKit';
 import { LocalRole,PangLocalRoleRepository,validLocalRoleDraft } from '../../../core/role/localRoleLibrary';
-import { CharacterTile,CharacterTileRow,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters } from '../../../core/pang/library/characterPresentation';
+import { CharacterTile,CharacterTileRow,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters,characterDuplicateCopyName } from '../../../core/pang/library/characterPresentation';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 @Component
@@ -12,6 +13,7 @@ export struct PangCharacterScreen {
  registerBack:(handler:()=>boolean)=>()=>void=(_handler:()=>boolean)=>()=>{};
  private releaseBack:()=>void=()=>{};
  @StorageLink('darkTheme') dark:boolean=false;
+ @Prop language:string='';
  @State private records:LocalRole[]=[];
  @State private selected:LocalRole|null=null;
  @State private editing:boolean=false;
@@ -44,8 +46,14 @@ export struct PangCharacterScreen {
   if(this.busy||!this.available||!this.selected||!this.repository)return;
   const token=this.generation;this.busy=true;this.notice=null;
   try{
-   const name=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.character_duplicate_name').id,this.selected.name);
-   if(name.indexOf(this.selected.name)<0)throw Error('role copy name missing');
+   let nativeName='';
+   try{nativeName=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.character_duplicate_name').id,this.selected.name)||'';}catch(_){}
+   let locale=this.language;
+   // Use the actual configured language; for follow-system, consult the platform.
+   // The isolated Previewer fixture supplies the locale it visibly renders.
+   if(!locale||locale==='default'){try{locale=i18n.System.getSystemLanguage()||'';}catch(_){locale='';}}
+   const name=characterDuplicateCopyName(this.selected.name,locale,nativeName);
+   if(name===null)throw Error('role copy name missing');
    const copied=await this.repository.duplicate(this.selected,name);
    if(token!==this.generation)return;
    this.records=copied.records;this.selected=copied.record;

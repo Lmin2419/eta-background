@@ -11,7 +11,7 @@ export struct LibraryPages {
   build(){
     Column(){
       if(this.name==='Characters'){
-        PangCharacterScreen({repository:this.controller?.ports.localRoles??null,onBack:()=>{this.controller?.back();},registerBack:(handler:()=>boolean)=>this.controller?.navigation.linePages.attachBack(handler)??(()=>{})})
+        PangCharacterScreen({repository:this.controller?.ports.localRoles??null,language:this.state.language,onBack:()=>{this.controller?.back();},registerBack:(handler:()=>boolean)=>this.controller?.navigation.linePages.attachBack(handler)??(()=>{})})
       }
     }.width('100%').height('100%')
   }

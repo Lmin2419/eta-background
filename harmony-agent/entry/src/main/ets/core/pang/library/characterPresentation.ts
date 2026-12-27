@@ -25,3 +25,23 @@ export function characterTileRows(roles:LocalRole[],query:string,columns:number)
  if(!query.trim()&&roles.length>0)tiles.push({key:'create',kind:'create',record:null});
  const rows:CharacterTileRow[]=[];for(let i=0;i<tiles.length;i+=count){const row=tiles.slice(i,i+count),key=row.map(t=>t.key).join('|');while(row.length<count)row.push({key:'blank:'+String(i+row.length),kind:'blank',record:null});rows.push({key,tiles:row});}return rows;
 }
+
+/** Fixed Android character_duplicate_name resources @ bc970716. Native resource
+ * APIs may return the raw template or no value. Only use an exact supported
+ * template and confirmed locale; an unavailable/unknown locale fails closed. */
+const CHARACTER_COPY_HANS='%1$s 副本';
+const CHARACTER_COPY_HANT='%1$s 副本';
+const CHARACTER_COPY_EN='%1$s Copy';
+function formatCharacterCopyName(name:string,template:string):string {
+ return template.replace('%1$s',()=>name);
+}
+export function characterDuplicateCopyName(name:string,locale:string,resourceValue:string):string|null{
+ const templates=[CHARACTER_COPY_HANS,CHARACTER_COPY_HANT,CHARACTER_COPY_EN];
+ const matching=templates.find(template=>resourceValue===template||resourceValue===formatCharacterCopyName(name,template));
+ if(matching)return formatCharacterCopyName(name,matching);
+ const tag=locale.trim().toLowerCase().replace(/_/g,'-');
+ if(tag==='en'||tag.startsWith('en-'))return formatCharacterCopyName(name,CHARACTER_COPY_EN);
+ if(tag==='zh'||tag==='zh-hans'||tag.startsWith('zh-hans-')||tag==='zh-cn'||tag==='zh-sg')return formatCharacterCopyName(name,CHARACTER_COPY_HANS);
+ if(tag==='zh-hant'||tag.startsWith('zh-hant-')||tag==='zh-tw'||tag==='zh-hk'||tag==='zh-mo')return formatCharacterCopyName(name,CHARACTER_COPY_HANT);
+ return null;
+}

@@ -21,10 +21,10 @@ struct PangCharacterOriginalLayoutPreview {
  aboutToAppear():void{registerEtaFonts(this.getUIContext());AppStorage.setOrCreate('darkTheme',false);void this.prepare();}
  aboutToDisappear():void{this.appUnsubscribe?.();}
  private openApp():void{
-  if(this.showApp)return;const controller=previewController(true);this.appController=controller;
+  if(this.showApp)return;const controller=previewController(true,'zh-Hans');this.appController=controller;
   this.appUnsubscribe=controller.subscribe(()=>{this.appState=controller.snapshot();});this.showApp=true;void controller.initialize();
  }
  onBackPress():boolean{return this.showApp?(this.appController?.back()??false):false;}
  private async prepare():Promise<void>{await this.repository.save({name:'观测员',description:'synthetic role reference'},null);this.ready=true;}
- build(){Column(){if(this.ready){if(this.showApp){AgentAppShell({state:this.appState,keyboardVisible:false,preview:true,controller:this.appController})}else if(this.shown){PangCharacterScreen({repository:this.repository,onBack:()=>{this.shown=false;}})}else{Button($r('app.string.character_library_title')).id('character-fixture-reopen').onClick(()=>{this.shown=true;});Button($r('app.string.eta_characters')).id('character-fixture-open-app').onClick(()=>{this.openApp();})}}}.width('100%').height('100%')}
+ build(){Column(){if(this.ready){if(this.showApp){AgentAppShell({state:this.appState,keyboardVisible:false,preview:true,controller:this.appController})}else if(this.shown){PangCharacterScreen({repository:this.repository,language:'zh-Hans',onBack:()=>{this.shown=false;}})}else{Button($r('app.string.character_library_title')).id('character-fixture-reopen').onClick(()=>{this.shown=true;});Button($r('app.string.eta_characters')).id('character-fixture-open-app').onClick(()=>{this.openApp();})}}}.width('100%').height('100%')}
 }
