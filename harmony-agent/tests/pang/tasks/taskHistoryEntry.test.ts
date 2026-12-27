@@ -33,11 +33,19 @@ test('actual task hub and registered line page share explicit own-history select
   await c.selectConversation(another);assert.equal(linePageDeclaration('Tasks')?.line,'tasks');assert.equal(c.openLinePage('Tasks'),true);
   assert.equal(await openCompletedLocalTask(c,rows[0]),true);assert.equal(c.navigation.linePages.size,0);assert.equal(c.ports.chats.selectedId,first);assert.equal(requests(),0);
 });
-test('current hub route and line dispatcher share one production TasksScreen, and no scheduled route is enabled',()=>{
+test('current hub route and line dispatcher share one production TasksScreen, and all three scheduled routes require the scheduler',async()=>{
   const shell=readFileSync('entry/src/main/ets/ui/eta/navigation/AgentAppShell.ets','utf8');
   const dispatcher=readFileSync('entry/src/main/ets/ui/pang/tasks/TasksPages.ets','utf8');
   assert.match(shell,/name === 'PangTasks'\) \{ TasksPages\(\{state:this\.state,controller:this\.controller,name:'Tasks'\}\)/);
   assert.match(dispatcher,/this\.name==='Tasks'\)\{TasksScreen/);
   assert.doesNotMatch(shell,/PangTaskCenter/);
-  assert.equal(linePageDeclaration('ScheduledTasks'),null);assert.equal(linePageDeclaration('ScheduledTaskDetail'),null);assert.equal(linePageDeclaration('ScheduledTaskEditor'),null);
+  const {c}=await fixture();
+  const expected={line:'tasks',presentation:'window',available:true,linePage:true,existingLocalCallback:null};
+  assert.deepEqual(linePageDeclaration('ScheduledTasks'),{...expected,name:'ScheduledTasks',argument:'none',settingsRow:'route_scheduled_tasks'});
+  assert.deepEqual(linePageDeclaration('ScheduledTaskDetail'),{...expected,name:'ScheduledTaskDetail',argument:'local-id'});
+  assert.deepEqual(linePageDeclaration('ScheduledTaskEditor'),{...expected,name:'ScheduledTaskEditor',argument:'reserved-typed'});
+  assert.equal(c.openLinePage('ScheduledTasks'),false);
+  assert.equal(c.openLinePage('ScheduledTaskDetail','task-id'),false);
+  assert.equal(c.openLinePage('ScheduledTaskEditor'),false);
+  assert.deepEqual(c.snapshot().linePages,[]);assert.equal(c.snapshot().screen,'chat');
 });

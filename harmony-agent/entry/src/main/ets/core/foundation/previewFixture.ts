@@ -8,6 +8,7 @@ import { ConversationRepository } from '../conversations';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
+import { ScheduledTasks, textTaskRunner } from '../pang/tasks/scheduledTasks';
 import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
@@ -100,6 +101,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
   controller = new FoundationController({ voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     activeSkills:new ActiveSkills(memory()),
+    scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),
     toolSettings:new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter),
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),

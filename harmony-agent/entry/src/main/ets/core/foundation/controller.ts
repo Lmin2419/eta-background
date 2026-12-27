@@ -95,6 +95,7 @@ export interface ShellState {
 export interface FoundationDependencies {
   voice?:VoiceDevice;
   voicePreferences?:VoicePreferencesRepository;
+  scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
@@ -341,6 +342,8 @@ export class FoundationController {
         }
         this.ports.drafts.setQueue(chat.id,restored);
       }
+      await this.ports.scheduled?.load();
+      this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
     });
     await this.refreshEnvironment();
@@ -377,6 +380,10 @@ export class FoundationController {
   }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
+    if(name.startsWith('ScheduledTask')){
+      const plan=this.ports.scheduled?.snapshot();
+      if(!plan?.loaded||argument&&!plan.tasks.some(t=>t.id===argument))return false;
+    }
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;
     if(name.startsWith('Character')&&!this.ports.localRoles)return false;
@@ -975,6 +982,7 @@ export class FoundationController {
     this.isForeground=value;
     this.voice.foreground(value);
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
+    this.ports.scheduled?.foreground(value);
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));

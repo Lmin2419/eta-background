@@ -5,8 +5,116 @@
       "value": "進行中"
     },
     {
+      "name": "route_scheduled_task_detail",
+      "value": "任務詳情"
+    },
+    {
+      "name": "route_scheduled_task_edit",
+      "value": "編輯排程任務"
+    },
+    {
+      "name": "route_scheduled_task_new",
+      "value": "新增排程任務"
+    },
+    {
       "name": "route_scheduled_tasks",
       "value": "排程任務"
+    },
+    {
+      "name": "scheduled_action_delete_task",
+      "value": "刪除排程任務"
+    },
+    {
+      "name": "scheduled_action_run_now",
+      "value": "立即試跑"
+    },
+    {
+      "name": "scheduled_action_stop",
+      "value": "停止執行"
+    },
+    {
+      "name": "scheduled_all_tasks",
+      "value": "全部任務 · %1$d/%2$d 已開啟"
+    },
+    {
+      "name": "scheduled_chain_none",
+      "value": "不接"
+    },
+    {
+      "name": "scheduled_chain_then",
+      "value": "完成後接著做"
+    },
+    {
+      "name": "scheduled_detail_enable_schedule_title",
+      "value": "啟用定時排程"
+    },
+    {
+      "name": "scheduled_detail_missing",
+      "value": "此排程任務已不存在或已被刪除。"
+    },
+    {
+      "name": "scheduled_detail_section_timeline",
+      "value": "執行時間軸"
+    },
+    {
+      "name": "scheduled_detail_timeline_empty",
+      "value": "尚無執行紀錄，點按上方「立即試跑」即可驗證實際效果。"
+    },
+    {
+      "name": "scheduled_ed_cron_label",
+      "value": "Cron：分 時 日 月 週（例如 0 9 * * 1-5）"
+    },
+    {
+      "name": "scheduled_ed_misfire",
+      "value": "錯過時間時"
+    },
+    {
+      "name": "scheduled_ed_prompt_label",
+      "value": "要 PANG 做什麼：目標、資料來源、想要的輸出"
+    },
+    {
+      "name": "scheduled_ed_quiet_hours",
+      "value": "夜間勿擾"
+    },
+    {
+      "name": "scheduled_ed_timeout",
+      "value": "單次最長執行"
+    },
+    {
+      "name": "scheduled_editor_name_label",
+      "value": "任務名稱"
+    },
+    {
+      "name": "scheduled_field_model",
+      "value": "執行模型"
+    },
+    {
+      "name": "scheduled_field_prompt",
+      "value": "指令"
+    },
+    {
+      "name": "scheduled_trigger_cron",
+      "value": "Cron"
+    },
+    {
+      "name": "scheduled_trigger_daily",
+      "value": "每天"
+    },
+    {
+      "name": "scheduled_trigger_interval",
+      "value": "間隔"
+    },
+    {
+      "name": "scheduled_trigger_once",
+      "value": "一次性"
+    },
+    {
+      "name": "scheduled_trigger_weekdays",
+      "value": "工作日"
+    },
+    {
+      "name": "scheduled_trigger_weekly",
+      "value": "每週"
     },
     {
       "name": "task_notice_failed",
