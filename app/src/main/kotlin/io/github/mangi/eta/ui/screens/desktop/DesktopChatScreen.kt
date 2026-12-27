@@ -2,6 +2,12 @@ package io.github.mangi.eta.ui.screens.desktop
 
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.CappedFontScale
+import io.github.mangi.eta.ui.components.ChatScrollEdge
+import io.github.mangi.eta.ui.components.GlassPageTopBar
+import io.github.mangi.eta.ui.components.HomeDoneNotice
+import io.github.mangi.eta.ui.components.HomeTaskCapsule
+import io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop
 
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import androidx.compose.ui.unit.sp
@@ -9,7 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Context
@@ -883,20 +890,19 @@ internal fun DesktopChatFrame(
         modifier = Modifier.fillMaxSize(),
         containerColor = EtaTheme.colors.canvas,
         topBar = {
-            io.github.mangi.eta.ui.components.ChatScrollEdge(edgeBackdrop) {
-                CompositionLocalProvider(io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides pageSource) {
-                    io.github.mangi.eta.ui.components.GlassPageTopBar(
-                        title = title, subtitle = subtitle, onBack = onBack, onTitle = onTitle,
-                        opaque = true, trailing = trailing,
-                    )
-                    // 与手机对话首页一样：控件下方是任务胶囊（手机上在跑的任务、别的电脑会话）和「已完成 · 查看」提示条。
-                    // 正在看的这个电脑会话不进胶囊、不弹提示。
-                    io.github.mangi.eta.ui.components.CappedFontScale {
-                        androidx.compose.foundation.layout.Column {
-                            io.github.mangi.eta.ui.components.HomeDoneNotice(null, onOpenConversation, onOpenDesktopSession,
-                                currentDesktopSessionId = sessionId)
-                            io.github.mangi.eta.ui.components.HomeTaskCapsule(null, onOpenTasks, onOpenConversation, onOpenDesktopSession,
-                                currentDesktopSessionId = sessionId)
+            ChatScrollEdge(edgeBackdrop) {
+                CompositionLocalProvider(LocalEtaCouiBackdrop provides pageSource) {
+                    // ChatScrollEdge 把直接子项叠放。整列一起避开挖孔，标题栏只补未消耗的状态栏高度。
+                    Column(Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ))) {
+                        GlassPageTopBar(
+                            title = title, subtitle = subtitle, onBack = onBack, onTitle = onTitle,
+                            opaque = true, trailing = trailing,
+                        )
+                        CappedFontScale {
+                            HomeDoneNotice(null, onOpenConversation, onOpenDesktopSession, currentDesktopSessionId = sessionId)
+                            HomeTaskCapsule(null, onOpenTasks, onOpenConversation, onOpenDesktopSession, currentDesktopSessionId = sessionId)
                         }
                     }
                 }
