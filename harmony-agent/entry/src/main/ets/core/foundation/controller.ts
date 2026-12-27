@@ -16,6 +16,7 @@ import { ConversationMarkdownExporter, ExportLabels } from '../eta/conversationM
 import { AgentMessageQueueReducer as Queue } from '../eta/agentMessageQueueReducer';
 import { AgentConversationRevisionReducer as Revision } from '../eta/agentConversationRevisionReducer';
 import { foundationChatMessages } from '../eta/foundationChatMessages';
+import { recordedLocalTimeSteps } from '../pang/chat/recordedLocalTimeSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
 import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, statusLabel } from '../conversations';
@@ -149,7 +150,7 @@ export class FoundationController {
       usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn)
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
-    let messages = foundationChatMessages(rows,this.messageCache.get(id));
+    let messages = foundationChatMessages(rows,this.messageCache.get(id),recordedLocalTimeSteps(selected));
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       const live=byId.get(m.id);
       // The live text projection does not carry the durable turn journal counters.

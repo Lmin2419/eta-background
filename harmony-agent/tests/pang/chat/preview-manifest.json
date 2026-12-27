@@ -14,5 +14,9 @@
   {
     "file": "math43-bounded-display-preview.json",
     "page": "pages/PangCodeViewportPreview"
+  },
+  {
+    "file": "60-pang-recorded-local-time.json",
+    "page": "pages/PangThinkingPreview"
   }
 ]
