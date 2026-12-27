@@ -1,6 +1,7 @@
 // Harmony RDB equivalent of EtaBackupRepository.import @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { localProjectConversationMeta } from '../../eta/presentation/localProjects';
+import { emptyChildDocument } from '../tools/subagents';
 import { RestoreRows } from './androidBackup';
 
 export interface RestoreSql {
@@ -21,6 +22,7 @@ export async function swapBackupRows(db:RestoreSql,rows:RestoreRows):Promise<voi
   const docs=new Map<string,string>(),chats=new Map<string,string>();
   docs.set('conversation_meta',localProjectConversationMeta(rows.chats));
   docs.set('profiles',rows.profiles);
+  docs.set('subagent_sessions',JSON.stringify(emptyChildDocument()));
   docs.set('eta_memory_md',rows.memory);
   docs.set('drafts',JSON.stringify({version:1,messages:[],providers:[]}));
   if(rows.roles!==undefined)docs.set('pang_local_role_library_v1',rows.roles);

@@ -134,7 +134,7 @@ export class FoundationChatRuntime {
               projection.step(event,redactSecrets(event.detail||'',secrets));
             }
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
-          }, { allowDevice: false, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts, 
+          }, { allowDevice: false, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts,
             takeSupplement:async()=>{
               execution.acceptsSupplement=false;
               if(stopped||!this.foreground)return '';

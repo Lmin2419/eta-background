@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "pang_restore_scope",
+      "value": "Counts above describe the source file. Deleted chats, images, attachment files, avatars and context snapshots are excluded. Restoring clears drafts, subagent settings and subagent history. Save important data first."
+    },
+    {
+      "name": "pang_export_scope",
+      "value": "Includes chat text, tool summaries, projects, model settings, memory and character details. Excludes images, attachment files, avatars, context snapshots and subagent history."
+    },
+    {
+      "name": "pang_transfer_limits",
+      "value": "Up to 8 MB, 50 chats and 200 turns per chat. Import stops if messages are too long or the local storage limit is exceeded."
+    }
+  ]
+}

@@ -140,13 +140,22 @@ test('Home → settings → data backup is the only restore entry and publishes 
   try{
     controller.ports.backup={choose:async()=>null,open:async()=>'',save:async()=>false,
       apply:plan=>installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows))};
+    const children=controller.ports.subagents!;
+    await children.save({...children.snapshot(),enabled:true});
+    const old=JSON.stringify({settings:children.snapshot(),sessions:[{chat:'a',name:'same',readonly:true,history:[{role:'user',content:'private'}]}]});
+    await h.sql.run("INSERT INTO documents VALUES('subagent_sessions',?)",[old]);
     const before=controller.ports.chats.snapshot();
     await assert.rejects(controller.applyAndroidBackup(h.plan()));
     controller.navigate('settings');controller.openSettingsCategory('About');
     assert.equal(controller.openLinePage('DataBackup'),true);
     h.faults.commit=true;await assert.rejects(controller.applyAndroidBackup(h.plan()));
     assert.deepEqual(controller.ports.chats.snapshot(),before);
+    assert.equal(children.snapshot().enabled,true);
+    assert.equal((await h.sql.rows('SELECT * FROM documents')).get('subagent_sessions'),old);
     h.faults.commit=false;await controller.applyAndroidBackup(h.plan());
+    assert.equal(children.snapshot().enabled,false);
+    assert.equal((await h.sql.rows('SELECT * FROM backup_previous_documents')).get('subagent_sessions'),old);
+    assert.deepEqual(JSON.parse((await h.sql.rows('SELECT * FROM documents')).get('subagent_sessions')!),{settings:children.snapshot(),sessions:[]});
     controller.back();controller.navigate('chat');
     assert.equal(controller.snapshot().chat.id,'a');
     assert.equal(controller.snapshot().chat.rows[0].reply,'answer');

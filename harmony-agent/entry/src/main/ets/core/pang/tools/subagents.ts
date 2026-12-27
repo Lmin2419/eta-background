@@ -28,8 +28,11 @@ const declaration=tool('subagent','Delegate a task and return its answer. No nes
 const read=['file_read','file_list','file_search','time_now','web_fetch','web_search','system_status'];
 const write=['file_write','file_edit','file_delete','calendar_draft'];
 
+// The profile catalog and chat IDs both change on an Android restore.
+export function emptyChildDocument():Document{return {settings:childDefaults(),sessions:[]};}
 export class Subagents {
-  private state:Document={settings:childDefaults(),sessions:[]};
+  acceptRestore():void{this.state=emptyChildDocument();}
+  private state:Document=emptyChildDocument();
   private queue:Promise<void>=Promise.resolve();
   private running=new Set<string>();
   constructor(private storage:ProfileStorage){}

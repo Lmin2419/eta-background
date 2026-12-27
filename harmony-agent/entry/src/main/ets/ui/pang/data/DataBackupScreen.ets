@@ -99,9 +99,9 @@ export struct DataBackupScreen {
     this.working=true;
     try{
       if(this.section==='confirm'&&this.plan){
-        const counts=this.plan.inventory.counts;
+        const counts=this.plan.inventory.counts,imported=this.plan.chats.conversations.length;
         await controller.applyAndroidBackup(this.plan);
-        message=$r('app.string.data_backup_imported',counts.conversations||0,counts.providers||0);
+        message=$r('app.string.data_backup_imported',imported,counts.providers||0);
       }else if(this.section==='plain'||this.section==='protect'){
         if(this.section==='protect'&&(!this.password||this.password!==this.repeat))return;
         const chats=controller.ports.chats.snapshot(),profiles=controller.ports.profiles.document;
@@ -127,6 +127,7 @@ export struct DataBackupScreen {
       .fontSize(T.Title3).fontColor($r('app.color.pang_text_primary'))
     if(this.section==='confirm'){
       this.counts()
+      Text($r('app.string.pang_restore_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
       Text($r('app.string.data_backup_import_confirm_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
     }else if(this.section==='plain'){
       Text($r('app.string.data_backup_warning_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
@@ -139,6 +140,9 @@ export struct DataBackupScreen {
           .id('pang-backup-repeat').onChange((value:string)=>{this.repeat=value;})
         if(this.repeat&&this.repeat!==this.password){Text($r('app.string.backup_password_mismatch')).fontSize(T.Footnote)}
       }
+    }
+    if(this.section==='protect'||this.section==='plain'){
+      Text($r('app.string.pang_export_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
     }
     Row({space:S.Md}){
       Button($r('app.string.action_cancel')).layoutWeight(1).onClick(()=>this.back())
@@ -176,6 +180,7 @@ export struct DataBackupScreen {
       else if(this.section==='home'){
         EtaPreference({title:$r('app.string.data_backup_warning_title'),summary:$r('app.string.data_backup_warning_summary'),isEnabled:false})
         EtaPreferenceGroup({content:()=>{this.rows();}})
+        Text($r('app.string.pang_transfer_limits')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
       }else{this.transfer()}
     }.width('100%').padding(S.Lg)
   }
