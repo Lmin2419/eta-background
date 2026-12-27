@@ -215,7 +215,8 @@
       }
     },
     {
-      "back": true
+      "back": true,
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -225,6 +226,14 @@
         }
       },
       "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-data-backup-import",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
     },
     {
       "expectMissing": {
@@ -369,7 +378,8 @@
       }
     },
     {
-      "back": true
+      "back": true,
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -379,6 +389,14 @@
         }
       },
       "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-data-backup-import",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
     },
     {
       "back": true
