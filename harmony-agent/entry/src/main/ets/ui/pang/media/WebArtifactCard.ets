@@ -75,7 +75,7 @@ struct LocalArtifactWeb {
     Column(){
       if(this.document){
         Web({src:this.document.url,controller:this.controller,incognitoMode:true,sharedRenderProcessToken:this.processToken})
-          .width('100%').height('100%').javaScriptAccess(true).blockNetwork(true).fileAccess(false)
+          .id('artifact-preview-web').width('100%').height('100%').javaScriptAccess(true).blockNetwork(true).fileAccess(false)
           .databaseAccess(false).domStorageAccess(false).onlineImageAccess(false).geolocationAccess(false)
           .mixedMode(MixedMode.None).cacheMode(CacheMode.Online).enableAutoFill(false).enableNativeEmbedMode(false)
           .allowWindowOpenMethod(false).multiWindowAccess(true).mediaPlayGestureAccess(true)
@@ -138,6 +138,7 @@ export struct WebArtifactCard {
           .bindContentCover(this.visible,this.viewer,{onDisappear:()=>{this.visible=false;}})
         Button(this.expanded?$r('app.string.artifact_hide'):$r('app.string.artifact_source'))
           .height(S.MinTouchTarget).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+          .accessibilityText(this.expanded?$r('app.string.artifact_hide'):$r('app.string.artifact_source'))
           .onClick(()=>{this.expanded=!this.expanded;}).id('artifact-source')
       }
       if(this.expanded){this.source()}
