@@ -12,6 +12,11 @@ export class DraftRepository {
   private tail:Promise<void>=Promise.resolve();
   private readable=true;
   constructor(private storage:ConversationStorage){}
+  acceptCleared():void{
+    this.headers.clear();this.keys.clear();
+    this.document={version:1,messages:[],providers:[]};
+    this.readable=true;
+  }
   async load():Promise<void>{
     this.readable=false;
     const raw=await this.storage.read();

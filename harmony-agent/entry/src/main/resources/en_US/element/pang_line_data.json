@@ -1,6 +1,42 @@
 {
   "string": [
     {
+      "name": "backup_encrypted_export",
+      "value": "Export encrypted backup"
+    },
+    {
+      "name": "backup_encrypted_export_summary",
+      "value": "Protect this file with a password"
+    },
+    {
+      "name": "backup_encryption_unreadable",
+      "value": "Incorrect password or damaged backup file"
+    },
+    {
+      "name": "backup_encryption_version",
+      "value": "This encrypted backup version is unsupported"
+    },
+    {
+      "name": "backup_password",
+      "value": "Backup password"
+    },
+    {
+      "name": "backup_password_keep",
+      "value": "Keep this password. You will need it to restore the backup."
+    },
+    {
+      "name": "backup_password_mismatch",
+      "value": "Passwords do not match"
+    },
+    {
+      "name": "backup_password_repeat",
+      "value": "Confirm password"
+    },
+    {
+      "name": "backup_restore_complete",
+      "value": "Data restored"
+    },
+    {
       "name": "longimage39_failed",
       "value": "Could not create or display the complete preview. Close and try again with fewer messages."
     },

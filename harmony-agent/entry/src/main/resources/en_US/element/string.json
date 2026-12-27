@@ -1098,11 +1098,11 @@
     },
     {
       "name": "data_backup_export",
-      "value": "Export data"
+      "value": "Export unencrypted JSON"
     },
     {
       "name": "data_backup_export_summary",
-      "value": "Save conversations, providers, and MEMORY.md to a JSON file"
+      "value": "Save a readable copy without a password"
     },
     {
       "name": "data_backup_exported",
@@ -1130,7 +1130,7 @@
     },
     {
       "name": "data_backup_import_summary",
-      "value": "Replace conversations, providers, and MEMORY.md from a backup file"
+      "value": "Restore from an encrypted backup or a JSON file"
     },
     {
       "name": "data_backup_imported",
@@ -1142,7 +1142,7 @@
     },
     {
       "name": "data_backup_warning_summary",
-      "value": "The file contains provider API keys. It only includes conversations, model providers, and MEMORY.md."
+      "value": "Backups can contain private conversations and provider API keys."
     },
     {
       "name": "data_backup_warning_title",

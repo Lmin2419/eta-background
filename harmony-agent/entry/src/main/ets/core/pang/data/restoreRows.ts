@@ -1,0 +1,53 @@
+// Harmony RDB equivalent of EtaBackupRepository.import @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { localProjectConversationMeta } from '../../eta/presentation/localProjects';
+import { RestoreRows } from './androidBackup';
+
+export interface RestoreSql {
+  begin():void;
+  run(sql:string,values:string[]):Promise<void>;
+  rows(sql:string):Promise<Map<string,string>>;
+  finish():void;
+  abort():void;
+}
+function verify(expected:Map<string,string>,actual:Map<string,string>):void {
+  if(expected.size!==actual.size)throw Error('BACKUP_VERIFY_FAILED');
+  for(const [id,payload] of expected)if(actual.get(id)!==payload)throw Error('BACKUP_VERIFY_FAILED');
+}
+
+// The retained previous snapshot and both destination tables participate in the
+// same transaction. A crash at any point rolls back to the original state.
+export async function swapBackupRows(db:RestoreSql,rows:RestoreRows):Promise<void>{
+  const docs=new Map<string,string>(),chats=new Map<string,string>();
+  docs.set('conversation_meta',localProjectConversationMeta(rows.chats));
+  docs.set('profiles',rows.profiles);
+  docs.set('eta_memory_md',rows.memory);
+  docs.set('drafts',JSON.stringify({version:1,messages:[],providers:[]}));
+  if(rows.roles!==undefined)docs.set('pang_local_role_library_v1',rows.roles);
+  for(const chat of rows.chats.conversations)chats.set(chat.id,JSON.stringify(chat));
+  const scope=' WHERE id IN ('+Array.from(docs.keys()).map(key=>"'"+key+"'").join(',')+')';
+  db.begin();
+  try{
+    for(const table of ['documents','conversations']){
+      const condition=table==='documents'?scope:'';
+      await db.run('CREATE TABLE IF NOT EXISTS backup_previous_'+table+' (id TEXT PRIMARY KEY, payload TEXT NOT NULL)',[]);
+      await db.run('DELETE FROM backup_previous_'+table,[]);
+      await db.run('INSERT INTO backup_previous_'+table+' SELECT id,payload FROM '+table+condition,[]);
+      verify(await db.rows('SELECT id,payload FROM '+table+condition),await db.rows('SELECT id,payload FROM backup_previous_'+table));
+    }
+    for(const table of ['documents','conversations']){
+      const expected=table==='documents'?docs:chats;
+      await db.run('CREATE TEMP TABLE backup_stage_'+table+' (id TEXT PRIMARY KEY, payload TEXT NOT NULL)',[]);
+      for(const [id,payload] of expected)await db.run('INSERT INTO backup_stage_'+table+' VALUES(?,?)',[id,payload]);
+      verify(expected,await db.rows('SELECT id,payload FROM backup_stage_'+table));
+    }
+    for(const table of ['documents','conversations']){
+      const condition=table==='documents'?scope:'';
+      await db.run('DELETE FROM '+table+condition,[]);
+      await db.run('INSERT INTO '+table+' SELECT id,payload FROM backup_stage_'+table,[]);
+      verify(table==='documents'?docs:chats,await db.rows('SELECT id,payload FROM '+table+condition));
+      await db.run('DROP TABLE backup_stage_'+table,[]);
+    }
+    db.finish();
+  }catch(error){db.abort();throw error;}
+}
