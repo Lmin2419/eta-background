@@ -446,6 +446,13 @@
         "media"
       ],
       "accepted_sha256": "e61d269a04f0af86a020d1917ee387122f644c477366809c1090a27ea442e9e5"
+    },
+    "65-pang-backup-password.json": {
+      "name": "65-pang-backup-password",
+      "lines": [
+        "data"
+      ],
+      "accepted_sha256": "6b3a1a12def527e0639948977ccf5b3c74b24ebdc153e5da1fe7b045268f20a2"
     }
   }
 }
