@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="phone_system_title">手机系统</string>
+  <string name="phone_system_question">你用的是哪种手机？</string>
+  <string name="phone_system_android">安卓手机</string>
+  <string name="phone_system_android_note">开无障碍可围着摄像头，否则在状态栏下。</string>
+  <string name="phone_system_harmony">鸿蒙手机（卓易通）</string>
+  <string name="phone_system_harmony_note">默认围着摄像头。不能操作手机，没有实况。</string>
+</resources>

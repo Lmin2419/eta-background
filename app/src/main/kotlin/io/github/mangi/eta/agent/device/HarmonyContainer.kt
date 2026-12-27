@@ -38,7 +38,10 @@ internal object HarmonyContainer {
     /** 手上没有 Context 时用：选过，或者以前查过、确实在容器里。 */
     val known: Boolean get() = forTest ?: chosen ?: (detected == Detection.YES)
 
-    fun choose(harmony: Boolean) { Prefs.setPhoneSystem(if (harmony) HARMONY else ANDROID) }
+    fun choose(harmony: Boolean) {
+        markAsked()
+        Prefs.setPhoneSystem(if (harmony) HARMONY else ANDROID)
+    }
 
     /** 诊断只带两个包的在场与否、命中属性的名称，不记录属性值。 */
     data class Evidence(val store: Boolean, val browser: Boolean, val vendorKeys: List<String>)
@@ -84,21 +87,30 @@ internal object HarmonyContainer {
     }
 
     /**
-     * 拿不准时问一次。确定是卓易通、存的却是「安卓」也问一次：旧版点错了不会提醒，胶囊就一直掉在状态栏下面
-     * （2026-12-27 用户反馈）。在设置里看过提醒仍选安卓的不再问，见 PhoneSystemPicker。
+     * 升级后打开应用时，旧版见过悬浮窗但没回答的用户也能选一次。两个任务服务仍只在拿不准
+     * 或旧版误选安卓时补问。任一入口问过或明确选过后，其他入口都不再问。
      */
-    internal fun shouldAsk(context: Context): Boolean = forTest == null && when (chosen) {
-        null -> detection(context) == Detection.UNSURE
-        false -> detection(context) == Detection.YES
-        true -> false
-    } && Prefs.localAgentPreferences()?.getBoolean(ASKED, false) == false
+    internal fun shouldAsk(context: Context, atLaunch: Boolean = false): Boolean {
+        if (forTest != null) return false
+        val prefs = Prefs.localAgentPreferences() ?: return false
+        if (atLaunch) return chosen == null && !prefs.getBoolean(ASKED_WITH_OPTIONS, false) &&
+            detection(context) != Detection.NO
+        return !prefs.getBoolean(ASKED, false) && when (chosen) {
+            null -> detection(context) == Detection.UNSURE
+            false -> detection(context) == Detection.YES
+            true -> false
+        }
+    }
 
-    /** 确实把问题显示出来才记。没回答就保留原来的选择，没选过的仍按普通安卓。 */
     internal fun markAsked() {
-        Prefs.localAgentPreferences()?.edit { putBoolean(ASKED, true) }
+        Prefs.localAgentPreferences()?.edit {
+            putBoolean(ASKED, true)
+            putBoolean(ASKED_WITH_OPTIONS, true)
+        }
     }
 
     private const val ASKED = "phone_system_asked"
+    private const val ASKED_WITH_OPTIONS = "phone_system_options_shown"
 
     @androidx.annotation.VisibleForTesting
     internal fun detect(
