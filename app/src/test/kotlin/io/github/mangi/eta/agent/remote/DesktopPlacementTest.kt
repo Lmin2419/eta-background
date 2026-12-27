@@ -31,6 +31,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSettings
 import org.robolectric.util.ReflectionHelpers.callInstanceMethod
+import org.robolectric.util.ReflectionHelpers.setField
 import org.robolectric.util.ReflectionHelpers.getField
 import org.robolectric.util.ReflectionHelpers.getStaticField
 
@@ -52,8 +53,15 @@ class DesktopPlacementTest {
     @Test fun coldStartWaitsForBothParentAndChildTaskStatusBeforeShowingTheIsland() {
         val app = RuntimeEnvironment.getApplication()
         val cache = File(app.cacheDir, getStaticField<String>(DesktopBridge::class.java, "SESSIONS_CACHE"))
+        // Robolectric 复用同一进程，其他用例已经 prepare 过，不能拿热缓存冒充冷启动。
+        val previousCache = getField<File?>(DesktopBridge, "cacheFile")
+        val sessions = getField<MutableStateFlow<DesktopSessionsState>>(DesktopBridge, "_sessions")
+        val previousSessions = sessions.value
+        val previousContents = cache.takeIf { it.isFile }?.readBytes()
         HarmonyContainer.forTest = true
         try {
+            setField(DesktopBridge, "cacheFile", null)
+            sessions.value = DesktopSessionsState()
             cache.writeText("""{"sessions":[{"id":"s","title":"整理周报","running":true,"subagentsRunning":2}]}""")
             DesktopBridge.prepare(app)
             val restored = DesktopBridge.sessions.value
@@ -61,7 +69,9 @@ class DesktopPlacementTest {
             assertEquals("s", restored.rows.single().id)
             assertFalse(restored.rows.single().busy)
         } finally {
-            cache.delete()
+            sessions.value = previousSessions
+            setField(DesktopBridge, "cacheFile", previousCache)
+            if (previousContents == null) cache.delete() else cache.writeBytes(previousContents)
             HarmonyContainer.forTest = null
         }
     }
