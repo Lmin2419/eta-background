@@ -1,5 +1,6 @@
 package io.github.mangi.eta
 
+import io.github.mangi.eta.ui.components.ChatImageCache
 import androidx.compose.ui.graphics.Color
 import io.github.mangi.eta.agent.voice.SpeechOssUpload
 import android.app.Application
@@ -203,15 +204,18 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.wo
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) ChatImageCache.clear()
         if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
             level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            ChatImageCache.clear()
             BrowserSessionRegistry.releaseIdlePages()
         }
     }
 
     override fun onLowMemory() {
         super.onLowMemory()
+        ChatImageCache.clear()
         BrowserSessionRegistry.releaseIdlePages()
     }
 
