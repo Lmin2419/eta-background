@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.foundation.layout.sizeIn
 import io.github.mangi.eta.ui.components.etaTouchScale
@@ -75,7 +76,9 @@ internal fun EtaCouiSwitch(
         Modifier
     }
     // 开关单独放在行尾、不和标题合成一行时：读屏只认这一个节点，并念出它管的是什么（不然只念「开关」）。
-    val named = if (label != null && onCheckedChange != null) Modifier.clearAndSetSemantics {
+    // 工具行本身可能负责打开权限设置。让独立开关拥有单独的合并节点，
+    // 避免父行吞掉开关动作、把同一个工具名连念两遍。
+    val named = if (label != null && onCheckedChange != null) Modifier.semantics(mergeDescendants = true) {}.clearAndSetSemantics {
         contentDescription = label
         role = androidx.compose.ui.semantics.Role.Switch
         toggleableState = androidx.compose.ui.state.ToggleableState(checked)
