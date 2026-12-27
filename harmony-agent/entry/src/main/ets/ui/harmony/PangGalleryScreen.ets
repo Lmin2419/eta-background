@@ -7,6 +7,8 @@ import { GalleryConversationDate, GalleryDisplayFilter, GalleryDisplayLayout, Ga
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { localChartView, PreviewChartView } from '../../core/eta/presentation/localArtifactPreview';
 import { PangLocalArtifactPreview } from './PangLocalArtifactPreview';
+import { PangStaticGraphicPreview } from '../pang/data/PangStaticGraphicPreview';
+import { StaticGraphicView,staticGraphicView } from '../../core/pang/data/staticGraphic';
 import { GalleryFullAccess, galleryPreviewBack } from '../../core/pang/data/galleryFullOwner';
 import { currentGallerySample, gallerySampleMatches } from '../../core/pang/data/gallerySamplePreview';
 import { SelectedCsvArtifact } from '../../core/pang/data/selectedCsvArtifact';
@@ -33,6 +35,7 @@ export struct PangGalleryScreen {
   @State private previewKind: string = '';
   @State private previewChart: PreviewChartView = {kind:'',marks:[],omitted:0,bar:false};
   @State private previewRows: string[][] = [];
+  @State private previewGraphic: StaticGraphicView|null=null;
   @State private fullAllowed:boolean=false;
   @State private fullArtifact:SelectedCsvArtifact|null=null;
   private fullEntry:CatalogEntry|null=null;
@@ -69,7 +72,7 @@ export struct PangGalleryScreen {
   private closePreview(): void {
     this.closeFull();
     this.sampleEntry=null;this.retainedSample=null;
-    this.previewId=''; this.previewKind=''; this.previewRows=[];
+    this.previewId=''; this.previewKind=''; this.previewRows=[];this.previewGraphic=null;
     this.previewChart={kind:'',marks:[],omitted:0,bar:false};
   }
   private showPreview(entry: CatalogEntry): void {
@@ -79,6 +82,10 @@ export struct PangGalleryScreen {
       this.previewChart=localChartView(result.chart); this.previewKind='chart';
     } else if (result?.kind==='table') {
       this.previewRows=result.rows; this.previewKind='table';
+    } else if(result?.kind==='graphic'){
+      const view=staticGraphicView(result.graphic);
+      if(!view){this.refresh();this.failed=true;return;}
+      this.previewGraphic=view;this.previewKind='graphic';
     } else { this.failed=true; this.refresh(); return; }
     this.sampleEntry=entry;this.retainedSample=result;
     this.previewId=entry.id;
@@ -144,7 +151,7 @@ export struct PangGalleryScreen {
     }.width('100%').constraintSize({ minHeight:S.MinTouchTarget }).padding(S.Lg)
       .borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface')).enabled(!this.opening)
       .onClick(() => { void this.open(entry); })
-      if (entry.reference.kind==='chart' || entry.reference.kind==='table') {
+      if (entry.reference.kind==='chart' || entry.reference.kind==='table' || entry.graphicPreview===true) {
         Row({space:S.Sm}){
         Button(this.previewId===entry.id?$r('app.string.pang_artifact_close_preview'):$r('app.string.pang_artifact_preview'))
           .id('pang-artifact-preview-'+entry.id)
@@ -160,7 +167,8 @@ export struct PangGalleryScreen {
           }
         }.width('100%')
         if (this.previewId===entry.id) {
-          PangLocalArtifactPreview({kind:this.previewKind,chart:this.previewChart,table:this.previewRows})
+          if(this.previewKind==='graphic'&&this.previewGraphic){PangStaticGraphicPreview({view:this.previewGraphic})}
+          else{PangLocalArtifactPreview({kind:this.previewKind,chart:this.previewChart,table:this.previewRows})}
         }
       }
     }.width('100%')

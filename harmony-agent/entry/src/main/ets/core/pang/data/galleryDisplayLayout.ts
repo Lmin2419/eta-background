@@ -37,7 +37,7 @@ export function galleryDisplayLayout(catalog:CatalogResult,dates:readonly Galler
   for(const entry of view.entries){
     const time=dateOf(entry),key=dayKey(time);let day=days[days.length-1];
     if(!day||day.key!==key){day={key,time,rows:[]};days.push(day);}
-    const selected=entry.id===selectedId&&(entry.reference.kind==='chart'||entry.reference.kind==='table');
+    const selected=entry.id===selectedId&&(entry.reference.kind==='chart'||entry.reference.kind==='table'||entry.graphicPreview===true);
     if(selected){day.rows.push({entries:[entry],columns,selected:true});continue;}
     let row=day.rows[day.rows.length-1];
     if(!row||row.selected||row.entries.length>=columns){row={entries:[],columns,selected:false};day.rows.push(row);}

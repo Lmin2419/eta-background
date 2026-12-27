@@ -3,12 +3,12 @@
 import type { ConversationDocument } from '../../conversations';
 import { CatalogEntry, LocalPreview, localArtifactCatalog, previewLocalArtifact } from '../../eta/presentation/localArtifactCatalog';
 
-/** Resolve only the exact retained chart/table from the original completed
+/** Resolve only the exact retained chart/table/approved graphic from the original completed
  * turn. Unlike the full-table path, this does not retain or return its body. */
 export function currentGallerySample(document:ConversationDocument|null,selected:CatalogEntry):LocalPreview|null {
   if(!document||!selected?.reference)return null;
   const ref=selected.reference;
-  if((ref.kind!=='chart'&&ref.kind!=='table')||!Number.isSafeInteger(ref.offset)||ref.offset<0||
+  if((ref.kind!=='chart'&&ref.kind!=='table'&&ref.kind!=='graphic')||!Number.isSafeInteger(ref.offset)||ref.offset<0||
     selected.id!==JSON.stringify([ref.conversationId,ref.turnId,ref.offset,ref.kind]))return null;
   const conversations=document.conversations.filter(c=>c.id===ref.conversationId);
   if(conversations.length!==1)return null;
@@ -18,7 +18,7 @@ export function currentGallerySample(document:ConversationDocument|null,selected
   const catalog=localArtifactCatalog(slice),entry=catalog.entries.find(e=>e.id===selected.id);
   if(!catalog.complete||!entry||entry.title!==selected.title||entry.time!==selected.time)return null;
   const preview=previewLocalArtifact(slice,entry.reference);
-  return preview.kind==='chart'||preview.kind==='table'?preview:null;
+  return preview.kind==='chart'||preview.kind==='table'||preview.kind==='graphic'?preview:null;
 }
 
 export function gallerySampleMatches(document:ConversationDocument|null,entry:CatalogEntry,retained:LocalPreview):boolean {

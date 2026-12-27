@@ -7,6 +7,7 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 import { LocalImportFlowFixture, createLocalImportFlowFixture } from './PangLocalImportFlowFixture';
 import { MarkdownExportFlowFixture, createMarkdownExportFlowFixture, MARKDOWN_EXPORT_FIXTURE_TEXT } from './PangMarkdownExportFlowFixture';
 import { ProductGalleryFlowFixture, createProductGalleryFlowFixture } from './PangProductGalleryFlowFixture';
+import { createStaticGraphicFlowFixture } from './PangStaticGraphicFlowFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 @Entry
@@ -66,11 +67,11 @@ struct PangLocalLibraryPreview {
     });
     this.exportShown=true;void fixture.controller.initialize();
   }
-  private async openProductGalleryFlow():Promise<void>{
+  private async openProductGalleryFlow(staticGraphic:boolean=false):Promise<void>{
     if(this.shown||this.importShown||this.exportShown||this.productGalleryShown||this.productGalleryStarting||!this.ready)return;
     this.productGalleryStarting=true;const generation=this.generation;
     try{
-      const fixture=await createProductGalleryFlowFixture();if(generation!==this.generation)return;
+      const fixture=staticGraphic?await createStaticGraphicFlowFixture():await createProductGalleryFlowFixture();if(generation!==this.generation)return;
       this.productGalleryFixture=fixture;this.productGalleryState=fixture.controller.snapshot();
       this.productGalleryUnsubscribe=fixture.controller.subscribe(()=>{this.productGalleryState=fixture.controller.snapshot();});
       this.productGalleryShown=true;void fixture.controller.initialize();
@@ -100,6 +101,7 @@ struct PangLocalLibraryPreview {
       Button('Test-only import flow').id('pang-library-fixture-import-flow').onClick(()=>this.openImportFlow())
       Button('Test-only Markdown export flow').id('pang-library-fixture-export-flow').onClick(()=>this.openExportFlow())
       Button('Test-only actual gallery route').id('pang-library-fixture-product-gallery').enabled(!this.productGalleryStarting).onClick(()=>{void this.openProductGalleryFlow();})
+      Button('Test-only static graphic route').id('pang-library-fixture-static-graphic').enabled(!this.productGalleryStarting).onClick(()=>{void this.openProductGalleryFlow(true);})
     }else if(this.failed){Text($r('app.string.library39_failed')).id('pang-library-fixture-failed')}
   }.width('100%').height('100%')}
 }
