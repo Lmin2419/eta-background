@@ -26,6 +26,9 @@ export function modelBrandLogoRes(modelId: string): string | null {
 export function providerBrandLogoRes(sourceType: string): string | null {
   switch(sourceType.trim().toLowerCase()) {
     case "openai": return "provider_logo_openai";
+    case "volcengine": return "model_logo_doubao";
+    case "zhipu": return "model_logo_zai";
+    case "hunyuan": return "model_logo_hunyuan";
     case "xai": return "model_logo_grok";
     case "gemini": return "model_logo_gemini";
     case "anthropic": return "provider_logo_anthropic";

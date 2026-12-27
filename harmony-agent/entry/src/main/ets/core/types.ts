@@ -8,7 +8,9 @@ export interface Message {
   _eta_observation?:boolean;_eta_gemini_run_start?:boolean;providerSuggestions?:string[];
   currentGoal?:boolean; role: string; content: string | ContentPart[] | null; tool_calls?: ToolCall[]; tool_call_id?: string; providerParts?:Record<string,unknown>[]; providerProtocol?:string }
 export interface ModelReply { message: Message; finishReason: string; reasoning?:string;usage?:import('./usage').TokenUsage }
-export interface ModelClient { complete(messages: Message[], control: RunControl, onText?: (text:string)=>void, onReasoning?: (text:string)=>void): Promise<ModelReply>; cancel(): void }
+export interface ModelClient {
+  compactAfterTools?(messages:Message[],inputTokens:number,control:RunControl):Promise<Message[]>;
+  complete(messages: Message[], control: RunControl, onText?: (text:string)=>void, onReasoning?: (text:string)=>void): Promise<ModelReply>; cancel(): void }
 export interface DeviceTools { execute(name: string, args: Record<string, unknown>, control: RunControl): Promise<ToolResult>; invalidate(): void }
 export interface ToolResult { images?:ContentPart[]; ok: boolean; code?: string; message?: string; observation?: Observation; evidence?:import('./actionEvidence').ActionEvidence; data?:Record<string,unknown> }
 export interface RunEvent { usage?:import('./usage').TokenUsage; kind: string; text: string; stepId?: string; toolName?: string; detail?:string; targetBundle?:string; targetAbility?:string }

@@ -5,16 +5,80 @@
       "value": "回复下方显示速度与用量"
     },
     {
+      "name": "compaction_marker_done",
+      "value": "上下文已压缩"
+    },
+    {
+      "name": "compaction_notice_background_started",
+      "value": "正在后台整理较早的对话。"
+    },
+    {
+      "name": "compaction_notice_done",
+      "value": "上下文已压缩，用量将在下一次模型响应后更新。"
+    },
+    {
+      "name": "compaction_notice_failed",
+      "value": "上下文压缩失败，原始上下文已保留。"
+    },
+    {
+      "name": "compaction_notice_running",
+      "value": "正在压缩上下文…"
+    },
+    {
       "name": "compaction_settings_background",
       "value": "后台压缩"
+    },
+    {
+      "name": "compaction_settings_background_summary",
+      "value": "用量到一定比例时在后台整理较早的对话，前台照常进行"
+    },
+    {
+      "name": "compaction_settings_follow_conversation",
+      "value": "跟随对话模型"
     },
     {
       "name": "compaction_settings_group",
       "value": "压缩"
     },
     {
+      "name": "compaction_settings_keep",
+      "value": "保留最近"
+    },
+    {
+      "name": "compaction_settings_keep_turns",
+      "value": "%1$d 轮"
+    },
+    {
+      "name": "compaction_settings_model",
+      "value": "压缩模型"
+    },
+    {
+      "name": "compaction_settings_model_group",
+      "value": "后台压缩"
+    },
+    {
+      "name": "compaction_settings_note",
+      "value": "用量到设定比例时，在后台把较早的对话整理成摘要，最近几轮原样保留；到 85% 还没整理好会等它，失败时退回原来的压缩方式。对话历史会发送给所选模型的服务商。指定专用模型后不能复用对话模型的提示缓存，它的上下文窗口应不小于对话模型。"
+    },
+    {
+      "name": "compaction_settings_start",
+      "value": "开始压缩"
+    },
+    {
       "name": "compaction_settings_title",
       "value": "上下文压缩"
+    },
+    {
+      "name": "compaction_sheet_footer_note",
+      "value": "之后发给模型的是这份摘要，不再是较早的原文；完整历史仍保存在本机，模型需要时可以检索。"
+    },
+    {
+      "name": "compaction_sheet_title",
+      "value": "压缩摘要"
+    },
+    {
+      "name": "compaction_view_summary_desc",
+      "value": "查看压缩摘要"
     },
     {
       "name": "completion_searching",

@@ -1,4 +1,5 @@
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
+import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
 import { ConversationRepository } from '../conversations';
@@ -76,6 +77,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
           return;
         }
+        const first=object(messages[0]);
+        if(first?.role==='system'&&String(first.content).startsWith('你负责为随身助手生成继续任务所需的上下文摘要')&&
+          last?.role==='user'&&String(last.content).startsWith('待整理的历史：')&&!array(object(JSON.parse(_body))?.tools).length){
+          chunk('data: '+JSON.stringify({choices:[{delta:{content:'预览摘要'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');return;
+        }
         const failure=previewOrdinaryHttpFailure(_body);
         if(failure)throw failure;
         const incomplete=previewOrdinaryIncompleteChunk(_body);
@@ -89,7 +95,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     };
   };
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
-  controller = new FoundationController({ chats, profiles, drafts, transport, appearance,
+  const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
+  controller = new FoundationController({ chats, profiles, drafts, transport, appearance, runtimePreferences,
     toolSettings:new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter),
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),
@@ -102,6 +109,6 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
       }
     }}),
-    language:configuredLanguage?()=>configuredLanguage:undefined, localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); } });
+    language:configuredLanguage?()=>configuredLanguage:undefined, localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
   return controller;
 }

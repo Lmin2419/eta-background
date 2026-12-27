@@ -5,16 +5,80 @@
       "value": "回覆下方顯示速度與用量"
     },
     {
+      "name": "compaction_marker_done",
+      "value": "上下文已壓縮"
+    },
+    {
+      "name": "compaction_notice_background_started",
+      "value": "正在背景整理較早的對話。"
+    },
+    {
+      "name": "compaction_notice_done",
+      "value": "上下文已壓縮，用量將在下一次模型回應後更新。"
+    },
+    {
+      "name": "compaction_notice_failed",
+      "value": "上下文壓縮失敗，原始上下文已保留。"
+    },
+    {
+      "name": "compaction_notice_running",
+      "value": "正在壓縮上下文…"
+    },
+    {
       "name": "compaction_settings_background",
       "value": "背景壓縮"
+    },
+    {
+      "name": "compaction_settings_background_summary",
+      "value": "用量到一定比例時在背景整理較早的對話，前景照常進行"
+    },
+    {
+      "name": "compaction_settings_follow_conversation",
+      "value": "跟隨對話模型"
     },
     {
       "name": "compaction_settings_group",
       "value": "壓縮"
     },
     {
+      "name": "compaction_settings_keep",
+      "value": "保留最近"
+    },
+    {
+      "name": "compaction_settings_keep_turns",
+      "value": "%1$d 輪"
+    },
+    {
+      "name": "compaction_settings_model",
+      "value": "壓縮模型"
+    },
+    {
+      "name": "compaction_settings_model_group",
+      "value": "背景壓縮"
+    },
+    {
+      "name": "compaction_settings_note",
+      "value": "用量到設定比例時，在背景把較早的對話整理成摘要，最近幾輪原樣保留；到 85% 還沒整理好會等它，失敗時退回原來的壓縮方式。對話歷史會傳送給所選模型的服務商。指定專用模型後不能複用對話模型的提示快取，它的上下文視窗應不小於對話模型。"
+    },
+    {
+      "name": "compaction_settings_start",
+      "value": "開始壓縮"
+    },
+    {
       "name": "compaction_settings_title",
       "value": "上下文壓縮"
+    },
+    {
+      "name": "compaction_sheet_footer_note",
+      "value": "之後傳給模型的是這份摘要，不再是較早的原文；完整歷史仍儲存在本機，模型需要時可以檢索。"
+    },
+    {
+      "name": "compaction_sheet_title",
+      "value": "壓縮摘要"
+    },
+    {
+      "name": "compaction_view_summary_desc",
+      "value": "查看壓縮摘要"
     },
     {
       "name": "completion_searching",

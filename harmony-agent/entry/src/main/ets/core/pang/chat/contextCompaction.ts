@@ -1,0 +1,75 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt,
+// ui/app/AgentAppState.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { Conversation,ConversationRepository,conversationContext,redactSecrets } from '../../conversations';
+import { ProfileRepository } from '../../profiles';
+import { HttpTransport,modelEndpoint } from '../../model';
+import { RuntimePreferencesRepository } from '../../eta/runtimePreferences';
+import { compactFoundationHistory,etaRequestMessages } from '../../eta/protocol/foundationProviderBridge';
+import { contextSnapshot } from '../../eta/model/conversation';
+import { transcript } from '../../eta/context/conversationWireCodec';
+import { decodeContextSnapshot } from '../../eta/context/agentContextSession';
+import { auxiliaryModels,auxiliarySettings } from './conversationTitle';
+import { RunControl } from '../../types';
+
+interface RunningCompaction {manual:boolean;cancel:()=>void}
+export type CompactionPhase='manual'|'background'|'saved'|'';
+export function savedSummary(chat?:Conversation):string{
+  const snapshot=decodeContextSnapshot(chat?.modelCheckpoint?.snapshot);
+  const text=snapshot?.messages.find(m=>m.contextSummary)?.content||'';
+  return text.replace(/^\[随身助手 上下文摘要：[^\n]*\]\n/,'');
+}
+export class ChatCompactions {
+  private pending=new Map<string,RunningCompaction>();
+  constructor(private chats:ConversationRepository,private profiles:ProfileRepository,
+    private preferences:RuntimePreferencesRepository,private transport:()=>HttpTransport,
+    private uuid:()=>string,private changed:()=>void){}
+  phase(chat?:Conversation):CompactionPhase{
+    if(!chat)return '';
+    const record=this.pending.get(chat.id);
+    return record?record.manual?'manual':'background':chat.modelCheckpoint?'saved':'';
+  }
+  cancel(id?:string):void{
+    for(const [key,run] of this.pending)if(id===undefined||id===key)run.cancel();
+  }
+  canCompact(chat:Conversation|undefined):boolean{
+    return !!chat&&chat.mode==='chat'&&!this.pending.has(chat.id)&&
+      chat.turns[chat.turns.length-1]?.status==='completed'&&
+      chat.modelCheckpoint?.sourceTurnIds.length!==chat.turns.length;
+  }
+  async run(id:string,manual:boolean):Promise<void>{
+    const source=this.chats.get(id);
+    if(!source||!this.canCompact(source))return;
+    const prefs=this.preferences.snapshot(),last=source.turns[source.turns.length-1],window=last.contextUsageSource?.contextWindow;
+    const keep=manual?0:prefs.keepRecentTurns??4;
+    if(!manual){
+      if(!prefs.autoCompactionEnabled||prefs.backgroundCompaction===false||!window||!last.usage||
+        last.contextUsageSource?.profileId!==source.profileId||last.usage.input<window*(prefs.startPercent??60)/100||
+        last.usage.input>=window*0.85||source.turns.length<=keep)return;
+    }
+    const models=auxiliaryModels(this.profiles.document.profiles);
+    const custom=manual?undefined:models.find(m=>m.key===prefs.compactionModel);
+    const target=custom||models.find(m=>m.profile.id===source.profileId&&m.model===(source.preferredModel||last.modelLabel));
+    if(!target){if(manual)throw Error('请先选择可用的对话模型');return;}
+    const history=conversationContext(source).messages;
+    if(!manual&&history.filter(m=>m.role==='user').length<=keep)return;
+    const operationId=this.uuid(),control=new RunControl(),io=this.transport();
+    const cancel=()=>{control.stop();io.cancel();};
+    this.pending.set(id,{manual,cancel});this.changed();
+    const timer=setTimeout(cancel,90000);
+    try{
+      const settings=await auxiliarySettings(this.profiles,prefs,target,custom?prefs.compactionEffort:source.reasoningOverride);
+      control.check();
+      const base=modelEndpoint(settings).replace(/\/chat\/completions$/,'');
+      const candidate=await compactFoundationHistory(settings,base,io,history,control,operationId,keep);
+      const secrets=[settings.apiKey,...Object.values(settings.extraHeaders||{})];
+      const messages=transcript(etaRequestMessages(candidate)).map(m=>({...m,content:redactSecrets(m.content,secrets)}));
+      const snapshot=contextSnapshot(operationId,messages);
+      snapshot.consumedUserTurns=history.reduce((n,m)=>n+(m.role==='user'?1:0)+(m._eta_compacted_users||0),0);
+      snapshot.coveredUserTurns=messages.reduce((n,m)=>n+m.compactedUserTurns,0);
+      if(!messages.some(m=>m.contextSummary))throw Error('未能整理摘要');
+      await this.chats.saveCompletedCheckpoint(source,snapshot,()=>control.check());
+    }finally{
+      clearTimeout(timer);this.pending.delete(id);this.changed();
+    }
+  }
+}

@@ -95,7 +95,7 @@ SHELL_KEYS = {'eta_good_morning','eta_good_afternoon','eta_good_evening','eta_ne
               'appearance_title','route_settings','route_skills','focus_send','eta_clear_search','hig_settings_search','history_recent','eta_turn_process','context_usage_ring'}
 
 
-LINES = ('shell','chat','model','library','data','media','tasks','tools','desktop','onboarding')
+LINES = ('shell','chat','model','library','data','media','tasks','tools','desktop','onboarding','recovery')
 def line_keys():
     # 各条线要用的安卓文案：scripts/eta-port/pang-keys/<线>.txt，一行一个字符串名，# 开头是注释。
     # 各自生成 pang_line_<线>.json，几条线同时加不会改到同一个文件。

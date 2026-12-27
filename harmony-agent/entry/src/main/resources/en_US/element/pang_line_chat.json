@@ -5,16 +5,80 @@
       "value": "Speed Under Replies"
     },
     {
+      "name": "compaction_marker_done",
+      "value": "Context compacted"
+    },
+    {
+      "name": "compaction_notice_background_started",
+      "value": "Tidying up older messages in the background."
+    },
+    {
+      "name": "compaction_notice_done",
+      "value": "Context compacted; usage updates after the next model reply."
+    },
+    {
+      "name": "compaction_notice_failed",
+      "value": "Context compaction failed; the original context is kept."
+    },
+    {
+      "name": "compaction_notice_running",
+      "value": "Compacting context…"
+    },
+    {
       "name": "compaction_settings_background",
       "value": "Compact in the background"
+    },
+    {
+      "name": "compaction_settings_background_summary",
+      "value": "Tidy up earlier messages while you keep chatting; the conversation never pauses"
+    },
+    {
+      "name": "compaction_settings_follow_conversation",
+      "value": "Follow conversation model"
     },
     {
       "name": "compaction_settings_group",
       "value": "Compaction"
     },
     {
+      "name": "compaction_settings_keep",
+      "value": "Keep recent"
+    },
+    {
+      "name": "compaction_settings_keep_turns",
+      "value": "%1$d turns"
+    },
+    {
+      "name": "compaction_settings_model",
+      "value": "Compaction model"
+    },
+    {
+      "name": "compaction_settings_model_group",
+      "value": "Background compaction"
+    },
+    {
+      "name": "compaction_settings_note",
+      "value": "When usage reaches the chosen share of the context window, earlier messages are summarised in the background and the most recent turns stay as they are. If it is not ready by 85%, the conversation waits for it; if it fails, compaction runs the usual way. The conversation history is sent to the chosen model's provider. A dedicated model cannot reuse the conversation model's prompt cache, and its context window should be at least as large as the conversation model's."
+    },
+    {
+      "name": "compaction_settings_start",
+      "value": "Start at"
+    },
+    {
       "name": "compaction_settings_title",
       "value": "Context Compaction"
+    },
+    {
+      "name": "compaction_sheet_footer_note",
+      "value": "The model now sees this summary instead of the earlier turns. The full history stays on this device, and the model can look things up in it when needed."
+    },
+    {
+      "name": "compaction_sheet_title",
+      "value": "Compaction Summary"
+    },
+    {
+      "name": "compaction_view_summary_desc",
+      "value": "View the compaction summary"
     },
     {
       "name": "completion_searching",

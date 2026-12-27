@@ -38,5 +38,9 @@
   {
     "file": "66-pang-conversation-title.json",
     "page": "pages/PangCompactionSettingsInAppPreview"
+  },
+  {
+    "file": "67-pang-compact.json",
+    "page": "pages/FoundationPreview"
   }
 ]

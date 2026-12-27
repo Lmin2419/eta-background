@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatModelControls.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { MiuixDialogActions } from './EtaDialogs';
 import { intl, i18n } from '@kit.LocalizationKit';
 import { AgentContextUsageUi, NumberFormatter, formatContextUsage } from '../../../core/eta/modelPicker';
 import { pangContextRing, contextNumberFallback } from '../../../core/pang/chat/contextRing';
@@ -16,6 +17,8 @@ class LocaleNumberFormatter implements NumberFormatter {
 @Component
 export struct AgentContextUsageButton {
   @Prop usage: AgentContextUsageUi = {contextTokens:null,contextWindow:null};
+  @Prop canCompact:boolean=false;
+  onCompact:()=>void=()=>{};
   @State private visible: boolean = false;
   private summary():string {
     return pangContextRing(this.usage)?formatContextUsage(this.usage,new LocaleNumberFormatter()):'';
@@ -23,12 +26,16 @@ export struct AgentContextUsageButton {
   private progress():number {return pangContextRing(this.usage)?.progress??0;}
   private percent():number {return pangContextRing(this.usage)?.percent??0;}
   @Builder private detail() {
-    // The existing popup remains strictly read-only; no manual compaction action.
     if(pangContextRing(this.usage)){
       Column({space:S.Dp8}) {
         Text($r('app.string.ui_contextual_usage_d12810')).fontSize(F.Subtitle).fontColor($r('app.color.miuix_on_surface'))
         Text($r('app.string.context_usage_previous_response',this.summary())).id('pang-context-usage-detail')
           .fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        if(this.canCompact){
+          MiuixDialogActions({confirmId:'context-compact-now',confirmText:$r('app.string.context_compact_action'),
+            cancelText:$r('app.string.action_close'),onCancel:()=>{this.visible=false;},
+            onConfirm:()=>{this.visible=false;this.onCompact();}})
+        }
       }.padding(S.Dp16).constraintSize({maxWidth:S.Dp280})
     }
   }
@@ -41,7 +48,7 @@ export struct AgentContextUsageButton {
       }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
         .id('pang-context-usage-ring').accessibilityText($r('app.string.pang_context_usage_ring_label',String(this.percent())+'%'))
         .onClick(()=>{this.visible=true;})
-        .bindPopup(this.visible,{builder:this.detail,placement:Placement.Bottom,enableArrow:false,popupColor:$r('app.color.miuix_surface')})
+        .bindPopup(this.visible,{builder:this.detail,onStateChange:(event)=>{this.visible=event.isVisible;},placement:Placement.Bottom,enableArrow:false,popupColor:$r('app.color.miuix_surface')})
     }
   }
 }

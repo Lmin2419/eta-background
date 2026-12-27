@@ -31,6 +31,22 @@
     {
       "name": "onboarding_title",
       "value": "Getting Started"
+    },
+    {
+      "name": "safe_mode_continue",
+      "value": "Open normally"
+    },
+    {
+      "name": "safe_mode_diagnostics",
+      "value": "View Local Diagnostics"
+    },
+    {
+      "name": "safe_mode_paused",
+      "value": "Terminal background jobs, desktop sync, missed scheduled tasks and the local MCP service are paused. Open normally to go to the main screen and resume them. If PANG still won't open, check Local Diagnostics first."
+    },
+    {
+      "name": "safe_mode_title",
+      "value": "Safe mode"
     }
   ]
 }
