@@ -170,7 +170,9 @@ internal object RootAccess {
                     suPresent = present || status == RootAccessStatus.GRANTED,
                 )
             } finally {
-                mutableState.value = mutableState.value.copy(isChecking = false)
+                // 检查途中用户选了鸿蒙：旧的结果作废，不能盖掉新的选择。
+                mutableState.value = if (HarmonyContainer.active(context)) RootAccessState(RootAccessStatus.UNAVAILABLE)
+                    else mutableState.value.copy(isChecking = false)
             }
         }.also { probeJob = it }
     }

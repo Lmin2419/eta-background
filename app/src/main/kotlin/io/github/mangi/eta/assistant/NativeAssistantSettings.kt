@@ -174,7 +174,7 @@ internal class AdbAssistantChannel(
             session.run(command, input, timeoutMs = 30_000)
         } catch (e: AdbException) {
             throw AssistantSetupFailure(
-                if (e.kind == AdbException.Kind.TIMEOUT) "COMMAND_TIMEOUT" else "COMMAND_RESULT_UNKNOWN")
+                if (e.kind == AdbException.Kind.TIMEOUT) "COMMAND_TIMEOUT" else "COMMAND_RESULT_UNKNOWN", e)
         }
         // 小工具自己的期限到了会以 124 退出；其他非 0 都当结果不确定。
         if (result.exitCode == 124) throw AssistantSetupFailure("COMMAND_TIMEOUT")

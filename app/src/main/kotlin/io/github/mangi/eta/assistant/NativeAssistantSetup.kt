@@ -42,7 +42,7 @@ internal data class AssistantBackup(
     val device: String? = null,
 )
 
-internal class AssistantSetupFailure(val code: String) : Exception(code)
+internal class AssistantSetupFailure(val code: String, cause: Throwable? = null) : Exception(code, cause)
 
 internal interface AssistantSetupDevice {
     fun read(): AssistantSnapshot

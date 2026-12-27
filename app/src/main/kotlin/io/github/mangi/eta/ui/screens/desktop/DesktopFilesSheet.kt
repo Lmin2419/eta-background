@@ -1,8 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
 import android.content.res.Resources
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.CoroutineScope
 import io.github.mangi.eta.ui.components.etaAnimateItem
 
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -437,8 +436,7 @@ internal class PdfDocument private constructor(private val file: File, private v
     /** 等正在画的那一页画完再关，渲染器不能在页面打开时关闭。 */
     fun close() {
         closed = true
-        @OptIn(DelicateCoroutinesApi::class)
-        GlobalScope.launch(Dispatchers.IO) {
+        CoroutineScope(Dispatchers.IO).launch {
             lock.withLock {
                 runCatching { renderer.close() }
                 runCatching { descriptor.close() }

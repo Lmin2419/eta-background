@@ -12,6 +12,7 @@ import io.github.mangi.eta.agent.tool.AgentLocalTools
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AndroidAgentLogger
+import io.github.mangi.eta.testing.awaitFor
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -65,6 +66,24 @@ class ContainerDeviceBoundaryTest {
         assertEquals(RootAccessStatus.UNAVAILABLE, RootAccess.state.value.status)
         assertFalse(RootAccess.isGranted)
         assertFalse(RootAccess.state.value.isChecking)
+    }
+
+    @Test fun choosingTheContainerWhileACheckRunsStillEndsWithoutRoot() {
+        // 应用启动时已经在查 Root，查完之前用户选了鸿蒙：旧的结果不能盖掉新的选择。
+        val prefs = context.getSharedPreferences("eta_root_access", android.content.Context.MODE_PRIVATE)
+        kotlinx.coroutines.runBlocking { RootAccess.request(context).join() }
+        // 单例会留着上一个用例的存储，换成当前这份才看得到标记。
+        org.robolectric.util.ReflectionHelpers.setField(RootAccess, "preferences", prefs)
+        repeat(5) { attempt ->
+            HarmonyContainer.forTest = false
+            prefs.edit().putBoolean("automatic_request_attempted", false).commit()
+            val running = RootAccess.request(context)
+            // 写下这个标记之后才真正去执行 su，这时切换最容易被旧结果盖掉。
+            assertTrue(awaitFor(10_000, { prefs.getBoolean("automatic_request_attempted", false) }))
+            HarmonyContainer.forTest = true
+            kotlinx.coroutines.runBlocking { running.join() }
+            assertEquals("attempt $attempt", RootAccessState(RootAccessStatus.UNAVAILABLE), RootAccess.state.value)
+        }
     }
 
     @Test fun anAndroidPairingDoesNotTurnIntoScreenAccess() {

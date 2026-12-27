@@ -90,7 +90,7 @@ internal fun prepareSkillInstallerWorkRoot(skillsRoot: File): File {
     if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
         try {
             Files.createDirectory(path)
-        } catch (error: FileAlreadyExistsException) {
+        } catch (expected: FileAlreadyExistsException) {
             // 与其他进程竞争创建时，交给下面的 NOFOLLOW 校验决定是否可用。
         }
     }
