@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "character_action_duplicate",
+      "value": "Duplicate Character"
+    },
+    {
+      "name": "character_duplicate_name",
+      "value": "%1$s Copy"
+    },
+    {
+      "name": "character_error_duplicate",
+      "value": "Failed to duplicate character. Please try again"
+    },
+    {
       "name": "eta_characters",
       "value": "Characters"
     }

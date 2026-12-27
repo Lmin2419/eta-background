@@ -201,6 +201,158 @@
     },
     {
       "screenshot": "real-app-character-reopened"
+    },
+    {
+      "tap": {
+        "id": "character-card-role-fixture-1"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "复制角色"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "local botanist"
+      }
+    },
+    {
+      "screenshot": "character-original-management-before-copy"
+    },
+    {
+      "tap": {
+        "text": "复制角色"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local botanist 副本"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "复制角色"
+      }
+    },
+    {
+      "screenshot": "character-copy-detail"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "character-card-role-fixture-1"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "character-card-role-fixture-2"
+      }
+    },
+    {
+      "screenshot": "character-original-and-copy"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-eta_characters"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-eta_characters"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-card-role-fixture-1"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "character-card-role-fixture-2"
+      }
+    },
+    {
+      "tap": {
+        "id": "character-card-role-fixture-2"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local botanist 副本"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "删除角色"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-delete-confirm"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "local botanist 副本"
+      }
+    },
+    {
+      "tap": {
+        "id": "character-delete-cancel"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "character-delete-confirm"
+      }
+    },
+    {
+      "tap": {
+        "text": "删除角色"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "character-delete-confirm"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "character-delete-confirm"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "角色资料已删除"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "character-card-role-fixture-1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "character-card-role-fixture-2"
+      }
+    },
+    {
+      "screenshot": "character-copy-deleted-original-remains"
     }
   ]
 }

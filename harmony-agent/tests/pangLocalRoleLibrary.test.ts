@@ -61,3 +61,32 @@ test('mixed-case role name and description round-trip byte-for-byte, independent
  assert.equal(result.record.description,draft.description);
  assert.deepEqual(await reopened.list(),[{id:result.record.id,...draft}]);
 });
+
+test('Android duplicate copies literal local fields with a distinct ID and keeps the source intact after reopen',async()=>{
+ const f=fixture();
+ const original=(await f.repo.save({name:'Original',description:'Literal {{user}}\nobservations'},null)).record;
+ const copy=await f.repo.duplicate(original,'Original Copy');
+ assert.notEqual(copy.record.id,original.id);
+ assert.deepEqual(copy.records,[original,{id:copy.record.id,name:'Original Copy',description:original.description}]);
+ assert.equal(f.writes(),2);
+ const reopened=new PangLocalRoleRepository(f.storage,()=> 'unused');
+ assert.deepEqual(await reopened.list(),copy.records);
+ await assert.rejects(reopened.remove(copy.record,false));
+ assert.deepEqual(await reopened.remove(copy.record,true),[original]);
+ assert.deepEqual(await reopened.list(),[original]);
+});
+
+test('duplicate rejects stale source, invalid name, collisions and write failure without changing source',async()=>{
+ const f=fixture();
+ const old=(await f.repo.save({name:'First',description:'initial'},null)).record;
+ const current=(await f.repo.save({name:'First',description:'updated'},old)).record;
+ const raw=f.raw();
+ await assert.rejects(f.repo.duplicate(old,'First Copy'));
+ await assert.rejects(f.repo.duplicate(current,'First'));
+ await assert.rejects(f.repo.duplicate(current,'x'.repeat(81)));
+ const collision=new PangLocalRoleRepository(f.storage,()=>current.id);
+ await assert.rejects(collision.duplicate(current,'First Copy'));
+ f.fail(true);await assert.rejects(f.repo.duplicate(current,'First Copy'));
+ assert.equal(f.raw(),raw);assert.equal(f.writes(),2);
+ assert.deepEqual(await f.repo.list(),[current]);
+});

@@ -61,6 +61,26 @@ export class PangLocalRoleRepository {
       return {record:{...next},records:doc.roles.map(role=>({...role}))};
     });
   }
+  /** Android CharacterRepository.duplicate @ bc970716: copy the current local
+   * record under the caller's localized copy name, with a separate identity.
+   * Never overwrite the source or merge with a changed record. */
+  duplicate(expected:LocalRole,copyName:string):Promise<LocalRoleWriteResult>{
+    const old={...expected};
+    return this.serial(async()=>{
+      const doc=parse(await this.storage.read());
+      const index=doc.roles.findIndex(role=>role.id===old.id);
+      if(index<0||!same(doc.roles[index],old))throw Error('role changed');
+      const copy={name:copyName,description:doc.roles[index].description};
+      if(!validLocalRoleDraft(copy)||copy.name.trim()===old.name)throw Error('role draft invalid');
+      if(doc.roles.length>=MAX_ROLES)throw Error('role limit');
+      const id=this.id();
+      if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
+      const next={id,name:copy.name.trim(),description:copy.description};
+      doc.roles.push(next);
+      await this.storage.write(JSON.stringify(doc));
+      return {record:{...next},records:doc.roles.map(role=>({...role}))};
+    });
+  }
   remove(expected:LocalRole,confirmed:boolean):Promise<LocalRole[]>{
     const old={...expected};
     return this.serial(async()=>{

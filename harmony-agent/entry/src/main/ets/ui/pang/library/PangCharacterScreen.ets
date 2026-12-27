@@ -40,6 +40,18 @@ export struct PangCharacterScreen {
   if(this.busy||!this.repository||!this.editing||this.descriptionEditing||!validLocalRoleDraft({name:this.name,description:this.description}))return;
   const token=this.generation;this.busy=true;this.notice=null;try{const saved=await this.repository.save({name:this.name,description:this.description},this.selected);if(token!==this.generation)return;this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}
  }
+ private async duplicate():Promise<void>{
+  if(this.busy||!this.available||!this.selected||!this.repository)return;
+  const token=this.generation;this.busy=true;this.notice=null;
+  try{
+   const name=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.character_duplicate_name').id,this.selected.name);
+   if(name.indexOf(this.selected.name)<0)throw Error('role copy name missing');
+   const copied=await this.repository.duplicate(this.selected,name);
+   if(token!==this.generation)return;
+   this.records=copied.records;this.selected=copied.record;
+  }catch(_){if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
+  finally{if(token===this.generation)this.busy=false;}
+ }
  private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const records=await this.repository.remove(this.selected,true);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}}
  private pageTitle():ResourceStr{if(this.descriptionEditing)return $r('app.string.character_field_description_label');if(this.reading)return $r('app.string.character_section_description');if(this.editing)return this.selected?$r('app.string.character_action_edit'):$r('app.string.character_action_create');if(this.selected)return '';return $r('app.string.character_library_title');}
  private columns():number{return characterColumns(this.measuredWidth,this.fontScale);}
@@ -70,7 +82,9 @@ export struct PangCharacterScreen {
  @Builder private hero(record:LocalRole){Column({space:24}){Stack(){Text(characterMonogram(record.name)).fontSize(132*0.42/Math.max(1,this.fontScale)).fontWeight(FontWeight.Medium).fontColor(this.dark?$r('app.color.pang_text_primary'):Color.White)}.width(132).height(198).borderRadius(20).backgroundColor(characterMonogramColor(record.name,this.dark));Text(record.name).fontSize(T.Title2).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').padding({top:12,bottom:20})}
  @Builder private detail(){if(this.selected){this.hero(this.selected);Column(){this.profileRow($r('app.string.character_section_description'),()=>{this.reading=true;});if(this.selected.description){Text(this.selected.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(3).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%').padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
  Text($r('app.string.character_detail_section_manage')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16,top:8})
- Column(){this.profileRow($r('app.string.character_action_edit'),()=>{this.startEdit(this.selected);});Divider().strokeWidth(0.5).color($r('app.color.pang_surface_sunken')).margin({left:16,right:16});this.profileRow($r('app.string.character_action_delete'),()=>{this.confirmingDelete=true;this.notice=null;},true)}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)}}
+ Column(){this.profileRow($r('app.string.character_action_edit'),()=>{this.startEdit(this.selected);});Divider().strokeWidth(0.5).color($r('app.color.pang_surface_sunken')).margin({left:16,right:16});this.profileRow($r('app.string.character_action_duplicate'),()=>{void this.duplicate();})}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+ // Android places the destructive action at the end, separated from ordinary management.
+ Column(){this.profileRow($r('app.string.character_action_delete'),()=>{this.confirmingDelete=true;this.notice=null;},true)}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).margin({top:8})}}
  @Builder private editor(){
   TextInput({placeholder:$r('app.string.character_field_name'),text:this.name}).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg).constraintSize({minHeight:48}).maxLength(80).id('character-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
   Text($r('app.string.character_section_description')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:16})

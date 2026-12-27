@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "character_action_duplicate",
+      "value": "複製角色"
+    },
+    {
+      "name": "character_duplicate_name",
+      "value": "%1$s 副本"
+    },
+    {
+      "name": "character_error_duplicate",
+      "value": "角色複製失敗，請重試"
+    },
+    {
       "name": "eta_characters",
       "value": "角色"
     }
