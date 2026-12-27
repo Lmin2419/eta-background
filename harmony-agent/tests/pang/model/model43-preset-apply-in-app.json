@@ -11,12 +11,14 @@
     {
       "tap": {
         "a11y": "会话历史"
-      }
+      },
+      "settle": 1.8
     },
     {
       "tap": {
         "a11y": "设置"
-      }
+      },
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -27,7 +29,8 @@
     {
       "tap": {
         "id": "pang-settings-category-Models"
-      }
+      },
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -38,7 +41,8 @@
     {
       "tap": {
         "id": "pang-settings-row-model_presets_title"
-      }
+      },
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -49,7 +53,8 @@
     {
       "tap": {
         "id": "model-preset-create"
-      }
+      },
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -61,7 +66,8 @@
     {
       "tap": {
         "id": "model-preset-save"
-      }
+      },
+      "settle": 2.5
     },
     {
       "waitFor": {
@@ -73,7 +79,8 @@
       "screenshot": "management-saved-current-model"
     },
     {
-      "back": true
+      "back": true,
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -84,7 +91,8 @@
     {
       "tap": {
         "a11y": "返回"
-      }
+      },
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -93,7 +101,8 @@
       "timeout": 10
     },
     {
-      "back": true
+      "back": true,
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -104,7 +113,8 @@
     {
       "tap": {
         "id": "pang-sidebar-close"
-      }
+      },
+      "settle": 1.8
     },
     {
       "waitFor": {
@@ -117,7 +127,8 @@
       "tap": {
         "a11yContains": "切换模型，当前为",
         "enabled": true
-      }
+      },
+      "settle": 2.5
     },
     {
       "waitFor": {
@@ -148,7 +159,8 @@
     {
       "tap": {
         "text": "示例推理模型"
-      }
+      },
+      "settle": 2.5
     },
     {
       "waitFor": {
@@ -158,10 +170,16 @@
       "timeout": 10
     },
     {
+      "expectMissing": {
+        "id": "model-preset-picker-list"
+      }
+    },
+    {
       "tap": {
         "a11yContains": "切换模型，当前为",
         "enabled": true
-      }
+      },
+      "settle": 2.5
     },
     {
       "waitFor": {
@@ -177,7 +195,8 @@
       "tap": {
         "id": "model-preset-picker-row-0",
         "enabled": true
-      }
+      },
+      "settle": 2.5
     },
     {
       "waitFor": {
