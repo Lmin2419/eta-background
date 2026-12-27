@@ -9,3 +9,9 @@
 - 开关状态写在本机不备份目录，缺失或内容异常不能启动。用户关闭先落“只清理”，即使无线调试中断也不允许开机重新拉起。已开启才在开机或覆盖安装时按 Wi-Fi 状态接续，用系统网络回调和单次任务，不常驻轮询。失败仅提醒一次，点击后重试。定向 Kotlin 编译和 JUnit（包含 Robolectric）5 项通过。首次缺本 worktree 的测试 APK，生成资源后重跑已通过。编译使用块 10 已生成的资源类，Manifest 的升级广播接线及三语文案在块 10 汇总分支；本分支未单独跑全量。
 - 复核随包内容。用本 worktree 生成的测试 APK 资源包逐字节比对了 `assets/eta-engine/power.sh`、`assets/vdrive.dex`，确认同 dex 内有快捷入口。补上实际触发前的二次授权检查，缺授权、已关闭、等清理或服务无明确回复都不触发；关闭时就算 ADB 断开，下一次长按读到“关”会退出，文件等重连后清理。补丁后重新跑定向 JUnit 5 项、引擎离线测试 2 项和 dex 嵌入，均通过。签名 APK 和真机未验。
 - 增加 Robolectric Android 16/17 两个服务回执测试。构建实际 `EtaVoiceInteractionService`，分别核对默认关闭、按用户选择开启、刚出现、一秒后、正在关闭五个结果，断言只有开关和近期可见性两项。最新定向 JUnit 总计 7 项通过。这里是服务单测，模拟器按实体键结果另见块 10。
+
+## 321594c1 云端首轮和权限分支修正
+
+- [安卓 16](https://github.com/Lmin2419/eta-background/actions/runs/52019606100/job/160848719897) 和 [安卓 17](https://github.com/Lmin2419/eta-background/actions/runs/52019606100/job/160848720118) 的 presses.jsonl（工件 17942568006、17942168310）都显示长按 0/30，窗口数全为零。短按各 30/30，杀进程后各 2/2，清理后残留各为 0。空闲 1800.216 秒和 1800.164 秒，CPU 均增加 0 ticks，模拟电池读数不变。以上只属于修订前的模拟器，不能推断真机功耗。
+- 核查 AOSP 的 [Shell 清单](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/packages/Shell/AndroidManifest.xml)、[接口权限](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/core/java/com/android/internal/app/IVoiceInteractionManagerService.aidl)和[命令回执](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/services/voiceinteraction/java/com/android/server/voiceinteraction/VoiceInteractionManagerServiceShellCommand.java)。系统 shell 申请了收起菜单的权限，未申请 ACCESS_VOICE_INTERACTION_SERVICE。命令捕获权限拒绝时，向标准输出写异常并返回 1；成功可为空，回调失败时也可能返回 0。首轮没有留命令回执，未证明就是这条路径。
+- 原实现丢掉非零回执，现仅在明确拒绝这一项权限或明确不支持 show 时，重新核对当前用户、默认助理、语音服务、开关和一秒去重，经公开 ACTION_ASSIST 进入 PANG。超时、失败回调、返回 false 和不明结果均不重试。原锁屏流程保留，不申请系统权限。新增分支测试后，守键测试 3 项与 e63 dex 编译通过，等待新云端实测。
