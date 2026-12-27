@@ -165,6 +165,10 @@ class CapsulePagesTest {
                 val more = find(R.string.action_more).single().boundsInRoot
                 assertTrue(stop.left >= 0f && stop.right <= more.left && more.right <= panel.view.width)
                 assertTrue(listOf(stop, more).all { it.width >= 44f && it.height >= 44f })
+                for (id in listOf(R.string.overlay_pause, R.string.overlay_supplement_short)) {
+                    val target = find(id).single().boundsInRoot
+                    assertTrue(target.top >= stop.bottom && target.width >= 44f && target.height >= 44f)
+                }
                 assertTrue(panel.nodes().any { node ->
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text(R.string.action_stop) } &&
                         node.boundsInRoot.center in stop
