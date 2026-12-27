@@ -86,7 +86,9 @@
     },
     {
       "tap": {
-        "id": "model-picker-filter-model41-second"
+        "type": "Text",
+        "text": "Second provider",
+        "enabled": true
       }
     },
     {
