@@ -14,3 +14,10 @@ voice38_interrupt
 voice38_continuous
 voice38_continuous_hint
 speech_hold_recognizing_send
+doc_page_number
+doc_paragraph_number
+doc_invalid
+doc_legacy
+doc_vision
+doc_range
+doc_unsafe
