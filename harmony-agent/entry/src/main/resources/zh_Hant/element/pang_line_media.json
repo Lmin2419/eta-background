@@ -1,10 +1,6 @@
 {
   "string": [
     {
-      "name": "artifact_close",
-      "value": "關閉"
-    },
-    {
       "name": "artifact_hide",
       "value": "收合程式碼"
     },
@@ -15,10 +11,6 @@
     {
       "name": "artifact_leave",
       "value": "在外部開啟連結？"
-    },
-    {
-      "name": "artifact_open",
-      "value": "開啟"
     },
     {
       "name": "artifact_retry",
