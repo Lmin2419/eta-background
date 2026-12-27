@@ -33,6 +33,17 @@ struct SkillDescriptionRow {
   }
 }
 
+// A named ArkUI component, like the description row, ensures the native
+// Text constructor is compiled as UI rather than left inside a nested callback.
+@Component
+struct RemovedSkillRow {
+  @Prop item:SkillDirectoryItem={id:'',name:'',description:''};
+  build(){
+    Text(this.item.name).width('100%').fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_background'))
+      .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({minHeight:P.RowMinHeight}).padding({left:P.SidePadding,right:P.SidePadding,top:S.Dp12,bottom:S.Dp12}).id('pang-skill-removed-'+this.item.id)
+  }
+}
+
 interface SkillGroupView {title:ResourceStr;items:SkillDirectoryItem[];}
 
 @Component
@@ -51,8 +62,7 @@ export struct SkillDirectory {
     EtaPreferenceGroupTitle({title:group.title})
     EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      Text(item.name).width('100%').fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_background'))
-        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({minHeight:P.RowMinHeight}).padding({left:P.SidePadding,right:P.SidePadding,top:S.Dp12,bottom:S.Dp12}).id('pang-skill-removed-'+item.id)
+      RemovedSkillRow({item:item})
     },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item.name)+String(index>0))}})
   }
   build(){Column(){
