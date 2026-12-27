@@ -26,6 +26,7 @@ import { ConversationMarkdownExporter, ExportLabels } from '../eta/conversationM
 import { AgentMessageQueueReducer as Queue } from '../eta/agentMessageQueueReducer';
 import { AgentConversationRevisionReducer as Revision } from '../eta/agentConversationRevisionReducer';
 import { foundationChatMessages } from '../eta/foundationChatMessages';
+import { EtaMessageDefaults } from '../eta/tokens';
 import { chatToolSteps } from '../pang/chat/chatToolSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
 import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
@@ -77,6 +78,7 @@ export interface ModelChoice { key: string; profileId: string; provider: string;
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
 export interface ChatView {
+  earlierTurns?:number;
   canCompact?:boolean;
   compaction?:CompactionPhase;
   attachments?:string[];
@@ -166,6 +168,15 @@ export class FoundationController {
   private paneMutation:PaneMutation|null=null;
   private isForeground=true;
   private messageCache = new Map<string,AgentChatMessageUi[]>();
+  private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
+  pageHistory(id:string,earlier:boolean):void{
+    if(!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
+      this.runtime.active(id)||this.edits.has(id)||!earlier&&this.localSelection.active())return;
+    const count=earlier?this.renderedHistory.count+EtaMessageDefaults.PageSize:EtaMessageDefaults.PageSize;
+    if(count===this.renderedHistory.count)return;
+    this.renderedHistory={id,count};
+    this.changed();
+  }
   private readonly localSelection=new PresentedChatSelection();
   private listeners = new Set<() => void>();
   private draftTimer: ReturnType<typeof setTimeout> | undefined;
@@ -219,7 +230,12 @@ export class FoundationController {
   snapshot(): ShellState {
     const chats = this.ports.chats, selected = chats.get(chats.selectedId), id = selected?.id || '';
     const draft = this.ports.drafts.message(id), activity = this.runtime.activity(id), choice = this.selection();
-    const rows: MessageRow[] = (selected?.turns || []).map((turn: ChatTurn): MessageRow => ({
+    if(this.renderedHistory.id!==id)this.renderedHistory={id,count:EtaMessageDefaults.PageSize};
+    // Editing, retry, selection and export still validate the complete source.
+    // Only project the timeline window that the list has actually requested.
+    const earlierTurns=this.edits.has(id)?0:Math.max(0,(selected?.turns.length||0)-this.renderedHistory.count);
+    const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
+    const rows: MessageRow[] = (presented?.turns || []).map((turn: ChatTurn): MessageRow => ({
       id: turn.id, request: turn.request, supplements:turn.supplements, attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
@@ -227,7 +243,7 @@ export class FoundationController {
       usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn)
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
-    let messages = foundationChatMessages(rows,this.messageCache.get(id),chatToolSteps(selected));
+    let messages = foundationChatMessages(rows,this.messageCache.get(id),chatToolSteps(presented));
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
@@ -237,7 +253,7 @@ export class FoundationController {
     });}
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
-    for(const key of this.messageCache.keys()) if(key!==id&&!chats.get(key))this.messageCache.delete(key);
+    for(const key of this.messageCache.keys()) if(key!==id)this.messageCache.delete(key);
     const visibleMessages=Revision.visibleMessagesForEdit(messages,messageEdit?.targetMessageId||null);
     const messageSelection=this.localSelection.view(this.messageSelectionContext(selected??null,visibleMessages,projected.length===0));
     const choices: ModelChoice[] = [];
@@ -258,7 +274,7 @@ export class FoundationController {
       browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
+      chat: { earlierTurns,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,

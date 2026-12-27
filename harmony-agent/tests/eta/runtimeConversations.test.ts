@@ -13,6 +13,8 @@ import { ConversationRepository, ConversationStorage, ConversationDocument, Conv
 import { messagePage } from '../../entry/src/main/ets/core/eta/conversationDrawer';
 import { AgentConversationStore } from '../../entry/src/main/ets/core/eta/storage/agentConversationStore';
 import { DraftRepository } from '../../entry/src/main/ets/core/drafts';
+import { ProfileRepository } from '../../entry/src/main/ets/core/profiles';
+import { FoundationController } from '../../entry/src/main/ets/core/foundation/controller';
 import { fitChatHistory } from '../../entry/src/main/ets/core/contextBudget';
 
 class RuntimeSql extends SqliteConversationConnection {
@@ -74,6 +76,18 @@ test('500 chats and 2000 turns survive paging, search, an incremental reply and 
   assert.equal(repo.list().length,500);assert.equal(repo.get('c0')?.turns.length,2000);
   assert.ok(sql.pages>=39);assert.equal(legacy.writes,0);assert.equal(legacy.raw,JSON.stringify(data));
   assert.deepEqual(await repo.searchMessages('跨块搜索',[],()=>{}),new Set(['c0']));
+  const scratch={read:async()=>'',write:async()=>{}};
+  const profiles=new ProfileRepository(scratch,{get:async()=>'',put:async()=>{},remove:async()=>{}},()=> 'p');
+  const controller=new FoundationController({chats:repo,profiles,drafts:new DraftRepository(scratch),
+    load:async()=>{},uuid:()=> 'test',transport:()=>{throw Error('history has no network dependency');}});
+  await controller.initialize();
+  const initial=controller.snapshot().chat;
+  assert.equal(initial.rows.length,128);assert.equal(initial.rows[0].id,'t1872');
+  controller.pageHistory('c0',true);
+  assert.equal(controller.snapshot().chat.rows[0].id,'t1744');
+  controller.pageHistory('c0',false);
+  assert.equal(controller.snapshot().chat.rows[0].id,'t1872');
+  assert.equal(repo.get('c0')?.turns.length,2000);
   const ui=await db.recent('c0');
   assert.equal(ui.messages.length,128);assert.ok(ui.hasEarlierMessages);
   const earlier=await db.earlier('c0',ui.startIndex);
@@ -88,6 +102,8 @@ test('500 chats and 2000 turns survive paging, search, an incremental reply and 
   await repo.progress('c0',run.turnId,reply,reply);
   await repo.finish('c0',run.turnId,'completed',reply);
   assert.ok(sql.executions.filter(s=>s.startsWith('INSERT INTO conversation_messages')).length<12);
+  assert.equal(sql.executions.filter(s=>s.startsWith('INSERT INTO conversation_messages')).length,3);
+  assert.equal(sql.executions.filter(s=>s.startsWith('DELETE FROM conversation_messages')).length,0);
   const reopened=fixture(sql);
   await reopened.repo.load();
   assert.equal(reopened.legacy.reads,0);

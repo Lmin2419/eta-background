@@ -48,7 +48,8 @@ export interface ConversationStorage {
 export interface ConversationContext { messages: Message[]; omittedTurns: number }
 // Retain the 0.9 text-import contract for legacy callers with a whole-document
 // writer. The Eta-backed repository has no conversation, turn or body limits.
-export const CHAT_LIMITS = { conversations:Infinity, turns:Infinity, request:8000, reply:32000, document:Infinity, context:48000 };
+/** @deprecated Compatibility settings for the whole-document 0.9 text adapter only. */
+export const CHAT_LIMITS = { conversations:50, turns:200, request:8000, reply:32000, document:2_000_000, context:48000 };
 export const ETA_TEXT_IMPORT = { conversations:Infinity, turns:Infinity, request:Infinity, reply:Infinity };
 export const TOOL_LABELS: Record<string,string> = {
   open_known_app:'打开已知应用',browser_snapshot:'网页截图',apps_list:'已知应用',system_status:'系统状态',contact_pick:'选择联系人',calendar_draft:'日历草稿',location_once:'获取位置',browser_open:'浏览器导航',browser_read:'读取网页',browser_click:'网页点击',browser_input:'网页输入',delegate_analysis:'次模型分析',skill_read_resource:'技能资源',
@@ -305,6 +306,7 @@ export class ConversationRepository {
     return this.queue(async()=>{
       this.requireLoaded();
       if(!this.skipEmpty)throw Error('空对话仅可在当前聊天流程中新建');
+      if(!this.storage.writeChanges && this.state.conversations.length>=CHAT_LIMITS.conversations)throw Error('旧版文本存储最多保留 50 个会话');
       if(typeof projectId!=='string'||!projectId||!this.state.projects?.some(project=>project.id===projectId))throw Error('项目不存在');
       if(typeof profileId!=='string'||profileId.length>128||typeof preferredModel!=='string'||preferredModel.length>256||(preferredModel.length>0&&!profileId))throw Error('会话模型标记无效');
 
