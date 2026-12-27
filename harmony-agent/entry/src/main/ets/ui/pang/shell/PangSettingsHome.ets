@@ -73,6 +73,7 @@ export struct PangSettingsHome {
       case 'image_gen_settings_title':return $r('app.string.image_gen_settings_title');
       case 'route_skills':return $r('app.string.route_skills');
       case 'route_mcp_servers':return $r('app.string.route_mcp_servers');
+      case 'mcp_host_title':return $r('app.string.mcp_host_title');
       case 'ui_misc_route_subagents':return $r('app.string.ui_misc_route_subagents');
       case 'eta_characters':return $r('app.string.eta_characters');
       case 'route_scheduled_tasks':return $r('app.string.route_scheduled_tasks');
@@ -103,6 +104,7 @@ export struct PangSettingsHome {
       case 'image_gen_settings_title':return $r('app.media.ic_rounded_image');
       case 'route_skills':return $r('app.media.ic_rounded_extension');
       case 'route_mcp_servers':return $r('app.media.ic_rounded_hub');
+      case 'mcp_host_title':return $r('app.media.ic_rounded_language');
       case 'ui_misc_route_subagents':return $r('app.media.ic_rounded_account_tree');
       case 'eta_characters':return $r('app.media.ic_rounded_theater_comedy');
       case 'route_scheduled_tasks':return $r('app.media.ic_rounded_schedule');

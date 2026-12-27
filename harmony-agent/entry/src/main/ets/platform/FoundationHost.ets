@@ -1,3 +1,5 @@
+import { LocalMcp } from '../core/pang/tools/localMcp';
+import { LocalMcpSocket } from './LocalMcpSocket';
 import { chatBrowser } from '../core/pang/tools/chatBrowser';
 import { BrowserHost } from './BrowserHost';
 import { Subagents } from '../core/pang/tools/subagents';
@@ -90,6 +92,8 @@ export class FoundationHost {
       voice:new HarmonyVoiceDevice(context),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
+      localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
+        new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
@@ -149,6 +153,7 @@ export class FoundationHost {
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       await this.runtimePreferences.load();
+      try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
       try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
       await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');

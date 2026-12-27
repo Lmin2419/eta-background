@@ -1,3 +1,4 @@
+import { LocalMcp } from '../pang/tools/localMcp';
 import { Subagents } from '../pang/tools/subagents';
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
 import { ActiveSkills } from '../pang/tools/activeSkills';
@@ -101,6 +102,8 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
   controller = new FoundationController({ voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
+    localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
+      ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture'),
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),

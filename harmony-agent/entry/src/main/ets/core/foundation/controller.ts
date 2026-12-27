@@ -101,6 +101,7 @@ export interface FoundationDependencies {
   reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
+  localMcp?:import('../pang/tools/localMcp').LocalMcp;
   subagents?:import('../pang/tools/subagents').Subagents;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
@@ -1089,6 +1090,7 @@ export class FoundationController {
   }
   foreground(value: boolean): void {
     this.isForeground=value;
+    void this.ports.localMcp?.foreground(value).catch(()=>{});
     this.voice.foreground(value);
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
     this.ports.scheduled?.foreground(value);

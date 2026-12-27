@@ -1,6 +1,62 @@
 {
   "string": [
     {
+      "name": "mcp_host_calls",
+      "value": "调用记录"
+    },
+    {
+      "name": "mcp_host_calls_empty",
+      "value": "24 小时内暂无调用"
+    },
+    {
+      "name": "mcp_host_copied",
+      "value": "已复制"
+    },
+    {
+      "name": "mcp_host_copy_json",
+      "value": "复制 JSON 配置"
+    },
+    {
+      "name": "mcp_host_enable",
+      "value": "启用服务"
+    },
+    {
+      "name": "mcp_host_group_connection",
+      "value": "连接"
+    },
+    {
+      "name": "mcp_host_group_tiers",
+      "value": "开放的能力"
+    },
+    {
+      "name": "mcp_host_port",
+      "value": "端口"
+    },
+    {
+      "name": "mcp_host_port_invalid",
+      "value": "请输入 1024–65535 之间的端口"
+    },
+    {
+      "name": "mcp_host_status_bind_failed",
+      "value": "启动失败：无法监听端口"
+    },
+    {
+      "name": "mcp_host_status_running",
+      "value": "运行中"
+    },
+    {
+      "name": "mcp_host_title",
+      "value": "本地 MCP 服务"
+    },
+    {
+      "name": "mcp_host_token_regenerate",
+      "value": "重新生成令牌"
+    },
+    {
+      "name": "mcp_host_token_regenerate_summary",
+      "value": "使用旧令牌的客户端将立即失效"
+    },
+    {
       "name": "subagent_default_model",
       "value": "默认模型"
     },

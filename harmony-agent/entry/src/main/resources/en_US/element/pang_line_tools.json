@@ -1,6 +1,62 @@
 {
   "string": [
     {
+      "name": "mcp_host_calls",
+      "value": "Call history"
+    },
+    {
+      "name": "mcp_host_calls_empty",
+      "value": "No calls in the last 24 hours"
+    },
+    {
+      "name": "mcp_host_copied",
+      "value": "Copied"
+    },
+    {
+      "name": "mcp_host_copy_json",
+      "value": "Copy JSON config"
+    },
+    {
+      "name": "mcp_host_enable",
+      "value": "Enable server"
+    },
+    {
+      "name": "mcp_host_group_connection",
+      "value": "Connection"
+    },
+    {
+      "name": "mcp_host_group_tiers",
+      "value": "Exposed capabilities"
+    },
+    {
+      "name": "mcp_host_port",
+      "value": "Port"
+    },
+    {
+      "name": "mcp_host_port_invalid",
+      "value": "Enter a port between 1024 and 65535"
+    },
+    {
+      "name": "mcp_host_status_bind_failed",
+      "value": "Could not start: unable to listen on a port"
+    },
+    {
+      "name": "mcp_host_status_running",
+      "value": "Running"
+    },
+    {
+      "name": "mcp_host_title",
+      "value": "Local MCP server"
+    },
+    {
+      "name": "mcp_host_token_regenerate",
+      "value": "Regenerate token"
+    },
+    {
+      "name": "mcp_host_token_regenerate_summary",
+      "value": "Clients using the old token stop working immediately"
+    },
+    {
       "name": "subagent_default_model",
       "value": "Default model"
     },

@@ -7,6 +7,6 @@ export const TOOL_ROUTES:readonly PangRouteDeclaration[] = [
   {name:'Subagents',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'ui_misc_route_subagents'},
   {name:'McpServers',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'route_mcp_servers'},
   {name:'McpServerDetail',line:'tools',presentation:'window',argument:'local-id',available:true,linePage:true,existingLocalCallback:null},
-  {name:'McpServerHost',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
-  {name:'McpServerCalls',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
+  {name:'McpServerHost',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,settingsRow:'mcp_host_title',existingLocalCallback:null},
+  {name:'McpServerCalls',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null},
 ];

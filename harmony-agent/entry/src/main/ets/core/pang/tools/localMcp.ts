@@ -1,0 +1,135 @@
+// Ported from agent/mcp/server/{McpHttpServer,McpServerDispatcher,McpServerHostSettings}.kt @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ProfileStorage, SecretStorage } from '../../profiles';
+interface Config {enabled:boolean;port:number;alias:string;}
+export interface LocalCall {time:number;name:string;ok:boolean;}
+interface HostState extends Config {calls:LocalCall[];}
+export interface ServerBinding {close():Promise<void>;}
+export interface LocalSocket {bind(port:number,handle:(request:string)=>Promise<string>):Promise<ServerBinding>;}
+const versions=['2026-07-28','2025-11-25','2025-06-18','2025-03-26'];
+const info={name:'PANG',version:'1.0'};
+const tools=['device_status','time_now'];
+function bytes(text:string):number{return encodeURIComponent(text).replace(/%[0-9A-F]{2}/g,'_').length;}
+function response(code:number,data?:object,session=''):string{
+  const body=data?JSON.stringify(data):'';
+  return 'HTTP/1.1 '+code+' '+(code===200?'OK':code===202?'Accepted':'Error')+'\r\nConnection: close\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n'+
+    (session?'Mcp-Session-Id: '+session+'\r\n':'')+'Content-Length: '+bytes(body)+'\r\n\r\n'+body;
+}
+export function completeRequest(raw:string):boolean{
+  if(raw.length>73728)return true;
+  const split=raw.indexOf('\r\n\r\n');
+  if(split<0)return raw.length>8192;
+  const length=/\r\nContent-Length: *(\d+) *\r\n/i.exec(raw.slice(0,split+2));
+  return !length||Number(length[1])>65536||bytes(raw.slice(split+4))>=Number(length[1]);
+}
+export class LocalMcp {
+  private doc:HostState={enabled:false,port:8790,alias:'',calls:[]};
+  private binding?:ServerBinding;
+  private token='';
+  private visible=true;
+  private generation=0;
+  private writes=Promise.resolve();
+  private sessions=new Map<string,number>();
+  constructor(private storage:ProfileStorage,private secrets:SecretStorage,private random:()=>string,private socket:LocalSocket,
+    private status:()=>Promise<string>,private now:()=>number=Date.now){}
+  active():boolean{return !!this.binding&&this.visible;}
+  settings():Config{return {enabled:this.doc.enabled,port:this.doc.port,alias:this.doc.alias};}
+  calls():LocalCall[]{return this.doc.calls.filter(c=>c.time>=this.now()-86400000).map(c=>({...c}));}
+  private update(fn:(doc:HostState)=>HostState):Promise<void>{
+    const task=this.writes.then(async()=>{const doc=fn(this.doc);await this.storage.write(JSON.stringify(doc));this.doc=doc;});
+    this.writes=task.catch(()=>{});return task;
+  }
+  private async stop():Promise<void>{
+    ++this.generation;this.sessions.clear();this.token='';
+    const old=this.binding;this.binding=undefined;
+    if(old)await old.close();
+  }
+  async load():Promise<void>{
+    const raw=await this.storage.read();if(!raw)return;
+    const doc=JSON.parse(raw) as HostState;
+    if(!Number.isInteger(doc.port)||doc.port<1024||doc.port>65535||typeof doc.enabled!=='boolean'||!Array.isArray(doc.calls)||
+      (doc.alias&&!/^pang-local-mcp-[a-z0-9-]+$/i.test(doc.alias)))throw Error('INVALID_HOST');
+    this.doc=doc;await this.start();
+  }
+  async foreground(visible:boolean):Promise<void>{
+    this.visible=visible;
+    if(!visible)await this.stop();else await this.start();
+  }
+  private async start():Promise<void>{
+    if(!this.visible||!this.doc.enabled||this.binding)return;
+    const generation=++this.generation;
+    const token=await this.secrets.get(this.doc.alias);
+    if(!token||token.length<32)throw Error('MISSING_TOKEN');
+    if(generation!==this.generation)return;
+    const binding=await this.socket.bind(this.doc.port,raw=>this.receive(raw,generation));
+    if(generation!==this.generation){await binding.close();return;}
+    this.token=token;this.binding=binding;
+  }
+  async configure(enabled:boolean,port:number,rotate=false):Promise<void>{
+    if(!Number.isInteger(port)||port<1024||port>65535)throw Error('INVALID_PORT');
+    await this.stop();
+    const old=this.doc.alias;
+    const alias=rotate||(enabled&&!old)?'pang-local-mcp-'+this.random():old;
+    if(alias!==old)await this.secrets.put(alias,this.random()+this.random());
+    try{await this.update(doc=>({...doc,enabled,port,alias}));}
+    catch(e){if(alias!==old)await this.secrets.remove(alias);throw e;}
+    if(alias!==old&&old)await this.secrets.remove(old).catch(()=>{});
+    await this.start();
+  }
+  clientConfig():string{
+    if(!this.active()||!this.token)throw Error('NOT_RUNNING');
+    return JSON.stringify({mcpServers:{pang:{type:'http',url:'http://127.0.0.1:'+this.doc.port+'/mcp',headers:{Authorization:'Bearer '+this.token}}}},null,2);
+  }
+  private async receive(raw:string,generation:number):Promise<string>{
+    if(!this.active()||this.generation!==generation)return response(503);
+    const split=raw.indexOf('\r\n\r\n');
+    if(split<0||split>8192||raw.length>73728)return response(400);
+    const lines=raw.slice(0,split).split('\r\n');
+    if(lines.shift()!=='POST /mcp HTTP/1.1')return response(405);
+    const headers=new Map<string,string>();
+    for(const line of lines){
+      const pair=/^([A-Za-z0-9-]+): *(.*)$/.exec(line);
+      if(!pair||headers.has(pair[1].toLowerCase()))return response(400);
+      headers.set(pair[1].toLowerCase(),pair[2].trim());
+    }
+    if(headers.get('host')!=='127.0.0.1:'+this.doc.port||headers.has('origin'))return response(403);
+    if(!this.token||headers.get('authorization')!=='Bearer '+this.token)return response(401);
+    const data=raw.slice(split+4);
+    if(headers.has('transfer-encoding')||headers.get('content-length')!==String(bytes(data))||bytes(data)>65536||
+      headers.get('content-type')?.split(';')[0]!=='application/json')return response(400);
+    try{
+      const msg=JSON.parse(data) as {id?:number|string;jsonrpc:string;method:string;params?:{protocolVersion?:string;name?:string;_meta?:Record<string,string>}};
+      if(msg.jsonrpc!=='2.0'||typeof msg.method!=='string')return response(400);
+      const id=msg.id,params=msg.params,method=msg.method;
+      const modern=params?._meta?.['io.modelcontextprotocol/protocolVersion'];
+      const version=headers.get('mcp-protocol-version');
+      const ok=(result:object,token=''):string=>response(200,{jsonrpc:'2.0',id,result},token);
+      if(modern){
+        if(modern!==versions[0]||modern!==version||headers.get('mcp-method')!==method||
+          (method==='tools/call'&&(!params?.name||headers.get('mcp-name')!==params.name)))return response(400);
+      }else if(method==='initialize'){
+        if(this.sessions.size>=16)this.sessions.delete(Array.from(this.sessions.keys())[0]);
+        const sid=this.random();
+        this.sessions.set(sid,this.now()+3600000);
+        const protocolVersion=versions.slice(1).find(v=>v===params?.protocolVersion)||versions[1];
+        return ok({protocolVersion,serverInfo:info,capabilities:{tools:{}}},sid);
+      }else if((this.sessions.get(headers.get('mcp-session-id')||'')||0)<=this.now()||
+        (version&&!versions.slice(1).includes(version)))return response(404);
+      if(id===undefined)return response(202);
+      if(method==='ping')return ok({});
+      if(modern&&method==='server/discover')return ok({serverInfo:info,supportedVersions:versions,capabilities:{tools:{}}});
+      if(method==='tools/list')return ok({tools:tools.map(name=>({name,description:name==='device_status'?'Battery, network and time':'Local time',
+        inputSchema:{type:'object',properties:{},additionalProperties:false}}))});
+      const name=params?.name;
+      if(method!=='tools/call'||!name||!tools.includes(name))return response(200,{jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown method or tool'}});
+      let text='',success=true;
+      try{text=name==='time_now'?new Date(this.now()).toString():await this.status();}
+      catch(_){text='Unavailable';success=false;}
+      if(generation!==this.generation)return response(503);
+      const call:LocalCall={time:this.now(),name,ok:success};
+      await this.update(doc=>({...doc,calls:[call,...this.calls()].slice(0,100)}));
+      if(generation!==this.generation)return response(503);
+      return ok({isError:!success,content:[{type:'text',text}]});
+    }catch(_){return response(400);}
+  }
+}

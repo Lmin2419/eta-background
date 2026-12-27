@@ -18,5 +18,9 @@
   {
     "file": "tools45-browser.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools45-local-mcp.json",
+    "page": "pages/FoundationPreview"
   }
 ]
