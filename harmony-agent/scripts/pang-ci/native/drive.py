@@ -14,6 +14,7 @@ FIELDS = ('TextInput', 'TextArea', 'Search')
 HIDDEN = ('Visibility.Hidden', 'Visibility.None')
 
 class Stop(Exception): pass
+class Dead(Exception): pass  # 模拟器本身没了，后面的场景不用再等
 
 def rect(value):
     """预览写 x,y,w,h；原生写 [x1, y1],[x2,y2]。统一成 x,y,w,h。"""
@@ -100,11 +101,14 @@ def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2
 
 class Phone:
     """一次性模拟器里的 PANG。"""
-    def __init__(self, width, height): self.width, self.height, self.asked, self.pid, self.tree, self.nodes, self.spot, self.field, self.keyboard = width, height, 0, '', None, [], None, None, 0
+    def __init__(self, width, height): self.width, self.height, self.asked, self.pid, self.tree, self.nodes, self.spot, self.field, self.keyboard, self.silent = width, height, 0, '', None, [], None, None, 0, 0
     def hdc(self, *args, timeout=60):
         try:
-            out = subprocess.run([HDC, *args], capture_output=True, timeout=timeout); return (out.stdout + out.stderr).decode('utf-8', 'replace').strip()
-        except subprocess.TimeoutExpired: return 'TIMEOUT'
+            out = subprocess.run([HDC, *args], capture_output=True, timeout=timeout); self.silent = 0; return (out.stdout + out.stderr).decode('utf-8', 'replace').strip()
+        except subprocess.TimeoutExpired:
+            self.silent += 1
+            if self.silent >= 3 and self.pid: raise Dead('模拟器连续三次没有回应') from None
+            return 'TIMEOUT'
     def sh(self, command, timeout=60): return self.hdc('-t', KEY, 'shell', command, timeout=timeout)
 
     def boot(self):
@@ -250,6 +254,7 @@ def play(phone, path, out):
     except Stop as error: failure = str(error); steps.append({'step': 0, 'action': '打开', 'ok': False, 'error': failure})
     if not failure:
         for index, step in enumerate(scene['steps'], 1):
+            if time.time() - began > 300: failure = f'第 {index} 步前已经用了五分钟，不正常'; break
             if step.get('only') == 'preview': continue
             error = note = ''
             try: note = do(phone, scene, step, report) or ''
@@ -274,8 +279,10 @@ def main(root, size, scenes):
     width, height = map(int, size.split('x')); phone = Phone(width, height); results = []
     phone.boot(); phone.install(root / 'pang-native.hap')
     (root / 'report' / f'guest-{size}.txt').write_text(phone.sh(f'param get const.product.software.version; uitest uiInput help; ls -ld {FILES}; getenforce; id'))
-    for scene in scenes: results.append(play(phone, scene, out))
+    try:
+        for scene in scenes: results.append(play(phone, scene, out))
+    except Dead as gone: print(f'停止：{gone}，还剩 {len(scenes) - len(results)} 个场景没跑', flush=True); scenes = [*scenes, None]
     (root / 'report' / f'results-{size}.json').write_text(json.dumps(results, ensure_ascii=False, indent=1))
-    return all(r['ok'] for r in results)
+    return len(results) == len(scenes) and all(r['ok'] for r in results)
 
 if __name__ == '__main__': sys.exit(0 if main(sys.argv[1], sys.argv[2], sys.argv[3:]) else 1)
