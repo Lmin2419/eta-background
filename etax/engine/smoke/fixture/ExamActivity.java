@@ -7,7 +7,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Local screen fixture for the first five groups from OfflineExam39Test. No data providers. */
+/** Local screen fixture for the first five groups from OfflineExamTest. No data providers. */
 public final class ExamActivity extends Activity {
     private final String[][] rows = {
         {"路径样例", "样例桥", "十分钟", "样例公园", "二十分钟", "样例书屋", "三十分钟", "样例车站", "四十分钟"},

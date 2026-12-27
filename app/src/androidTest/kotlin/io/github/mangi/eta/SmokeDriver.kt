@@ -1316,7 +1316,7 @@ class SmokeDriver : Instrumentation() {
         }
     }
 
-    /** First 20 normal OfflineExam39Test questions, reordered. Use only current visible node labels. */
+    /** First 20 normal OfflineExamTest questions, reordered. Use only current visible node labels. */
     private fun exam39(
         service: AgentAccessibilityService,
         fixture: String,
