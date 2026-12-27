@@ -111,3 +111,24 @@ test('large recorded data remains exact in unchanged read-only repository; displ
  assert.match(source,/accessibilityText\(\$r\('app\.string\.usage_day_value',this\.dayLabel\(entry\),this\.exactAmount\(entry\.amount\)\)\)/);
  assert.doesNotMatch(source,/UsageLedger|\.post\(|fetch\(|write\(/);
 });
+
+test('week axis follows Android narrow weekday captions; unknown locale fallback is the actual day, never invented',async()=>{
+ const {usageAxisWeekday}=await import('../../../entry/src/main/ets/core/pang/model/usagePresentation');
+ const days=localUsageSummary(doc([]),now).days;
+ for(const language of ['zh','zh-Hans','zh_Hant','zh-TW'])
+  assert.deepEqual(days.map(d=>usageAxisWeekday(d,language)),['六','日','一','二','三','四','五']);
+ for(const language of ['en','en-US','en_GB'])
+  assert.deepEqual(days.map(d=>usageAxisWeekday(d,language)),['S','S','M','T','W','T','F']);
+ const day=days[0];
+ assert.equal(usageAxisWeekday(day,'ja-JP',(date,locale)=>{assert.equal(locale,'ja-JP');assert.equal(date.getDay(),6);return '土';}),'土');
+ for(const formatter of [undefined,()=>'',()=> 'Samstag',()=>{throw Error('no locale formatter');}])
+  assert.equal(usageAxisWeekday(day,'unsupported',formatter),'19');
+ assert.equal(usageAxisWeekday({...day,key:'broken'},'zh'),'19');
+ assert.equal(usageAxisWeekday({...day,key:'2026-02-31',month:2,day:31},'zh'),'31');
+ assert.equal(usageAxisWeekday({...day,key:'broken',day:NaN},'en'),'—');
+ const source=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/model/UsageScreen.ets',import.meta.url),'utf8');
+ assert.match(source,/usageAxisWeekday\(entry\.day,this\.language\(\)/);
+ assert.match(source,/weekday:'narrow'/);
+ assert.match(source,/id\('pang-usage-chart-axis-'\+index\)/);
+ assert.match(source,/this\.dayLabel\(entry\),this\.exactAmount\(entry\.amount\)/);
+});

@@ -1,10 +1,10 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/usage/UsageScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // Retained local conversation data only; no unimplemented limit, cache measurement, ledger or billing.
-import { i18n } from '@kit.LocalizationKit';
+import { i18n, intl } from '@kit.LocalizationKit';
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalUsageSummary,LocalUsageTotals,LocalUsageModel,localUsageSummary,formatLocalUsageCount } from '../../../core/eta/presentation/localUsage';
-import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey,compactUsageCount } from '../../../core/pang/model/usagePresentation';
+import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey,compactUsageCount,usageAxisWeekday } from '../../../core/pang/model/usagePresentation';
 import { PangSpacing as P,PangShapes as R,PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
@@ -107,6 +107,10 @@ export struct UsageScreen {
   }
   private entries(summary:LocalUsageSummary):UsageChartEntry[]{return usageChartEntries(summary);}
   private dayLabel(entry:UsageChartEntry):string{return String(entry.day.month)+'/'+String(entry.day.day);}
+  private axisLabel(entry:UsageChartEntry):string{
+    return usageAxisWeekday(entry.day,this.language(),(date:Date,language:string)=>
+      new intl.DateTimeFormat(language,{weekday:'narrow'}).format(date));
+  }
   @Builder private selectedValue(summary:LocalUsageSummary){
     // Native captured builder arguments otherwise keep previous counters while the selected title updates.
     ForEach(selectedUsageEntries(summary,this.selected),(entry:UsageChartEntry)=>{
@@ -130,8 +134,8 @@ export struct UsageScreen {
         }
       }.width('100%').height(S.Dp120).justifyContent(FlexAlign.End).alignItems(HorizontalAlign.Center)
       Divider().color($r('app.color.eta_preference_divider')).width('100%')
-      Text(index===6?$r('app.string.usage_today_short'):this.dayLabel(entry)).fontSize(T.Caption)
-        .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).maxLines(1)
+      Text(index===6?$r('app.string.usage_today_short'):this.axisLabel(entry)).fontSize(T.Caption)
+        .id('pang-usage-chart-axis-'+index).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).maxLines(1)
         .textOverflow({overflow:TextOverflow.Ellipsis})
     }.layoutWeight(1).alignItems(HorizontalAlign.Center).id('pang-usage-chart-day-'+index)
       .accessibilityText($r('app.string.usage_day_value',this.dayLabel(entry),this.exactAmount(entry.amount)))

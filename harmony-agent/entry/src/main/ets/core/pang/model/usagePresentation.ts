@@ -48,3 +48,28 @@ export function compactUsageCount(value:number|null,language:string):string|null
   const fraction=tenths%10,integer=Math.floor(tenths/10);
   return String(integer)+(fraction===0?'':'.'+String(fraction))+suffix;
 }
+
+/** Android WeekChart uses TextStyle.NARROW weekday labels on the axis.
+ * Known app languages have the matching one-character labels even if the
+ * Previewer formatter is unavailable. Other locales may supply a real
+ * narrow formatter; a numeric day is a truthful compact fallback.
+ * Selected date/table/accessibility text are separate and retain full dates.
+ */
+export function usageAxisWeekday(day:LocalUsageDay,language:string,localize?:(date:Date,language:string)=>string):string{
+  const fallback=Number.isSafeInteger(day.day)&&day.day>=1&&day.day<=31?String(day.day):'—';
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(day.key);
+  if(!match)return fallback;
+  const year=Number(match[1]),month=Number(match[2]),dateDay=Number(match[3]);
+  const date=new Date(0);
+  date.setHours(12,0,0,0);date.setFullYear(year,month-1,dateDay);
+  if(!Number.isFinite(date.getTime())||date.getFullYear()!==year||date.getMonth()+1!==month||date.getDate()!==dateDay||
+    month!==day.month||dateDay!==day.day)return fallback;
+  const index=date.getDay();
+  if(/^zh(?:[-_]|$)/i.test(language))return ['日','一','二','三','四','五','六'][index];
+  if(/^en(?:[-_]|$)/i.test(language))return ['S','M','T','W','T','F','S'][index];
+  try{
+    const label=localize?.(date,language);
+    if(typeof label==='string'&&label.trim()&&Array.from(label.trim()).length<=2)return label.trim();
+  }catch(_){}
+  return fallback;
+}
