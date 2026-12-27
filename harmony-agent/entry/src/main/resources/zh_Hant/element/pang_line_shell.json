@@ -3,34 +3,6 @@
     {
       "name": "fold37_recent",
       "value": "最近對話"
-    },
-    {
-      "name": "hig_widget_untitled",
-      "value": "未命名對話"
-    },
-    {
-      "name": "quick_tile_voice_label",
-      "value": "PANG 語音"
-    },
-    {
-      "name": "widget_compose",
-      "value": "寫訊息"
-    },
-    {
-      "name": "widget_description",
-      "value": "寫一則訊息，或開啟進行中的任務"
-    },
-    {
-      "name": "widget_idle",
-      "value": "目前沒有進行中的任務"
-    },
-    {
-      "name": "widget_name",
-      "value": "對話與任務"
-    },
-    {
-      "name": "widget_running",
-      "value": "%1$d 個任務進行中"
     }
   ]
 }

@@ -5,10 +5,3 @@ ui_about_bed172
 data_backup_title
 
 fold37_recent
-quick_tile_voice_label
-widget_name
-widget_description
-widget_compose
-widget_idle
-widget_running
-hig_widget_untitled
