@@ -1,6 +1,38 @@
 {
   "string": [
     {
+      "name": "artifact_close",
+      "value": "Close"
+    },
+    {
+      "name": "artifact_hide",
+      "value": "Hide code"
+    },
+    {
+      "name": "artifact_html",
+      "value": "Web page"
+    },
+    {
+      "name": "artifact_leave",
+      "value": "Open outside this preview?"
+    },
+    {
+      "name": "artifact_open",
+      "value": "Open"
+    },
+    {
+      "name": "artifact_retry",
+      "value": "Preview stopped · Reopen"
+    },
+    {
+      "name": "artifact_source",
+      "value": "Show code"
+    },
+    {
+      "name": "artifact_svg",
+      "value": "Drawing"
+    },
+    {
       "name": "attachment_camera",
       "value": "Take photo"
     },
