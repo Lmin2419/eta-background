@@ -1,6 +1,6 @@
-import { canDictate } from '../../../core/speech/voiceSession';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatInputBar.kt, AgentChatFileAttachments.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { canDictate } from '../../../core/speech/voiceSession';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangShapes as PangComposerShapes } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
