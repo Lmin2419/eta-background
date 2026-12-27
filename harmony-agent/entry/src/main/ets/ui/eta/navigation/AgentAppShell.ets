@@ -20,7 +20,7 @@ import { PangLocalChatNotice } from '../../harmony/PangLocalChatNotice';
 import { PangTaskCenter } from '../../harmony/PangTaskCenter';
 import { PangTrialScreen } from '../../harmony/PangTrialScreen';
 import { LocalConversationImportScreen } from '../pages/import/LocalConversationImportScreen';
-import { PangProjectsScreen } from '../../harmony/PangProjectsScreen';
+import { PangProjectsHubTab } from '../../pang/library/PangProjectsHubTab';
 import { PangUsageScreen } from '../../harmony/PangUsageScreen';
 import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
 import { PangLocalRoleScreen } from '../../harmony/PangLocalRoleScreen';
@@ -200,7 +200,7 @@ export struct AgentAppShell {
           else if (name === 'PangLocalRoles') { PangLocalRoleScreen({ repository: this.controller?.ports.localRoles??null, onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangUsage') { PangUsageScreen({ readSnapshot: () => this.gallerySnapshot(), onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangLocalDiagnostics') { PangLocalDiagnosticsScreen({ appReady: this.state.ready, appBusy: this.state.busy, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangProjects') { PangProjectsScreen({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); } }) }
+          else if (name === 'PangProjects') { PangProjectsHubTab({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id) }) }
           else if (name === 'PangGallery') { PangGalleryScreen({ readSnapshot: () => this.gallerySnapshot(), onOpenSource: (id: string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); },attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
           else if (name === 'PangTasks') { PangTaskCenter({ view: localTasksFor(this.controller, this.state), controller: this.controller, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangProbe') { PangTrialScreen({ preview: this.preview, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }

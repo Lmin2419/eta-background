@@ -253,7 +253,7 @@
     "32-local-projects.json": {
       "name": "32-local-projects",
       "original_sha256": "884233a6eb7cb56483f225eef9a6e8a79d92dfbc2ee0d195bffd49d5490e73ee",
-      "accepted_sha256": "884233a6eb7cb56483f225eef9a6e8a79d92dfbc2ee0d195bffd49d5490e73ee",
+      "accepted_sha256": "60359af49cf6e20889b8f73a5e6ca2be316de272e9d9eb11dd3f9b13f68d3a2b",
       "lines": [
         "library"
       ]
