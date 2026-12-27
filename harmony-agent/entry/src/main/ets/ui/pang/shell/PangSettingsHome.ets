@@ -37,7 +37,7 @@ export struct PangSettingsHome {
   private about:CustomDialogController=new CustomDialogController({builder:ItemDescriptionDialog({title:$r('app.string.eta_port_about_title'),description:$r('app.string.eta_about_details')}),customStyle:true});
   private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
   private available():string[]{
-    return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,
+    return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
       localDiagnostics:this.state.ready&&!!this.onOpenLocalDiagnostics&&!!this.controller,

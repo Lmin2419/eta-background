@@ -30,5 +30,9 @@
   {
     "file": "63-pang-math-operator-spacing.json",
     "page": "pages/PangMathOperatorPreview"
+  },
+  {
+    "file": "compaction-settings-in-app-preview.json",
+    "page": "pages/PangCompactionSettingsInAppPreview"
   }
 ]

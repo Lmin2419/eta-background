@@ -83,6 +83,7 @@ export interface PangSettingsAvailability {
   readonly sourceLink?: boolean;
   /** 各条线已经能打开的页面，对应的行自动出现。 */
   readonly linePages?: boolean;
+  readonly runtimePreferences?:boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
@@ -95,7 +96,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.localRoles&&(!value.linePages||!linePageForSettingRow('eta_characters')))rows.push('pang_role_title');
   if(value.harmonyEntries)rows.push('phone_ops_title','pang_probe_title','background_diagnostics_title');
   if(value.sourceLink)rows.push('ui_about_github_star_title');
-  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>row!=='eta_characters'||value.localRoles===true));
+  if(value.linePages)rows.push(...linePageSettingRows().filter(row=>(row!=='eta_characters'||value.localRoles===true)&&(row!=='compaction_settings_title'||value.runtimePreferences===true)));
   return rows;
 }
 

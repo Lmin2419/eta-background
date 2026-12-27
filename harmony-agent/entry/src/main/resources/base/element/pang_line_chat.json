@@ -5,6 +5,14 @@
       "value": "回复下方显示速度与用量"
     },
     {
+      "name": "compaction_settings_background",
+      "value": "后台压缩"
+    },
+    {
+      "name": "compaction_settings_group",
+      "value": "压缩"
+    },
+    {
       "name": "compaction_settings_title",
       "value": "上下文压缩"
     },

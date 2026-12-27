@@ -277,6 +277,7 @@ export class FoundationController {
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
     if(name==='Characters'&&!this.ports.localRoles)return false;
+    if(name==='ContextCompactionSettings'&&!this.ports.runtimePreferences)return false;
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
     this.error='';this.changed();return true;
   }
