@@ -1,12 +1,18 @@
 // Independent Previewer-only selected literal message fixture.
 // Explicit buttons select existing synthetic IDs; no production route.
 import { memoryLongImageFixture } from './PangMemoryLongImageFlowFixture';
-import { PangLongImageMemoryPreview,NativeLongImageReceipt } from '../ui/pang/data/PangLongImageMemoryPreview';
+import { PangLongImageMemoryPreview,NativeLongImageReceipt,LongImagePaletteInput } from '../ui/pang/data/PangLongImageMemoryPreview';
 
 @Component
 export struct PangMemoryLongImageSelectionFixture {
   onBack:()=>void=()=>{};
   private source=memoryLongImageFixture();
+  // These literal ARGB values and user label must exactly match committed
+  // base zh-Hans light pang_color/pang_line_data resources (asserted in tests).
+  // This is only native renderer input; no replacement for native canvas APIs.
+  private previewPalette():LongImagePaletteInput{
+    return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我'};
+  }
   @State private ids:string[]=[];
   @State private showing:boolean=false;
   @State private receipt:string='';
@@ -21,6 +27,7 @@ export struct PangMemoryLongImageSelectionFixture {
       if(this.showing){
         if(this.receipt){Text(this.receipt).id('pang-long-image-native-receipt').fontSize(10)}
         PangLongImageMemoryPreview({readConversation:()=>this.source,readSelection:()=>({conversationId:this.source.id,messageIds:this.ids}),
+          readPreviewFixturePalette:()=>this.previewPalette(),
           onClose:()=>{this.showing=false;this.receipt='';},
           onFailure:(stage:string)=>{this.receipt='Test-only native preview failed at: '+stage;},
           onRendered:(receipt:NativeLongImageReceipt)=>{this.receipt='Test-only native memory bitmap: '+receipt.blocks+' blocks; every body line has ink; no filesystem';}}).layoutWeight(1)

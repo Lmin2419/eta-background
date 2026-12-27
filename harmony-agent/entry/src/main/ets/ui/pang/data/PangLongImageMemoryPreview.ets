@@ -11,6 +11,7 @@ import { PangSpacing as S,PangTypography as T } from '../../../core/eta/pangToke
 import { MiuixBackButton } from '../../eta/components/MiuixBackButton';
 
 export interface NativeLongImageReceipt { blocks:number; lines:number; width:number; height:number }
+export interface LongImagePaletteInput { paperArgb:number; inkArgb:number; secondaryArgb:number; questionArgb:number; userLabel:string }
 function rgb(argb:number):LongImageRgb{
   if(!Number.isInteger(argb)||((argb>>>24)&255)!==255)throw Error('Unavailable opaque palette');
   return {red:(argb>>>16)&255,green:(argb>>>8)&255,blue:argb&255};
@@ -28,10 +29,13 @@ export struct PangLongImageMemoryPreview {
   readConversation:()=>Conversation|null=()=>null;
   readSelection:()=>ExplicitLongImageSelection|null=()=>null;
   onClose:()=>void=()=>{};
+  // Explicit Previewer fixture input only. Default production path still reads
+  // current native theme resources; if unavailable, rendering fails closed.
+  readPreviewFixturePalette:()=>LongImagePaletteInput|null=()=>null;
   onRendered:(receipt:NativeLongImageReceipt)=>void=(_receipt:NativeLongImageReceipt)=>{};
   onFailure:(stage:string)=>void=(_stage:string)=>{};
   @State private phase:string='loading';
-  @State private height:number=0;
+  @State private bitmapHeight:number=0;
   private settings:RenderingContextSettings=new RenderingContextSettings(true);
   private display:CanvasRenderingContext2D=new CanvasRenderingContext2D(this.settings);
   private bitmap:ImageBitmap|undefined=undefined;
@@ -82,15 +86,23 @@ export struct PangLongImageMemoryPreview {
       const ui=this.getUIContext();
       if(!boundedBitmapDimensions(Math.ceil(ui.vp2px(layout.width)),Math.ceil(ui.vp2px(layout.height))))throw Error('Bitmap limit');
       stage='native-palette';
-      const host=ui.getHostContext() as common.UIAbilityContext;
-      const resources=host.resourceManager;
-      const palette:LongImagePalette={
-        paper:rgb(resources.getColorSync($r('app.color.pang_canvas').id)),
-        ink:rgb(resources.getColorSync($r('app.color.pang_text_primary').id)),
-        secondary:rgb(resources.getColorSync($r('app.color.pang_text_secondary').id)),
-        question:rgb(resources.getColorSync($r('app.color.pang_user_bubble').id))
-      };
-      const user=resources.getStringSync($r('app.string.message_selection_user').id);
+      // Previewer getColorSync is a documented runtime mock (run 52082977470,
+      // step 12). Only its explicit test fixture supplies committed light tokens.
+      // No catch/fallback: real theme or injected fixture must both be valid.
+      const fixtureInput=this.readPreviewFixturePalette();
+      let input:LongImagePaletteInput;
+      if(fixtureInput){input=fixtureInput;}else{
+        const host=ui.getHostContext() as common.UIAbilityContext;
+        const resources=host.resourceManager;
+        input={paperArgb:resources.getColorSync($r('app.color.pang_canvas').id),
+          inkArgb:resources.getColorSync($r('app.color.pang_text_primary').id),
+          secondaryArgb:resources.getColorSync($r('app.color.pang_text_secondary').id),
+          questionArgb:resources.getColorSync($r('app.color.pang_user_bubble').id),
+          userLabel:resources.getStringSync($r('app.string.message_selection_user').id)};
+      }
+      const palette:LongImagePalette={paper:rgb(input.paperArgb),ink:rgb(input.inkArgb),
+        secondary:rgb(input.secondaryArgb),question:rgb(input.questionArgb)};
+      const user=input.userLabel;
       if(!user.trim()||!contrast(palette.ink,palette.paper)||!contrast(palette.ink,palette.question))throw Error('Unavailable palette');
       stage='native-draw';
       const canvas=new OffscreenCanvasRenderingContext2D(layout.width,layout.height,this.settings);
@@ -106,7 +118,7 @@ export struct PangLongImageMemoryPreview {
         try{image?.close();}catch(_){}throw Error('Native bitmap unavailable');
       }
       this.bitmap=image;
-      this.height=layout.height;
+      this.bitmapHeight=layout.height;
       this.receipt={blocks:layout.blocks.length,lines:layout.blocks.reduce((n,b)=>n+b.lines.filter(l=>l.text.trim().length>0).length,0),
         width:pixels.width,height:pixels.height};
       this.phase='bitmap';
@@ -129,7 +141,7 @@ export struct PangLongImageMemoryPreview {
       if(this.phase==='bitmap'||this.phase==='shown'){
         Scroll(){
           Scroll(){
-            Canvas(this.display).width(LONG_IMAGE_WIDTH).height(this.height)
+            Canvas(this.display).width(LONG_IMAGE_WIDTH).height(this.bitmapHeight)
               .id('pang-long-image-native-bitmap').onReady(()=>this.showBitmap())
           }.scrollable(ScrollDirection.Horizontal).width('100%')
         }.layoutWeight(1).width('100%').scrollBar(BarState.Auto)

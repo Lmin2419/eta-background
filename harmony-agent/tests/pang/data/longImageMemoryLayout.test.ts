@@ -76,3 +76,21 @@ test('actual preview uses supported native memory bitmap, owns close and fails c
    assert.ok(rows.some((r:{name:string;value:string})=>r.name===key&&r.value.trim()));
  }
 });
+
+test('explicit Previewer palette is identical to committed light native resources; default still uses native theme without fallback',()=>{
+ const root=new URL('../../../entry/src/main/',import.meta.url),src=(name:string)=>readFileSync(new URL(name,root),'utf8');
+ const fixture=src('ets/pages/PangMemoryLongImageSelectionFixture.ets');
+ const component=src('ets/ui/pang/data/PangLongImageMemoryPreview.ets');
+ const colors=JSON.parse(src('resources/base/element/pang_color.json')).color as {name:string;value:string}[];
+ for(const [field,key] of [['paperArgb','pang_canvas'],['inkArgb','pang_text_primary'],['secondaryArgb','pang_text_secondary'],['questionArgb','pang_user_bubble']]){
+  const value=colors.find(r=>r.name===key)!.value;
+  assert.ok(fixture.includes(field+':0x'+value.slice(1)));
+  assert.ok(component.includes(field+":resources.getColorSync($r('app.color."+key+"').id)"));
+ }
+ const label=(JSON.parse(src('resources/base/element/pang_line_data.json')).string as {name:string;value:string}[]).find(r=>r.name==='message_selection_user')!.value;
+ assert.ok(fixture.includes("userLabel:'"+label+"'"));
+ assert.match(fixture,/readPreviewFixturePalette:\(\)=>this\.previewPalette\(\)/);
+ assert.match(component,/readPreviewFixturePalette:\(\)=>LongImagePaletteInput\|null=\(\)=>null;/);
+ assert.match(component,/if\(fixtureInput\)\{input=fixtureInput;\}else\{/);
+ assert.match(component,/const user=input\.userLabel;/);
+});
