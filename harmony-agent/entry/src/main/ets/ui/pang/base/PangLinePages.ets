@@ -15,6 +15,7 @@ import { DesktopPages } from '../desktop/DesktopPages';
 @Component
 export struct PangLinePages {
   @Prop state:ShellState=emptyShellState();
+  @Prop pickerEnabled:boolean=false;
   controller:FoundationController|undefined=undefined;
   page:PangLinePage|null=null;
   readArtifactSnapshot:()=>ConversationDocument|null=()=>null;
@@ -27,7 +28,7 @@ export struct PangLinePages {
       else if(this.line()==='chat'){ChatPages({state:this.state,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||''})}
       else if(this.line()==='model'){ModelPages({state:this.state,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||''})}
       else if(this.line()==='library'){LibraryPages({state:this.state,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||''})}
-      else if(this.line()==='data'){DataPages({state:this.state,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||'',readSnapshot:this.readArtifactSnapshot,onOpenSource:this.onOpenArtifactSource,attachFullOwner:this.attachArtifactFullOwner})}
+      else if(this.line()==='data'){DataPages({state:this.state,pickerEnabled:this.pickerEnabled,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||'',readSnapshot:this.readArtifactSnapshot,onOpenSource:this.onOpenArtifactSource,attachFullOwner:this.attachArtifactFullOwner})}
       else if(this.line()==='media'){MediaPages({state:this.state,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||''})}
       else if(this.line()==='tasks'){TasksPages({state:this.state,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||''})}
       else if(this.line()==='tools'){ToolsPages({state:this.state,controller:this.controller,name:this.page?.name||'',argument:this.page?.argument||''})}

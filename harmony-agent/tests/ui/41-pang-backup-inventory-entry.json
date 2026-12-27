@@ -5,6 +5,8 @@
   {"tap": {"a11y": "设置"}},
   {"waitFor": {"id": "pang-settings-category-About"}, "timeout": 10},
   {"tap": {"id": "pang-settings-category-About"}},
+  {"waitFor": {"id": "pang-settings-row-data_backup_title"}, "timeout": 10},
+  {"tap": {"id": "pang-settings-row-data_backup_title"}},
   {"waitFor": {"text": "备份体检"}, "timeout": 10},
   {"tap": {"text": "备份体检"}},
   {"waitFor": {"contains": "不会恢复或修改任何数据"}, "timeout": 10},
@@ -15,5 +17,7 @@
   {"expectMissing": {"text": "恢复备份"}},
   {"screenshot": "backup-inventory-preview-only"},
   {"back": true},
-  {"waitFor": {"text": "备份体检"}, "timeout": 10}
+  {"waitFor": {"text": "备份体检"}, "timeout": 10},
+  {"back": true},
+  {"waitFor": {"id": "pang-settings-row-data_backup_title"}, "timeout": 10}
 ]}
