@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -167,6 +168,7 @@ internal fun ModelProviderDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .horizontalCutoutPadding()
+                .navigationBarsPadding()
                 .padding(top = paddingValues.calculateTopPadding()),
         ) {
             if (!isNew) {
@@ -501,7 +503,12 @@ private fun ProviderConfigTab(
                 enabled = !isWorking && !loginState.isBusy && !creationCommitted && validateProviderDraft(context, draft) == null,
                 onClick = ::submit)
         }) { padding, behavior, side ->
-            Box(Modifier.fillMaxSize().horizontalCutoutPadding().padding(top = padding.calculateTopPadding())) {
+            Box(
+                Modifier.fillMaxSize()
+                    .horizontalCutoutPadding()
+                    .navigationBarsPadding()
+                    .padding(top = padding.calculateTopPadding()),
+            ) {
                 form(behavior, side)
             }
         }
