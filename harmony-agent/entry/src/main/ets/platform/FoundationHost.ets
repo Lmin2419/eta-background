@@ -33,6 +33,8 @@ import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
 import { ConversationRepository } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
+import { ScheduledReminder } from './ScheduledReminder';
+import { ScheduledTasks, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
 import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
 import { ProfileRepository } from '../core/profiles';
 import { ChatNotifications } from '../core/notices/chatNotifications';
@@ -84,6 +86,8 @@ export class FoundationHost {
       desktop:createDesktopClient(),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
+      scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
+        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),new ScheduledReminder(context)),
       toolSettings,
       chatNotifications,
       attachments:new ChatAttachmentStore(context),

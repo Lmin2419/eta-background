@@ -1,3 +1,4 @@
 [
-  {"file":"task-history-in-app.json","page":"pages/FoundationPreview"}
+  {"file":"task-history-in-app.json","page":"pages/FoundationPreview"},
+  {"file":"task45-scheduled.json","page":"pages/FoundationPreview"}
 ]

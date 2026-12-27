@@ -151,8 +151,14 @@ export struct TasksScreen {
     }.width('100%')
   }
 
+  @Builder private scheduledAction(){
+    Button($r('app.string.route_scheduled_tasks')).id('tasks-schedule').height(44).fontSize(F.Body2)
+      .backgroundColor(Color.Transparent).fontColor($r('app.color.miuix_primary'))
+      .onClick(()=>this.controller?.openLinePage('ScheduledTasks'))
+  }
   build() {
     MiuixScaffoldPage({
+      actions:()=>{this.scheduledAction();},
       title: $r('app.string.eta_tasks'), alignContentTop:true, blurEnabled: this.blurEnabled, progressiveBlur: this.progressiveBlur,
       content: () => { this.content(); }, onBack: this.onBack,
     })
