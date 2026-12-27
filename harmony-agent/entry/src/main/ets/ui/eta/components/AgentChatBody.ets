@@ -17,17 +17,23 @@ import { failedNoticeRetryEligible } from '../../../core/pang/chat/failedNoticeR
 @Observed
 class TimelineItem {
   data:AgentTimelineEntry;
-  constructor(data:AgentTimelineEntry){this.data=data;}
+  showTurnStats:boolean;
+  constructor(data:AgentTimelineEntry,showTurnStats:boolean){this.data=data;this.showTurnStats=showTurnStats;}
 }
 class ChatDataSource implements IDataSource {
   items:TimelineItem[]=[];
   private listeners:DataChangeListener[]=[];
+  private showTurnStats:boolean=true;
+  setTurnStatsVisibility(visible:boolean):void{
+    if(this.showTurnStats===visible)return;this.showTurnStats=visible;
+    for(const item of this.items){if(item.showTurnStats!==visible)item.showTurnStats=visible;}
+  }
   totalCount():number{return this.items.length;}
   getData(index:number):TimelineItem{return this.items[index];}
   update(entries:AgentTimelineEntry[]):void {
     const old=new Map<string,TimelineItem>();for(const item of this.items)old.set(item.data.key,item);
     const keysChanged=this.items.length!==entries.length||entries.some((entry,index)=>this.items[index]?.data.key!==entry.key);
-    this.items=entries.map(entry=>{const item=old.get(entry.key);if(item){if(JSON.stringify(item.data)!==JSON.stringify(entry))item.data=entry;return item;}return new TimelineItem(entry);});
+    this.items=entries.map(entry=>{const item=old.get(entry.key);if(item){if(JSON.stringify(item.data)!==JSON.stringify(entry))item.data=entry;return item;}return new TimelineItem(entry,this.showTurnStats);});
     if(keysChanged)this.listeners.forEach(listener=>listener.onDataReloaded());
   }
   registerDataChangeListener(listener:DataChangeListener):void{if(!this.listeners.includes(listener))this.listeners.push(listener);}
@@ -41,12 +47,13 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store})}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store})}}.width('100%')}
 }
 @Component
 export struct AgentChatBody {
   @Prop @Watch('refresh') chat:ChatView=emptyShellState().chat;
   @Prop failedRetryAllowed:boolean=false;
+  @Prop @Watch('updateTurnStats') showTurnStats:boolean=true;
   controller:FoundationController|undefined=undefined;
   @State private anchored:boolean=true;
   @State private earlier:boolean=false;
@@ -70,10 +77,12 @@ export struct AgentChatBody {
   private lastMessageCount:number=0;
   aboutToAppear():void {
     this.mounted=true;
+    this.updateTurnStats();
     this.frames=new EtaFrameLoop(this.getUIContext(),(seconds:number)=>this.follow(seconds));
     this.refresh();
   }
   aboutToDisappear():void {this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();}
+  private updateTurnStats():void{this.source.setTurnStatsVisibility(this.showTurnStats);}
   private viewport():HistoryViewport {
     const visible:VisibleHistoryItem[]=[];
     for(let index=this.firstIndex;index<=this.lastIndex;index++){

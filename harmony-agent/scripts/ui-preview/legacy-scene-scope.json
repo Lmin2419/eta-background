@@ -355,7 +355,7 @@
     "44-pang-message-usage.json": {
       "name": "44-pang-message-usage",
       "original_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
-      "accepted_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
+      "accepted_sha256": "77d4c0599d005051592e72ff6bad605e2bb1d4c654a658fca5c6068294e50ce7",
       "lines": [
         "chat",
         "model"

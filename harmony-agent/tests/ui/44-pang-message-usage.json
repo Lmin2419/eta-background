@@ -95,6 +95,206 @@
     },
     {
       "screenshot": "recorded-message-usage"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Conversation"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "回复下方显示速度与用量"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "回复下方显示速度与用量"
+      }
+    },
+    {
+      "screenshot": "turn-stats-disabled-setting"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "a11y": "关闭"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "关闭"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "复制",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "usage-fixture-40",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-message-usage",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "screenshot": "recorded-message-usage-hidden"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Conversation"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "回复下方显示速度与用量"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "回复下方显示速度与用量"
+      }
+    },
+    {
+      "screenshot": "turn-stats-enabled-setting"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "a11y": "关闭"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "关闭"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "a11y": "复制",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "usage-fixture-40",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-usage",
+        "text": "令牌 · 输入 12 · 输出 3",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "same-recorded-message-usage-restored"
     }
   ]
 }

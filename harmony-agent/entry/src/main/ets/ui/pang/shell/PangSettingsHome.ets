@@ -7,6 +7,7 @@ import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { EtaCard } from '../../eta/components/EtaCard';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
@@ -47,6 +48,7 @@ export struct PangSettingsHome {
       case 'ui_model_provider_e8c7f5':return $r('app.string.ui_model_provider_e8c7f5');
       case 'ui_memory_b55ff5':return $r('app.string.ui_memory_b55ff5');
       case 'appearance_title':return $r('app.string.appearance_title');
+      case 'appearance_turn_stats':return $r('app.string.appearance_turn_stats');
       case 'settings_language':return $r('app.string.settings_language');
       case 'pang_backup_inventory_title':return $r('app.string.pang_backup_inventory_title');
       case 'pang_import_title':return $r('app.string.pang_import_title');
@@ -241,6 +243,8 @@ export struct PangSettingsHome {
       EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+this.state.chat.model:$r('app.string.settings_not_configured'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_cloud'))},onAction:()=>this.controller?.navigate('providers')})
     }else if(key==='ui_memory_b55ff5'){
       EtaArrowPreference({title:$r('app.string.ui_memory_b55ff5'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.openMemory()})
+    }else if(key==='appearance_turn_stats'){
+      EtaSwitchPreference({title:$r('app.string.appearance_turn_stats'),checked:this.state.appearance.showTurnStats,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_query_stats'),color:$r('app.color.eta_preference_blue')})},onCheckedChange:(visible:boolean)=>{void this.controller?.updateAppearance({showTurnStats:visible});}})
     }else if(key==='appearance_title'){
       EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
     }else if(key==='settings_language'){

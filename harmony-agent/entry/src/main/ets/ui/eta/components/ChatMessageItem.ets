@@ -9,7 +9,7 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { copyEtaText } from '../../../platform/EtaTextActions';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography } from '../../../core/eta/pangTokens';
-import { knownMessageUsageCounts } from '../../../core/eta/presentation/messageUsageLine';
+import { displayedMessageUsageCounts } from '../../../core/eta/presentation/messageUsageLine';
 @Component
 export struct ThinkingRow {
   @Prop message:ThinkingMessageUi={kind:'thinking',id:'',content:'',isStreaming:false,elapsedSeconds:null,collapsed:false};
@@ -36,6 +36,7 @@ export struct ChatMessageItem {
   controller:FoundationController|undefined=undefined;
   @Prop message:AgentChatMessageUi=userMessage('','');
   @Prop actionsEnabled:boolean=true;
+  @Prop showTurnStats:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
   @State private copied:boolean=false;
@@ -47,7 +48,7 @@ export struct ChatMessageItem {
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
   private usageLine():ResourceStr {
     if(this.message.kind!=='assistant'||this.message.isStreaming||!this.message.usage)return '';
-    const counts=knownMessageUsageCounts(this.message.usage);
+    const counts=displayedMessageUsageCounts(this.message.usage,this.showTurnStats);
     // Direct resource rendering retains actual labels in Previewer and native UI.
     // String arguments preserve the validated integer exactly, including zero.
     if(counts.input!==null&&counts.output!==null)
