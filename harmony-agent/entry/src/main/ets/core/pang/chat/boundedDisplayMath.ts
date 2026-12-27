@@ -17,7 +17,7 @@ function symbol(name:string):string|null{
     case 'theta':return 'θ';case 'lambda':return 'λ';case 'mu':return 'μ';case 'pi':return 'π';
     case 'sigma':return 'σ';case 'phi':return 'φ';case 'omega':return 'ω';
     case 'Gamma':return 'Γ';case 'Delta':return 'Δ';case 'Theta':return 'Θ';case 'Lambda':return 'Λ';case 'Sigma':return 'Σ';case 'Omega':return 'Ω';
-    case 'times':return '×';case 'cdot':return '·';case 'pm':return '±';case 'leq':return '≤';case 'geq':return '≥';case 'neq':return '≠';
+    case 'times':return '×';case 'cdot':return '·';case 'pm':return '±';case 'le':case 'leq':return '≤';case 'ge':case 'geq':return '≥';case 'ne':case 'neq':return '≠';
     default:return null;
   }
 }
@@ -79,6 +79,42 @@ export interface NativeMathLayout {width:number;height:number;items:NativeMathIt
 interface BaselineBox {width:number;ascent:number;descent:number;items:NativeMathItem[]}
 function moved(box:BaselineBox,x:number,y:number):NativeMathItem[]{return box.items.map(item=>({...item,x:item.x+x,y:item.y+y}));}
 function validSize(n:number):boolean{return Number.isFinite(n)&&n>0&&n<=MAX_BOX;}
+type AtomClass='ordinary'|'binary'|'relation'|'open'|'close'|'punctuation';
+function atomClass(node:MathExpression):AtomClass{
+  if(node.kind==='scripts')return atomClass(node.base);
+  if(node.kind!=='glyph')return 'ordinary';
+  switch(node.text){
+    case '+':case '−':case '±':case '×':case '·':return 'binary';
+    case '=':case '<':case '>':case '≤':case '≥':case '≠':return 'relation';
+    case '(':case '[':return 'open';
+    case ')':case ']':return 'close';
+    case ',':case ';':case ':':return 'punctuation';
+    default:return 'ordinary';
+  }
+}
+/** Bounded common TeX operator spacing, not a full RaTeX font/spacing engine.
+ * A binary operator at an expression boundary, or after an open delimiter,
+ * relation or operator, behaves like an ordinary unary sign.
+ */
+function sequenceClasses(children:MathExpression[]):AtomClass[]{
+  const classes=children.map(child=>atomClass(child));
+  for(let i=0;i<classes.length;i++){
+    if(classes[i]!=='binary')continue;
+    const before=classes[i-1],after=classes[i+1];
+    if(i===0||i===classes.length-1||before==='binary'||before==='relation'||before==='open'||before==='punctuation'||
+      after==='relation'||after==='close'||after==='punctuation')classes[i]='ordinary';
+  }
+  return classes;
+}
+function operatorGap(left:AtomClass,right:AtomClass,em:number):number{
+  // Only the supported ordinary/open/close pairs gain relation or binary glue.
+  // No invented spaces between digits, scripts or adjacent delimiters.
+  if((left==='relation'&&(right==='ordinary'||right==='open'))||
+    (right==='relation'&&(left==='ordinary'||left==='close')))return em*5/18;
+  if((left==='binary'&&(right==='ordinary'||right==='open'))||
+    (right==='binary'&&(left==='ordinary'||left==='close')))return em*4/18;
+  return 0;
+}
 function buildBox(node:MathExpression,font:number,unit:number,measure:NativeMathMeasurer):BaselineBox{
   if(font<5||font>64)throw Error('math font bound');const em=font*unit;
   if(node.kind==='glyph'){
@@ -92,7 +128,12 @@ function buildBox(node:MathExpression,font:number,unit:number,measure:NativeMath
   }
   if(node.kind==='sequence'){
     let width=0,ascent=0,descent=0;const items:NativeMathItem[]=[];
-    for(const child of node.children){const box=buildBox(child,font,unit,measure);items.push(...moved(box,width,0));width+=box.width;ascent=Math.max(ascent,box.ascent);descent=Math.max(descent,box.descent);}
+    const classes=sequenceClasses(node.children);
+    for(let index=0;index<node.children.length;index++){
+      if(index>0)width+=operatorGap(classes[index-1],classes[index],em);
+      const box=buildBox(node.children[index],font,unit,measure);
+      items.push(...moved(box,width,0));width+=box.width;ascent=Math.max(ascent,box.ascent);descent=Math.max(descent,box.descent);
+    }
     return {width,ascent,descent,items};
   }
   if(node.kind==='fraction'){

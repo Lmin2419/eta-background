@@ -26,5 +26,9 @@
   {
     "file": "62-pang-markdown-link-confirm.json",
     "page": "pages/PangMarkdownLinkPreview"
+  },
+  {
+    "file": "63-pang-math-operator-spacing.json",
+    "page": "pages/PangMathOperatorPreview"
   }
 ]
