@@ -56,7 +56,7 @@ export class FoundationChatRuntime {
     private transport: () => HttpTransport, private uuid: () => string, private changed: () => void,
     private diagnostics?: DiagnosticLog, private clock:()=>number=()=>0,
     private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
-    private tools:(conversationId:string)=>ChatTools|undefined=()=>undefined) {}
+    private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined) {}
   activity(id: string): ChatActivity | undefined {
     const a = this.executions.get(id)?.activity; return a ? { ...a } : undefined;
   }
@@ -93,7 +93,8 @@ export class FoundationChatRuntime {
         if (stopped) throw new Error('CANCELLED');
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
         execution.transport = transport;
-        const tools = this.tools(conversationId);
+        const tools = profile.metadata?.find(m=>m.id===model)?.toolCall===false ? undefined : await this.tools(conversationId);
+        if (stopped) throw new Error('CANCELLED');
         loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;

@@ -86,7 +86,7 @@ export interface FoundationDependencies {
   /** Optional so tests and the preview can run without a persistent log. */
   modelPresets?:ModelPresetRepository;
   /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
-  chatTools?:(conversationId:string)=>ChatTools|undefined;
+  chatTools?:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>;
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
   memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
   paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
@@ -669,6 +669,9 @@ export class FoundationController {
   }
   importModels(): void { this.editor.importCatalog(); this.navigation.sheet = 'none'; this.changed(); }
   /** Lifecycle from EntryAbility. Only the explicit text policy may preserve an in-flight reply. */
+  canConfirmTool(id:string):boolean {
+    return this.isForeground && this.ports.chats.selectedId===id && this.navigation.screen==='chat' && !this.navigation.drawer;
+  }
   foreground(value: boolean): void {
     this.isForeground=value;
     if(!value&&this.localSelection.clear())this.changed();

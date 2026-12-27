@@ -16,7 +16,13 @@ import { EtaConversations } from './EtaConversations';
 import { bundleManager, common, Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { deviceInfo, systemDateTime } from '@kit.BasicServicesKit';
-import { display } from '@kit.ArkUI';
+import { HarmonyHttpTransport } from './ModelHttp';
+import { WorkspaceStore } from './WorkspaceStore';
+import { HarmonySystemPort } from './SystemPort';
+import { productTools, ApproveTool } from '../core/foundation/productTools';
+import { ChatTools } from '../core/foundation/chatTools';
+import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
+import { display, window } from '@kit.ArkUI';
 import { ConversationRepository } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
 import { ProfileRepository } from '../core/profiles';
@@ -56,8 +62,26 @@ export class FoundationHost {
     const drafts = new DraftRepository(new DatabaseDocumentStorage(db, 'drafts'));
     this.ledger = new TaskLedger(new DatabaseDocumentStorage(db, 'tasks'), uuid);
     const etaConversations=new EtaConversations(context);
+    const mcp = createEtaMcpRepository(db);
+    const files = new WorkspaceStore(context.filesDir);
     const dependencies: FoundationDependencies = {
-      mcp:createEtaMcpRepository(db),mcpTransport:()=>new HarmonyMcpTransport(),
+      chatTools:async (id:string):Promise<ChatTools>=>{
+        const visible = ():boolean=>this.controller.canConfirmTool(id);
+        const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>{
+          if(!visible())return false;
+          try {
+            const prompt=(await window.getLastWindow(context)).getUIContext().getPromptAction();
+            if(!visible())return false;
+            const result=await prompt.showDialog({title:label,message:JSON.stringify(args,null,2),
+              buttons:[{text:$r('app.string.action_cancel'),color:$r('app.color.miuix_on_surface')},
+                {text:$r('app.string.action_confirm'),color:$r('app.color.miuix_primary')}]});
+            return result.index===1 && visible();
+          } catch (_) {return false;}
+        };
+        const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,[remote]);
+      },
+      mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
       communityCatalog:new CommunityCatalogRepository(new EtaCommunityCatalog(context,db)),
       language:():string=>i18n.System.getAppPreferredLanguage(),

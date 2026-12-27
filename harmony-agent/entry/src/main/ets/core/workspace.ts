@@ -42,11 +42,13 @@ export class WorkspaceTools implements DeviceTools {
       }
       return {ok:true,data:{matches}};
     }
-    if(!['file_write','file_edit','memory_write'].includes(name))throw new Error('工作区工具不可用');
+    if(!['file_write','file_edit','memory_write','file_delete'].includes(name))throw new Error('工作区工具不可用');
     if(name==='memory_write'&&!this.memoryEnabled)throw new Error('长期记忆已关闭');
     const file=name==='memory_write'?this.memoryFile:safeWorkspaceName(args.name);
     const action=(WorkspaceTools.writers.get(this.backend)||Promise.resolve()).then(async()=>{
-      await control.checkpoint();let text:string;
+      await control.checkpoint();
+      if(name==='file_delete'){control.check();await this.backend.remove(file);return;}
+      let text:string;
       if(name==='file_edit'){
         if(typeof args.old_text!=='string'||!args.old_text||typeof args.new_text!=='string')throw new Error('精确编辑参数无效');
         const old=await this.backend.read(file),first=old.indexOf(args.old_text);
@@ -56,7 +58,7 @@ export class WorkspaceTools implements DeviceTools {
       if(text.length>(name==='memory_write'?12000:100000))throw new Error('文件内容超过上限');
       control.check();await this.backend.write(file,text);
     });
-    WorkspaceTools.writers.set(this.backend,action.catch(()=>{}));await action;return {ok:true,message:'已保存工作区文件 '+file};
+    WorkspaceTools.writers.set(this.backend,action.catch(()=>{}));await action;return {ok:true,message:(name==='file_delete'?'已删除工作区文件 ':'已保存工作区文件 ')+file};
   }
 }
 
