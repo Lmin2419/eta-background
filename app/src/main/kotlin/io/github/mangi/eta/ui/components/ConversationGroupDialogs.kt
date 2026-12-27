@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -74,7 +75,8 @@ internal fun ConversationGroupDialogs(state: ConversationPaneUiState, actions: P
     }
     val deleting = groups.firstOrNull { it.id == dialogs.deleteId }
     if (deleting != null) EtaWindowDialog(true, title = stringResource(R.string.eta_delete_group),
-        summary = stringResource(R.string.eta_delete_group_body, deleting.conversationCount), onDismissRequest = { dialogs.deleteId = null }) {
+        summary = pluralStringResource(R.plurals.eta_delete_group_body, deleting.conversationCount, deleting.conversationCount),
+        onDismissRequest = { dialogs.deleteId = null }) {
         MiuixDialogActions(confirmText = stringResource(R.string.action_delete), destructive = true,
             onCancel = { dialogs.deleteId = null }, onConfirm = { actions.deleteGroup(deleting.id); dialogs.deleteId = null })
     }
