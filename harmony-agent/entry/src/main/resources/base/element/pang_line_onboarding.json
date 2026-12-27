@@ -48,16 +48,5 @@
       "name": "safe_mode_title",
       "value": "安全模式"
     }
-  ],
-  "plural": [
-    {
-      "name": "safe_mode_summary",
-      "value": [
-        {
-          "quantity": "other",
-          "value": "PANG 最近连着 %1$d 次刚打开不久就意外退出了。这次先停在这里，没有自动恢复后台的东西。"
-        }
-      ]
-    }
   ]
 }

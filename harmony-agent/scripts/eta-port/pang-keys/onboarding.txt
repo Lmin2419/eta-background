@@ -7,7 +7,6 @@ onboarding_action_open
 onboarding_finish
 onboarding_done_step
 safe_mode_title
-safe_mode_summary
 safe_mode_continue
 safe_mode_diagnostics
 safe_mode_paused

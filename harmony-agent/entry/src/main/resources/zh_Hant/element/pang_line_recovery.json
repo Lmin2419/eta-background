@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "safe_mode_summary",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "PANG 最近連著 %1$d 次剛開啟不久就意外結束了。這次先停在這裡，沒有自動恢復背景的東西。"
+        }
+      ]
+    }
+  ]
+}

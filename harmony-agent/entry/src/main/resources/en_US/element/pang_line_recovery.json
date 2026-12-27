@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "safe_mode_summary",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "PANG closed unexpectedly right after opening %1$d time. It stopped here this time and did not resume background work."
+        },
+        {
+          "quantity": "other",
+          "value": "PANG closed unexpectedly right after opening %1$d times in a row. It stopped here this time and did not resume background work."
+        }
+      ]
+    }
+  ]
+}
