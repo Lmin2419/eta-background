@@ -25,6 +25,14 @@
       "value": "The %1$d conversations in this group will return to the list. They will not be deleted."
     },
     {
+      "name": "eta_move_group_down",
+      "value": "Move down"
+    },
+    {
+      "name": "eta_move_group_up",
+      "value": "Move up"
+    },
+    {
       "name": "project_delete_confirm_message",
       "value": "Conversations in this project will return to chat history. No files or folders on your device will be deleted."
     },

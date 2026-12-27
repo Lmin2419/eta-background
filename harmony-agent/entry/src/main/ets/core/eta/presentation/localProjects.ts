@@ -22,6 +22,26 @@ export function sameLocalProjectDeletionTarget(a:LocalProjectDeletionTarget,b:Lo
   return a.id===b.id&&a.name===b.name&&a.createdAt===b.createdAt&&a.updatedAt===b.updatedAt&&a.count===b.count&&
     a.memberIds.length===b.memberIds.length&&a.memberIds.every((id,index)=>id===b.memberIds[index]);
 }
+/** Android ConversationGroupDialogs/ProjectsHubTab @ bc970716: the explicit
+ * up/down actions swap neighbouring projects. This adapter's persisted project
+ * array is the authority for display order; no extra order field or schema. */
+export type LocalProjectMoveDirection = -1 | 1;
+export interface LocalProjectOrderTarget { id:string; name:string; createdAt:number; orderedIds:string[] }
+export function localProjectOrderTarget(document:ConversationDocument,id:string):LocalProjectOrderTarget|null{
+  const project=document.projects?.find(p=>p.id===id);
+  return project?{id:project.id,name:project.name,createdAt:project.createdAt,orderedIds:(document.projects||[]).map(p=>p.id)}:null;
+}
+export function sameLocalProjectOrderTarget(a:LocalProjectOrderTarget,b:LocalProjectOrderTarget):boolean{
+  return a.id===b.id&&a.name===b.name&&a.createdAt===b.createdAt&&a.orderedIds.length===b.orderedIds.length&&
+    a.orderedIds.every((id,index)=>id===b.orderedIds[index]);
+}
+export function projectOrderAfterMove(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection):string[]|null{
+  if(direction!==-1&&direction!==1)return null;
+  const index=target.orderedIds.indexOf(target.id),destination=index+direction;
+  if(index<0||destination<0||destination>=target.orderedIds.length)return null;
+  const order=target.orderedIds.slice();
+  const neighbour=order[destination];order[destination]=order[index];order[index]=neighbour;return order;
+}
 export const LOCAL_PROJECT_LIMIT = 50;
 
 export function validLocalProjectName(name: string): string {

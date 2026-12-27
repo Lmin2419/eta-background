@@ -1,6 +1,6 @@
 // Android ProjectsHubTab.kt @ bc970716, theme-only local projects. No filesystem or model actions.
 import { ConversationDocument } from '../../../core/conversations';
-import { LocalProjectDeletionTarget,localProjectDeletionTarget } from '../../../core/eta/presentation/localProjects';
+import { LocalProjectDeletionTarget,LocalProjectMoveDirection,LocalProjectOrderTarget,localProjectDeletionTarget,localProjectOrderTarget,projectOrderAfterMove } from '../../../core/eta/presentation/localProjects';
 import { ProjectHubCard,ProjectHubChat,ProjectHubManagementChat,projectHubCards,projectHubManagementChats,projectHubVisibleRows } from '../../../core/pang/library/projectHub';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 @Component
@@ -11,6 +11,8 @@ export struct PangProjectsHubTab {
   onMove:(id:string,projectId:string|null)=>Promise<boolean>=async (_id:string,_projectId:string|null)=>false;
   @Prop deletionAvailable:boolean=false;
   onDelete:(target:LocalProjectDeletionTarget)=>Promise<boolean>=async (_target:LocalProjectDeletionTarget)=>false;
+  @Prop reorderAvailable:boolean=false;
+  onReorder:(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection)=>Promise<boolean>=async (_target:LocalProjectOrderTarget,_direction:LocalProjectMoveDirection)=>false;
   onOpenSource:(id:string)=>Promise<boolean>=async (_id:string)=>false;
   @Prop newChatAvailable:boolean=false;
   onNewConversationInProject:(id:string)=>Promise<boolean>=async (_id:string)=>false;
@@ -23,26 +25,42 @@ export struct PangProjectsHubTab {
   @State private sheetVisible:boolean=false;
   @State private sheetMode:string='';
   @State private deleteTarget:LocalProjectDeletionTarget|null=null;
+  @State private orderTarget:LocalProjectOrderTarget|null=null;
   @State private activeId:string='';
   @State private name:string='';
   private generation:number=0;
   aboutToAppear():void{this.generation++;this.busy=false;this.refresh();}
-  aboutToDisappear():void{this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;}
+  aboutToDisappear():void{this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;this.orderTarget=null;}
   private refresh():void{
     const d=this.readSnapshot();this.available=d!==null;this.cards=d?projectHubCards(d):[];this.chats=d?projectHubManagementChats(d):[];
     this.expanded=this.expanded.filter(id=>this.cards.some(c=>c.id===id));
   }
   private toggle(id:string):void{this.expanded=this.expanded.includes(id)?this.expanded.filter(item=>item!==id):this.expanded.concat([id]);}
-  private showCreate():void{if(!this.available||this.busy)return;this.activeId='';this.name='';this.failed=false;this.sheetMode='editor';this.sheetVisible=true;}
-  private showMenu(card:ProjectHubCard):void{if(this.busy)return;this.activeId=card.id;this.name=card.name;this.failed=false;this.sheetMode='menu';this.sheetVisible=true;}
-  private cancelSheet():void{if(this.busy)return;this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;this.failed=false;}
+  private showCreate():void{if(!this.available||this.busy)return;this.activeId='';this.name='';this.orderTarget=null;this.failed=false;this.sheetMode='editor';this.sheetVisible=true;}
+  private showMenu(card:ProjectHubCard):void{
+    if(this.busy)return;this.activeId=card.id;this.name=card.name;this.failed=false;this.sheetMode='menu';this.sheetVisible=true;
+    const document=this.readSnapshot(),target=document?localProjectOrderTarget(document,card.id):null;
+    // Only enable order changes for the actual order the user sees, never a newer hidden list.
+    this.orderTarget=target&&target.name===card.name&&target.orderedIds.length===this.cards.length&&
+      this.cards.every((visible,index)=>visible.id===target.orderedIds[index])?target:null;
+  }
+  private cancelSheet():void{if(this.busy)return;this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;this.orderTarget=null;this.failed=false;}
   private validName():boolean{return this.name.trim().length>0&&this.name.trim().length<=80;}
   private async perform(action:()=>Promise<boolean>,close:boolean):Promise<void>{
     if(this.busy||!this.available)return; const generation=this.generation;
     this.busy=true;this.failed=false;
-    try{const ok=await action();if(generation!==this.generation)return;this.failed=!ok;if(ok){this.refresh();if(close){this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;}}}
+    try{const ok=await action();if(generation!==this.generation)return;this.failed=!ok;if(ok){this.refresh();if(close){this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;this.orderTarget=null;}}}
     catch(_){if(generation===this.generation)this.failed=true;}
     finally{if(generation===this.generation)this.busy=false;}
+  }
+  private canReorder(direction:LocalProjectMoveDirection):boolean{
+    const target=this.orderTarget;
+    return this.reorderAvailable&&!this.busy&&this.sheetMode==='menu'&&!!target&&target.id===this.activeId&&projectOrderAfterMove(target,direction)!==null;
+  }
+  private reorder(direction:LocalProjectMoveDirection):void{
+    const target=this.orderTarget;
+    if(!target||!this.canReorder(direction))return;
+    void this.perform(()=>this.onReorder(target,direction),true);
   }
   private showDelete():void{
     if(this.busy||!this.deletionAvailable||this.sheetMode!=='menu')return;
@@ -100,6 +118,10 @@ export struct PangProjectsHubTab {
         Text(this.name).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
         Button($r('app.string.project_edit')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary')).enabled(!this.busy).id('project-hub-edit').onClick(()=>{this.sheetMode='editor'})
         Button($r('app.string.project_move_action')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_text_primary')).enabled(!this.busy).id('project-hub-move').onClick(()=>{this.sheetMode='move'})
+        if(this.reorderAvailable){
+          Button($r('app.string.eta_move_group_up')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor(this.canReorder(-1)?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary')).enabled(this.canReorder(-1)).id('project-hub-move-up').onClick(()=>{this.reorder(-1)})
+          Button($r('app.string.eta_move_group_down')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor(this.canReorder(1)?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary')).enabled(this.canReorder(1)).id('project-hub-move-down').onClick(()=>{this.reorder(1)})
+        }
         if(this.deletionAvailable){Button($r('app.string.eta_delete_group')).width('100%').height(48).backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_danger')).enabled(!this.busy).id('project-hub-delete').onClick(()=>{this.showDelete()})}
       }else if(this.sheetMode==='delete'&&this.deleteTarget){
         Text($r('app.string.project_delete_confirm_title',this.deleteTarget.name)).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).id('project-hub-delete-title')

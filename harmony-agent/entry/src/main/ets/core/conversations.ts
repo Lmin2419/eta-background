@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { AgentContextSnapshot } from './eta/model/conversation';
-import { LocalProject, LocalProjectDeletionTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, parseLocalProjects, validLocalProjectName } from './eta/presentation/localProjects';
+import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
@@ -274,6 +274,24 @@ export class ConversationRepository {
       this.requireLoaded();const next=clone(this.state),project=next.projects?.find(p=>p.id===id),title=validLocalProjectName(name);
       if(!project)throw Error('项目不存在');if(project.name===title)return;
       project.name=title;project.updatedAt=time(this.now());await this.commit(next);
+    });
+  }
+  /** Explicit up/down action changes only the persisted local project array.
+   * Reject stale visible order/identity rather than moving an unexpected neighbour. */
+  async reorderLocalProject(expected:LocalProjectOrderTarget,direction:LocalProjectMoveDirection):Promise<void>{
+    const target=clone(expected);
+    return this.queue(async()=>{
+      this.requireLoaded();
+      const current=localProjectOrderTarget(this.state,target.id);
+      if(!current||!sameLocalProjectOrderTarget(current,target))throw Error('项目顺序已变化，请重试');
+      const order=projectOrderAfterMove(current,direction);
+      if(!order)throw Error('无法移动项目');
+      const next=clone(this.state),projects=next.projects||[];
+      // The verified order is a permutation of existing project identities.
+      next.projects=order.map(id=>projects[projects.findIndex(p=>p.id===id)]);
+      const previousRaw=this.skipEmpty?await this.storage.read():'';
+      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      await this.commit(next,previousDurable);
     });
   }
   /** Android project deletion unassigns members instead of deleting history.

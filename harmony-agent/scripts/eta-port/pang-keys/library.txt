@@ -9,3 +9,5 @@ eta_delete_group_body
 project_delete_confirm_title
 project_delete_confirm_message
 project_delete_failed
+eta_move_group_up
+eta_move_group_down

@@ -26,5 +26,9 @@
   {
     "file": "project-compose-in-app-preview.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "project-order-in-app-preview.json",
+    "page": "pages/FoundationPreview"
   }
 ]

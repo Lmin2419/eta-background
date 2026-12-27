@@ -1,0 +1,441 @@
+{
+  "name": "43-library-project-order-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-empty-create"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-empty-create"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "first group"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-save",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "first group"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "first group 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move-up",
+        "text": "上移",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "project-hub-move-down",
+        "text": "下移",
+        "enabled": false
+      }
+    },
+    {
+      "screenshot": "single-project-order-actions-disabled"
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "在「first group」中新建对话",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "在「first group」中新建对话",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "order fixture hello"
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "1 条对话"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-create",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "second group"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-save",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "second group"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "first group"
+      }
+    },
+    {
+      "expect": {
+        "contains": "order fixture hello"
+      }
+    },
+    {
+      "dump": "project-order-initial"
+    },
+    {
+      "tap": {
+        "a11y": "first group 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move-up",
+        "text": "上移",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "project-hub-move-down",
+        "text": "下移",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "first-project-before-move-menu"
+    },
+    {
+      "tap": {
+        "id": "project-hub-move-down",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-create",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-move-down"
+      }
+    },
+    {
+      "expect": {
+        "text": "first group"
+      }
+    },
+    {
+      "expect": {
+        "text": "second group"
+      }
+    },
+    {
+      "dump": "project-order-after-down"
+    },
+    {
+      "tap": {
+        "a11y": "first group 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move-up",
+        "text": "上移",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "project-hub-move-down",
+        "text": "下移",
+        "enabled": false
+      }
+    },
+    {
+      "screenshot": "first-project-after-down-menu"
+    },
+    {
+      "tap": {
+        "id": "project-hub-move-up",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-create",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-move-up"
+      }
+    },
+    {
+      "dump": "project-order-after-up"
+    },
+    {
+      "tap": {
+        "a11y": "second group 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move-up",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "project-hub-move-down",
+        "enabled": false
+      }
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-create",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "first group 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move-down",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-move-down",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-create",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "first group"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "second group"
+      }
+    },
+    {
+      "expect": {
+        "contains": "order fixture hello"
+      }
+    },
+    {
+      "dump": "project-order-reopened"
+    },
+    {
+      "tap": {
+        "a11y": "second group 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-move-up",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "project-hub-move-down",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "order fixture hello"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "contains": "order fixture hello"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "order fixture hello"
+      }
+    },
+    {
+      "screenshot": "project-order-existing-chat-reopened"
+    }
+  ]
+}
