@@ -16,7 +16,19 @@ def asked(body):
     content = last.get('content')
     if isinstance(content, str): return content
     return content[0].get('text', '') if isinstance(content, list) and len(content) == 1 else ''
-def chunks(text): return ARTIFACT if text == 'artifact-fixture-40' else REPLY
+# 额度用完、服务出错：带一段绝不能显示出来的原文。
+FAILURES = {'model-failure-402-fixture': 402, 'model-failure-503-fixture': 503}
+PRIVATE = 'SYNTHETIC PRIVATE BODY MUST NOT DISPLAY'
+BROKEN = '743030'  # 说到一半就断，没有结束标记
+SEARCH = {'index': 0, 'id': 'fixture-45', 'type': 'function', 'function': {'name': 'web_search', 'arguments': json.dumps({'query': 'Fixture weather'})}}
+CITATION = '[文档出处](https://files.pang.invalid/00000000-0000-0000-0000-000000000001.txt?page=1)'
+def summarizing(body):
+    rows = body.get('messages') or [{}]
+    return str(rows[0].get('content')).startswith('你负责为随身助手生成继续任务所需的上下文摘要') and not body.get('tools')
+def chunks(text):
+    if text == BROKEN: return ['Retained incomplete fixture text.']
+    if text == 'cite-fixture-45': return [CITATION]
+    return ARTIFACT if text == 'artifact-fixture-40' else REPLY
 # 要在回复中途点停止的场景，得给慢机器留够时间，不然回复先说完了。
 def pace(text): return 3 if text == 'local task fixture' else 0.5
 def usage(text): return {'prompt_tokens': 12, 'completion_tokens': 3, 'total_tokens': 15} if text == 'usage-fixture-40' else None
@@ -34,14 +46,18 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
         if self.path != '/v1/chat/completions': return self.answer({'error': {'message': 'not found'}}, 404)
         text = asked(body)
+        if text in FAILURES: return self.answer({'error': {'message': PRIVATE}}, FAILURES[text])
         if not body.get('stream'):
             return self.answer({'choices': [{'message': {'role': 'assistant', 'content': 'OK'}, 'finish_reason': 'stop'}]})
         self.send_response(200); self.send_header('Content-Type', 'text/event-stream'); self.send_header('Transfer-Encoding', 'chunked'); self.end_headers()
         def send(line):
             raw = ('data: ' + line + '\n\n').encode(); self.wfile.write(b'%x\r\n' % len(raw) + raw + b'\r\n'); self.wfile.flush()
         try:
-            for part in chunks(text):
+            if text == 'search-fixture-45':
+                send(json.dumps({'choices': [{'delta': {'tool_calls': [SEARCH]}, 'finish_reason': 'tool_calls'}]})); send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
+            for part in ['预览摘要'] if summarizing(body) else chunks(text):
                 time.sleep(pace(text)); send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
+            if text == BROKEN: self.wfile.write(b'0\r\n\r\n'); return
             send(json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}))
             if usage(text): send(json.dumps({'choices': [], 'usage': usage(text)}))
             send('[DONE]'); self.wfile.write(b'0\r\n\r\n')

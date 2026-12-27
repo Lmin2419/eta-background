@@ -272,8 +272,8 @@
       "original_sha256": "38332e498eff0a2358d7ddb4df4dd0fd5850d69b8723e69b2713731ac5478da5",
       "accepted_sha256": "86e00f763ab1a3334f037bd2a91c0041a8101fe79289d2527fc9b5ef546bb587",
       "lines": [
-        "shell",
-        "data"
+        "data",
+        "shell"
       ]
     },
     "35-pang-interface-scale-state.json": {
@@ -437,7 +437,7 @@
         "chat",
         "tools"
       ],
-      "accepted_sha256": "bf88b5a6ffdc6447ce2e6f01e6a812b7ec01d04a9dea09fa9d449e893522b348"
+      "accepted_sha256": "ea00ca21ac229452a569c56b831f749cf1d0a4ccf14f5934d5d8dc8166f507cd"
     },
     "65-pang-attachments.json": {
       "name": "65-pang-attachments",
@@ -486,8 +486,8 @@
     "70-pang-attachment-citation.json": {
       "name": "70-pang-attachment-citation",
       "lines": [
-        "media",
-        "chat"
+        "chat",
+        "media"
       ],
       "accepted_sha256": "b5691e6015e6f00103fdddc97000fb32cce44d067751d6eb307a2f4c1328c71c"
     }

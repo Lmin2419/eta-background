@@ -2,19 +2,82 @@
   "name": "64-pang-chat-tool",
   "page": "pages/FoundationPreview",
   "steps": [
-    {"waitFor":{"id":"eta-composer"},"timeout":20},
-    {"tap":{"id":"eta-composer"},"expectChange":false},
-    {"type":"search-fixture-45"},
-    {"tap":{"a11y":"发送","enabled":true}},
-    {"waitFor":{"contains":"正在搜","within":{"id":"pang-work-process-header"}}},
-    {"screenshot":"live-search"},
-    {"waitFor":{"contains":"这是预览数据"},"timeout":15},
-    {"waitFor":{"contains":"调用 1 个工具","within":{"id":"pang-work-process-header"}}},
-    {"tap":{"id":"pang-work-process-header","a11y":"展开工作过程"}},
-    {"expect":{"text":"Fixture weather"}},
-    {"expect":{"text":"Fixture forecast: sunny"}},
-    {"screenshot":"search-result"},
-    {"tap":{"id":"pang-work-process-header","a11y":"收起工作过程"}},
-    {"expectMissing":{"text":"Fixture forecast: sunny"}}
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "search-fixture-45"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "正在搜",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "screenshot": "live-search"
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "contains": "调用 1 个工具",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "expect": {
+        "text": "Fixture weather"
+      }
+    },
+    {
+      "expect": {
+        "text": "Fixture forecast: sunny"
+      },
+      "only": "preview"
+    },
+    {
+      "screenshot": "search-result"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Fixture forecast: sunny"
+      }
+    }
   ]
 }
