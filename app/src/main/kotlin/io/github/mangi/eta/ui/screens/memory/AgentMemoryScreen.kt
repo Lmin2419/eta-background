@@ -69,6 +69,7 @@ import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaWindowDialog
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.FixedContentPage
+import io.github.mangi.eta.ui.components.CappedFontScale
 import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.model.AgentMemoryAction
 import io.github.mangi.eta.ui.model.AgentMemoryUiState
@@ -115,11 +116,13 @@ internal fun AgentMemoryScreen(
         title = stringResource(R.string.ui_memory_b55ff5),
         onBack = { onAction(AgentMemoryAction.NavigateBack) },
         actions = {
-            if (currentMode == MemoryViewMode.Edit) EtaButton(stringResource(R.string.action_done), {
-                if (state.hasUnsavedChanges) { finishAfterSave = true; onAction(AgentMemoryAction.Save) }
-                else mode = MemoryViewMode.Preview
-            }, enabled = !state.isSaving && !state.isLoading && (!state.hasUnsavedChanges || state.canSave),
-                kind = EtaButtonKind.Primary)
+            if (currentMode == MemoryViewMode.Edit) CappedFontScale {
+                EtaButton(stringResource(R.string.action_done), {
+                    if (state.hasUnsavedChanges) { finishAfterSave = true; onAction(AgentMemoryAction.Save) }
+                    else mode = MemoryViewMode.Preview
+                }, enabled = !state.isSaving && !state.isLoading && (!state.hasUnsavedChanges || state.canSave),
+                    kind = EtaButtonKind.Primary)
+            }
             EtaIconButton(
                 onClick = { showClearDialog = true },
                 enabled = !state.isLoading && !state.isSaving && state.draft.isNotEmpty(),

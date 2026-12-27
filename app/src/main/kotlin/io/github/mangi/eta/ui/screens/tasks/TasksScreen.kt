@@ -8,6 +8,7 @@ import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.ui.components.visibleClock
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.CappedFontScale
 
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.ui.components.etaPageScroll
@@ -103,9 +104,11 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     ) {
         Column(Modifier.fillMaxSize()) {
             val order = TasksTabOrder
-            EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
-                stringResource(R.string.eta_tasks_completed)),
-                order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            CappedFontScale {
+                EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
+                    stringResource(R.string.eta_tasks_completed)),
+                    order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            }
             Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
                 when (tab) {
                     0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

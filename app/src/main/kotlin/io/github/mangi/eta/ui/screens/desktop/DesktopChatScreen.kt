@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -574,7 +575,11 @@ internal fun DesktopChatScreen(
                 val configured = config?.isComplete == true
                 // An unpaired or disabled bridge cannot retry. Keep cached messages readable.
                 if (!state.loaded && (!configured || !linkPrefs.enabled)) {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Column(
+                        Modifier.weight(1f)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                            .verticalScroll(rememberScrollState()),
+                    ) {
                         ListEmptyState(
                             title = stringResource(if (configured) R.string.desktop_link_disabled else R.string.desktop_not_configured),
                             summary = stringResource(if (configured) R.string.desktop_link_disabled_summary else R.string.desktop_settings_entry_summary),
