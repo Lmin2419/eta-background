@@ -1,0 +1,264 @@
+{
+  "string": [
+    {
+      "name": "port_task_missing",
+      "value": "Task service is unavailable."
+    },
+    {
+      "name": "port_task_removed",
+      "value": "Task deleted"
+    },
+    {
+      "name": "port_task_failed_paused",
+      "value": "Paused after 5 consecutive failures"
+    },
+    {
+      "name": "port_task_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "port_task_next",
+      "value": "Next "
+    },
+    {
+      "name": "port_task_alarm",
+      "value": " · Reminder set"
+    },
+    {
+      "name": "port_task_ended",
+      "value": "Ended"
+    },
+    {
+      "name": "port_task_complete",
+      "value": "Completed"
+    },
+    {
+      "name": "port_task_running",
+      "value": "Running"
+    },
+    {
+      "name": "port_task_stopped",
+      "value": "Stopped"
+    },
+    {
+      "name": "port_task_skipped",
+      "value": "Skipped"
+    },
+    {
+      "name": "port_task_failed",
+      "value": "Failed"
+    },
+    {
+      "name": "port_task_add_model",
+      "value": "Add an available model first."
+    },
+    {
+      "name": "port_task_stop_first",
+      "value": "Stop the task before deleting it."
+    },
+    {
+      "name": "port_task_help",
+      "value": "Text tasks use the selected model while PANG is open. Tools are disabled. Power saving may delay reminders. On return, tasks up to two minutes late run immediately. Older tasks follow your catch-up settings."
+    },
+    {
+      "name": "port_task_then",
+      "value": "Then run · "
+    },
+    {
+      "name": "port_task_log_failed",
+      "value": "Could not save the run history."
+    },
+    {
+      "name": "port_model_choose",
+      "value": "Choose a model"
+    },
+    {
+      "name": "port_model_enable",
+      "value": "Add and enable a model in provider settings first."
+    },
+    {
+      "name": "port_once",
+      "value": "Once"
+    },
+    {
+      "name": "port_daily",
+      "value": "Daily"
+    },
+    {
+      "name": "port_weekdays",
+      "value": "Weekdays"
+    },
+    {
+      "name": "port_weekly",
+      "value": "Weekly"
+    },
+    {
+      "name": "port_interval",
+      "value": "Interval"
+    },
+    {
+      "name": "port_datetime",
+      "value": "Local time YYYY-MM-DD HH:mm"
+    },
+    {
+      "name": "port_interval_range",
+      "value": "Interval in minutes (5–10080)"
+    },
+    {
+      "name": "port_time",
+      "value": "Local time HH:mm"
+    },
+    {
+      "name": "port_days",
+      "value": "MTWTFSS"
+    },
+    {
+      "name": "port_remind_next",
+      "value": "Remind me of the next run"
+    },
+    {
+      "name": "port_remind_note",
+      "value": "The notification includes the task name. Reopen PANG to schedule the next reminder."
+    },
+    {
+      "name": "port_catchup",
+      "value": "Run once if missed"
+    },
+    {
+      "name": "port_catchup_range",
+      "value": "Catch-up window (5–1440 minutes)"
+    },
+    {
+      "name": "port_task_timeout",
+      "value": "30–1800 seconds"
+    },
+    {
+      "name": "port_task_chain",
+      "value": "On success, send the result to the next model. Up to 5 tasks can run in sequence."
+    },
+    {
+      "name": "port_reminder_read",
+      "value": "Could not load PANG reminders."
+    },
+    {
+      "name": "port_reminder_retry",
+      "value": "The reminder changed or could not be cancelled. Refresh and try again."
+    },
+    {
+      "name": "port_reminder_cancel",
+      "value": "Cancel system reminder"
+    },
+    {
+      "name": "port_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "port_reminders",
+      "value": "System reminders"
+    },
+    {
+      "name": "port_refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "port_add",
+      "value": "Add"
+    },
+    {
+      "name": "port_reminder_text",
+      "value": "Reminder text"
+    },
+    {
+      "name": "port_reminder_privacy",
+      "value": "Uses local time. The text appears in a notification and stays on this device. Battery settings may delay delivery."
+    },
+    {
+      "name": "port_reminder_set",
+      "value": "Set reminder"
+    },
+    {
+      "name": "port_reminders_empty",
+      "value": "No pending reminders"
+    },
+    {
+      "name": "port_saved",
+      "value": "Settings saved"
+    },
+    {
+      "name": "port_gallery_saved",
+      "value": "Saved to gallery"
+    },
+    {
+      "name": "port_cancelled",
+      "value": "Cancelled"
+    },
+    {
+      "name": "port_image_cost",
+      "value": "Send the prompt to generate one image. The provider may charge a fee."
+    },
+    {
+      "name": "port_image_saved",
+      "value": "Image saved"
+    },
+    {
+      "name": "port_image_export_failed",
+      "value": "Could not export image."
+    },
+    {
+      "name": "port_deleted",
+      "value": "Deleted"
+    },
+    {
+      "name": "port_delete_failed",
+      "value": "Could not delete. Try again."
+    },
+    {
+      "name": "port_gallery_clear",
+      "value": "Clear generated images"
+    },
+    {
+      "name": "port_image_help",
+      "value": "Enable image generation in chat. PANG asks for confirmation before sending a prompt or reference image."
+    },
+    {
+      "name": "port_key_saved",
+      "value": "Leave blank to keep the saved key"
+    },
+    {
+      "name": "port_key_remove",
+      "value": "Remove saved key"
+    },
+    {
+      "name": "port_image_sizes",
+      "value": "Sizes adjust to provider limits. GPT Image uses quality levels."
+    },
+    {
+      "name": "port_image_prompt",
+      "value": "Enter a test prompt"
+    },
+    {
+      "name": "port_image_export",
+      "value": "Export PNG"
+    },
+    {
+      "name": "port_image_close",
+      "value": "Close image"
+    },
+    {
+      "name": "port_reminder_create",
+      "value": "Set a system reminder"
+    },
+    {
+      "name": "port_reminder_list",
+      "value": "List pending reminders"
+    },
+    {
+      "name": "port_schedule_delete",
+      "value": "Delete the schedule and run history for “%1$s”?"
+    },
+    {
+      "name": "port_image_delete",
+      "value": "Delete %1$s image(s) from the gallery and chat history?"
+    }
+  ]
+}

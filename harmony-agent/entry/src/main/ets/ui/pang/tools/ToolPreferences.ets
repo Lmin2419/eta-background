@@ -68,6 +68,11 @@ struct WebServiceForm {
 
 @Component
 export struct ToolPreferences {
+  private labelText(label:Resource,arg:string=''):string{
+    const manager=this.getUIContext().getHostContext()?.resourceManager;
+    if(!manager)return '';
+    return arg?manager.getStringSync(label.id,arg):manager.getStringSync(label.id);
+  }
   controller:FoundationController|undefined=undefined;
   @Prop web:boolean=false;
   @State config:ToolSettings=toolDefaults();
@@ -102,9 +107,9 @@ export struct ToolPreferences {
     Column(){
       this.option('system_status',$r('app.string.tool_device_status'))
       this.option('calendar_draft',$r('app.string.tool_ui_calendar_events_970349'))
-      this.option('set_reminder','设置系统提醒')
-      this.option('list_reminders','查看待办提醒')
-      this.option('cancel_reminder','撤销系统提醒')
+      this.option('set_reminder',this.labelText($r('app.string.port_reminder_create')))
+      this.option('list_reminders',this.labelText($r('app.string.port_reminder_list')))
+      this.option('cancel_reminder',this.labelText($r('app.string.port_reminder_cancel')))
       this.option('time_now',$r('app.string.time_now'))
     }
   }

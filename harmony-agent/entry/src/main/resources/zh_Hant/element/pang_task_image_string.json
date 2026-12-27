@@ -1,0 +1,264 @@
+{
+  "string": [
+    {
+      "name": "port_task_missing",
+      "value": "任務服務未就緒"
+    },
+    {
+      "name": "port_task_removed",
+      "value": "任務已刪除"
+    },
+    {
+      "name": "port_task_failed_paused",
+      "value": "連續失敗 5 次，已暫停"
+    },
+    {
+      "name": "port_task_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "port_task_next",
+      "value": "下次 "
+    },
+    {
+      "name": "port_task_alarm",
+      "value": " · 已設系統提醒"
+    },
+    {
+      "name": "port_task_ended",
+      "value": "已結束"
+    },
+    {
+      "name": "port_task_complete",
+      "value": "已完成"
+    },
+    {
+      "name": "port_task_running",
+      "value": "執行中"
+    },
+    {
+      "name": "port_task_stopped",
+      "value": "已停止"
+    },
+    {
+      "name": "port_task_skipped",
+      "value": "已跳過"
+    },
+    {
+      "name": "port_task_failed",
+      "value": "失敗"
+    },
+    {
+      "name": "port_task_add_model",
+      "value": "請先新增可用模型"
+    },
+    {
+      "name": "port_task_stop_first",
+      "value": "未能刪除，請先停止任務再試"
+    },
+    {
+      "name": "port_task_help",
+      "value": "僅在 PANG 前臺用所選模型執行文字任務，不呼叫工具。後臺可由系統提醒下次時間，省電模式可能延遲，最長延遲由系統決定。回到前臺後，遲到 2 分鐘內正常執行，超過後按補跑設定處理。"
+    },
+    {
+      "name": "port_task_then",
+      "value": "完成後接著做 · "
+    },
+    {
+      "name": "port_task_log_failed",
+      "value": "未能儲存任務記錄"
+    },
+    {
+      "name": "port_model_choose",
+      "value": "請選擇模型"
+    },
+    {
+      "name": "port_model_enable",
+      "value": "請先在模型提供商設定中新增並啟用模型"
+    },
+    {
+      "name": "port_once",
+      "value": "一次性"
+    },
+    {
+      "name": "port_daily",
+      "value": "每天"
+    },
+    {
+      "name": "port_weekdays",
+      "value": "工作日"
+    },
+    {
+      "name": "port_weekly",
+      "value": "每週"
+    },
+    {
+      "name": "port_interval",
+      "value": "間隔"
+    },
+    {
+      "name": "port_datetime",
+      "value": "本地時間 YYYY-MM-DD HH:mm"
+    },
+    {
+      "name": "port_interval_range",
+      "value": "間隔分鐘數（5 至 10080）"
+    },
+    {
+      "name": "port_time",
+      "value": "本地時間 HH:mm"
+    },
+    {
+      "name": "port_days",
+      "value": "一二三四五六日"
+    },
+    {
+      "name": "port_remind_next",
+      "value": "在系統提醒下次執行"
+    },
+    {
+      "name": "port_remind_note",
+      "value": "系統通知中會顯示任務名稱。再次開啟應用後續訂下一次提醒。"
+    },
+    {
+      "name": "port_catchup",
+      "value": "錯過後補跑一次"
+    },
+    {
+      "name": "port_catchup_range",
+      "value": "補跑視窗（5 至 1440 分鐘）"
+    },
+    {
+      "name": "port_task_timeout",
+      "value": "30 至 1800 秒"
+    },
+    {
+      "name": "port_task_chain",
+      "value": "成功後將結果傳給下一項的模型，最多連續執行 5 項。"
+    },
+    {
+      "name": "port_reminder_read",
+      "value": "未能讀取 PANG 的待辦提醒"
+    },
+    {
+      "name": "port_reminder_retry",
+      "value": "提醒已變化或無法撤銷，請重新整理後重試"
+    },
+    {
+      "name": "port_reminder_cancel",
+      "value": "撤銷系統提醒"
+    },
+    {
+      "name": "port_cancel",
+      "value": "撤銷"
+    },
+    {
+      "name": "port_reminders",
+      "value": "系統提醒"
+    },
+    {
+      "name": "port_refresh",
+      "value": "重新整理"
+    },
+    {
+      "name": "port_add",
+      "value": "新增"
+    },
+    {
+      "name": "port_reminder_text",
+      "value": "提醒內容"
+    },
+    {
+      "name": "port_reminder_privacy",
+      "value": "使用手機本地時間。內容會出現在系統通知中，不傳送給模型。省電設定可能延遲通知。"
+    },
+    {
+      "name": "port_reminder_set",
+      "value": "設定提醒"
+    },
+    {
+      "name": "port_reminders_empty",
+      "value": "沒有待辦提醒"
+    },
+    {
+      "name": "port_saved",
+      "value": "配置已儲存"
+    },
+    {
+      "name": "port_gallery_saved",
+      "value": "已儲存到相簿"
+    },
+    {
+      "name": "port_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "port_image_cost",
+      "value": "將傳送提示詞並生成 1 張圖片，服務方可能計費。"
+    },
+    {
+      "name": "port_image_saved",
+      "value": "已儲存圖片"
+    },
+    {
+      "name": "port_image_export_failed",
+      "value": "未能匯出圖片"
+    },
+    {
+      "name": "port_deleted",
+      "value": "已刪除"
+    },
+    {
+      "name": "port_delete_failed",
+      "value": "未能刪除，請重試"
+    },
+    {
+      "name": "port_gallery_clear",
+      "value": "清空已生成圖片"
+    },
+    {
+      "name": "port_image_help",
+      "value": "啟用後可在對話裡生成圖片。每次傳送提示詞或參考圖前都會請求確認。"
+    },
+    {
+      "name": "port_key_saved",
+      "value": "已儲存，留空沿用"
+    },
+    {
+      "name": "port_key_remove",
+      "value": "移除已存金鑰"
+    },
+    {
+      "name": "port_image_sizes",
+      "value": "尺寸按服務支援的規格換算，GPT Image 使用畫質檔位。"
+    },
+    {
+      "name": "port_image_prompt",
+      "value": "輸入試畫提示詞"
+    },
+    {
+      "name": "port_image_export",
+      "value": "匯出 PNG"
+    },
+    {
+      "name": "port_image_close",
+      "value": "關閉大圖"
+    },
+    {
+      "name": "port_reminder_create",
+      "value": "設定系統提醒"
+    },
+    {
+      "name": "port_reminder_list",
+      "value": "檢視待辦提醒"
+    },
+    {
+      "name": "port_schedule_delete",
+      "value": "刪除「%1$s」的排期和執行記錄？"
+    },
+    {
+      "name": "port_image_delete",
+      "value": "將刪除 %1$s 張圖片，對話記錄裡也將不再顯示。"
+    }
+  ]
+}

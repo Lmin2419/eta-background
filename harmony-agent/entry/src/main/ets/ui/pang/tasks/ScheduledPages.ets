@@ -11,6 +11,11 @@ import { renderKey } from '../../../core/eta/renderKey';
 interface ModelOption {id:string;model:string;label:string;}
 @Component
 export struct ScheduledPages{
+  private labelText(label:Resource,arg:string=''):string{
+    const manager=this.getUIContext().getHostContext()?.resourceManager;
+    if(!manager)return '';
+    return arg?manager.getStringSync(label.id,arg):manager.getStringSync(label.id);
+  }
   controller?:FoundationController;
   name:string='';
   argument:string='';
@@ -30,7 +35,7 @@ export struct ScheduledPages{
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     const service=this.controller?.ports.scheduled;
-    if(!service){this.error='任务服务未就绪';return;}
+    if(!service){this.error=this.labelText($r('app.string.port_task_missing'));return;}
     this.unsubscribe=service.observe(()=>{this.data=service.snapshot();});
     if(this.name!=='ScheduledTaskEditor')return;
     const profiles=this.controller?.ports.profiles.document;
@@ -45,7 +50,7 @@ export struct ScheduledPages{
     this.models=options;
     const row=this.current();
     if(row)this.task=row;
-    else if(this.argument)this.error='任务已删除';
+    else if(this.argument)this.error=this.labelText($r('app.string.port_task_removed'));
     else{
       const first=options.find(m=>m.id===profiles?.selectedId)||options[0];
       if(first){this.task.profileId=first.id;this.task.model=first.model;}
@@ -58,17 +63,17 @@ export struct ScheduledPages{
   aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
   private current():ScheduledTask|undefined{return this.data.tasks.find(t=>t.id===this.argument);}
   private next(task:ScheduledTask):string{
-    if(task.failures>=5)return '连续失败 5 次，已暂停';
-    if(!task.enabled)return '已暂停';
-    return task.next?'下次 '+dateLabel(task.next)+(task.alarm!==undefined?' · 已设系统提醒':''):'已结束';
+    if(task.failures>=5)return this.labelText($r('app.string.port_task_failed_paused'));
+    if(!task.enabled)return this.labelText($r('app.string.port_task_paused'));
+    return task.next?this.labelText($r('app.string.port_task_next'))+dateLabel(task.next)+(task.alarm!==undefined?this.labelText($r('app.string.port_task_alarm')):''):this.labelText($r('app.string.port_task_ended'));
   }
   private status(record:TaskRecord):string{
     switch(record.status){
-      case 'completed':return '已完成';
-      case 'running':return '运行中';
-      case 'stopped':return '已停止';
-      case 'skipped':return '已跳过';
-      default:return '失败';
+      case 'completed':return this.labelText($r('app.string.port_task_complete'));
+      case 'running':return this.labelText($r('app.string.port_task_running'));
+      case 'stopped':return this.labelText($r('app.string.port_task_stopped'));
+      case 'skipped':return this.labelText($r('app.string.port_task_skipped'));
+      default:return this.labelText($r('app.string.port_task_failed'));
     }
   }
   private modelIndex():number{return this.models.findIndex(m=>m.id===this.task.profileId&&m.model===this.task.model);}
@@ -82,8 +87,8 @@ export struct ScheduledPages{
     if(this.busy||!this.controller?.ports.scheduled)return;
     this.busy=true;this.error='';
     try{
-      if(this.argument&&!this.current())throw Error('任务已删除');
-      if(this.modelIndex()<0)throw Error('请先添加可用模型');
+      if(this.argument&&!this.current())throw Error(this.labelText($r('app.string.port_task_removed')));
+      if(this.modelIndex()<0)throw Error(this.labelText($r('app.string.port_task_add_model')));
       if(this.plan.kind==='once')this.plan.once=parseDateTime(this.once);
       else if(this.plan.kind==='interval')this.plan.interval=Number(this.interval);
       else if(this.plan.kind!=='cron'){
@@ -105,10 +110,10 @@ export struct ScheduledPages{
   private async remove():Promise<void>{
     this.busy=true;
     try{await this.controller?.ports.scheduled?.remove(this.argument);if(this.unsubscribe)this.controller?.back();}
-    catch(_){this.error='未能删除，请先停止任务再试';}finally{this.busy=false;}
+    catch(_){this.error=this.labelText($r('app.string.port_task_stop_first'));}finally{this.busy=false;}
   }
   private confirmRemove(task:ScheduledTask):void{
-    this.getUIContext().showAlertDialog({title:$r('app.string.scheduled_action_delete_task'),message:'删除「'+task.name+'」的排期和运行记录？',
+    this.getUIContext().showAlertDialog({title:$r('app.string.scheduled_action_delete_task'),message:this.labelText($r('app.string.port_schedule_delete'),task.name),
       primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_delete'),action:()=>{void this.remove();}}});
   }
@@ -124,7 +129,7 @@ export struct ScheduledPages{
     }
   }
   @Builder private limitations(){
-    this.note('仅在 PANG 前台用所选模型执行文字任务，不调用工具。后台可由系统提醒下次时间，省电模式可能延迟，最长延迟由系统决定。回到前台后，迟到 2 分钟内正常运行，超过后按补跑设置处理。')
+    this.note(this.labelText($r('app.string.port_task_help')))
   }
   @Builder private row(task:ScheduledTask){
     Row({space:12}){
@@ -160,13 +165,13 @@ export struct ScheduledPages{
       this.note($r('app.string.scheduled_field_prompt'))
       this.label(t.prompt)
       this.note(t.model)
-      if(t.then){this.note('完成后接着做 · '+(this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||''))}
+      if(t.then){this.note(this.labelText($r('app.string.port_task_then'))+(this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||''))}
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     Button(this.data.active===t.id?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now'))
       .enabled(!this.busy&&(!this.data.active||this.data.active===t.id)).id('scheduled-run').height(48).width('100%')
       .onClick(()=>{
         if(this.data.active===t.id)this.controller?.ports.scheduled?.stop();
-        else this.controller?.ports.scheduled?.run(t.id).catch(()=>{this.error='未能保存任务记录';});
+        else this.controller?.ports.scheduled?.run(t.id).catch(()=>{this.error=this.labelText($r('app.string.port_task_log_failed'));});
       })
     this.label($r('app.string.scheduled_detail_section_timeline'))
     if(!t.history.length){this.note($r('app.string.scheduled_detail_timeline_empty'))}
@@ -191,33 +196,33 @@ export struct ScheduledPages{
       this.label($r('app.string.scheduled_field_model'))
       if(this.models.length){
         Select(this.models.map((m:ModelOption):SelectOption=>{return {value:m.label};}))
-          .selected(this.modelIndex()).value(this.models[this.modelIndex()]?.label||'请选择模型').width('100%')
+          .selected(this.modelIndex()).value(this.models[this.modelIndex()]?.label||this.labelText($r('app.string.port_model_choose'))).width('100%')
           .onSelect((i:number)=>{this.task.profileId=this.models[i].id;this.task.model=this.models[i].model;})
-      }else{this.note('请先在模型提供商设置中添加并启用模型')}
+      }else{this.note(this.labelText($r('app.string.port_model_enable')))}
     }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     Column({space:10}){
       this.toggleField($r('app.string.scheduled_detail_enable_schedule_title'),this.task.enabled,(v:boolean)=>{this.task.enabled=v;})
       Select([{value:$r('app.string.scheduled_trigger_once')},{value:$r('app.string.scheduled_trigger_daily')},
         {value:$r('app.string.scheduled_trigger_weekdays')},{value:$r('app.string.scheduled_trigger_weekly')},
         {value:$r('app.string.scheduled_trigger_interval')},{value:$r('app.string.scheduled_trigger_cron')}])
-        .width('100%').selected(triggers.indexOf(this.plan.kind)).id('scheduled-kind').value(['一次性','每天','工作日','每周','间隔','Cron'][triggers.indexOf(this.plan.kind)])
+        .width('100%').selected(triggers.indexOf(this.plan.kind)).id('scheduled-kind').value([this.labelText($r('app.string.port_once')),this.labelText($r('app.string.port_daily')),this.labelText($r('app.string.port_weekdays')),this.labelText($r('app.string.port_weekly')),this.labelText($r('app.string.port_interval')),'Cron'][triggers.indexOf(this.plan.kind)])
         .onSelect((i:number)=>{this.plan.kind=triggers[i];})
       if(this.plan.kind==='once'){
-        this.note('本地时间 YYYY-MM-DD HH:mm')
+        this.note(this.labelText($r('app.string.port_datetime')))
         TextInput({text:this.once}).onChange((v:string)=>{this.once=v;})
       }else if(this.plan.kind==='interval'){
-        this.note('间隔分钟数（5 至 10080）')
+        this.note(this.labelText($r('app.string.port_interval_range')))
         TextInput({text:this.interval}).type(InputType.Number).onChange((v:string)=>{this.interval=v;})
       }else if(this.plan.kind==='cron'){
         this.note($r('app.string.scheduled_ed_cron_label'))
         TextInput({text:this.plan.cron}).onChange((v:string)=>{this.plan.cron=v;})
       }else{
-        this.note('本地时间 HH:mm')
+        this.note(this.labelText($r('app.string.port_time')))
         TextInput({text:this.time}).onChange((v:string)=>{this.time=v;})
         if(this.plan.kind==='weekly'){
           Row({space:4}){
             ForEach([1,2,3,4,5,6,7],(day:number)=>{
-              Button('一二三四五六日'.charAt(day-1)).fontSize(T.Subhead).layoutWeight(1).height(40)
+              Button(this.labelText($r('app.string.port_days')).charAt(day-1)).fontSize(T.Subhead).layoutWeight(1).height(40)
                 .fontColor(this.plan.days.includes(day)?$r('app.color.miuix_primary'):$r('app.color.pang_text_secondary'))
                 .backgroundColor(this.plan.days.includes(day)?$r('app.color.pang_surface_sunken'):Color.Transparent)
                 .onClick(()=>{this.plan.days=this.plan.days.includes(day)?this.plan.days.filter((v:number)=>v!==day):this.plan.days.concat(day).sort();})
@@ -225,8 +230,8 @@ export struct ScheduledPages{
           }.width('100%')
         }
       }
-      this.toggleField('在系统提醒下次运行',this.task.remind,(v:boolean)=>{this.task.remind=v;})
-      this.note('系统通知中会显示任务名称。再次打开应用后续订下一次提醒。')
+      this.toggleField(this.labelText($r('app.string.port_remind_next')),this.task.remind,(v:boolean)=>{this.task.remind=v;})
+      this.note(this.labelText($r('app.string.port_remind_note')))
       this.toggleField($r('app.string.scheduled_ed_quiet_hours'),this.plan.quiet,(v:boolean)=>{this.plan.quiet=v;})
       if(this.plan.quiet){
         Row({space:8}){
@@ -235,20 +240,20 @@ export struct ScheduledPages{
           TextInput({text:this.end}).layoutWeight(1).onChange((v:string)=>{this.end=v;})
         }
       }
-      this.toggleField('错过后补跑一次',this.plan.catchUp,(v:boolean)=>{this.plan.catchUp=v;})
+      this.toggleField(this.labelText($r('app.string.port_catchup')),this.plan.catchUp,(v:boolean)=>{this.plan.catchUp=v;})
       if(this.plan.catchUp){
-        this.note('补跑窗口（5 至 1440 分钟）')
+        this.note(this.labelText($r('app.string.port_catchup_range')))
         TextInput({text:this.windowMinutes}).type(InputType.Number).onChange((v:string)=>{this.windowMinutes=v;})
       }
       this.label($r('app.string.scheduled_ed_timeout'))
-      this.note('30 至 1800 秒')
+      this.note(this.labelText($r('app.string.port_task_timeout')))
       TextInput({text:this.timeout}).type(InputType.Number).onChange((v:string)=>{this.timeout=v;})
       if(this.successors().length){
         this.label($r('app.string.scheduled_chain_then'))
         Select(this.successorLabels()).width('100%').selected(this.successors().findIndex((t:ScheduledTask)=>t.id===this.task.then)+1)
           .value(this.successors().find((t:ScheduledTask)=>t.id===this.task.then)?.name||$r('app.string.scheduled_chain_none'))
           .onSelect((i:number)=>{this.task.then=this.successors()[i-1]?.id||'';})
-        this.note('成功后将结果传给下一项的模型，最多连续执行 5 项。')
+        this.note(this.labelText($r('app.string.port_task_chain')))
       }
     }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     this.limitations()
