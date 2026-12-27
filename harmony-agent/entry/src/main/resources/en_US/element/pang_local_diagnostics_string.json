@@ -10,7 +10,7 @@
     },
     {
       "name": "pang_local_diag_intro",
-      "value": "Check only this app version and its current initialization and operation state. No logs, device information or history are read."
+      "value": "Check only this app version, current initialization and operation state, and the last exit category provided by the system. No logs, device information or history are read."
     },
     {
       "name": "pang_local_diag_check",

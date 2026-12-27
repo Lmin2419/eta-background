@@ -1,7 +1,7 @@
 // PANG local-only diagnostic report; never reads legacy diagnostics or other apps.
 import { bundleManager } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { localDiagnosticReport } from '../../core/diagnostic/localReport';
+import { localDiagnosticReport, LocalDiagnosticExitRuntime } from '../../core/diagnostic/localReport';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
 
@@ -42,7 +42,7 @@ export struct PangLocalDiagnosticsScreen {
       version=info.versionName;code=info.versionCode;
     }catch(_){/* unavailable, never record raw platform errors */}
     if(!this.current(token))return;
-    const result=localDiagnosticReport(version,code,this.appReady,this.appBusy,this.locale());
+    const result=localDiagnosticReport(version,code,this.appReady,this.appBusy,this.locale(),LocalDiagnosticExitRuntime.read());
     this.report=result.report;this.checking=false;
     this.notice=result.versionAvailable?$r('app.string.pang_local_diag_ready'):$r('app.string.pang_local_diag_version_unavailable');
   }
