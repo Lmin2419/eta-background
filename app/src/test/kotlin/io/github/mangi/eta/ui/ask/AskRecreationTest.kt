@@ -2,9 +2,16 @@ package io.github.mangi.eta.ui.ask
 
 import android.app.Application
 import android.content.Intent
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.WindowRecomposerFactory
+import androidx.compose.ui.platform.WindowRecomposerPolicy
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,7 +19,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelProvider
 import io.github.mangi.eta.data.datastore.SettingsDataStore
+import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +37,14 @@ import org.robolectric.shadows.ShadowLooper
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], application = Application::class, qualifiers = "zh-rCN-w411dp-h840dp-mdpi")
 class AskRecreationTest {
-    @Test fun unsentQuestionAndIdleSessionSurviveActivityRecreation() {
+    private val frames = BroadcastFrameClock()
+
+    // Robolectric may clear a pending Compose frame between tests. Give both real
+    // Activity windows this test's clock, keeping their lifecycle and saved state.
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun unsentQuestionAndIdleSessionSurviveActivityRecreation() = WindowRecomposerPolicy.withFactory(
+        WindowRecomposerFactory { it.createLifecycleAwareWindowRecomposer(Dispatchers.Main.immediate + frames) },
+    ) {
         SettingsDataStore.init(RuntimeEnvironment.getApplication())
         val intent = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
             .putExtra(Intent.EXTRA_PROCESS_TEXT, "这是一段验证用的文字。")
@@ -49,6 +65,7 @@ class AskRecreationTest {
             assertFalse(session().opening || session().ready)
         } finally {
             host.pause().stop().destroy()
+            flushMainLooperAfterTest()
         }
     }
 
@@ -63,7 +80,9 @@ class AskRecreationTest {
         fun collect(node: SemanticsNode): Sequence<SemanticsNode> =
             sequenceOf(node) + node.children.asSequence().flatMap(::collect)
         repeat(40) {
+            Snapshot.sendApplyNotifications()
             ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
+            frames.sendFrame(SystemClock.uptimeMillis() * 1_000_000L)
             val root = findRoot(activity.window.decorView) ?: return@repeat
             root.measureAndLayoutForTest()
             val editable = collect(root.semanticsOwner.unmergedRootSemanticsNode).singleOrNull {

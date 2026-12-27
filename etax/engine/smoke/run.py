@@ -1,5 +1,6 @@
 """Six offline acceptance steps. Operate only on a fresh eta_smoke Android emulator."""
 import argparse
+import base64
 import hashlib
 import io
 import json
@@ -596,6 +597,38 @@ class Smoke:
                     f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]} "
                     f"raised={before[2]}->{after[2]} restarted={before[3]}->{after[3]}")
 
+    def check_parked_preview(self, display, task):
+        def assert_parked():
+            status = self.rpc("status")
+            matching = [s for s in status["sessions"] if s["sessionId"] == self.session and s["package"] == PKG]
+            check(len(matching) == 1 and matching[0]["displayId"] == display and matching[0]["parked"]
+                  and not any(matching[0][key] for key in ("capturing", "closing", "takenOver", "handingOver")),
+                  "expected original parked session with capture detached")
+            check(self.resumed_fixture_task(0) is None, "fixture already on main before explicit handoff")
+
+        # finish(notify) detaches the Surface. Android may pause the parked
+        # activity until a read-only preview attaches its own capture buffer.
+        assert_parked()
+        self.record(f"parked task={task} display={display} resumed={self.resumed_fixture_task(display)}")
+        preview = dict(runId="eta-smoke", package=PKG, owner="eta-smoke-read-only")
+        def ready():
+            frame = self.rpc("preview_frame", edge=640, accept=("NO_FRAME", "FRAME_GEOMETRY_CHANGED"), **preview)
+            if not frame.get("ok"):
+                return False
+            check(frame["taskId"] == task and frame["geometry"]["displayId"] == display,
+                  "read-only preview returned another task or display")
+            return self.dimensions(base64.b64decode(frame["image"], validate=True), "initial") and self.fixture_visible(display, task)
+
+        try:
+            wait_for(ready, "original task and frame after attaching read-only preview")
+            check(self.fixture_visible(display, task), "parked task unexpectedly moved")
+            self.record(f"read-only preview resumed task={task} on display={display}")
+        finally:
+            # Exercise the actual app from a parked task again, without
+            # supplying it a frame, input, or an existing manual lease.
+            self.rpc("preview_release", **preview)
+        assert_parked()
+
     def manual(self):
         self.install()
         self.begin("manual-preview")
@@ -605,9 +638,10 @@ class Smoke:
         check(opened["mode"] == "hidden" and display > 0 and task > 0, "expected a hidden task")
         wait_for(lambda: self.fixture_visible(display, task), "original task in Android")
         self.hidden_frame("manual-before", display, "initial")
-        self.rpc("finish", mode="notify")
+        parked = self.rpc("finish", mode="notify")
+        check(parked.get("parked") and parked["displayId"] == display, "finish did not park the original display")
         self.rpc("release_session", keep=True)
-        check(self.fixture_visible(display, task), "parked task unexpectedly moved")
+        self.check_parked_preview(display, task)
         result = self.adb("shell", "am", "instrument", "-w", "-e", "suite", "manual",
                           APP + ".test/io.github.mangi.eta.SmokeDriver", timeout=90).decode()
         for line in result.splitlines():
