@@ -93,7 +93,7 @@ host_diagnostics() {
     if command -v nvidia-smi >/dev/null; then
       nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits || true
     else
-      echo 'GPU=swiftshader software renderer; hardware VRAM unavailable'
+      echo "GPU=${graphics[1]} requested; hardware VRAM unavailable"
     fi
   } > "$dest/host.txt"
 }
@@ -125,6 +125,14 @@ finish_host() {
   fi
   exit "$code"
 }
+if [[ -n "${ROUND:-}" ]]; then
+  # Hosted runners can recreate /dev/kvm after a guest exits. Apply the
+  # workflow's user-scoped ACL immediately before each new guest launch.
+  test -c /dev/kvm
+  sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+  [[ -r /dev/kvm && -w /dev/kvm ]]
+  "$ANDROID_HOME/emulator/emulator" -accel-check | tee "$report/accel.txt"
+fi
 "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
   -no-boot-anim "${snap[@]}" "${graphics[@]}" -accel on >"$emulator_log" 2>&1 &
 pid=$!

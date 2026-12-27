@@ -579,7 +579,8 @@ class Smoke:
         changes = self.task_signals(task, moves) - signals
         new_moves = [line for line in moves if line not in previous_moves]
         pairs = self.count_home_pairs(task, display, changes, new_moves)
-        self.record(f"06-events tap={attempt} consecutive_home_task_moves={pairs}")
+        hints = len(re.findall(rf"\bevent=recents_hint task={task} display={display}\b", self.shell("cat", LOG)))
+        self.record(f"06-events tap={attempt} consecutive_home_task_moves={pairs} directions_requested={hints}")
         self.record_launcher_taps(task, launches, f"06-events tap={attempt}")
         for signal in ("wm_task_moved", "wm_task_to_front", "wm_task_removed", "wm_task_created",
                        "wm_task_display_changed"):
