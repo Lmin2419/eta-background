@@ -22,5 +22,9 @@
   {
     "file": "character-in-app-preview.json",
     "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "project-compose-in-app-preview.json",
+    "page": "pages/FoundationPreview"
   }
 ]

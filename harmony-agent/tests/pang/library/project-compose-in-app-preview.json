@@ -1,0 +1,155 @@
+{
+  "name": "41-library-project-compose-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-empty-create"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-empty-create"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "fixture project"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-save",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "fixture project"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "0 条对话"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "在「fixture project」中新建对话",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "project-compose-action"
+    },
+    {
+      "tap": {
+        "a11y": "在「fixture project」中新建对话",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "project fixture hello"
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "1 条对话"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "project fixture hello"
+      }
+    },
+    {
+      "screenshot": "project-compose-member"
+    },
+    {
+      "tap": {
+        "contains": "project fixture hello"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "project-compose-reopen"
+    }
+  ]
+}

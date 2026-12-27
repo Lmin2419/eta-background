@@ -370,11 +370,25 @@ export class FoundationController {
     await this.action(async () => {
       const choice = this.selection();
       const existing=this.ports.chats.get(this.ports.chats.selectedId);
-      if(existing?.turns.length===0&&!this.ports.drafts.message(existing.id).text){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
+      if(existing?.turns.length===0&&!existing.projectId&&!this.ports.drafts.message(existing.id).text){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
       const conversation = await this.ports.chats.create(choice?.profileId || '', 'chat');
       if (choice) await this.ports.chats.preferences(conversation, choice.profileId, 'chat', choice.model);
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
+  }
+  /** User tapped the compose icon on one local project. Only create a blank local draft; never send. */
+  async newConversationInLocalProject(projectId:string):Promise<boolean>{
+    if(!this.localPanelAllowed()||this.navigation.screen!=='projects'||this.navigation.localPanel||this.navigation.sheet!=='none'||this.navigation.linePages.size)return false;
+    if(!this.ports.chats.snapshot().projects?.some(project=>project.id===projectId))return false;
+    let selected='';
+    const ok=await this.action(async()=>{
+      const choice=this.selection(),existing=this.ports.chats.get(this.ports.chats.selectedId);
+      const draft=existing?this.ports.drafts.message(existing.id):null;
+      if(existing?.projectId===projectId&&existing.mode==='chat'&&!existing.archived&&existing.turns.length===0&&draft&&!draft.text&&!draft.attachments?.length)selected=existing.id;
+      else selected=await this.ports.chats.createInLocalProject(projectId,choice?.profileId||'',choice?.model||'');
+      this.inputVersion++;this.navigation.push('chat');
+    });
+    return ok&&this.snapshot().screen==='chat'&&this.ports.chats.selectedId===selected&&this.ports.chats.get(selected)?.projectId===projectId;
   }
   async rename(id: string, title: string): Promise<void> { await this.action(() => this.ports.chats.rename(id, title)); }
   async removeConversation(id: string): Promise<void> {
