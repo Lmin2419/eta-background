@@ -1,0 +1,13 @@
+{"name":"44-media-selected-text-in-app","page":"pages/FoundationPreview","steps":[
+ {"waitFor":{"id":"pang-attachment-preview-add","enabled":true},"timeout":20},
+ {"expectMissing":{"id":"pang-selected-text-viewer"}},
+ {"tap":{"id":"pang-attachment-preview-add","enabled":true}},
+ {"waitFor":{"id":"pang-attachment-preview-file","enabled":true},"timeout":10},
+ {"expect":{"contains":"不会作为附件发送"}},
+ {"expectMissing":{"id":"pang-selected-text-viewer"}},
+ {"screenshot":"ordinary-chat-explicit-file-preview-entry"},
+ {"tap":{"id":"pang-attachment-preview-close"}},
+ {"waitFor":{"id":"pang-attachment-preview-add","enabled":true},"timeout":10},
+ {"expectMissing":{"id":"pang-attachment-preview-file"}},
+ {"expectMissing":{"id":"pang-selected-text-viewer"}}
+]}

@@ -364,6 +364,13 @@
     }
   },
   "approved_new_root": {
+    "44-media-selected-text-in-app.json": {
+      "name": "44-media-selected-text-in-app",
+      "lines": [
+        "media"
+      ],
+      "accepted_sha256": "0ca75c7c12dfc616bc1a6e322476a4ba7b62f865a0c4b75c49ea8e783881ba70"
+    },
     "48-pang-home-center.json": {
       "name": "48-pang-home-center",
       "lines": [

@@ -11,23 +11,60 @@ import { EmptyEtaSlot } from './EtaCard';
 @Component
 export struct ConversationSidePaneScaffold {
   @Prop @Watch('openChanged') isOpen: boolean = false;
-  @Prop isCurrent: boolean = true;
+  @Prop @Watch('currentChanged') isCurrent: boolean = true;
   @BuilderParam pane: () => void = EmptyEtaSlot;
   @BuilderParam content: () => void = EmptyEtaSlot;
   onOpenChange: (open: boolean) => void = () => {};
   @State private viewportWidth: number = S.Dp0;
   @State private paneOffset: number = S.Dp0;
+  // The closed drawer is absent from the actual component tree, not merely
+  // translated and clipped. Keep it alive only during an open/drag/closing spring.
+  @State private paneMounted: boolean = false;
+  private mounted: boolean = false;
+  private settleGeneration: number = 0;
   private dragStart: number = S.Dp0;
   private dragging: boolean = false;
   private paneWidth(): number { return Math.min(this.viewportWidth * P.PaneWidthFraction, P.PaneMaxWidth); }
   private revealed(): boolean { return this.paneOffset > P.SettleVisibilityThresholdPx; }
+  aboutToAppear(): void {
+    this.mounted = true;
+    this.paneMounted = this.isOpen;
+  }
+  aboutToDisappear(): void {
+    this.mounted = false;
+    this.settleGeneration++;
+    this.dragging = false;
+  }
+  private currentChanged(): void {
+    // The previous route's close callback must not remove a newly opened pane.
+    this.settleGeneration++;
+    this.dragging = false;
+    this.settle();
+  }
   private openChanged(): void {
-    if (this.isOpen) hideKeyboard(this.getUIContext());
+    this.settleGeneration++;
+    if (this.isOpen) {
+      this.paneMounted = true;
+      hideKeyboard(this.getUIContext());
+    }
     this.settle();
   }
   private settle(): void {
-    if (this.dragging) return;
-    this.getUIContext().animateTo({ curve: curves.springCurve(0, 1, 2 * P.SettleDampingRatio * Math.sqrt(P.SettleStiffness), P.SettleStiffness) }, () => {
+    if (!this.mounted || this.dragging) return;
+    const generation = ++this.settleGeneration;
+    if (this.isOpen) {
+      this.paneMounted = true;
+    } else if (this.paneOffset === S.Dp0) {
+      this.paneMounted = false;
+      return;
+    }
+    this.getUIContext().animateTo({
+      curve: curves.springCurve(0, 1, 2 * P.SettleDampingRatio * Math.sqrt(P.SettleStiffness), P.SettleStiffness),
+      onFinish: () => {
+        if (this.mounted && this.settleGeneration === generation && !this.isOpen &&
+            !this.dragging && this.paneOffset === S.Dp0) this.paneMounted = false;
+      }
+    }, () => {
       this.paneOffset = this.isOpen ? this.paneWidth() : S.Dp0;
     });
   }
@@ -47,10 +84,12 @@ export struct ConversationSidePaneScaffold {
   }
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      Column() { this.pane() }.width(this.paneWidth()).height('100%')
-        .translate({ x: conversationPaneMotion(this.paneOffset, this.paneWidth()).panelOffset })
-        .enabled(this.isCurrent && this.revealed()).focusable(this.isCurrent && this.revealed())
-        .accessibilityLevel(this.isCurrent && this.revealed() ? 'auto' : 'no-hide-descendants')
+      if (this.paneMounted) {
+        Column() { this.pane() }.width(this.paneWidth()).height('100%')
+          .translate({ x: conversationPaneMotion(this.paneOffset, this.paneWidth()).panelOffset })
+          .enabled(this.isCurrent && this.revealed()).focusable(this.isCurrent && this.revealed())
+          .accessibilityLevel(this.isCurrent && this.revealed() ? 'auto' : 'no-hide-descendants')
+      }
       Stack({ alignContent: Alignment.TopStart }) {
         Column() { this.content() }.width('100%').height('100%')
           .enabled(!this.revealed()).focusable(!this.revealed())
@@ -66,12 +105,21 @@ export struct ConversationSidePaneScaffold {
       .onAreaChange((_old, area) => {
         const width=Number(area.width);
         if(width===this.viewportWidth)return;
+        this.settleGeneration++;
         this.viewportWidth = width;
         this.dragging = false;
+        this.paneMounted = this.isOpen;
         this.paneOffset = this.isOpen ? this.paneWidth() : S.Dp0;
       })
       .gesture(PanGesture({ direction: PanDirection.Horizontal })
-        .onActionStart(() => { if (this.isCurrent) { this.dragging = true; this.dragStart = this.paneOffset; } })
+        .onActionStart(() => {
+          if (this.isCurrent) {
+            this.settleGeneration++;
+            this.paneMounted = true;
+            this.dragging = true;
+            this.dragStart = this.paneOffset;
+          }
+        })
         .onActionUpdate((event: GestureEvent) => { if (this.dragging) this.paneOffset = Math.min(this.paneWidth(), Math.max(S.Dp0, this.dragStart + event.offsetX)); })
         .onActionEnd(() => { this.finishDrag(false); })
         .onActionCancel(() => { this.finishDrag(true); }), GestureMask.Normal)
