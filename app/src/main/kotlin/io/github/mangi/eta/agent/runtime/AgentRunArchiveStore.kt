@@ -13,6 +13,7 @@ import io.github.mangi.eta.data.db.RuntimeRunDao
 import java.util.Collections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
 /**
@@ -64,10 +65,10 @@ internal object AgentRunArchiveStore {
         return AgentRuntimeWire.CompletedRun(restored.handoff, restored.result, restored.createdAt)
     }
 
-    fun remove(context: Context, runId: String) {
+    suspend fun remove(context: Context, runId: String) {
         if (runId.isBlank()) return
         val appContext = context.applicationContext
-        runBlocking(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             EtaDatabase.get(appContext)
                 .runtimeRunDao()
                 .deleteArchivedRun(runId)

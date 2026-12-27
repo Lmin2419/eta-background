@@ -96,13 +96,13 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         var last = emptyList<String>()
         var stable = 0
         var stableSince = System.nanoTime()
-        awaitUntil(deadline, { stable >= 6 && System.nanoTime() - stableSince >= 120_000_000L }) {
+        check(awaitUntil(deadline, { stable >= 6 && System.nanoTime() - stableSince >= 120_000_000L }) {
             p().advance(6)
             val now = visibleControls().map { it.first }
             stable = if (ready() && now == last) stable + 1 else 0
             if (stable == 0) stableSince = System.nanoTime()
             last = now
-        }
+        }) { "Page controls did not settle before the crawl deadline" }
         prepare(this)
         if (title.isEmpty()) title = heading()
         drainStarted()

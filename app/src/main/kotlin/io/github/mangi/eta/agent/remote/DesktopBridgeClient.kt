@@ -107,7 +107,7 @@ internal class DesktopBridgeClient(
             while (isActive && socket === ws && ready) {
                 delay(heartbeatMs)
                 if (socket !== ws || !ready) break
-                val alive = runCatching { request(ws, "ping", emptyMap(), HEARTBEAT_TIMEOUT_MS) }.isSuccess
+                val alive = catchUnlessCancelled { request(ws, "ping", emptyMap(), HEARTBEAT_TIMEOUT_MS) }.isSuccess
                 if (!alive && socket === ws) {
                     closeSocket(4002, "heartbeat timeout")
                     ws.cancel()

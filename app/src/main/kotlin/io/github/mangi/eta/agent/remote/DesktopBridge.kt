@@ -278,7 +278,7 @@ internal object DesktopBridge {
         val sessions = followed.keys.toList()
         scope.launch {
             for (sessionId in sessions) {
-                if (value) runCatching { client.call("sessions.unfollow", mapOf("sessionId" to JsonPrimitive(sessionId))) }
+                if (value) catchUnlessCancelled { client.call("sessions.unfollow", mapOf("sessionId" to JsonPrimitive(sessionId))) }
                 else sendFollow(sessionId)
             }
             // 回到前台再对一次列表：后台期间漏掉的「已停止」在这里补上，运行条不会一直挂着。
@@ -298,7 +298,7 @@ internal object DesktopBridge {
     fun unfollow(sessionId: String) {
         followed.remove(sessionId)
         if (client.isConnected) scope.launch {
-            runCatching { client.call("sessions.unfollow", mapOf("sessionId" to JsonPrimitive(sessionId))) }
+            catchUnlessCancelled { client.call("sessions.unfollow", mapOf("sessionId" to JsonPrimitive(sessionId))) }
         }
         trimCache()
     }

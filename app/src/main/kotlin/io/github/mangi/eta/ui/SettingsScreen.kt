@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
@@ -1497,11 +1498,16 @@ internal fun ExportDiagnosticsPreference() {
     val exportDiagnostics = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) coroutineScope.launch {
             exportingDiagnostics = true
-            val saved = runCatching { withContext(Dispatchers.IO) {
-                val report = RuntimeDiagnostics.snapshot(context.applicationContext)
-                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
-            } }.isSuccess
-            exportingDiagnostics = false
+            val saved = try {
+                catchUnlessCancelled {
+                    withContext(Dispatchers.IO) {
+                        val report = RuntimeDiagnostics.snapshot(context.applicationContext)
+                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
+                    }
+                }.isSuccess
+            } finally {
+                exportingDiagnostics = false
+            }
             EtaToastCenter.show(context, if (saved) savedText else failedText, Toast.LENGTH_SHORT)
         }
     }
