@@ -7,6 +7,19 @@ import { ChatTools } from '../../foundation/chatTools';
 import type { ApproveTool } from '../../foundation/productTools';
 import { safeChatBaseUrl } from '../../eta/catalogRouting';
 import { object } from '../../eta/protocol/providerTypes';
+import { exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
+
+// ImageGenClients.kt / GeneratedImageStore.kt @ bc970716.
+export const IMAGE_RESPONSE_BYTES=48*1024*1024;
+export const IMAGE_DOWNLOAD_BYTES=32*1024*1024;
+export const IMAGE_REFERENCE_BYTES=4*1024*1024;
+const IMAGE_BATCH_BYTES=48*1024*1024;
+const IMAGE_INDEX_RECORDS=500;
+function decodedSize(base64:string):number{
+  if(!base64||base64.length%4===1||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))throw Error('图片数据无效');
+  const pad=base64.endsWith('==')?2:base64.endsWith('=')?1:0;
+  return Math.floor(base64.length*3/4)-pad;
+}
 
 export type Backend='gemini'|'openai_compatible'|'xai'|'doubao'|'qwen'|'siliconflow';
 export interface ImagePreset {backend:Backend;label:string;baseUrl:string;model:string;}
@@ -29,7 +42,7 @@ export function preset(index:number):ImageDraft{
   return {backend:item.backend,baseUrl:item.baseUrl,model:item.model,ratio:'auto',resolution:item.backend==='doubao'?'2K':'1K',enabled:false,key:'',hasKey:false};
 }
 export function emptyStudio():StudioState{return {loaded:false,busy:false,error:'',settings:preset(0),gallery:[]};}
-export interface ImageWire{url:string;headers:Record<string,string>;body:Record<string,unknown>;edit?:string;}
+export interface ImageWire{url:string;headers:Record<string,string>;body:Record<string,unknown>;edit?:string;edits?:string[];}
 export interface ImagePort{
   request(request:ImageWire):Promise<string>;
   download(url:string):Promise<string>;
@@ -38,18 +51,32 @@ export interface ImagePort{
   remove(id:string):Promise<void>;
   export(id:string):Promise<boolean>;
   reference(id:string):Promise<string>;
+  prepareReference?(url:string):Promise<string>;
   cancel():void;
 }
-export interface ImageInput {prompt:string;ratio:string;resolution:string;count:number;reference:string;}
-function input(config:ImageConfig,args:Record<string,unknown>):ImageInput{
+export interface ImageInput {prompt:string;ratio:string;resolution:string;count:number;reference:string;references?:string[];}
+export function referenceLimit(c:ImageConfig):number{
+  const model=c.model.toLowerCase();
+  switch(c.backend){
+    case 'gemini':return /3\.1-flash-lite|flash-lite-image/.test(model)?1:model.includes('gemini-2.5')?3:14;
+    case 'openai_compatible':return 8;
+    case 'xai':return 5;
+    case 'doubao':return /5[.-]0-lite|5-0-2601|4[.-]5/.test(model)?14:10;
+    case 'qwen':return 3;
+    case 'siliconflow':return /edit|kontext|img2img/.test(model)?1:0;
+  }
+}
+function input(config:ImageConfig,args:Record<string,unknown>,owned:(id:string)=>boolean):ImageInput{
   const prompt=typeof args.prompt==='string'?args.prompt.trim():'';
   const ratio=args.aspect_ratio&&args.aspect_ratio!=='auto'?String(args.aspect_ratio):config.ratio;
   const resolution=String(args.resolution||config.resolution),count=Number(args.count??1);
-  if(!prompt||prompt.length>4000)throw Error('提示词应为 1 至 4000 字');
+  if(!prompt)throw Error('请输入生图提示词');
   if(!RATIOS.includes(ratio)||!RESOLUTIONS.includes(resolution)||!Number.isInteger(count)||count<1||count>4)throw Error('请检查图片尺寸或数量');
   const refs=args.reference_images??[];
-  if(!Array.isArray(refs)||refs.length>1||refs.some(r=>!['latest_user_image','latest_generated_image'].includes(r)))throw Error('只支持引用当前对话最近一张用户图片或生成图片');
-  return {prompt,ratio,resolution,count,reference:refs[0]||''};
+  if(!Array.isArray(refs)||refs.length>referenceLimit(config))throw Error('请检查模型支持的参考图数量');
+  if(refs.some(r=>typeof r!=='string'||(!['latest_user_image','latest_generated_image'].includes(r)&&!owned(r))))
+    throw Error('只能使用当前对话中的图片');
+  return {prompt,ratio,resolution,count,reference:refs[0]||'',references:refs.slice()};
 }
 // Tables retain the documented sizes for each provider in Android ratio order.
 function size(ratio:string,row:string):string{return row.split(' ')[RATIOS.indexOf(ratio)];}
@@ -67,7 +94,10 @@ function doubaoSize(model:string,r:ImageInput):string{
   if(resolution==='2K')return size(r.ratio,'2K 2048x2048 2816x1584 1584x2816 2368x1776 1776x2368 2496x1664 1664x2496');
   return size(r.ratio,'4K 4096x4096 5504x3040 3040x5504 4704x3520 3520x4704 4992x3328 3328x4992');
 }
-export function imageRequest(c:ImageConfig,key:string,r:ImageInput,reference=''):ImageWire{
+export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string|string[]=''):ImageWire{
+  const refs=Array.isArray(images)?images:images?[images]:[];
+  if(refs.length>referenceLimit(c))throw Error('参考图片过多');
+  const reference=refs[0]||'';
   const model=c.model,prompt=r.prompt,ratio=r.ratio;
   const headers:Record<string,string>={'Content-Type':'application/json'};
   if(!key.trim()||/[\u0000-\u001f]/.test(key))throw Error('密钥无效');
@@ -79,7 +109,7 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,reference='')
       const format:Record<string,string>={type:'image',image_size:r.resolution};
       if(ratio!=='auto')format.aspect_ratio=ratio;
       const parts:Record<string,string>[]=[{type:'text',text:prompt}];
-      if(reference)parts.push({type:'image',mime_type:reference.slice(5,reference.indexOf(';')),data:reference.split(',')[1]});
+      for(const ref of refs)parts.push({type:'image',mime_type:ref.slice(5,ref.indexOf(';')),data:ref.split(',')[1]});
       path='/interactions';body={model,input:parts,response_format:format,store:false};break;
     }
     case 'openai_compatible':
@@ -95,15 +125,19 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,reference='')
     case 'xai':
       body.n=r.count;body.resolution=r.resolution==='1K'?'1k':'2k';body.response_format='b64_json';
       if(ratio!=='auto')body.aspect_ratio=ratio;
-      if(reference){path='/images/edits';body.image={url:reference,type:'image_url'};}
+      if(reference){
+        path='/images/edits';
+        if(refs.length===1)body.image={url:reference,type:'image_url'};
+        else body.images=refs.map(url=>({url,type:'image_url'}));
+      }
       break;
     case 'doubao':
       body.size=doubaoSize(model,r);body.watermark=false;body.response_format='url';
-      if(reference)body.image=reference;
+      if(reference)body.image=refs.length===1?reference:refs;
       break;
     case 'qwen':
       path='/api/v1/services/aigc/multimodal-generation/generation';
-      body={model,input:{messages:[{role:'user',content:[...(reference?[{image:reference}]:[]),{text:prompt}]}]},
+      body={model,input:{messages:[{role:'user',content:[...refs.map(image=>({image})),{text:prompt}]}]},
         parameters:{n:r.count,prompt_extend:true,watermark:false,size:ratio==='auto'&&reference?undefined:size(ratio,r.resolution==='1K'?
           '1024*1024 1024*1024 1280*720 720*1280 1280*960 960*1280 1152*768 768*1152':
           '2048*2048 2048*2048 2688*1536 1536*2688 2368*1728 1728*2368 1536*1024 1024*1536')}};
@@ -111,22 +145,22 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,reference='')
     case 'siliconflow':
       body.image_size=siliconSize(model,r);if(reference)body.image=reference;break;
   }
-  return {url:c.baseUrl+path,body,headers,edit};
+  return {url:c.baseUrl+path,body,headers,edit,...(edit&&refs.length>1?{edits:refs}:{})};
 }
 export function imageResults(raw:string):string[]{
-  if(raw.length>32*1024*1024)throw Error('图片响应过大');
+  if(exceedsLocalJsonByteLimit(raw,IMAGE_RESPONSE_BYTES))throw Error('图片响应过大');
   const root=object(JSON.parse(raw));if(!root||root.error)throw Error('生图接口返回错误');
   const results:string[]=[];
   function visit(value:unknown,depth:number):void{
     if(depth>6||results.length>=4)return;
-    if(Array.isArray(value)){for(const child of value.slice(0,32))visit(child,depth+1);return;}
+    if(Array.isArray(value)){for(const child of value){if(results.length>=4)break;visit(child,depth+1);}return;}
     const v=object(value);if(!v||v.thought===true||v.type==='user_input'||v.type==='input')return;
     const source=v.b64_json??v.url??v.image??(v.type==='image'||String(v.mime_type||v.mimeType||'').startsWith('image/')?v.data:null);
     if(typeof source==='string'&&source){
       if(source.startsWith('https://'))results.push(source);
       else{
         const data=source.replace(/^data:image\/(?:png|jpeg|webp);base64,/,'');
-        if(data.length<=16*1024*1024&&/^[A-Za-z0-9+/]+={0,2}$/.test(data))results.push(data);
+        if(/^[A-Za-z0-9+/]+={0,2}$/.test(data)&&decodedSize(data)<=IMAGE_DOWNLOAD_BYTES)results.push(data);
       }
       return;
     }
@@ -144,7 +178,7 @@ export function validImageDownload(url:string):boolean{
 function settings(raw:ImageConfig):ImageConfig{
   const baseUrl=safeChatBaseUrl(raw.baseUrl),model=raw.model.trim();
   if(!baseUrl||/\/(?:generations|edits|interactions)$/.test(baseUrl))throw Error('请填写 HTTPS 服务根地址');
-  if(!model||model.length>160||/[\u0000-\u001f]/.test(model))throw Error('请填写有效模型 ID');
+  if(!model||/[\u0000-\u001f]/.test(model))throw Error('请填写有效模型 ID');
   if(!IMAGE_PRESETS.some(p=>p.backend===raw.backend)||!RATIOS.includes(raw.ratio)||!RESOLUTIONS.includes(raw.resolution))throw Error('生图配置无效');
   return {backend:raw.backend,baseUrl,model,enabled:raw.enabled===true,ratio:raw.ratio,resolution:raw.resolution};
 }
@@ -159,21 +193,29 @@ export class ImageStudio{
   observe(fn:()=>void):()=>void{this.listeners.add(fn);fn();return ()=>{this.listeners.delete(fn);};}
   private changed():void{for(const fn of this.listeners)fn();}
   private serialize(active:Backend,slots:Map<Backend,Slot>,gallery:ImageEntry[]):string{
-    return JSON.stringify({active,slots:[...slots.values()],gallery:gallery.map(({uri,...entry})=>entry)});
+    // Android's index holds 500 records. Its gallery also lists older files.
+    // Keep their local aliases and links so these files remain accessible on
+    // reopen, without enumerating unrelated or uncommitted sandbox files.
+    const entries=gallery.map(({uri,...entry})=>entry);
+    return JSON.stringify({active,slots:[...slots.values()],gallery:entries.slice(0,IMAGE_INDEX_RECORDS),
+      older:entries.length>IMAGE_INDEX_RECORDS?entries.slice(IMAGE_INDEX_RECORDS):undefined});
   }
   async load():Promise<void>{
     try{
       const text=await this.store.read();
       if(text){
         const doc=JSON.parse(text);
-        if(!Array.isArray(doc.slots)||!Array.isArray(doc.gallery)||doc.gallery.length>200)throw Error();
+        if(!Array.isArray(doc.slots)||!Array.isArray(doc.gallery)||(doc.older!==undefined&&!Array.isArray(doc.older)))throw Error();
         for(const slot of doc.slots){
           const config=settings(slot.config);
           if(typeof slot.ref!=='string'||slot.ref&&!/^image-key-[A-Za-z0-9_-]+$/.test(slot.ref))throw Error();
           this.slots.set(config.backend,{config,ref:slot.ref});
         }
         this.state.settings=this.draft(doc.active);
-        this.state.gallery=doc.gallery.map((item:ImageEntry)=>{
+        const ids=new Set<string>();
+        this.state.gallery=doc.gallery.concat(doc.older||[]).map((item:ImageEntry)=>{
+          if(typeof item.id!=='string'||ids.has(item.id))throw Error();
+          ids.add(item.id);
           if(!/^[a-zA-Z0-9_-]{1,80}$/.test(item.id)||typeof item.prompt!=='string'||typeof item.at!=='number')throw Error();
           return {...item,uri:this.files.uri(item.id)};
         });
@@ -225,20 +267,29 @@ export class ImageStudio{
   async generate(args:Record<string,unknown>,owner='',turn='',userImage?:()=>Promise<string>,control=new RunControl()):Promise<ImageEntry[]>{
     const config=this.state.settings,slot=this.slots.get(config.backend);
     if(!slot?.ref)throw Error('请先保存生图服务与密钥');
-    const request=input(config,args);
-    if(this.state.gallery.length+request.count>200)throw Error('已到图库上限，请先清理图片');
+    const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
     this.start();this.control=control;
     const timer=setInterval(()=>{if(control.cancelled)this.files.cancel();},250);
     const staged:string[]=[];
     try{
       const key=await this.secrets.get(slot.ref);control.check();
-      let reference='';
-      if(request.reference==='latest_generated_image'){
-        const previous=this.state.gallery.find(v=>v.owner===owner);
-        if(previous)reference=await this.files.reference(previous.id);
-      }else if(request.reference&&userImage)reference=await userImage();
-      if(request.reference&&!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(reference))throw Error('找不到可用的参考图片');
-      const wire=imageRequest(config,key,request,reference);
+      const references:string[]=[];
+      for(const ref of request.references||[]){
+        control.check();
+        let image='';
+        if(ref==='latest_user_image'){
+          if(userImage)image=await userImage();
+        }else{
+          const previous=this.state.gallery.find(v=>v.owner===owner&&(ref==='latest_generated_image'||v.id===ref));
+          if(previous)image=await this.files.reference(previous.id);
+        }
+        if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))throw Error('找不到可用的参考图片');
+        if(this.files.prepareReference)image=await this.files.prepareReference(image);
+        if(decodedSize(image.slice(image.indexOf(',')+1))>IMAGE_REFERENCE_BYTES)throw Error('参考图片过大');
+        references.push(image);
+      }
+      const wire=imageRequest(config,key,request,references);
+      let outputBytes=0;
       const count=['gemini','doubao','siliconflow'].includes(config.backend)?request.count:1;
       const made:ImageEntry[]=[];
       for(let i=0;i<count&&made.length<request.count;i++){
@@ -249,13 +300,16 @@ export class ImageStudio{
           if(source.startsWith('https://')&&!validImageDownload(source))throw Error('无效的生图下载地址');
           const data=source.startsWith('https://')?await this.files.download(source):source;
           control.check();
+          const size=decodedSize(data);
+          outputBytes+=size;
+          if(size>IMAGE_DOWNLOAD_BYTES||outputBytes>IMAGE_BATCH_BYTES)throw Error('图片响应过大');
           const id=this.uuid();staged.push(id);
           const info=await this.files.save(id,data);
-          made.push({id,at:Date.now(),owner,turn,model:config.model,prompt:request.prompt,width:info.width,height:info.height,uri:this.files.uri(id)});
+          made.push({id,at:Date.now(),owner,turn,model:config.model,prompt:request.prompt.slice(0,1200).replace(/[\ud800-\udbff]$/,''),width:info.width,height:info.height,uri:this.files.uri(id)});
         }
       }
       control.check();
-      const gallery=[...made,...this.state.gallery];
+      const gallery=[...made.slice().reverse(),...this.state.gallery];
       await this.store.write(this.serialize(config.backend,this.slots,gallery));
       this.state.gallery=gallery;return made;
     }catch(_){
@@ -268,13 +322,14 @@ export class ImageStudio{
     const definition=tool('generate_image','用用户已配置的生图服务生成图片并存入本机图库。需用户确认。',{
       prompt:field('string','描述主体、构图、风格和文字'),
       aspect_ratio:{type:'string',enum:RATIOS},resolution:{type:'string',enum:RESOLUTIONS},
-      count:{type:'integer',minimum:1,maximum:4},reference_images:{type:'array',maxItems:1,items:{type:'string',enum:['latest_user_image','latest_generated_image']}}
+      count:{type:'integer',minimum:1,maximum:4},reference_images:{type:'array',maxItems:referenceLimit(c),
+        description:'当前对话的 latest_user_image、latest_generated_image 或已生成图片 ID',items:{type:'string'}}
     },['prompt']);
     return {definitions:this.state.loaded&&c.enabled&&c.hasKey?[definition]:[],device:{
       invalidate(){},execute:async(name,args,control)=>{
         const id=turn();control.check();
         if(name!=='generate_image'||!id||!visible()||revision!==this.revision||!c.enabled||!c.hasKey)return {ok:false,code:'DENIED'};
-        const r=input(c,args);
+        const r=input(c,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
         if(!await approve('生成图片并保存到图库，服务方可能计费',{service:c.baseUrl,model:c.model,...r})||
           revision!==this.revision||!visible()||turn()!==id)return {ok:false,code:'DENIED'};
         control.check();
