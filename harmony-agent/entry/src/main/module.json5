@@ -31,6 +31,15 @@
             ]
           },
           {
+            "actions": ["ohos.want.action.sendData", "ohos.want.action.sendMultipleData"],
+            "uris": [
+              { "scheme": "file", "utd": "general.plain-text", "maxFileSupported": 1 },
+              { "scheme": "file", "utd": "general.hyperlink", "maxFileSupported": 1 },
+              { "scheme": "file", "utd": "general.image", "maxFileSupported": 8 },
+              { "scheme": "file", "utd": "general.file", "maxFileSupported": 100 }
+            ]
+          },
+          {
             "entities": [
               "entity.system.browsable"
             ],

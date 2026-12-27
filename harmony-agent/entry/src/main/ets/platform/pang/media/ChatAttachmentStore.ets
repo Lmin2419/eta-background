@@ -1,3 +1,4 @@
+import { ShareFile } from '../../../core/pang/shell/incomingShare';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/document/DocumentShelf.kt,
 // agent/media/AgentModelImageEncoder.kt and ui/components/AgentChatFileAttachments.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -129,15 +130,25 @@ export class ChatAttachmentStore implements AttachmentShelf {
     return [target];
   }
   async select(owner:string,kind:AttachmentKind):Promise<string[]>{
-    const keys:string[]=[];
     const capture=this.context.cacheDir+'/'+util.generateRandomUUID()+'.jpg';
     try{
       const uris=await this.selectedUris(kind,capture);
       if(!uris.length)return [];
+      const files:ShareFile[]=uris.map((uri:string):ShareFile=>({uri,image:kind!=='file'}));
+      return await this.copyFiles(owner,files,kind==='camera');
+    }finally{
+      if(kind==='camera'&&await fs.access(capture))await fs.unlink(capture);
+    }
+  }
+  receive(owner:string,files:ShareFile[]):Promise<string[]>{return this.copyFiles(owner,files,false);}
+  private async copyFiles(owner:string,files:ShareFile[],camera:boolean):Promise<string[]>{
+    const keys:string[]=[];
+    try{
       const dir=this.root(owner);
       if(!await fs.access(dir))await fs.mkdir(dir,true);
-      for(const uri of uris){
-        const key=attachmentKey(util.generateRandomUUID(),kind==='camera'?'photo.jpg':new fileUri.FileUri(uri).name,kind!=='file');
+      for(const file of files){
+        const uri=file.uri;
+        const key=attachmentKey(util.generateRandomUUID(),camera?'photo.jpg':new fileUri.FileUri(uri).name,file.image);
         keys.push(key);
         const path=this.path(owner,key);
         await copySelection(uri,path);
@@ -150,8 +161,6 @@ export class ChatAttachmentStore implements AttachmentShelf {
     }catch(_){
       for(const key of keys)await this.remove(owner,key);
       throw Error('附件读取失败，请检查文件格式及大小（最多 50 MB）');
-    }finally{
-      if(kind==='camera'&&await fs.access(capture))await fs.unlink(capture);
     }
   }
   async read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query:DocumentQuery={}):Promise<AttachmentPage>{

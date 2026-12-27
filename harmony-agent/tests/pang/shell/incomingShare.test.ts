@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FoundationController } from '../../../entry/src/main/ets/core/foundation/controller';
+import { ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
+import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
+import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
+import { AttachmentShelf } from '../../../entry/src/main/ets/core/pang/media/chatAttachments';
+import { attachmentKey, isChatImage } from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
+import { isShareAction,normalizeSharedContent } from '../../../entry/src/main/ets/core/pang/shell/incomingShare';
+
+class Storage{
+  raw='';fail=false;
+  async read(){return this.raw;}
+  async write(raw:string){if(this.fail)throw Error('fixture');this.raw=raw;}
+}
+const app='fixture.self';
+const image='file://media/Photo/123/image.jpg';
+const document='file://docs/Documents/report.txt';
+function fixture(){
+  const history=new Storage(),draftData=new Storage(),requests:string[]=[],copies=new Map<string,string>();
+  let count=0;
+  const uuid=()=>'00000000-0000-0000-0000-'+String(++count).padStart(12,'0');
+  const profile=new ProfileRepository(new Storage(),{put:async()=>{},get:async()=>'test-only',remove:async()=>{}},uuid);
+  const shelf:AttachmentShelf={
+    async receive(owner,files){
+      return files.map(file=>{
+        const key=attachmentKey(uuid(),file.image?'image.jpg':'note.txt',file.image);
+        copies.set(key,owner);return key;
+      });
+    },
+    thumbnail(){return 'file://fixture';},
+    async read(owner,key){
+      assert.equal(copies.get(key),owner);
+      return isChatImage(key)?{text:'',image:'data:image/jpeg;base64,RklYVFVSRQ=='}:{text:'report contents'};
+    },
+    async remove(owner,key){assert.equal(copies.get(key),owner);copies.delete(key);},
+    async select(){throw Error('no picker for incoming shares');}
+  };
+  async function open(cold=false){
+    if(!profile.document.selectedId){
+      await profile.load();
+      await profile.save({id:'',protocol:'chat_completions',name:'Example',baseUrl:'https://model.example/v1',model:'example',models:['example'],streaming:false,screenshots:false,allowInsecureHttp:false},'test-only',true);
+    }
+    const chats=new ConversationRepository(history,uuid),drafts=new DraftRepository(draftData);
+    const c=new FoundationController({chats,drafts,profiles:profile,attachments:shelf,uuid,load:async()=>{await chats.load();await drafts.load();},
+      transport:()=>({post:async(_url,_headers,body)=>{requests.push(body);return JSON.stringify({choices:[{message:{role:'assistant',content:'received'},finish_reason:'stop'}]});},cancel(){}})});
+    if(!cold)await c.initialize();
+    return c;
+  }
+  return {open,history,draftData,requests,copies,shelf};
+}
+test('incoming content accepts only the two launch actions, deduplicates grants and removes redundant text',()=>{
+  assert.ok(isShareAction('ohos.want.action.sendData'));
+  assert.ok(isShareAction('ohos.want.action.sendMultipleData'));
+  assert.equal(isShareAction('ohos.want.action.viewData'),false);
+  const content=normalizeSharedContent([{uri:image,type:'general.jpeg'},{uri:image,text:image},{uri:document},{text:'abc'},{text:'  xyz '}],app);
+  assert.deepEqual(content,{files:[{uri:image,image:true},{uri:document,image:false}],text:'abc\nxyz'});
+  for(const uri of ['file:///private/files','file://fixture.self/documents/data','file://docs/../private','file://docs/%2e%2e/list','https://fixture.example/image','file://docs/%00']){
+    assert.throws(()=>normalizeSharedContent([{uri}],app));
+  }
+  assert.throws(()=>normalizeSharedContent(Array.from({length:9},(_,i)=>({uri:image+i,type:'general.image'})),app));
+  assert.throws(()=>normalizeSharedContent([{text:' '.repeat(8)}],app));
+  assert.throws(()=>normalizeSharedContent([{text:'x'.repeat(8001)}],app));
+});
+test('cold share opens the ordinary composer, persists text and private copies, and requires an explicit Send',async()=>{
+  const f=fixture();let c=await f.open(true);
+  assert.ok(await c.receiveShare([{text:'Ask this'},{uri:image,type:'general.image'},{uri:document}],app));
+  const chat=c.snapshot().chat;
+  assert.equal(chat.input,'Ask this');assert.equal(chat.attachments?.length,2);
+  assert.equal(c.snapshot().screen,'chat');assert.equal(f.requests.length,0);
+  for(const raw of [f.history.raw,f.draftData.raw])assert.doesNotMatch(raw,/file:\/\/|Documents\/report|Photo\/123/);
+  c=await f.open();assert.equal(c.snapshot().chat.id,chat.id);assert.equal(c.snapshot().chat.input,'Ask this');
+  assert.deepEqual(c.snapshot().chat.attachments,chat.attachments);
+  assert.equal((await c.previewAttachment(chat.attachments![1])).text,'report contents');
+  await c.send();await c.runtime.idle();assert.equal(f.requests.length,1);
+  assert.match(f.requests[0],/Ask this/);assert.match(f.requests[0],/report contents/);assert.match(f.requests[0],/RklYVFVSRQ==/);
+  assert.doesNotMatch(f.requests[0],/file:\/\//);assert.equal((await f.open()).snapshot().chat.rows[0].reply,'received');
+});
+test('consecutive shares preserve an unsent draft and reopen on the most recent text-only draft',async()=>{
+  const f=fixture();let c=await f.open();const first=c.snapshot().chat.id;
+  c.draft('typed');c.navigateHub('settings');c.openSettingsCategory('Assistant');c.openLinePage('SpeechSettings');
+  const one=c.receiveShare([{text:'shared one'}],app),two=c.receiveShare([{text:'shared two'}],app);
+  assert.ok(await one);assert.ok(await two);assert.equal(c.snapshot().screen,'chat');assert.equal(c.snapshot().linePages.length,0);
+  c=await f.open();assert.equal(c.snapshot().chat.input,'shared two');
+  assert.deepEqual(c.ports.drafts.editors().map(d=>d.text).sort(),['shared one','shared two','typed']);
+  await c.selectConversation(first);assert.equal(c.snapshot().chat.input,'typed');assert.equal(f.requests.length,0);
+});
+test('a failing file read or durable write leaves the original conversation and discards staged copies',async()=>{
+  const f=fixture();const c=await f.open();const id=c.snapshot().chat.id;
+  c.draft('original');await c.flush();
+  for(const storage of [f.history,f.draftData]){
+    storage.fail=true;assert.equal(await c.receiveShare([{uri:image,type:'general.image'}],app),false);storage.fail=false;
+    assert.equal(c.snapshot().chat.id,id);assert.equal(c.snapshot().chat.input,'original');
+    assert.equal(f.copies.size,0);assert.equal(f.requests.length,0);
+  }
+  f.shelf.receive=async()=>{throw Error('file://private');};
+  assert.equal(await c.receiveShare([{uri:document}],app),false);assert.doesNotMatch(c.snapshot().error,/file:/);
+});
+test('system share is declared and routed by both cold and warm UIAbility paths',()=>{
+  const read=(name:string)=>readFileSync(new URL('../../../entry/src/main/'+name,import.meta.url),'utf8');
+  const skills=JSON.parse(read('module.json5')).module.abilities[0].skills;
+  const share=skills.find((skill:{actions:string[]})=>skill.actions.includes('ohos.want.action.sendData'));
+  assert.ok(share.actions.includes('ohos.want.action.sendMultipleData'));
+  assert.deepEqual(share.uris.map((row:{utd:string})=>row.utd),['general.plain-text','general.hyperlink','general.image','general.file']);
+  const source=read('ets/entryability/EntryAbility.ets');
+  assert.equal(source.split('this.receive(want)').length,3);
+  assert.match(source,/isShareAction\(want.action\)[\s\S]*?acceptShare/);
+});

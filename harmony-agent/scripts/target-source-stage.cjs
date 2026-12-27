@@ -56,18 +56,11 @@ function gitMarker(directory){
 }
 // Standalone SDK checks flatten source roots. Rollup instead needs a physical
 // path to the selected target. Rewrite only the adapter import in disposable copies.
-function stagePdf(destination,targetPath){
-  const file=path.join(destination,'entry/src/main/ets/platform/PdfDevice.ets');
+function stagePlatformImport(destination,adapter,service,targetPath){
+  const file=path.join(destination,'entry/src/main/ets/platform/'+adapter+'.ets');
   const before=checkedBytes(file).toString('utf8');
-  const real="from '../../../default/ets/platform/PdfService'";
-  if(before.split(real).length!==2)throw Error('Unexpected PDF target import');
-  fs.writeFileSync(file,before.replace(real,"from '"+targetPath+"'"));
-}
-function stageVoice(destination,targetPath){
-  const file=path.join(destination,'entry/src/main/ets/platform/VoiceDevice.ets');
-  const before=checkedBytes(file).toString('utf8');
-  const real="from '../../../default/ets/platform/SpeechService'";
-  if(before.split(real).length!==2)throw Error('Unexpected speech target import');
+  const real="from '../../../default/ets/platform/"+service+"'";
+  if(before.split(real).length!==2)throw Error('Unexpected platform target import: '+service);
   fs.writeFileSync(file,before.replace(real,"from '"+targetPath+"'"));
 }
 function stageEmulatorChatProduct(source,destination){
@@ -81,8 +74,9 @@ function stageEmulatorChatProduct(source,destination){
   const profile=JSON.parse(fs.readFileSync(path.join(destination,'build-profile.json5'),'utf8'));
   if(profile.app.products.find(p=>p.name==='emulator')?.runtimeOS!=='OpenHarmony'||profile.app.products.find(p=>p.name==='default')?.runtimeOS!=='HarmonyOS'||profile.app.signingConfigs.length!==0)throw Error('Unexpected emulator product configuration');
   replaceFixture(source,destination);
-  stageVoice(destination,'../../../emulator/ets/platform/SpeechService');
-  stagePdf(destination,'../../../emulator/ets/platform/PdfService');
+  stagePlatformImport(destination,'VoiceDevice','SpeechService','../../../emulator/ets/platform/SpeechService');
+  stagePlatformImport(destination,'PdfDevice','PdfService','../../../emulator/ets/platform/PdfService');
+  stagePlatformImport(destination,'IncomingShare','ShareInput','../../../emulator/ets/platform/ShareInput');
   console.log('Emulator-only chat fixture staged in disposable archive; original real default shim unchanged.');
 }
 
@@ -105,8 +99,9 @@ function stageTargetSources(project,destination,target){
     const overlay=path.join(stagedEntry,'src/emulator');copyTree(path.join(entry,'src/emulator'),overlay);
     replaceFixture(project,destination);copyTree(overlay,main);fs.rmSync(overlay,{recursive:true,force:true});
   }else copyTree(path.join(entry,'src',target),main);
-  stageVoice(destination,'./SpeechService');
-  stagePdf(destination,'./PdfService');
+  stagePlatformImport(destination,'VoiceDevice','SpeechService','./SpeechService');
+  stagePlatformImport(destination,'PdfDevice','PdfService','./PdfService');
+  stagePlatformImport(destination,'IncomingShare','ShareInput','./ShareInput');
   return {project:destination,moduleDir:stagedEntry,src:path.join(main,'ets')};
 }
 module.exports={stageTargetSources,stageEmulatorChatProduct};

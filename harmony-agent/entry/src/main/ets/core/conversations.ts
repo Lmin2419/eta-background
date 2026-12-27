@@ -235,6 +235,27 @@ export class ConversationRepository {
       await this.commit(next);return id;
     });
   }
+  /** Admit the already copied and persisted share as one selected draft. Never
+   * overwrite another conversation's content or publish an unsaved new ID. */
+  async admitShare(previous:string,id:string,profileId:string,model:string):Promise<void>{
+    return this.queue(async()=>{
+      this.requireLoaded();
+      if(!this.skipEmpty||!this.hasAttachments(id)||this.state.selectedId!==previous)throw Error('分享草稿已变更');
+      const next=clone(this.state);
+      if(previous===id){
+        const reused=this.find(next,id);
+        if(reused.turns.length||reused.archived||reused.story)throw Error('分享草稿已变更');
+      }else{
+        if(next.conversations.length>=CHAT_LIMITS.conversations)throw Error('最多保留 50 个会话');
+        if(!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||next.projects?.some(p=>p.id===id)||
+          next.conversations.some(c=>c.id===id||c.turns.some(t=>t.id===id)))throw Error('会话标识无效');
+        const now=time(this.now());
+        next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,preferredModel:model,mode:'chat',turns:[]});
+      }
+      next.selectedId=id;
+      await this.commit(next);
+    });
+  }
   /** Explicit local project compose, with the same empty-history policy as
    * normal PANG chat. No project file access, instructions or model execution. */
   async createInLocalProject(projectId:string,profileId='',preferredModel=''):Promise<string> {

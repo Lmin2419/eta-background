@@ -1,3 +1,4 @@
+import { normalizeSharedContent,ShareRecord } from '../pang/shell/incomingShare';
 import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
 import { readableAnswer } from '../speech/readableAnswer';
@@ -168,7 +169,7 @@ export class FoundationController {
     if(ports.runtimePreferences&&ports.titleTransport)this.titles=new ConversationTitles(ports.chats,ports.profiles,ports.runtimePreferences,()=>ports.titleTransport!());
     ports.chats.useEtaEmptyConversationPolicy(id=>{
       const draft=ports.drafts.message(id);
-      return !!draft.attachments?.some(validAttachment)||!!(draft.dictated&&draft.text);
+      return !!draft.attachments?.some(validAttachment)||!!(draft.retained&&draft.text);
     });
     this.mcp=ports.mcp&&ports.mcpTransport?new McpUiStore(ports.mcp,ports.mcpTransport,()=>this.changed()):undefined;
     this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
@@ -519,6 +520,54 @@ export class FoundationController {
     if(this.ports.chats.selectedId!==id||!this.attachmentSet(id).has(key))throw Error('附件已变更');
     return page;
   }
+  private incoming:Promise<void>=Promise.resolve();
+  /** Receive grants in launch order. Native sharing never starts a model request. */
+  receiveShare(rows:ShareRecord[],selfBundle:string):Promise<boolean>{
+    const operation=this.incoming.then(async()=>{
+      if(!this.ready&&!this.busy)await this.initialize();
+      if(this.busy)await new Promise<void>(resolve=>{
+        const off=this.subscribe(()=>{if(!this.busy){off();resolve();}});
+      });
+      if(!this.ready)return false;
+      return this.action(async()=>{
+        const share=normalizeSharedContent(rows,selfBundle);
+        const chats=this.ports.chats,drafts=this.ports.drafts,shelf=this.ports.attachments;
+        if(share.files.length&&!shelf?.receive)throw Error('分享附件不可用');
+        this.voice.stop();this.localSelection.clear();
+        const previous=chats.selectedId,chat=chats.get(previous),choice=this.selection();
+        const reusable=chat&&!chat.archived&&!chat.story&&!chat.turns.length&&!this.runtime.active(previous)&&
+          !this.edits.has(previous)&&!drafts.message(previous).text.trim()&&!this.pendingKeys(previous).length&&
+          !this.queueStates.get(previous)?.length&&!this.queuedHandoffs.has(previous);
+        const id=reusable?previous:this.ports.uuid();
+        if(!reusable&&(chats.get(id)||drafts.editors().some(d=>d.id===id)))throw Error('会话标识无效');
+        const prior=drafts.message(id);
+        let keys:string[]=[],written=false;
+        try{
+          if(share.files.length)keys=await shelf!.receive!(id,share.files);
+          if(keys.length!==share.files.length)throw Error('分享附件不完整');
+          checkAttachmentKeys(keys);
+          if(chats.selectedId!==previous||drafts.message(id).text!==prior.text)throw Error('分享草稿已变更');
+          if(!reusable&&!chat?.turns.length)drafts.rememberText(previous);
+          written=true;
+          drafts.setMessage(id,share.text);drafts.rememberText(id);drafts.setAttachments(id,keys);
+          await drafts.flush();
+          await chats.admitShare(previous,id,choice?.profileId||'',choice?.model||'');
+        }catch(_){
+          if(written){
+            drafts.setMessage(id,prior.text);
+            drafts.setAttachments(id,prior.attachments||[]);
+            await drafts.flush().catch(()=>{});
+          }
+          for(const key of keys)await shelf?.remove(id,key).catch(()=>{});
+          throw Error('分享内容未导入，请检查附件和存储空间');
+        }
+        this.pickerSession.cancel();this.mutation=null;this.paneMutation=null;
+        this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
+      });
+    });
+    this.incoming=operation.then(()=>{},()=>{});
+    return operation;
+  }
   async pickAttachment(kind:AttachmentKind):Promise<boolean>{
     return this.action(async()=>{
       const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
@@ -607,7 +656,7 @@ export class FoundationController {
     },true);
   }
   private rememberDictation(id:string):void{
-    this.ports.drafts.rememberDictation(id);
+    this.ports.drafts.rememberText(id);
     if(!this.ports.chats.get(id)?.turns.length)void this.ports.chats.select(id).catch(()=>{this.error='草稿保存失败';this.changed();});
     void this.flush();
   }

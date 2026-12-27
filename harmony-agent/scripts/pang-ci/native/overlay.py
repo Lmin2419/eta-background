@@ -15,6 +15,9 @@ def main(app, overlay):
     voice = main_dir / 'ets/platform/VoiceDevice.ets'
     voice.write_text(once(voice.read_text(), "from '../../../default/ets/platform/SpeechService'",
                           "from '../../../emulator/ets/platform/SpeechService'"))
+    share = main_dir / 'ets/platform/IncomingShare.ets'
+    share.write_text(once(share.read_text(), "from '../../../default/ets/platform/ShareInput'",
+                          "from '../../../emulator/ets/platform/ShareInput'"))
     pdf = main_dir / 'ets/platform/PdfDevice.ets'
     pdf.write_text(once(pdf.read_text(), "from '../../../default/ets/platform/PdfService'",
                         "from '../../../emulator/ets/platform/PdfService'"))
