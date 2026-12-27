@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.scheduler
 
+import android.os.Build
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -7,6 +9,8 @@ import android.content.Intent
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * 单一主闹钟调度器。
@@ -21,7 +25,14 @@ internal object ScheduledTaskAlarmScheduler {
     /** 系统 AlarmManager 的最小提前量，确保刚过期的待执行点也能立即触发。 */
     private const val MIN_FUTURITY_MS = 5_000L
 
+    // 同一分钟多项任务可能同时收尾。把读取最近时间点和登记放在一起，防止旧查询覆盖新闹钟。
+    private val registration = Mutex()
+
     suspend fun syncNextAlarm(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        registration.withLock { registerNext(context, nowMs) }
+    }
+
+    private suspend fun registerNext(context: Context, nowMs: Long) {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return
         val nextTask = ScheduledTaskRepository.nextEnabledTask(appContext)
@@ -29,13 +40,13 @@ internal object ScheduledTaskAlarmScheduler {
 
         val nextRunAt = nextTask?.nextRunAt
         if (nextRunAt == null) {
-            runCatching { alarmManager.cancel(pendingIntent) }
+            catchUnlessCancelled { alarmManager.cancel(pendingIntent) }
                 .onFailure { AndroidAgentLogger.warn("Cancel scheduled alarm failed: type=${it.safeLogType()}") }
             return
         }
 
         val triggerAt = maxOf(nextRunAt, nowMs + MIN_FUTURITY_MS)
-        val canExact = android.os.Build.VERSION.SDK_INT < 31 || runCatching { alarmManager.canScheduleExactAlarms() }.getOrElse {
+        val canExact = Build.VERSION.SDK_INT < 31 || catchUnlessCancelled { alarmManager.canScheduleExactAlarms() }.getOrElse {
             AndroidAgentLogger.warn("Exact alarm check failed: type=${it.safeLogType()}")
             false
         }
@@ -51,7 +62,7 @@ internal object ScheduledTaskAlarmScheduler {
         } catch (security: SecurityException) {
             // 精确闹钟权限可能在并发瞬间被撤销，降级为非精确唤醒并记录日志。
             AndroidAgentLogger.warn("Exact alarm denied, falling back to inexact: type=${security.safeLogType()}")
-            runCatching {
+            catchUnlessCancelled {
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }.onFailure { AndroidAgentLogger.warn("Inexact alarm fallback failed: type=${it.safeLogType()}") }
         } catch (failure: RuntimeException) {

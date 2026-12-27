@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -22,7 +23,7 @@ internal object OverlayPermissionSettings {
             Destination.APP_DETAILS -> R.string.overlay_settings_app_details
             Destination.UNAVAILABLE -> R.string.overlay_settings_unavailable
         }
-        message?.let { io.github.mangi.eta.ui.components.EtaToastCenter.show(context, it, Toast.LENGTH_LONG) }
+        message?.let { EtaToastCenter.show(context, it, Toast.LENGTH_LONG) }
     }
 
     internal fun launch(context: Context): Destination {

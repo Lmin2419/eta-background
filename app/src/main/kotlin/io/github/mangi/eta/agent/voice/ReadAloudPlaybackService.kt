@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,8 +22,8 @@ import io.github.mangi.eta.ui.MainActivity
  * 播放本身仍由聊天页的控制器持有；通知上的“停止”经 [onStopRequested] 交回控制器。
  */
 internal class ReadAloudPlaybackService : Service() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private var lastStartId = 0

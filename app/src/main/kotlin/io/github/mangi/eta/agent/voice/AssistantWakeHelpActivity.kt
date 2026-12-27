@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import android.content.Context
+import android.util.TypedValue
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.Activity
 import android.app.KeyguardManager
 import android.os.Build
@@ -15,8 +18,8 @@ import io.github.mangi.eta.ui.app.OverlayPermissionSettings
 
 /** A single dialog-themed window, never an AlertDialog on top of a blank activity. */
 class AssistantWakeHelpActivity : Activity() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,9 +35,9 @@ class AssistantWakeHelpActivity : Activity() {
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
-            val padding = android.util.TypedValue()
+            val padding = TypedValue()
             val inset = if (theme.resolveAttribute(android.R.attr.dialogPreferredPadding, padding, true) &&
-                padding.type == android.util.TypedValue.TYPE_DIMENSION) padding.getDimension(resources.displayMetrics).toInt()
+                padding.type == TypedValue.TYPE_DIMENSION) padding.getDimension(resources.displayMetrics).toInt()
             else paddingStart
             setPaddingRelative(inset, inset, inset, inset / 2)
         }

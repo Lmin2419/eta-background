@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.geometry.Size
+import io.github.mangi.eta.ui.navigation.LocalEtaLevelCoveredOrLeaving
 import io.github.mangi.eta.ui.components.composer.ReferenceEditor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.*
@@ -127,7 +129,7 @@ internal fun DraftPlace.Anchor(
             if (relay.chat === this@Anchor) relay.chat = null
         }
     }
-    val settled = !home || !io.github.mangi.eta.ui.navigation.LocalEtaLevelCoveredOrLeaving.current
+    val settled = !home || !LocalEtaLevelCoveredOrLeaving.current
     SideEffect {
         this.keys = modifier
         lines = maxLines
@@ -147,7 +149,7 @@ internal fun DraftPlace.Anchor(
         val child = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
         layout(child.width, child.height) { child.place(0, 0) }
     }.onGloballyPositioned {
-        bounds = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat()))
+        bounds = Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
         visible = it.boundsInRoot()
     }, contentAlignment = Alignment.CenterStart) {
         if (copied && state.text.isNotEmpty()) BasicText(state.text.toString(), Modifier.padding(vertical = 8.dp),

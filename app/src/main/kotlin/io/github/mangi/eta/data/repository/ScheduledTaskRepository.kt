@@ -1,5 +1,8 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskChains
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
 import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskAlarmScheduler
@@ -94,11 +97,11 @@ internal object ScheduledTaskRepository {
         val thenId = task.thenTaskId?.takeIf { it.isNotBlank() }
         if (thenId != null) {
             val others = dao(context).allTasks().map { it.toDomain() }.filter { it.id != normalizedId }
-            val problem = io.github.mangi.eta.agent.scheduler.ScheduledTaskChains.checkLink(normalizedId, thenId,
+            val problem = ScheduledTaskChains.checkLink(normalizedId, thenId,
                 others + task.copy(id = normalizedId))
             if (problem != null) {
                 val ctx = resolveContext(context)
-                throw IllegalArgumentException(ctx?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskChains.problemText(it, problem) }
+                throw IllegalArgumentException(ctx?.let { ScheduledTaskChains.problemText(it, problem) }
                     ?: problem.toString())
             }
         }
@@ -148,7 +151,7 @@ internal object ScheduledTaskRepository {
             resolveContext(context)?.let { ScheduledTaskAlarmScheduler.syncNextAlarm(it) }
         }
         if (normalized.schedule.kind == ScheduledTaskTriggerKind.WIFI || existing?.schedule?.kind == ScheduledTaskTriggerKind.WIFI) {
-            resolveContext(context)?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.syncWifiWatchAsync(it, seedCurrent = true) }
+            resolveContext(context)?.let { ScheduledTaskEvents.syncWifiWatchAsync(it, seedCurrent = true) }
         }
         return normalized
     }
@@ -198,7 +201,7 @@ internal object ScheduledTaskRepository {
             dao(context).upsertTask(pointing.copy(thenTaskId = null).toEntity())
         }
         dao(context).deleteTask(taskId)
-        resolveContext(context)?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.syncWifiWatchAsync(it) }
+        resolveContext(context)?.let { ScheduledTaskEvents.syncWifiWatchAsync(it) }
         if (rescheduleAlarm) {
             resolveContext(context)?.let { ScheduledTaskAlarmScheduler.syncNextAlarm(it) }
         }
@@ -320,14 +323,14 @@ internal object ScheduledTaskRepository {
         return commit
     }
 
-    /** 进程重启或系统时间/时区变化时，清理上次进程残留的 running 状态并重算所有已启用任务的下次触发点。 */
+    /** 进程重启或系统时间/时区变化时，清理上次进程残留的 running 状态，保留尚待认领的到期时间点。 */
     suspend fun reconcileAfterRestartOrClockChange(
         nowMs: Long = System.currentTimeMillis(),
         defaultZone: ZoneId = ZoneId.systemDefault(),
         recomputeAllSchedules: Boolean = false,
         rescheduleAlarm: Boolean = true,
         context: Context? = null,
-        isActiveRun: (String, String) -> Boolean = io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner::isRunActive,
+        isActiveRun: (String, String) -> Boolean = ScheduledTaskRunner::isRunActive,
     ) {
         val db = database(context)
         db.withTransaction {
@@ -360,19 +363,25 @@ internal object ScheduledTaskRepository {
                     task
                 }
                 if (updated.enabled) {
-                    val shouldRecompute = recomputeAllSchedules || updated.nextRunAt == null
-                    if (shouldRecompute) {
+                    val next = updated.nextRunAt
+                    val schedule = updated.schedule
+                    // 到期任务交给闹钟按原时间决定补跑或记录跳过。时区变化只影响随设备走的日历排期。
+                    val localCalendar = schedule.timezoneId.isBlank() && when (schedule.kind) {
+                        ScheduledTaskTriggerKind.DAILY, ScheduledTaskTriggerKind.WEEKLY,
+                        ScheduledTaskTriggerKind.WEEKDAYS, ScheduledTaskTriggerKind.CRON -> true
+                        else -> false
+                    }
+                    if (next == null && schedule.kind == ScheduledTaskTriggerKind.ONCE) {
+                        // 一次性任务已经认领。拨回时钟也不能让它再执行。
+                        if (task.id !in activeTasks) updated = updated.copy(enabled = false, updatedAt = nowMs)
+                    } else if (next == null || next > nowMs && recomputeAllSchedules && localCalendar) {
                         val recomputed = ScheduledTaskScheduleCalculator.computeNextRunAt(
                             schedule = updated.schedule,
                             afterMs = nowMs,
                             quietHours = updated.quietHours,
                             defaultZone = defaultZone,
                         )
-                        updated = if (recomputed == null && updated.schedule.kind == ScheduledTaskTriggerKind.ONCE) {
-                            updated.copy(enabled = false, nextRunAt = null, updatedAt = nowMs)
-                        } else {
-                            updated.copy(nextRunAt = recomputed, updatedAt = nowMs)
-                        }
+                        if (recomputed != next) updated = updated.copy(nextRunAt = recomputed, updatedAt = nowMs)
                     }
                 }
                 if (updated != task) {

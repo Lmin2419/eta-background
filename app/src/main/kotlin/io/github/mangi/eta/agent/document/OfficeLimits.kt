@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.document
 
+import java.util.concurrent.CancellationException
 import java.util.zip.CRC32
 import java.util.zip.ZipFile
 
@@ -29,7 +30,7 @@ internal object OfficeLimits {
             var bytes = 0L
             archive.getInputStream(part).use { input ->
                 while (true) {
-                    if (Thread.currentThread().isInterrupted) throw java.util.concurrent.CancellationException()
+                    if (Thread.currentThread().isInterrupted) throw CancellationException()
                     val count = input.read(buffer)
                     if (count < 0) break
                     bytes += count

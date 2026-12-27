@@ -103,7 +103,7 @@ internal fun ContextCompactionSheet(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val (retainedLines, body) = remember(summaryText) { CriticalContext39.split(summaryText?.trim().orEmpty()) }
-    val retainedTitle = stringResource(R.string.codex39_11_retained_title)
+    val retainedTitle = stringResource(R.string.history_compaction_retained_title)
     val copyContent = if (retainedLines.isEmpty()) body else buildString {
         append(retainedTitle).append('\n')
         retainedLines.forEach { append("• ").append(it).append('\n') }
@@ -154,7 +154,7 @@ internal fun ContextCompactionSheet(
                                 Text("• $line", modifier = Modifier.padding(top = 8.dp),
                                     style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
                             }
-                            Text(stringResource(R.string.codex39_11_retained_note),
+                            Text(stringResource(R.string.history_compaction_retained_note),
                                 modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
                                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                         }

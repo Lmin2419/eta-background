@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitFor
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Looper
 import androidx.compose.ui.platform.ComposeView
@@ -47,11 +49,8 @@ class AgentRuntimeScreenOnTest {
         try {
             val service = controller.get()
             service.registerRun("glow-off-background", ownsGui = false)
-            repeat(100) {
-                if (service.field<Boolean>("runtimeGlowEnabled")) {
-                    shadowOf(Looper.getMainLooper()).idle()
-                    Thread.sleep(10)
-                }
+            awaitFor(1_000, { !service.field<Boolean>("runtimeGlowEnabled") }) {
+                shadowOf(Looper.getMainLooper()).idle()
             }
             assertFalse(service.field<Boolean>("runtimeGlowEnabled"))
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
@@ -89,10 +88,7 @@ class AgentRuntimeScreenOnTest {
         val notifications = shadowOf(service.getSystemService(android.app.NotificationManager::class.java))
         fun awaitSetting(value: Boolean) {
             val deadline = System.nanoTime() + 3_000_000_000L
-            while (service.field<Boolean>("taskCompletionAlertsEnabled") != value && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(5)
-            }
+            awaitUntil(deadline, { service.field<Boolean>("taskCompletionAlertsEnabled") == value }) { shadowOf(Looper.getMainLooper()).idle() }
             assertEquals(value, service.field<Boolean>("taskCompletionAlertsEnabled"))
         }
         try {
@@ -172,6 +168,22 @@ class AgentRuntimeScreenOnTest {
             assertEquals(AgentOverlayPhase.PAUSED, service.field<MutableState<AgentOverlayState>>("ambientState").value.phase)
             assertNull(service.field<ComposeView?>("glowView"))
             assertFalse(AgentRuntimeService.keepScreenOn.value)
+            val guard = service.getSystemService(android.app.KeyguardManager::class.java)
+            val lockedBefore = guard.isKeyguardLocked
+            try {
+                shadowOf(display).setState(android.view.Display.STATE_OFF)
+                receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF))
+                shadowOf(guard).setKeyguardLocked(true)
+                shadowOf(display).setState(android.view.Display.STATE_ON)
+                receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_ON))
+                assertNull(service.field<ComposeView?>("capsuleView"))
+                assertTrue(run.session.controller.isPaused)
+            } finally {
+                shadowOf(guard).setKeyguardLocked(lockedBefore)
+            }
+            receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_USER_PRESENT))
+            org.junit.Assert.assertNotNull(service.field<ComposeView?>("capsuleView"))
+            assertTrue(run.session.controller.isPaused)
         } finally {
             shadowOf(display).setState(android.view.Display.STATE_ON)
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
@@ -496,6 +508,43 @@ class AgentRuntimeScreenOnTest {
         }
     }
 
+    @Test
+    fun rotatingWithAnOpenCardDetachesBothWindowsAndKeepsTheRun() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        io.github.mangi.eta.agent.device.HarmonyContainer.forTest = true
+        val original = org.robolectric.RuntimeEnvironment.getQualifiers()
+        val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = controller.get()
+            val run = service.registerRun("rotate", ownsGui = false)
+            service.invoke("publishExecutionState")
+            service.invoke("toggleCapsule")
+            val card = service.field<io.github.mangi.eta.agent.overlay.CapsuleCardWindow>("capsuleCard")
+            val expanded = service.field<MutableState<Boolean>>("capsuleExpanded")
+            assertTrue(card.showing && expanded.value)
+            fun turn(direction: String) {
+                org.robolectric.RuntimeEnvironment.setQualifiers(direction)
+                service.onConfigurationChanged(service.resources.configuration)
+            }
+            turn("+land")
+            assertFalse(card.showing || expanded.value)
+            assertNull(service.field<ComposeView?>("capsuleView"))
+            service.invoke("publishExecutionState")
+            assertNull(service.field<ComposeView?>("capsuleView"))
+            turn("+port")
+            assertNull(service.field<ComposeView?>("capsuleView"))
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(750))
+            org.junit.Assert.assertNotNull(service.field<ComposeView?>("capsuleView"))
+            assertFalse(card.showing || expanded.value)
+            assertTrue(service.field<RuntimeRunRegistry.Run?>("displayedRun") === run && !run.session.isTerminal)
+        } finally {
+            controller.destroy()
+            org.robolectric.RuntimeEnvironment.setQualifiers(original)
+            io.github.mangi.eta.agent.device.HarmonyContainer.forTest = null
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
     /** 31.1：选「悬浮胶囊」时有实况也画胶囊；选「系统实况通知」时没有实况也不画。 */
     @Test
     @Config(sdk = [37])
@@ -716,9 +765,7 @@ class AgentRuntimeScreenOnTest {
             assertTrue(preview.previewUi.controls.primaryEnabled)
             preview.performPreviewAction(PreviewAction.Resume)
             val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(2)
-            while (c.isPaused && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(1)
-            }
+            awaitUntil(deadline, { !c.isPaused }) { shadowOf(Looper.getMainLooper()).idle() }
             assertFalse("Missing old preview must not prevent resuming the run", c.isPaused)
             // A read-only viewer still cannot release another viewer's manual lease.
             assertTrue(c.acquireManual("another-viewer"))

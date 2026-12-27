@@ -1,5 +1,10 @@
 package io.github.mangi.eta.data.importer
 
+import java.io.IOException
+import java.nio.charset.CharacterCodingException
+import java.util.concurrent.CancellationException
+import java.util.zip.ZipException
+import kotlinx.serialization.SerializationException
 import io.github.mangi.eta.core.compat.readAtMost
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -26,10 +31,10 @@ internal object ExternalChatReader {
 
     /** Keep only a bounded category: never attach an exception that may contain file paths or text. */
     fun invalid(failure: Exception): Rejected = Rejected(Problem.INVALID, when (failure) {
-        is java.util.zip.ZipException -> FailureKind.ZIP
-        is java.nio.charset.CharacterCodingException -> FailureKind.ENCODING
-        is kotlinx.serialization.SerializationException -> FailureKind.JSON
-        is java.io.IOException -> FailureKind.IO
+        is ZipException -> FailureKind.ZIP
+        is CharacterCodingException -> FailureKind.ENCODING
+        is SerializationException -> FailureKind.JSON
+        is IOException -> FailureKind.IO
         else -> FailureKind.OTHER
     })
 
@@ -113,7 +118,7 @@ internal object ExternalChatReader {
             if (!recognized) reject(firstProblem ?: Problem.UNKNOWN_FORMAT)
         } catch (failure: Rejected) {
             throw failure
-        } catch (failure: java.util.concurrent.CancellationException) {
+        } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
             // Do not expose file content, member names, or parser excerpts in logs/errors.

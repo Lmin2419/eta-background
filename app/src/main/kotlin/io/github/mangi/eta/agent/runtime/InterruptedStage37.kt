@@ -8,14 +8,14 @@ import io.github.mangi.eta.agent.model.AgentUnifiedOperationCatalog
 
 /** Reflect durable evidence only. Never restore an input grant or replay a tool call. */
 internal enum class InterruptedStage37(@StringRes val label: Int, @StringRes val hint: Int) {
-    Before(R.string.refine37_before, R.string.resume38_before),
-    Streaming(R.string.refine37_stream, R.string.resume38_stream),
-    Tool(R.string.refine37_tool, R.string.resume38_tool),
-    Recorded(R.string.refine37_recorded, R.string.resume38_recorded),
-    Saving(R.string.refine37_saving, R.string.resume38_saving),
-    Paused(R.string.refine37_paused, R.string.resume38_paused),
-    Confirm(R.string.refine37_confirm, R.string.resume38_confirm),
-    Phone(R.string.refine37_phone, R.string.resume38_phone);
+    Before(R.string.conversation_recovery_before, R.string.resume_hint_before),
+    Streaming(R.string.conversation_recovery_stream, R.string.resume_hint_stream),
+    Tool(R.string.conversation_recovery_tool, R.string.resume_hint_tool),
+    Recorded(R.string.conversation_recovery_recorded, R.string.resume_hint_recorded),
+    Saving(R.string.conversation_recovery_saving, R.string.resume_hint_saving),
+    Paused(R.string.conversation_recovery_paused, R.string.resume_hint_paused),
+    Confirm(R.string.conversation_recovery_confirm, R.string.resume_hint_confirm),
+    Phone(R.string.conversation_recovery_phone, R.string.resume_hint_phone);
 
     companion object {
         private const val PAUSES = "eta_interrupted_pauses"
@@ -35,7 +35,7 @@ internal enum class InterruptedStage37(@StringRes val label: Int, @StringRes val
             return buildString {
                 appendLine(context.getString(stage.label))
                 ProcessExitReasons.text(reason)?.let { appendLine(context.getString(it)) }
-                append(context.getString(stage.hint, context.getString(R.string.refine37_continue)))
+                append(context.getString(stage.hint, context.getString(R.string.conversation_recovery_continue)))
             }
         }
 

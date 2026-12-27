@@ -1,5 +1,6 @@
 """Six offline acceptance steps. Operate only on a fresh eta_smoke Android emulator."""
 import argparse
+import base64
 import hashlib
 import io
 import json
@@ -317,7 +318,10 @@ class Smoke:
         check(self.shell("sha256sum", stage + "/vdrive.dex").split()[0] == digest, "staged dex mismatch")
         self.record("deploy uid=" + self.shell("id", "-u"))
         try:
-            self.shell("sh", stage + "/install_vdrive.sh", stage)
+            deployed = self.shell("sh", stage + "/install_vdrive.sh", stage)
+            for step in re.findall(r"^ETA_ENGINE_DURATION=((?:VERIFY|STOP|REPLACE|START|HANDSHAKE|ROLLBACK|RESTORE)_\d+ms)\r?$",
+                                   deployed, re.MULTILINE):
+                self.record("engine phase " + step)
         except subprocess.CalledProcessError as exc:
             # Never print the shell transcript, environment, token, or argv.
             data = (exc.stdout or b"").decode(errors="replace")
@@ -358,11 +362,56 @@ class Smoke:
             return None
         return center * width // 100, (top + h // 2) * height // 180
 
+    @staticmethod
+    def compact_control_card(frame, color):
+        # The Android 17 control uses a small launcher tile whose title covers
+        # part of the upper swatch. Require the two panels and all ten answer
+        # buttons in order. This is only the main-display control after 06.
+        with Image.open(io.BytesIO(frame)) as image:
+            rgb = image.convert("RGB")
+        width, height = rgb.size
+        pixels = rgb.load()
+        points = [(x, y) for y in range(0, height, 2) for x in range(0, width, 2)
+                  if pixels[x, y] == COLORS[color]]
+        if not points:
+            return None
+        left, right = min(x for x, _ in points), max(x for x, _ in points) + 2
+        top, bottom = min(y for _, y in points), max(y for _, y in points) + 2
+        w, h = right - left, 2 * (bottom - top)
+        if not (.25 <= w / width <= .9 and .2 <= h / height <= .9 and top + h <= height):
+            return None
+
+        def match(x, y, expected):
+            pixel = rgb.getpixel((left + int(w * x), top + int(h * y)))
+            return max(abs(a - b) for a, b in zip(pixel, expected)) <= 8
+
+        for x in (.12, .24, .36, .48, .60, .72, .84):
+            for y in (.22, .28, .34, .4, .46):
+                if not match(x, y, COLORS[color]) or not match(x, .75, (32, 32, 32)):
+                    return None
+        for i in range(10):
+            if not match(.07 + .18 * (i % 5), (.92, .965)[i // 5], (40 + i * 18, 69, 127)):
+                return None
+        return left + w // 2, top + h // 3
+
     def overview_card(self, color, name="06-overview", *, require_swatch=False):
         result = self.shell("uiautomator", "dump", "/data/local/tmp/eta-smoke-overview.xml")
         if "dumped" not in result.lower():
             return None
         root = ET.fromstring(self.shell("cat", "/data/local/tmp/eta-smoke-overview.xml"))
+        # Android 17 launchers can expose a new card view or no card at all.
+        # Record only counts. No XML, task titles or unrelated accessibility content.
+        nodes = list(root.iter("node"))
+        cards = sum(n.get("resource-id", "").endswith(":id/task_view") for n in nodes)
+        labels = sum("Eta Smoke" in n.get("content-desc", "") + n.get("text", "") for n in nodes)
+        launchers = sum("launcher" in n.get("package", "").lower() for n in nodes)
+        self.record(f"{name} nodes={len(nodes)} launcher={launchers} cards={cards} fixtures={labels}")
+        sample = self.main_frame(name + "-sample")
+        if require_swatch and name == "control-overview" and not cards and launchers == len(nodes) and labels:
+            point = self.compact_control_card(sample, color)
+            if point:
+                self.record("CONTROL main: compact launcher tile, both panels and ten buttons verified")
+                return point
         for node in root.iter("node"):
             if not node.get("resource-id", "").endswith(":id/task_view"):
                 continue
@@ -426,6 +475,11 @@ class Smoke:
         except subprocess.CalledProcessError:
             self.record(name + " launcher metadata unavailable")
         self.main_frame(name + "-home")
+        if self.recents_task is not None:
+            task = self.recents_task[0]
+            records = self.shell("dumpsys", "activity", "recents")
+            entries = re.findall(r"(?m)^\s*\*?\s*Recent #\d+: Task\{[^\n]*? #(\d+)\b", records)
+            self.record(f"{name} system recent tasks={len(entries)} fixture={entries.count(str(task))}")
         self.shell("input", "-d", "0", "keyevent", "KEYCODE_APP_SWITCH")
         self.main_frame(name + "-opening")
 
@@ -526,7 +580,8 @@ class Smoke:
         changes = self.task_signals(task, moves) - signals
         new_moves = [line for line in moves if line not in previous_moves]
         pairs = self.count_home_pairs(task, display, changes, new_moves)
-        self.record(f"06-events tap={attempt} consecutive_home_task_moves={pairs}")
+        hints = len(re.findall(rf"\bevent=recents_hint task={task} display={display}\b", self.shell("cat", LOG)))
+        self.record(f"06-events tap={attempt} consecutive_home_task_moves={pairs} directions_requested={hints}")
         self.record_launcher_taps(task, launches, f"06-events tap={attempt}")
         for signal in ("wm_task_moved", "wm_task_to_front", "wm_task_removed", "wm_task_created",
                        "wm_task_display_changed"):
@@ -541,6 +596,68 @@ class Smoke:
         self.record(f"06-recents tap {attempt} x={card[0]} y={card[1]} task={task} "
                     f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]} "
                     f"raised={before[2]}->{after[2]} restarted={before[3]}->{after[3]}")
+
+    def check_parked_preview(self, display, task):
+        def assert_parked():
+            status = self.rpc("status")
+            matching = [s for s in status["sessions"] if s["sessionId"] == self.session and s["package"] == PKG]
+            check(len(matching) == 1 and matching[0]["displayId"] == display and matching[0]["parked"]
+                  and not any(matching[0][key] for key in ("capturing", "closing", "takenOver", "handingOver")),
+                  "expected original parked session with capture detached")
+            check(self.resumed_fixture_task(0) is None, "fixture already on main before explicit handoff")
+
+        # finish(notify) detaches the Surface. Android may pause the parked
+        # activity until a read-only preview attaches its own capture buffer.
+        assert_parked()
+        self.record(f"parked task={task} display={display} resumed={self.resumed_fixture_task(display)}")
+        preview = dict(runId="eta-smoke", package=PKG, owner="eta-smoke-read-only")
+        def ready():
+            frame = self.rpc("preview_frame", edge=640, accept=("NO_FRAME", "FRAME_GEOMETRY_CHANGED"), **preview)
+            if not frame.get("ok"):
+                return False
+            check(frame["taskId"] == task and frame["geometry"]["displayId"] == display,
+                  "read-only preview returned another task or display")
+            return self.dimensions(base64.b64decode(frame["image"], validate=True), "initial") and self.fixture_visible(display, task)
+
+        try:
+            wait_for(ready, "original task and frame after attaching read-only preview")
+            check(self.fixture_visible(display, task), "parked task unexpectedly moved")
+            self.record(f"read-only preview resumed task={task} on display={display}")
+        finally:
+            # Exercise the actual app from a parked task again, without
+            # supplying it a frame, input, or an existing manual lease.
+            self.rpc("preview_release", **preview)
+        assert_parked()
+
+    def manual(self):
+        self.install()
+        self.begin("manual-preview")
+        self.adb("install", "-t", self.args.manual_driver)
+        opened = self.rpc("launch", component=COMPONENT, width=480, height=800)
+        display, task = opened["displayId"], opened["taskId"]
+        check(opened["mode"] == "hidden" and display > 0 and task > 0, "expected a hidden task")
+        wait_for(lambda: self.fixture_visible(display, task), "original task in Android")
+        self.hidden_frame("manual-before", display, "initial")
+        parked = self.rpc("finish", mode="notify")
+        check(parked.get("parked") and parked["displayId"] == display, "finish did not park the original display")
+        self.rpc("release_session", keep=True)
+        self.check_parked_preview(display, task)
+        result = self.adb("shell", "am", "instrument", "-w", "-e", "suite", "manual",
+                          APP + ".test/io.github.mangi.eta.SmokeDriver", timeout=90).decode()
+        for line in result.splitlines():
+            if re.fullmatch(r"INSTRUMENTATION_(?:STATUS|RESULT): (?:manual|failure|frames)=[a-zA-Z0-9_:., =]+", line):
+                self.record(line)
+        for tag in ("preview_primary", "preview_foreground"):
+            check("manual=" + tag + " tapped=true" in result, "did not activate " + tag)
+        check("INSTRUMENTATION_RESULT: result=OK" in result, "task preview did not close")
+        wait_for(lambda: self.fixture_visible(0, task), "same task returned to main")
+        wait_for(lambda: self.dimensions(self.main_frame("manual-main"), "initial"), "saved fixture on main")
+        self.record_events()
+        lines = (self.out / "vdrive.log").read_text().splitlines()
+        check(lines.count(f"event=preview_handoff task={task} from={display}") == 1,
+              "expected exactly one explicit handoff")
+        check(not any("event=recents_takeover" in line for line in lines), "unexpected automatic takeover")
+        self.record(f"PASS manual handoff from display {display} task {task} to main")
 
     def exercise(self):
         self.install()
@@ -678,7 +795,14 @@ def main():
     parser.add_argument("--apk", required=True, type=Path)
     parser.add_argument("--fixture", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--manual-driver", type=Path)
     smoke = Smoke(parser.parse_args())
+    if smoke.args.manual_driver is not None:
+        try:
+            smoke.manual()
+        finally:
+            smoke.record_events()
+        return
     try:
         all_passed = smoke.exercise()
     except Exception as error:

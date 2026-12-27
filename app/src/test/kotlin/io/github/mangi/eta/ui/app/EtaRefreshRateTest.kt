@@ -1,9 +1,13 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.R
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.ui.components.Stage3TestPanel
+import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,7 +23,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class EtaRefreshRateTest {
-    private val activity by lazy { Robolectric.buildActivity(ComponentActivity::class.java).setup().get() }
+    private val host = lazy { Robolectric.buildActivity(ComponentActivity::class.java).setup().visible() }
+    private val activity get() = host.value.get()
 
     private fun askedRate(): Float {
         activity.setContent { EtaRefreshRate.Apply() }
@@ -28,7 +33,13 @@ class EtaRefreshRateTest {
     }
     private val m = EtaRefreshRate::Mode
 
-    @After fun tearDown() { HarmonyContainer.forTest = null }
+    @After fun tearDown() {
+        HarmonyContainer.forTest = null
+        if (host.isInitialized()) {
+            host.value.pause().stop().destroy()
+            flushMainLooperAfterTest()
+        }
+    }
 
     @Test fun picksTheFastestModeAtTheCurrentResolution() {
         val modes = listOf(m(1, 1440, 3200, 60f), m(2, 1440, 3200, 120f), m(3, 1080, 2400, 144f), m(4, 1440, 3200, 90f))
@@ -69,6 +80,72 @@ class EtaRefreshRateTest {
     @Test fun theAppReallyAsksForIt() {
         val main = java.io.File("src/main/kotlin/io/github/mangi/eta/ui/MainActivity.kt").readText()
         assertTrue(main.contains("EtaRefreshRate.Apply()"))
+    }
+
+    @Test fun oneFrameHasOnlyOneDominantCostAndMissingTimingsRemainUnknown() {
+        val phases = listOf("wait", "input", "animation", "layout", "draw", "sync", "commands", "swap", "gpu")
+        val frames = EtaRefreshRate.SlowFrames(phases)
+        val values = LongArray(phases.size) { -1L }
+        frames.add(values, -1)
+        frames.add(values, 16_666_667)
+        frames.add(values, 16_666_668)
+        for (i in phases.indices) {
+            values[i] = 21_000_000
+            frames.add(values, 25_000_000)
+            values[i] = -1
+        }
+        // 缓冲交换与 GPU 并行时不相加，否则会把这帧错分到显卡。
+        frames.add(longArrayOf(0, 0, 0, 15, 0, 0, 0, 10, 10), 30_000_000)
+        val report = frames.budget()
+        assertEquals(12, report.getInt("samples"))
+        assertEquals(11, report.getInt("overBudget"))
+        assertEquals(2, report.getInt("layout"))
+        assertEquals(2, report.getInt("draw"))
+        assertEquals(3, report.getInt("graphicsWait"))
+        assertEquals(3, report.getInt("mainThread"))
+        assertEquals(1, report.getInt("unattributed"))
+    }
+
+    @Test fun choiceImmediatelyStartsAndStopsTheWindowRequest() {
+        Prefs.initLocal(activity)
+        val prefs = checkNotNull(Prefs.localAgentPreferences())
+        val original = prefs.all
+        try {
+            HarmonyContainer.choose(false)
+            // Robolectric resets the main looper between tests. A pending Compose frame
+            // from another test can be lost. Drive this one composition with its own clock.
+            val panel = Stage3TestPanel(activity, reduceMotion = false, blur = false) { EtaRefreshRate.Apply() }
+            try {
+                panel.advance(2)
+                assertEquals(0f, activity.window.attributes.preferredRefreshRate, 0f)
+                HarmonyContainer.choose(true)
+                assertTrue(HarmonyContainer.active(activity))
+                panel.advance(2)
+                assertEquals(120f, activity.window.attributes.preferredRefreshRate, 0f)
+                HarmonyContainer.choose(false)
+                assertFalse(HarmonyContainer.active(activity))
+                panel.advance(2)
+                assertEquals(0f, activity.window.attributes.preferredRefreshRate, 0f)
+            } finally {
+                panel.close()
+            }
+        } finally {
+            prefs.edit().apply {
+                for (key in listOf(Prefs.Keys.PHONE_SYSTEM, "phone_system_asked", "phone_system_options_shown")) {
+                    when (val value = original[key]) {
+                        is String -> putString(key, value)
+                        is Boolean -> putBoolean(key, value)
+                        else -> remove(key)
+                    }
+                }
+            }.apply()
+        }
+    }
+
+    @Test fun anEmptyReportDoesNotClaimSmoothFrames() {
+        val budget = EtaRefreshRate.snapshot(activity).getJSONObject("frameBudget60Hz")
+        assertEquals(0, budget.getInt("samples"))
+        assertEquals(activity.getString(R.string.frame_budget_empty), budget.getString("summary"))
     }
 
     @Test fun slowFramesSayWhereTheTimeWent() {

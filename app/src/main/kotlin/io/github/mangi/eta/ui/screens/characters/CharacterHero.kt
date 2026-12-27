@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import androidx.compose.ui.platform.LocalDensity
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.ActionGlyph
 import io.github.mangi.eta.ui.components.StrokeKind
@@ -117,7 +118,7 @@ internal fun CharacterHero(
                 CharacterAvatar(
                     name = card.name,
                     avatarPath = profile.avatarPath,
-                    size = if (image == null) HeroAvatarWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) else HeroAvatarHeight,
+                    size = if (image == null) HeroAvatarWidth / LocalDensity.current.fontScale.coerceAtLeast(1f) else HeroAvatarHeight,
                     shape = RectangleShape,
                     image = image,
                     modifier = Modifier

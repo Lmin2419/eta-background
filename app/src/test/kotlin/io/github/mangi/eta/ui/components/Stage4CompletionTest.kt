@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.*
@@ -118,7 +119,7 @@ class Stage4CompletionTest {
         fun clickable(node: SemanticsNode): SemanticsNode = if (node.config.getOrNull(SemanticsActions.OnClick) != null) node else clickable(requireNotNull(node.parent))
         fun button() = clickable(panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true })
         try {
-            repeat(100) { if (store.busy) { Thread.sleep(5); panel.advance() } }
+            check(awaitFor(600, { !store.busy }) { panel.advance() })
             panel.advance(20); assertEquals(12, store.tasks.size)
             val before = button().boundsInRoot
             assertTrue("create sits in the top bar: $before", before.bottom / density < 120f)
@@ -144,7 +145,7 @@ class Stage4CompletionTest {
         val nameLabel = activity.get().getString(R.string.common_tasks_name)
         fun editorOpen() = panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == nameLabel } == true }
         try {
-            repeat(100) { if (store.busy) { Thread.sleep(5); panel.advance() } }
+            check(awaitFor(600, { !store.busy }) { panel.advance() })
             panel.advance(20)
             assertTrue("embedded list draws no create button", panel.nodes().none { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true })
             assertFalse(editorOpen())

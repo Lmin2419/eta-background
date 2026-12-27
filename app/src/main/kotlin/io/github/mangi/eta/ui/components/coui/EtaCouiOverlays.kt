@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.components.coui
 
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.core.AndroidAgentLogger
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.EtaSheetTextAction
+import io.github.mangi.eta.ui.components.EtaTextField
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -184,7 +192,7 @@ private fun CallSiteContent(locals: CompositionLocalContext, content: @Composabl
 @Composable
 private fun WarnIfNoHost(show: Boolean, what: String) {
     if (show && LocalEtaCouiMenuHost.current == null) SideEffect {
-        io.github.mangi.eta.core.AndroidAgentLogger.warnThrottled("glass_overlay_no_host_$what") {
+        AndroidAgentLogger.warnThrottled("glass_overlay_no_host_$what") {
             "Glass $what shown outside EtaCouiOverlayRoot; it will not be visible"
         }
     }
@@ -209,7 +217,7 @@ internal fun Modifier.demandPageRecording(demand: EtaPageRecordingDemand): Modif
 internal fun Modifier.recordBackdropWhen(backdrop: LayerBackdrop, needed: () -> Boolean): Modifier = recordWhen(backdrop, needed)
 
 private class RecordingDemandElement(private val demand: EtaPageRecordingDemand) :
-    androidx.compose.ui.node.ModifierNodeElement<RecordingDemandNode>() {
+    ModifierNodeElement<RecordingDemandNode>() {
     override fun create() = RecordingDemandNode(demand)
     override fun update(node: RecordingDemandNode) = node.retarget(demand)
     override fun equals(other: Any?) = other is RecordingDemandElement && other.demand === demand
@@ -580,8 +588,8 @@ internal fun EtaCouiDialog(
     val sink = remember { EtaDialogActionSink() }
     WarnIfNoHost(show, "dialog")
     // 矮窗口里靠下排列，内容与操作行共享扣除系统边距后的高度。
-    val tall = with(androidx.compose.ui.platform.LocalDensity.current) {
-        androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() >= EtaDialogCenteredMinHeight
+    val tall = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.height.toDp() >= EtaDialogCenteredMinHeight
     }
     val motion = EtaTheme.motion
     EtaModal(show, dismissible, onDismissRequest, onDismissFinished, centered = tall) { progress, _ ->
@@ -641,22 +649,22 @@ internal fun EtaCouiInputDialog(
 ) {
     WarnIfNoHost(visible, "input_dialog")
     val focus = remember { FocusRequester() }
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = visible, title = title, onDismissRequest = onDismissRequest, closeText = "",
-        startAction = { io.github.mangi.eta.ui.components.EtaSheetTextAction(cancelText, onDismissRequest) },
-        endAction = { io.github.mangi.eta.ui.components.EtaSheetTextAction(confirmText, onConfirm, enabled = confirmEnabled, prominent = true) }, scrollContent = true
+        startAction = { EtaSheetTextAction(cancelText, onDismissRequest) },
+        endAction = { EtaSheetTextAction(confirmText, onConfirm, enabled = confirmEnabled, prominent = true) }, scrollContent = true
     ) {
         if (error != null || message != null) Text(error ?: message.orEmpty(), style = EtaTheme.type.footnote,
             color = if (error != null) EtaTheme.colors.dangerText else EtaTheme.colors.textSecondary)
         Column(Modifier.fillMaxWidth()) {
-            io.github.mangi.eta.ui.components.EtaTextField(
+            EtaTextField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 label = placeholder.orEmpty(),
                 useLabelAsPlaceholder = true,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (confirmEnabled) onConfirm() }),
                 trailingIcon = if (value.isNotEmpty()) {
                     {

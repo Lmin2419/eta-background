@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +30,7 @@ internal class AgentMemoryStore(
     fun refreshMemory() {
         memoryState = memoryState.copy(isLoading = true, notice = null)
         scope.launch(Dispatchers.IO) {
-            runCatching {
+            catchUnlessCancelled {
                 val snapshot = AgentMemoryRepository.snapshot()
                 val enabled = AgentMemoryRepository.isEnabled()
                 val contextWindow = RuntimeConfigRepository.currentRuntimeConfig()?.contextWindow
@@ -72,7 +73,7 @@ internal class AgentMemoryStore(
 
     fun setMemoryEnabled(enabled: Boolean) {
         scope.launch(Dispatchers.IO) {
-            runCatching { AgentMemoryRepository.setEnabled(enabled) }
+            catchUnlessCancelled { AgentMemoryRepository.setEnabled(enabled) }
                 .fold(
                     onSuccess = {
                         withContext(Dispatchers.Main) {
@@ -96,7 +97,7 @@ internal class AgentMemoryStore(
         val target = memoryState.draft
         memoryState = memoryState.copy(isSaving = true, notice = null)
         scope.launch(Dispatchers.IO) {
-            runCatching { AgentMemoryRepository.replaceAll(target) }
+            catchUnlessCancelled { AgentMemoryRepository.replaceAll(target) }
                 .fold(
                     onSuccess = { snapshot ->
                         withContext(Dispatchers.Main) {
@@ -132,7 +133,7 @@ internal class AgentMemoryStore(
         if (memoryState.isSaving) return
         memoryState = memoryState.copy(isSaving = true, notice = null)
         scope.launch(Dispatchers.IO) {
-            runCatching { AgentMemoryRepository.replaceAll("") }
+            catchUnlessCancelled { AgentMemoryRepository.replaceAll("") }
                 .fold(
                     onSuccess = {
                         withContext(Dispatchers.Main) {

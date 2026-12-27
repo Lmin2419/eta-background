@@ -19,6 +19,20 @@ class ToolCapabilityProjectionTest {
         assertEquals(groups, projectToolGroups(groups, false, true, true))
     }
 
+    @Test fun containerOmitsPhoneActionsEvenFromTheAllToolsView() {
+        val cards = listOf("terminal", "observe_screen", "search_apps", "launch_app", "wifi_credentials", "device_control",
+            "open_uri", "alarm", "read_file", "browser_read").map(::card)
+        val groups = listOf(ToolGroupUi("device", "设备", cards))
+        for (all in listOf(true, false)) {
+            assertEquals(listOf("terminal", "search_apps", "read_file", "browser_read"),
+                projectToolGroups(groups, all, true, true, harmony = true).single().tools.map { it.id })
+        }
+        val container = AgentToolCapabilities(rootAvailable = false, harmonyContainer = true)
+        assertEquals(null, toolCardAction("terminal", container))
+        assertEquals(null, toolCardAction("observe_screen", container))
+        assertEquals(AgentToolsAction.OpenBrowser, toolCardAction("browser_read", container))
+    }
+
     @Test fun viewingAllDoesNotMutateSourceOrChangeToolOrder() {
         val groups = listOf(ToolGroupUi("root", "增强", listOf(card("wifi_credentials"))))
         assertTrue(projectToolGroups(groups, false, false, false).isEmpty())

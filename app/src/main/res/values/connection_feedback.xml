@@ -1,0 +1,7 @@
+<resources>
+    <string name="failure_previous_unsure">Result unknown. Check what changed before trying again.</string>
+    <string name="failure_no_details">No further details were returned.</string>
+    <string name="failure_computer_lost">Reconnecting. Check the network and wake the computer.</string>
+    <string name="failure_computer_refused">Connection refused. Check the address and pairing settings.</string>
+    <string name="failure_computer_save">Could not save the connection. Check the settings and try again.</string>
+</resources>

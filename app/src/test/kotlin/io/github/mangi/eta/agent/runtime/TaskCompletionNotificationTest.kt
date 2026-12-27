@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.Notification
@@ -243,10 +244,7 @@ class TaskCompletionNotificationTest {
         val main = shadowOf(Looper.getMainLooper())
         main.idleFor(Duration.ofMillis(150))
         val deadline = System.nanoTime() + 5_000_000_000L
-        while (pendingJobs().isNotEmpty() && System.nanoTime() < deadline) {
-            Thread.sleep(5)
-            main.idle()
-        }
+        awaitUntil(deadline, { pendingJobs().isEmpty() }) { main.idle() }
         assertTrue("Completion preference read did not finish", pendingJobs().isEmpty())
     }
 }

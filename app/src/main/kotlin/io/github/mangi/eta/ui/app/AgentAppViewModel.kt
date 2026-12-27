@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.ask.ScreenQuestion
 import android.app.Application
 import android.os.Bundle
 import androidx.compose.runtime.getValue
@@ -75,7 +76,7 @@ internal class AgentAppViewModel(
     val terminalStore = terminalHost.terminal
     val consoleStore = terminalHost.console
     init {
-        io.github.mangi.eta.ui.ask.ScreenQuestion(application, viewModelScope) {
+        ScreenQuestion(application, viewModelScope) {
             state?.hasRunningTaskForCapture != false
         }.start()
         savedStateHandle?.setSavedStateProvider(KEY_SESSION_STATE) {

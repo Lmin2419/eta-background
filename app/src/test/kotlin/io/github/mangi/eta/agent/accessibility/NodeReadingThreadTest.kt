@@ -1,10 +1,12 @@
 package io.github.mangi.eta.agent.accessibility
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
@@ -25,17 +27,21 @@ import org.robolectric.shadows.ShadowAccessibilityNodeInfo
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, shadows = [NodeReadingThreadTest.SlowNode::class])
 class NodeReadingThreadTest {
-    /** 一个很慢的应用：问它有几个子节点要等半秒。 */
+    /** 读子节点时等待主线程完成至少 21 次回调。若错误地在主线程读，半秒超时会触发下方卡顿断言。 */
     @Implements(AccessibilityNodeInfo::class)
     class SlowNode : ShadowAccessibilityNodeInfo() {
         @Implementation override fun getChildCount(): Int {
-            if (slow) { readOn = Thread.currentThread().name; Thread.sleep(SLOW_MS) }
+            if (slow) {
+                readOn = Thread.currentThread().name
+                mainBeats.await(SLOW_MS, TimeUnit.MILLISECONDS)
+            }
             return super.getChildCount()
         }
     }
 
     private companion object {
         const val SLOW_MS = 500L
+        lateinit var mainBeats: CountDownLatch
         @Volatile var slow = false
         @Volatile var readOn: String? = null
     }
@@ -47,17 +53,23 @@ class NodeReadingThreadTest {
             val service = controller.get()
             shadowOf(service).setRootInActiveWindow(AccessibilityNodeInfo.obtain().apply { packageName = "slow.app"; isVisibleToUser = true })
             var snapshot: AgentAccessibilityService.NodeSnapshot? = null
-            slow = true; readOn = null
+            mainBeats = CountDownLatch(21)
+            readOn = null
+            slow = true
             val caller = thread { snapshot = service.captureNodeSnapshot(30) }
             var beats = 0
             var longest = 0L
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
-            while (caller.isAlive && System.nanoTime() < deadline) {
-                main.post { beats++ }
+            awaitUntil(deadline, { !caller.isAlive }) {
+                main.post {
+                    if (readOn != null) {
+                        beats++
+                        mainBeats.countDown()
+                    }
+                }
                 val before = System.nanoTime()
                 shadowOf(Looper.getMainLooper()).idle()
                 longest = maxOf(longest, System.nanoTime() - before)
-                Thread.sleep(8)
             }
             caller.join(1_000)
             assertNotNull("读到了", snapshot)
@@ -81,7 +93,7 @@ class NodeReadingThreadTest {
             var snapshot: AgentAccessibilityService.NodeSnapshot? = null
             val caller = thread { snapshot = service.captureNodeSnapshot(30) }
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
-            while (caller.isAlive && System.nanoTime() < deadline) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+            awaitUntil(deadline, { !caller.isAlive }) { shadowOf(Looper.getMainLooper()).idle() }
             val counted = if (event.windowId >= 0) before + 1 else before
             assertEquals(counted, snapshot!!.contentGeneration)
             assertEquals("之后没有新的变化", counted, service.captureNodeSnapshot(30)!!.contentGeneration)

@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
 import androidx.compose.foundation.layout.size
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
@@ -9,7 +13,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -37,6 +40,7 @@ import io.github.mangi.eta.agent.remote.DesktopBridgeConfig
 import io.github.mangi.eta.agent.remote.DesktopBridgeDefaults
 import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonPair
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
@@ -64,6 +68,8 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
     var token by rememberSaveable { mutableStateOf("") }
     var tokenVisible by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var saveFailure by remember { mutableStateOf<String?>(null) }
+    val saveFailed = stringResource(R.string.failure_computer_save)
     val invalidAddress = stringResource(R.string.desktop_address_invalid)
     val tokenRequired = stringResource(R.string.desktop_token_required)
     val invalidPairing = stringResource(R.string.desktop_pairing_invalid)
@@ -73,6 +79,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
     var advanced by rememberSaveable { mutableStateOf(false) }
 
     fun apply(config: DesktopBridgeConfig) {
+        saveFailure = null
         runCatching { DesktopBridge.configure(context, config) }
             .onSuccess {
                 address = config.address
@@ -80,7 +87,11 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                 pairing = ""
                 error = null
             }
-            .onFailure { error = it.message }
+            .onFailure { failure ->
+                error = saveFailed
+                saveFailure = failure.message?.trim()?.takeUnless { it.isEmpty() || it.equals("null", true) }
+                    ?.let { io.github.mangi.eta.agent.remote.safeDesktopError(it) }
+            }
     }
 
     fun pair(code: String) {
@@ -131,19 +142,18 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    EtaButtonPair(first = {
                         EtaButton(
                             text = stringResource(R.string.desktop_pair),
-                            modifier = Modifier.weight(1f),
                             kind = EtaButtonKind.Tonal,
                             enabled = pairing.isNotBlank(),
                             onClick = { pair(pairing) },
                         )
+                    }) {
                         EtaButton(
                             text = stringResource(R.string.desktop_paste_pair),
-                            modifier = Modifier.weight(1f),
                             kind = EtaButtonKind.Primary,
                             onClick = { pair(context.clipboardText().orEmpty()) },
                         )
@@ -156,6 +166,10 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
+            if (error == saveFailed) saveFailure?.let { detail ->
+                DesktopErrorLink(DesktopBridgeException("settings", detail),
+                    Modifier.padding(horizontal = 32.dp), detailTitle = saveFailed)
+            }
             error?.let {
                 Text(
                     text = it,
@@ -184,7 +198,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                         label = stringResource(R.string.desktop_address),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
                     EtaTextField(
                         value = token,
@@ -201,7 +215,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                                 )
                             }
                         },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
                 }
             }

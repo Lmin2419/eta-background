@@ -1,5 +1,9 @@
 package io.github.mangi.eta.agent.voice
 
+import android.app.KeyguardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import io.github.mangi.eta.assistant.PowerProbe
 import io.github.mangi.eta.assistant.WakeStage
 
@@ -34,17 +38,17 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
     override fun onCreate() {
         super.onCreate()
         setUiEnabled(false)
-        androidx.core.content.ContextCompat.registerReceiver(context,
+        ContextCompat.registerReceiver(context,
             controlReceiver,
             IntentFilter(ACTION_HIDE_FOR_FOREGROUND_OPERATION),
-            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
 
     override fun onCreateContentView(): View = View(context)
 
-    private fun lockedOnAndroid17() = android.os.Build.VERSION.SDK_INT >= 37 &&
-        context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+    private fun lockedOnAndroid17() = Build.VERSION.SDK_INT >= 37 &&
+        context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         super.onPrepareShow(args, showFlags)
@@ -56,7 +60,7 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
         }
         screenContext = EtaAssistantScreenContexts.begin(
             showFlags,
-            if (android.os.Build.VERSION.SDK_INT >= 35) {
+            if (Build.VERSION.SDK_INT >= 35) {
                 args?.parcelsOrNull(KEY_FOREGROUND_ACTIVITIES, ComponentName::class.java).orEmpty()
             } else emptyList(),
         )
@@ -95,9 +99,9 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
             .putExtra(AssistantWakeHelpActivity.PERMISSION, permission)
             .putExtra(AssistantWakeHelpActivity.LOCKED, locked)
         runCatching { startAssistantActivity(intent) }.onFailure {
-            android.widget.Toast.makeText(context, if (permission)
+            Toast.makeText(context, if (permission)
                 io.github.mangi.eta.R.string.native_assistant_overlay_required
-            else io.github.mangi.eta.R.string.power_wake_interrupted, android.widget.Toast.LENGTH_LONG).show()
+            else io.github.mangi.eta.R.string.power_wake_interrupted, Toast.LENGTH_LONG).show()
         }
     }
 

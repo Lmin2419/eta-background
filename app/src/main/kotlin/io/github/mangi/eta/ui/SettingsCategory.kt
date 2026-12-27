@@ -41,7 +41,7 @@ internal enum class SettingsCategory(
         SettingsSection(R.string.settings_sec_files, R.string.ui_enable_terminal_file_tools_18bb43, R.string.ui_linux_tool_environment_314d22, R.string.route_terminal),
     )),
     PhoneTasks(R.string.settings_cat_phone, R.string.settings_cat_phone_summary, EtaHue.Teal, { EtaSymbols.SmartphoneFilled }, listOf(
-        SettingsSection(null, R.string.ui_enable_device_direct_tools_e2d595, R.string.route_scheduled_tasks),
+        SettingsSection(null, R.string.phone_system_title, R.string.ui_enable_device_direct_tools_e2d595, R.string.route_scheduled_tasks),
         SettingsSection(R.string.settings_sec_speed, R.string.light_gui_round_effort_setting),
         SettingsSection(R.string.settings_sec_running, R.string.run_indicators_title, R.string.settings_keep_screen_on, R.string.bg_screen_main_wake_title),
         SettingsSection(R.string.settings_sec_notify, R.string.background_notifications_title, R.string.appearance_task_completion_alerts),
@@ -81,9 +81,19 @@ internal enum class SettingsCategory(
     }
 }
 
+/** 搜索和分类页同步过滤，保留用户之前在安卓上设置的值。 */
+internal val androidOnlySettings = setOf(
+    R.string.light_gui_round_effort_setting, R.string.bg_screen_main_wake_title,
+    R.string.ui_eta_system_assistant_003e9b, R.string.native_assistant_title, R.string.assistant_test_open,
+    R.string.ui_long_press_the_power_button_1958d0, R.string.ui_automatically_set_default_assistant_f86963,
+    R.string.eta_more_assistant_settings, R.string.ui_accessibility_enhancement_tools_8fd257,
+    R.string.ui_enforce_accessibility_55e838, R.string.capability_enhancements,
+)
+
 /** 所有设置行按分类和小组重排：分类 → 按 [SettingsCategory.sections] 顺序的小组。没登记的行放在「外观与通用」最后。 */
-internal fun List<SettingsGroup>.byCategory(): Map<SettingsCategory, List<SettingsGroup>> {
+internal fun List<SettingsGroup>.byCategory(harmony: Boolean = false): Map<SettingsCategory, List<SettingsGroup>> {
     val rows = linkedMapOf<Int, @Composable (String) -> Unit>().also { all -> forEach { all.putAll(it.rows) } }
+    if (harmony) rows.keys.removeAll(androidOnlySettings)
     val stray = rows.keys.filter { SettingsCategory.ofRow(it) == null }
     return SettingsCategory.entries.associateWith { category ->
         val groups = category.sections.mapIndexed { index, section ->

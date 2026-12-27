@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.platform.LocalDensity
+import io.github.mangi.eta.ui.model.UserMessageUi
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,7 +80,7 @@ internal fun PendingReplyIndicator(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp)
-            .heightIn(min = with(androidx.compose.ui.platform.LocalDensity.current) { EtaTheme.type.body.lineHeight.toDp() })
+            .heightIn(min = with(LocalDensity.current) { EtaTheme.type.body.lineHeight.toDp() })
             .testTag(PendingReplyTestTag)
             // 读屏只在出现时读一次固定文案，不随秒数每秒播报。
             .clearAndSetSemantics {
@@ -104,5 +106,5 @@ internal const val ChatPendingReplyKey = "agent-chat-pending-reply"
 internal fun pendingReplyMessageId(entries: List<AgentTimelineEntry>, isStreaming: Boolean): String? {
     if (!isStreaming) return null
     val tail = (entries.lastOrNull() as? AgentTimelineEntry.Message)?.message
-    return (tail as? io.github.mangi.eta.ui.model.UserMessageUi)?.id
+    return (tail as? UserMessageUi)?.id
 }

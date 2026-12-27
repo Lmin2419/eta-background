@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.agent.remote.DesktopCommand
+import io.github.mangi.eta.ui.theme.EtaElevation
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.remote.DesktopApproval
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaButtonSize
@@ -78,7 +83,7 @@ private fun AttentionCard(title: String, body: (@Composable () -> Unit)? = null,
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 8.dp)
-            .etaElevation(io.github.mangi.eta.ui.theme.EtaElevation.E1, EtaTheme.shapes.radiusLg)
+            .etaElevation(EtaElevation.E1, EtaTheme.shapes.radiusLg)
             .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusLg)
             .padding(14.dp)
             .animateContentSize(),
@@ -132,26 +137,42 @@ internal fun DesktopAskCard(count: Int, plan: Boolean, onOpen: () -> Unit) {
     }
 }
 
+/** 重试卡在下一轮就消失。历史消息也要能展开原文，不把服务商的报错直接当回复画出来。 */
+@Composable
+internal fun DesktopErrorLink(error: DesktopBridgeException, modifier: Modifier = Modifier, showSummary: Boolean = false, detailTitle: String? = null) {
+    var details by remember(error.code, error.message) { mutableStateOf(false) }
+    val label = stringResource(R.string.desktop_failure_details)
+    Row(modifier.clickable(onClickLabel = label) { details = true }.heightIn(min = 44.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(if (showSummary) error.display(LocalResources.current) else label,
+            style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+    }
+    if (details) EtaSheet(show = true, title = label, scrollContent = true, onDismissRequest = { details = false }) {
+        DesktopFailureDetails(error, detailTitle)
+    }
+}
+
+/** 发送前被拒时，草稿已放回输入框。换模型不会触发重发。 */
+@Composable
+internal fun DesktopRejectedModelCard(error: DesktopBridgeException, onModel: () -> Unit, onDismiss: () -> Unit) {
+    AttentionCard(title = error.display(LocalResources.current), body = { DesktopErrorLink(error) }) {
+        EtaButton(stringResource(R.string.action_close), onDismiss, modifier = Modifier.weight(1f))
+        EtaButton(stringResource(R.string.desktop_failure_choose), onModel, kind = EtaButtonKind.Primary, modifier = Modifier.weight(1f))
+    }
+}
+
 /** 上一轮出错：一键让电脑接着做（旧版 DSH 不能原地重试时改为重发上一条消息）。 */
 @Composable
 internal fun DesktopRetryCard(message: String?, busy: Boolean, onModel: (() -> Unit)? = null, onRetry: () -> Unit) {
     val hint = desktopFailureHint("", message)
     AttentionCard(
-        title = stringResource(hint?.label ?: R.string.desktop_retry_title),
+        title = stringResource(hint?.labelFor(message) ?: R.string.desktop_retry_title),
         body = message?.takeIf { it.isNotBlank() }?.let { text ->
-            {
-                var details by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(false) }
-                Text(stringResource(R.string.desk37_details), Modifier.clickable { details = true },
-                    style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
-                if (details) io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desk37_details),
-                    scrollContent = true, onDismissRequest = { details = false }) {
-                    DesktopFailureDetails(io.github.mangi.eta.agent.remote.DesktopBridgeException("error", text))
-                }
-            }
+            { DesktopErrorLink(remember(text) { DesktopBridgeException("error", text) }) }
         },
     ) {
         if (hint?.chooseModel == true && onModel != null) {
-            EtaButton(stringResource(R.string.desk37_choose), onModel, enabled = !busy, modifier = Modifier.weight(1f))
+            EtaButton(stringResource(R.string.desktop_failure_choose), onModel, enabled = !busy, modifier = Modifier.weight(1f))
         }
         EtaButton(stringResource(R.string.desktop_retry_action), onRetry, kind = EtaButtonKind.Primary, enabled = !busy, modifier = Modifier.weight(1f))
     }
@@ -160,15 +181,15 @@ internal fun DesktopRetryCard(message: String?, busy: Boolean, onModel: (() -> U
 /** 输入「/」时的命令列表（电脑上这个会话能用的斜杠命令），点一条填进输入框。 */
 @Composable
 internal fun DesktopCommandSuggestions(
-    commands: List<io.github.mangi.eta.agent.remote.DesktopCommand>,
-    onPick: (io.github.mangi.eta.agent.remote.DesktopCommand) -> Unit,
+    commands: List<DesktopCommand>,
+    onPick: (DesktopCommand) -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 8.dp)
-            .etaElevation(io.github.mangi.eta.ui.theme.EtaElevation.E1, EtaTheme.shapes.radiusLg)
+            .etaElevation(EtaElevation.E1, EtaTheme.shapes.radiusLg)
             .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusLg)
             .clip(EtaTheme.shapes.radiusLg)
             .padding(vertical = 6.dp),

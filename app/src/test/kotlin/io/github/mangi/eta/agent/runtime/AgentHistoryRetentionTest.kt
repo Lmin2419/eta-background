@@ -115,7 +115,7 @@ class AgentHistoryRetentionTest {
         AgentRuntimeResultStore.remove(context, request.runId)
         assertTrue(AgentRunCheckpointStore.list(context).isEmpty())
         assertEquals(result, AgentRunArchiveStore.list(context).single().result)
-        AgentRunArchiveStore.remove(context, request.runId)
+        kotlinx.coroutines.runBlocking { AgentRunArchiveStore.remove(context, request.runId) }
         EtaDatabase.get(context).openHelper.readableDatabase.query("SELECT COUNT(*) FROM agent_text_chunks").use {
             assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0))
         }

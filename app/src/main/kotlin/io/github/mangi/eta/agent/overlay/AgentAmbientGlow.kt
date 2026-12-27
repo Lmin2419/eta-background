@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.overlay
 
+import android.graphics.Canvas
+import android.graphics.Path
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.graphics.BlurMaskFilter
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -11,7 +14,7 @@ import io.github.mangi.eta.data.model.AppearanceGlowIntensity
 
 /** 手机任务的流光窗口正亮着时，电脑任务的流光让开，免得同一处画两个光圈。 */
 internal object AmbientGlowRegistry {
-    val phoneGlowShowing = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val phoneGlowShowing = MutableStateFlow(false)
 }
 
 /**
@@ -32,7 +35,7 @@ internal fun edgeShader(colors: IntArray, width: Float, height: Float, rotation:
 
 /** 外层柔光 + 内层亮线，共用一个渐变，看起来是一体的光带。 */
 internal fun strokePaints(
-    shader: android.graphics.Shader?,
+    shader: Shader?,
     color: Int,
     intensity: AppearanceGlowIntensity,
     density: Float,
@@ -60,8 +63,8 @@ internal fun strokePaints(
  * 开始提示：两道光从顶边正中（摄像头那里）分头沿屏幕边缘跑一圈，在底边会合后淡出。
  * [progress] 0→1。
  */
-internal fun android.graphics.Canvas.drawStartSweep(
-    edge: android.graphics.Path,
+internal fun Canvas.drawStartSweep(
+    edge: Path,
     width: Float,
     progress: Float,
     colors: IntArray,
@@ -89,8 +92,8 @@ internal fun android.graphics.Canvas.drawStartSweep(
 }
 
 /** 结束提示：屏幕四周的细光亮起再暗下去一次（像呼吸一下）。[progress] 0→1。 */
-internal fun android.graphics.Canvas.drawEndPulse(
-    edge: android.graphics.Path,
+internal fun Canvas.drawEndPulse(
+    edge: Path,
     width: Float,
     height: Float,
     progress: Float,
@@ -140,8 +143,8 @@ internal object TopBarGeometry {
  * 同时向左右流出去，流到圆角处淡掉，循环往复。[phase] 0→1 是一次流出。
  * [pausedColor] 不为空时只画静止的底光（任务暂停、控制权暂回用户）。
  */
-internal fun android.graphics.Canvas.drawTopBar(
-    edge: android.graphics.Path,
+internal fun Canvas.drawTopBar(
+    edge: Path,
     width: Float,
     cornerRadius: Float,
     colors: IntArray,
@@ -240,8 +243,8 @@ private fun topCenterDistance(measure: PathMeasure, width: Float): Float {
 }
 
 /** 取闭合路径上 [from, to] 一段，跨过起点时分两段拼起来。 */
-internal fun segmentOf(measure: PathMeasure, length: Float, from: Float, to: Float): android.graphics.Path {
-    val out = android.graphics.Path()
+internal fun segmentOf(measure: PathMeasure, length: Float, from: Float, to: Float): Path {
+    val out = Path()
     fun wrap(d: Float) = ((d % length) + length) % length
     val a = wrap(from)
     val b = wrap(to)

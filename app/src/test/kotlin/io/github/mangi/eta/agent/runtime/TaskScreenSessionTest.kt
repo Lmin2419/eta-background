@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitFor
 import io.github.mangi.eta.agent.model.AgentModelClient
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -312,7 +313,9 @@ class TaskScreenSessionTest {
         tools.execute(call("launch_app", """{"package_name":"app.one","execution_location":"background"}"""))
         val observed = tools.execute(call("observe_screen", "{}"))!!
         val id = JSONObject(observed.content).getString("observation_id")
-        Thread.sleep(80)
+        // 观察结果必须跨过旧的过期窗口仍可使用。
+        val validAfter = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(80)
+        check(awaitFor(1_000, { System.nanoTime() >= validAfter }))
         val tapped = tools.execute(call(
             "tap",
             """{"x":1,"y":1,"coordinate_space":"display","observation_id":"$id"}""",
@@ -596,18 +599,23 @@ class TaskScreenSessionTest {
         val firstController = AgentRunController()
         val secondController = AgentRunController()
         // 页面一直没静下来（比如在放视频）：等待会一段一段地等，任务被停止时要马上结束。
+        val entered = CountDownLatch(1)
         val busy = FakeBackend().apply {
             waitResult = """{"ok":false,"code":"UI_NOT_QUIET"}"""
-            onExecute = { name -> if (name == "screen_wait") Thread.sleep(20) }
         }
         val first = session(busy, firstController)
         val second = session(FakeBackend(), secondController)
         first.execute(call("launch_app", """{"package_name":"app.one","execution_location":"background"}"""))
-        val entered = CountDownLatch(1)
+        // 启动后的页面核对也会请求 screen_wait，计时从真正的 wait 开始。
+        busy.onExecute = { name ->
+            if (name == "screen_wait") {
+                entered.countDown()
+                check(awaitFor(2_000, { firstController.isCancelled }))
+            }
+        }
         var error: Throwable? = null
         val worker = Thread {
             try {
-                entered.countDown()
                 first.execute(call("wait", """{"duration_ms":5000}"""))
             } catch (failure: Throwable) {
                 error = failure

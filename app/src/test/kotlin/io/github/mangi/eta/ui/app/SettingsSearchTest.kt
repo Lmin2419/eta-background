@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.view.PixelCopy
 import androidx.compose.foundation.clickable
@@ -67,6 +68,7 @@ class SettingsSearchTest {
         }
         fun hits(word: String) = groups.matchingSettings(word, app::getString).flatMap { it.rows.keys }
         mapOf(
+            "卓易通" to R.string.phone_system_title, "安卓手机" to R.string.phone_system_title,
             "灵动岛" to R.string.appearance_title, "胶囊" to R.string.run_indicators_title, "流光" to R.string.appearance_title,
             "无线调试" to R.string.ui_permission_health_3048bb, "一键" to R.string.ui_permission_health_3048bb, "shizuku" to R.string.ui_permission_health_3048bb,
             "侧键" to R.string.native_assistant_title, "听写" to R.string.speech_settings_title, "密钥" to R.string.ui_model_provider_e8c7f5,
@@ -272,11 +274,7 @@ class SettingsSearchTest {
         try {
             val future = executor.submit<T> { runBlocking { block() } }
             val end = System.nanoTime() + 30_000_000_000L
-            while (!future.isDone) {
-                check(System.nanoTime() < end) { "DataStore did not settle" }
-                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                Thread.sleep(5)
-            }
+            check(awaitUntil(end, { future.isDone }) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }) { "DataStore did not settle" }
             return future.get()
         } finally {
             executor.shutdownNow()

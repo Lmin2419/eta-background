@@ -1,0 +1,24 @@
+<resources>
+    <string name="task_island_switch">切換到安卓？</string>
+    <string name="task_island_confirm">懸浮窗會挪到狀態列下方。</string>
+    <string name="task_island_camera">圍著鏡頭 · %1$s</string>
+    <string name="task_island_below">狀態列下方 · %1$s</string>
+    <string name="task_island_copy">複製位置和原因</string>
+    <string name="task_island_copy_failed">無法複製位置和原因</string>
+    <string name="task_island_access">無障礙浮層</string>
+    <string name="task_island_host">卓易通</string>
+    <string name="task_island_unknown">沒認出卓易通</string>
+    <string name="task_island_android">你選了安卓</string>
+    <string name="task_island_manual">你選了放下面</string>
+    <string name="task_island_no_camera">沒有鏡頭位置</string>
+    <string name="task_island_narrow">鏡頭兩邊放不下</string>
+    <string name="task_island_no_access">無障礙服務未開啟</string>
+    <string name="task_island_fix">這是鴻蒙手機，放到鏡頭位置</string>
+    <string name="task_island_enable">去開無障礙</string>
+    <string name="task_island_unavailable">打不開無障礙設定</string>
+    <string name="task_island_allow">還需要懸浮窗權限才能顯示膠囊。</string>
+    <string name="island_open_chat_to_continue">請開啟對話補充內容</string>
+    <string name="island_review_action">請確認是否允許這項操作</string>
+    <string name="island_review_plan">請檢視並確認計畫</string>
+    <string name="island_answer_question">請開啟對話回答問題</string>
+</resources>

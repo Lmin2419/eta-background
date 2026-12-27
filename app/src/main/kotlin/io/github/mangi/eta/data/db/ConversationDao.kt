@@ -1,5 +1,7 @@
 package io.github.mangi.eta.data.db
 
+import io.github.mangi.eta.data.model.ConversationBranchMessage
+import kotlinx.coroutines.flow.Flow
 import android.database.Cursor
 import androidx.room.Dao
 import androidx.room.Insert
@@ -11,10 +13,10 @@ import androidx.room.Upsert
 @Dao
 internal interface ConversationDao : ChunkedTextDao {
     @Query("SELECT id, substr(title, 1, 80) AS title FROM conversations WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY pinned_at IS NULL, pinned_at DESC, updated_at DESC, id LIMIT 3")
-    fun recentLauncherConversations(): kotlinx.coroutines.flow.Flow<List<LauncherConversation>>
+    fun recentLauncherConversations(): Flow<List<LauncherConversation>>
 
     @Query("SELECT id, substr(title, 1, 80) AS title FROM conversations WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY updated_at DESC, id LIMIT 2")
-    fun recentWidgetConversations(): kotlinx.coroutines.flow.Flow<List<LauncherConversation>>
+    fun recentWidgetConversations(): Flow<List<LauncherConversation>>
 
     @Query(
         "SELECT c.id, c.title, c.reasoning_effort, c.created_at, c.updated_at, c.model_id, c.archived_at, c.pinned_at, c.group_id, " +
@@ -52,7 +54,7 @@ internal interface ConversationDao : ChunkedTextDao {
     suspend fun deleteFromTrash(ids: List<String>)
 
     @Query("SELECT id, title FROM conversations WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id")
-    fun recentlyDeleted(): kotlinx.coroutines.flow.Flow<List<LauncherConversation>>
+    fun recentlyDeleted(): Flow<List<LauncherConversation>>
 
     @Query("UPDATE conversations SET archived_at = :archivedAt, pinned_at = CASE WHEN :archivedAt IS NULL THEN pinned_at ELSE NULL END WHERE id = :conversationId")
     suspend fun updateArchivedAt(conversationId: String, archivedAt: Long?)
@@ -175,7 +177,7 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query("SELECT id, sort_index AS sortIndex, type, (trim(content) != '') AS hasContent, " +
         "CASE WHEN type = 'system_notice' THEN content ELSE '' END AS noticeCode " +
         "FROM conversation_messages WHERE conversation_id = :conversationId ORDER BY sort_index ASC")
-    suspend fun branchMessages(conversationId: String): List<io.github.mangi.eta.data.model.ConversationBranchMessage>
+    suspend fun branchMessages(conversationId: String): List<ConversationBranchMessage>
 
     @Query("SELECT * FROM conversation_messages WHERE conversation_id = :conversationId " +
         "AND sort_index > :after AND sort_index <= :through ORDER BY sort_index ASC LIMIT :limit")

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.components.EtaContextMenu
+import io.github.mangi.eta.ui.components.EtaMenuItem
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -15,6 +17,8 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -36,6 +40,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -73,10 +78,8 @@ internal fun BrowserAddressBar(
 ) {
     val colors = MiuixTheme.colorScheme
     val addressLabel = stringResource(R.string.browser_search_or_address)
-    Row(
-        modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val canRefresh = !focused && snapshot.available && (snapshot.isLoading || !actionPending)
+    BrowserBarRow { compact ->
         AnimatedVisibility(
             visible = !focused,
             enter = fadeIn() + expandHorizontally(),
@@ -89,7 +92,7 @@ internal fun BrowserAddressBar(
                     enabled = !snapshot.canGoBack || !actionPending,
                     onClick = if (snapshot.canGoBack) onBack else onExit,
                 )
-                BrowserControlButton(
+                if (!compact) BrowserControlButton(
                     icon = EtaSymbols.ArrowForward,
                     description = stringResource(R.string.browser_forward),
                     enabled = snapshot.canGoForward && !actionPending,
@@ -106,57 +109,77 @@ internal fun BrowserAddressBar(
                 .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = if (snapshot.url.startsWith("https://")) EtaSymbols.Lock else EtaSymbols.Language,
-                contentDescription = null,
-                modifier = Modifier.size(15.dp),
-                tint = colors.onSurfaceVariantSummary,
-            )
-            Spacer(Modifier.width(8.dp))
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (address.text.isEmpty()) {
-                    Text(
-                        text = addressLabel,
-                        style = MiuixTheme.textStyles.body2,
-                        color = colors.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                BasicTextField(
-                    value = address,
-                    onValueChange = onAddressChange,
-                    singleLine = true,
-                    textStyle = MiuixTheme.textStyles.body2.copy(color = colors.onSurface),
-                    cursorBrush = SolidColor(colors.primary),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { onGo() }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = addressLabel }
-                        .onFocusChanged { onFocusChange(it.isFocused) },
+            // 250dp 横屏再扣掉挖孔后，优先留给输入，不挤掉光标和确认按钮。
+            if (!compact || snapshot.url.startsWith("https://")) {
+                Icon(
+                    imageVector = if (snapshot.url.startsWith("https://")) EtaSymbols.Lock else EtaSymbols.Language,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = colors.onSurfaceVariantSummary,
                 )
+                Spacer(Modifier.width(8.dp))
             }
-            BrowserSubmitAction(
+            BasicTextField(
+                value = address,
+                onValueChange = onAddressChange,
+                singleLine = true,
+                textStyle = MiuixTheme.textStyles.body2.copy(color = colors.onSurface),
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { onGo() }),
+                modifier = Modifier.weight(1f).height(44.dp)
+                    .semantics { contentDescription = addressLabel }
+                    .onFocusChanged { onFocusChange(it.isFocused) },
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        // 提示属于可点击的输入框，读屏由输入框报一次，保留文字的排版信息。
+                        if (address.text.isEmpty()) Box(Modifier.clearAndSetSemantics {}) {
+                            Text(
+                                text = addressLabel,
+                                style = MiuixTheme.textStyles.body2,
+                                color = colors.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+            if (!compact || focused) BrowserSubmitAction(
                 focused = focused,
                 canSubmit = address.text.isNotBlank() && !actionPending,
                 onGo = onGo,
             )
         }
-        AnimatedVisibility(
+        if (!compact) AnimatedVisibility(
             visible = !focused,
             enter = fadeIn() + expandHorizontally(),
             exit = fadeOut() + shrinkHorizontally(),
         ) {
             BrowserRefreshButton(
                 loading = snapshot.isLoading,
-                enabled = !focused && snapshot.available && (snapshot.isLoading || !actionPending),
+                enabled = canRefresh,
                 onClick = onRefreshOrStop,
             )
         }
         BrowserOverflowMenu(
-            items = listOf(
-                BrowserMenuItem(
+            items = buildList {
+                if (compact) {
+                    add(BrowserMenuItem(
+                        text = stringResource(R.string.browser_forward),
+                        enabled = snapshot.canGoForward && !actionPending,
+                        icon = EtaSymbols.ArrowForward,
+                        onClick = onForward,
+                    ))
+                    add(BrowserMenuItem(
+                        text = stringResource(if (snapshot.isLoading) R.string.browser_stop_loading else R.string.browser_refresh),
+                        enabled = canRefresh,
+                        icon = if (snapshot.isLoading) EtaSymbols.Close else EtaSymbols.Refresh,
+                        onClick = onRefreshOrStop,
+                    ))
+                }
+                add(BrowserMenuItem(
                     text = stringResource(
                         if (snapshot.viewportMode == BrowserViewportMode.DESKTOP) {
                             R.string.browser_stage_mobile_mode
@@ -167,28 +190,40 @@ internal fun BrowserAddressBar(
                     enabled = !actionPending,
                     icon = if (snapshot.viewportMode == BrowserViewportMode.DESKTOP) EtaSymbols.Smartphone else EtaSymbols.Computer,
                     onClick = onToggleViewportMode,
-                ),
-                BrowserMenuItem(
+                ))
+                add(BrowserMenuItem(
                     text = stringResource(R.string.browser_open_external),
                     enabled = snapshot.url.startsWith("http://") || snapshot.url.startsWith("https://"),
                     icon = EtaSymbols.OpenInNew,
                     onClick = onOpenExternal,
-                ),
-                BrowserMenuItem(
+                ))
+                add(BrowserMenuItem(
                     text = stringResource(R.string.browser_close_page),
                     enabled = snapshot.available && !actionPending,
                     icon = EtaSymbols.Remove,
                     onClick = onClosePage,
-                ),
-                BrowserMenuItem(
+                ))
+                add(BrowserMenuItem(
                     text = stringResource(R.string.browser_clear_shared_data),
                     enabled = !actionPending,
                     icon = EtaSymbols.Close,
                     destructive = true,
                     onClick = onClearData,
-                ),
-            ),
+                ))
+            },
         )
+    }
+}
+
+@Composable
+private fun BrowserBarRow(content: @Composable RowScope.(compact: Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // 横屏挖孔会再占去一截宽度。窄窗口将前进与刷新放进更多，编辑时才留提交槽。
+        val compact = maxWidth < 320.dp
+        Row(
+            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { content(compact) }
     }
 }
 
@@ -263,9 +298,9 @@ private fun BrowserOverflowMenu(items: List<BrowserMenuItem>) {
             onClick = { anchor.open { expanded = true } },
         )
     }
-    io.github.mangi.eta.ui.components.EtaContextMenu(expanded, onDismiss = { expanded = false }, couiAnchor = anchor) {
+    EtaContextMenu(expanded, onDismiss = { expanded = false }, couiAnchor = anchor) {
         items.forEach { item ->
-            io.github.mangi.eta.ui.components.EtaMenuItem(item.text, item.onClick, enabled = item.enabled,
+            EtaMenuItem(item.text, item.onClick, enabled = item.enabled,
                 destructive = item.destructive, icon = item.icon)
         }
     }

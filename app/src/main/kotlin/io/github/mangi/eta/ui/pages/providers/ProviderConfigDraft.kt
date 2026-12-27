@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import android.content.Context
 import androidx.compose.runtime.saveable.mapSaver
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.CustomBodyFilter
@@ -338,7 +339,7 @@ internal fun ProviderConfigDraft.withAuthMode(mode: String, provider: ProviderSe
     )
 }
 
-internal fun validateProviderDraft(context: android.content.Context, draft: ProviderConfigDraft): String? {
+internal fun validateProviderDraft(context: Context, draft: ProviderConfigDraft): String? {
     if (draft.name.isBlank()) return context.getString(R.string.page_name_cannot_be_empty_ca8984)
     if (!ProviderAuthModes.isOAuth(draft.authMode) && !ProviderUrls.isValidHttpBaseUrl(draft.baseUrl)) {
         return context.getString(R.string.page_base_url_must_be_a_valid_http_s_address_0e7d58)

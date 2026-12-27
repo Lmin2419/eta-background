@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import android.graphics.Color
+import io.github.mangi.eta.R
+import android.widget.Toast
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.core.compat.AppLanguage
+import io.github.mangi.eta.core.compat.LegacyWebView
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -18,9 +24,9 @@ import kotlinx.coroutines.launch
 
 /** WebView 保持在固定窗口内，进出动画由系统合成窗口，避免整页绘制裁剪介入网页渲染。 */
 class AgentBrowserActivity : ComponentActivity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,8 +37,8 @@ class AgentBrowserActivity : ComponentActivity() {
             return
         }
         enableEdgeToEdge()
-        if (io.github.mangi.eta.core.compat.LegacyWebView.unavailable()) {
-            android.widget.Toast.makeText(this, io.github.mangi.eta.R.string.update_webview_42, android.widget.Toast.LENGTH_LONG).show()
+        if (LegacyWebView.unavailable()) {
+            EtaToastCenter.show(this, getString(R.string.device_update_webview), Toast.LENGTH_LONG, leavingApp = true)
             finish()
             return
         }
@@ -47,9 +53,9 @@ class AgentBrowserActivity : ComponentActivity() {
                     captureSceneBackdrop = false,
                     onResolvedDarkModeChange = { isDark ->
                         val style = if (isDark) {
-                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                            SystemBarStyle.dark(Color.TRANSPARENT)
                         } else {
-                            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                         }
                         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                     },

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.theme
 
+import io.github.mangi.eta.data.model.AppearanceSettings
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -161,7 +162,7 @@ fun darkEtaColors() = EtaColors(
 )
 
 /** 主题色的种子：自定义时用自己挑的颜色。 */
-internal fun io.github.mangi.eta.data.model.AppearanceSettings.accentSeedColor(): Color =
+internal fun AppearanceSettings.accentSeedColor(): Color =
     if (accentColor == AppearanceAccentColor.CUSTOM) Color(customAccentArgb.toInt()) else accentColor.seedColor()
 
 /** 同色相换亮度（HSL）。 */

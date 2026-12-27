@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.os.Build
+import android.util.Log
+import kotlinx.coroutines.CompletableDeferred
 import android.content.Context
 import android.os.Process
 import android.os.SystemClock
@@ -81,7 +84,7 @@ internal object StartupTrace {
             val ms = SystemClock.uptimeMillis() - start
             if (io.github.mangi.eta.BuildConfig.DEBUG && name in setOf("guard", "safety", "prefs", "terminal",
                     "root", "settings", "repositories", "xposed")) {
-                android.util.Log.d("EtaStartup", "$name=$ms ms")
+                Log.d("EtaStartup", "$name=$ms ms")
             }
             synchronized(steps) { steps += name to ms }
         }
@@ -90,7 +93,7 @@ internal object StartupTrace {
     fun applicationCreated() {
         val now = SystemClock.uptimeMillis()
         // 「请求启动」的时刻包含了 zygote 分出进程的时间，比进程起来的时刻更接近用户点图标的那一下。
-        val requested = if (android.os.Build.VERSION.SDK_INT >= 33) Process.getStartRequestedUptimeMillis() else 0L
+        val requested = if (Build.VERSION.SDK_INT >= 33) Process.getStartRequestedUptimeMillis() else 0L
         processStart = if (requested in 1..now) requested else Process.getStartUptimeMillis()
         appDone = now
     }
@@ -102,7 +105,7 @@ internal object StartupTrace {
         awaitingFrame = true
     }
 
-    private val firstDraw = kotlinx.coroutines.CompletableDeferred<Unit>()
+    private val firstDraw = CompletableDeferred<Unit>()
 
     /** Keep non-interactive clean-up out of cold start. A service-only process may never draw. */
     suspend fun awaitFirstFrameOrTimeout() {

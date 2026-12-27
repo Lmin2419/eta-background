@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Intent
 import android.media.AudioManager
@@ -42,10 +43,7 @@ class SpeechPlaybackTest {
     private fun start(id: String) {
         playback.speak(id, "回答正文", SpeechSettings(tts = TtsProvider.QWEN), SpeechCredentials(qwenTts = "test-key"))
         val deadline = System.nanoTime() + 3_000_000_000
-        while (playback.state.value.loading && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(1)
-        }
+        awaitUntil(deadline, { !playback.state.value.loading }) { shadowOf(Looper.getMainLooper()).idle() }
         assertNull(playback.state.value.error)
         assertFalse(playback.state.value.loading)
         assertEquals(id, playback.state.value.messageId)
@@ -90,10 +88,7 @@ class SpeechPlaybackTest {
         scope.cancel()
         // 播放端在 IO 线程，取消后需等它退出再回到主线程收尾。
         val deadline = System.nanoTime() + 3_000_000_000
-        while (!outputs.single().closed && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(1)
-        }
+        awaitUntil(deadline, { outputs.single().closed }) { shadowOf(Looper.getMainLooper()).idle() }
         assertTrue(outputs.single().closed)
         assertNull(playback.state.value.messageId)
     }
@@ -116,10 +111,7 @@ class SpeechPlaybackTest {
         try {
             controller.speak("short", "简短回答", SpeechSettings(tts = TtsProvider.QWEN), SpeechCredentials(qwenTts = "test-key"))
             val deadline = System.nanoTime() + 3_000_000_000
-            while (!output.closed && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(1)
-            }
+            awaitUntil(deadline, { output.closed }) { shadowOf(Looper.getMainLooper()).idle() }
             assertTrue(output.finished)
             assertTrue(output.closed)
             assertNull(controller.state.value.error)
@@ -150,10 +142,7 @@ class SpeechPlaybackTest {
             controller.speak("long", text, SpeechSettings(tts = TtsProvider.QWEN), SpeechCredentials(qwenTts = "test-key"))
             fun idleUntil(condition: () -> Boolean) {
                 val deadline = System.nanoTime() + 3_000_000_000
-                while (!condition() && System.nanoTime() < deadline) {
-                    shadowOf(Looper.getMainLooper()).idle()
-                    Thread.sleep(1)
-                }
+                awaitUntil(deadline, { condition() }) { shadowOf(Looper.getMainLooper()).idle() }
             }
             idleUntil { writing.count == 0L && synthesized.get() >= 2 }
             assertEquals(2, synthesized.get())
@@ -180,10 +169,7 @@ class SpeechPlaybackTest {
                 openaiTts = "test-key",
             ))
         val deadline = System.nanoTime() + 3_000_000_000
-        while (!output.closed && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(1)
-        }
+        awaitUntil(deadline, { output.closed }) { shadowOf(Looper.getMainLooper()).idle() }
     }
 
     @Test fun streamingSessionReceivesWholeAnswerOnce() {
@@ -303,10 +289,7 @@ class SpeechPlaybackTest {
                 SpeechCredentials(qwenTts = "test-key"),
             )
             val deadline = System.nanoTime() + 3_000_000_000
-            while (!output.closed && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(1)
-            }
+            awaitUntil(deadline, { output.closed }) { shadowOf(Looper.getMainLooper()).idle() }
             assertEquals(listOf("你好世界。"), segments)
             assertTrue(output.finished)
             assertNull(controller.state.value.error)

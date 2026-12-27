@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.app
 
+import android.content.Context
+import io.github.mangi.eta.agent.runtime.ProcessExitReasons
+import io.github.mangi.eta.agent.terminal.FileActivityPayload
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
 import io.github.mangi.eta.agent.runtime.RunPerformanceSummary
@@ -79,7 +82,7 @@ internal object ConversationMarkdownExporter {
     }
 
     /** 界面语言的导出文案（手机对话、电脑会话共用）。 */
-    fun labels(context: android.content.Context): Labels {
+    fun labels(context: Context): Labels {
         fun text(id: Int) = context.getString(id)
         fun notice(code: SystemNoticeCode) = text(when (code) {
             SystemNoticeCode.Stopped -> R.string.system_notice_stopped
@@ -110,7 +113,7 @@ internal object ConversationMarkdownExporter {
             noticeRuntimeFailed = notice(SystemNoticeCode.RuntimeFailed),
             noticeInterrupted = notice(SystemNoticeCode.Interrupted),
             noticeRunPerformance = notice(SystemNoticeCode.RunPerformance),
-            interruptedReasons = io.github.mangi.eta.agent.runtime.ProcessExitReasons.labels(context),
+            interruptedReasons = ProcessExitReasons.labels(context),
         )
     }
 
@@ -165,7 +168,7 @@ internal object ConversationMarkdownExporter {
         is ToolActivityMessageUi -> buildList {
             add(labels.toolLineFormat.format(toolName, labels.toolStatus(status)))
             command?.takeIf { it.isNotBlank() }?.let { raw ->
-                val formatted = io.github.mangi.eta.agent.terminal.FileActivityPayload
+                val formatted = FileActivityPayload
                     .decode(raw)?.toMarkdownBlock()
                     ?: raw
                 if (formatted.isNotBlank()) add(formatted)

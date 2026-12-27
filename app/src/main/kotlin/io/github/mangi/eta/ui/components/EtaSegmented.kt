@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,16 +32,16 @@ internal fun EtaSegmented(
 ) {
     if (items.isEmpty()) return
     val motion = EtaTheme.motion
-    val backdrop = io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop.current?.layer
+    val backdrop = LocalEtaCouiBackdrop.current?.layer
     if (replay == null && enabled && selectedIndex in items.indices && backdrop != null && !motion.reduceMotion &&
-        !EtaTheme.colors.increasedContrast && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) {
+        !EtaTheme.colors.increasedContrast && LocalDensity.current.fontScale <= 1.3f) {
         top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow(tabs = items, selectedIndex = selectedIndex,
             onSelect = onSelectedIndexChange, backdrop = backdrop, modifier = modifier.fillMaxWidth(),
             height = 32.dp, trackColor = EtaTheme.colors.controlFill, indicatorColor = EtaTheme.colors.segmentSelection,
             selectedContentColor = EtaTheme.colors.textPrimary, contentColor = EtaTheme.colors.textSecondary)
         return
     }
-    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val direction = LocalLayoutDirection.current
     val grid = remember { intArrayOf(0) }
     var drag by remember(items, enabled) { mutableStateOf<Float?>(null) }
     val choose by rememberUpdatedState(onSelectedIndexChange)

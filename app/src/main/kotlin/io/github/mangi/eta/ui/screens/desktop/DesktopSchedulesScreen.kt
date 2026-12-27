@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaFormPage
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.agent.remote.DesktopSessionsState
 import java.util.Locale
 import java.time.LocalDate
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.remote.DesktopBridge
 import io.github.mangi.eta.agent.remote.DesktopBridgeClient
+import io.github.mangi.eta.agent.remote.DesktopConnectionIssue
 import io.github.mangi.eta.agent.remote.DesktopBridgeException
 import io.github.mangi.eta.agent.remote.DesktopSchedule
 import io.github.mangi.eta.agent.remote.DesktopScheduleDelivery
@@ -149,7 +152,7 @@ internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) 
             !connected -> item(key = "offline") {
                 ListEmptyState(
                     title = stringResource(R.string.desktop_schedule_offline),
-                    summary = (connection as? DesktopBridgeClient.State.Connecting)?.lastError ?: (connection as? DesktopBridgeClient.State.Unauthorized)?.message,
+                    summary = DesktopConnectionIssue.from(connection)?.let { stringResource(it.label) },
                     icon = EtaSymbols.Schedule,
                     // 空状态的按钮要能解决问题（苹果 ContentUnavailableView 的写法）：去连电脑，而不是「返回」（顶栏已有返回）。
                     action = { EtaButton(stringResource(R.string.desktop_configure), onOpenSettings) },
@@ -270,7 +273,7 @@ internal fun DesktopScheduleDetail(
         }
     }
 
-    io.github.mangi.eta.ui.components.EtaSheet(show = !confirmDelete && !history, title = schedule.title.ifBlank { stringResource(R.string.desktop_schedule_title) }, onDismissRequest = onDismiss) {
+    EtaSheet(show = !confirmDelete && !history, title = schedule.title.ifBlank { stringResource(R.string.desktop_schedule_title) }, onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 schedule.prompt, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
@@ -373,7 +376,7 @@ private fun DesktopScheduleHistoryDialog(
     }
     LaunchedEffect(schedule.id) { load(null) }
 
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_schedule_history), onDismissRequest = onDismiss) {
+    EtaSheet(show = true, title = stringResource(R.string.desktop_schedule_history), onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val list = records
             when {
@@ -452,7 +455,7 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
         }
     }
 
-    io.github.mangi.eta.ui.components.EtaFormPage(
+    EtaFormPage(
         show = true,
         title = stringResource(if (schedule == null) R.string.desktop_schedule_new else R.string.desktop_schedule_edit),
         onDismissRequest = onDismiss,

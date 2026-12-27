@@ -81,21 +81,19 @@ internal object ScheduledTaskScheduleCalculator {
             ScheduledTaskTriggerKind.DAILY -> {
                 val hour = schedule.hour.coerceIn(0, 23)
                 val minute = schedule.minute.coerceIn(0, 59)
-                findNextCalendarOccurrence(afterMs, zone, quietHours) { date ->
-                    date.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-                }
+                findNextCalendarOccurrence(afterMs, zone, quietHours, hour, minute)
             }
             ScheduledTaskTriggerKind.WEEKDAYS -> {
                 val hour = schedule.hour.coerceIn(0, 23)
                 val minute = schedule.minute.coerceIn(0, 59)
                 val weekdays = setOf(1, 2, 3, 4, 5)
-                findNextWeeklyOccurrence(afterMs, zone, hour, minute, weekdays, quietHours)
+                findNextCalendarOccurrence(afterMs, zone, quietHours, hour, minute, weekdays)
             }
             ScheduledTaskTriggerKind.WEEKLY -> {
                 val hour = schedule.hour.coerceIn(0, 23)
                 val minute = schedule.minute.coerceIn(0, 59)
                 val days = schedule.daysOfWeek.filter { it in 1..7 }.toSet().ifEmpty { setOf(1) }
-                findNextWeeklyOccurrence(afterMs, zone, hour, minute, days, quietHours)
+                findNextCalendarOccurrence(afterMs, zone, quietHours, hour, minute, days)
             }
             ScheduledTaskTriggerKind.INTERVAL -> {
                 val intervalMinutes = schedule.intervalMinutes.coerceIn(MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES)
@@ -208,6 +206,7 @@ internal object ScheduledTaskScheduleCalculator {
         nowMs: Long,
         defaultZone: ZoneId = ZoneId.systemDefault(),
         charging: Boolean = false,
+        alreadyRunning: Boolean = false,
     ): MisfireDecision {
         if (task.schedule.requiresCharging && !charging) {
             return MisfireDecision.Skip(AppStrings.get(R.string.scheduled_skip_unplugged, "本次到点时未在充电，已跳过"))
@@ -219,6 +218,9 @@ internal object ScheduledTaskScheduleCalculator {
             return MisfireDecision.Skip(
                 AppStrings.get(R.string.scheduled_skip_quiet_hours, "当前处于免打扰时段，已跳过本次执行"),
             )
+        }
+        if (alreadyRunning) {
+            return MisfireDecision.Skip(AppStrings.get(R.string.scheduled_skip_overlap_running, "上次还在运行，已跳过本次执行"))
         }
         val delayMs = (nowMs - scheduledForAt).coerceAtLeast(0L)
         // 2 分钟以内视为正常系统抖动（Android Doze / 精确闹钟唤醒耗时），按准点执行处理。
@@ -440,32 +442,17 @@ internal object ScheduledTaskScheduleCalculator {
         afterMs: Long,
         zone: ZoneId,
         quietHours: ScheduledTaskQuietHours,
-        projector: (ZonedDateTime) -> ZonedDateTime,
-    ): Long? {
-        val base = Instant.ofEpochMilli(afterMs).atZone(zone)
-        for (offsetDays in 0..366) {
-            val candidate = projector(base.plusDays(offsetDays.toLong()))
-            val epochMs = candidate.toInstant().toEpochMilli()
-            if (epochMs > afterMs && !isInQuietHours(epochMs, quietHours, zone)) {
-                return epochMs
-            }
-        }
-        return null
-    }
-
-    private fun findNextWeeklyOccurrence(
-        afterMs: Long,
-        zone: ZoneId,
         hour: Int,
         minute: Int,
-        daysOfWeek: Set<Int>,
-        quietHours: ScheduledTaskQuietHours,
+        daysOfWeek: Set<Int>? = null,
     ): Long? {
-        val base = Instant.ofEpochMilli(afterMs).atZone(zone)
+        // 只由当地日期构造候选时间。春季不存在的时间顺延一个时差，
+        // 秋季重叠的时间只取第一次，不继承查询时刻碰巧所处的偏移量。
+        val base = Instant.ofEpochMilli(afterMs).atZone(zone).toLocalDate()
         for (offsetDays in 0..366) {
             val day = base.plusDays(offsetDays.toLong())
-            if (day.dayOfWeek.value !in daysOfWeek) continue
-            val candidate = day.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
+            if (daysOfWeek != null && day.dayOfWeek.value !in daysOfWeek) continue
+            val candidate = day.atTime(hour, minute).atZone(zone)
             val epochMs = candidate.toInstant().toEpochMilli()
             if (epochMs > afterMs && !isInQuietHours(epochMs, quietHours, zone)) {
                 return epochMs
@@ -511,8 +498,11 @@ internal object ScheduledTaskScheduleCalculator {
                 cursor = cursor.plusMinutes(1)
                 continue
             }
+            // Cron 只匹配真实存在的当地分钟，重复出现的当地分钟也只触发一次。
             val epochMs = cursor.toInstant().toEpochMilli()
-            if (epochMs > afterMs && !isInQuietHours(epochMs, quietHours, zone)) {
+            if (epochMs > afterMs && cursor.offset == cursor.withEarlierOffsetAtOverlap().offset &&
+                !isInQuietHours(epochMs, quietHours, zone)
+            ) {
                 return epochMs
             }
             cursor = cursor.plusMinutes(1)
@@ -556,7 +546,7 @@ internal object ScheduledTaskScheduleCalculator {
         return result.takeIf { it.isNotEmpty() }
     }
 
-    private val HH_MM_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+    internal val HH_MM_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
     /** 将 ISO-8601 或本地 `yyyy-MM-dd HH:mm` 解析为 epochMs，供模型工具使用。 */
     fun parseIsoOrLocalDateTime(raw: String, defaultZone: ZoneId = ZoneId.systemDefault()): Long? {

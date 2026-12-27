@@ -168,7 +168,7 @@ class AgentRunArchiveStoreTest {
             )
         )
 
-        AgentRunArchiveStore.remove(context, "run-1")
+        kotlinx.coroutines.runBlocking { AgentRunArchiveStore.remove(context, "run-1") }
 
         assertEquals(emptyList<AgentRunArchiveStore.ArchivedRun>(), AgentRunArchiveStore.list(context))
     }

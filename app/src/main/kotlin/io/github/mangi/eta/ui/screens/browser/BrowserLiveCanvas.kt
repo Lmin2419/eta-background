@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.mangi.eta.ui.components.rememberDrawPhasePulse
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -121,12 +124,15 @@ internal fun BrowserLiveCanvas(
     var liveSurfaceUnavailable by remember(session) { mutableStateOf(false) }
 
     // 仅在未能绑定 GPU 活体 Surface 且页面活跃时，使用低开销内存帧流兜底刷新；空闲立即停刷。
-    LaunchedEffect(session, snapshot.available, snapshot.isLoading, snapshot.isAgentActive, liveSurfaceReady) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, session, snapshot.available, snapshot.isLoading, snapshot.isAgentActive, liveSurfaceReady) {
         if (!snapshot.available || liveSurfaceReady) return@LaunchedEffect
-        withContext(Dispatchers.IO) { session.refreshLiveFrame() }
-        while (snapshot.isLoading || snapshot.isAgentActive) {
-            delay(if (snapshot.isLoading) 420L else 320L)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             withContext(Dispatchers.IO) { session.refreshLiveFrame() }
+            while (snapshot.isLoading || snapshot.isAgentActive) {
+                delay(if (snapshot.isLoading) 420L else 320L)
+                withContext(Dispatchers.IO) { session.refreshLiveFrame() }
+            }
         }
     }
 

@@ -1,5 +1,20 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.core.catchUnlessCancelled
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopBridgeClient
+import io.github.mangi.eta.agent.voice.EtaVoiceAssistActivity
+import io.github.mangi.eta.config.BgScreenMainWake
+import io.github.mangi.eta.ui.app.OverlayPermissionSettings
+import io.github.mangi.eta.ui.components.EtaHaptics
+import io.github.mangi.eta.ui.components.EtaSearchField
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.notifications.TaskLockScreenPreference
+import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.labelRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -57,6 +72,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
+import io.github.mangi.eta.ui.components.PhoneSystemPicker
 import io.github.mangi.eta.ui.screens.settings.ThemePresetPreference
 import io.github.mangi.eta.data.repository.ImageGenSettingsRepository
 import io.github.mangi.eta.data.model.ImageGenSettings
@@ -121,10 +138,10 @@ internal fun SettingsScreen(
 ) {
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val field = mapOf<String, @Composable () -> Unit>("settings-search" to {
-        io.github.mangi.eta.ui.components.EtaSearchField(query, { query = it }, stringResource(R.string.hig_settings_search),
+        EtaSearchField(query, { query = it }, stringResource(R.string.hig_settings_search),
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).heightIn(min = homeTouchHeight(44.dp)))
     }) + (if (query.isBlank()) home else emptyMap())
-    androidx.activity.compose.BackHandler(query.isNotBlank()) { query = "" }
+    BackHandler(query.isNotBlank()) { query = "" }
     HomeTouchTargets {
         SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
             searchQuery = query.takeIf { it.isNotBlank() }, onClearSearch = { query = "" }, header = field, footer = footer)
@@ -166,12 +183,14 @@ internal fun SettingsPageContent(
     val coroutineScope = rememberCoroutineScope()
     var taskNotificationsEnabled by remember { mutableStateOf(AgentExecutionService.taskNotificationsEnabled(context)) }
     val capabilities = rememberDeviceCapabilities()
+    val harmony = capabilities.tools.harmonyContainer
+    val permissions = HarmonySettings.permissions(permissionHealthState, harmony)
     val enhancementHistory = remember(context.applicationContext) { EnhancementSettingsHistory(context) }
     var hasConnectedFramework by remember { mutableStateOf(enhancementHistory.hasConnected) }
 
     // 悬浮窗权限状态：授权后从系统设置返回时（ON_RESUME）刷新。
     var overlayGranted by remember {
-        mutableStateOf(android.provider.Settings.canDrawOverlays(context))
+        mutableStateOf(Settings.canDrawOverlays(context))
     }
     var accessibilityGranted by remember {
         mutableStateOf(isAgentAccessibilityEnabled(context))
@@ -197,13 +216,13 @@ internal fun SettingsPageContent(
                 checkingUpdate = false
                 val release = result.getOrNull()
                 when {
-                    result.isFailure -> io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    result.isFailure -> EtaToastCenter.show(
                         context.applicationContext,
                         context.getString(R.string.ui_update_check_failed),
                         Toast.LENGTH_SHORT,
                     )
                     release != null && release.versionCode > io.github.mangi.eta.BuildConfig.VERSION_CODE -> availableUpdate = release
-                    else -> io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    else -> EtaToastCenter.show(
                         context.applicationContext,
                         context.getString(R.string.ui_update_already_latest),
                         Toast.LENGTH_SHORT,
@@ -288,7 +307,7 @@ internal fun SettingsPageContent(
                 savedDefaultEffort = chosen
                 Prefs.reconcileAgentPreferences(EtaApp.serviceInstance)
             } else {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     context.applicationContext,
                     context.getString(R.string.settings_write_failed),
                     Toast.LENGTH_SHORT,
@@ -351,7 +370,7 @@ internal fun SettingsPageContent(
     // 只在设置页用户明确提交电源键选项时推送。系统助理由用户在系统中选择，刷新时只读。
     val openAssistantSettings: () -> Unit = {
         if (!AssistantRoleHelper.openSystemSettings(context)) {
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT)
+            EtaToastCenter.show(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT)
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -359,7 +378,7 @@ internal fun SettingsPageContent(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 taskNotificationsEnabled = AgentExecutionService.taskNotificationsEnabled(context)
-                overlayGranted = android.provider.Settings.canDrawOverlays(context)
+                overlayGranted = Settings.canDrawOverlays(context)
                 accessibilityGranted = isAgentAccessibilityEnabled(context)
                 accessibilityProtectionEnabled =
                     AccessibilityProtectionClient.isEnabled(context)
@@ -630,6 +649,9 @@ internal fun SettingsPageContent(
                         onClick = { onNavigate(AppRoute.ImageGenSettings) },
                     )
                 }
+                put(R.string.phone_system_title) {
+                    PhoneSystemPicker(rememberPhoneSystem())
+                }
                 put(R.string.ui_enable_device_direct_tools_e2d595) { title ->
                     SwitchPref(
                         context = context,
@@ -703,11 +725,16 @@ internal fun SettingsPageContent(
                 put(R.string.background_notifications_title) { title ->
                     EtaArrowPreference(
                         title = title,
-                        summary = stringResource(if (taskNotificationsEnabled) R.string.background_notifications_enabled
+                        summary = stringResource(if (harmony) R.string.harmony_notifications
+                            else if (taskNotificationsEnabled) R.string.background_notifications_enabled
                             else R.string.background_notifications_disabled),
                         startAction = { EtaPreferenceIcon(icon = EtaSymbols.Notifications, tint = EtaPreferenceColors.Indigo) },
-                        onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) },
+                        onClick = {
+                            HarmonySettings.explain(context, "notifications")
+                            runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                                .onFailure { onNavigate(AppRoute.Permissions) }
+                        },
                     )
                 }
                 put(R.string.appearance_task_completion_alerts) { title ->
@@ -718,7 +745,7 @@ internal fun SettingsPageContent(
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(taskCompletionAlertsEnabled = enabled) }
                         } })
-                    io.github.mangi.eta.ui.notifications.TaskLockScreenPreference()
+                    TaskLockScreenPreference()
                 }
                 put(R.string.settings_keep_screen_on) {
                     // 14.1：上游的常亮开关拆成三档，默认「前台操作和对话时」。
@@ -727,7 +754,7 @@ internal fun SettingsPageContent(
                 put(R.string.run_indicators_title) { title ->
                     // 31.1 的「运行进度显示在」2026122105 搬进外观页的「运行提示」，和流光、电脑任务的胶囊放在一起选。
                     EtaArrowPreference(title = title,
-                        summary = stringResource(R.string.layout_run_indicators_entry_summary),
+                        summary = stringResource(if (harmony) R.string.harmony_indicators else R.string.layout_run_indicators_entry_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.Timelapse, tint = EtaPreferenceColors.Indigo) },
                         onClick = { onNavigate(AppRoute.AppearanceSettings) })
                 }
@@ -775,6 +802,7 @@ internal fun SettingsPageContent(
                 put(R.string.speech_settings_title) { title ->
                     EtaArrowPreference(
                         title = title,
+                        summary = if (harmony) stringResource(R.string.harmony_assistant) else null,
                         startAction = { EtaPreferenceIcon(icon = EtaSymbols.Mic, tint = EtaPreferenceColors.Pink) },
                         onClick = { onNavigate(AppRoute.SpeechSettings) },
                     )
@@ -783,16 +811,16 @@ internal fun SettingsPageContent(
                     LanguagePreference(iconTint = EtaPreferenceColors.Pink)
                 }
                 put(R.string.settings_haptics_title) { title ->
-                    val hapticsContext = androidx.compose.ui.platform.LocalContext.current
+                    val hapticsContext = LocalContext.current
                     val hapticsOn by remember(hapticsContext) {
-                        io.github.mangi.eta.ui.components.EtaHaptics.init(hapticsContext)
-                        io.github.mangi.eta.ui.components.EtaHaptics.enabled
+                        EtaHaptics.init(hapticsContext)
+                        EtaHaptics.enabled
                     }.collectAsState()
                     EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.layout_settings_haptics_summary),
                         checked = hapticsOn,
                         startAction = { EtaPreferenceIcon(EtaSymbols.Vibration, tint = EtaPreferenceColors.Pink) },
-                        onCheckedChange = { io.github.mangi.eta.ui.components.EtaHaptics.setEnabled(hapticsContext, it) })
+                        onCheckedChange = { EtaHaptics.setEnabled(hapticsContext, it) })
                 }
                 put(R.string.data_backup_title) { title ->
                     EtaArrowPreference(
@@ -838,7 +866,7 @@ internal fun SettingsPageContent(
                             summary = stringResource(R.string.assistant_oppo_test_hint),
                             startAction = { EtaPreferenceIcon(EtaSymbols.PlayArrow, tint = EtaPreferenceColors.Orange) },
                             onClick = {
-                                val intent = Intent(context, io.github.mangi.eta.agent.voice.EtaVoiceAssistActivity::class.java)
+                                val intent = Intent(context, EtaVoiceAssistActivity::class.java)
                                     .setAction(Intent.ACTION_ASSIST)
                                 if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 context.startActivity(intent)
@@ -879,7 +907,7 @@ internal fun SettingsPageContent(
                                         context, target, targetPrefs.getBoolean(autoKey, Prefs.Keys.BOOLEAN_DEFAULTS.getValue(autoKey)),
                                     )
                                 } else {
-                                    io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                                    EtaToastCenter.show(
                                         context.applicationContext,
                                         context.getString(R.string.settings_write_failed),
                                         Toast.LENGTH_SHORT,
@@ -934,6 +962,7 @@ internal fun SettingsPageContent(
                 put(R.string.ui_floating_window_permissions_076b77) { title ->
                     EtaArrowPreference(
                         title = title,
+                        summary = if (harmony) stringResource(R.string.overlay_settings_harmony) else null,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = EtaSymbols.Layers,
@@ -954,7 +983,7 @@ internal fun SettingsPageContent(
                             )
                         },
                         onClick = {
-                            io.github.mangi.eta.ui.app.OverlayPermissionSettings.open(context)
+                            OverlayPermissionSettings.open(context)
                         },
                     )
                 }
@@ -984,7 +1013,7 @@ internal fun SettingsPageContent(
                         onClick = {
                             runCatching {
                                 context.startActivity(
-                                    android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
                                 )
                             }
                         },
@@ -1015,7 +1044,7 @@ internal fun SettingsPageContent(
                                             context.getString(R.string.accessibility_protection_rejected)
                                     }
                                     if (failureMessage != null) {
-                                        io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                                        EtaToastCenter.show(
                                             context.applicationContext,
                                             failureMessage,
                                             Toast.LENGTH_SHORT,
@@ -1111,8 +1140,8 @@ internal fun SettingsPageContent(
             }
         }
     }
-    val resources = androidx.compose.ui.platform.LocalResources.current
-    val categories = originalGroups.byCategory()
+    val resources = LocalResources.current
+    val categories = originalGroups.byCategory(harmony)
     val searchHits = if (searchQuery == null) emptyList() else categories.searchGroups().matchingSettings(searchQuery, resources::getString)
     val rows = buildMap<String, @Composable () -> Unit> {
         putAll(header)
@@ -1121,7 +1150,7 @@ internal fun SettingsPageContent(
                 searchQuery != null -> searchHits.forEach { putSearchResults(it) }
                 category != null -> {
                     // 第一组没有组标题时，和大标题之间留一点空。
-                    if (category.sections.first().title == null) put("top") { androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp)) }
+                    if (category.sections.first().title == null) put("top") { Spacer(Modifier.height(8.dp)) }
                     categories[category].orEmpty().forEach { group -> put(group.key) { group.Content() } }
                 }
                 else -> {
@@ -1138,16 +1167,16 @@ internal fun SettingsPageContent(
                                     SettingsCategory.Conversation -> startupConversationItems[startupConversationModes.indexOf(startupConversationMode)]
                                     SettingsCategory.Tools -> featureValue(agentPrefs, Prefs.Keys.AGENT_BROWSER_TOOLS,
                                         R.string.layout_web_on, R.string.layout_web_off)
-                                    SettingsCategory.PhoneTasks -> featureValue(agentPrefs, Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
+                                    SettingsCategory.PhoneTasks -> if (harmony) stringResource(R.string.phone_system_harmony) else featureValue(agentPrefs, Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
                                         R.string.layout_phone_on, R.string.layout_phone_off)
                                     SettingsCategory.Computer -> {
-                                        val link by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
-                                        stringResource(if (link is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
+                                        val link by DesktopBridge.client.state.collectAsState()
+                                        stringResource(if (link is DesktopBridgeClient.State.Connected)
                                             R.string.desktop_link_connected else R.string.layout_pc_disconnected)
                                     }
-                                    SettingsCategory.Assistant -> assistantRoleStatus.displayValue()
+                                    SettingsCategory.Assistant -> if (harmony) stringResource(R.string.speech_settings_title) else assistantRoleStatus.displayValue()
                                     SettingsCategory.Permissions -> {
-                                        val missing = permissionHealthState.missingCount()
+                                        val missing = permissions.missingCount()
                                         if (missing > 0) stringResource(R.string.layout_missing, missing)
                                         else stringResource(R.string.eta_permissions_ready)
                                     }
@@ -1155,14 +1184,19 @@ internal fun SettingsPageContent(
                                     SettingsCategory.About -> io.github.mangi.eta.BuildConfig.VERSION_CODE.toString()
                                 }
                             }
-                            SettingsCategoryCard(shown, permissionHealthState, values, onNavigate)
+                            SettingsCategoryCard(shown, permissions, values, onNavigate)
                         }
                     }
                     putAll(footer)
                 }
             }
             if (allowSearchEmptyState && !searchQuery.isNullOrBlank() && searchHits.isEmpty()) put("empty") {
-                io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty), action = { EtaButton(stringResource(R.string.eta_clear_search), onClearSearch) })
+                ListEmptyState(stringResource(R.string.hub_settings_search_empty), action = { EtaButton(stringResource(R.string.eta_clear_search), onClearSearch) })
+            }
+        } else if (harmony) {
+            put("assistant_unavailable") {
+                Text(stringResource(R.string.harmony_assistant), Modifier.padding(16.dp),
+                    style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
             }
         } else {
             put("assistant_details_description") {
@@ -1245,12 +1279,12 @@ internal fun SettingsPageContent(
 }
 
 @Composable
-private fun featureValue(prefs: android.content.SharedPreferences?, key: String,
-    @androidx.annotation.StringRes enabled: Int, @androidx.annotation.StringRes disabled: Int): String {
+private fun featureValue(prefs: SharedPreferences?, key: String,
+    @StringRes enabled: Int, @StringRes disabled: Int): String {
     val default = Prefs.Keys.BOOLEAN_DEFAULTS[key] ?: true
     var checked by remember(prefs, key) { mutableStateOf(prefs?.getBoolean(key, default) ?: default) }
     DisposableEffect(prefs, key) {
-        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { source, changed ->
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { source, changed ->
             if (changed == key || changed == null) checked = source.getBoolean(key, default)
         }
         prefs?.registerOnSharedPreferenceChangeListener(listener)
@@ -1296,7 +1330,7 @@ private fun KeepScreenOnModePreference(context: Context, prefs: SharedPreference
             if (Prefs.setKeepScreenOnMode(selected, prefs)) {
                 mode = selected
             } else {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     context.applicationContext,
                     R.string.settings_write_failed,
                     Toast.LENGTH_SHORT,
@@ -1309,14 +1343,14 @@ private fun KeepScreenOnModePreference(context: Context, prefs: SharedPreference
 /** 31.1：自动 / 悬浮胶囊 / 系统实况通知。写入失败时回滚并提示，和 [KeepScreenOnModePreference] 一致。 */
 @Composable
 private fun BgScreenMainWakePreference(context: Context, prefs: SharedPreferences?) {
-    val modes = io.github.mangi.eta.config.BgScreenMainWake.entries
+    val modes = BgScreenMainWake.entries
     var mode by remember(prefs) { mutableStateOf(Prefs.bgScreenMainWake(prefs)) }
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.bg_screen_main_wake_title),
         summary = stringResource(when (mode) {
-            io.github.mangi.eta.config.BgScreenMainWake.NEVER -> R.string.bg_screen_main_wake_never_summary
-            io.github.mangi.eta.config.BgScreenMainWake.SCHEDULED -> R.string.bg_screen_main_wake_scheduled_summary
-            io.github.mangi.eta.config.BgScreenMainWake.ALWAYS -> R.string.bg_screen_main_wake_always_summary
+            BgScreenMainWake.NEVER -> R.string.bg_screen_main_wake_never_summary
+            BgScreenMainWake.SCHEDULED -> R.string.bg_screen_main_wake_scheduled_summary
+            BgScreenMainWake.ALWAYS -> R.string.bg_screen_main_wake_always_summary
         }),
         items = listOf(
             stringResource(R.string.bg_screen_main_wake_never),
@@ -1331,7 +1365,7 @@ private fun BgScreenMainWakePreference(context: Context, prefs: SharedPreference
             if (Prefs.setBgScreenMainWake(selected, prefs)) {
                 mode = selected
             } else {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     context.applicationContext,
                     R.string.settings_write_failed,
                     Toast.LENGTH_SHORT,
@@ -1404,7 +1438,7 @@ internal fun SwitchPref(
                     Prefs.reconcileAgentPreferences(EtaApp.serviceInstance)
                 }
             } else {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     context.applicationContext,
                     context.getString(R.string.settings_write_failed),
                     Toast.LENGTH_SHORT,
@@ -1447,16 +1481,16 @@ private fun isAgentAccessibilityEnabled(context: Context): Boolean {
         context,
         AgentAccessibilityService::class.java
     ).flattenToString()
-    val enabledServices = android.provider.Settings.Secure.getString(
+    val enabledServices = Settings.Secure.getString(
         context.contentResolver,
-        android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
     ).orEmpty()
     return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
 }
 
 @Composable
 internal fun ExportDiagnosticsPreference() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var exportingDiagnostics by remember { mutableStateOf(false) }
     val savedText = stringResource(R.string.background_diagnostics_saved)
@@ -1464,12 +1498,17 @@ internal fun ExportDiagnosticsPreference() {
     val exportDiagnostics = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) coroutineScope.launch {
             exportingDiagnostics = true
-            val saved = runCatching { withContext(Dispatchers.IO) {
-                val report = RuntimeDiagnostics.snapshot(context.applicationContext)
-                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
-            } }.isSuccess
-            exportingDiagnostics = false
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, if (saved) savedText else failedText, Toast.LENGTH_SHORT)
+            val saved = try {
+                catchUnlessCancelled {
+                    withContext(Dispatchers.IO) {
+                        val report = RuntimeDiagnostics.snapshot(context.applicationContext)
+                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
+                    }
+                }.isSuccess
+            } finally {
+                exportingDiagnostics = false
+            }
+            EtaToastCenter.show(context, if (saved) savedText else failedText, Toast.LENGTH_SHORT)
         }
     }
 

@@ -1,5 +1,17 @@
 package io.github.mangi.eta.ui.screens.usage
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaCheckmarkRow
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
+import io.github.mangi.eta.ui.components.EtaSegmented
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.ListEmptyState
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -76,8 +88,8 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
         val empty = data.byModelWeek.isEmpty() && data.days.all { it.second.total == 0L }
         // 一周都没有记录：给一句话，不画一张空图表。
         if (empty) item(key = "empty") {
-            io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.usage_empty_summary),
-                icon = EtaSymbols.InsightsFilled, action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.usage_limit_title), { pickingLimit = true }) })
+            ListEmptyState(stringResource(R.string.usage_empty_summary),
+                icon = EtaSymbols.InsightsFilled, action = { EtaButton(stringResource(R.string.usage_limit_title), { pickingLimit = true }) })
         }
         if (!empty) item(key = "today") { TodayCard(data.today) }
         if (!empty) item(key = "week") { WeekChart(data.days) }
@@ -96,7 +108,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
             }
         }
         if (!empty) item(key = "note") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_usage_note))
+            EtaPreferenceGroupFooter(stringResource(R.string.layout_usage_note))
         }
     }
 
@@ -113,13 +125,13 @@ private fun TodayCard(today: UsageTotals) {
         Text(stringResource(R.string.usage_today), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         Text(stringResource(R.string.usage_tokens, formatTokens(today.total)), style = EtaTheme.type.tabular(EtaTheme.type.largeTitle),
             color = EtaTheme.colors.textPrimary)
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
             val stats = listOf(
                 formatTokens(today.input) to stringResource(R.string.usage_input),
                 formatTokens(today.output) to stringResource(R.string.usage_output),
                 (today.cacheHitRate?.let { "${(it * 100).roundToInt()}%" } ?: "—") to stringResource(R.string.usage_cache_hit),
             )
-            if (maxWidth < 300.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+            if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.3f) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     stats.forEach { (value, label) ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,7 +165,7 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
     val today = days.lastOrNull()?.first
     var selected by remember(days) { mutableStateOf(days.lastIndex) }
     val max = days.maxOfOrNull { it.second.total }?.takeIf { it > 0 } ?: 1L
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusLg)
             .background(EtaTheme.colors.surface).padding(16.dp),
@@ -161,12 +173,12 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
     ) {
         Text(stringResource(R.string.usage_week), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         var table by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-        io.github.mangi.eta.ui.components.EtaSegmented(
+        EtaSegmented(
             listOf(stringResource(R.string.hig_usage_chart), stringResource(R.string.hig_usage_table)),
             if (table) 1 else 0, { table = it == 1 },
         )
         if (table) {
-            val dateFormat = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)
+            val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
             days.forEach { (day, totals) ->
                 Text(stringResource(R.string.usage_day_value, dateFormat.format(day), formatTokens(totals.total)),
                     Modifier.fillMaxWidth().padding(vertical = 6.dp), style = EtaTheme.type.body)
@@ -204,7 +216,7 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
             days.forEach { (day, _) ->
                 Text(if (day == today) stringResource(R.string.usage_today_short) else day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
                     Modifier.weight(1f), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary,
-                    maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    maxLines = 1, textAlign = TextAlign.Center)
             }
         }
     }
@@ -228,12 +240,12 @@ private fun ModelRow(model: String, totals: UsageTotals) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LimitDialog(current: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.usage_limit_title), summary = stringResource(R.string.usage_limit_message),
+    EtaSheet(show = true, title = stringResource(R.string.usage_limit_title), summary = stringResource(R.string.usage_limit_message),
         onDismissRequest = onDismiss, closeText = stringResource(R.string.action_cancel), scrollContent = true) {
         // 单选：打勾行（23 号第 5.4 节），点一行即选中并关闭。
         Column(Modifier.fillMaxWidth()) {
             LIMIT_CHOICES.forEach { value ->
-                io.github.mangi.eta.ui.components.EtaCheckmarkRow(
+                EtaCheckmarkRow(
                     title = if (value == 0L) stringResource(R.string.usage_limit_off) else formatTokens(value),
                     selected = value == current, onClick = { onPick(value) })
             }

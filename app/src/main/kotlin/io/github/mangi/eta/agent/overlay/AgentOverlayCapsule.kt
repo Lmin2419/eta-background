@@ -1,5 +1,12 @@
 package io.github.mangi.eta.agent.overlay
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntRect
+import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaShapes
 import android.content.res.Resources
 import androidx.compose.animation.SizeTransform
@@ -20,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -53,13 +61,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.app.hub.homeTouchHeight
 import io.github.mangi.eta.ui.components.EtaAnimatedContent
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.label
@@ -148,19 +159,20 @@ internal fun AgentOverlayCapsule(
     onIslandLine: (Boolean) -> Unit = {},
     onIslandPress: () -> Unit = {},
     /** 岛的窗口里哪几块接触摸（已经告诉系统了，这里再知会一声）。 */
-    onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
+    onIslandTouchable: (List<IntRect>) -> Unit = {},
     /** 应用全屏时胶囊收起来，状态栏回来再出现。 */
     fullscreen: Boolean = rememberFullscreen(),
     onTucked: (Boolean) -> Unit = {},
     /** 摄像头位置还没校正过时，卡片最下面给一个入口。 */
     onCalibrate: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
 ) {
     var supplementMode by remember(selectedTaskId) { mutableStateOf(false) }
     var supplementText by remember(selectedTaskId) { mutableStateOf("") }
     val exit = remember(selectedTaskId, supplementMode) { SupplementExit() }
     val activeExit by rememberUpdatedState(exit)
     val modeChange by rememberUpdatedState(onSupplementModeChange)
-    androidx.compose.runtime.DisposableEffect(selectedTaskId) {
+    DisposableEffect(selectedTaskId) {
         onDispose { if (supplementMode) modeChange(false) }
     }
     val scope = rememberCoroutineScope()
@@ -270,6 +282,7 @@ internal fun AgentOverlayCapsule(
     val trim = remember(turn, scroll) { { (turn.trim - scroll.maxValue).coerceAtLeast(0f) } }
     val main = if (attention) copy.text else plan?.text?.takeIf(String::isNotBlank) ?: state.status.localizedText(resources)
     val detail = if (plan != null) stringResource(R.string.widget_step, plan.current, plan.total) else title?.takeUnless { it == main }
+    val active = phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED
     val controls: @Composable () -> Unit = {
         LaunchedEffect(selectedTaskId, page) { scroll.scrollTo(0) }
         // 药丸主标题和步数先出来，任务名和思考尾句再跟上。岛有自己的标题和展开节奏。
@@ -320,6 +333,7 @@ internal fun AgentOverlayCapsule(
                             }
                             // 「更多」留着：取消停止时回到这一页，不是一下子退到最外面。
                             CapsuleAction(R.string.action_stop, Modifier.revealRow().fillMaxWidth()) { confirm = true }
+                            if (onHide != null) CapsuleAction(R.string.capsule_hide_now, Modifier.revealRow().fillMaxWidth(), onClick = onHide)
                             if (onCalibrate != null) CalibrateHint(onCalibrate)
                             // 不让很长的任务列表把停止、预览和返回会话推到几屏以外。
                             if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, { more = false; onSelectTask(it) }, taskInk)
@@ -327,7 +341,7 @@ internal fun AgentOverlayCapsule(
                         CapsulePage.Main -> {
                             key(selectedTaskId) { ThoughtLine(thought, secondary) }
                             Row(Modifier.revealLastActions().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (!openChat && (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED)) {
+                                if (!openChat && active) {
                                     val pause = phase == AgentOverlayPhase.RUNNING
                                     CapsuleAction(if (pause) R.string.overlay_pause else R.string.overlay_resume,
                                         Modifier.weight(1f), onClick = if (pause) onPause else onResume)
@@ -375,21 +389,23 @@ internal fun AgentOverlayCapsule(
         val inside = page != CapsulePage.Main
         val label = stringResource(if (inside) R.string.action_back else R.string.action_more)
         val stop = stringResource(R.string.overlay_stop_task)
-        Box(Modifier.size(48.dp).clip(CircleShape)
-            .combinedClickable(role = Role.Button, onLongClickLabel = stop.takeIf { !inside },
-                onLongClick = if (inside) null else ({ confirm = true }),
-                onClick = {
-                    when (page) {
-                        CapsulePage.Confirm -> confirm = false
-                        CapsulePage.Supplement -> leaveSupplementMode()
-                        else -> more = !more
-                    }
-                })
-            .semantics {
-                this[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription] =
-                    if (inside) listOf(label) else listOf(label, stop)
-            }, contentAlignment = Alignment.Center) {
-            MoreGlyph(open = inside, tint = EtaTheme.colors.textSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (active && state.status != AgentOverlayStatus.Stopping) {
+                StopShortcut(stop, visible = !inside) { confirm = true }
+            }
+            Box(Modifier.size(homeTouchHeight()).clip(CircleShape)
+                .combinedClickable(role = Role.Button, onLongClickLabel = stop.takeIf { !inside },
+                    onLongClick = if (inside) null else ({ confirm = true }),
+                    onClick = {
+                        when (page) {
+                            CapsulePage.Confirm -> confirm = false
+                            CapsulePage.Supplement -> leaveSupplementMode()
+                            else -> more = !more
+                        }
+                    })
+                .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+                MoreGlyph(open = inside, tint = EtaTheme.colors.textSecondary)
+            }
         }
     }
     if (island != null) {
@@ -428,7 +444,7 @@ internal fun AgentOverlayCapsule(
                 .capsuleSurface(attention) { expansion.value },
             header = { opened ->
                 // 同一任务的步骤照常过渡。换任务时不把上一条状态画在新标题下。
-                androidx.compose.runtime.CompositionLocalProvider(LocalCardCopy provides CardCopy(main, detail)) {
+                CompositionLocalProvider(LocalCardCopy provides CardCopy(main, detail)) {
                     PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = trailing, title = title, attention = attention,
@@ -443,15 +459,36 @@ internal fun AgentOverlayCapsule(
     }
 }
 
+/** 翻到内页时保留标题旁的宽度，避免标题换行让卡片跳高。淡出开始就撤下点击和读屏入口。 */
+@Composable
+private fun StopShortcut(label: String, visible: Boolean, onClick: () -> Unit) {
+    val touch = homeTouchHeight()
+    val ink = animateFloatAsState(if (visible) 1f else 0f, EtaTheme.motion.morph(), label = "capsule_stop")
+    val action = if (visible) Modifier.clickable(role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = label }
+    else Modifier.clearAndSetSemantics { hideFromAccessibility() }
+    Box(
+        Modifier.widthIn(min = touch).heightIn(min = touch).graphicsLayer { alpha = ink.value }
+            .clip(CircleShape).then(action).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (LocalDensity.current.fontScale > 1.3f) stringResource(R.string.action_stop) else label,
+            color = EtaTheme.colors.dangerText, style = EtaTypography.footnote,
+            fontWeight = FontWeight.Medium, maxLines = 1,
+        )
+    }
+}
+
 @Composable
 private fun Modifier.rememberTaskInk(
     selected: String?,
     tasks: List<OverlayTaskItem>,
-    motion: io.github.mangi.eta.ui.theme.EtaMotion,
+    motion: EtaMotion,
 ): Modifier {
     val index = tasks.indexOfFirst { it.id == selected }
     val last = remember { mutableIntStateOf(index) }
-    val slide = remember { androidx.compose.animation.core.Animatable(0f) }
+    val slide = remember { Animatable(0f) }
     LaunchedEffect(selected, index, motion) {
         val before = last.intValue
         last.intValue = index
@@ -483,7 +520,7 @@ private fun <T> heldUnless(live: Boolean, value: T): T {
 @Composable
 internal fun CalibrateHint(onClick: () -> Unit) {
     Text(stringResource(R.string.island_calibrate_hint), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.revealRow().fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
 }
 
@@ -547,7 +584,7 @@ private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, 
 private fun CapsuleAction(label: Int, modifier: Modifier, primary: Boolean = false, onClick: () -> Unit) {
     val colors = EtaTheme.colors
     val name = stringResource(label)
-    Box(modifier.heightIn(min = 48.dp).clip(CircleShape)
+    Box(modifier.heightIn(min = homeTouchHeight()).clip(CircleShape)
         .background(if (primary) colors.primaryButton else colors.controlFill)
         .clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = name }.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -559,7 +596,7 @@ private fun CapsuleAction(label: Int, modifier: Modifier, primary: Boolean = fal
                 fadeOut(tween(motion.micro, easing = motion.accelerate)) using SizeTransform(clip = false) { _, _ -> motion.calm() }
         }, contentAlignment = Alignment.Center, label = "capsule_action") { shown ->
             Text(shown, style = EtaTypography.subhead, color = if (primary) colors.onPrimaryButton else colors.textPrimary,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

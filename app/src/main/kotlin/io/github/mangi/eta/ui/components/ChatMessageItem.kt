@@ -1,11 +1,32 @@
 package io.github.mangi.eta.ui.components
 
+import android.graphics.Bitmap
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
+import io.github.mangi.eta.agent.document.DocumentAnswerLinks
+import io.github.mangi.eta.agent.document.DocumentCitation
+import io.github.mangi.eta.agent.runtime.ProcessExitReasons
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
+import org.json.JSONObject
 import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import io.github.mangi.eta.ui.app.ContinueInterrupted37
 import io.github.mangi.eta.ui.app.ModelIssueCard37
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.ui.screens.desktop.DesktopErrorLink
 import io.github.mangi.eta.ui.app.RetryCountdown37
 import io.github.mangi.eta.ui.app.WaitingForNetwork37
 import io.github.mangi.eta.ui.app.OfflineTurn37
@@ -16,7 +37,8 @@ import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.core.graphics.get
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.LayoutCoordinates
 
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -151,18 +173,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 用户消息、电脑会话的回答和工具结果共用；[ownerId] 区分是哪条消息的图。
  */
 @Composable
-internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 120.dp) {
+internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Modifier = Modifier, size: Dp = 120.dp) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val previewer = LocalChatImagePreviewer.current
-        val imageBounds = remember(ownerId) { mutableMapOf<Int, androidx.compose.ui.geometry.Rect>() }
+        val imageBounds = remember(ownerId) { mutableMapOf<Int, LayoutCoordinates>() }
         images.forEachIndexed { index, url ->
             key(ownerId, index, url) {
                 val frame = Modifier.size(size)
-                    .onGloballyPositioned { imageBounds[index] = it.boundsInWindow() }
+                    .onPlaced { imageBounds[index] = it }
                     .graphicsLayer { alpha = if (previewer?.isPresenting(ownerId, index) == true) 0f else 1f }
                     .clip(EtaTheme.shapes.radiusMd)
                 MessageThumbnail(url, frame, previewer != null) {
-                    previewer?.open(images, index, ownerId, { imageBounds[it] }, 12.dp)
+                    previewer?.open(images, index, ownerId, { page -> imageBounds[page]?.takeIf { it.isAttached }?.boundsInWindow() }, 12.dp)
                 }
             }
         }
@@ -170,8 +192,8 @@ internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Mo
 }
 
 /** At most 49 reads from the decoded thumbnail, never copy or reopen the source. */
-internal fun thumbnailTone(bitmap: android.graphics.Bitmap): Color? {
-    if (bitmap.isRecycled || bitmap.config == android.graphics.Bitmap.Config.HARDWARE) return null
+internal fun thumbnailTone(bitmap: Bitmap): Color? {
+    if (bitmap.isRecycled || bitmap.config == Bitmap.Config.HARDWARE) return null
     val count = IntArray(64)
     val red = IntArray(64)
     val green = IntArray(64)
@@ -198,9 +220,9 @@ internal fun thumbnailTone(bitmap: android.graphics.Bitmap): Color? {
 private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolean, open: () -> Unit) {
     val remote = source.startsWith("dsh-image:")
     val loader = if (remote) LocalRemoteImageLoader.current else null
-    val maxDimensionPx = 1600
-    val cacheKey = remember(source) { if (remote) null else "$maxDimensionPx|$source" }
-    var bitmap by remember { mutableStateOf(cacheKey?.let { chatImageBitmapCache.get(it) }) }
+    val maxDimensionPx = ChatImageCache.THUMBNAIL_PX
+    val cacheKey = remember(source) { ChatImageCache.key(source, maxDimensionPx) }
+    var bitmap by remember { mutableStateOf(ChatImageCache.get(cacheKey)) }
     var tone by remember { mutableStateOf<Color?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -209,10 +231,10 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
         failed = false
         val decoded = try {
             val data = if (remote) loader?.invoke(source) else source
-            withContext(Dispatchers.IO) {
+            withContext(ChatImageCache.decoder) {
                 when {
                     data.isNullOrBlank() -> null
-                    data.startsWith("data:", ignoreCase = true) -> decodeDataUrlBitmap(data)
+                    data.startsWith("data:", ignoreCase = true) -> decodeDataUrlBitmap(data, maxDimensionPx)
                     remote -> null
                     else -> decodeLocalFileBitmap(data, maxDimensionPx)
                 }
@@ -231,7 +253,7 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
                     null
                 }
             }
-            if (cacheKey != null) chatImageBitmapCache.put(cacheKey, decoded)
+            ChatImageCache.put(cacheKey, decoded)
             bitmap = decoded
         }
     }
@@ -269,56 +291,44 @@ internal fun rememberDataUrlBitmap(dataUrl: String): ImageBitmap? {
     if (loader == null || !dataUrl.startsWith("dsh-image:")) return rememberChatImageBitmap(source = dataUrl, maxDimensionPx = 1600)
     // 电脑会话的图片：按需向电脑取图，在后台线程解码。
     val bitmap by produceState<ImageBitmap?>(null, dataUrl) {
-        value = loader(dataUrl)?.let { url -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { decodeDataUrlBitmap(url) } }
+        value = loader(dataUrl)?.let { url -> withContext(ChatImageCache.decoder) { decodeDataUrlBitmap(url) } }
     }
     return bitmap
 }
 
-/** 聊天图片解码缓存：同一张图（按采样尺寸区分）只解码一次。 */
-private val chatImageBitmapCache = android.util.LruCache<String, ImageBitmap>(48)
-
 /** 电脑会话提供的取图函数：把 `dsh-image:` 地址换成 data URL。本机会话为空。 */
 internal val LocalRemoteImageLoader = androidx.compose.runtime.staticCompositionLocalOf<(suspend (String) -> String?)?> { null }
 
-/**
- * 统一聊天图片解码器：
- * - `data:image/...;base64,...` 同步命中/写入 LRU 缓存，保持现有用户预览图零首帧闪烁；
- * - 本地原图文件（含 AI 生图 1K~4K 高清图）在 IO 线程按 [maxDimensionPx] 采样解码，避免主线程卡顿与 OOM。
- */
+/** 点开大图先用缩略图，原图在后台按显示上限采样。大图不进全局缓存。 */
 @Composable
-internal fun rememberChatImageBitmap(
-    source: String,
-    maxDimensionPx: Int = 1600,
-): ImageBitmap? {
-    val cacheKey = remember(source, maxDimensionPx) { "$maxDimensionPx|$source" }
-    val cached = remember(cacheKey) {
-        chatImageBitmapCache.get(cacheKey)
-            ?: if (source.startsWith("data:", ignoreCase = true)) {
-                decodeDataUrlBitmap(source)?.also { chatImageBitmapCache.put(cacheKey, it) }
-            } else {
-                null
-            }
+internal fun rememberChatImageBitmap(source: String, maxDimensionPx: Int = 1600): ImageBitmap? {
+    val key = remember(source, maxDimensionPx) { ChatImageCache.key(source, maxDimensionPx) }
+    val cached = remember(source, key) { ChatImageCache.get(key) }
+    var bitmap by remember(source, maxDimensionPx) {
+        mutableStateOf(cached ?: ChatImageCache.get(ChatImageCache.key(source, ChatImageCache.THUMBNAIL_PX)))
     }
-    var asyncBitmap by remember(cacheKey) { mutableStateOf(cached) }
-    LaunchedEffect(cacheKey) {
-        if (asyncBitmap != null || source.isBlank() || source.startsWith("data:", ignoreCase = true)) return@LaunchedEffect
-        val decoded = withContext(Dispatchers.IO) {
-            decodeLocalFileBitmap(source, maxDimensionPx)
-        }
-        if (decoded != null) {
-            chatImageBitmapCache.put(cacheKey, decoded)
-            asyncBitmap = decoded
-        }
+    LaunchedEffect(source, maxDimensionPx) {
+        if (cached != null || source.isBlank()) return@LaunchedEffect
+        val decoded = withContext(ChatImageCache.decoder) {
+            if (source.startsWith("data:", ignoreCase = true)) decodeDataUrlBitmap(source, maxDimensionPx)
+            else decodeLocalFileBitmap(source, maxDimensionPx)
+        } ?: return@LaunchedEffect
+        ChatImageCache.put(key, decoded)
+        bitmap = decoded
     }
-    return asyncBitmap
+    return bitmap
 }
 
-internal fun decodeDataUrlBitmap(dataUrl: String): ImageBitmap? {
+internal fun decodeDataUrlBitmap(dataUrl: String, maxDimensionPx: Int = 1600): ImageBitmap? {
     val base64 = dataUrl.substringAfter("base64,", "")
     if (base64.isBlank()) return null
     return runCatching {
         val bytes = Base64.decode(base64, Base64.NO_WRAP)
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val sample = imageSamplingFactor(bounds.outWidth, bounds.outHeight, maxDimensionPx)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
     }.getOrNull()
 }
 
@@ -331,11 +341,7 @@ private fun decodeLocalFileBitmap(source: String, maxDimensionPx: Int): ImageBit
         val w = bounds.outWidth
         val h = bounds.outHeight
         if (w <= 0 || h <= 0) return null
-        var sample = 1
-        val limit = maxDimensionPx.coerceAtLeast(256)
-        while ((w / sample) > limit || (h / sample) > limit) {
-            sample *= 2
-        }
+        val sample = imageSamplingFactor(w, h, maxDimensionPx)
         BitmapFactory.decodeFile(
             file.absolutePath,
             BitmapFactory.Options().apply { inSampleSize = sample },
@@ -390,7 +396,7 @@ internal fun ChatMessageItem(
             onDelete = { onDeleteMessage(message.id) },
             modifier = modifier,
         )
-        is AgentMessageUi -> androidx.compose.runtime.CompositionLocalProvider(LocalAnswerSources provides message.sources) {
+        is AgentMessageUi -> CompositionLocalProvider(LocalAnswerSources provides message.sources) {
             AgentMessageBlock(
                 message = message,
                 allowSpeech = true,
@@ -429,8 +435,11 @@ internal fun ChatMessageItem(
             RetryCountdown37(windowId, modifier, progress) {
                 Text(stringResource(R.string.system_notice_model_retry) + progress, modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             }
-        } else if (message.code == SystemNoticeCode.RuntimeFailed &&
-            io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
+        } else if (message.code == SystemNoticeCode.RuntimeFailed && LocalRemoteComposer.current != null &&
+            !message.detail.isNullOrBlank()) {
+            val error = remember(message.detail) { DesktopBridgeException("error", message.detail) }
+            DesktopErrorLink(error, modifier, showSummary = true)
+        } else if (message.code == SystemNoticeCode.RuntimeFailed && LocalRemoteComposer.current == null) {
             ModelIssueCard37(message.id, message.detail.orEmpty(), modifier,
                 if (messageActionsEnabled && showMessageActions) ({ onRegenerateMessage(message.id) }) else null)
         } else if (message.code == SystemNoticeCode.Marker) {
@@ -458,7 +467,7 @@ internal fun ChatMessageItem(
                                 append("\n\n")
                                 // 31.2：中断提示的 detail 存的是退出原因代号，按当前语言显示。
                                 val reason = if (message.code == SystemNoticeCode.Interrupted) {
-                                    io.github.mangi.eta.agent.runtime.ProcessExitReasons.text(detail)
+                                    ProcessExitReasons.text(detail)
                                 } else null
                                 append(if (reason != null) stringResource(reason) else detail)
                             }
@@ -540,10 +549,10 @@ private fun UserMessageBubble(
     val selecting = selection?.active == true
     val isSelected = selection?.selected?.contains(message.id) == true
     // 用户消息：统一 18dp 圆角、不带尾角，字号略小于回复正文，退到次要层级。
-    val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
-    val journal = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY
-    val board = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE
-    val focus = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON
+    val preset = LocalAppearanceSettings.current.themePreset
+    val journal = !assistantOverlay && preset == AppearanceThemePreset.MULBERRY
+    val board = !assistantOverlay && preset == AppearanceThemePreset.TIDE
+    val focus = !assistantOverlay && preset == AppearanceThemePreset.CELADON
     val quoteInk = EtaTheme.colors.textSecondary
     val article = journal || board
     val shape = EtaTheme.shapes.userBubble
@@ -560,7 +569,7 @@ private fun UserMessageBubble(
                 .then(when {
                     board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)
                     journal -> Modifier.fillMaxWidth().drawBehind {
-                        drawRect(quoteInk, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
+                        drawRect(quoteInk, size = Size(2.dp.toPx(), size.height))
                     }
                     // 留白：用主题的浅主色衬底，和 AI 的回答一眼分开（以前是没有底色的灰字）。
                     focus -> Modifier.sentBackground(sentFromComposer, EtaTheme.colors.accentSoft, shape)
@@ -580,7 +589,7 @@ private fun UserMessageBubble(
                     references = if (selecting || assistantOverlay) emptyList() else message.references,
                     style = when {
                     // 你发的话和回答同一个字号（16）；看板的简报、手记的引文只加粗，不再放大。
-                    journal || board -> EtaTheme.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    journal || board -> EtaTheme.type.body.copy(fontWeight = FontWeight.SemiBold)
                     else -> EtaTheme.type.body
                 }, color = if (focus) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textPrimary,
                     // 打码处用次要色，点一下显示原文、再点遮回去；复制拿到的还是原文。
@@ -606,17 +615,17 @@ private fun InlineUserMessageEditor(editor: ChatInlineEditor, hasAttachments: Bo
     val field = rememberSaveable(editor.messageId, saver = TextFieldState.Saver) { TextFieldState(editor.initialText) }
     val refs = rememberReferenceEditor(field, true, enabled = !editor.preserveFollowing)
     val text = field.text.toString()
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(editor.messageId) { focus.requestFocus(); keyboard?.show() }
     Column {
         refs?.menu?.let { ChatCommandPanel(it) }
         BasicTextField(state = field, modifier = (refs?.semantics ?: Modifier).fillMaxWidth().focusRequester(focus),
             inputTransformation = refs?.input, outputTransformation = refs?.output,
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 8),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(EtaTheme.colors.accent),
+            cursorBrush = SolidColor(EtaTheme.colors.accent),
             textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaButton(stringResource(R.string.action_cancel), editor.onCancel, size = EtaButtonSize.Small, kind = EtaButtonKind.Tonal)
             EtaButton(stringResource(if (editor.preserveFollowing) R.string.chat_save_message else R.string.eta_edit_resend),
@@ -737,7 +746,7 @@ private fun RunPerformanceMarker(message: SystemNoticeMessageUi, modifier: Modif
 @Composable
 private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modifier) {
     val parsed = remember(message.detail) {
-        runCatching { org.json.JSONObject(message.detail.orEmpty()) }.getOrNull()
+        runCatching { JSONObject(message.detail.orEmpty()) }.getOrNull()
     } ?: return
     // 电脑会话的「运行工作流」节点：同一个标记换成成员卡片。
     val workflow = remember(parsed) { if (parsed.optString("icon") == "workflow") parseWorkflowRun(parsed.optJSONObject("workflow")) else null }
@@ -783,7 +792,7 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
         ) {
             Icon(icon, null, Modifier.padding(end = 6.dp).size(16.dp), tint = EtaTheme.colors.textTertiary)
             Text(title, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary,
-                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             if (details.isNotBlank()) Icon(EtaSymbols.ChevronRight, contentDescription = null,
                 modifier = Modifier.size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
@@ -942,12 +951,12 @@ private fun AgentMessageBlock(
             if (defaultId != null && support != null &&
                 support.models.providerGroups.any { group -> group.models.any { it.id == defaultId } }) {
                 Text(stringResource(R.string.savings_retry_default),
-                    Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { support.onRegenerate(message.id, defaultId) }
+                    Modifier.clickable(role = Role.Button) { support.onRegenerate(message.id, defaultId) }
                         .padding(vertical = 8.dp),
-                    style = EtaTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = EtaTheme.colors.textPrimary)
+                    style = EtaTheme.type.footnote.copy(fontWeight = FontWeight.Medium), color = EtaTheme.colors.textPrimary)
             }
         }
-        val showTurnStats = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.showTurnStats
+        val showTurnStats = LocalAppearanceSettings.current.showTurnStats
         if (showTurnStats && !assistantOverlay && !message.isStreaming && revealComplete &&
             message.usage != null && message.usage.hasPerformanceStats) {
             TurnStatsLine(usage = message.usage)
@@ -960,9 +969,9 @@ private fun AgentMessageBlock(
         )) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = actions && message.content.isNotBlank() && revealComplete,
-                enter = if (uiMotion.reduceMotion) androidx.compose.animation.EnterTransition.None
+                enter = if (uiMotion.reduceMotion) EnterTransition.None
                     else fadeIn(tween(uiMotion.short, delayMillis = if (keepStreamingMarkdown) uiMotion.micro else 0)),
-                exit = if (uiMotion.reduceMotion) androidx.compose.animation.ExitTransition.None
+                exit = if (uiMotion.reduceMotion) ExitTransition.None
                     else fadeOut(tween(uiMotion.micro)),
             ) {
                 // 往左让出触控区的留白，图标左边和正文左边对齐。
@@ -1051,13 +1060,13 @@ private val AnswerActionCenterOffset = 11.dp
 /** 回答操作行末尾的「复核报错再试」小胶囊。 */
 @Composable
 private fun RecheckChip(enabled: Boolean, onClick: () -> Unit) {
-    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = remember { MutableInteractionSource() }
     Row(
         Modifier.padding(start = 6.dp).heightIn(min = 32.dp)
             .etaPressScale(press, pressedScale = 0.95f)
             .clip(EtaTheme.shapes.radiusFull)
             .background(EtaTheme.colors.surfaceSunken)
-            .clickable(interactionSource = press, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .clickable(interactionSource = press, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1101,7 +1110,7 @@ internal fun AnswerActionButton(
         }
         if (icon == EtaSymbols.Check || icon == EtaSymbols.ContentCopy) {
             ActionGlyph(StrokeKind.Copy, icon == EtaSymbols.Check, iconTint, Modifier.size(18.dp), contentDescription)
-        } else io.github.mangi.eta.ui.components.EtaAnimatedContent(
+        } else EtaAnimatedContent(
             targetState = icon,
             transitionSpec = {
                 (androidx.compose.animation.fadeIn(tween(uiMotion.short)) + androidx.compose.animation.scaleIn(uiMotion.pop(), initialScale = 0.6f))
@@ -1517,11 +1526,11 @@ private inline fun WithAnswerDecorations(
 ) {
     // Preserve the composition across the first token, links appearing and finalization.
     if (keepStreaming || message.isStreaming) {
-        io.github.mangi.eta.agent.document.DocumentAnswerLinks {
+        DocumentAnswerLinks {
             FirstWord(message.isStreaming && message.content.isBlank()) { content() }
         }
-    } else if (io.github.mangi.eta.agent.document.DocumentCitation.ROOT in message.content) {
-        io.github.mangi.eta.agent.document.DocumentAnswerLinks { content() }
+    } else if (DocumentCitation.ROOT in message.content) {
+        DocumentAnswerLinks { content() }
     } else content()
 }
 
@@ -1531,7 +1540,7 @@ private fun Modifier.menuLift(
     mounted: Boolean,
     open: Boolean,
     scale: Float,
-    spec: androidx.compose.animation.core.FiniteAnimationSpec<Float>,
+    spec: FiniteAnimationSpec<Float>,
 ): Modifier {
     if (!mounted || EtaTheme.motion.reduceMotion) return this
     val lift = remember { androidx.compose.animation.core.Animatable(1f) }

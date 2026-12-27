@@ -1,5 +1,10 @@
 package io.github.mangi.eta.agent.overlay
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,8 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,8 +102,9 @@ internal fun DesktopTaskCapsule(
     fullscreen: Boolean = rememberFullscreen(),
     onTucked: (Boolean) -> Unit = {},
     /** 岛的窗口里看得见的几块。 */
-    onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
+    onIslandTouchable: (List<IntRect>) -> Unit = {},
     pending: DesktopIslandPrompt? = null,
+    onHide: (() -> Unit)? = null,
 ) {
     val tuck by rememberUpdatedState(onTucked)
     LaunchedEffect(fullscreen) { tuck(fullscreen) }
@@ -107,8 +118,8 @@ internal fun DesktopTaskCapsule(
     val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
     val label = desktopCapsuleLabel(tasks)
     if (island != null) {
-        val host = androidx.compose.ui.platform.LocalView.current
-        val resources = androidx.compose.ui.platform.LocalResources.current
+        val host = LocalView.current
+        val resources = LocalResources.current
         val haptic = LocalHapticFeedback.current
         LaunchedEffect(prompt?.requestId) {
             if (prompt != null && part != CapsulePart.Card) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -131,7 +142,7 @@ internal fun DesktopTaskCapsule(
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = { areas -> host.limitTouches(areas, island); onIslandTouchable(areas) }) {
             Column {
-                CapsuleTaskList(rows, onOpenTask, onOpenList, side = 16)
+                CapsuleTaskList(rows, onOpenTask, onOpenList, onHide, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
             }
         }
@@ -171,44 +182,68 @@ internal fun DesktopTaskCapsule(
                     opened = opened, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded, follow = expanded || !steady), onClick = onToggleExpanded,
                 )
             },
-            body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList) },
+            body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList, onHide) },
         )
     }
 }
 
 @Composable
-private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String) -> Unit, onOpenList: () -> Unit, side: Int = 12) {
+private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String) -> Unit, onOpenList: () -> Unit, onHide: (() -> Unit)?, side: Int = 12) {
     val colors = EtaTheme.colors
     Column(Modifier.padding(start = side.dp, end = side.dp, bottom = 8.dp)) {
         Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)) {
             tasks.take(DESKTOP_CAPSULE_MAX_ROWS).forEach { task ->
-                Row(
-                    Modifier.revealRow().fillMaxWidth().clickable(role = Role.Button) { onOpenTask(task.id) }
-                        .heightIn(min = CAPSULE_ROW_DP.dp).padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // 只有一个任务时标题已经在上面那一行，这里不再重复一遍。
-                    Text(if (tasks.size == 1) stringResource(R.string.desktop_capsule_open_one) else task.title,
-                        Modifier.weight(1f), color = colors.textPrimary, style = EtaTypography.subhead,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(EtaSymbols.ChevronRight, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(16.dp))
+                // 排队时会话可能插队。按下和抬起之间行被替换，不能把点击送给新会话。
+                key(task.id) {
+                    val motion = EtaTheme.motion
+                    val arrival = remember { Animatable(if (motion.reduceMotion) 1f else 0f) }
+                    LaunchedEffect(motion) { arrival.animateTo(1f, motion.beat()) }
+                    Row(
+                        Modifier.revealRow().graphicsLayer { alpha = arrival.value }.fillMaxWidth().clickable(role = Role.Button) { onOpenTask(task.id) }
+                            .heightIn(min = CAPSULE_ROW_DP.dp).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        // 只有一个任务时标题已经在上面那一行，这里不再重复一遍。
+                        Text(if (tasks.size == 1) stringResource(R.string.desktop_capsule_open_one) else task.title,
+                            Modifier.weight(1f), color = colors.textPrimary, style = EtaTypography.subhead,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(EtaSymbols.ChevronRight, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(16.dp))
+                    }
                 }
             }
         }
-        Box(
-            Modifier.revealRow(anchored = true).padding(top = 4.dp).fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onOpenList)
-                .heightIn(min = CAPSULE_ROW_DP.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(stringResource(R.string.desktop_capsule_open_all), color = colors.textSecondary, style = EtaTypography.footnote,
-                fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        var more by remember(tasks.first().id) { mutableStateOf(false) }
+        val turn = remember { CapsuleTurn() }
+        Row(Modifier.revealRow(anchored = true).padding(top = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                CapsulePages(turn, if (more) CapsulePage.More else CapsulePage.Main, live = true) { page ->
+                    val hide = page == CapsulePage.More
+                    Box(
+                        Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button) {
+                            if (hide) onHide?.invoke() else onOpenList()
+                        }.heightIn(min = CAPSULE_ROW_DP.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(if (hide) R.string.capsule_hide_now else R.string.desktop_capsule_open_all),
+                            color = colors.textSecondary, style = EtaTypography.footnote, fontWeight = FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if (onHide != null) {
+                val description = stringResource(if (more) R.string.action_back else R.string.action_more)
+                Box(Modifier.size(CAPSULE_ROW_DP.dp).clip(CircleShape).semantics { contentDescription = description }
+                    .clickable(role = Role.Button) { more = !more }, contentAlignment = Alignment.Center) {
+                    MoreGlyph(open = more, tint = colors.textSecondary)
+                }
+            }
         }
     }
 }
 
 /** 灵动岛上写什么：右边是几个任务（只有一个就不写），滴下来的是会话标题。 */
-internal fun desktopIslandCopy(resources: android.content.res.Resources, tasks: List<DesktopCapsuleTask>): IslandCopy {
+internal fun desktopIslandCopy(resources: Resources, tasks: List<DesktopCapsuleTask>): IslandCopy {
     val one = tasks.singleOrNull()?.title
     val many = resources.getString(R.string.desktop_capsule_many, tasks.size)
     return IslandCopy(

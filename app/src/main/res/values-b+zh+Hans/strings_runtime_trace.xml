@@ -13,14 +13,12 @@
     <string name="trace_arg_inspect_app">检查应用</string>
     <string name="trace_arg_input_text">输入文本</string>
     <string name="trace_arg_append_text">追加文本</string>
-    <string name="trace_arg_replace_text">替换文本</string>
     <string name="trace_arg_paste_text">粘贴文本</string>
     <string name="trace_arg_clear_text">清空文本</string>
     <string name="trace_arg_submit">提交</string>
     <string name="trace_arg_get_clipboard">读取剪贴板</string>
     <string name="trace_arg_search_apps">搜索应用</string>
     <string name="trace_arg_launch_app">打开应用</string>
-    <string name="trace_arg_present_to_user">呈现到主屏</string>
     <string name="trace_arg_get_current_context">读取时间与位置</string>
     <string name="trace_arg_observe_screen">观察屏幕</string>
     <string name="trace_arg_with_screenshot">含截图</string>
@@ -48,7 +46,6 @@
     <string name="trace_arg_fetch_continue">继续读取网页</string>
     <string name="trace_arg_terminal_async">后台</string>
     <string name="trace_arg_read_history">读取当前会话历史</string>
-    <string name="trace_arg_memory_fallback">记忆</string>
     <string name="trace_arg_skills_list">查看技能列表</string>
     <string name="trace_arg_skills_read">读取技能</string>
     <string name="trace_arg_skills_read_resource">读取技能资源</string>
@@ -225,7 +222,6 @@
     <string name="trace_res_saved">已保存</string>
     <string name="trace_res_deleted">已删除</string>
     <string name="trace_res_opened">已打开</string>
-    <string name="trace_res_presented">已呈现到主屏</string>
     <string name="trace_res_history_read">已读取历史分页</string>
     <string name="trace_res_screen_captured">已截取当前屏幕</string>
     <string name="trace_res_ui_captured">已获取当前界面</string>
@@ -299,8 +295,6 @@
     </plurals>
     <string name="trace_res_partial_scope">采集范围有限</string>
     <string name="trace_res_truncated">已截断</string>
-    <string name="trace_res_launch_unconfirmed">已请求打开，待确认</string>
-    <string name="trace_res_virtual_display">虚拟屏</string>
     <string name="trace_res_terminal_timeout">失败 · 执行超时</string>
     <string name="trace_res_terminal_done">执行完成</string>
     <string name="trace_res_terminal_exit_code">失败 · 退出码 %1$d</string>
@@ -726,8 +720,6 @@
     <string name="runtime_err_missing_input">Agent Runtime 请求缺少 runId 或用户输入</string>
     <string name="runtime_err_full_result_unavailable">完整运行结果不可用</string>
     <string name="runtime_err_read_image_failed">Agent Runtime 无法读取图片</string>
-    <string name="runtime_err_no_model_configured">请先在 PANG 中配置可用的模型</string>
-    <string name="runtime_err_prepare_failed">Agent Runtime 无法准备请求</string>
     <string name="runtime_err_finished_recover">任务已结束，请恢复完整结果</string>
     <string name="runtime_err_fgs_start_failed">无法启动后台执行服务，请返回 PANG 后重试</string>
     <string name="runtime_err_result_transfer_failed">完整结果传输失败，已保存的历史未删除。请重新打开会话恢复。</string>

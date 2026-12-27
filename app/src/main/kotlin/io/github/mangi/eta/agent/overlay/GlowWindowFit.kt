@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import android.graphics.Point
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Handler
@@ -51,18 +52,18 @@ internal class DisplayRotationWatcher(context: Context, private val onRotated: (
     @Suppress("DEPRECATION")
     private fun currentScreen(): Triple<Int, Int, Int> = runCatching {
         displays?.getDisplay(Display.DEFAULT_DISPLAY)?.let { display ->
-            val size = android.graphics.Point().also(display::getRealSize)
+            val size = Point().also(display::getRealSize)
             Triple(display.rotation, size.x, size.y)
         }
     }.getOrNull() ?: Triple(0, 0, 0)
 
     companion object {
-        private const val SETTLE_MS = 350L
+        internal const val SETTLE_MS = 350L
 
         /** 主屏真实高度（含状态栏、导航栏）。 */
         @Suppress("DEPRECATION")
         fun realHeight(windowManager: WindowManager): Int = runCatching {
-            val point = android.graphics.Point()
+            val point = Point()
             windowManager.defaultDisplay.getRealSize(point)
             point.y
         }.getOrNull()?.takeIf { it > 0 } ?: WindowManager.LayoutParams.MATCH_PARENT

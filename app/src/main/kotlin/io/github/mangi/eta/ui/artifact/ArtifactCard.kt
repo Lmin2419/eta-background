@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.artifact
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,7 +47,7 @@ internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, s
                     if (kotlin.math.abs(distance) >= 32.dp.toPx())
                         selected = (selected + if (distance < 0) 1 else -1).coerceIn(versions.indices)
                 }) { change, dx -> change.consume(); distance += dx }
-            }, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            }, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 EtaButton("‹", { if (selected > 0) selected-- }, enabled = selected > 0)
                 Text(stringResource(R.string.artifact_version, selected + 1), color = colors.textSecondary)
                 EtaButton("›", { if (selected < versions.lastIndex) selected++ }, enabled = selected < versions.lastIndex)

@@ -1,5 +1,9 @@
 package io.github.mangi.eta.data.db
 
+import android.database.sqlite.SQLiteException
+import android.os.Build
+import android.util.Log
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.job.*
 import android.content.ComponentName
 import android.content.Context
@@ -68,8 +72,8 @@ internal object ChunkMaintenance {
 }
 
 internal class OrphanChunkJob : JobService() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private var work: Job? = null
@@ -83,8 +87,8 @@ internal class OrphanChunkJob : JobService() {
                 more = ChunkMaintenance.runSlice(db, prefs.getLong("cursor", 0L)) { cursor ->
                     prefs.edit { putLong("cursor", cursor) }
                 }
-            } catch (_: android.database.sqlite.SQLiteException) {
-                android.util.Log.w("EtaMaintenance", "Storage unavailable")
+            } catch (_: SQLiteException) {
+                Log.w("EtaMaintenance", "Storage unavailable")
             } finally {
                 val owner = coroutineContext.job
                 withContext(Dispatchers.Main) {
@@ -100,7 +104,7 @@ internal class OrphanChunkJob : JobService() {
     override fun onStopJob(params: JobParameters): Boolean {
         work?.cancel()
         work = null
-        return android.os.Build.VERSION.SDK_INT < 31 || params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CHARGING ||
+        return Build.VERSION.SDK_INT < 31 || params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CHARGING ||
             params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_DEVICE_IDLE
     }
 }

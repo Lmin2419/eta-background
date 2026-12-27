@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="phone_system_title">手机系统</string>
+  <string name="phone_system_question">你用的是哪种手机？</string>
+  <string name="phone_system_android">安卓手机</string>
+  <string name="phone_system_android_note">能操作手机。开了无障碍，胶囊就围着摄像头。</string>
+  <string name="phone_system_harmony">鸿蒙手机（卓易通）</string>
+  <string name="phone_system_harmony_note">不能操作手机，也没有实况通知。胶囊围着摄像头。</string>
+</resources>

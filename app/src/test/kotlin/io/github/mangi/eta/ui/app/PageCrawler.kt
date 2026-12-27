@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Context
 import android.view.View
@@ -91,15 +92,17 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20)
         fun ready() = p().nodes().none { n -> texts(n).any { it == loading } }
         // 冷启动是「首页 + 目标页」两层，目标页滑进来之前两层都在树里：等控件清单连续几次不变再开始。
-        // 每次多等一点真实时间：CI 机器慢，详情页从仓库读数据（后台线程）时清单可能几帧不变但还没读完（2026122106 CI）。
+        // 后台还在读仓库时清单可能暂时不变，保留至少 120ms 的连续稳定窗口（2026122106 CI）。
         var last = emptyList<String>()
         var stable = 0
-        while (System.nanoTime() < deadline && stable < 6) {
-            p().advance(6); Thread.sleep(20)
+        var stableSince = System.nanoTime()
+        check(awaitUntil(deadline, { stable >= 6 && System.nanoTime() - stableSince >= 120_000_000L }) {
+            p().advance(6)
             val now = visibleControls().map { it.first }
             stable = if (ready() && now == last) stable + 1 else 0
+            if (stable == 0) stableSince = System.nanoTime()
             last = now
-        }
+        }) { "Page controls did not settle before the crawl deadline" }
         prepare(this)
         if (title.isEmpty()) title = heading()
         drainStarted()
@@ -130,8 +133,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         ?.config?.getOrNull(SemanticsProperties.Selected) == true
     fun waitUntil(seconds: Long = 5, condition: () -> Boolean): Boolean {
         val deadline = System.nanoTime() + seconds * 1_000_000_000L
-        while (!condition() && System.nanoTime() < deadline) { Thread.sleep(30); p().advance(4) }
-        return condition()
+        return awaitUntil(deadline, { condition() }) { p().advance(4) }
     }
     fun scrollDown() = dragOnce()
     /** 从当前位置一直滚到底，收集路上见到的所有控件。 */
@@ -339,8 +341,8 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             fun settled() = started != null || after.windows != before.windows || after.panes != before.panes ||
                 (if (wasToggle != null) after.toggles[key].let { it != null && it != wasToggle }
                 else !busyOnly() && (after.controls != before.controls || after.texts != before.texts || after.selected != before.selected))
-            while (!settled() && System.nanoTime() < deadline) {
-                Thread.sleep(30); p().advance(4)
+            awaitUntil(deadline, ::settled) {
+                p().advance(4)
                 started = started ?: drainStarted(); after = snapshot()
             }
             p().advance(10); after = snapshot(); started = started ?: drainStarted()
@@ -423,7 +425,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
     private fun settle(until: () -> Boolean) {
         val deadline = System.nanoTime() + 3_000_000_000L
         p().advance(20)
-        while (!until() && System.nanoTime() < deadline) { Thread.sleep(30); p().advance(4) }
+        awaitUntil(deadline, { until() }) { p().advance(4) }
         p().advance(10)
     }
 

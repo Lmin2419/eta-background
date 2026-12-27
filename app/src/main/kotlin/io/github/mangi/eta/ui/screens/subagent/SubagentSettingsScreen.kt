@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.subagent
 
+import io.github.mangi.eta.ui.model.AgentModelPickerUiState
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -316,7 +317,7 @@ internal fun SubagentSettingsScreen(
 
 @Composable
 internal fun SubagentModelPickerContent(
-    pickerState: io.github.mangi.eta.ui.model.AgentModelPickerUiState,
+    pickerState: AgentModelPickerUiState,
     selectedSecondaryModelId: String?,
     primaryModelName: String?,
     inheritLabel: String = stringResource(R.string.subagent_settings_follow_primary),

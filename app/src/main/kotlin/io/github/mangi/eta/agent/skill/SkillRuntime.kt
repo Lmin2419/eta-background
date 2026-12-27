@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.skill
 
+import java.io.IOException
 import android.content.Context
 import android.content.res.AssetManager
 import io.github.mangi.eta.R
@@ -309,8 +310,8 @@ class SkillIndexService(
 
     internal fun exportInstalledArchive(skillId: String, target: File) = withMutationLock {
         val entry = listSkillsForManagement().singleOrNull { it.installed && it.id == skillId }
-            ?: throw java.io.IOException("Skill unavailable")
-        val directory = managedSkillDirectory(entry) ?: throw java.io.IOException("Invalid skill directory")
+            ?: throw IOException("Skill unavailable")
+        val directory = managedSkillDirectory(entry) ?: throw IOException("Invalid skill directory")
         SkillTransfer.writeArchive(directory, target)
     }
 

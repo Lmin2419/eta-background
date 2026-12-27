@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import android.content.ActivityNotFoundException
+import androidx.compose.foundation.layout.Column
+import io.github.mangi.eta.ui.components.EtaListSkeleton
+import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -131,7 +136,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
             EtaPreferenceGroupTitle(stringResource(R.string.capability_workspace_private))
         }
         item(key = "actions") {
-            androidx.compose.foundation.layout.Column {
+            Column {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding)) {
                 EtaArrowPreference(
                     title = stringResource(R.string.capability_workspace_import),
@@ -154,10 +159,11 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                     startAction = { EtaPreferenceIcon(EtaSymbols.FolderOpen, tint = EtaPreferenceColors.Orange) },
                     summary = if (publicAccess) stringResource(R.string.capability_workspace_public_granted) else stringResource(R.string.capability_workspace_public_summary),
                     onClick = {
+                        HarmonySettings.explain(context, "all_files")
                         try {
                             accessLauncher.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                                 Uri.parse("package:${context.packageName}")))
-                        } catch (_: android.content.ActivityNotFoundException) {
+                        } catch (_: ActivityNotFoundException) {
                             message = WorkspaceMessage(resources.getString(R.string.capability_workspace_failed), isError = true)
                         }
                     },
@@ -165,8 +171,8 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
             }
             top.yukonga.miuix.kmp.basic.Text(stringResource(R.string.capability_workspace_private_summary),
                 Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = EtaPreferenceDefaults.GroupSpacing),
-                style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
-                color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
+                style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textSecondary)
             }
         }
         message?.let { current ->
@@ -212,7 +218,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
             }
         }
         when {
-            currentEntries == null -> item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Files) }
+            currentEntries == null -> item(key = "loading") { EtaListSkeleton(LoadingLayout.Files) }
             currentEntries.isEmpty() -> item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.capability_workspace_empty),

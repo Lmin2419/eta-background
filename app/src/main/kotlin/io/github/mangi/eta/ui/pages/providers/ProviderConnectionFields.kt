@@ -1,7 +1,11 @@
-@file:android.annotation.SuppressLint("LocalContextGetResourceValueCall")
+@file:SuppressLint("LocalContextGetResourceValueCall")
 
 package io.github.mangi.eta.ui.pages.providers
 
+import android.annotation.SuppressLint
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Column
@@ -77,7 +81,7 @@ internal fun ProviderConnectionFields(
             singleLine = true,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
         )
     }
     if (!oauth && protocolOptions.size > 1) {
@@ -130,7 +134,7 @@ internal fun ProviderConnectionFields(
                 singleLine = false,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
             )
             // 填好地址后直接给出最终请求的完整地址，填错路径（比如多一层 /v1）一眼能看出来。
             val endpointHint = when {
@@ -177,7 +181,7 @@ internal fun ProviderConnectionFields(
                     singleLine = true,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                 )
                 ProviderFieldDivider()
                 EtaFormField(
@@ -187,7 +191,7 @@ internal fun ProviderConnectionFields(
                     singleLine = true,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                 )
             }
         }

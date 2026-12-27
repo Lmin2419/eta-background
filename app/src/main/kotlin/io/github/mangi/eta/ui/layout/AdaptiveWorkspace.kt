@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.layout
 
+import android.content.Context
 import androidx.core.content.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +54,7 @@ internal fun AdaptiveWorkspace(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences("eta_hub", Context.MODE_PRIVATE) }
     var preferred by remember { mutableIntStateOf(prefs.getInt("listWidthDp", 312).coerceIn(280,360)) }
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
@@ -68,16 +69,18 @@ internal fun AdaptiveWorkspace(
         }
         if (sizes.rail > 0) {
             PangTabRail(tabs, selected, onTab, badges, Modifier.reveal().width(sizes.rail.dp).fillMaxHeight()
-                .statusBarsPadding().navigationBarsPadding().testTag("workspace-rail"))
+                .displayCutoutPadding().statusBarsPadding().navigationBarsPadding().testTag("workspace-rail"))
         }
         if (page != null && sizes.list > 0) {
-            Box(Modifier.reveal().padding(start = sizes.rail.dp).width(sizes.list.dp).fillMaxHeight()
+            Box(Modifier.reveal().padding(start = sizes.rail.dp).consumeWindowInsets(PaddingValues(start = sizes.rail.dp))
+                .width(sizes.list.dp).fillMaxHeight()
                 .clipToBounds().background(colors.groupedCanvas).testTag("workspace-list")) {
                 list(page)
             }
         }
         // One permanent content slot: width and rail visibility never key or replace NavDisplay.
-        Box(Modifier.fillMaxSize().padding(start = sizes.reserved.dp).clipToBounds()
+        Box(Modifier.fillMaxSize().padding(start = sizes.reserved.dp)
+            .consumeWindowInsets(PaddingValues(start = sizes.reserved.dp)).clipToBounds()
             .graphicsLayer {
                 translationX = -sign * minOf(sizes.reserved, 24).dp.toPx() * (1f - entering.value)
             }.testTag("workspace-detail")) {
@@ -85,7 +88,7 @@ internal fun AdaptiveWorkspace(
         }
         if (sizes.list > 0) {
             val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-            val label = stringResource(R.string.fold37_resize)
+            val label = stringResource(R.string.conversation_pane_resize)
             fun resize(width: Int) { preferred = PaneSizes.at(available, width).list }
             fun save() { prefs.edit { putInt("listWidthDp", preferred) } }
             val maximum = PaneSizes.at(available, 360).list
@@ -117,7 +120,7 @@ internal fun AdaptiveWorkspace(
 @Composable
 internal fun WorkspaceList(title: Int, state: LazyListState, rows: LazyListScope.() -> Unit) {
     val colors = EtaTheme.colors
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp)) {
+    Column(Modifier.fillMaxSize().displayCutoutPadding().statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp)) {
         Text(stringResource(title), Modifier.padding(horizontal = 10.dp, vertical = 18.dp).semantics { heading() },
             color = colors.textPrimary, style = EtaTheme.type.headline)
         LazyColumn(Modifier.weight(1f), state, verticalArrangement = Arrangement.spacedBy(4.dp),

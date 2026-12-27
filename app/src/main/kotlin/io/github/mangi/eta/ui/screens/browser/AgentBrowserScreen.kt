@@ -1,10 +1,19 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import android.content.ActivityNotFoundException
+import io.github.mangi.eta.ui.components.EtaPreferenceIcon
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.theme.EtaTheme
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,7 +86,7 @@ internal fun AgentBrowserScreen(
         if (!addressFocused) address = TextFieldValue(snapshot.host.ifBlank { snapshot.displayUrl })
     }
     LaunchedEffect(snapshot.error) {
-        snapshot.error?.let { io.github.mangi.eta.ui.components.EtaToastCenter.show(context, it, Toast.LENGTH_SHORT) }
+        snapshot.error?.let { EtaToastCenter.show(context, it, Toast.LENGTH_SHORT) }
     }
 
     fun launchBrowserAction(action: () -> Unit) {
@@ -90,7 +99,7 @@ internal fun AgentBrowserScreen(
                 throw cancelled
             } catch (failure: Exception) {
                 AndroidAgentLogger.warn("Browser user action failed: type=${failure.safeLogType()}")
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.browser_user_action_failed, Toast.LENGTH_SHORT)
+                EtaToastCenter.show(context, R.string.browser_user_action_failed, Toast.LENGTH_SHORT)
             } finally {
                 actionPending = false
             }
@@ -130,17 +139,21 @@ internal fun AgentBrowserScreen(
             BrowserWebViewHost(session = session, modifier = Modifier.fillMaxSize())
             if (!snapshot.hasCommittedPage && snapshot.url.isBlank() && !snapshot.isLoading &&
                 snapshot.pendingDialog == null && snapshot.lastAgentRunId == null && !addressFocused) {
-                Column(Modifier.align(Alignment.Center).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    io.github.mangi.eta.ui.components.EtaPreferenceIcon(
-                        io.github.mangi.eta.ui.components.EtaSymbols.Language)
-                    top.yukonga.miuix.kmp.basic.Text(stringResource(R.string.browser_stage_companion_title),
-                        style = io.github.mangi.eta.ui.theme.EtaTheme.type.headline,
-                        color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textPrimary)
-                    top.yukonga.miuix.kmp.basic.Text(snapshot.error ?: stringResource(R.string.browser_search_or_address),
-                        style = io.github.mangi.eta.ui.theme.EtaTheme.type.body,
-                        color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
+                BoxWithConstraints(Modifier.align(Alignment.Center)) {
+                    val short = maxHeight < 136.dp * LocalDensity.current.fontScale
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()).padding(if (short) 8.dp else 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(if (short) 4.dp else 12.dp),
+                    ) {
+                        if (!short) EtaPreferenceIcon(EtaSymbols.Language)
+                        top.yukonga.miuix.kmp.basic.Text(stringResource(R.string.browser_stage_companion_title),
+                            style = EtaTheme.type.headline,
+                            color = EtaTheme.colors.textPrimary)
+                        top.yukonga.miuix.kmp.basic.Text(snapshot.error ?: stringResource(R.string.browser_search_or_address),
+                            style = EtaTheme.type.body,
+                            color = EtaTheme.colors.textSecondary)
+                    }
                 }
             }
             if (snapshot.lastAgentRunId != null) {
@@ -188,8 +201,8 @@ internal fun AgentBrowserScreen(
                 if (snapshot.url.startsWith("http://") || snapshot.url.startsWith("https://")) {
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, snapshot.url.toUri()))
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        io.github.mangi.eta.ui.components.EtaToastCenter.show(context, noExternalAppMessage, Toast.LENGTH_SHORT)
+                    } catch (_: ActivityNotFoundException) {
+                        EtaToastCenter.show(context, noExternalAppMessage, Toast.LENGTH_SHORT)
                     }
                 }
             },

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import androidx.compose.ui.platform.LocalDensity
 import io.github.mangi.eta.ui.components.ActionGlyph
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -70,7 +71,7 @@ internal fun CharacterPortraitCard(
             name = card.name,
             avatarPath = profile.avatarPath,
             // 字标是独立图形，按卡宽过半取高，在大字体下给收藏和名字留足位置。
-            size = if (image == null) maxWidth * .86f / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+            size = if (image == null) maxWidth * .86f / LocalDensity.current.fontScale.coerceAtLeast(1f)
                 else maxWidth.coerceAtLeast(maxHeight),
             shape = RectangleShape,
             image = image,

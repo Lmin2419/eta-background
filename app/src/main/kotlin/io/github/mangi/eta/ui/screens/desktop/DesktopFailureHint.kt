@@ -1,22 +1,42 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.remote.DesktopAgentPreset
 
 internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean = false) {
-    Key(R.string.desk37_need_key, true),
-    Model(R.string.desk37_model, true),
-    Workspace(R.string.desk37_workspace),
-    Preset(R.string.desk37_preset),
-    Search(R.string.desk37_search),
+    Key(R.string.desktop_failure_need_key, true),
+    Model(R.string.desktop_failure_model, true),
+    ImageInput(R.string.desktop_model_no_images, true),
+    Effort(R.string.desktop_model_no_effort, true),
+    Workspace(R.string.desktop_failure_workspace),
+    Preset(R.string.desktop_failure_preset),
+    Search(R.string.desktop_failure_search),
     Plugin(R.string.desktop_error_old_plugin),
-    Login(R.string.desk39_login),
-    HostReady(R.string.desk39_host_ready),
-    DuplicateHost(R.string.desk39_duplicate_host),
-    SessionIdentity(R.string.desk39_missing_session),
-    WorkspaceMovedUnconfirmed(R.string.desk39_workspace_moved_unconfirmed),
-    RateLimit(R.string.desk39_rate_limit),
+    Login(R.string.desktop_connection_login),
+    HostReady(R.string.desktop_connection_host_ready),
+    DuplicateHost(R.string.desktop_connection_duplicate_host),
+    SessionIdentity(R.string.desktop_connection_missing_session),
+    WorkspaceMovedUnconfirmed(R.string.desktop_connection_workspace_moved_unconfirmed),
+    RateLimit(R.string.desktop_connection_rate_limit);
+
+    // 只有服务商明说没配置才这样写。临时不可用、没权限也能换模型，但原因不同。
+    fun labelFor(message: String?): Int =
+        if (this == Model && message?.contains(MISSING_MODEL, ignoreCase = true) == true)
+            R.string.desktop_model_not_configured else label
 }
+
+private const val MISSING_MODEL = "no configured model"
 
 // DSH can report a configuration failure on the first turn, after sessions.create succeeded.
 // Do not treat account login as proof that every provider has a key.
@@ -29,15 +49,24 @@ internal fun desktopFailureHint(code: String, message: String?): DesktopFailureH
         code in setOf("session-create/no-id", "bad-response") -> DesktopFailureHint.SessionIdentity
         code in setOf("workspace/not-found", "workspace/archived", "workspace/invalid") ||
             ("workspace" in text && "archived" in text) -> DesktopFailureHint.Workspace
-        code in setOf("preset/not-found", "preset/invalid") -> DesktopFailureHint.Preset
+        code in setOf("preset/not-found", "preset/invalid", "agent-preset/conflict") -> DesktopFailureHint.Preset
         code in setOf("login/required", "auth/login-required") || "not logged in" in text ||
             "sign in required" in text -> DesktopFailureHint.Login
-        code == "model/not-found" -> DesktopFailureHint.Model
+        MISSING_MODEL in text -> DesktopFailureHint.Model
+        "model" in text && "does not support image input" in text -> DesktopFailureHint.ImageInput
+        code == "UNSUPPORTED_REASONING_EFFORT" || "does not support reasoning effort" in text -> DesktopFailureHint.Effort
         "eaddrinuse" in text || "address already in use" in text -> DesktopFailureHint.DuplicateHost
         code == "service/unavailable" || "service not ready" in text ||
             "plugin not loaded" in text -> DesktopFailureHint.HostReady
         "no api key" in text || "missing api key" in text || "invalid api key" in text ||
-            "api key is required" in text -> DesktopFailureHint.Key
+            "api key is required" in text || "no credential for provider route" in text ||
+            "provider credentials are unavailable" in text || "the api key resolved from" in text ||
+            code in setOf("MISSING_CREDENTIAL", "INVALID_CREDENTIAL") -> DesktopFailureHint.Key
+        code in setOf("model/not-found", "UNKNOWN_MODEL", "NO_ADAPTER", "session/model-unavailable",
+            "session/provider-models-unavailable", "models/provider-models-unavailable") ||
+            "select an available model before sending a message" in text ||
+            "no adapter registered for provider" in text || "pi-ai adapter does not own provider" in text ||
+            ("provider" in text && "has no available models" in text) -> DesktopFailureHint.Model
         "model" in text && listOf("unavailable", "not found", "not available", "not supported",
             "unknown", "disabled", "no access", "does not exist").any(text::contains) -> DesktopFailureHint.Model
         "agent preset" in text || "agentpreset" in text -> DesktopFailureHint.Preset
@@ -67,21 +96,21 @@ internal fun desktopPresetAction(presets: List<DesktopAgentPreset>): DesktopPres
     }
 }
 
-@androidx.compose.runtime.Composable
-internal fun DesktopFailureDetails(error: io.github.mangi.eta.agent.remote.DesktopBridgeException) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+@Composable
+internal fun DesktopFailureDetails(error: DesktopBridgeException, detailTitle: String? = null) {
+    val context = LocalContext.current
     val detail = error.diagnosticDetail
-    val title = error.display(androidx.compose.ui.platform.LocalResources.current)
-    val label = androidx.compose.ui.res.stringResource(R.string.desk37_copy)
-    androidx.compose.foundation.layout.Column {
-        top.yukonga.miuix.kmp.basic.Text(title, style = io.github.mangi.eta.ui.theme.EtaTheme.type.body)
+    val title = detailTitle ?: error.display(LocalResources.current)
+    val label = androidx.compose.ui.res.stringResource(R.string.desktop_failure_copy)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        top.yukonga.miuix.kmp.basic.Text(title, style = EtaTheme.type.body)
         if (detail.isNotBlank() && detail !in title) {
-            top.yukonga.miuix.kmp.basic.Text(detail, style = io.github.mangi.eta.ui.theme.EtaTheme.type.caption)
+            top.yukonga.miuix.kmp.basic.Text(detail, style = EtaTheme.type.caption)
         }
         if (detail.isNotBlank()) {
-            io.github.mangi.eta.ui.components.EtaButton(label, onClick = {
-                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(label, detail))
+            EtaButton(label, onClick = {
+                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText(label, detail))
             })
         }
     }

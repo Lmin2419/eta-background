@@ -1,5 +1,11 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.content.res.Configuration
+import android.view.KeyEvent
+import android.view.animation.PathInterpolator
+import androidx.core.view.WindowCompat
+import java.util.concurrent.Executors
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.core.compat.AppLanguage
 
 import android.animation.ValueAnimator
@@ -56,7 +62,7 @@ import java.util.UUID
 
 /** Temporary task window opened by a notification, not a persistent overlay or a second card. */
 internal class TaskPreviewActivity : ComponentActivity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
@@ -81,6 +87,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     private var frame: Bitmap? = null
     private var geometry: JSONObject? = null
     private var previewKey = ""
+    private var previewTask = -1
     private var gestureGeometry: JSONObject? = null
     private var down: Pair<Float, Float>? = null
     private var downTime = 0L
@@ -105,7 +112,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         // 窗口大小不跟键盘变，由内容自己让开键盘（imePadding），画面缩放才是顺的。
         window.attributes = window.attributes.apply { y = dp(56); dimAmount = .18f; fitInsetsTypes = WindowInsets.Type.systemBars() }
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         picture = TaskPreviewImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = getString(R.string.preview_image_description)
@@ -126,7 +133,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         resize(animate = false)
         root.alpha = 0f
         root.translationY = if (ValueAnimator.areAnimatorsEnabled()) -dp(16).toFloat() else 0f
-        root.animate().alpha(1f).translationY(0f).setDuration(if (ValueAnimator.areAnimatorsEnabled()) 380 else 120).setInterpolator(android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1f)).start()
+        root.animate().alpha(1f).translationY(0f).setDuration(if (ValueAnimator.areAnimatorsEnabled()) 380 else 120).setInterpolator(PathInterpolator(0.05f, 0.7f, 0.1f, 1f)).start()
         updateControls()
     }
 
@@ -143,7 +150,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         if (::picture.isInitialized) picture.clearTouch()
     }
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         clearGesture(); invalidateFrame(preservePostInputWait = true)
         if (::picture.isInitialized) resize(animate = false)
@@ -201,7 +208,8 @@ internal class TaskPreviewActivity : ComponentActivity() {
                         }
                         if (!visible) { bitmap?.recycle(); break }
                         if (busy || closing || down != null) { bitmap?.recycle(); freshFrame = true; continue }
-                        displayFrame(bitmap, result.optJSONObject("geometry"), result.optString("previewKey"), generation)
+                        displayFrame(bitmap, result.optJSONObject("geometry"), result.optString("previewKey"),
+                            generation, result.optInt("taskId", -1))
                     } else if (!result.optBoolean("ok")) {
                         geometry = null; freshFrame = true
                         val code = result.optString("code")
@@ -226,6 +234,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         displayGeometry: JSONObject?,
         key: String,
         generation: Long = frameGeneration,
+        taskId: Int = -1,
     ) {
         // An immediate RPC may still see the pre-input buffer. Ignore the size suffix in
         // its key so expanding the window cannot turn that buffer into a new observation.
@@ -238,6 +247,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         }
         postInputFrameUntil = 0L
         previewKey = key; freshFrame = false
+        previewTask = taskId
         if (bitmap == null || !PreviewFrameContent.usable(bitmap)) {
             bitmap?.recycle(); clearFrame()
             showHint(hintMessage(PreviewHintType.FrameUnavailable))
@@ -294,7 +304,10 @@ internal class TaskPreviewActivity : ComponentActivity() {
 
     private suspend fun rpc(command: String, args: JSONObject = JSONObject()): JSONObject = io.withLock {
         withContext(Dispatchers.IO) {
-            runCatching { JSONObject(engine(command, args.toString())) }
+            if (command == "preview_foreground" && !TaskPreviewRegistry.mainDisplayAvailable(this@TaskPreviewActivity)) {
+                return@withContext JSONObject().put("ok", false).put("code", "HANDOVER_FAILED")
+            }
+            catchUnlessCancelled { JSONObject(engine(command, args.toString())) }
                 .getOrElse { JSONObject().put("ok", false).put("code", "PREVIEW_CONNECTION_LOST")
                     .put("message", getString(R.string.preview_hint_connection_lost)) }
         }
@@ -350,6 +363,32 @@ internal class TaskPreviewActivity : ComponentActivity() {
         updateControls()
     }
 
+    /** Only an explicit tap in a manually controlled, unlocked preview may move a live task. */
+    private fun bringToFront() {
+        val expected = geometry ?: return
+        if (!manual || !visible || !expanded || busy || resizing || closing || previewUi.typing ||
+            down != null || typingPump?.isActive == true || !TaskPreviewRegistry.mainDisplayAvailable(this)) return
+        val taskId = previewTask
+        if (taskId <= 0 || controller?.isCancelled == true) {
+            acceptInputResult(JSONObject().put("code", "PREVIEW_UNAVAILABLE"))
+            return
+        }
+        busy = true
+        previewUi.handoffPending = true
+        updateControls()
+        lifecycleScope.launch {
+            val result = rpc("preview_foreground", JSONObject().put("taskId", taskId)
+                .put("expectedGeometry", expected))
+            previewUi.handoffPending = false
+            if (result.optBoolean("ok") && result.optInt("taskId") == taskId && result.optInt("toDisplay", -1) == 0) {
+                // onStop relinquishes the manual lease. The run remains paused.
+                finish()
+            } else {
+                acceptInputResult(result)
+            }
+        }
+    }
+
     private fun openCompletedApp() {
         if (busy || closing || AgentExecutionService.task(runId)?.completed != true) return
         busy = true; updateControls()
@@ -373,6 +412,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     }
 
     private fun previewFailure(result: JSONObject): PreviewHintMessage = when (result.optString("code")) {
+        "HANDOVER_FAILED" -> hintMessage(PreviewHintType.Failure, getString(R.string.preview_handoff_failed))
         "PREVIEW_CONNECTION_LOST" -> hintMessage(PreviewHintType.ConnectionLost)
         "TASK_NOT_SETTLED" -> hintMessage(PreviewHintType.TaskDraining)
         "INPUT_DRAIN_PENDING", "COMMAND_BUSY", "COMMAND_DRAINING" -> hintMessage(PreviewHintType.CommandBusy)
@@ -409,6 +449,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     internal fun performPreviewAction(action: PreviewAction) {
         when (action) {
             PreviewAction.TakeOver -> acquire()
+            PreviewAction.BringToFront -> bringToFront()
             PreviewAction.Pause -> AgentRuntimeService.dispatchNotificationAction(AgentExecutionService.ACTION_PAUSE_RUN, runId)
             PreviewAction.Resume, PreviewAction.ReturnToAi -> release(resumeTask = true)
             PreviewAction.Type -> startTyping()
@@ -497,8 +538,8 @@ internal class TaskPreviewActivity : ComponentActivity() {
     private var typedThisTime = false
     internal val typingActions = PreviewTypingActions(
         onSend = ::sendDraft,
-        onBackspace = { typeRemotely(RemoteKey.Press(android.view.KeyEvent.KEYCODE_DEL)) },
-        onEnter = { typeRemotely(RemoteKey.Press(android.view.KeyEvent.KEYCODE_ENTER)) },
+        onBackspace = { typeRemotely(RemoteKey.Press(KeyEvent.KEYCODE_DEL)) },
+        onEnter = { typeRemotely(RemoteKey.Press(KeyEvent.KEYCODE_ENTER)) },
         onClose = ::stopTyping,
     )
 
@@ -592,7 +633,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         private const val EDITOR_CHECK_MS = 100L
         private const val FRAME_WAIT_MS = 4_000L
         private const val MAX_REPEAT = 50
-        private val cleanup = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "preview-release").apply { isDaemon = true } }
+        private val cleanup = Executors.newSingleThreadExecutor { r -> Thread(r, "preview-release").apply { isDaemon = true } }
         fun pendingIntent(context: Context, task: TaskNotificationState, id: Int): PendingIntent = PendingIntent.getActivity(context, id,
             Intent(context, TaskPreviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .setData(Uri.Builder().scheme("eta-task").authority("preview").appendPath(task.runId).build())

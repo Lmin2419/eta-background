@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import java.io.IOException
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -282,7 +283,7 @@ internal object CharacterRepository {
 
     private fun discardNewAvatar(path: String?, failure: Throwable) {
         if (path != null && File(path).exists() && !File(path).delete()) {
-            failure.addSuppressed(java.io.IOException("Unable to remove staged character avatar"))
+            failure.addSuppressed(IOException("Unable to remove staged character avatar"))
         }
     }
 

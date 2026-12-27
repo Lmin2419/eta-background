@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.artifact
 
+import android.graphics.Color
+import android.util.Base64
+import android.view.View
+import io.github.mangi.eta.core.compat.AppLanguage
+import io.github.mangi.eta.core.compat.LegacyWebView
+import java.util.concurrent.atomic.AtomicReference
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -56,7 +62,7 @@ internal object CardPolicy {
 /** WebView can send its own loadData URL through shouldInterceptRequest too.
  * Permit only this view's exact initial document once, never a data: scheme in general. */
 internal class LocalCardDocument(encoded: String) {
-    private val pending = java.util.concurrent.atomic.AtomicReference<String?>("data:text/html;base64,$encoded")
+    private val pending = AtomicReference<String?>("data:text/html;base64,$encoded")
 
     fun consumeInitial(url: String, main: Boolean, method: String, gesture: Boolean): Boolean {
         if (!main || method != "GET" || gesture) return false
@@ -74,9 +80,9 @@ private object CardProcess {
 
 /** Non-exported activity in :artifact. No shared WebView, profile, app bridge or implicit URL handler. */
 internal class ArtifactWebActivity : ComponentActivity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     private var stopped by mutableStateOf(false)
@@ -98,20 +104,20 @@ internal class ArtifactWebActivity : ComponentActivity() {
         val item = Artifact.read(type, body, streaming = false) ?: run { finish(); return }
         val version = intent.getIntExtra("version", 1).coerceAtLeast(1)
         val dark = intent.getBooleanExtra("dark", false)
-        val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+            else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         val appearance = AppearanceSettings(themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT)
         // The activity handles size changes. Resizing the AndroidView must never call loadData again.
         root = FrameLayout(this)
-        val oldWebView = CardProcess.ready && io.github.mangi.eta.core.compat.LegacyWebView.unavailable()
+        val oldWebView = CardProcess.ready && LegacyWebView.unavailable()
         if (CardProcess.ready && !oldWebView) open() else failed()
         setContent {
             AgentAppTheme(appearance, applyInterfaceScale = false, captureSceneBackdrop = false) {
                 Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).safeDrawingPadding()) {
                     WebArtifactBar(item, version, ::finish)
                     if (stopped) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        if (oldWebView) Text(stringResource(R.string.update_webview_42))
+                        if (oldWebView) Text(stringResource(R.string.device_update_webview))
                         else EtaButton(stringResource(R.string.artifact_retry), { if (CardProcess.ready) open() else finish() })
                     } else AndroidView(factory = { root }, modifier = Modifier.fillMaxWidth().weight(1f))
                 }
@@ -163,7 +169,7 @@ internal class ArtifactWebActivity : ComponentActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
         view.isLongClickable = false
         view.setOnLongClickListener { true }
-        view.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         view.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) = request.deny()
             override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback) =
@@ -185,7 +191,7 @@ internal class ArtifactWebActivity : ComponentActivity() {
                 return true
             }
         }
-        val encoded = android.util.Base64.encodeToString(CardPolicy.page(body).toByteArray(), android.util.Base64.NO_WRAP)
+        val encoded = Base64.encodeToString(CardPolicy.page(body).toByteArray(), Base64.NO_WRAP)
         val document = LocalCardDocument(encoded)
         view.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView?, request: WebResourceRequest): WebResourceResponse? {

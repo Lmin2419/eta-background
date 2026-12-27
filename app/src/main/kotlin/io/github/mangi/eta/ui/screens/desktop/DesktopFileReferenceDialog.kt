@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.etaAnimateItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,10 +45,10 @@ internal fun DesktopFileReferenceDialog(
             error = failure.display(resources)
         }
     }
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_file_browse), onDismissRequest = onDismiss) {
+    EtaSheet(show = true, title = stringResource(R.string.desktop_file_browse), onDismissRequest = onDismiss) {
         EtaTextField(value = query, onValueChange = { if (it.length <= 1024) query = it },
             label = stringResource(R.string.desktop_file_query), singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done))
         val rows = items
         val failed = error
         when {

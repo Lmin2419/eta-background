@@ -68,27 +68,20 @@
     <string name="imagegen_model_presets">常用模型預設</string>
     <string name="imagegen_official_default">官方預設</string>
     <string name="imagegen_linked_provider_footer_with_url">目前完整複用「%1$s」的 API Key 與連線位址（%2$s）。如需指定其他位址或地域，請將「憑據來源」切換為「獨立填寫 API Key」。</string>
-    <string name="imagegen_linked_provider_footer">目前完整複用「%1$s」的 API Key 與連線位址。如需指定其他位址或地域，請將「憑據來源」切換為「獨立填寫 API Key」。</string>
     <string name="imagegen_section_connection">連線與模型參數</string>
     <string name="imagegen_field_model_id">模型 ID</string>
     <string name="imagegen_field_model_or_endpoint_id">模型 ID 或 Endpoint ID</string>
     <string name="imagegen_gemini_platform">接入平台</string>
-    <string name="imagegen_gemini_endpoint_ai_studio">Google AI Studio（Interactions API）</string>
-    <string name="imagegen_gemini_endpoint_vertex">Google Cloud Vertex AI</string>
     <string name="imagegen_field_base_url_optional">介面位址（留空使用官方預設）</string>
     <string name="imagegen_field_vertex_project">Vertex Project（Express 模式留空）</string>
-    <string name="imagegen_field_vertex_project_placeholder">留空使用官方 global Express 端點</string>
-    <string name="imagegen_field_vertex_location">Vertex Location</string>
     <string name="imagegen_field_vertex_location_default">Vertex Location（預設 global）</string>
     <string name="imagegen_field_openai_base_url">介面 Base URL（OpenAI 或相容中轉）</string>
-    <string name="imagegen_field_xai_base_url">xAI Base URL</string>
     <string name="imagegen_field_doubao_base_url">火山方舟 Base URL</string>
     <string name="imagegen_qwen_region">百煉地域</string>
     <string name="imagegen_qwen_region_beijing">華北2（北京）</string>
     <string name="imagegen_qwen_region_singapore">新加坡（國際站）</string>
     <string name="imagegen_field_qwen_base_url">專屬業務空間網域（選填，留空使用所選地域官方網域）</string>
     <string name="imagegen_field_siliconflow_base_url">矽基流動 Base URL</string>
-    <string name="imagegen_field_api_key">API Key</string>
     <string name="imagegen_toggle_api_key_visibility">切換 API Key 可見性</string>
     <string name="imagegen_section_defaults">生成預設偏好</string>
     <string name="imagegen_default_aspect_ratio">預設畫面比例</string>
@@ -102,13 +95,10 @@
     <string name="imagegen_qwen_prompt_extend_title">提示詞智慧潤飾</string>
     <string name="imagegen_qwen_prompt_extend_summary">開啟後由千問模型自動補充畫面細節（建議開啟）</string>
     <string name="imagegen_qwen_watermark_title">加入 Qwen-Image 浮水印</string>
-    <string name="imagegen_default_off">預設關閉</string>
     <string name="imagegen_action_test">試畫測試</string>
     <string name="imagegen_action_testing">試畫中…</string>
     <string name="imagegen_action_save_config">儲存設定</string>
     <string name="imagegen_action_saving">儲存中…</string>
-    <string name="imagegen_section_local_images">本機圖片</string>
-    <string name="imagegen_open_gallery">已生成圖片圖庫</string>
     <string name="imagegen_gallery_summary_empty">暫無本機圖片</string>
     <plurals name="imagegen_gallery_summary_count">
         <item quantity="other">%1$d 張 · %2$s</item>
@@ -130,13 +120,10 @@
 
     <!-- Gallery screen -->
     <string name="imagegen_action_clear">清空</string>
-    <string name="imagegen_gallery_clear_all_desc">清空全部</string>
     <string name="imagegen_gallery_clear_title">清空已生成圖片</string>
     <plurals name="imagegen_gallery_clear_message">
         <item quantity="other">將刪除本機快取的 %1$d 張圖片（約 %2$s），已儲存至系統相簿的圖片不受影響。</item>
     </plurals>
-    <string name="imagegen_gallery_delete_title">刪除這張圖片</string>
-    <string name="imagegen_gallery_delete_message">刪除後將無法在聊天記錄中再次載入這張本機原圖。</string>
     <string name="imagegen_gallery_deleted">已刪除</string>
     <string name="imagegen_gallery_delete_failed">刪除失敗，請重試</string>
     <plurals name="imagegen_gallery_cleared">
@@ -149,7 +136,6 @@
     </plurals>
     <string name="imagegen_generated_image_desc">AI 生成的圖片</string>
     <string name="imagegen_gallery_delete_image_desc">刪除圖片</string>
-    <string name="imagegen_gallery_no_prompt">未記錄提示詞</string>
 
     <!-- Chat message card -->
     <string name="imagegen_card_completed">圖片生成完成</string>

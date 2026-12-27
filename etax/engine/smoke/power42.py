@@ -62,7 +62,7 @@ def wait(check, seconds, reason):
 def guard(api):
     require(os.environ.get("GITHUB_ACTIONS") == "true" and
             os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and
-            os.environ.get("GITHUB_REF_NAME") in ("codex42/all", "codex42/10") and
+            os.environ.get("GITHUB_REF_NAME") in ("codex42/all", "codex42/10", "codex43/all", "codex43/6") and
             os.environ.get("ANDROID_SERIAL") == SERIAL and api in ("36", "37"), "requires-hosted-job")
     require(adb("emu", "avd", "name").splitlines()[0] == b"eta_smoke" and
             shell("getprop", "ro.kernel.qemu") == "1" and

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import org.json.JSONException
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -149,7 +150,7 @@ internal class CommunityCatalogStore(
             message == "模型目录超出大小限制" ||
                 message == applicationContext.getString(R.string.repo_err_catalog_size_limit) ->
                 applicationContext.getString(R.string.catalog_i18n_error_too_large)
-            this is org.json.JSONException || this is IllegalArgumentException -> applicationContext.getString(R.string.catalog_i18n_error_invalid_format)
+            this is JSONException || this is IllegalArgumentException -> applicationContext.getString(R.string.catalog_i18n_error_invalid_format)
             this is IOException -> applicationContext.getString(R.string.catalog_i18n_error_io)
             else -> applicationContext.getString(R.string.catalog_i18n_error_generic)
         }

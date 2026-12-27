@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.terminal
 
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Paths
 import android.content.Context
 import android.os.Build
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -34,7 +37,7 @@ internal class PinnedLinuxToolInstaller(
             if (!downloader.download(artifact, archive, onProgress)) return false
             coroutineContext.ensureActive()
             activate(tool, artifact, archive, rootfs)
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             false
         } catch (_: IllegalArgumentException) {
             false
@@ -87,8 +90,8 @@ internal class PinnedLinuxToolInstaller(
                 }
                 ManagedLinuxTool.NODE -> listOf("node", "npm", "npx").forEach { command ->
                     val link = File(localBin, command).toPath()
-                    java.nio.file.Files.deleteIfExists(link)
-                    java.nio.file.Files.createSymbolicLink(link, java.nio.file.Paths.get("../../../opt/eta/node/${artifact.version}/bin/$command"))
+                    Files.deleteIfExists(link)
+                    Files.createSymbolicLink(link, Paths.get("../../../opt/eta/node/${artifact.version}/bin/$command"))
                 }
             }
             return true

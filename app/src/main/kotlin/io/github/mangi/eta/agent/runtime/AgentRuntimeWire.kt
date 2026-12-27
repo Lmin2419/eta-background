@@ -1,5 +1,12 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.model.AgentFileToolCatalog
+import io.github.mangi.eta.agent.terminal.FileActivityPayload
+import io.github.mangi.eta.data.model.AnthropicProviderSetting
+import io.github.mangi.eta.data.model.GeminiEndpointMode
+import io.github.mangi.eta.data.model.GeminiProviderSetting
+import io.github.mangi.eta.data.model.OpenAiEndpointMode
+import io.github.mangi.eta.data.model.ProviderTypes
 import io.github.mangi.eta.core.compat.parcelOrNull
 import io.github.mangi.eta.core.compat.parcelsOrNull
 
@@ -529,7 +536,7 @@ internal object AgentRuntimeWire {
                 providerId = bundle.getString(KEY_PROVIDER_ID).orEmpty(),
                 providerName = bundle.getString(KEY_PROVIDER_NAME).orEmpty(),
                 providerType = bundle.getString(KEY_PROVIDER_TYPE).orEmpty()
-                    .ifBlank { io.github.mangi.eta.data.model.ProviderTypes.OPENAI_COMPATIBLE },
+                    .ifBlank { ProviderTypes.OPENAI_COMPATIBLE },
                 providerSourceType = bundle.getString(KEY_PROVIDER_SOURCE_TYPE).orEmpty(),
                 baseUrl = bundle.getString(KEY_BASE_URL).orEmpty(),
                 apiKey = bundle.getString(KEY_API_KEY).orEmpty().takeIf {
@@ -553,15 +560,15 @@ internal object AgentRuntimeWire {
                 ),
                 systemPrompt = if (readText) AgentWireText.read(bundle, KEY_SYSTEM_PROMPT).orEmpty() else "",
                 anthropicVersion = bundle.getString(KEY_ANTHROPIC_VERSION).orEmpty()
-                    .ifBlank { io.github.mangi.eta.data.model.AnthropicProviderSetting.DEFAULT_ANTHROPIC_VERSION },
+                    .ifBlank { AnthropicProviderSetting.DEFAULT_ANTHROPIC_VERSION },
                 openAiEndpointMode = bundle.getString(KEY_OPENAI_ENDPOINT_MODE).orEmpty()
-                    .ifBlank { io.github.mangi.eta.data.model.OpenAiEndpointMode.CHAT_COMPLETIONS },
-                geminiEndpointMode = io.github.mangi.eta.data.model.GeminiEndpointMode.normalize(
+                    .ifBlank { OpenAiEndpointMode.CHAT_COMPLETIONS },
+                geminiEndpointMode = GeminiEndpointMode.normalize(
                     bundle.getString(KEY_GEMINI_ENDPOINT_MODE),
                 ),
                 vertexProject = bundle.getString(KEY_VERTEX_PROJECT).orEmpty().trim(),
                 vertexLocation = bundle.getString(KEY_VERTEX_LOCATION).orEmpty().trim()
-                    .ifBlank { io.github.mangi.eta.data.model.GeminiProviderSetting.DEFAULT_VERTEX_LOCATION },
+                    .ifBlank { GeminiProviderSetting.DEFAULT_VERTEX_LOCATION },
                 hostedWebSearchEnabled = bundle.getBoolean(KEY_HOSTED_WEB_SEARCH_ENABLED, false),
                 terminalTools = bundle.getBoolean(KEY_TERMINAL_TOOLS),
                 browserTools = if (bundle.containsKey(KEY_BROWSER_TOOLS)) {
@@ -945,8 +952,8 @@ internal object AgentRuntimeWire {
                     val safeCommand = when {
                         event.name == AgentSubagentToolCatalog.TOOL_NAME ->
                             SubagentActivitySnapshot.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS) ?: raw
-                        event.name in io.github.mangi.eta.agent.model.AgentFileToolCatalog.names ->
-                            io.github.mangi.eta.agent.terminal.FileActivityPayload.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)
+                        event.name in AgentFileToolCatalog.names ->
+                            FileActivityPayload.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)
                                 ?: raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
                         else -> raw
                     }
@@ -968,8 +975,8 @@ internal object AgentRuntimeWire {
                         event.name == AgentSubagentToolCatalog.TOOL_NAME ->
                             SubagentActivitySnapshot.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)
                                 ?: raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
-                        event.name in io.github.mangi.eta.agent.model.AgentFileToolCatalog.names ->
-                            io.github.mangi.eta.agent.terminal.FileActivityPayload.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)
+                        event.name in AgentFileToolCatalog.names ->
+                            FileActivityPayload.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)
                                 ?: raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
                         else -> raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
                     }

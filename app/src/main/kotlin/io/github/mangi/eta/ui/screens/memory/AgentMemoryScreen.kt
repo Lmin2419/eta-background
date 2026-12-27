@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.screens.memory
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaListSkeleton
+import io.github.mangi.eta.ui.components.EtaSegmented
+import io.github.mangi.eta.ui.components.EtaSwipeRow
+import io.github.mangi.eta.ui.components.ListEmptyState
+import io.github.mangi.eta.ui.markdown.LazyStaticMarkdown
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -15,6 +23,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,6 +71,7 @@ import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaWindowDialog
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.FixedContentPage
+import io.github.mangi.eta.ui.components.CappedFontScale
 import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.model.AgentMemoryAction
 import io.github.mangi.eta.ui.model.AgentMemoryUiState
@@ -107,11 +118,13 @@ internal fun AgentMemoryScreen(
         title = stringResource(R.string.ui_memory_b55ff5),
         onBack = { onAction(AgentMemoryAction.NavigateBack) },
         actions = {
-            if (currentMode == MemoryViewMode.Edit) EtaButton(stringResource(R.string.action_done), {
-                if (state.hasUnsavedChanges) { finishAfterSave = true; onAction(AgentMemoryAction.Save) }
-                else mode = MemoryViewMode.Preview
-            }, enabled = !state.isSaving && !state.isLoading && (!state.hasUnsavedChanges || state.canSave),
-                kind = io.github.mangi.eta.ui.components.EtaButtonKind.Primary)
+            if (currentMode == MemoryViewMode.Edit) CappedFontScale {
+                EtaButton(stringResource(R.string.action_done), {
+                    if (state.hasUnsavedChanges) { finishAfterSave = true; onAction(AgentMemoryAction.Save) }
+                    else mode = MemoryViewMode.Preview
+                }, enabled = !state.isSaving && !state.isLoading && (!state.hasUnsavedChanges || state.canSave),
+                    kind = EtaButtonKind.Primary)
+            }
             EtaIconButton(
                 onClick = { showClearDialog = true },
                 enabled = !state.isLoading && !state.isSaving && state.draft.isNotEmpty(),
@@ -128,39 +141,43 @@ internal fun AgentMemoryScreen(
             }
         },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding(),
-        ) {
-            io.github.mangi.eta.ui.components.EtaSegmented(
-                listOf(stringResource(R.string.memory_mode_preview), stringResource(R.string.memory_mode_edit)),
-                currentMode.ordinal, { mode = MemoryViewMode.entries[it] },
-                modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding), enabled = !state.isLoading)
-            // 键盘弹出时收起设置区，把有限高度全部让给正在编辑的文档。
-            AnimatedVisibility(
-                visible = !imeVisible,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+        BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+            // 设置区在大字和横屏占满高度时，让整页能滚到文档，正文仍有独立的阅读视口。
+            val scale = LocalDensity.current.fontScale
+            val scrollPage = maxHeight < (if (imeVisible) 260.dp else 500.dp) * scale.coerceAtLeast(1f)
+            val pageScroll = rememberScrollState()
+            val documentHeight = maxHeight.coerceAtLeast(180.dp * scale.coerceAtLeast(1f))
+            Column(
+                modifier = if (scrollPage) Modifier.fillMaxSize().verticalScroll(pageScroll) else Modifier.fillMaxSize(),
             ) {
-                MemorySettingsGroup(state = state, onAction = onAction)
+                EtaSegmented(
+                    listOf(stringResource(R.string.memory_mode_preview), stringResource(R.string.memory_mode_edit)),
+                    currentMode.ordinal, { mode = MemoryViewMode.entries[it] },
+                    modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding), enabled = !state.isLoading)
+                // 键盘弹出时收起设置区，把有限高度全部让给正在编辑的文档。
+                AnimatedVisibility(
+                    visible = !imeVisible,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    MemorySettingsGroup(state = state, onAction = onAction)
+                }
+                MemoryDocumentCard(
+                    state = state,
+                    mode = currentMode,
+                    onModeChange = { mode = it },
+                    onClear = { showClearDialog = true },
+                    onDraftChange = { onAction(AgentMemoryAction.DraftChanged(it)) },
+                    modifier = (if (scrollPage) Modifier.height(documentHeight) else Modifier.weight(1f))
+                        .padding(horizontal = EtaPreferenceDefaults.SidePadding),
+                )
+                MemorySaveBar(
+                    state = state,
+                    onDiscard = { onAction(AgentMemoryAction.DraftChanged(state.savedContent)) },
+                    onSave = { onAction(AgentMemoryAction.Save) },
+                )
+                Spacer(Modifier.height(12.dp))
             }
-            MemoryDocumentCard(
-                state = state,
-                mode = currentMode,
-                onModeChange = { mode = it },
-                onClear = { showClearDialog = true },
-                onDraftChange = { onAction(AgentMemoryAction.DraftChanged(it)) },
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = EtaPreferenceDefaults.SidePadding),
-            )
-            MemorySaveBar(
-                state = state,
-                onDiscard = { onAction(AgentMemoryAction.DraftChanged(state.savedContent)) },
-                onSave = { onAction(AgentMemoryAction.Save) },
-            )
-            Spacer(Modifier.height(12.dp))
         }
     }
 
@@ -238,7 +255,7 @@ private fun MemoryDocumentCard(
     val colors = MiuixTheme.colorScheme
     val overLimit = state.draftBytes > state.maxBytes
     EtaCard(modifier = modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
-        io.github.mangi.eta.ui.components.EtaSwipeRow(
+        EtaSwipeRow(
             trailing = stringResource(R.string.ui_clear_all_memory_a43bd3),
             onTrailing = onClear,
             enabled = !state.isLoading && !state.isSaving && state.draft.isNotEmpty(),
@@ -279,7 +296,7 @@ private fun MemoryDocumentCard(
         )
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
-                state.isLoading -> io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Document, rows = 3)
+                state.isLoading -> EtaListSkeleton(LoadingLayout.Document, rows = 3)
                 else -> Crossfade(targetState = mode, label = "memory_mode") { current ->
                     when (current) {
                         MemoryViewMode.Preview -> MemoryPreview(
@@ -308,7 +325,7 @@ internal fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.Center,
         ) {
-            io.github.mangi.eta.ui.components.ListEmptyState(
+            ListEmptyState(
                 title = stringResource(R.string.memory_empty_title),
                 action = { EtaButton(stringResource(R.string.memory_mode_edit), onStartEditing) },
             )
@@ -316,11 +333,11 @@ internal fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
         return
     }
     // 长文档按视口虚拟化渲染（上游 3.4.1 c6e46ff）：进入记忆页不再因为整篇排版卡一下。
-    io.github.mangi.eta.ui.markdown.LazyStaticMarkdown(
+    LazyStaticMarkdown(
         content = content,
         tone = MarkdownTone.Answer,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     )
 }
 
@@ -340,13 +357,6 @@ private fun MemoryEditor(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        if (value.isEmpty()) {
-            Text(
-                text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
-                style = MemoryTextStyle(),
-                color = colors.onSurfaceVariantSummary,
-            )
-        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -356,7 +366,18 @@ private fun MemoryEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default),
+            decorationBox = { editor ->
+                // 空文档的示例也是输入框的一部分，点任意一行都能直接取得焦点。
+                Box {
+                    if (value.isEmpty()) Text(
+                        text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
+                        style = MemoryTextStyle(),
+                        color = colors.onSurfaceVariantSummary,
+                    )
+                    editor()
+                }
+            },
         )
     }
 }

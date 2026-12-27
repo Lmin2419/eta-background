@@ -1,0 +1,4 @@
+<resources>
+    <string name="task_privacy_show_locked">Show task details on the lock screen</string>
+    <string name="task_privacy_locked_summary">Allow task names, steps and results when locked. System privacy settings still apply.</string>
+</resources>

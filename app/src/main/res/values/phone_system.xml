@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="phone_system_title">Phone system</string>
+  <string name="phone_system_question">Which phone do you use?</string>
+  <string name="phone_system_android">Android phone</string>
+  <string name="phone_system_android_note">Can control the phone. Turn on Accessibility to keep the capsule around the camera.</string>
+  <string name="phone_system_harmony">HarmonyOS phone (Zhuoyitong)</string>
+  <string name="phone_system_harmony_note">Can’t control the phone, no Live Updates. The capsule stays around the camera.</string>
+</resources>

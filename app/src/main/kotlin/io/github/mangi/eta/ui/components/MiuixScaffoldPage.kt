@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.Alignment
+import io.github.mangi.eta.ui.app.hub.LocalHubTabPage
+import io.github.mangi.eta.ui.components.coui.EtaCouiLazyPage
+import io.github.mangi.eta.ui.components.coui.EtaCouiScaffold
 import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,7 +59,7 @@ fun MiuixScaffoldPage(
         val pull = onRefresh?.let { rememberEtaPullRefreshState(refreshing, it) }
         // 14.4c：COUI 2.1.0 骨架（与上游 CouiScaffold 一致）——大标题随滚动收缩成顶栏小标题，内容滚到顶栏下面时
         // 顶栏是 COUI 17 的凝光模糊；宽屏或页面自带主视觉时用不收缩的小标题。
-        io.github.mangi.eta.ui.components.coui.EtaCouiLazyPage(
+        EtaCouiLazyPage(
             title = title,
             onBack = onBack,
             modifier = modifier,
@@ -65,7 +69,7 @@ fun MiuixScaffoldPage(
             actions = actions,
             extraNestedScroll = pull?.connection,
             overlay = { padding ->
-                if (pull != null) EtaPullRefreshIndicator(pull, Modifier.align(androidx.compose.ui.Alignment.TopCenter),
+                if (pull != null) EtaPullRefreshIndicator(pull, Modifier.align(Alignment.TopCenter),
                     topInset = padding.calculateTopPadding())
                 overlay()
             },
@@ -95,7 +99,7 @@ fun MiuixScaffold(
         // 内容仍会把这个 Miuix 滚动行为挂到自己的列表上；它不折叠（canScroll = false），不会吞掉往上推的手势
         // （2026111603 服务商详情页、记忆页滑不动）。顶栏模糊跟随的滚动量由外面这层嵌套滚动统计。
         val scrollBehavior = MiuixScrollBehavior(canScroll = { false })
-        io.github.mangi.eta.ui.components.coui.EtaCouiScaffold(
+        EtaCouiScaffold(
             title = title,
             onBack = onBack,
             modifier = modifier,
@@ -115,7 +119,7 @@ fun MiuixScaffold(
 @Composable
 fun MiuixPageBottomSpacer(modifier: Modifier = Modifier) {
     // 放在主页标签里时，底部再让出浮动玻璃导航的高度。
-    val hubInset = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current?.bottomInset ?: 0.dp
+    val hubInset = LocalHubTabPage.current?.bottomInset ?: 0.dp
     Spacer(
         modifier = modifier
             .height(24.dp + hubInset)

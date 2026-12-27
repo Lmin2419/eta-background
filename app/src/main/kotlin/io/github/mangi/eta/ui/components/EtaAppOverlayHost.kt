@@ -1,5 +1,12 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
+import io.github.mangi.eta.ui.components.coui.EtaPageRecordingDemand
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
@@ -33,24 +40,24 @@ internal fun EtaAppOverlayHost(content: @Composable () -> Unit) {
         val appBackdrop = trackRenderSource("应用浮层(Miuix)", rememberEtaGlassBackdrop())
         val overlay = remember { EtaOverlayController() }
         // 15 号方案第 0 期：整窗内容只在浮层（小窗、玻璃窗口）或玻璃提示条在用时才录，平时不多录一遍整屏。
-        val appDemand = remember { io.github.mangi.eta.ui.components.coui.EtaPageRecordingDemand() }
+        val appDemand = remember { EtaPageRecordingDemand() }
         val glassDemand = remember(appBackdrop) { appBackdrop?.let { EtaGlassDemand(it, appDemand) } }
-        val reduceMotion = io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion
-        androidx.compose.runtime.CompositionLocalProvider(
+        val reduceMotion = EtaTheme.motion.reduceMotion
+        CompositionLocalProvider(
             LocalEtaOverlay provides overlay,
             LocalEtaAppBackdrop provides appBackdrop,
             LocalEtaGlassDemand provides glassDemand,
         ) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()
+            Box(Modifier.fillMaxSize()
                 .onGloballyPositioned { overlay.origin = it.positionInWindow() }) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()
+                Box(Modifier.fillMaxSize()
                     .graphicsLayer {
                         val p = overlay.windowProgress.coerceIn(0f, 1f)
                         if (p > 0f && !reduceMotion) {
                             val s = 1f - 0.06f * p
                             scaleX = s; scaleY = s
                             transformOrigin = TransformOrigin(0.5f, 0.5f)
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape((28 * p).dp)
+                            shape = RoundedCornerShape((28 * p).dp)
                             clip = true
                         }
                     }
@@ -67,13 +74,13 @@ internal fun EtaAppOverlayHost(content: @Composable () -> Unit) {
                 }
                 EtaOverlayLayer(overlay, appBackdrop)
                 // 全局提示条：顶部玻璃小胶囊，避开状态栏（23 号第 5.3 节）。
-                androidx.compose.runtime.CompositionLocalProvider(LocalEtaGlassBackdrop provides appBackdrop) {
-                    EtaToastHost(Modifier.align(androidx.compose.ui.Alignment.TopCenter)
+                CompositionLocalProvider(LocalEtaGlassBackdrop provides appBackdrop) {
+                    EtaToastHost(Modifier.align(Alignment.TopCenter)
                         .statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp))
                 }
-                val appearance = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current
+                val appearance = LocalAppearanceSettings.current
                 if (appearance.renderDiagnosticsEnabled) RenderDiagnosticsOverlay(appearance.blurEnabled,
-                    Modifier.align(androidx.compose.ui.Alignment.TopCenter)
+                    Modifier.align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.statusBars).padding(top = 62.dp))
             }
         }

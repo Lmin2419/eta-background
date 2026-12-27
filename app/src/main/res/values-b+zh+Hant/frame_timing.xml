@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="frame_budget_summary">按每秒 60 幀計算，%1$d 幀中有 %2$d 幀超過 16.7 毫秒。按最耗時的環節分，排版 %3$d 幀，繪製 %4$d 幀，顯示卡處理或等待 %5$d 幀，主執行緒忙於其他工作 %6$d 幀，無法判斷 %7$d 幀。各環節可能同時進行。</string>
+    <string name="frame_budget_empty">還沒採到幀。使用卓易通時，滑動頁面後再匯出。</string>
+</resources>

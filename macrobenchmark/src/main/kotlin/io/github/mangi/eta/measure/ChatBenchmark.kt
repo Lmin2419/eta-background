@@ -137,5 +137,47 @@ class ChatBaselineProfile {
         open("Tasks", "TASKS_MISSING")
         check(device.wait(Until.hasObject(By.desc("Scheduled Tasks")), waitMs)) { "TASKS_NOT_OPEN" }
         device.waitForIdle()
+
+        // The isolated, signature-only fixture requires the instrumentation identity.
+        fun openFixture(name: String) {
+            val intent = Intent().setClassName(target, "io.github.mangi.eta.measure.ChatFixtureActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra("fixture", name)
+            InstrumentationRegistry.getInstrumentation().context.startActivity(intent)
+        }
+        openFixture("desktop")
+        check(device.wait(Until.hasObject(By.textContains("Desktop fixture message")), waitMs)) { "DESKTOP_CHAT_MISSING" }
+        device.waitForIdle()
+        checkNotNull(device.wait(Until.findObject(By.text("Desktop fixture")), waitMs)) { "DESKTOP_TITLE_MISSING" }.click()
+        val sheet = By.text("Session settings")
+        check(device.wait(Until.hasObject(sheet), waitMs)) { "SESSION_SHEET_MISSING" }
+        device.waitForIdle()
+        device.pressBack()
+        check(device.wait(Until.gone(sheet), waitMs)) { "SESSION_SHEET_STILL_OPEN" }
+
+        // Both fixtures use the same Activity. Wait for Back to restore the desktop
+        // before replacing the task, and distinguish a stale scene from a missing button.
+        val desktop = By.textContains("Desktop fixture message")
+        check(device.wait(Until.hasObject(desktop), waitMs)) { "DESKTOP_NOT_RESTORED" }
+        device.waitForIdle()
+        openFixture("island")
+        check(device.wait(Until.gone(desktop), waitMs)) { "DESKTOP_STILL_VISIBLE" }
+
+        // Match the actual Compose button, not a host label or a synthetic tap point.
+        val button = By.res("desktop_task_capsule").clickable(true)
+        val island = By.res("desktop_task_capsule").clickable(true).descContains("Benchmark island")
+        val card = By.text("Open this session")
+        check(device.wait(Until.hasObject(button), waitMs)) { "ISLAND_MISSING" }
+        device.waitForIdle()
+        check(!device.hasObject(card)) { "ISLAND_ALREADY_OPEN" }
+        checkNotNull(device.wait(Until.findObject(island), waitMs)) { "ISLAND_LABEL_MISSING" }.click()
+        check(device.wait(Until.hasObject(card), waitMs)) { "ISLAND_NOT_OPEN" }
+        device.waitForIdle()
+        val header = By.text("Benchmark island")
+        checkNotNull(device.wait(Until.findObject(header), waitMs)) { "ISLAND_HEADER_MISSING" }.click()
+        check(device.wait(Until.gone(card), waitMs)) { "ISLAND_STILL_OPEN" }
+        check(device.wait(Until.gone(header), waitMs)) { "ISLAND_HEADER_STILL_VISIBLE" }
+        device.waitForIdle()
+        check(device.hasObject(island)) { "ISLAND_LOST" }
     }
 }

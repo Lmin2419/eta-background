@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.content.Context
+import android.view.WindowManager
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.ActivityOptions
 import android.content.Intent
 import android.os.Bundle
@@ -15,16 +18,16 @@ import org.json.JSONObject
 
 /** A user-initiated Activity keeps Android's foreground launch attribution during Root handoff. */
 internal class CompletedAppActivity : ComponentActivity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // This transparent bridge must never own the App's touch region or keyboard focus.
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         val runId = intent.getStringExtra(EXTRA_RUN_ID).orEmpty()
         val pkg = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
         if (runId.isBlank() || pkg.isBlank()) { finish(); return }

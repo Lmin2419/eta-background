@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
@@ -40,7 +41,7 @@ internal fun Modifier.etaRiseIn(active: Boolean, sent: Boolean = false): Modifie
     val distance = with(LocalDensity.current) { (if (sent) 72.dp else 24.dp).toPx() }
     val anchor = LocalDraftAnchor.current
     val origin = remember { if (sent) anchor?.origin else null }
-    androidx.compose.runtime.SideEffect { if (sent && anchor?.origin === origin) anchor?.origin = null }
+    SideEffect { if (sent && anchor?.origin === origin) anchor?.origin = null }
     if (origin == null || origin.isEmpty) return graphicsLayer { translationY = progress.value * distance }
 
     // 记录未变换的位置而非投影后的边界。键盘收起和列表滚动都可能在飞行中移走终点。

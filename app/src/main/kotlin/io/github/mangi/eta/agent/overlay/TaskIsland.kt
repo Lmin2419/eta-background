@@ -148,7 +148,8 @@ internal fun TaskIsland(
     val part = LocalCapsulePart.current
     // 盖上来的卡片一出现就是收起的样子，和下面挂着的那个一样，不再从摄像头里长一遍。
     val onTop = part == CapsulePart.Card
-    val birth = remember(plan) { Animatable(if (motion.reduceMotion || expanded || onTop) 1f else 0f) }
+    val restored = LocalRestoredCapsule.current
+    val birth = remember(plan) { Animatable(if (restored || motion.reduceMotion || expanded || onTop) 1f else 0f) }
     LaunchedEffect(tucked, plan, motion) { birth.animateTo(if (tucked) 0f else 1f, if (tucked) motion.calm() else motion.morph()) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -259,7 +260,7 @@ internal fun TaskIsland(
                 },
                 {
                     // 卡片自己有按钮，这一层只接那句话的点击。
-                    if (speaking && (line || lineVisible)) Box(Modifier.testTag(ISLAND_DROP_TAG).then(if (!expanded) swipe else Modifier)) {
+                    if (!tucked && speaking && (line || lineVisible)) Box(Modifier.testTag(ISLAND_DROP_TAG).then(if (!expanded) swipe else Modifier)) {
                         if (!expanded) Box(Modifier.fillMaxSize().clearAndSetSemantics { }.clickable(
                             interactionSource = press, indication = null) { toggle() })
                     }
@@ -282,6 +283,8 @@ internal fun TaskIsland(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                // 收起时仍会画几帧，读屏和触摸必须同时放开。
+                .then(if (tucked) Modifier.clearAndSetSemantics { } else Modifier)
                 .graphicsLayer {
                     val away = clearance()
                     alpha = (1f - away) * (birth.value * 4f).coerceIn(0f, 1f)

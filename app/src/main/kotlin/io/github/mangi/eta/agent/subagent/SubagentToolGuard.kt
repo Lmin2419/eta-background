@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.subagent
 
+import io.github.mangi.eta.agent.operate.ScreenOperator
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.model.AgentFileToolCatalog
 import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
@@ -85,7 +86,7 @@ internal object SubagentToolGuard {
             )
         }
         if (normalized == "present_to_user" || normalized.startsWith("screen_") ||
-            normalized == io.github.mangi.eta.agent.operate.ScreenOperator.NAME ||
+            normalized == ScreenOperator.NAME ||
             normalized in AgentUnifiedOperationCatalog.names ||
             AgentToolRequirements.requiresGuiControl(normalized) || normalized in LEGACY_GUI_MUTATION_TOOLS
         ) {

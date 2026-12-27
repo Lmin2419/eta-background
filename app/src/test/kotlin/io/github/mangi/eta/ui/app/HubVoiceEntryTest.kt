@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.view.PixelCopy
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,12 +50,7 @@ class HubVoiceEntryTest {
                 // conversation it creates is written on a background thread before dictation starts.
                 fun waitUntil(seconds: Long, done: () -> Boolean): Boolean {
                     val deadline = System.nanoTime() + seconds * 1_000_000_000L
-                    while (!done()) {
-                        if (System.nanoTime() > deadline) return false
-                        panel.advance(5)
-                        Thread.sleep(10)
-                    }
-                    return true
+                    return awaitUntil(deadline, { done() }) { panel.advance(5) }
                 }
                 var button: androidx.compose.ui.semantics.SemanticsNode? = null
                 org.junit.Assert.assertTrue("voice button never appeared", waitUntil(45) {
@@ -96,7 +92,7 @@ class HubVoiceEntryTest {
                 val shot = DeviceModeScreens.capture("voice-entry-" + name, dark = dark, fontScale = scale, deviceMode = false, act = { panel ->
                     fun awaitLabel(label: String, click: Boolean) {
                         val deadline = System.nanoTime() + 10_000_000_000L
-                        while (System.nanoTime() < deadline) {
+                        awaitUntil(deadline, {
                             panel.advance(5)
                             val node = panel.nodes().firstOrNull { n ->
                                 n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
@@ -106,8 +102,8 @@ class HubVoiceEntryTest {
                                 if (click) panel.click(node)
                                 return
                             }
-                            Thread.sleep(10)
-                        }
+                            false
+                        })
                         throw AssertionError("Missing app screen action: " + label)
                     }
                     awaitLabel(context.getString(R.string.hub_compose_voice), true)

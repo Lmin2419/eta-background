@@ -1,0 +1,48 @@
+<resources>
+  <string name="external_chat_preview_title">从 ChatGPT 或 Claude 搬对话</string>
+  <string name="external_chat_preview_entry_summary">选它们导出的 ZIP 或 JSON 文件</string>
+  <string name="external_chat_preview_notice">只搬文字，图片和附件不搬。已有的对话不会动。</string>
+  <string name="external_chat_preview_loading">正在读文件…</string>
+  <string name="external_chat_preview_unknown">这不是 ChatGPT 或 Claude 的导出文件。</string>
+  <string name="external_chat_preview_limit">文件太大，读不了。</string>
+  <string name="external_chat_preview_invalid">文件是坏的，换一份再试。</string>
+  <string name="external_chat_preview_unreadable">无法读取所选文件。</string>
+  <plurals name="external_chat_preview_count">
+    <item quantity="other">共 %1$d 段对话</item>
+  </plurals>
+  <string name="external_chat_preview_untitled">未命名对话</string>
+  <string name="external_chat_preview_chatgpt">ChatGPT</string>
+  <string name="external_chat_preview_claude">Claude</string>
+  <plurals name="external_chat_preview_item">
+    <item quantity="other">%1$s · %2$d 条文字消息</item>
+  </plurals>
+    <string name="chat_long_image_preview">生成长图</string>
+    <string name="chat_long_image_limit">图片和图表不会出现在长图里。</string>
+    <string name="chat_long_image_images_omitted">未包含图片：%d 张</string>
+    <string name="chat_long_image_failed">未能生成或显示完整预览，请关闭后减少选中消息重试。</string>
+    <string name="chat_long_image_loading">正在本机准备预览…</string>
+    <string name="chat_long_image_page">%1$d / %2$d</string>
+    <string name="chat_long_image_previous">上一页</string>
+    <string name="chat_long_image_next">下一页</string>
+    <string name="chat_long_image_selection_changed">部分选中消息无法预览，请重新选择已完成的问答。</string>
+  <string name="external_chat_import_known">，%1$d 段之前搬过</string>
+  <string name="external_chat_import_unreadable">，另有 %1$d 段读不出来</string>
+  <string name="external_chat_import_pick">选要搬的对话</string>
+  <string name="external_chat_import_progress">正在搬第 %1$d / %2$d 段</string>
+  <string name="external_chat_import_failed">没有搬成，请再试一次。</string>
+  <plurals name="external_chat_import_confirm">
+    <item quantity="other">搬 %1$d 段对话</item>
+  </plurals>
+  <plurals name="external_chat_import_done">
+    <item quantity="other">搬来了 %1$d 段对话</item>
+  </plurals>
+  <string name="chat_long_image_gallery_action">保存到相册</string>
+  <string name="chat_long_image_gallery_saving">正在保存…</string>
+  <plurals name="chat_long_image_gallery_saved">
+    <item quantity="other">已保存 %1$d 张到相册</item>
+  </plurals>
+  <string name="chat_long_image_gallery_failed">保存失败，未确认已成功保存。</string>
+  <string name="chat_long_image_gallery_cancelled">已取消保存。</string>
+  <string name="chat_long_image_gallery_cleanup_incomplete">本次新建的部分相册条目未能清理，请检查相册。</string>
+  <string name="chat_long_image_gallery_cancel">取消保存</string>
+</resources>

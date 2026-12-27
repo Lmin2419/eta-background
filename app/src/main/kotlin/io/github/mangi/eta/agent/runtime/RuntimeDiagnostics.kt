@@ -1,5 +1,13 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.hardware.display.DisplayManager
+import android.provider.Settings
+import android.view.Display
+import io.github.mangi.eta.agent.overlay.OverlaySignalHistory
+import io.github.mangi.eta.core.StorageUsage
+import io.github.mangi.eta.ui.app.EtaRefreshRate
+import java.io.File
+import java.nio.file.Files
 import android.app.NotificationManager
 import android.content.Context
 import io.github.mangi.eta.agent.device.HarmonyContainer
@@ -39,7 +47,7 @@ internal object RuntimeDiagnostics {
     fun recordRun(context: Context, summary: RunPerformanceSummary, outcome: String, gaveUp: Boolean) {
         runCatching {
             synchronized(this) {
-                val file = java.io.File(context.filesDir, RUN_DIGESTS_FILE)
+                val file = File(context.filesDir, RUN_DIGESTS_FILE)
                 val existing = runCatching { file.readText() }.getOrNull()
                 file.writeText(appendRunDigest(existing, runDigest(summary, outcome, gaveUp, System.currentTimeMillis())))
             }
@@ -74,17 +82,17 @@ internal object RuntimeDiagnostics {
     }
 
     private fun recentRuns(context: Context): JSONArray =
-        runCatching { JSONArray(java.io.File(context.filesDir, RUN_DIGESTS_FILE).readText()) }.getOrNull() ?: JSONArray()
+        runCatching { JSONArray(File(context.filesDir, RUN_DIGESTS_FILE).readText()) }.getOrNull() ?: JSONArray()
 
-    @Synchronized fun storageUsage(context: Context): io.github.mangi.eta.core.StorageUsage {
-        val files = listOf(java.io.File(context.filesDir, RUN_DIGESTS_FILE)) +
+    @Synchronized fun storageUsage(context: Context): StorageUsage {
+        val files = listOf(File(context.filesDir, RUN_DIGESTS_FILE)) +
             com.eta.shadow.EngineJournal.storedFiles(context)
-        return io.github.mangi.eta.core.StorageUsage.of(files.filter { it.isFile })
+        return StorageUsage.of(files.filter { it.isFile })
     }
 
     @Synchronized fun clearStoredLogs(context: Context) {
         com.eta.shadow.EngineJournal.clear(context)
-        java.nio.file.Files.deleteIfExists(java.io.File(context.filesDir, RUN_DIGESTS_FILE).toPath())
+        Files.deleteIfExists(File(context.filesDir, RUN_DIGESTS_FILE).toPath())
         events.clear()
     }
 
@@ -109,15 +117,16 @@ internal object RuntimeDiagnostics {
                 put("containerBrowser", evidence.browser)
                 put("vendorKeys", JSONArray(evidence.vendorKeys))
             }
-            .put("physicalDisplayOn", context.getSystemService(android.hardware.display.DisplayManager::class.java)
-                .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_ON)
+            .put("physicalDisplayOn", context.getSystemService(DisplayManager::class.java)
+                .getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON)
             .put("harmonyContainer", HarmonyContainer.active(context))
-            .put("overlayAllowed", android.provider.Settings.canDrawOverlays(context))
+            .put("overlayAllowed", Settings.canDrawOverlays(context))
             .put("capsuleOwnsProgress", AgentExecutionService.capsuleOwnsTaskSurface(context))
             .put("lastCapsule", phonePlacement ?: lastCapsule ?: "never")
+            .put("overlaySignals", OverlaySignalHistory.local.snapshot())
             .put("desktopCapsule", desktopPlacement ?: "never")
             .put("capsulePresses", capsulePresses).put("capsuleTaps", capsuleTaps)
-            .put("refreshRate", io.github.mangi.eta.ui.app.EtaRefreshRate.snapshot(context))
+            .put("refreshRate", EtaRefreshRate.snapshot(context))
             .put("notificationsEnabled", AgentExecutionService.taskNotificationsEnabled(context))
             .put("liveUpdatesAllowed", if (AgentExecutionService.usesSystemTaskSurface())
                 runCatching { manager.canPostPromotedNotifications() }.getOrDefault(false) else false)

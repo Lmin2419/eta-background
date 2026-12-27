@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.document
 
+import java.io.FilterInputStream
+import java.io.InputStreamReader
+import java.io.Reader
 import java.io.File
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -123,7 +126,7 @@ internal object DocumentReader {
     }
 }
 
-internal fun File.textReader(progress: ReadingProgress): java.io.Reader {
+internal fun File.textReader(progress: ReadingProgress): Reader {
     val size = length()
     val stream = inputStream().buffered()
     stream.mark(4)
@@ -137,7 +140,7 @@ internal fun File.textReader(progress: ReadingProgress): java.io.Reader {
             StandardCharsets.UTF_8
         }
     }
-    val input = object : java.io.FilterInputStream(stream) {
+    val input = object : FilterInputStream(stream) {
         var bytes = 0L
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             val n = super.read(b, off, len)
@@ -149,7 +152,7 @@ internal fun File.textReader(progress: ReadingProgress): java.io.Reader {
             return n
         }
     }
-    return java.io.InputStreamReader(input, charset.newDecoder()).buffered()
+    return InputStreamReader(input, charset.newDecoder()).buffered()
 }
 
 private fun readLines(file: File, ext: String, sel: DocumentSelection, out: Excerpt, progress: ReadingProgress): DocumentSlice {

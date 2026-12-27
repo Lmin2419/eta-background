@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.Intent
@@ -143,6 +144,84 @@ class TaskPreviewActivityTest {
         } finally { activity.destroy() }
     }
 
+    @Test fun foregroundActionRequiresVisibleUnlockedManualPreviewAndDrainsDoubleTap() {
+        val app = RuntimeEnvironment.getApplication()
+        val guard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        guard.setKeyguardLocked(false)
+        shadowOf(app.getSystemService(DisplayManager::class.java).getDisplay(0)).setState(Display.STATE_ON)
+        val activity = Robolectric.buildActivity(TaskPreviewActivity::class.java,
+            Intent(app, TaskPreviewActivity::class.java).putExtra("run_id", "manual-ui").putExtra("package", "app.preview")).create()
+        val view = activity.get()
+        fun set(name: String, value: Boolean) = TaskPreviewActivity::class.java.getDeclaredField(name)
+            .apply { isAccessible = true }.setBoolean(view, value)
+        val sent = java.util.concurrent.CopyOnWriteArrayList<JSONObject>()
+        val invoked = java.util.concurrent.CountDownLatch(1)
+        val releaseReply = java.util.concurrent.CountDownLatch(1)
+        view.engine = { command, args ->
+            if (command == "preview_foreground") {
+                sent += JSONObject(args)
+                invoked.countDown()
+                // The second tap must arrive while the first call is outstanding.
+                check(releaseReply.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            }
+            """{"ok":false,"code":"HANDOVER_FAILED"}"""
+        }
+        try {
+            val frame = Bitmap.createBitmap(108, 240, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+            val geometry = JSONObject().put("displayId", 7).put("width", 1080).put("height", 2400).put("rotation", 0)
+            view.displayFrame(frame, geometry, "frame", taskId = 72)
+            val action = PreviewAction.BringToFront
+            set("expanded", true)
+            set("visible", true)
+            view.performPreviewAction(action)
+            assertFalse(view.previewUi.handoffPending)
+            set("manual", true)
+            set("visible", false)
+            view.performPreviewAction(action)
+            assertFalse(view.previewUi.handoffPending)
+            set("visible", true)
+            guard.setKeyguardLocked(true)
+            view.performPreviewAction(action)
+            assertFalse(view.previewUi.handoffPending)
+            assertTrue(sent.isEmpty())
+            guard.setKeyguardLocked(false)
+            assertTrue(TaskPreviewRegistry.mainDisplayAvailable(view))
+            assertTrue(view.previewUi.frameReady)
+            set("expanded", false)
+            view.performPreviewAction(action)
+            assertFalse(view.previewUi.handoffPending)
+            set("expanded", true)
+            view.previewUi.typing = true
+            view.performPreviewAction(action)
+            assertFalse(view.previewUi.handoffPending)
+            assertTrue(sent.isEmpty())
+            view.previewUi.typing = false
+            view.performPreviewAction(action)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue("first foreground request", invoked.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue("pending while engine is busy", view.previewUi.handoffPending)
+            view.performPreviewAction(action)
+            assertTrue("double tap cannot clear pending", view.previewUi.handoffPending)
+            assertEquals(72, sent.single().getInt("taskId"))
+            assertEquals(7, sent.single().getJSONObject("expectedGeometry").getInt("displayId"))
+            releaseReply.countDown()
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (view.previewUi.handoffPending && System.nanoTime() < deadline) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
+            }
+            assertFalse(view.previewUi.handoffPending)
+            assertTrue(view.previewUi.inputFailed)
+            assertFalse(view.previewUi.frameReady)
+            view.performPreviewAction(action)
+            assertEquals("stale frame must not retry", 1, sent.size)
+        } finally {
+            releaseReply.countDown()
+            guard.setKeyguardLocked(false)
+            view.displayFrame(null, null, "clear")
+            activity.destroy()
+        }
+    }
+
     @Test fun typingGoesToTheBackgroundAppOneFrameAtATimeAndUnsentWordsComeBack() {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
@@ -160,7 +239,7 @@ class TaskPreviewActivityTest {
             JSONObject().put("displayId", 7).put("width", 1080).put("height", 2400).put("rotation", 0), "7:${++frames}:$frames:960")
         fun until(what: String, done: () -> Boolean) {
             val end = System.nanoTime() + 5_000_000_000L
-            while (!done() && System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(2) }
+            awaitUntil(end, { done() }) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)) }
             assertTrue(what, done())
         }
         try {

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.heightIn
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -89,7 +90,7 @@ internal fun ModelPickerRow(
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(EtaTheme.shapes.radiusLg)
             .then(if (selected) Modifier.background(colors.controlFill) else Modifier)
-            .selectable(selected = selected, enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Box
@@ -43,17 +46,17 @@ internal fun DaemonTasksDialog(
     onStop: (String) -> Unit,
     onLoadLogs: suspend (String) -> String,
 ) {
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = true,
         title = stringResource(R.string.terminal_daemon_tasks),
         onDismissRequest = onDismiss,
         scrollContent = tasks.isEmpty(),
     ) {
         if (tasks.isEmpty()) {
-            io.github.mangi.eta.ui.components.ListEmptyState(
+            ListEmptyState(
                 title = stringResource(R.string.terminal_daemon_empty),
                 action = {
-                    io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.action_close), onDismiss)
+                    EtaButton(stringResource(R.string.action_close), onDismiss)
                 },
             )
         } else {

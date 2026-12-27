@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.document
 
+import android.util.LruCache
+import java.io.InterruptedIOException
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -22,7 +25,7 @@ internal data class AttachmentReadState(
 internal object DocumentIntake {
     private val status = MutableStateFlow<Map<String, AttachmentReadState>>(emptyMap())
     val states = status.asStateFlow()
-    private val previews = android.util.LruCache<String, DocumentSlice>(6)
+    private val previews = LruCache<String, DocumentSlice>(6)
 
     private fun set(path: String, state: AttachmentReadState) {
         status.update { current ->
@@ -71,7 +74,7 @@ internal object DocumentIntake {
         if (uri.scheme != "content") return R.string.capability_import_denied
         var label = uri.lastPathSegment.orEmpty().substringAfterLast('/')
         var size: Long? = null
-        runCatching {
+        catchUnlessCancelled {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -83,7 +86,7 @@ internal object DocumentIntake {
         }
         label = label.substringAfterLast('/').substringAfterLast('\\').trim()
         if (label.substringAfterLast('.', "").isEmpty()) {
-            val type = runCatching { resolver.getType(uri) }.getOrNull()
+            val type = catchUnlessCancelled { resolver.getType(uri) }.getOrNull()
             MimeTypeMap.getSingleton().getExtensionFromMimeType(type)?.let { label += ".$it" }
         }
         val ref = try { DocumentShelf.allocate(label) } catch (error: DocumentException) { return error.reason.messageRes }
@@ -103,7 +106,7 @@ internal object DocumentIntake {
             var reported = -1L
             input.use { stream ->
                 DocumentShelf.copy(context, ref, stream, size) { done, total ->
-                    if (path !in status.value) throw java.io.InterruptedIOException()
+                    if (path !in status.value) throw InterruptedIOException()
                     if (done - reported >= 256 * 1024 || done == total) {
                         set(path, AttachmentReadState(done, total))
                         reported = done

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -54,7 +55,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 
 /** 思考强度每一档的名字，按界面语言给；要在非界面代码里拼文字时用 `getString`。 */
-@androidx.annotation.StringRes
+@StringRes
 internal fun ReasoningEffort.labelRes(): Int = when (this) {
     ReasoningEffort.OFF -> R.string.eta_effort_off
     ReasoningEffort.DEFAULT -> R.string.eta_effort_auto

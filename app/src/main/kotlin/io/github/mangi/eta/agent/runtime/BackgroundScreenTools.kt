@@ -1,5 +1,10 @@
 package io.github.mangi.eta.agent.runtime
 
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.atomic.AtomicBoolean
 import com.eta.shadow.ShadowTools
 import org.json.JSONObject
 import java.util.UUID
@@ -81,10 +86,10 @@ internal class BackgroundScreenTools(
     private val cleanupWaitMs: Long = CLEANUP_WAIT_MS,
 ) : AutoCloseable, ScreenToolBackend {
     private class Binding(val id: String, val app: String, val tools: ScreenToolConnection) {
-        val closing = java.util.concurrent.atomic.AtomicBoolean()
-        val takenOver = java.util.concurrent.atomic.AtomicBoolean()
+        val closing = AtomicBoolean()
+        val takenOver = AtomicBoolean()
         val released = CountDownLatch(1)
-        var heartbeat: java.util.concurrent.ScheduledFuture<*>? = null
+        var heartbeat: ScheduledFuture<*>? = null
         var awaitingInput = false
     }
     private val lock = Any()
@@ -92,7 +97,7 @@ internal class BackgroundScreenTools(
     @Volatile private var closed = false
     @Volatile private var phase: BackgroundScreenPhase? = null
     private var observedGeneration = controller.resumeGeneration
-    private val takeoverPending = java.util.concurrent.atomic.AtomicBoolean()
+    private val takeoverPending = AtomicBoolean()
     /** 应用被切到主屏、任务因此暂停时的恢复代数；用户点「继续」后代数变了，旧的「已被接管」就不再拦。 */
     @Volatile private var takeoverGeneration = -1L
 
@@ -136,11 +141,11 @@ internal class BackgroundScreenTools(
             controller.throwIfCancelled()
             val observationGeneration = controller.resumeGeneration
             val results = controller.withScreenOperation {
-                val second = observationPool.submit(java.util.concurrent.Callable {
+                val second = observationPool.submit(Callable {
                     current.tools.execute(calls[1].first, calls[1].second)
                 })
                 val first = current.tools.execute(calls[0].first, calls[0].second)
-                val other = try { second.get() } catch (failure: java.util.concurrent.ExecutionException) {
+                val other = try { second.get() } catch (failure: ExecutionException) {
                     throw failure.cause ?: failure
                 }
                 listOf(first, other)
@@ -313,11 +318,11 @@ internal class BackgroundScreenTools(
         internal val MUTATING_TOOLS = setOf("screen_tap", "screen_click", "screen_press", "screen_swipe", "screen_drag", "screen_scroll", "screen_text", "screen_key")
         private val OBSERVATION_TOOLS = setOf("screen_dump", "screen_list", "screen_shot")
         private val CONCURRENT_OBSERVATION_TOOLS = setOf("screen_dump", "screen_shot")
-        private val observationPool = java.util.concurrent.Executors.newCachedThreadPool { runnable ->
+        private val observationPool = Executors.newCachedThreadPool { runnable ->
             Thread(runnable, "eta-screen-observe").apply { isDaemon = true }
         }
         private val sharedLeases = ScreenLeaseRegistry()
-        private val maintenance = java.util.concurrent.Executors.newScheduledThreadPool(3) { runnable ->
+        private val maintenance = Executors.newScheduledThreadPool(3) { runnable ->
             Thread(runnable, "eta-screen-maintenance").apply { isDaemon = true }
         }
     }

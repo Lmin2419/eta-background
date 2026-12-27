@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.layout
 
+import android.graphics.Rect
+import android.os.Build
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -16,7 +22,7 @@ import androidx.window.layout.WindowInfoTracker
 
 /** Window coordinates keep the keyboard and the crease independent of status bar insets. */
 @Composable
-internal fun tabletopHinge(): android.graphics.Rect? {
+internal fun tabletopHinge(): Rect? {
     val activity = LocalActivity.current
     val base = LocalContext.current
     val display = LocalView.current.display
@@ -24,7 +30,7 @@ internal fun tabletopHinge(): android.graphics.Rect? {
     val host = remember(activity, base, display) {
         activity ?: display?.let {
             runCatching {
-                if (android.os.Build.VERSION.SDK_INT >= 31)
+                if (Build.VERSION.SDK_INT >= 31)
                     base.createWindowContext(it, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
                 else base.createDisplayContext(it).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
             }.getOrNull()
@@ -50,12 +56,12 @@ internal fun lowerReserve(windowHeight: Int, foldTop: Int, foldBottom: Int, minP
 
 /** Use on a bottom-aligned input container with a weighted, scrollable reader above. */
 @Composable
-internal fun androidx.compose.ui.Modifier.tabletopInputArea(): androidx.compose.ui.Modifier {
+internal fun Modifier.tabletopInputArea(): Modifier {
     val hinge = tabletopHinge() ?: return this
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val height = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
-    val bottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
-    val keyboard = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density)
+    val density = LocalDensity.current
+    val height = LocalWindowInfo.current.containerSize.height
+    val bottom = WindowInsets.navigationBars.getBottom(density)
+    val keyboard = WindowInsets.ime.getBottom(density)
     if (keyboard > bottom) return this
     val reserve = lowerReserve(height - bottom, hinge.top, hinge.bottom, with(density) { 152.dp.roundToPx() })
     if (reserve == 0) return this

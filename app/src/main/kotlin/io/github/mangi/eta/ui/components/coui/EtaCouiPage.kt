@@ -1,5 +1,14 @@
 package io.github.mangi.eta.ui.components.coui
 
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.unit.LayoutDirection
+import io.github.mangi.eta.ui.app.LocalBlurEnabled
+import io.github.mangi.eta.ui.app.hub.LocalHubTabPage
+import io.github.mangi.eta.ui.components.EtaIconButton
+import io.github.mangi.eta.ui.components.LocalEtaWindow
+import io.github.mangi.eta.ui.components.MiuixPageBottomSpacer
+import io.github.mangi.eta.ui.layout.WidePageContent
+import io.github.mangi.eta.ui.theme.EtaFixedWeight
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.ui.semantics.heading
@@ -9,6 +18,14 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.layout
@@ -94,7 +111,7 @@ internal fun ProvideEtaContentLocals(@Suppress("UNUSED_PARAMETER") locals: EtaCo
 /** 二级页内容的记录（玻璃顶栏的采样源）；关闭模糊或没有着色器时为 null。 */
 @Composable
 private fun rememberEtaPageBackdrop(base: Color): LayerBackdrop? {
-    val blur = io.github.mangi.eta.ui.app.LocalBlurEnabled.current && EtaCouiSupport.shaders && isRuntimeShaderSupported()
+    val blur = LocalBlurEnabled.current && EtaCouiSupport.shaders && isRuntimeShaderSupported()
     val backdrop = if (blur) rememberLayerBackdrop(backgroundColor = base) else null
     return io.github.mangi.eta.ui.components.trackRenderSource("二级页顶栏(玻璃)", backdrop)
 }
@@ -114,7 +131,7 @@ internal fun EtaCouiPageBackButton(onClick: () -> Unit) {
     val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
     if (touch > 48.dp) {
         // Give the control real space in the bar instead of overlapping adjacent actions.
-        io.github.mangi.eta.ui.components.EtaIconButton(onClick = back, content = icon)
+        EtaIconButton(onClick = back, content = icon)
     } else if (EtaCouiSupport.liquidControls) GlassIconButton(onClick = back, content = icon)
     else top.yukonga.miuix.kmp.basic.IconButton(onClick = back, content = icon)
 }
@@ -136,7 +153,7 @@ internal fun EtaCouiScaffold(
     scrolledUnderBar: (() -> Boolean)? = null,
     content: @Composable (padding: PaddingValues, nestedScroll: NestedScrollConnection, sidePadding: Dp) -> Unit,
 ) {
-    val inWindow = io.github.mangi.eta.ui.components.LocalEtaWindow.current != null
+    val inWindow = LocalEtaWindow.current != null
     val pageBackdrop = rememberEtaPageBackdrop(containerColor)
     val demand = remember(pageBackdrop, containerColor) { pageBackdrop?.let { EtaDemandSceneBackdrop(it, fallbackColor = containerColor) } }
     if (demand != null) {
@@ -162,9 +179,14 @@ internal fun EtaCouiScaffold(
             // GlassTopAppBar takes its large size from title1 and its typeface from main.
             val styles = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
             top.yukonga.miuix.kmp.theme.MiuixTheme(colors = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme,
-                textStyles = styles.copy(title1 = EtaTheme.type.largeTitle, main = styles.main.copy(fontFamily = io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold))) {
+                textStyles = styles.copy(title1 = EtaTheme.type.largeTitle, main = styles.main.copy(fontFamily = EtaFixedWeight.SemiBold))) {
             GlassTopAppBar(
-                modifier = Modifier.etaBarFog(containerColor, top = true) { glassActive }.semantics { heading() },
+                // 状态栏可能矮于挖孔；横屏的缺口还可能贴着返回键。整窗只在这里消费一次。
+                modifier = Modifier.etaBarFog(containerColor, top = true) { glassActive }
+                    .then(if (inWindow) Modifier else Modifier.windowInsetsPadding(
+                        WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))
+                    .semantics { heading() },
                 // 苹果的大标题和卡片左边对齐（离屏幕边 16）。Miuix 把大标题固定内缩 26 且不开放参数：
                 // 这里把顶栏内容层左右各放宽 10，再把返回钮、右侧按钮各往里推 10，按钮仍在原位，
                 // 大标题落到 16；收起后的小标题居中，两边对称放宽不影响。
@@ -186,10 +208,10 @@ internal fun EtaCouiScaffold(
                 backdrop = if (pageBackdrop != null && glassActive) pageBackdrop else null,
                 scrollBehavior = behavior,
                 backgroundAlpha = { 0f },
-                defaultWindowInsetsPadding = !inWindow,
+                defaultWindowInsetsPadding = false,
                 // 放在主页标签里时（16 号方案）没有上一页，不显示返回键。
                 navigationIcon = {
-                    if (io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current == null) {
+                    if (LocalHubTabPage.current == null) {
                         Box(Modifier.padding(start = TopBarTitleShift)) { EtaCouiPageBackButton(onBack) }
                     }
                 },
@@ -202,7 +224,7 @@ internal fun EtaCouiScaffold(
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().then(if (pageBackdrop != null && capture) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
-                io.github.mangi.eta.ui.layout.WidePageContent { sidePadding ->
+                WidePageContent { sidePadding ->
                     content(padding, behavior.nestedScrollConnection, sidePadding)
                 }
             }
@@ -214,10 +236,10 @@ internal fun EtaCouiScaffold(
 /**
  * 大标题收起时顶栏高度每帧都在变。边距留到排版时再读，这几帧只重排，不把整个列表重新组合一遍。
  */
-@androidx.compose.runtime.Stable
+@Stable
 private class LazyPagePadding(private val page: PaddingValues, private val side: Dp) : PaddingValues {
-    override fun calculateLeftPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = side
-    override fun calculateRightPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = side
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = side
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = side
     override fun calculateTopPadding() = page.calculateTopPadding()
     override fun calculateBottomPadding() = page.calculateBottomPadding()
 }
@@ -247,6 +269,7 @@ internal fun EtaCouiLazyPage(
             modifier = Modifier
                 .fillMaxSize()
                 .horizontalCutoutPadding()
+                .navigationBarsPadding()
                 .then(if (extraNestedScroll != null) Modifier.nestedScroll(extraNestedScroll) else Modifier)
                 .scrollEndHaptic()
                 .overScrollVertical()
@@ -256,7 +279,7 @@ internal fun EtaCouiLazyPage(
             content()
             // 底部留白不给 key：数据异步到达时（用量页等）新行插在它前面，带 key 的话 LazyColumn 会把
             // 「第一个可见项」钉在留白上，列表自己往上滚一截，第一张卡滑到展开的大标题下面。
-            item(contentType = "bottom_spacer") { io.github.mangi.eta.ui.components.MiuixPageBottomSpacer() }
+            item(contentType = "bottom_spacer") { MiuixPageBottomSpacer() }
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import kotlinx.coroutines.Job
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.AsrProvider
@@ -65,7 +66,7 @@ private suspend fun recognizeQwen(
             .put("turn_detection", JSONObject().put("type", "server_vad")
                 .put("threshold", 0.2).put("silence_duration_ms", sentenceSilenceMs))).toString())
         val transcript = QwenTranscript()
-        var sender: kotlinx.coroutines.Job? = null
+        var sender: Job? = null
         var endpointSent = false
         try {
             for (bytes in socket.messages) {

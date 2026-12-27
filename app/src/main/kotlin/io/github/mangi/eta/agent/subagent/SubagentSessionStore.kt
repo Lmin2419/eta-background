@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.subagent
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import io.github.mangi.eta.agent.model.AgentConversationCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -396,7 +397,7 @@ internal object SubagentSessionStore {
         subagentId: String,
     ): SubagentActivitySnapshot? = withContext(Dispatchers.IO) {
         if (sessionScopeKey.isBlank() || subagentId.isBlank()) return@withContext null
-        val row = runCatching {
+        val row = catchUnlessCancelled {
             EtaDatabase.get(context).subagentSessionDao().findSession(sessionScopeKey, subagentId)
         }.getOrNull() ?: return@withContext null
         val steps = SubagentActivitySnapshot.decodeSteps(row.stepsJson)

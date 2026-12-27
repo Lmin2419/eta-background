@@ -14,6 +14,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers.getField
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
@@ -48,8 +49,7 @@ class AgentRuntimePreparationFailureTest {
             )
             val run = RuntimeRunRegistry.Run(request, AgentRuntimeSession(request.runId, resultSink = { delivered.countDown() }))
             run.entryPersistence = write
-            AgentRuntimeService::class.java.getDeclaredMethod("failBeforeExecution", RuntimeRunRegistry.Run::class.java, String::class.java)
-                .apply { isAccessible = true }.invoke(serviceController.get(), run, "已停止")
+            getField<RuntimeResults>(serviceController.get(), "results").failBeforeExecution(run, "已停止")
             assertFalse(delivered.await(150, TimeUnit.MILLISECONDS))
             write.complete(null)
             assertTrue(delivered.await(10, TimeUnit.SECONDS))
@@ -78,9 +78,7 @@ class AgentRuntimePreparationFailureTest {
                 storedBeforeDelivery = AgentRuntimeResultStore.list(context).any { it.result.runId == request.runId }
                 delivered.countDown()
             }))
-            AgentRuntimeService::class.java.getDeclaredMethod("failBeforeExecution", RuntimeRunRegistry.Run::class.java, String::class.java).apply {
-                isAccessible = true
-            }.invoke(serviceController.get(), run, "无法准备请求")
+            getField<RuntimeResults>(serviceController.get(), "results").failBeforeExecution(run, "无法准备请求")
             assertTrue(delivered.await(10, TimeUnit.SECONDS))
             assertTrue(storedBeforeDelivery)
             assertTrue(AgentRunCheckpointStore.list(context).isEmpty())

@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.agent.runtime.GuiRounds
+import kotlinx.coroutines.sync.Semaphore
+import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRunController
@@ -33,6 +36,7 @@ internal class AgentLoop(
     private val traceFormatter: AgentTraceFormatter,
     private val onEvent: (AgentEvent) -> Unit,
     private val toolsForRound: (() -> List<AgentToolDefinition>)? = null,
+    private val harmonyContainer: () -> Boolean = { false },
     private val modelRetry: AgentModelRetry = AgentModelRetry(),
     private val sessionId: String = java.util.UUID.randomUUID().toString(),
     private val transcript: MutableList<AgentMessage> = mutableListOf(),
@@ -401,7 +405,7 @@ internal class AgentLoop(
             }
 
             previousRoundAllGui = toolCalls.isNotEmpty() &&
-                toolCalls.all { io.github.mangi.eta.agent.runtime.GuiRounds.isScreenTool(it.name) }
+                toolCalls.all { GuiRounds.isScreenTool(it.name) }
             if (toolCalls.isNotEmpty()) {
                 if (forcedWrapUpReason != null) {
                     // 收尾回合保持工具 Schema 不变以保护缓存前缀；若模型仍请求工具，补齐拒绝配对并直接收束。
@@ -769,7 +773,7 @@ internal class AgentLoop(
         maxParallel: Int,
         cancelledCode: String,
     ): List<ToolOutcome> {
-        val permits = kotlinx.coroutines.sync.Semaphore(maxParallel.coerceIn(1, calls.size))
+        val permits = Semaphore(maxParallel.coerceIn(1, calls.size))
         runController.throwIfCancelled()
         calls.forEach { toolCall ->
             synchronized(toolBatchLock) {
@@ -843,6 +847,10 @@ internal class AgentLoop(
     ): ToolOutcome {
         runController.throwIfCancelled()
         if (toolCall.name !in availableToolNames) {
+            // 旧上下文里可能有曾经用过的工具。仍在目录边界拒绝，不让模型反复尝试。
+            if (harmonyContainer() && ContainerScreenPolicy.applies(toolCall.name)) {
+                return rejectedToolOutcome(round, toolCall, "DEVICE_UNSUPPORTED", ContainerScreenPolicy.MESSAGE)
+            }
             return rejectedToolOutcome(
                 round = round,
                 toolCall = toolCall,

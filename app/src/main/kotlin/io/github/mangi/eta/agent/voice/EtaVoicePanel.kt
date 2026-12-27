@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import android.os.Build
+import androidx.compose.ui.graphics.Brush
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.layout.tabletopInputArea
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -213,7 +216,7 @@ internal fun EtaVoicePanel(
     var composerHeightPx by remember(density) { mutableIntStateOf(with(density) { 160.dp.roundToPx() }) }
     // 面板上沿离屏幕底边多高：只有光在绘制时读它，跟着面板走。
     val panelHeight = remember { mutableIntStateOf(0) }
-    val glowEnabled = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.runtimeGlowEnabled
+    val glowEnabled = LocalAppearanceSettings.current.runtimeGlowEnabled
     val entryProgress = remember { Animatable(0f) }
     val entryAlpha = remember { Animatable(0f) }
     val mist = remember { Animatable(if (glowEnabled) motion.voiceFirstLight else 0f) }
@@ -272,7 +275,7 @@ internal fun EtaVoicePanel(
                 // 底下的页面不压灰：从上到下慢慢起一层页面底色的雾，面板和光落在干净的底上，上半屏照样看得清。
                 val fog = colors.canvas
                 val amount = mist.value
-                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
+                drawRect(Brush.verticalGradient(
                     0.18f to fog.copy(alpha = 0f),
                     0.45f to fog.copy(alpha = 0.34f * amount),
                     0.70f to fog.copy(alpha = 0.80f * amount),
@@ -732,7 +735,7 @@ private fun BoxWithConstraintsScope.AssistantPanel(
                 .fillMaxWidth()
                 // 旧系统窗口先扣掉系统栏。长回复已占满时，先量会增高的听写栏，
                 // 消息区只取剩余高度，避免停止按钮被挤成零高。
-                .then(if (android.os.Build.VERSION.SDK_INT < 33) Modifier.weight(1f, fill = false) else Modifier)
+                .then(if (Build.VERSION.SDK_INT < 33) Modifier.weight(1f, fill = false) else Modifier)
                 .height(with(density) { visibleSheetHeightPx.toDp() })
                 .graphicsLayer { alpha = if (hasMessages) 1f else 0f }
                 .nestedScroll(nestedScrollConnection),

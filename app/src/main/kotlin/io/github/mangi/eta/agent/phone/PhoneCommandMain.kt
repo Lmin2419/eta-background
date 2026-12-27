@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.phone
 
+import androidx.core.net.toUri
 import io.github.mangi.eta.core.compat.readAtMost
 import android.content.Context
 import android.os.Looper
@@ -48,9 +49,7 @@ internal object PhoneCommandMain {
                         try {
                             access
                                 .query(
-                                    android.net.Uri.parse(
-                                        "content://$userId@com.android.calendar/events"
-                                    ),
+                                    "content://$userId@com.android.calendar/events".toUri(),
                                     arrayOf("_id"),
                                     "0",
                                     null,

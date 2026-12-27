@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -16,6 +19,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -36,13 +40,13 @@ internal fun EtaSearchField(
     // 半透明灰（iOS 搜索框同值）：白底上是浅灰，设置页的浅灰分组底上深一档，框始终看得见。
     // 以前用 surfaceSunken，和分组底同为 #F2F2F7，设置页的搜索框看不出边。
     val searchFill = colors.controlFill
-    val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     BasicTextField(value = value, onValueChange = onValueChange, enabled = enabled,
         singleLine = true, interactionSource = source,
         textStyle = EtaTheme.type.subhead.copy(color = colors.textPrimary), cursorBrush = SolidColor(colors.textPrimary),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, keyboardType = KeyboardType.Text),
         keyboardActions = KeyboardActions(onSearch = { onSearch(value) }),
         modifier = Modifier.weight(1f).semantics { contentDescription = placeholder }
             // 苹果的搜索框聚焦时不描边：只出现光标和右边的「取消」。
@@ -52,7 +56,10 @@ internal fun EtaSearchField(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(EtaSymbols.Search, null, Modifier.size(20.dp), tint = colors.textTertiary)
                 Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    if (value.isEmpty()) Text(placeholder, style = EtaTheme.type.subhead, color = colors.textTertiary)
+                    // 读屏只从输入框读一次标签，未合并的树仍保留真实文字和排版信息。
+                    if (value.isEmpty()) Box(Modifier.clearAndSetSemantics {}) {
+                        Text(placeholder, style = EtaTheme.type.subhead.copy(lineBreak = LineBreak.Heading), color = colors.textTertiary)
+                    }
                     inner()
                 }
                 if (value.isNotEmpty()) EtaIconButton(onClick = { onValueChange("") }, modifier = Modifier.height(44.dp), enabled = enabled) {

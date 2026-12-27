@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaSheet
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -28,7 +32,7 @@ internal fun TaskParameterDialog(task: CommonTask, onDismiss: () -> Unit, onRun:
     val names = remember(task.instruction) { TaskParameters.names(task.instruction) }
     var values by rememberSaveable { mutableStateOf(Array(names.size) { "" }) }
     val prompt = TaskParameters.render(task.instruction, names.zip(values.asList()).toMap())
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = task.name, onDismissRequest = onDismiss) {
+    EtaSheet(show = true, title = task.name, onDismissRequest = onDismiss) {
         Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
             names.forEachIndexed { index, name ->
                 EtaTextField(value = values[index], onValueChange = { value ->
@@ -36,7 +40,7 @@ internal fun TaskParameterDialog(task: CommonTask, onDismiss: () -> Unit, onRun:
                         values = values.copyOf().also { it[index] = value }
                     }
                 }, label = name, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default))
             }
             if (prompt == null && values.all(String::isNotBlank)) Text(stringResource(R.string.task_parameters_too_long))
         }

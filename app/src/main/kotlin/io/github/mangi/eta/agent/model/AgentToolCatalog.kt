@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.agent.tool.PlanTool
 import io.github.mangi.eta.agent.tool.AgentConsolidatedTools
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.config.Prefs
@@ -27,7 +28,7 @@ internal object AgentToolCatalog {
             AgentGestureToolCatalog.appendTo(tools)
             AgentTextSystemToolCatalog.appendTo(tools)
             AgentCommonTaskToolCatalog.appendTo(tools, writable = commonTasksWritable)
-            io.github.mangi.eta.agent.tool.PlanTool.appendTo(tools)
+            PlanTool.appendTo(tools)
             AgentDeviceToolCatalog.appendTo(
                 tools,
                 directTools = deviceDirectTools,
@@ -36,7 +37,7 @@ internal object AgentToolCatalog {
             )
             if (browserTools) {
                 AgentWebToolCatalog.appendTo(tools, includeSearch = localWebSearch)
-                AgentBrowserToolCatalog.appendTo(tools)
+                AgentBrowserToolCatalog.appendTo(tools, externalApps = !capabilities.harmonyContainer)
             }
             AgentSkillToolCatalog.appendTo(
                 tools,

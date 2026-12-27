@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.runtime.FinishedUnseen
+import io.github.mangi.eta.data.model.ModelPreset
+import io.github.mangi.eta.data.model.ReasoningEffort
+import io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -64,12 +69,12 @@ internal fun HomeConversationTopBar(
     onOpenDesktopSession: ((String) -> Unit)? = null,
     onRename: (() -> Unit)? = null,
     // 09 第三期 3.1：模型预设。onApplyPreset 为 null 时菜单里不出现预设一段。
-    presets: List<io.github.mangi.eta.data.model.ModelPreset> = emptyList(),
-    reasoningEffort: io.github.mangi.eta.data.model.ReasoningEffort? = null,
+    presets: List<ModelPreset> = emptyList(),
+    reasoningEffort: ReasoningEffort? = null,
     /** 当前模型能选的思考强度；少于两档时模型面板里不放滑块。 */
-    efforts: List<io.github.mangi.eta.data.model.ReasoningEffort> = emptyList(),
-    onEffort: ((io.github.mangi.eta.data.model.ReasoningEffort) -> Unit)? = null,
-    onApplyPreset: ((io.github.mangi.eta.data.model.ModelPreset) -> Unit)? = null,
+    efforts: List<ReasoningEffort> = emptyList(),
+    onEffort: ((ReasoningEffort) -> Unit)? = null,
+    onApplyPreset: ((ModelPreset) -> Unit)? = null,
     onSavePreset: ((String) -> Unit)? = null,
     // 09 第四期 4.1：新对话页自己列出「正在进行」，顶部不再重复任务胶囊；完成提示条照常。
     showBackgroundCapsule: Boolean = true,
@@ -98,10 +103,10 @@ internal fun HomeConversationTopBar(
         Box(Modifier.etaChromeScale()) {
                 CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), onHistory, glass = true)
                 // 别的对话 / 电脑会话有跑完没看的、等你处理的：右上角一个圆点（打开那个对话才清掉）。
-                val localUnseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
-                val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()
-                val approvals by io.github.mangi.eta.agent.remote.DesktopBridge.approvals.collectAsState()
-                val questions by io.github.mangi.eta.agent.remote.DesktopBridge.questions.collectAsState()
+                val localUnseen by FinishedUnseen.state.collectAsState()
+                val desktopUnread by DesktopBridge.unread.collectAsState()
+                val approvals by DesktopBridge.approvals.collectAsState()
+                val questions by DesktopBridge.questions.collectAsState()
                 val level = remember(localUnseen, desktopUnread, approvals, questions, currentConversationId) {
                     unseenSummary(localUnseen, desktopUnread, approvals.mapTo(HashSet()) { it.sessionId } + questions.map { it.sessionId },
                         currentConversationId)
@@ -170,7 +175,7 @@ internal fun HomeConversationTopBar(
             onApply = { preset -> settings = false; apply(preset) },
             onSaveRequest = onSavePreset?.let { { settings = false; presetName = ""; savingPreset = true } })
     }
-    if (onSavePreset != null) io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog(
+    if (onSavePreset != null) EtaCouiInputDialog(
         visible = savingPreset,
         title = stringResource(R.string.model_presets_save_title),
         value = presetName,
@@ -247,9 +252,9 @@ private const val ModelSearchThreshold = 6
 
 /** 标题胶囊菜单最上面的模型预设一段（09 第三期 3.1）。[onSaveRequest] 为 null 时不显示「存为预设…」。 */
 internal class PresetMenuState(
-    val presets: List<io.github.mangi.eta.data.model.ModelPreset>,
-    val effort: io.github.mangi.eta.data.model.ReasoningEffort?,
-    val onApply: (io.github.mangi.eta.data.model.ModelPreset) -> Unit,
+    val presets: List<ModelPreset>,
+    val effort: ReasoningEffort?,
+    val onApply: (ModelPreset) -> Unit,
     val onSaveRequest: (() -> Unit)?,
 )
 

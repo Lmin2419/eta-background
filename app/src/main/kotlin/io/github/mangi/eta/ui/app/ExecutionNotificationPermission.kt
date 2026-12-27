@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.app
 
+import android.app.NotificationManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker
 import androidx.core.content.edit
 import android.Manifest
 import android.content.Context
@@ -20,15 +26,16 @@ internal fun rememberExecutionNotificationRequest(): () -> Unit {
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     return {
-        if (android.os.Build.VERSION.SDK_INT < 33) {
-            if (!context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled() &&
+        if (Build.VERSION.SDK_INT < 33) {
+            if (!context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
                 !preferences.getBoolean("shown_system_notifications", false)) {
+                HarmonySettings.explain(context, "notifications")
                 val opened = runCatching {
-                    context.startActivity(io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker.notificationSettingsIntent(context))
+                    context.startActivity(ScheduledTaskHealthChecker.notificationSettingsIntent(context))
                 }.recoverCatching {
-                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.fromParts("package", context.packageName, null))
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
                 if (opened.isSuccess) preferences.edit { putBoolean("shown_system_notifications", true) }
             }

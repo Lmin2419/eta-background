@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.voice
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.speech.SpeechRecognizer
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Column
@@ -287,7 +291,7 @@ private fun SystemRecognizerSection(selected: String, onSelect: (String) -> Unit
     val context = LocalContext.current
     val candidates = remember { runCatching { SystemSpeechRecognizer.candidates(context) }.getOrDefault(emptyList()) }
     val onDevice = remember {
-        android.os.Build.VERSION.SDK_INT >= 33 && runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+        Build.VERSION.SDK_INT >= 33 && runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
     }
     val dialog = remember { SystemSpeechRecognizer.dialogAvailable(context) }
     val automatic = SystemSpeechRecognizer.orderSources(candidates, null).firstOrNull()
@@ -398,8 +402,8 @@ internal fun SystemSpeechProbeDialog(
                 cancelText = stringResource(R.string.action_close),
                 onCancel = onDismiss,
                 onConfirm = {
-                    context.getSystemService(android.content.ClipboardManager::class.java)
-                        ?.setPrimaryClip(android.content.ClipData.newPlainText("speech-probe", current.text()))
+                    context.getSystemService(ClipboardManager::class.java)
+                        ?.setPrimaryClip(ClipData.newPlainText("speech-probe", current.text()))
                     EtaToastCenter.show(context, copied)
                 },
             )

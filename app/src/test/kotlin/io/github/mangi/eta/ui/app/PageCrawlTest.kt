@@ -19,7 +19,8 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class PageCrawlTest {
+open class PageCrawlTest {
+    protected open val container = false
     @Before fun setUp() = PageCrawler.initEnvironment()
 
     /** 会下载大文件、换掉整个 App 语言的控件不点（语言切换另有 LocaleResourcesTest）。 */
@@ -40,7 +41,7 @@ class PageCrawlTest {
             (hit.effect == PageCrawler.Effect.NOT_SAVED && hit.detail.contains("「已绑定的模型和 API」"))
     }
 
-    private fun run(name: String, vararg routes: AppRoute) = crawlAll(name, routes.map { PageCrawler(it, skip) })
+    protected fun run(name: String, vararg routes: AppRoute) = crawlAll(name, routes.map { PageCrawler(it, skip) })
 
     /** 逐页点一遍，报告写到 build/reports/page-crawl/<name>.txt；有崩溃、滚不到、开关下拉没生效就失败。 */
     private fun crawlAll(name: String, crawlers: List<PageCrawler>) {
@@ -49,7 +50,8 @@ class PageCrawlTest {
         for (crawler in crawlers) {
             val started = System.nanoTime()
             try {
-                crawler.crawl()
+                // 卓易通全量遍历检查滚动可达性，受限能力另有点按测试。安卓仍逐个点击。
+                crawler.crawl(clicks = !container)
             } catch (t: Throwable) {
                 crawler.hits += PageCrawler.Hit("(整页)", PageCrawler.Effect.CRASH, t.toString().take(300))
                 runCatching { crawler.close() }
@@ -58,8 +60,9 @@ class PageCrawlTest {
             text.appendLine("  (${(System.nanoTime() - started) / 1_000_000} ms)")
             crawler.failures(allowed).forEach { failures += "${crawler.name}：$it" }
         }
-        PageCrawler.write(name, text.toString())
-        assertTrue("页面巡检发现问题（详见 build/reports/page-crawl/$name.txt）：\n" + failures.joinToString("\n"), failures.isEmpty())
+        val report = if (container) "harmony-$name" else name
+        PageCrawler.write(report, text.toString())
+        assertTrue("页面巡检发现问题（详见 build/reports/page-crawl/$report.txt）：\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test fun home() = run("home", AppRoute.Home)

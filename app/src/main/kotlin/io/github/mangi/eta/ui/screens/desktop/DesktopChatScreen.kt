@@ -1,7 +1,42 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.core.net.toUri
+import android.provider.OpenableColumns
+import android.util.Base64
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import io.github.mangi.eta.agent.remote.DesktopCommand
+import io.github.mangi.eta.ui.app.ConversationMarkdownExporter
+import io.github.mangi.eta.ui.app.LocalBlurEnabled
+import io.github.mangi.eta.ui.components.ChatImagePreviewHost
+import io.github.mangi.eta.ui.components.ChatScrollEdgeTail
+import io.github.mangi.eta.ui.components.ChildSessionLinks
+import io.github.mangi.eta.ui.components.DesktopChatActions
+import io.github.mangi.eta.ui.components.EtaContextMenu
+import io.github.mangi.eta.ui.components.EtaCouiSupport
+import io.github.mangi.eta.ui.components.EtaMenuItem
+import io.github.mangi.eta.ui.components.EtaSkeletonChat
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.components.LocalBranchableMessageIds
+import io.github.mangi.eta.ui.components.LocalChatHomeShortcuts
+import io.github.mangi.eta.ui.components.LocalChildSessionLinks
+import io.github.mangi.eta.ui.components.LocalDesktopChatActions
+import io.github.mangi.eta.ui.components.LocalMessageDeleteSupported
+import io.github.mangi.eta.ui.components.LocalMessageSelection
+import io.github.mangi.eta.ui.components.LocalTurnBoundaryIds
+import io.github.mangi.eta.ui.components.MessageSelectionState
+import io.github.mangi.eta.ui.model.MessageEditUiState
+import kotlinx.serialization.json.JsonObject
+import io.github.mangi.eta.ui.components.visibleClock
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.CappedFontScale
+import io.github.mangi.eta.ui.components.ChatScrollEdge
+import io.github.mangi.eta.ui.components.GlassPageTopBar
+import io.github.mangi.eta.ui.components.HomeDoneNotice
+import io.github.mangi.eta.ui.components.HomeTaskCapsule
+import io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop
 
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import androidx.compose.ui.unit.sp
@@ -9,8 +44,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -23,11 +60,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.mangi.eta.agent.remote.DesktopApproval
 import top.yukonga.miuix.kmp.basic.Icon
-import kotlinx.coroutines.delay
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.agent.remote.DesktopSubagent
 import io.github.mangi.eta.agent.remote.DesktopItem
-import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import android.widget.Toast
@@ -171,9 +206,9 @@ internal fun DesktopChatScreen(
     val points = remember(state.items) { DesktopChatProjector.branchPoints(state.items) }
     var branching by remember(sessionId) { mutableStateOf(false) }
     var retrying by remember(sessionId) { mutableStateOf(false) }
-    var editing by remember(sessionId) { mutableStateOf<io.github.mangi.eta.ui.model.MessageEditUiState?>(null) }
+    var editing by remember(sessionId) { mutableStateOf<MessageEditUiState?>(null) }
     var draftText by remember(sessionId) { mutableStateOf(input) }
-    var commands by remember(sessionId) { mutableStateOf(emptyList<io.github.mangi.eta.agent.remote.DesktopCommand>()) }
+    var commands by remember(sessionId) { mutableStateOf(emptyList<DesktopCommand>()) }
     val commandsSupported = !isChild && server?.supports("commands") == true
     LaunchedEffect(sessionId, commandsSupported, connection is DesktopBridgeClient.State.Connected) {
         if (commandsSupported && connection is DesktopBridgeClient.State.Connected) {
@@ -189,6 +224,12 @@ internal fun DesktopChatScreen(
     val unsupported = stringResource(R.string.desktop_action_unsupported)
     val readOnlyText = stringResource(R.string.desktop_subagent_readonly)
     var showSettings by remember(sessionId) { mutableStateOf(false) }
+    // DSH 也可能在开始一轮之前拒绝发送，这时不会有 turn_end 可供重试卡读取。
+    var modelFailure by remember(sessionId, state.model) { mutableStateOf<DesktopBridgeException?>(null) }
+    val connected = connection is DesktopBridgeClient.State.Connected
+    LaunchedEffect(sessionId, showSettings, connected, isChild) {
+        if (showSettings && connected && !isChild) DesktopBridge.refreshCatalog()
+    }
     var showPermission by remember(sessionId) { mutableStateOf(false) }
     var showGoal by remember(sessionId) { mutableStateOf(false) }
     var showJobs by remember(sessionId) { mutableStateOf(false) }
@@ -204,20 +245,13 @@ internal fun DesktopChatScreen(
             lastStart?.takeIf { lastEnd == null || it.seq > lastEnd.seq }?.time
         }
     }
-    val runningForMs by produceState<Long?>(null, turnStartedAt) {
-        if (turnStartedAt == null) { value = null; return@produceState }
-        while (true) {
-            value = (System.currentTimeMillis() - turnStartedAt).coerceAtLeast(0)
-            delay(1_000)
-        }
-    }
     val attachmentsUnsupported = stringResource(R.string.desktop_attachments_unsupported)
 
     // 导出：先把电脑上更早的记录都取回来（最多 30 页），再按手机对话的格式写成 Markdown。
     val latestTitle = rememberUpdatedState(state.title?.takeIf { it.isNotBlank() } ?: listTitle?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.desktop_untitled))
     val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/markdown"),
+        ActivityResultContracts.CreateDocument("text/markdown"),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -227,8 +261,8 @@ internal fun DesktopChatScreen(
                     DesktopBridge.loadOlder(sessionId)
                 }
                 val all = DesktopChatProjector.messages(DesktopBridge.sessionState(sessionId).value, labels)
-                val markdown = io.github.mangi.eta.ui.app.ConversationMarkdownExporter.export(latestTitle.value, all,
-                    io.github.mangi.eta.ui.app.ConversationMarkdownExporter.labels(context))
+                val markdown = ConversationMarkdownExporter.export(latestTitle.value, all,
+                    ConversationMarkdownExporter.labels(context))
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { it.write(markdown.toByteArray(Charsets.UTF_8)) } ?: error("no output")
                 }
@@ -238,7 +272,12 @@ internal fun DesktopChatScreen(
     }
     val exportDefaultName = stringResource(R.string.conversation_export_default_name)
     fun exportConversation() {
-        exportLauncher.launch(io.github.mangi.eta.ui.app.ConversationMarkdownExporter.defaultFileName(latestTitle.value, exportDefaultName))
+        exportLauncher.launch(ConversationMarkdownExporter.defaultFileName(latestTitle.value, exportDefaultName))
+    }
+
+    fun showFailure(error: DesktopBridgeException) {
+        if (!isChild && desktopFailureHint(error.code, error.message)?.chooseModel == true) modelFailure = error
+        else context.toast(error.display(resources))
     }
 
     fun run(block: suspend () -> Unit) {
@@ -246,7 +285,7 @@ internal fun DesktopChatScreen(
             try {
                 block()
             } catch (error: DesktopBridgeException) {
-                context.toast(error.display(resources))
+                showFailure(error)
             }
         }
     }
@@ -258,7 +297,7 @@ internal fun DesktopChatScreen(
     }
 
     /** 电脑上存好的图片附件：取回原图，重发时原样带上。 */
-    suspend fun imagesOf(refs: List<kotlinx.serialization.json.JsonObject>): List<DesktopImage> =
+    suspend fun imagesOf(refs: List<JsonObject>): List<DesktopImage> =
         refs.mapNotNull { ref -> DesktopBridge.image(DesktopBridge.imageAddress(ref))?.let(::desktopImageOf) }
 
     /**
@@ -269,7 +308,7 @@ internal fun DesktopChatScreen(
         atSeq: Long?,
         fresh: Boolean = false,
         text: String? = null,
-        imageRefs: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+        imageRefs: List<JsonObject> = emptyList(),
         files: List<String> = emptyList(),
     ) {
         if (branching) return
@@ -281,8 +320,8 @@ internal fun DesktopChatScreen(
                 val created = if (fresh) DesktopBridge.createSession(row?.workspaceId, row?.cwd) else DesktopBridge.fork(sessionId, atSeq)
                 val newId = created.sessionId
                 if (created.workspaceMoved) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context,
-                        resources.getString(if (text != null) R.string.desk39_workspace_moved_unsent else R.string.desk39_workspace_moved), Toast.LENGTH_LONG)
+                    EtaToastCenter.show(context,
+                        resources.getString(if (text != null) R.string.desktop_connection_workspace_moved_unsent else R.string.desktop_connection_workspace_moved), Toast.LENGTH_LONG)
                     onOpenDesktopSession(newId)
                     return@launch
                 }
@@ -299,7 +338,7 @@ internal fun DesktopChatScreen(
                 }
                 onOpenDesktopSession(newId)
             } catch (error: DesktopBridgeException) {
-                context.toast(error.display(resources))
+                showFailure(error)
             } finally {
                 branching = false
             }
@@ -325,7 +364,7 @@ internal fun DesktopChatScreen(
                     context.toast(retryResent)
                 }
             } catch (error: DesktopBridgeException) {
-                context.toast(error.display(resources))
+                showFailure(error)
             } finally {
                 retrying = false
             }
@@ -344,7 +383,7 @@ internal fun DesktopChatScreen(
             } catch (error: DesktopBridgeException) {
                 if (error.code == "unknown-command" && fallback != null) fallback()
                 else {
-                    context.toast(error.display(resources))
+                    showFailure(error)
                     if (restore != null && DesktopBridge.draft(sessionId).isEmpty()) setInput(restore)
                 }
             }
@@ -353,6 +392,7 @@ internal fun DesktopChatScreen(
 
     /** 把消息（连同待发送的图片、文件）发给电脑。 */
     fun sendPrompt(text: String, interrupt: Boolean, steer: Boolean) {
+        modelFailure = null
         val images = pendingImages
         val files = pendingFiles
         pendingImages = emptyList()
@@ -368,7 +408,7 @@ internal fun DesktopChatScreen(
                     previews = images.map { it.dataUrl.ifBlank { it.uri } })
             } catch (error: DesktopBridgeException) {
                 // 没发出去（多半是断线）：文字、图片和文件放回输入框，不让用户重选一遍。
-                context.toast(error.display(resources))
+                showFailure(error)
                 if (DesktopBridge.draft(sessionId).isEmpty()) setInput(text)
                 if (pendingImages.isEmpty()) pendingImages = images
                 if (pendingFiles.isEmpty()) pendingFiles = files
@@ -421,13 +461,15 @@ internal fun DesktopChatScreen(
     fun openSubagents() {
         showSubagents = true
         subagentDirectory = null
-        scope.launch {
-            subagentDirectory = try {
-                DesktopBridge.subagentDirectory(sessionId)
-            } catch (error: DesktopBridgeException) {
-                context.toast(error.display(resources))
-                emptyList()
-            }
+    }
+
+    LaunchedEffect(sessionId, showSubagents) {
+        if (!showSubagents) return@LaunchedEffect
+        subagentDirectory = try {
+            DesktopBridge.subagentDirectory(sessionId)
+        } catch (error: DesktopBridgeException) {
+            showFailure(error)
+            emptyList()
         }
     }
 
@@ -451,6 +493,7 @@ internal fun DesktopChatScreen(
                 enter = fadeIn(tween(EtaTheme.motion.short)) + expandVertically(EtaTheme.motion.contentIn()),
                 exit = fadeOut(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.short))) + shrinkVertically(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium))),
             ) {
+                val runningForMs = turnStartedAt?.let { (visibleClock.now().wallMs - it).coerceAtLeast(0) }
                 DesktopRunStrip(runningForMs, onStop = { run { DesktopBridge.cancel(sessionId) } }, onDetails = { showSettings = true },
                     subagentsOnly = if (state.running) 0 else state.subagentsRunning, onSubagents = { openSubagents() })
             }
@@ -469,7 +512,10 @@ internal fun DesktopChatScreen(
                 DesktopAskCard(asks.size, plan = asks.first().isPlanReview) { openAsk = asks.first().key }
             }
             val failed = points.failedPrompt
-            if (!isChild && failed != null && !state.running && state.echoes.isEmpty() && state.queue.isEmpty() && editing == null) {
+            val rejected = modelFailure
+            if (rejected != null && !state.running) {
+                DesktopRejectedModelCard(rejected, onModel = { showSettings = true }, onDismiss = { modelFailure = null })
+            } else if (!isChild && failed != null && !state.running && state.echoes.isEmpty() && state.queue.isEmpty() && editing == null) {
                 val lastError = (state.items.lastOrNull { it is DesktopItem.TurnEnd } as? DesktopItem.TurnEnd)?.message
                 DesktopRetryCard(lastError, busy = retrying, onModel = { showSettings = true }) { retryFailed(failed) }
             }
@@ -506,18 +552,18 @@ internal fun DesktopChatScreen(
                 if (!isChild) {
                     val menuAnchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
                     var menu by remember(sessionId) { mutableStateOf(false) }
-                    io.github.mangi.eta.ui.components.EtaIconButton(
+                    EtaIconButton(
                         modifier = Modifier.etaMenuAnchor(menuAnchor),
                         onClick = { menuAnchor.open { menu = true } }) {
                         Icon(EtaSymbols.MoreHoriz, stringResource(R.string.eta_more))
                     }
-                    io.github.mangi.eta.ui.components.EtaContextMenu(show = menu, couiAnchor = menuAnchor, onDismiss = { menu = false }) {
-                        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.desktop_session_remind),
+                    EtaContextMenu(show = menu, couiAnchor = menuAnchor, onDismiss = { menu = false }) {
+                        EtaMenuItem(stringResource(R.string.desktop_session_remind),
                             icon = EtaSymbols.NotificationsActive, selected = linkPrefs.reminds(sessionId), onClick = {
                                 menu = false
                                 DesktopLinkSettings.setSessionReminders(sessionId, !linkPrefs.reminds(sessionId))
                             })
-                        if (state.subagents.isNotEmpty()) io.github.mangi.eta.ui.components.EtaMenuItem(
+                        if (state.subagents.isNotEmpty()) EtaMenuItem(
                             stringResource(R.string.desktop_subagents) + " (" + state.subagents.size + ")",
                             icon = EtaSymbols.Hub, onClick = { menu = false; openSubagents() })
                     }
@@ -529,7 +575,11 @@ internal fun DesktopChatScreen(
                 val configured = config?.isComplete == true
                 // An unpaired or disabled bridge cannot retry. Keep cached messages readable.
                 if (!state.loaded && (!configured || !linkPrefs.enabled)) {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Column(
+                        Modifier.weight(1f)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                            .verticalScroll(rememberScrollState()),
+                    ) {
                         ListEmptyState(
                             title = stringResource(if (configured) R.string.desktop_link_disabled else R.string.desktop_not_configured),
                             summary = stringResource(if (configured) R.string.desktop_link_disabled_summary else R.string.desktop_settings_entry_summary),
@@ -557,19 +607,13 @@ internal fun DesktopChatScreen(
             }
             if (!state.loaded && state.error == null) {
                 // 打开会话时用占位条代替转圈，内容到了直接替换。
-                io.github.mangi.eta.ui.components.EtaSkeletonChat(Modifier.weight(1f))
+                EtaSkeletonChat(Modifier.weight(1f))
                 return@DesktopChatFrame
             }
             if (!state.loaded) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = state.error ?: stringResource(R.string.desktop_loading),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = EtaTheme.colors.textSecondary,
-                            modifier = Modifier.padding(top = 12.dp),
-                        )
-                    }
+                    val error = DesktopBridgeException("error", state.error.orEmpty())
+                    DesktopErrorLink(error, Modifier.padding(horizontal = 16.dp), showSummary = true)
                 }
                 return@DesktopChatFrame
             }
@@ -584,14 +628,14 @@ internal fun DesktopChatScreen(
             }
             val subagents = state.subagents
             val childLinks = remember(subagents, onOpenSubagent) {
-                io.github.mangi.eta.ui.components.ChildSessionLinks(
+                ChildSessionLinks(
                     canOpen = { id -> subagents.any { it.id == id && it.openable } },
                     open = { id -> subagents.firstOrNull { it.id == id }?.let(onOpenSubagent) },
                 )
             }
             // 看全文、本轮改动、推荐卡：都按这个会话去电脑上取。
             val desktopActions = remember(sessionId) {
-                io.github.mangi.eta.ui.components.DesktopChatActions(
+                DesktopChatActions(
                     fullToolResult = { seq -> DesktopBridge.toolResultText(sessionId, seq) },
                     changesSummary = { seq -> DesktopBridge.changesSummary(sessionId, seq) },
                     changesDiff = { seq, index -> DesktopBridge.changesDiff(sessionId, seq, index) },
@@ -599,20 +643,20 @@ internal fun DesktopChatScreen(
                 )
             }
             // 电脑会话的多选是自己的一份，不和首页对话共用（09 第五期 5.1）。
-            val desktopSelection = androidx.compose.runtime.remember(sessionId) { io.github.mangi.eta.ui.components.MessageSelectionState() }
+            val desktopSelection = androidx.compose.runtime.remember(sessionId) { MessageSelectionState() }
             CompositionLocalProvider(LocalRemoteComposer provides remoteComposer, LocalRemoteImageLoader provides DesktopBridge::image,
-                io.github.mangi.eta.ui.components.LocalMessageSelection provides desktopSelection,
+                LocalMessageSelection provides desktopSelection,
                 // 分支按钮只出现在桌面也能分支的回复上；历史不能删；「导出」导出这个电脑会话。
-                io.github.mangi.eta.ui.components.LocalBranchableMessageIds provides (if (canFork) points.branchAt.keys else emptySet()),
+                LocalBranchableMessageIds provides (if (canFork) points.branchAt.keys else emptySet()),
                 // 子代理结束、定时任务开启的轮次也算一轮：它前面那轮的回答不会被折进过程里，照样能分支。
-                io.github.mangi.eta.ui.components.LocalTurnBoundaryIds provides points.turnOpeners,
+                LocalTurnBoundaryIds provides points.turnOpeners,
                 // 工作流成员：子代理目录里有、能打开的，点一下进它的子会话。
-                io.github.mangi.eta.ui.components.LocalChildSessionLinks provides childLinks,
-                io.github.mangi.eta.ui.components.LocalDesktopChatActions provides desktopActions,
-                io.github.mangi.eta.ui.components.LocalMessageDeleteSupported provides false,
-                io.github.mangi.eta.ui.components.LocalChatHomeShortcuts provides
-                    io.github.mangi.eta.ui.components.LocalChatHomeShortcuts.current.copy(onExportConversation = { exportConversation() })) {
-            io.github.mangi.eta.ui.components.ChatImagePreviewHost {
+                LocalChildSessionLinks provides childLinks,
+                LocalDesktopChatActions provides desktopActions,
+                LocalMessageDeleteSupported provides false,
+                LocalChatHomeShortcuts provides
+                    LocalChatHomeShortcuts.current.copy(onExportConversation = { exportConversation() })) {
+            ChatImagePreviewHost {
             AgentChatBody(
                 isBranching = branching,
                 onBranchMessage = { id -> points.branchAt[id]?.let { seq -> branchFrom(seq) } },
@@ -651,7 +695,7 @@ internal fun DesktopChatScreen(
                             DesktopBridge.removeQueued(sessionId, id)
                             setInput(listOf(recalled, draft).filter { it.isNotBlank() }.joinToString("\n"))
                         } catch (error: DesktopBridgeException) {
-                            context.toast(error.display(resources))
+                            showFailure(error)
                         }
                     }
                 },
@@ -677,7 +721,7 @@ internal fun DesktopChatScreen(
                     val rewind = points.edit[id]
                     if (canFork && rewind != null) {
                         // 和手机对话一样就地编辑；点「编辑重发」时从这条消息之前切出分支，在分支里发改好的内容。
-                        editing = io.github.mangi.eta.ui.model.MessageEditUiState(
+                        editing = MessageEditUiState(
                             targetMessageId = id, previousInput = input, previousImages = emptyList(),
                             previousFileReferences = emptyList(), hasLaterTurns = true,
                         )
@@ -722,7 +766,7 @@ internal fun DesktopChatScreen(
             ?: stringResource(R.string.desktop_context_none)
     } else null
     val legacyPlugin = desktopNeedsDeskUpgrade(server?.version) && connection is DesktopBridgeClient.State.Connected
-    val upgradeHint = if (legacyPlugin) stringResource(R.string.desk37_plugin) else null
+    val upgradeHint = if (legacyPlugin) stringResource(R.string.desktop_failure_plugin) else null
     val deskLedger = if (server?.supports("ledger") == true) {
         state.stats?.let { stats -> (stats.llmMs + stats.toolMs).takeIf { it > 0 } }?.let { resources.getString(R.string.desktop_ledger_total_time, formatDuration(resources, it)) }
             ?: stringResource(R.string.desktop_ledger_summary)
@@ -818,18 +862,18 @@ internal fun DesktopChatScreen(
 private const val MAX_FILE_BASE64 = 14_000_000
 
 private fun displayNameOf(context: Context, uri: String): String = runCatching {
-    context.contentResolver.query(android.net.Uri.parse(uri), arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+    context.contentResolver.query(uri.toUri(), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
     }
 }.getOrNull() ?: uri.substringAfterLast('/').ifBlank { "file" }
 
 private fun readFile(context: Context, reference: AgentFileReference): DesktopFile? = runCatching {
-    val bytes = context.contentResolver.openInputStream(android.net.Uri.parse(reference.absolutePath))?.use { it.readBytes() } ?: return null
-    DesktopFile(reference.displayName, android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+    val bytes = context.contentResolver.openInputStream(reference.absolutePath.toUri())?.use { it.readBytes() } ?: return null
+    DesktopFile(reference.displayName, Base64.encodeToString(bytes, Base64.NO_WRAP))
 }.getOrNull()
 
 private fun Context.toast(text: String) {
-    io.github.mangi.eta.ui.components.EtaToastCenter.show(this, text, Toast.LENGTH_SHORT)
+    EtaToastCenter.show(this, text, Toast.LENGTH_SHORT)
 }
 
 private fun loadPendingImage(context: Context, uri: String): PendingImageUi? {
@@ -867,36 +911,35 @@ internal fun DesktopChatFrame(
     onBack: () -> Unit,
     onTitle: (() -> Unit)?,
     underTopBar: Boolean,
-    trailing: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+    trailing: @Composable RowScope.() -> Unit,
     sessionId: String? = null,
     onOpenConversation: (String) -> Unit = {},
     onOpenDesktopSession: (String) -> Unit = {},
     onOpenTasks: () -> Unit = {},
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val edgeBackdrop = io.github.mangi.eta.ui.components.trackRenderSource("电脑会话顶部渐隐(Miuix)",
         io.github.mangi.eta.ui.components.rememberTopBarBackdrop())
     val pageSource = io.github.mangi.eta.ui.components.trackRenderSource("电脑会话页(COUI)",
-        if (io.github.mangi.eta.ui.app.LocalBlurEnabled.current && io.github.mangi.eta.ui.components.EtaCouiSupport.shaders)
+        if (LocalBlurEnabled.current && EtaCouiSupport.shaders)
             rememberEtaBackdrop(diagnosticName = "desktop-page") else null)
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = EtaTheme.colors.canvas,
         topBar = {
-            io.github.mangi.eta.ui.components.ChatScrollEdge(edgeBackdrop) {
-                CompositionLocalProvider(io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides pageSource) {
-                    io.github.mangi.eta.ui.components.GlassPageTopBar(
-                        title = title, subtitle = subtitle, onBack = onBack, onTitle = onTitle,
-                        opaque = true, trailing = trailing,
-                    )
-                    // 与手机对话首页一样：控件下方是任务胶囊（手机上在跑的任务、别的电脑会话）和「已完成 · 查看」提示条。
-                    // 正在看的这个电脑会话不进胶囊、不弹提示。
-                    io.github.mangi.eta.ui.components.CappedFontScale {
-                        androidx.compose.foundation.layout.Column {
-                            io.github.mangi.eta.ui.components.HomeDoneNotice(null, onOpenConversation, onOpenDesktopSession,
-                                currentDesktopSessionId = sessionId)
-                            io.github.mangi.eta.ui.components.HomeTaskCapsule(null, onOpenTasks, onOpenConversation, onOpenDesktopSession,
-                                currentDesktopSessionId = sessionId)
+            ChatScrollEdge(edgeBackdrop) {
+                CompositionLocalProvider(LocalEtaCouiBackdrop provides pageSource) {
+                    // ChatScrollEdge 把直接子项叠放。整列一起避开挖孔，标题栏只补未消耗的状态栏高度。
+                    Column(Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ))) {
+                        GlassPageTopBar(
+                            title = title, subtitle = subtitle, onBack = onBack, onTitle = onTitle,
+                            opaque = true, trailing = trailing,
+                        )
+                        CappedFontScale {
+                            HomeDoneNotice(null, onOpenConversation, onOpenDesktopSession, currentDesktopSessionId = sessionId)
+                            HomeTaskCapsule(null, onOpenTasks, onOpenConversation, onOpenDesktopSession, currentDesktopSessionId = sessionId)
                         }
                     }
                 }
@@ -909,7 +952,7 @@ internal fun DesktopChatFrame(
             CompositionLocalProvider(
                 io.github.mangi.eta.ui.components.coui.LocalChatCouiSource provides pageSource,
                 io.github.mangi.eta.ui.components.LocalTopBarInset provides
-                    if (underTopBar) (topPadding - io.github.mangi.eta.ui.components.ChatScrollEdgeTail).coerceAtLeast(0.dp) else 0.dp,
+                    if (underTopBar) (topPadding - ChatScrollEdgeTail).coerceAtLeast(0.dp) else 0.dp,
             ) { content() }
         }
     }

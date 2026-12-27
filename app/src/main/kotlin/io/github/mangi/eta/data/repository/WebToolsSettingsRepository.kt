@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -73,7 +74,7 @@ internal object WebToolsSettingsRepository {
 
     /** 查找模型提供商中已配置的 DeepSeek API Key 与 Base URL，供网页工具零配置复用。 */
     suspend fun deepSeekProviderCredentials(): Pair<String, String>? = withContext(Dispatchers.IO) {
-        runCatching {
+        catchUnlessCancelled {
             val builtin = ProviderRepository.providerById(BuiltinProviders.DEEPSEEK_ID)
                 ?.takeIf { it.apiKey.isNotBlank() }
             val provider = builtin ?: ProviderRepository.allProviders().firstOrNull {
@@ -96,8 +97,8 @@ internal object WebToolsSettingsRepository {
     }
 
     suspend fun resolveRuntimeConfig(context: Context): WebToolsRuntimeConfig = withContext(Dispatchers.IO) {
-        val settings = runCatching { settings() }.getOrDefault(WebToolsSettings())
-        val credentials = runCatching { credentials(context) }.getOrDefault(WebToolsCredentials())
+        val settings = catchUnlessCancelled { settings() }.getOrDefault(WebToolsSettings())
+        val credentials = catchUnlessCancelled { credentials(context) }.getOrDefault(WebToolsCredentials())
         val providerDeepSeek = deepSeekProviderCredentials()
         val deepSeekApiKey = credentials.deepSeekApiKey.trim().ifEmpty {
             providerDeepSeek?.first.orEmpty()

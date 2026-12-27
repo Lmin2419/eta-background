@@ -3,9 +3,11 @@ package io.github.mangi.eta.ui.screens.desktop
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import android.app.Application
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.remote.DesktopApproval
 import io.github.mangi.eta.agent.remote.DesktopBridgeClient
 import io.github.mangi.eta.agent.remote.DesktopEcho
@@ -33,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h896dp-xhdpi")
@@ -324,6 +327,15 @@ class DesktopScreensRenderTest {
     @Test fun workflowLight() = renderWorkflow("desktop-workflow-light", dark = false)
     @Test fun workflowDark() = renderWorkflow("desktop-workflow-dark", dark = true)
 
+    @Test fun pairingHintNamesBothSourcesInAllLanguages() {
+        val app = RuntimeEnvironment.getApplication()
+        for ((language, admin) in mapOf("en" to "admin", "zh-CN" to "管理员", "zh-TW" to "管理員")) {
+            val config = Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            val hint = app.createConfigurationContext(config).getString(R.string.desktop_pairing_hint)
+            assertTrue("$language: $hint", listOf("pxp://", "deploy/server/setup.sh", admin).all { it in hint })
+        }
+    }
+
     @Test fun settingsLight() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(controller.get()) { DesktopBridgeSettingsScreen(onBack = {}) }
@@ -331,6 +343,7 @@ class DesktopScreensRenderTest {
             panel.advance(30)
             val labels = panel.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() }
             assertTrue(labels.toString(), labels.any { it == controller.get().getString(io.github.mangi.eta.R.string.desktop_paste_pair) })
+            assertTrue(labels.toString(), controller.get().getString(R.string.desktop_pairing_hint) in labels)
             panel.capture("desktop-settings-light")
         } finally {
             panel.close()
@@ -451,8 +464,8 @@ class DesktopScreensRenderTest {
             fun node(id: Int) = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == context.getString(id) }
             }
-            node(io.github.mangi.eta.R.string.desk39_rate_limit)
-            node(io.github.mangi.eta.R.string.desk37_details)
+            node(io.github.mangi.eta.R.string.desktop_connection_rate_limit)
+            node(io.github.mangi.eta.R.string.desktop_failure_details)
             assertEquals(0, retries)
             panel.click(node(io.github.mangi.eta.R.string.desktop_retry_action))
             assertEquals(1, retries)

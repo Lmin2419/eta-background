@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.*
@@ -53,7 +54,7 @@ class Stage8SavedTaskTest {
         val panel = Stage3TestPanel(activity.get(), dark) { EtaAppOverlayHost { CommonTasksScreen(store, {}, {}, embedded = true) } }
         val label = activity.get().getString(R.string.common_tasks_create)
         try {
-            repeat(100) { if (store.busy) { Thread.sleep(5); panel.advance() } }
+            check(awaitFor(600, { !store.busy }) { panel.advance() })
             panel.advance(20); assertEquals(12, store.tasks.size)
             fun clickable(node: SemanticsNode): SemanticsNode = if (node.config.getOrNull(SemanticsActions.OnClick) != null) node else clickable(requireNotNull(node.parent))
             fun menu() = panel.nodes().filter { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(activity.get().getString(R.string.common_tasks_manage)) == true }.map(::clickable)

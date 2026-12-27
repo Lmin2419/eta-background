@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.device
 
+import android.content.res.Resources
+import android.graphics.Point
+import android.view.WindowManager
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.core.graphics.get
@@ -79,14 +82,14 @@ internal object DisplayCapture {
         }
         val frame = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: run {
             source = "accessibility"
-            service?.captureDisplayForMasking() ?: return unavailable
+            service?.screenshots?.captureDisplayForMasking() ?: return unavailable
         }
         try {
             if (blocked(service, excluded)) return denied
             if (context != null) {
-                val manager = context.getSystemService(android.view.WindowManager::class.java)
+                val manager = context.getSystemService(WindowManager::class.java)
                 @Suppress("DEPRECATION")
-                val size = android.graphics.Point().also { manager?.defaultDisplay?.getRealSize(it) }
+                val size = Point().also { manager?.defaultDisplay?.getRealSize(it) }
                 if (size.x != frame.width || size.y != frame.height) return busy
             }
             val after = overlay(false) ?: return busy
@@ -189,7 +192,7 @@ internal data class DisplayOverlay(
                 val (x, y) = IntArray(2).also(capsule::getLocationOnScreen)
                 rects += Rect(x, y, x + capsule.width, y + capsule.height)
             }
-            val density = android.content.res.Resources.getSystem().displayMetrics.density
+            val density = Resources.getSystem().displayMetrics.density
             return DisplayOverlay(rects, if (glow) (32 * density).toInt() else 0)
         }
     }

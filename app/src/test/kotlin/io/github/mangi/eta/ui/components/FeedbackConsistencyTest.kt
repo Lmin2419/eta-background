@@ -29,7 +29,7 @@ class FeedbackConsistencyTest {
 
     /** 界面层不再直接弹系统 Toast（T12）：都走应用内提示条，App 在后台时它自己退回系统 Toast。 */
     @Test fun interfaceToastsGoThroughTheInAppToast() {
-        val raw = sources().filter { it.name != "EtaToast.kt" && Regex("""(?<![\w.])Toast\.makeText\(""").containsMatchIn(it.readText()) }
+        val raw = sources().filter { it.name != "EtaToast.kt" && Regex("""(?<![\w.])(?:android\.widget\.)?Toast\.makeText\(""").containsMatchIn(it.readText()) }
             .map { it.relativeTo(ui).path }.toList()
         assertTrue("还在直接弹系统 Toast：$raw", raw.isEmpty())
     }

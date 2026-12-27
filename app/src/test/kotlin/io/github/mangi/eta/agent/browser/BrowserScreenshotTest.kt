@@ -34,9 +34,7 @@ class BrowserScreenshotTest {
         AgentBrowserSession::class.java.getDeclaredField("currentUrl").apply { isAccessible = true }.set(session, "https://fixture.invalid/result")
         AgentBrowserSession::class.java.getDeclaredField("currentLoading").apply { isAccessible = true }.setBoolean(session, true)
         AgentBrowserSession::class.java.getDeclaredMethod("publishSnapshotOnMain").apply { isAccessible = true }.invoke(session)
-        val failureClass = Class.forName("io.github.mangi.eta.agent.browser.AgentBrowserSession" + '$' + "BrowserFailure")
-        val failure = failureClass.getDeclaredConstructor(String::class.java, String::class.java, String::class.java)
-            .apply { isAccessible = true }.newInstance("ACTION_TIMEOUT", "Fixture pending navigation", "timeout") as RuntimeException
+        val failure = BrowserFailure("ACTION_TIMEOUT", "Fixture pending navigation", "timeout")
         val inputResult = AgentBrowserSession::class.java.getDeclaredMethod("inputResult", String::class.java, Function0::class.java)
             .apply { isAccessible = true }
         try {

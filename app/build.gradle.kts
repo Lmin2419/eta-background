@@ -90,7 +90,7 @@ android {
         minSdk = 30
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026122701
+        versionCode = 2026122801
         versionName = "3.3.5"
 
         ndk {
@@ -211,6 +211,8 @@ android {
                 "--add-opens=java.base/java.lang=ALL-UNNAMED",
                 "--add-opens=java.base/java.util=ALL-UNNAMED",
                 "--add-opens=java.base/java.io=ALL-UNNAMED",
+                // Robolectric SDK 34 的 PathIterator 在逐页点击转场时会读取 DirectByteBuffer.address。
+                "--add-opens=java.base/java.nio=ALL-UNNAMED",
                 "--add-opens=java.base/java.net=ALL-UNNAMED",
                 "--add-opens=java.base/java.security=ALL-UNNAMED",
                 "--add-opens=java.base/java.text=ALL-UNNAMED",

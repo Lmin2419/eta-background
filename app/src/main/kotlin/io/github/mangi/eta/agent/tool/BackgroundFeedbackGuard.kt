@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import java.security.MessageDigest
 import android.os.SystemClock
 import org.json.JSONObject
 
@@ -41,7 +42,7 @@ class BackgroundFeedbackGuard {
     private fun state(): String {
         val current = dump ?: return ""
         // dump geometry/nodes have no observation timestamp; new observation IDs cannot bypass a retry limit.
-        return java.security.MessageDigest.getInstance("SHA-256").digest(
+        return MessageDigest.getInstance("SHA-256").digest(
             (current.optJSONObject("geometry")?.toString().orEmpty() + current.optJSONArray("nodes")?.toString().orEmpty()).toByteArray()
         ).joinToString("") { "%02x".format(it) }
     }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -30,6 +31,6 @@ internal fun EtaListGroup(
  */
 @Composable
 internal fun Modifier.etaAnimateGroupSize(): Modifier {
-    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+    val motion = EtaTheme.motion
     return if (motion.reduceMotion) this else this.animateContentSize(motion.follow())
 }

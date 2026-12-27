@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.phone
 
+import android.os.Build
+import java.lang.reflect.Method
 import android.content.AttributionSource
 import android.content.ContentProviderOperation
 import android.content.ContentProviderResult
@@ -66,7 +68,7 @@ internal class AppPhoneProviderAccess(
 /** app_process 不注册 App 的 ApplicationThread，必须持有显式的外部 Provider 引用。 */
 internal class RootPhoneProviderAccess(private val userId: Int) : PhoneProviderAccess {
     override val callerPackage = "root"
-    private val attribution: Any? = if (android.os.Build.VERSION.SDK_INT >= 31)
+    private val attribution: Any? = if (Build.VERSION.SDK_INT >= 31)
         AttributionSource.Builder(Process.myUid()).setPackageName(callerPackage).build() else null
     private val manager =
         Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null)
@@ -200,7 +202,7 @@ internal class RootPhoneProviderAccess(private val userId: Int) : PhoneProviderA
         }
 
     private fun invoke(
-        method: java.lang.reflect.Method,
+        method: Method,
         target: Any?,
         vararg arguments: Any?,
     ): Any? =

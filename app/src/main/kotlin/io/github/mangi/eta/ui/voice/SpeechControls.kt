@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.voice
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.speech.RecognizerIntent
+import io.github.mangi.eta.agent.voice.EtaSpeechIssueKind
+import io.github.mangi.eta.ui.components.EtaAnimatedContent
+import io.github.mangi.eta.ui.components.EtaMenuItem
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import java.util.Locale
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -176,7 +184,7 @@ internal fun rememberSpeechPermission(onGranted: () -> Unit): () -> Unit {
     val deniedMessage = stringResource(R.string.speech_mic_permission)
     val action by rememberUpdatedState(onGranted)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) action() else io.github.mangi.eta.ui.components.EtaToastCenter.show(context, deniedMessage, Toast.LENGTH_SHORT)
+        if (granted) action() else EtaToastCenter.show(context, deniedMessage, Toast.LENGTH_SHORT)
     }
     return {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -503,7 +511,7 @@ internal fun SpeechDictationButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        io.github.mangi.eta.ui.components.EtaAnimatedContent(
+        EtaAnimatedContent(
             targetState = glyphState,
             transitionSpec = {
                 (fadeIn(tween(uiMotion.micro)) + scaleIn(tween(uiMotion.short, easing = FastOutSlowInEasing), initialScale = 0.70f))
@@ -537,8 +545,8 @@ internal fun SpeechInputFeedback(
     val state by controller.state.collectAsState()
     val context = LocalContext.current
     val systemDialog = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val text = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (result.resultCode == android.app.Activity.RESULT_OK && !text.isNullOrBlank()) controller.acceptDialogResult(text)
+        val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (result.resultCode == Activity.RESULT_OK && !text.isNullOrBlank()) controller.acceptDialogResult(text)
     }
     val isHold = state.active && state.holdToTalk
     val isHoldCancel = isHold && holdCancelling
@@ -619,7 +627,7 @@ internal fun SpeechInputFeedback(
                 isHold && state.phase == EtaSpeechPhase.LISTENING -> 4
                 else -> 5
             }
-            io.github.mangi.eta.ui.components.EtaAnimatedContent(
+            EtaAnimatedContent(
                 targetState = displayMode,
                 transitionSpec = {
                     (fadeIn(tween(uiMotion.micro)) + slideInVertically(tween(uiMotion.short)) { it / 4 })
@@ -690,19 +698,19 @@ internal fun SpeechInputFeedback(
                         text = stringResource(R.string.voice_use_system_dialog),
                         primary = true,
                         onClick = {
-                            val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
-                                .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                             try {
                                 systemDialog.launch(intent)
-                            } catch (_: android.content.ActivityNotFoundException) {
-                                io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.voice_speech_no_service)
+                            } catch (_: ActivityNotFoundException) {
+                                EtaToastCenter.show(context, R.string.voice_speech_no_service)
                             }
                         },
                     )
                 }
-                if (state.configureAvailable || state.systemIssue?.kind == io.github.mangi.eta.agent.voice.EtaSpeechIssueKind.NO_SERVICE) {
+                if (state.configureAvailable || state.systemIssue?.kind == EtaSpeechIssueKind.NO_SERVICE) {
                     SpeechFeedbackAction(
                         text = stringResource(R.string.speech_open_settings),
                         primary = !state.systemDialogAvailable,
@@ -849,7 +857,7 @@ internal fun SpeechPlaybackErrors(controller: SpeechPlaybackController) {
     val context = LocalContext.current
     val state by controller.state.collectAsState()
     LaunchedEffect(state.error) {
-        state.error?.let { io.github.mangi.eta.ui.components.EtaToastCenter.show(context, it, Toast.LENGTH_LONG) }
+        state.error?.let { EtaToastCenter.show(context, it, Toast.LENGTH_LONG) }
     }
 }
 
@@ -860,7 +868,7 @@ internal fun SpeechReadAloudMenuItem(messageId: String, text: String, onInvoked:
     if (!LocalSpeechPlaybackEnabled.current) return
     val state by controller.state.collectAsState()
     val active = state.messageId == messageId
-    io.github.mangi.eta.ui.components.EtaMenuItem(
+    EtaMenuItem(
         stringResource(if (active) R.string.speech_read_stop else R.string.speech_read_aloud),
         icon = if (active) EtaSymbols.Stop else EtaSymbols.VolumeUp, onClick = {
             if (active) controller.stop() else controller.speak(messageId, text)
@@ -875,7 +883,7 @@ internal fun SpeechReadAloudButton(messageId: String, text: String) {
     val state by controller.state.collectAsState()
     val active = state.messageId == messageId
     // 与回答操作行的其它按钮同一尺寸与按压反馈。
-    io.github.mangi.eta.ui.components.AnswerActionButton(
+    AnswerActionButton(
         icon = if (active) EtaSymbols.Stop else EtaSymbols.VolumeUp,
         contentDescription = stringResource(if (active) R.string.speech_read_stop else R.string.speech_read_aloud),
         onClick = { if (active) controller.stop() else controller.speak(messageId, text) },

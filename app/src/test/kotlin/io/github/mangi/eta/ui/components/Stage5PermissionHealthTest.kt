@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.EnginePreparation
 import io.github.mangi.eta.ui.model.*
 import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
 import kotlinx.coroutines.CompletableDeferred
@@ -218,6 +219,34 @@ class Stage5PermissionHealthTest {
         assertTrue(actions.isEmpty())
     }
 
+    @Test
+    fun pendingEngineShowsPreparationWithoutPollingOrRequestingRoot() {
+        var probes = 0
+        val state = allIdsState(emptySet())
+        val probe = EngineReadinessProbe { probes++; false }
+        try {
+            EnginePreparation.publish(true)
+            panel = Stage3TestPanel(activity) {
+                CompositionLocalProvider(LocalLifecycleOwner provides activity, LocalEngineReadinessProbe provides probe) {
+                    PermissionHealthScreen(state, onAction = { actions.add(it) })
+                }
+            }
+            val p = panel!!
+            p.advance(30)
+            assertNotNull(scrollToText(p, activity.getString(R.string.engine_preparing)))
+            assertNull(findNode(activity.getString(R.string.eta_engine_start), p))
+            assertEquals(0, probes)
+            EnginePreparation.publish(false)
+            p.advance(30)
+            scrollToTop(p)
+            assertNotNull(scrollToText(p, activity.getString(R.string.eta_engine_start)))
+            assertEquals(1, probes)
+            assertTrue(actions.isEmpty())
+        } finally {
+            EnginePreparation.publish(false)
+        }
+    }
+
     private fun allIdsState(missing: Set<String>): PermissionHealthUiState {
         val ids = listOf("background", "overlay", "app_list", "local_network", "calendar", "notification_policy", "location", "notification_history", "usage_access", "accessibility", "notifications", "exact_alarm", "all_files", "microphone", "root")
         return PermissionHealthUiState(ids.map { id ->
@@ -308,7 +337,7 @@ class Stage5PermissionHealthTest {
             val title = activity.getString(R.string.one_tap_title)
             assertNotNull(scrollToText(p, title))
             assertNotNull(findNode(activity.getString(R.string.wireless_adb_status_unpaired), p))
-            val returnToPair = activity.getString(R.string.pairing_return_legacy_42, activity.getString(R.string.wireless_adb_action_pair))
+            val returnToPair = activity.getString(R.string.device_pairing_return_legacy, activity.getString(R.string.wireless_adb_action_pair))
             val expectedSummary = if (android.os.Build.VERSION.SDK_INT in 30..32) returnToPair else activity.getString(R.string.layout_one_tap_summary_pair)
             assertNotNull(findNode(expectedSummary, p))
             // 有 Root 的人在同一张卡里直接去开 Root。
@@ -402,7 +431,10 @@ class Stage5PermissionHealthTest {
         try {
             p.advance(30)
             val title = activity.getString(R.string.shell_engine_title)
-            assertNotNull(scrollToText(p, title))
+            // 选择手机系统后，上方内容的高度会变。标题刚到屏底时说明可能仍在下一屏。
+            val needPair = activity.getString(R.string.shell_engine_need_pair)
+            assertNotNull(scrollTo(p) { findNode(title, p)?.takeIf { findNode(needPair, p) != null } })
+            assertNotNull(findNode(title, p))
             assertNotNull(findNode(activity.getString(R.string.shell_engine_need_pair), p))
             fun shellSwitch() = p.nodes().firstOrNull { node ->
                 node.config.getOrNull(SemanticsProperties.ToggleableState) != null &&

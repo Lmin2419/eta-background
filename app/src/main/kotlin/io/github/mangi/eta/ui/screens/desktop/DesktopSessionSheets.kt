@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaArrowPreference
+import io.github.mangi.eta.ui.components.EtaEffortSlider
 import io.github.mangi.eta.ui.components.etaAnimateItem
 
 import io.github.mangi.eta.ui.components.EtaSegmented
@@ -57,7 +59,6 @@ import io.github.mangi.eta.ui.components.StatusRunning
 import io.github.mangi.eta.ui.components.StatusSuccess
 import io.github.mangi.eta.ui.model.AgentModelPickerUiState
 import io.github.mangi.eta.ui.theme.EtaTheme
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import java.time.Instant
 import java.time.LocalDate
@@ -235,9 +236,15 @@ internal fun DesktopSessionSheet(
                     }
                 }
             }
+            if (allowModelChange && picker.providerGroups.isEmpty()) {
+                item(key = "emptyModels") {
+                    Text(stringResource(R.string.desktop_model_empty_catalog), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                }
+            }
             if (allowModelChange && efforts.any { it != ReasoningEffort.OFF } ) {
                 item(key = "effort") {
-                    io.github.mangi.eta.ui.components.EtaEffortSlider(efforts, effort, onEffort,
+                    EtaEffortSlider(efforts, effort, onEffort,
                         Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), enabled = !busy)
                 }
             }
@@ -245,7 +252,7 @@ internal fun DesktopSessionSheet(
                 item(key = "controls") {
                     EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
                         controls.permission?.let { label ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_permission_title),
                                 summary = label,
                                 titleColor = if (controls.permissionDangerous) {
@@ -263,14 +270,14 @@ internal fun DesktopSessionSheet(
                             )
                         }
                         controls.goal?.let { summary ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_goal_title),
                                 summary = summary,
                                 onClick = controls.onGoal,
                             )
                         }
                         controls.jobs?.let { summary ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_jobs_title),
                                 summary = summary,
                                 onClick = controls.onJobs,
@@ -283,22 +290,22 @@ internal fun DesktopSessionSheet(
                 item(key = "desk") {
                     EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
                         controls.team?.let { summary ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_team_title), summary = summary, onClick = controls.onTeam,
                             )
                         }
                         controls.context?.let { summary ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_context_title), summary = summary, onClick = controls.onContext,
                             )
                         }
                         controls.ledger?.let { summary ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_ledger_title), summary = summary, enabled = !controls.upgradeLedger, onClick = controls.onLedger,
                             )
                         }
                         controls.files?.let { summary ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_files_title), summary = summary, enabled = !controls.upgradeFiles, onClick = controls.onFiles,
                             )
                         }
@@ -319,23 +326,23 @@ internal fun DesktopSessionSheet(
             }
             if (onBranch != null || onCompact != null || onExport != null) {
                 item(key = "actions") {
-                    io.github.mangi.eta.ui.components.EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+                    EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
                         onBranch?.let { action ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_action_branch_latest),
                                 summary = stringResource(R.string.desktop_action_branch_latest_summary),
                                 enabled = !busy, onClick = action,
                             )
                         }
                         onCompact?.let { action ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_action_compact),
                                 summary = stringResource(R.string.desktop_action_compact_summary),
                                 enabled = !busy, onClick = action,
                             )
                         }
                         onExport?.let { action ->
-                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                            EtaArrowPreference(
                                 title = stringResource(R.string.desktop_action_export),
                                 summary = stringResource(R.string.desktop_action_export_summary),
                                 onClick = action,
@@ -441,7 +448,7 @@ internal fun DesktopSubagentSheet(
     val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() * 0.75f }
     EtaSheet(show, title = stringResource(R.string.desktop_subagents), onDismissRequest = onDismiss) {
         when {
-            children == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+            children == null -> DesktopWait(Unit, onDismiss)
             children.isEmpty() -> Text(
                 stringResource(R.string.desktop_subagents_empty),
                 style = EtaTheme.type.subhead,

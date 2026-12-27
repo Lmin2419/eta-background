@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaDropdownPreference
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,7 +62,7 @@ internal fun HubBarEditorDialog(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(show, slots) { mutableStateOf(slots) }
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = show,
         title = stringResource(R.string.hub_bar_title),
         summary = stringResource(R.string.hub_bar_summary),
@@ -73,7 +75,7 @@ internal fun HubBarEditorDialog(
             val options = HubBar.choices + listOf<HubTab?>(null)
             val labels = options.map { choice -> choice?.let { hubTabLabel(it) } ?: stringResource(R.string.hub_bar_none) }
             for (index in 0 until HubBar.SLOTS) {
-                io.github.mangi.eta.ui.components.EtaDropdownPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.hub_bar_slot, index + 2),
                     items = labels.map { top.yukonga.miuix.kmp.basic.DropdownItem(text = it) },
                     selectedIndex = options.indexOf(draft[index]).coerceAtLeast(0),

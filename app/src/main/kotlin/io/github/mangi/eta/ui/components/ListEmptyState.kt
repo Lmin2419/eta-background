@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaHue
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,7 +21,7 @@ internal fun ListEmptyState(title: String, modifier: Modifier = Modifier, summar
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         if (icon != null && (icon == EtaSymbols.Error || icon == EtaSymbols.CloudOff)) {
-            EtaHueTile(icon, io.github.mangi.eta.ui.theme.EtaHue.Slate, size = 64.dp)
+            EtaHueTile(icon, EtaHue.Slate, size = 64.dp)
         } else {
             EmptyFootprints(emptyPose(icon))
         }

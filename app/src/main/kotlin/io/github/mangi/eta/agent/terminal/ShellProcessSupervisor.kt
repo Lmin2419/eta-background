@@ -78,7 +78,7 @@ internal class ShellProcessSupervisor(
         } catch (_: IllegalArgumentException) {
             ownershipFile.delete()
             return null
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             ownershipFile.delete()
             return null
         }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -55,7 +56,7 @@ internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
         }
     }
     val handoff = mark && !motion.reduceMotion
-    val line = with(androidx.compose.ui.platform.LocalDensity.current) { EtaTheme.type.body.lineHeight.toDp() }
+    val line = with(LocalDensity.current) { EtaTheme.type.body.lineHeight.toDp() }
     Box(Modifier.heightIn(min = line)) {
         if (!waiting) {
             // Keep a single layout node while the last frame of paw ink clears.

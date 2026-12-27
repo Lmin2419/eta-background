@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.screens.permissions
 
+import android.app.NotificationManager
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.compose.ui.graphics.Color
+import io.github.mangi.eta.ui.theme.EtaHue
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
@@ -122,7 +127,7 @@ internal fun OneTapGrantCard(
     EtaCard(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EtaHueTile(EtaSymbols.AdminPanelSettings, io.github.mangi.eta.ui.theme.EtaHue.Coral)
+                EtaHueTile(EtaSymbols.AdminPanelSettings, EtaHue.Coral)
                 Text(stringResource(R.string.one_tap_title), Modifier.weight(1f), style = EtaTheme.type.headline)
                 StatusChip(stringResource(when {
                     working -> R.string.wireless_adb_status_working
@@ -135,7 +140,7 @@ internal fun OneTapGrantCard(
             val summary = when {
                 channel == null && precheck == WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF &&
                     Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2 ->
-                    stringResource(R.string.pairing_return_legacy_42, stringResource(R.string.wireless_adb_action_pair))
+                    stringResource(R.string.device_pairing_return_legacy, stringResource(R.string.wireless_adb_action_pair))
                 channel == null -> stringResource(R.string.layout_one_tap_summary_pair)
                 missing == 0 && wireless -> stringResource(R.string.layout_one_tap_summary_all_on_adb)
                 missing == 0 -> stringResource(R.string.one_tap_summary_all_on)
@@ -148,7 +153,7 @@ internal fun OneTapGrantCard(
                 val allDone = results.none { !it.ok && !it.optional }
                 Note(grantSummary(resources, results), color = if (allDone) EtaTheme.colors.successText else EtaTheme.colors.attentionText)
                 if (channel != OneTapGrants.Channel.ROOT && ShellGrants.refusedBySystem(results)) {
-                    systemRefusalHint(android.os.Build.MANUFACTURER)?.let { Note(stringResource(it), color = EtaTheme.colors.attentionText) }
+                    systemRefusalHint(Build.MANUFACTURER)?.let { Note(stringResource(it), color = EtaTheme.colors.attentionText) }
                 }
             }
             // 跑过却一项结果都没有：通道半路断了。
@@ -160,7 +165,7 @@ internal fun OneTapGrantCard(
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val blocked = wireless && precheck != null
                 if (missing > 0) EtaButton(stringResource(if (working) R.string.one_tap_running else R.string.one_tap_action), {
-                    if (!OneTapGrants.start(context, channel)) EtaToastCenter.show(context, R.string.one_tap_failed, android.widget.Toast.LENGTH_SHORT)
+                    if (!OneTapGrants.start(context, channel)) EtaToastCenter.show(context, R.string.one_tap_failed, Toast.LENGTH_SHORT)
                 }, enabled = !working && !blocked, kind = EtaButtonKind.Primary, size = EtaButtonSize.Small)
                 if (wireless) {
                     if (precheck == WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF) {
@@ -325,7 +330,7 @@ private fun ShizukuFallback(onGranted: () -> Unit) {
         }
         EtaSwitch(checked = enabled, label = title, onCheckedChange = { next ->
             if (ShizukuAccess.setEnabled(context, next)) enabled = next
-            else EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, android.widget.Toast.LENGTH_SHORT)
+            else EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
         })
     }
     if (!enabled) return
@@ -351,7 +356,7 @@ private fun ShizukuFallback(onGranted: () -> Unit) {
                         val results = withContext(Dispatchers.IO) { ShizukuAccess.grantAll(context.applicationContext) }
                         granting = false
                         onGranted()
-                        EtaToastCenter.show(context, grantSummary(resources, results), android.widget.Toast.LENGTH_LONG)
+                        EtaToastCenter.show(context, grantSummary(resources, results), Toast.LENGTH_LONG)
                     }
                 }
             }
@@ -373,21 +378,21 @@ internal fun StatusChip(text: String, good: Boolean) {
 }
 
 @Composable
-internal fun Note(text: String, color: androidx.compose.ui.graphics.Color = EtaTheme.colors.textSecondary) {
+internal fun Note(text: String, color: Color = EtaTheme.colors.textSecondary) {
     Text(text, style = EtaTheme.type.footnote, color = color)
 }
 
 private fun startPairing(context: Context) {
     if (WirelessAdbService.start(context, WirelessAdbService.ACTION_PAIR)) openWirelessDebugging(context)
-    else EtaToastCenter.show(context, R.string.wireless_adb_problem_failed, android.widget.Toast.LENGTH_SHORT)
+    else EtaToastCenter.show(context, R.string.wireless_adb_problem_failed, Toast.LENGTH_SHORT)
 }
 
 private fun notificationsAllowed(context: Context): Boolean = runCatching {
-    context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+    context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 }.getOrDefault(true)
 
 private fun canWriteSecureSettings(context: Context): Boolean =
-    context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED
+    context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == PackageManager.PERMISSION_GRANTED
 
 /** 打开开发者选项并高亮「无线调试」（AOSP 设置认 `:settings:fragment_args_key`；不认的系统停在开发者选项）。 */
 internal fun openWirelessDebugging(context: Context) {

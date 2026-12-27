@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.voice
 
+import android.content.Context
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -13,8 +15,8 @@ import android.speech.SpeechRecognizer
  * Android 助理角色要求声明识别服务。系统调用委托给外部 ASR；浮窗直接使用同一服务解析入口，避免回调自身。
  */
 class EtaRecognitionService : RecognitionService() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())

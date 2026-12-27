@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -81,7 +83,7 @@ internal fun ConversationSelectionBar(
 ) {
     val colors = EtaTheme.colors
     val outlineColor = colors.outline
-    val dividerStroke = with(androidx.compose.ui.platform.LocalDensity.current) { 1.dp.toPx() }
+    val dividerStroke = with(LocalDensity.current) { 1.dp.toPx() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -107,7 +109,7 @@ internal fun ConversationSelectionBar(
             modifier = Modifier.weight(1f),
             kind = EtaButtonKind.Tonal,
             size = EtaButtonSize.Small, minHeight = 48.dp,
-            insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+            insideMargin = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
         )
         EtaButton(
             text = stringResource(R.string.action_delete),
@@ -115,7 +117,7 @@ internal fun ConversationSelectionBar(
             modifier = Modifier.weight(1f),
             kind = EtaButtonKind.Destructive,
             size = EtaButtonSize.Small, minHeight = 48.dp,
-            insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+            insideMargin = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
         )
         Box(
             modifier = Modifier

@@ -1,7 +1,12 @@
-@file:android.annotation.SuppressLint("LocalContextGetResourceValueCall")
+@file:SuppressLint("LocalContextGetResourceValueCall")
 
 package io.github.mangi.eta.ui.pages.providers
 
+import android.annotation.SuppressLint
+import android.content.Context
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -162,6 +168,7 @@ internal fun ModelProviderDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .horizontalCutoutPadding()
+                .navigationBarsPadding()
                 .padding(top = paddingValues.calculateTopPadding()),
         ) {
             if (!isNew) {
@@ -409,7 +416,7 @@ private fun ProviderConfigTab(
                                 .fillMaxWidth()
                                 .height(120.dp),
                             singleLine = false,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
                         )
                         Text(
                             text = stringResource(R.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8),
@@ -496,7 +503,12 @@ private fun ProviderConfigTab(
                 enabled = !isWorking && !loginState.isBusy && !creationCommitted && validateProviderDraft(context, draft) == null,
                 onClick = ::submit)
         }) { padding, behavior, side ->
-            Box(Modifier.fillMaxSize().horizontalCutoutPadding().padding(top = padding.calculateTopPadding())) {
+            Box(
+                Modifier.fillMaxSize()
+                    .horizontalCutoutPadding()
+                    .navigationBarsPadding()
+                    .padding(top = padding.calculateTopPadding()),
+            ) {
                 form(behavior, side)
             }
         }
@@ -587,7 +599,7 @@ private fun ProviderConfigTab(
 }
 
 private suspend fun testConnection(
-    context: android.content.Context,
+    context: Context,
     provider: ProviderSetting,
 ): String {
     if (provider is GeminiProviderSetting && provider.isVertexAi) {

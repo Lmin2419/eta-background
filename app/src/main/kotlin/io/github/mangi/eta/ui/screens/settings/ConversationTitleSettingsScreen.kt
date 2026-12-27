@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.screens.subagent.SubagentModelPickerContent
 import io.github.mangi.eta.ui.components.labelRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -148,7 +149,7 @@ internal fun ConversationTitleSettingsScreen(
                 onDismissRequest = { showModelSheet = false },
                 insideMargin = DpSize(0.dp, 0.dp),
             ) {
-                io.github.mangi.eta.ui.screens.subagent.SubagentModelPickerContent(
+                SubagentModelPickerContent(
                     pickerState = pickerState,
                     selectedSecondaryModelId = resolvedCustom?.model?.id,
                     primaryModelName = primaryModelName,

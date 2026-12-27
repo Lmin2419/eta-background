@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.ui.unit.Dp
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -137,7 +139,7 @@ internal enum class EtaPopoverAlign { Start, Center, End }
 
 /** 小窗出现/收回的进度：出现用跟手弹簧，收回原路返回；动画进行中可以反向。 */
 @Composable
-internal fun rememberEtaOverlayProgress(show: Boolean): Pair<Boolean, Animatable<Float, androidx.compose.animation.core.AnimationVector1D>> {
+internal fun rememberEtaOverlayProgress(show: Boolean): Pair<Boolean, Animatable<Float, AnimationVector1D>> {
     var visible by remember { mutableStateOf(show) }
     val progress = remember { Animatable(0f) }
     val motion = EtaTheme.motion
@@ -166,8 +168,8 @@ internal fun EtaPopover(
     modifier: Modifier = Modifier,
     align: EtaPopoverAlign = EtaPopoverAlign.Start,
     title: String? = null,
-    minWidth: androidx.compose.ui.unit.Dp = 232.dp,
-    maxWidth: androidx.compose.ui.unit.Dp = 300.dp,
+    minWidth: Dp = 232.dp,
+    maxWidth: Dp = 300.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val (visible, progress) = rememberEtaOverlayProgress(show)
@@ -185,14 +187,14 @@ internal fun EtaPopover(
 @Composable
 private fun EtaPopoverSurface(
     anchor: Rect,
-    progress: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    progress: Animatable<Float, AnimationVector1D>,
     onDismiss: () -> Unit,
     active: Boolean,
     modifier: Modifier,
     align: EtaPopoverAlign,
     title: String?,
-    minWidth: androidx.compose.ui.unit.Dp,
-    maxWidth: androidx.compose.ui.unit.Dp,
+    minWidth: Dp,
+    maxWidth: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = EtaTheme.motion

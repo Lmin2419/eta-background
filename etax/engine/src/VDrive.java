@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Root (or, since e55, shell via PANG's wireless debugging) transport. Mutable display/input/capture state lives in independent workers. */
 public final class VDrive {
-    static final String BUILD = "20261227-e64-touch-clean";
+    static final String BUILD = "20261227-e67-preview-handoff";
     static java.util.function.BooleanSupplier health = () -> true;
     static volatile boolean systemInvalid;
     // Installed only by the resident process entrypoint, never by embedded tests.
@@ -486,7 +486,7 @@ public final class VDrive {
                 // Releasing our lease is allowed after a main-screen takeover.
                 // Do not touch the old Surface while the window is transitioning.
                 if (unavailable) return ok().put("pageAvailable", false);
-            } else if (cmd.equals("preview_input")) {
+            } else if (cmd.equals("preview_input") || cmd.equals("preview_foreground")) {
                 if (!held || !owner.equals(target.manualOwner)) return error("MANUAL_LEASE_EXPIRED", "请重新接管");
                 if (target.inFlight != 0 || !manualOperationDrained(target.worker))
                     return error("INPUT_DRAIN_PENDING", "上一操作尚未结束，不能重复输入");

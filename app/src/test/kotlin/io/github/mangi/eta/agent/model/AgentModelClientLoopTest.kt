@@ -1,10 +1,15 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.testing.awaitFor
 import io.github.mangi.eta.agent.device.RootAccessState
 import io.github.mangi.eta.agent.device.RootAccessStatus
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
+import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
+import io.github.mangi.eta.agent.operate.ScreenOperator
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog
+import io.github.mangi.eta.data.provider.BuiltinProviders
 import io.github.mangi.eta.data.model.OpenAiEndpointMode
 import io.github.mangi.eta.data.model.ProviderTypes
 import java.util.concurrent.atomic.AtomicInteger
@@ -168,7 +173,7 @@ class AgentModelClientLoopTest {
     }
 
     @Test
-    fun containerOnlyExplainsTheScreenLimitInToolResults() {
+    fun containerDeclaresTheScreenLimitAndRejectsStaleCallsBeforeExecution() {
         val message = "这里是鸿蒙上的卓易通，PANG 不能操作手机屏幕。聊天、看图、做文件、操作电脑都可以。"
         val provider = ScriptedProvider(
             assistant(finishReason = "tool_calls", toolCalls = listOf(
@@ -191,6 +196,7 @@ class AgentModelClientLoopTest {
         assertEquals(listOf("context"), called)
         assertTrue(provider.requests.none { message in it.filterIsInstance<AgentMessage.System>().toString() })
         assertFalse(message in provider.requests.first().toString())
+        assertTrue(provider.requests.all { ContainerScreenPolicy.GUIDE in it.filterIsInstance<AgentMessage.System>().toString() })
         val results = provider.requests.last().filterIsInstance<AgentMessage.ToolResult>().associateBy { it.toolCallId }
         for (id in listOf("operator", "open")) {
             val error = JSONObject(results.getValue(id).content)
@@ -199,6 +205,53 @@ class AgentModelClientLoopTest {
             assertEquals(message, error.getString("message"))
             assertFalse(error.has("hint"))
         }
+    }
+
+    @Test
+    fun phoneSystemChangesReplaceThePromptAndToolListEvenWithStaleRootAndAccessibility() {
+        var harmony = false
+        val extra = JSONArray().put(ScreenOperator.schema()).also { ScheduledTaskToolCatalog.appendManageTool(it) }
+        fun check(request: ProviderRequest, container: Boolean) {
+            val system = request.messages.filterIsInstance<AgentMessage.System>().joinToString()
+            val names = request.tools.map { it.name }
+            for (name in listOf(ScreenOperator.NAME, "launch_app", "open_uri", "tap", "observe_screen", "device_control", "alarm")) {
+                assertEquals(name, !container, name in names)
+            }
+            assertTrue(names.containsAll(listOf("browser_use", "read_file", "get_current_context")))
+            assertEquals(!container, "allow_gui" in request.tools.single { it.name == "scheduled_tasks" }.parametersObject().toString())
+            assertEquals(!container, "check_root" in request.tools.single { it.name == "terminal" }.parametersObject().toString())
+            assertEquals(container, ContainerScreenPolicy.GUIDE in system)
+            for (instruction in listOf("操作 Android", "observe_screen", "operate_screen", "open_uri", "Root 授权已确认")) {
+                assertEquals(instruction, !container, instruction in system)
+            }
+            assertTrue("保留项目说明" in system)
+        }
+        val provider = ScriptedProvider(listOf(
+            { request, _ ->
+                check(request, false)
+                assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("enter", "get_current_context", "{}")))
+            },
+            { request, _ ->
+                check(request, true)
+                assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("leave", "get_current_context", "{}")))
+            },
+            { request, _ ->
+                check(request, false)
+                assistant(content = "完成", finishReason = "stop")
+            },
+        ))
+        AgentModelClient.complete(
+            config = modelConfig().copy(systemPrompt = BuiltinProviders.DEFAULT_SYSTEM_PROMPT, terminalTools = true,
+                browserTools = true, deviceDirectTools = true, deviceSensitiveActionTools = true),
+            prompt = "查看时间", additionalTools = extra, provider = provider, extraSystemContext = "保留项目说明",
+            capabilitiesProvider = { AgentToolCapabilities(rootAvailable = true, accessibilityAvailable = true,
+                shellSwitches = true, harmonyContainer = harmony) },
+            toolExecutor = AgentModelClient.ToolExecutor { call ->
+                harmony = call.id == "enter"
+                AgentModelClient.ToolResult("""{"ok":true}""")
+            },
+        )
+        assertEquals(3, provider.requests.size)
     }
 
     @Test
@@ -1231,6 +1284,7 @@ class AgentModelClientLoopTest {
         )
         val running = java.util.concurrent.atomic.AtomicInteger(0)
         val peak = java.util.concurrent.atomic.AtomicInteger(0)
+        val firstReaders = java.util.concurrent.CountDownLatch(3)
         val order = java.util.Collections.synchronizedList(mutableListOf<String>())
         val started = System.nanoTime()
         AgentModelClient.complete(
@@ -1239,14 +1293,17 @@ class AgentModelClientLoopTest {
             toolExecutor = AgentModelClient.ToolExecutor { call ->
                 val now = running.incrementAndGet()
                 peak.accumulateAndGet(now) { a, b -> maxOf(a, b) }
-                Thread.sleep(300)
+                if (call.id in listOf("r1", "r2", "r3")) {
+                    firstReaders.countDown()
+                    check(firstReaders.await(1, java.util.concurrent.TimeUnit.SECONDS)) { "三次只读操作没有并发运行" }
+                }
                 order += call.id
                 running.decrementAndGet()
                 AgentModelClient.ToolResult("""{"ok":true,"id":"${call.id}"}""")
             },
         )
         val elapsedMs = (System.nanoTime() - started) / 1_000_000
-        // 前三个只读并行（约 300ms），写一个（300ms），最后一个读（300ms）：远小于串行的 1500ms。
+        // 前三个读取必须同时进入，后续的写、读保持顺序。
         assertEquals(3, peak.get())
         assertTrue("elapsed=$elapsedMs", elapsedMs < 1_300)
         // 写操作在前三个读之后、最后一个读之前执行。
@@ -1481,7 +1538,9 @@ class AgentModelClientLoopTest {
             config = modelConfig(),
             prompt = "先查屏幕",
             toolExecutor = AgentModelClient.ToolExecutor {
-                Thread.sleep(5L)
+                // 用和计时器相同的毫秒刻度，确保写回的时间非零。
+                val enteredMs = System.nanoTime() / 1_000_000
+                check(awaitFor(100, { System.nanoTime() / 1_000_000 > enteredMs }))
                 controller.steer("继续收尾")
                 AgentModelClient.ToolResult(content = """{"ok":true}""")
             },

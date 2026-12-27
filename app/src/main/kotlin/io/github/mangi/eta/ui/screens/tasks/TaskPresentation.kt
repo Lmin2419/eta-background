@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import io.github.mangi.eta.data.db.EtaDatabase
 import android.content.Context
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.runtime.*
@@ -31,7 +32,7 @@ internal fun orderedActiveTasks(cards: List<TaskNotificationState>): List<TaskNo
 
 internal suspend fun loadCompletedTasks(context: Context): List<CompletedTaskUi> {
     // 列表只写标题、成没成和用时：头部加最后一条用时记录就够，不读正文和整段事件。
-    val dao = io.github.mangi.eta.data.db.EtaDatabase.get(context.applicationContext).runtimeRunDao()
+    val dao = EtaDatabase.get(context.applicationContext).runtimeRunDao()
     return dao.recentArchivedRunHeaders(20).map { run ->
         val payload = AgentExternalArchivePayload.from(run.handoffPayload)
         val timing = dao.lastArchivedEvent(run.archiveRunId, "\"run_performance\"")?.let(AgentEventJsonCodec::decode)

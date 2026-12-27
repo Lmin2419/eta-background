@@ -1,0 +1,7 @@
+<resources>
+    <string name="failure_previous_unsure">沒能確認結果。請先看看有沒有執行，再決定是否重試。</string>
+    <string name="failure_no_details">沒有收到更多錯誤資訊。</string>
+    <string name="failure_computer_lost">正在重新連線。請檢查網路，確認電腦沒有休眠。</string>
+    <string name="failure_computer_refused">連線遭拒。請檢查電腦位址和配對設定。</string>
+    <string name="failure_computer_save">電腦連線沒有儲存。請檢查設定後再試。</string>
+</resources>

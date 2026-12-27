@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.device
 
-import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,7 +71,7 @@ class RootAccessPolicyTest {
     @Test fun executorSeparatesPostGrantFailureFromSuDenial() {
         var deniedCount = 0
         BoundedRootCommandExecutor(
-            logger = NoopAgentLogger,
+            logger = NoopLogger,
             rootAvailable = { true },
             onRootDenied = { deniedCount++ },
             processStarter = { script ->
@@ -93,7 +93,7 @@ class RootAccessPolicyTest {
         }
 
         BoundedRootCommandExecutor(
-            logger = NoopAgentLogger,
+            logger = NoopLogger,
             rootAvailable = { true },
             onRootDenied = { deniedCount++ },
             processStarter = {
@@ -128,7 +128,7 @@ class RootAccessPolicyTest {
         val invocations = mutableListOf<List<String>>()
         var denials = 0
         BoundedRootCommandExecutor(
-            logger = NoopAgentLogger,
+            logger = NoopLogger,
             rootAvailable = { true },
             onRootDenied = { denials++ },
             processStarter = {
@@ -160,12 +160,5 @@ class RootAccessPolicyTest {
             assertEquals(listOf("su", "-mm", "-c", "id"), options.command("id"))
         }
         assertEquals(3, probes)
-    }
-
-    private object NoopAgentLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
     }
 }

@@ -1,7 +1,10 @@
-@file:android.annotation.SuppressLint("LocalContextGetResourceValueCall")
+@file:SuppressLint("LocalContextGetResourceValueCall")
 
 package io.github.mangi.eta.ui.pages.providers
 
+import android.annotation.SuppressLint
+import io.github.mangi.eta.agent.model.CustomBodyFilter
+import io.github.mangi.eta.ui.components.EtaFormPage
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaCheckmarkRow
@@ -950,11 +953,11 @@ private fun ModelEditDialog(
     } else null
     // 上游 4.0.2（#358）：模型级自定义请求体，同名字段覆盖服务商的。
     var customBodyJson by remember(model.id, isNew) {
-        mutableStateOf(io.github.mangi.eta.agent.model.CustomBodyFilter.formatJsonObject(model.customBody))
+        mutableStateOf(CustomBodyFilter.formatJsonObject(model.customBody))
     }
     var customBodyExpanded by remember(model.id, isNew) { mutableStateOf(model.customBody.isNotEmpty()) }
     val customBodyParsed = remember(customBodyJson) {
-        io.github.mangi.eta.agent.model.CustomBodyFilter.parseJsonObject(customBodyJson)
+        CustomBodyFilter.parseJsonObject(customBodyJson)
     }
 
     fun resetAutomaticReasoning() {
@@ -988,7 +991,7 @@ private fun ModelEditDialog(
             ?.toInt(),
         maxOutputTokensOverride = maxOutputValue?.takeUnless { it == model.maxOutputTokens },
         reasoningOverride = reasoningEnabled.takeIf { reasoningOverrideActive },
-        customBody = (customBodyParsed as? io.github.mangi.eta.agent.model.CustomBodyFilter.ParseResult.Valid)
+        customBody = (customBodyParsed as? CustomBodyFilter.ParseResult.Valid)
             ?.entries ?: model.customBody,
         reasoningCapabilitiesOverride = if (reasoningOverrideActive && reasoningEnabled) {
             val canDisable = !nativeGemini && ReasoningEffort.OFF in selectedReasoningEfforts
@@ -1008,7 +1011,7 @@ private fun ModelEditDialog(
         },
     )
 
-    io.github.mangi.eta.ui.components.EtaFormPage(
+    EtaFormPage(
         show = true,
         title = if (isNew) context.getString(R.string.page_add_model_532a64) else context.getString(R.string.page_edit_model_29e31e),
         onDismissRequest = { if (!isSaving) onDismiss() },
@@ -1026,7 +1029,7 @@ private fun ModelEditDialog(
                     onValueChange = { displayName = it },
                     label = stringResource(R.string.ui_display_name_ed16be),
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -1282,7 +1285,7 @@ private fun ModelEditDialog(
                 baseUrlOverrideError == null &&
                 contextError == null &&
                 maxOutputError == null &&
-                customBodyParsed is io.github.mangi.eta.agent.model.CustomBodyFilter.ParseResult.Valid,
+                customBodyParsed is CustomBodyFilter.ParseResult.Valid,
             cancelEnabled = !isSaving,
             onCancel = onDismiss,
             onConfirm = { onSubmit(updated()) },

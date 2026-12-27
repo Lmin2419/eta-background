@@ -8,19 +8,16 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122607 · HarmonyOS: no more flash when the floating island opens and closes**
+**3.3.5 · 2026122801 · Choose Android or HarmonyOS yourself, the island gets out of the way in landscape, desktop chat notices no longer cover the camera**
 
-- **The island on HarmonyOS**: tap the short line below it to open the card. Opening and closing no longer flash a large box (that part is not yet verified on a real phone).
-- **Choose your phone system**: pick Android or HarmonyOS at the top of the permission page and the setup guide, and only the matching permissions and steps are shown.
-- **HarmonyOS NEXT (Android container)**: the island sits around the camera, but the debug link only works with help from a computer and is awkward to use; operating the phone will wait for the native HarmonyOS app.
-- **Smoother scrolling**: card shadows are no longer computed one by one, and collapsing the title no longer rebuilds the whole list.
-- Phones with high refresh rates: the high refresh rate request, which had stopped working, is back.
-- **Faster background operation**: a tap no longer waits for the screen to go fully still, and a covering keyboard, the end of a list or a loading page is handled on the spot.
-- **Floating card and island**: the three-dot menu, the stop confirmation and adding a note now flow into each other, and can be reversed halfway.
-- The action history, the library and the long-image preview no longer switch abruptly.
-- Covered by automated tests; not yet verified on a real phone. The library, long images and chat import from the previous build are all here.
+- **Choose your phone system**: Android or HarmonyOS (Zhuoyitong). PANG asks once on first launch, you can change it at any time, and your own choice always wins.
+- **Landscape full screen** (Zhuoyitong): the island, its card and the glow step aside and come back in portrait. For portrait full screen, use "Hide for now" in the three-dot menu.
+- **Desktop chats**: running and finished notices sit below the title instead of over the camera. If the computer has no such model configured, PANG says so and lets you pick another.
+- Phone task cards have a "Stop task" button.
+- The computer plugin 1.1.5 supports DSH 0.4. No update is needed for DSH 0.3 or earlier.
+- Not verified on a real HarmonyOS or vivo phone. Taking over a background app from the system's recent tasks still does not work.
 
-[Download the signed APK: PANG-3.3.5-2026122607.apk](https://github.com/Lmin2419/eta-background/actions/runs/51959483925) · [Changelog](etax/README.md#release-2026122607)
+The signed APK is being built · [Changelog](etax/README.md#release-2026122801)
 
 ## What this branch adds
 

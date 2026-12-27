@@ -1,5 +1,7 @@
 package io.github.mangi.eta.data.repository
 
+import android.os.Build
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.LocaleConfig
 import android.app.LocaleManager
 import android.content.Context
@@ -10,9 +12,9 @@ import java.util.Locale
 
 class LanguageSettingsRepository(context: Context) {
     private val app = context.applicationContext
-    private val appLanguage = io.github.mangi.eta.core.compat.AppLanguage
+    private val appLanguage = AppLanguage
 
-    val supportedLocales: List<Locale> = (if (android.os.Build.VERSION.SDK_INT >= 33)
+    val supportedLocales: List<Locale> = (if (Build.VERSION.SDK_INT >= 33)
         LocaleConfig(app).supportedLocales else null)
         ?.let { locales -> List(locales.size()) { locales[it] } }
         ?: context.resources.getXml(R.xml.locales_config).use { xml ->
@@ -26,12 +28,12 @@ class LanguageSettingsRepository(context: Context) {
             }
         }
 
-    fun selectedLocale(): Locale? = if (android.os.Build.VERSION.SDK_INT < 33) appLanguage.selected(app)
+    fun selectedLocale(): Locale? = if (Build.VERSION.SDK_INT < 33) appLanguage.selected(app)
         else app.getSystemService(LocaleManager::class.java)?.applicationLocales?.takeIf { !it.isEmpty }?.get(0)
 
     fun selectLocale(locale: Locale?) {
         require(locale == null || locale in supportedLocales)
-        if (android.os.Build.VERSION.SDK_INT < 33) return appLanguage.store(app, locale)
+        if (Build.VERSION.SDK_INT < 33) return appLanguage.store(app, locale)
         val localeManager = app.getSystemService(LocaleManager::class.java) ?: return
         val locales = if (locale == null) LocaleList.getEmptyLocaleList() else LocaleList(locale)
         // 系统统一保存应用语言并分发配置变更，避免与系统设置形成两份偏好。

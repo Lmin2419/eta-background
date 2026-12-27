@@ -1,5 +1,7 @@
 package io.github.mangi.eta.data.importer
 
+import java.io.IOException
+import java.util.zip.ZipFile
 import java.io.Closeable
 import java.io.File
 import java.io.InputStream
@@ -92,12 +94,12 @@ internal class ExternalChatPreview private constructor(
                 val isZip = file.inputStream().use { raw -> raw.read() == 80 && raw.read() == 75 }
                 if (isZip) {
                     try {
-                        java.util.zip.ZipFile(file).use { archive ->
+                        ZipFile(file).use { archive ->
                             if (archive.size() > limits.entries) {
                                 throw ExternalChatReader.Rejected(ExternalChatReader.Problem.LIMIT)
                             }
                         }
-                    } catch (failure: java.io.IOException) {
+                    } catch (failure: IOException) {
                         throw ExternalChatReader.invalid(failure)
                     }
                 }

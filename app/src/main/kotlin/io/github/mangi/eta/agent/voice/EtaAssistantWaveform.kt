@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import android.os.PowerManager
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
@@ -38,8 +41,8 @@ import kotlin.math.sqrt
 internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier: Modifier = Modifier) {
     val motion = EtaTheme.motion
     val started by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val saving = remember(context) { context.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode }
+    val context = LocalContext.current
+    val saving = remember(context) { context.getSystemService(PowerManager::class.java).isPowerSaveMode }
     val still = motion.reduceMotion || saving || !started.isAtLeast(Lifecycle.State.STARTED)
     val period = motion.voiceColumnNanos
     val collapse = androidx.compose.animation.core.animateFloatAsState(
@@ -52,7 +55,7 @@ internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.WaveBars(listening: Boolean, level: () -> Float, still: Boolean, period: Long, collapse: () -> Float) {
+private fun BoxScope.WaveBars(listening: Boolean, level: () -> Float, still: Boolean, period: Long, collapse: () -> Float) {
     val latestLevel by rememberUpdatedState(level)
     val hears by rememberUpdatedState(listening)
     val history = remember { FloatArray(96) }

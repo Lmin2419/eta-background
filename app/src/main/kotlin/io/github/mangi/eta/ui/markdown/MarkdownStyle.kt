@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.markdown
 
+import androidx.compose.ui.text.style.LineBreak
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -37,7 +38,7 @@ internal class MarkdownStyle(
     val inline: MarkdownInlineStyle,
 ) {
     // Whole-paragraph optimization pays off for prose, not one-line list labels.
-    val prose = if (tone == MarkdownTone.Answer) body.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph) else body
+    val prose = if (tone == MarkdownTone.Answer) body.copy(lineBreak = LineBreak.Paragraph) else body
 
     fun heading(level: Int): TextStyle = headings[(level - 1).coerceIn(0, headings.lastIndex)]
 

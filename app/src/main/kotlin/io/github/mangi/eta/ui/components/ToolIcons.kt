@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.agent.context.PersonalSearchTools
+import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
 import androidx.compose.ui.graphics.vector.ImageVector
 
 internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
@@ -108,8 +110,8 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "ask_user_question" -> EtaSymbols.ChatBubble
     "send_message" -> EtaSymbols.ChatBubble
     else -> when {
-        toolId in io.github.mangi.eta.agent.context.PersonalSearchTools.names -> EtaSymbols.Insights
-        toolId in io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.names -> when {
+        toolId in PersonalSearchTools.names -> EtaSymbols.Insights
+        toolId in AgentPhoneToolCatalog.names -> when {
             "calendar" in toolId -> EtaSymbols.CalendarMonth
             "alarm" in toolId -> EtaSymbols.Alarm
             "note" in toolId -> EtaSymbols.StickyNote2

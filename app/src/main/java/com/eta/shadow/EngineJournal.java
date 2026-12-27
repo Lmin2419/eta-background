@@ -30,7 +30,7 @@ public final class EngineJournal {
     }
 
     public static void record(Context context, String event, String state) {
-        if (context == null || !event.matches("engine_start|engine_result|system_connection|application_state")
+        if (context == null || !event.matches("engine_start|engine_result|engine_route|engine_step|engine_retry|system_connection|application_state")
                 || !state.matches("[A-Za-z0-9_]{1,64}")) return;
         final File directory = context.getFilesDir();
         final long timestamp = System.currentTimeMillis();

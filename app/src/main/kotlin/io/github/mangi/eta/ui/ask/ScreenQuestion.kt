@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.ask
 
+import android.content.res.Configuration
+import android.widget.Toast
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import androidx.compose.ui.platform.LocalContext
 import android.animation.ValueAnimator
 import android.app.KeyguardManager
 import android.content.*
@@ -133,8 +137,8 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
         val wm = manager ?: return
         val scale = context.resources.displayMetrics.density
         fun px(dp: Int) = (dp * scale).toInt()
-        val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-        val colors = if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES) darkEtaColors() else lightEtaColors()
+        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val colors = if (night == Configuration.UI_MODE_NIGHT_YES) darkEtaColors() else lightEtaColors()
         val view = TextView(context).apply {
             setText(if (prefs.getBoolean("hint", false)) R.string.ask_capture else R.string.ask_capture_hint)
             setPadding(px(16), px(12), px(16), px(12))
@@ -154,7 +158,7 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
                         .setAction(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, uri)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.onFailure {
-                    android.widget.Toast.makeText(context, R.string.ask_unreadable, android.widget.Toast.LENGTH_SHORT).show()
+                    EtaToastCenter.show(context, context.getString(R.string.ask_unreadable), Toast.LENGTH_SHORT, leavingApp = true)
                 }
             }
         }
@@ -191,7 +195,7 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
 
 @Composable
 internal fun ScreenQuestionPreference() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("screen_question", Context.MODE_PRIVATE) }
     var checked by remember { mutableStateOf(prefs.getBoolean("enabled", true)) }
     EtaSwitchPreference(stringResource(R.string.ask_capture_setting), checked, { enabled ->

@@ -1,5 +1,6 @@
 import android.app.Application;
 import android.content.Context;
+import io.github.mangi.eta.testing.ConditionWait;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Test;
@@ -40,8 +41,7 @@ public class VDriveCommandDeadlineTest {
     }
 
     private void awaitDrained() throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
-        while (worker.commandState().equals("draining") && System.nanoTime() < deadline) Thread.sleep(5);
+        assertTrue(ConditionWait.waitFor(2_000, () -> !worker.commandState().equals("draining")));
         assertEquals("needs_observation", worker.commandState());
     }
 
@@ -74,8 +74,7 @@ public class VDriveCommandDeadlineTest {
         assertFalse(worker.closeSession());
         assertEquals("SESSION_CLOSED", worker.processLine("{\"cmd\":\"tap\"}").getString("code"));
         worker.unblock.countDown();
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
-        while (!worker.closeSession() && System.nanoTime() < deadline) Thread.sleep(5);
+        assertTrue(ConditionWait.waitFor(2_000, worker::closeSession));
         assertTrue(worker.closeSession());
         assertEquals(0, worker.inputs.get());
     }

@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.components
 
+import android.graphics.Bitmap
+import android.webkit.MimeTypeMap
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import io.github.mangi.eta.agent.imagegen.GeneratedImageStore
+import java.io.File
+import java.io.Reader
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -49,13 +57,13 @@ internal fun CompletionEvidence(
     runId: String,
     hasSources: Boolean,
     details: Boolean,
-    @androidx.annotation.StringRes copyError: Int = R.string.task_evidence_unavailable_named,
+    @StringRes copyError: Int = R.string.task_evidence_unavailable_named,
 ) {
     key(runId) { EvidenceForRun(runId, hasSources, details, copyError) }
 }
 
 private data class DocumentNotice(
-    @androidx.annotation.StringRes val message: Int,
+    @StringRes val message: Int,
     val path: String,
     val copyUnreadable: Boolean = false,
 )
@@ -63,11 +71,11 @@ private data class DocumentNotice(
 private sealed interface ScreenshotPreview {
     data object Loading : ScreenshotPreview
     data object Unavailable : ScreenshotPreview
-    data class Ready(val bitmap: android.graphics.Bitmap) : ScreenshotPreview
+    data class Ready(val bitmap: Bitmap) : ScreenshotPreview
 }
 
 @Composable
-private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean, @androidx.annotation.StringRes copyError: Int) {
+private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean, @StringRes copyError: Int) {
     val context = LocalContext.current
     val store = remember(context) { TaskEvidenceStore.get(context) }
     val revision by store.changes.collectAsState()
@@ -168,9 +176,9 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean,
         val label = stringResource(R.string.task_evidence_generated_image, index + 1)
         CardAttachmentRow(EtaSymbols.Image, label, fileName = false) {
             scope.launch {
-                val record = withContext(Dispatchers.IO) { io.github.mangi.eta.agent.imagegen.GeneratedImageStore.findById(context, id) }
+                val record = withContext(Dispatchers.IO) { GeneratedImageStore.findById(context, id) }
                 error = record == null || runCatching {
-                    val file = java.io.File(record.filePath)
+                    val file = File(record.filePath)
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                     viewDocument(context, uri, file.name)
                 }.isFailure
@@ -189,7 +197,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean,
     if (details && !hasSources && total == 0) Text(stringResource(R.string.task_card_no_evidence))
     if (details && items.screenshot == null) CardAction(R.string.task_evidence_add_picture, true) {
         selectionEpoch = store.generation()
-        runCatching { photos.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        runCatching { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             .onFailure { error = true }
     }
     if (error) Text(stringResource(R.string.task_evidence_unavailable))
@@ -204,7 +212,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean,
             }
         }
         val title = stringResource(R.string.task_evidence_screenshot)
-        io.github.mangi.eta.ui.components.EtaFormPage(show = true, title = title, onDismissRequest = { photo = false }) {
+        EtaFormPage(show = true, title = title, onDismissRequest = { photo = false }) {
             when (val result = preview) {
                 ScreenshotPreview.Loading -> EtaListSkeleton(Modifier.height(420.dp), rows = 6)
                 ScreenshotPreview.Unavailable -> {
@@ -213,7 +221,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean,
                 }
                 is ScreenshotPreview.Ready -> {
                     val motion = EtaTheme.motion
-                    val ink = remember { androidx.compose.animation.core.Animatable(0f) }
+                    val ink = remember { Animatable(0f) }
                     LaunchedEffect(motion.reduceMotion) { ink.animateTo(1f, motion.calm()) }
                     Image(result.bitmap.asImageBitmap(), title,
                         Modifier.fillMaxWidth().height(420.dp).graphicsLayer { alpha = ink.value })
@@ -223,7 +231,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean,
     }
     text?.takeIf { it.first in items.documents }?.let { (doc, body) ->
         val name = doc.name
-        io.github.mangi.eta.ui.components.EtaFormPage(show = true, title = name, onDismissRequest = { text = null }) {
+        EtaFormPage(show = true, title = name, onDismissRequest = { text = null }) {
             SelectionContainer { Text(body, Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState())) }
             val file = doc.snapshot
             if (file != null) CardAction(R.string.task_evidence_open_document, true) {
@@ -237,7 +245,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean,
     }
 }
 
-private fun java.io.Reader.readBlock(buffer: CharArray): Int {
+private fun Reader.readBlock(buffer: CharArray): Int {
     var size = 0
     while (size < buffer.size) {
         val n = read(buffer, size, buffer.size - size)
@@ -248,7 +256,7 @@ private fun java.io.Reader.readBlock(buffer: CharArray): Int {
 }
 
 private fun viewDocument(context: Context, uri: Uri, name: String) {
-    val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
+    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
         ?: "application/octet-stream"
     context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).apply {
         clipData = ClipData.newRawUri("document", uri)

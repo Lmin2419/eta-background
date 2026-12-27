@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import android.app.Notification
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
@@ -44,7 +45,7 @@ object GuiActionFeedback {
 
     /** Called on the accessibility thread; copies bounded text only, never queries remote nodes. */
     fun onEvent(event: AccessibilityEvent) {
-        if (event.isPassword || event.parcelableData is android.app.Notification) return
+        if (event.isPassword || event.parcelableData is Notification) return
         val pkg = event.packageName?.toString().orEmpty()
         if (!buffer.listening(pkg)) return
         val kind = when (event.eventType) {

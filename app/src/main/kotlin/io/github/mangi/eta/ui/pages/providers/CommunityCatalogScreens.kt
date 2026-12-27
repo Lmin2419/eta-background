@@ -1,17 +1,16 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaListSkeleton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
-import io.github.mangi.eta.ui.components.etaAnimateItem
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -27,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +44,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupItem
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonPair
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
@@ -87,6 +88,7 @@ internal fun CommunityCatalogScreen(
 
     MiuixScaffoldPage(
         title = stringResource(R.string.catalog_add_from_catalog),
+        compactTitle = LocalDensity.current.fontScale > 1f,
         onBack = onBack,
         actions = {
             EtaIconButton(
@@ -164,8 +166,12 @@ internal fun CommunityCatalogScreen(
         } else {
             items(providers, key = { "provider:${it.id}" }, contentType = { "provider" }) { provider ->
                 EtaCard(
-                    modifier = etaAnimateItem()
-                        .fillMaxWidth()
+                    // 目录状态和字号变化会同时改变多行高度，不能让卡片从旧位置穿过标题和相邻的卡片。
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = EtaTheme.motion.contentIn(),
+                        placementSpec = null,
+                        fadeOutSpec = null,
+                    ).fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     pressFeedbackType = PressFeedbackType.None,
@@ -372,10 +378,7 @@ internal fun CommunityCatalogProviderScreen(
             }
         }
         item(key = "model_actions") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            EtaButtonPair(Modifier.padding(horizontal = 16.dp), first = {
                 EtaButton(
                     text = stringResource(R.string.catalog_select_all_results),
                     enabled = filteredModels.isNotEmpty() && !store.importing,
@@ -383,6 +386,7 @@ internal fun CommunityCatalogProviderScreen(
                         selectedIds = ArrayList((selectedIds + filteredModels.map { it.modelId }).distinct())
                     },
                 )
+            }) {
                 EtaButton(
                     text = stringResource(R.string.catalog_clear_selection),
                     enabled = selectedIds.isNotEmpty() && !store.importing,
@@ -457,7 +461,7 @@ private fun catalogReasoningSummary(model: CommunityCatalogModel): String? {
 
 @Composable
 private fun CatalogLoadingState() {
-    io.github.mangi.eta.ui.components.EtaListSkeleton()
+    EtaListSkeleton()
 }
 
 private fun CommunityCatalog.sourceLabel(): String = when (source) {

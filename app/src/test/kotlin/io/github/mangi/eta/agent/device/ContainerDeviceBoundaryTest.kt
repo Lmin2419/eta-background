@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityKeeper
 import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.AgentUnifiedOperationCatalog
+import io.github.mangi.eta.agent.mcp.server.McpServerToolBridge
 import io.github.mangi.eta.agent.runtime.RuntimeDiagnostics
 import io.github.mangi.eta.agent.tool.AgentLocalTools
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
@@ -58,6 +60,13 @@ class ContainerDeviceBoundaryTest {
         }
     }
 
+    @Test fun containerNeverAsksForRootEvenOnAForcedRefresh() {
+        kotlinx.coroutines.runBlocking { RootAccess.request(context).join() }
+        assertEquals(RootAccessStatus.UNAVAILABLE, RootAccess.state.value.status)
+        assertFalse(RootAccess.isGranted)
+        assertFalse(RootAccess.state.value.isChecking)
+    }
+
     @Test fun anAndroidPairingDoesNotTurnIntoScreenAccess() {
         Prefs.setBuiltinAdbPaired(true)
         try {
@@ -70,6 +79,14 @@ class ContainerDeviceBoundaryTest {
         } finally {
             Prefs.setBuiltinAdbPaired(false)
         }
+    }
+
+    @Test fun mcpDoesNotRepublishPhoneControlWhenForcingAccessibilityForAndroidClients() {
+        val names = McpServerToolBridge.availableFunctions(context, allowRoot = true).map { it.getString("name") }
+        assertTrue(names.toString(), names.none { it in AgentUnifiedOperationCatalog.names })
+        assertFalse("device_control" in names)
+        assertFalse("alarm" in names)
+        assertTrue("get_current_context" in names)
     }
 
     @Test fun missingAndStaleConnectionsNeverReturnAnActionableLayout() {

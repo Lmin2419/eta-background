@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.scheduler
 
+import android.os.Build
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
@@ -33,7 +34,7 @@ internal object ScheduledTaskHealthChecker {
         val powerManager = appContext.getSystemService(PowerManager::class.java)
         val notificationManager = appContext.getSystemService(NotificationManager::class.java)
 
-        val exactAlarm = android.os.Build.VERSION.SDK_INT < 31 || runCatching { alarmManager?.canScheduleExactAlarms() == true }.getOrDefault(false)
+        val exactAlarm = Build.VERSION.SDK_INT < 31 || runCatching { alarmManager?.canScheduleExactAlarms() == true }.getOrDefault(false)
         val batteryUnrestricted = runCatching {
             powerManager?.isIgnoringBatteryOptimizations(appContext.packageName) == true
         }.getOrDefault(false)
@@ -49,7 +50,7 @@ internal object ScheduledTaskHealthChecker {
     }
 
     fun exactAlarmSettingsIntent(context: Context): Intent =
-        Intent(if (android.os.Build.VERSION.SDK_INT >= 31) Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
+        Intent(if (Build.VERSION.SDK_INT >= 31) Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
             else Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = "package:${context.packageName}".toUri()
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

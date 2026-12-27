@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.scheduler
 
+import android.os.BatteryManager
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.PowerManager
@@ -99,8 +101,9 @@ internal object ScheduledTaskRunner {
                 task = task,
                 scheduledForAt = scheduledFor,
                 nowMs = nowMs,
+                alreadyRunning = isTaskRunning(task.id),
                 charging = task.schedule.requiresCharging &&
-                    appContext.getSystemService(android.os.BatteryManager::class.java)?.isCharging == true,
+                    appContext.getSystemService(BatteryManager::class.java)?.isCharging == true,
             )
             when (decision) {
                 is ScheduledTaskScheduleCalculator.MisfireDecision.Skip -> {
@@ -167,7 +170,7 @@ internal object ScheduledTaskRunner {
         val zone = ScheduledTaskScheduleCalculator.resolveZone(task.schedule)
         if (ScheduledTaskScheduleCalculator.isInQuietHours(nowMs, task.quietHours, zone)) return false
         if (task.schedule.requiresCharging &&
-            appContext.getSystemService(android.os.BatteryManager::class.java)?.isCharging != true) return false
+            appContext.getSystemService(BatteryManager::class.java)?.isCharging != true) return false
         if (ScheduledTaskRepository.getRun(runId, appContext) != null) return false
         return launchExecution(appContext, task, ScheduledTaskTriggerSource.EVENT, scheduledForAt = null,
             advanceSchedule = false, runIdOverride = runId, promptNote = eventNote)
@@ -538,7 +541,7 @@ internal object ScheduledTaskRunner {
         }
         // C6 任务链：成功落库后才接着拉起下一步（下一步的运行 ID 由这一步决定，重复调用只会开始一次）。
         if (commit != null && status.isSuccess) {
-            runCatching { ScheduledTaskChains.onRunFinished(context, commit.task, committedRun) }
+            catchUnlessCancelled { ScheduledTaskChains.onRunFinished(context, commit.task, committedRun) }
                 .onFailure { AndroidAgentLogger.warn("Scheduled chain hand-off failed: ${it.javaClass.simpleName}") }
         }
     }
