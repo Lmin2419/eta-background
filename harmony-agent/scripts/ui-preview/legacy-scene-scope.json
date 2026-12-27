@@ -430,6 +430,14 @@
         "base"
       ],
       "accepted_sha256": "4d32dd746f07de56907da48f1c8e6b2982f401ab779f48f69d2a2db8ce93bd7d"
+    },
+    "64-pang-chat-tool.json": {
+      "name": "64-pang-chat-tool",
+      "lines": [
+        "chat",
+        "tools"
+      ],
+      "accepted_sha256": "bf88b5a6ffdc6447ce2e6f01e6a812b7ec01d04a9dea09fa9d449e893522b348"
     }
   }
 }
