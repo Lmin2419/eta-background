@@ -7,9 +7,6 @@
     <string name="voice_i18n_fg_content_text">Active only while the assistant overlay is visible</string>
     <string name="voice_i18n_fg_action_stop">Stop</string>
     <string name="voice_i18n_fg_permission_denied">The system does not allow the overlay to use audio. Check microphone permission and default digital assistant settings.</string>
-    <string name="voice_i18n_suggestion_summarize_screen">Summarize screen</string>
-    <string name="voice_i18n_suggestion_explain_page">Explain this page</string>
-    <string name="voice_i18n_suggestion_extract_key_info">Extract key info</string>
 
     <!-- Speech input & recognition progress -->
     <string name="voice_i18n_progress_connecting">Connecting</string>
@@ -240,7 +237,6 @@
     <string name="speech_account_voices_retry">Retry</string>
     <string name="speech_account_voices_empty">No available voices returned by this account</string>
     <string name="speech_account_voices_no_match">No matching voices</string>
-    <string name="speech_account_voice_selected">Selected</string>
     <string name="speech_account_voice_cat_all">All</string>
     <string name="speech_account_voice_cat_cloned">Cloned</string>
     <string name="speech_account_voice_cat_designed">Designed</string>

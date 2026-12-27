@@ -2,7 +2,6 @@
 <resources>
   <!-- Community catalog -->
   <string name="catalog_i18n_title">从 models.dev 添加</string>
-  <string name="catalog_i18n_entry_summary">浏览 models.dev 社区目录并选择模型</string>
   <string name="catalog_i18n_refresh">刷新模型目录</string>
   <string name="catalog_i18n_search_providers">搜索提供商</string>
   <string name="catalog_i18n_status_section">目录状态</string>
@@ -35,7 +34,6 @@
   <string name="catalog_i18n_field_name">名称</string>
   <string name="catalog_i18n_search_models">搜索模型名称或 ID</string>
   <string name="catalog_i18n_models_count">模型（%1$d）</string>
-  <string name="catalog_i18n_models_selected">模型（已选 %1$d / %2$d）</string>
   <string name="catalog_i18n_no_matching_models">没有找到匹配的模型</string>
   <string name="catalog_i18n_context_tokens">%1$s tokens 上下文</string>
   <string name="catalog_i18n_protocol_mixed">%1$s（部分模型按目录使用 %2$s）</string>
@@ -75,8 +73,6 @@
   <string name="provider_i18n_drag_handle">拖动排序</string>
   <string name="provider_i18n_enabled_count">已启用 (%1$d)</string>
   <string name="provider_i18n_disabled_count">未启用 (%1$d)</string>
-  <string name="provider_i18n_add_gemini">新增 Gemini</string>
-  <string name="provider_i18n_add_gemini_summary">支持 Google AI Studio 与 Vertex AI</string>
   <string name="provider_i18n_add_custom">添加自定义提供商</string>
   <string name="provider_i18n_add_custom_summary">支持 Messages、Responses、Chat 与 Gemini 协议</string>
   <string name="provider_i18n_api_protocol">API 协议</string>
@@ -87,7 +83,6 @@
   <string name="provider_i18n_protocol_gemini_generate_summary">传统协议</string>
   <string name="provider_i18n_protocol_vertex_summary">企业云平台</string>
   <string name="provider_i18n_base_url_example">示例：%1$s</string>
-  <string name="provider_i18n_multi_protocol">多协议</string>
   <string name="provider_i18n_model_protocol_title">接口协议</string>
   <string name="provider_i18n_model_protocol_inherit">跟随提供商</string>
   <string name="provider_i18n_model_protocol_inherit_hint">当前沿用提供商默认协议：%1$s</string>
@@ -120,7 +115,6 @@
   </plurals>
   <string name="provider_i18n_headers_summary">可覆盖 User-Agent；认证与传输请求头由系统管理。</string>
   <string name="provider_i18n_add_header">添加请求头</string>
-  <string name="provider_i18n_header_name">名称</string>
   <string name="provider_i18n_header_value">值</string>
   <string name="provider_i18n_custom_body">自定义请求体</string>
   <string name="provider_i18n_custom_body_unset">未设置</string>
@@ -142,12 +136,8 @@
   <string name="provider_i18n_max_output_tokens_label">最大输出长度（tokens，可不填）</string>
   <string name="provider_i18n_max_output_tokens_invalid">最大输出长度要填正整数</string>
   <string name="provider_i18n_max_output_tokens_fallback">不填就用目录给的默认值（%1$s tokens）</string>
-  <string name="provider_i18n_gemini_platform">接入平台</string>
-  <string name="provider_i18n_gemini_vertex_summary">标准 Vertex AI 接入（Gemini 4）</string>
-  <string name="provider_i18n_gemini_ai_studio_summary">原生 Interactions API（AI Studio API Key）</string>
   <string name="provider_i18n_auth_method">认证方式</string>
   <string name="provider_i18n_auth_account_login">账号登录</string>
-  <string name="provider_i18n_vertex_project_placeholder">官方端点需要 Google Cloud 项目</string>
   <string name="provider_i18n_login_interrupted">登录已中断，请重试</string>
   <plurals name="provider_i18n_login_synced_models">
     <item quantity="other">已登录，已同步 %d 个远端模型</item>
@@ -210,7 +200,6 @@
   <string name="stats_duration_min_sec">%1$d分%2$d秒</string>
 
   <!-- Subagent -->
-  <string name="subagent_i18n_reasoning_auto">自动</string>
   <string name="subagent_i18n_action_thinking">正在思考…</string>
   <string name="subagent_i18n_action_thinking_round">第 %1$d 轮思考…</string>
   <string name="subagent_i18n_step_thinking">思考</string>
@@ -225,10 +214,6 @@
 
   <!-- General UI & misc -->
   <string name="ui_misc_route_subagents">分身</string>
-  <string name="ui_misc_route_character_detail">角色详情</string>
-  <string name="ui_misc_route_character_editor">编辑角色</string>
-  <string name="ui_misc_route_character_persona">我的人设</string>
-  <string name="ui_misc_route_character_memory">剧情记忆</string>
   <string name="ui_misc_backup_stop_active_runs">请先停止正在运行的 Agent 任务</string>
   <string name="ui_misc_backup_runtime_unavailable">无法确认 Agent Runtime 状态，请稍后重试</string>
   <string name="ui_misc_backup_wait_persistence">请等待会话保存完成</string>
@@ -240,8 +225,6 @@
   <string name="ui_misc_scheduled_task_default_title">定时任务</string>
   <string name="ui_misc_character_save_failed">无法保存角色会话设定</string>
   <string name="ui_misc_character_prepare_failed">无法读取或保存角色设定，请重试。</string>
-  <string name="ui_misc_scheduled_run_no_conversation">该次运行暂无可查看的对话记录</string>
-  <string name="ui_misc_got_it">知道了</string>
   <string name="ui_misc_tool_set_clipboard_desc">将文本写入系统剪贴板，便于后续粘贴长文本或特殊字符。</string>
   <string name="ui_misc_tool_get_clipboard_desc">读取系统剪贴板中的当前文本内容。</string>
   <string name="ui_misc_tool_read_personal_item">读取检索详情</string>
@@ -274,7 +257,6 @@
   <string name="ui_misc_perm_dnd_title">勿扰访问</string>
   <string name="ui_misc_perm_dnd_summary">允许普通权限下切换静音、振动和响铃模式。</string>
   <string name="ui_misc_not_enabled">未开启</string>
-  <string name="ui_misc_enabled_with_value">已开启 · %1$s</string>
   <string name="ui_misc_saving">保存中…</string>
   <string name="ui_misc_image_saved_gallery">已保存到相册 Pictures/Eta</string>
   <string name="ui_misc_save_failed_retry">保存失败，请重试</string>
@@ -289,17 +271,11 @@
   <string name="ui_misc_web_custom_fetch_url_required">请填写自定义读取接口地址</string>
   <string name="ui_misc_web_custom_fetch_url_invalid">自定义读取接口须为合法的 HTTP(S) 地址</string>
   <string name="ui_misc_web_custom_fetch_headers_invalid">自定义读取请求头格式无效</string>
-  <string name="ui_misc_filter_all">全部</string>
-  <string name="ui_misc_disable_all">全部禁用</string>
-  <string name="ui_misc_enable_all">全部启用</string>
   <string name="ui_misc_daemon_completed">已完成</string>
   <string name="ui_misc_daemon_failed">执行失败</string>
   <string name="ui_misc_daemon_timed_out">已超时</string>
   <string name="ui_misc_daemon_stopped">已停止</string>
   <string name="ui_misc_daemon_interrupted">已中断</string>
-  <string name="ui_misc_mcp_tools_enabled_header">%1$s · 已启用 %2$d</string>
-  <string name="ui_misc_collapse_description">收起说明</string>
-  <string name="ui_misc_expand_description">展开说明</string>
   <string name="chat_sources_sheet_title">参考来源 (%1$d)</string>
   <string name="chat_sources_open_desc">在浏览器中打开</string>
   <string name="chat_sources_open_failed">无法打开该链接</string>

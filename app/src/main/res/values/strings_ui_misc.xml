@@ -2,7 +2,6 @@
 <resources>
   <!-- Community catalog -->
   <string name="catalog_i18n_title">Add from models.dev</string>
-  <string name="catalog_i18n_entry_summary">Browse the models.dev community catalog and pick models</string>
   <string name="catalog_i18n_refresh">Refresh model catalog</string>
   <string name="catalog_i18n_search_providers">Search providers</string>
   <string name="catalog_i18n_status_section">Catalog status</string>
@@ -36,7 +35,6 @@
   <string name="catalog_i18n_field_name">Name</string>
   <string name="catalog_i18n_search_models">Search model name or ID</string>
   <string name="catalog_i18n_models_count">Models (%1$d)</string>
-  <string name="catalog_i18n_models_selected">Models (%1$d / %2$d selected)</string>
   <string name="catalog_i18n_no_matching_models">No matching models found</string>
   <string name="catalog_i18n_context_tokens">%1$s tokens context</string>
   <string name="catalog_i18n_protocol_mixed">%1$s (some models route via %2$s)</string>
@@ -77,8 +75,6 @@
   <string name="provider_i18n_drag_handle">Drag to reorder</string>
   <string name="provider_i18n_enabled_count">Enabled (%1$d)</string>
   <string name="provider_i18n_disabled_count">Disabled (%1$d)</string>
-  <string name="provider_i18n_add_gemini">Add Gemini</string>
-  <string name="provider_i18n_add_gemini_summary">Supports Google AI Studio and Vertex AI</string>
   <string name="provider_i18n_add_custom">Add custom provider</string>
   <string name="provider_i18n_add_custom_summary">Supports Messages, Responses, Chat, and Gemini APIs</string>
   <string name="provider_i18n_api_protocol">API protocol</string>
@@ -89,7 +85,6 @@
   <string name="provider_i18n_protocol_gemini_generate_summary">Legacy API</string>
   <string name="provider_i18n_protocol_vertex_summary">Enterprise platform</string>
   <string name="provider_i18n_base_url_example">Example: %1$s</string>
-  <string name="provider_i18n_multi_protocol">Multi-protocol</string>
   <string name="provider_i18n_model_protocol_title">API protocol</string>
   <string name="provider_i18n_model_protocol_inherit">Follow provider</string>
   <string name="provider_i18n_model_protocol_inherit_hint">Using provider default: %1$s</string>
@@ -123,7 +118,6 @@
   </plurals>
   <string name="provider_i18n_headers_summary">Can override User-Agent; authentication and transport headers are managed by the system.</string>
   <string name="provider_i18n_add_header">Add header</string>
-  <string name="provider_i18n_header_name">Name</string>
   <string name="provider_i18n_header_value">Value</string>
   <string name="provider_i18n_custom_body">Custom request body</string>
   <string name="provider_i18n_custom_body_unset">Not set</string>
@@ -146,12 +140,8 @@
   <string name="provider_i18n_max_output_tokens_label">Max output tokens (optional)</string>
   <string name="provider_i18n_max_output_tokens_invalid">Max output tokens must be a positive whole number</string>
   <string name="provider_i18n_max_output_tokens_fallback">Leave blank to use the catalog default (%1$s tokens)</string>
-  <string name="provider_i18n_gemini_platform">Platform</string>
-  <string name="provider_i18n_gemini_vertex_summary">Standard Vertex AI endpoint (Gemini 4)</string>
-  <string name="provider_i18n_gemini_ai_studio_summary">Native Interactions API (AI Studio API Key)</string>
   <string name="provider_i18n_auth_method">Authentication</string>
   <string name="provider_i18n_auth_account_login">Account sign-in</string>
-  <string name="provider_i18n_vertex_project_placeholder">Google Cloud project required for official endpoint</string>
   <string name="provider_i18n_login_interrupted">Sign-in was interrupted. Please try again</string>
   <plurals name="provider_i18n_login_synced_models">
     <item quantity="one">Signed in, synced %d remote model</item>
@@ -221,7 +211,6 @@
   <string name="stats_duration_min_sec">%1$dm %2$ds</string>
 
   <!-- Subagent -->
-  <string name="subagent_i18n_reasoning_auto">Auto</string>
   <string name="subagent_i18n_action_thinking">Thinking…</string>
   <string name="subagent_i18n_action_thinking_round">Thinking (round %1$d)…</string>
   <string name="subagent_i18n_step_thinking">Thinking</string>
@@ -236,10 +225,6 @@
 
   <!-- General UI & misc -->
   <string name="ui_misc_route_subagents">Subagents</string>
-  <string name="ui_misc_route_character_detail">Character details</string>
-  <string name="ui_misc_route_character_editor">Edit character</string>
-  <string name="ui_misc_route_character_persona">My persona</string>
-  <string name="ui_misc_route_character_memory">Story memory</string>
   <string name="ui_misc_backup_stop_active_runs">Stop running agent tasks first</string>
   <string name="ui_misc_backup_runtime_unavailable">Could not verify Agent Runtime status. Please try again later</string>
   <string name="ui_misc_backup_wait_persistence">Wait for conversations to finish saving</string>
@@ -251,8 +236,6 @@
   <string name="ui_misc_scheduled_task_default_title">Scheduled Task</string>
   <string name="ui_misc_character_save_failed">Could not save character conversation settings</string>
   <string name="ui_misc_character_prepare_failed">Could not load or save character settings. Please try again.</string>
-  <string name="ui_misc_scheduled_run_no_conversation">No conversation record available for this run</string>
-  <string name="ui_misc_got_it">Got it</string>
   <string name="ui_misc_tool_set_clipboard_desc">Write text to the system clipboard for pasting long text or special characters.</string>
   <string name="ui_misc_tool_get_clipboard_desc">Read the current text from the system clipboard.</string>
   <string name="ui_misc_tool_read_personal_item">Read search item</string>
@@ -285,7 +268,6 @@
   <string name="ui_misc_perm_dnd_title">Do Not Disturb Access</string>
   <string name="ui_misc_perm_dnd_summary">Allows switching between silent, vibrate, and ring modes without Root.</string>
   <string name="ui_misc_not_enabled">Off</string>
-  <string name="ui_misc_enabled_with_value">On · %1$s</string>
   <string name="ui_misc_saving">Saving…</string>
   <string name="ui_misc_image_saved_gallery">Saved to gallery Pictures/Eta</string>
   <string name="ui_misc_save_failed_retry">Save failed. Please try again</string>
@@ -300,17 +282,11 @@
   <string name="ui_misc_web_custom_fetch_url_required">Enter a custom fetch endpoint URL</string>
   <string name="ui_misc_web_custom_fetch_url_invalid">Custom fetch endpoint must be a valid HTTP(S) address</string>
   <string name="ui_misc_web_custom_fetch_headers_invalid">Invalid custom fetch header format</string>
-  <string name="ui_misc_filter_all">All</string>
-  <string name="ui_misc_disable_all">Disable all</string>
-  <string name="ui_misc_enable_all">Enable all</string>
   <string name="ui_misc_daemon_completed">Completed</string>
   <string name="ui_misc_daemon_failed">Failed</string>
   <string name="ui_misc_daemon_timed_out">Timed out</string>
   <string name="ui_misc_daemon_stopped">Stopped</string>
   <string name="ui_misc_daemon_interrupted">Interrupted</string>
-  <string name="ui_misc_mcp_tools_enabled_header">%1$s · %2$d enabled</string>
-  <string name="ui_misc_collapse_description">Collapse</string>
-  <string name="ui_misc_expand_description">Expand</string>
   <string name="chat_sources_sheet_title">Sources (%1$d)</string>
   <string name="chat_sources_open_desc">Open in browser</string>
   <string name="chat_sources_open_failed">Unable to open link</string>

@@ -37,8 +37,6 @@
     <string name="task_short_failed">Failed</string>
     <string name="preview_image_description">Background app preview. Tap to enlarge in read-only mode; use the zoom button while in control.</string>
     <string name="preview_return_ai_reminder">You have control. Tap “Return to AI” in the preview.</string>
-    <string name="search_no_browser">No browser can open this link</string>
-    <string name="search_open_failed">Cannot open this link right now</string>
     <string name="eta_ready_accessibility_full">Accessibility</string>
     <string name="eta_ready_notifications_full">Notifications</string>
 </resources>

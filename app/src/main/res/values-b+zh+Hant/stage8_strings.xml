@@ -37,8 +37,6 @@
     <string name="task_short_failed">未完成</string>
     <string name="preview_image_description">背景應用預覽；唯讀時點擊放大，接管後使用上方放大按鈕</string>
     <string name="preview_return_ai_reminder">你還在接管，請在預覽窗點「交還 AI」</string>
-    <string name="search_no_browser">沒有可開啟連結的瀏覽器</string>
-    <string name="search_open_failed">目前無法開啟連結</string>
     <string name="eta_ready_accessibility_full">無障礙</string>
     <string name="eta_ready_notifications_full">通知</string>
 </resources>
