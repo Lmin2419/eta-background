@@ -460,13 +460,15 @@ internal fun DesktopChatScreen(
     fun openSubagents() {
         showSubagents = true
         subagentDirectory = null
-        scope.launch {
-            subagentDirectory = try {
-                DesktopBridge.subagentDirectory(sessionId)
-            } catch (error: DesktopBridgeException) {
-                showFailure(error)
-                emptyList()
-            }
+    }
+
+    LaunchedEffect(sessionId, showSubagents) {
+        if (!showSubagents) return@LaunchedEffect
+        subagentDirectory = try {
+            DesktopBridge.subagentDirectory(sessionId)
+        } catch (error: DesktopBridgeException) {
+            showFailure(error)
+            emptyList()
         }
     }
 
