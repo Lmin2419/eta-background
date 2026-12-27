@@ -88,8 +88,8 @@ export struct ToolPreferences {
     this.config.disabled=disabled;void this.save();
   }
   @Builder private option(name:string,title:Resource){
-    EtaSwitchPreference({title,summary:name,checked:!this.config.disabled.includes(name),isEnabled:!this.saving,
-      onCheckedChange:(v:boolean)=>{this.switchTool(name,v);}}).id('tool-'+name)
+    EtaSwitchPreference({controlId:'tool-'+name,title,summary:name,checked:!this.config.disabled.includes(name),isEnabled:!this.saving,
+      onCheckedChange:(v:boolean)=>{this.switchTool(name,v);}})
   }
   @Builder private general(){
     Column(){
@@ -147,6 +147,10 @@ export struct ToolPreferences {
   }
   @Builder private content(){
     Column(){
+      if(this.feedback!==0){
+        Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
+          .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body2).padding(S.Dp12).id('tool-settings-result')
+      }
       if(this.web){
         EtaPreferenceGroupTitle({title:$r('app.string.web_tools_group_service')})
         EtaPreferenceGroup({content:()=>{this.services();}})
@@ -168,10 +172,6 @@ export struct ToolPreferences {
         EtaPreferenceGroup({content:()=>{this.system();}})
         EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_files')})
         EtaPreferenceGroup({content:()=>{this.files();}})
-      }
-      if(this.feedback!==0){
-        Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
-          .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body2).padding(S.Dp12).id('tool-settings-result')
       }
     }.width('100%').enabled(!this.saving)
   }

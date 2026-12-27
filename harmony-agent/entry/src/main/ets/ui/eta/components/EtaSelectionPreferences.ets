@@ -26,6 +26,7 @@ export struct EtaSelectionIndicator {
 }
 @Component
 export struct EtaSwitchPreference {
+  @Prop controlId:string='';
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
   @Prop checked: boolean = false;
@@ -40,7 +41,7 @@ export struct EtaSwitchPreference {
       .accessibilityLevel('no')
   }
   build() {
-    EtaPreferenceRow({ title: this.title, summary: this.summary, isEnabled: this.isEnabled,
+    EtaPreferenceRow({ controlId:this.controlId, title: this.title, summary: this.summary, isEnabled: this.isEnabled,
       hasLeading: this.hasLeading, hasBottom: this.hasBottom, hasActions: true,
       startAction: () => { this.startAction(); }, bottomAction: () => { this.bottomAction(); }, endActions: () => { this.trailing(); },
       onAction: () => { this.onCheckedChange(!this.checked); } })
