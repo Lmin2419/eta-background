@@ -58,6 +58,10 @@ export struct PangCharacterScreen {
  private thumbnail(id:string,key:string|undefined):string{
    return roleThumbnail(this.controller?.ports.attachments,id,key);
  }
+ private removeUnused(id:string,key:string|undefined):void{
+   if(!key||this.controller?.ports.chats.snapshot().conversations.some(c=>c.story?.characterId===id&&c.story.avatarKey===key))return;
+   void discardPortrait(this.controller?.ports.attachments,id,key);
+ }
  private replacePortrait(key:string):void{
    if(this.portraitKey&&this.portraitKey!==key&&this.portraitKey!==this.selected?.avatarKey)
      void discardPortrait(this.controller?.ports.attachments,this.portraitId,this.portraitKey);
@@ -108,7 +112,7 @@ export struct PangCharacterScreen {
   this.busy=true;this.savingPortrait=true;this.notice=null;
   try{
     const saved=await this.repository.save({name:this.name,description:this.description,avatarKey:key},this.selected,id);
-    if(previous!==key)void discardPortrait(this.controller?.ports.attachments,id,previous);
+    if(previous!==key)this.removeUnused(id,previous);
     if(token!==this.generation)return;
     this.records=saved.records;this.selected=saved.record;this.name='';this.description='';this.editing=false;
     this.descriptionEditing=false;this.notice=$r('app.string.pang_role_saved');
@@ -147,7 +151,7 @@ export struct PangCharacterScreen {
   }catch(_){if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
   finally{if(token===this.generation)this.busy=false;}
  }
- private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const removed=this.selected;const records=await this.repository.remove(removed,true);void discardPortrait(this.controller?.ports.attachments,removed.id,removed.avatarKey);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}}
+ private async remove():Promise<void>{if(!this.confirmingDelete||this.busy||!this.selected||!this.repository)return;const token=this.generation;this.busy=true;this.notice=null;try{const removed=this.selected;const records=await this.repository.remove(removed,true);this.removeUnused(removed.id,removed.avatarKey);if(token!==this.generation)return;this.records=records;this.selected=null;this.confirmingDelete=false;this.notice=$r('app.string.pang_role_removed');}catch(_){if(token===this.generation)this.notice=$r('app.string.pang_role_failed');}finally{if(token===this.generation)this.busy=false;}}
  private pageTitle():ResourceStr{if(this.descriptionEditing)return $r('app.string.character_field_description_label');if(this.reading)return $r('app.string.character_section_description');if(this.editing)return this.selected?$r('app.string.character_action_edit'):$r('app.string.character_action_create');if(this.selected)return '';return $r('app.string.character_library_title');}
  private columns():number{return characterColumns(this.measuredWidth,this.fontScale);}
  private cardWidth():number{return this.measuredWidth>0?(this.measuredWidth-(this.columns()-1)*12)/this.columns():160;}

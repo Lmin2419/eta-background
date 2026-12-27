@@ -162,7 +162,7 @@ export struct AgentAppShell {
   @Builder private homeContent() {
     Stack(){
       Column() {
-        AgentTopBar({onBrowser:()=>this.controller?.toggleBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
+        AgentTopBar({portrait:this.state.chat.rows.length?this.state.chat.portrait||'':'',onBrowser:()=>this.controller?.toggleBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
           canCompact:this.state.chat.canCompact===true,onCompact:()=>{void this.controller?.compactContext(this.state.chat.id);},
           canSelectMessages:this.state.chat.messageSelection.eligibleIds.length>0&&!this.state.chat.messageSelection.active,
           selectionPageToken:this.state.chat.messageSelection.pageToken,selectionConversationId:this.state.chat.messageSelection.conversationId,

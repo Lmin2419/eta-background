@@ -16,6 +16,8 @@ test('A15 reserved portrait survives reopen, duplicate owns a separate copy and 
   await open().save({name:'角色',description:'设定',avatarKey:key},null,'first');
   const r=(await open().list())[0];
   assert.equal(roleThumbnail(shelf,r.id,r.avatarKey),'role_first/'+key);
+  const binding=await open().story(r,false);
+  assert.equal(binding.avatarKey,key);assert.equal(binding.characterId,'first');
   await duplicatePortrait(open(),shelf,r,'角色 2','second');
   assert.equal((await open().list())[1].avatarKey,second);
   await open().save({name:r.name,description:r.description,avatarKey:''},r);

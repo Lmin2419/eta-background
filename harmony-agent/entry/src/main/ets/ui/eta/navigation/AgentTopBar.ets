@@ -13,6 +13,7 @@ import { etaRouteTitle } from './RouteTitles';
 
 @Component
 export struct AgentTopBar {
+  @Prop portrait:string='';
   @Prop conversationTitle: string = '';
   @Prop canCompact:boolean=false;
   onBrowser:(()=>void)|undefined=undefined;
@@ -75,6 +76,9 @@ export struct AgentTopBar {
         }.id('pang-chat-browser').accessibilityText($r('app.string.action_open_browser'))
           .width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(this.isEnabled).onClick(()=>this.onBrowser?.())
+      }
+      if(this.portrait){
+        Image(this.portrait).width(32).height(32).objectFit(ImageFit.Cover).borderRadius(16).id('pang-bound-avatar')
       }
       if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
         AgentContextUsageButton({usage:this.contextUsage,canCompact:this.canCompact,onCompact:this.onCompact})
