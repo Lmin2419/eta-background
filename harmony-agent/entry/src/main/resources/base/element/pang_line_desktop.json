@@ -97,12 +97,116 @@
       "value": "完整输出"
     },
     {
+      "name": "desktop_goal_active",
+      "value": "进行中"
+    },
+    {
+      "name": "desktop_goal_blocked",
+      "value": "卡住了"
+    },
+    {
+      "name": "desktop_goal_clear",
+      "value": "清除目标"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_body",
+      "value": "Agent 不再自己接着做，对话内容保留。"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_title",
+      "value": "清除这个目标？"
+    },
+    {
+      "name": "desktop_goal_complete",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_goal_edit",
+      "value": "修改"
+    },
+    {
+      "name": "desktop_goal_hint",
+      "value": "要做成什么"
+    },
+    {
+      "name": "desktop_goal_mark_complete",
+      "value": "标记完成"
+    },
+    {
+      "name": "desktop_goal_pause",
+      "value": "暂停"
+    },
+    {
+      "name": "desktop_goal_paused",
+      "value": "已暂停"
+    },
+    {
+      "name": "desktop_goal_resume",
+      "value": "继续"
+    },
+    {
+      "name": "desktop_goal_rounds",
+      "value": "第 %1$d/%2$d 轮"
+    },
+    {
+      "name": "desktop_goal_set",
+      "value": "设定目标"
+    },
+    {
+      "name": "desktop_goal_summary",
+      "value": "设定目标后，Agent 会一轮接一轮地做，直到完成。"
+    },
+    {
+      "name": "desktop_goal_title",
+      "value": "目标"
+    },
+    {
       "name": "desktop_idle_hint",
       "value": "给电脑发消息…"
     },
     {
       "name": "desktop_image",
       "value": "图片"
+    },
+    {
+      "name": "desktop_job_completed",
+      "value": "已结束"
+    },
+    {
+      "name": "desktop_job_exit",
+      "value": "已结束，退出码 %1$d"
+    },
+    {
+      "name": "desktop_job_failed",
+      "value": "失败"
+    },
+    {
+      "name": "desktop_job_killed",
+      "value": "已停止"
+    },
+    {
+      "name": "desktop_job_output_empty",
+      "value": "还没有输出"
+    },
+    {
+      "name": "desktop_job_output_gap",
+      "value": "…更早的输出已省略"
+    },
+    {
+      "name": "desktop_job_running",
+      "value": "运行中"
+    },
+    {
+      "name": "desktop_job_stopping",
+      "value": "正在停止"
+    },
+    {
+      "name": "desktop_jobs_empty",
+      "value": "没有后台任务"
+    },
+    {
+      "name": "desktop_jobs_title",
+      "value": "后台任务"
     },
     {
       "name": "desktop_link_connected",
@@ -157,12 +261,52 @@
       "value": "配对码无效"
     },
     {
+      "name": "desktop_permission_dialog_summary",
+      "value": "电脑上的 Agent 能做什么、做之前要不要先问你。"
+    },
+    {
+      "name": "desktop_permission_full_confirm",
+      "value": "切换"
+    },
+    {
+      "name": "desktop_permission_full_confirm_body",
+      "value": "Agent 会不经询问直接在电脑上运行命令、修改任何文件。只在你信任这次任务时打开。"
+    },
+    {
+      "name": "desktop_permission_full_confirm_title",
+      "value": "切换到完全访问？"
+    },
+    {
+      "name": "desktop_permission_title",
+      "value": "权限"
+    },
+    {
+      "name": "desktop_permission_unavailable",
+      "value": "这台电脑没有可切换的权限预设。"
+    },
+    {
+      "name": "desktop_plan_mode",
+      "value": "计划模式"
+    },
+    {
+      "name": "desktop_plan_mode_summary",
+      "value": "先讨论、出计划，你批准前不改东西"
+    },
+    {
+      "name": "desktop_plan_pending",
+      "value": "从下一步起生效"
+    },
+    {
       "name": "desktop_retry",
       "value": "重试"
     },
     {
       "name": "desktop_running",
       "value": "运行中"
+    },
+    {
+      "name": "desktop_session_settings",
+      "value": "会话设置"
     },
     {
       "name": "desktop_state_connected",
@@ -175,6 +319,46 @@
     {
       "name": "desktop_state_refused",
       "value": "连接被拒绝：%1$s"
+    },
+    {
+      "name": "desktop_team_blocked",
+      "value": "等 %1$s"
+    },
+    {
+      "name": "desktop_team_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_team_empty",
+      "value": "团队还没有建任务。"
+    },
+    {
+      "name": "desktop_team_enable",
+      "value": "团队协作"
+    },
+    {
+      "name": "desktop_team_enable_summary",
+      "value": "把任务分给多位队友，同时处理。"
+    },
+    {
+      "name": "desktop_team_in_progress",
+      "value": "进行中"
+    },
+    {
+      "name": "desktop_team_off_summary",
+      "value": "此对话尚未开启团队协作。"
+    },
+    {
+      "name": "desktop_team_owner",
+      "value": "由 %1$s 负责"
+    },
+    {
+      "name": "desktop_team_pending",
+      "value": "待办"
+    },
+    {
+      "name": "desktop_team_title",
+      "value": "团队看板"
     },
     {
       "name": "desktop_working_hint",

@@ -97,12 +97,116 @@
       "value": "Full output"
     },
     {
+      "name": "desktop_goal_active",
+      "value": "In progress"
+    },
+    {
+      "name": "desktop_goal_blocked",
+      "value": "Stuck"
+    },
+    {
+      "name": "desktop_goal_clear",
+      "value": "Clear goal"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_body",
+      "value": "The agent stops continuing on its own. The conversation stays."
+    },
+    {
+      "name": "desktop_goal_clear_confirm_title",
+      "value": "Clear this goal?"
+    },
+    {
+      "name": "desktop_goal_complete",
+      "value": "Done"
+    },
+    {
+      "name": "desktop_goal_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "desktop_goal_hint",
+      "value": "What should be done"
+    },
+    {
+      "name": "desktop_goal_mark_complete",
+      "value": "Mark done"
+    },
+    {
+      "name": "desktop_goal_pause",
+      "value": "Pause"
+    },
+    {
+      "name": "desktop_goal_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "desktop_goal_resume",
+      "value": "Resume"
+    },
+    {
+      "name": "desktop_goal_rounds",
+      "value": "Round %1$d of %2$d"
+    },
+    {
+      "name": "desktop_goal_set",
+      "value": "Set goal"
+    },
+    {
+      "name": "desktop_goal_summary",
+      "value": "With a goal, the agent keeps working round after round until it is done."
+    },
+    {
+      "name": "desktop_goal_title",
+      "value": "Goal"
+    },
+    {
       "name": "desktop_idle_hint",
       "value": "Message your computer…"
     },
     {
       "name": "desktop_image",
       "value": "Image"
+    },
+    {
+      "name": "desktop_job_completed",
+      "value": "Finished"
+    },
+    {
+      "name": "desktop_job_exit",
+      "value": "Finished, exit code %1$d"
+    },
+    {
+      "name": "desktop_job_failed",
+      "value": "Failed"
+    },
+    {
+      "name": "desktop_job_killed",
+      "value": "Stopped"
+    },
+    {
+      "name": "desktop_job_output_empty",
+      "value": "No output yet"
+    },
+    {
+      "name": "desktop_job_output_gap",
+      "value": "… earlier output omitted"
+    },
+    {
+      "name": "desktop_job_running",
+      "value": "Running"
+    },
+    {
+      "name": "desktop_job_stopping",
+      "value": "Stopping"
+    },
+    {
+      "name": "desktop_jobs_empty",
+      "value": "No background jobs"
+    },
+    {
+      "name": "desktop_jobs_title",
+      "value": "Background jobs"
     },
     {
       "name": "desktop_link_connected",
@@ -157,12 +261,52 @@
       "value": "Not a valid pairing code"
     },
     {
+      "name": "desktop_permission_dialog_summary",
+      "value": "What the agent on the computer may do without asking you first."
+    },
+    {
+      "name": "desktop_permission_full_confirm",
+      "value": "Switch"
+    },
+    {
+      "name": "desktop_permission_full_confirm_body",
+      "value": "The agent will run commands and change any file on the computer without asking you. Only turn this on for a task you trust."
+    },
+    {
+      "name": "desktop_permission_full_confirm_title",
+      "value": "Switch to full access?"
+    },
+    {
+      "name": "desktop_permission_title",
+      "value": "Permissions"
+    },
+    {
+      "name": "desktop_permission_unavailable",
+      "value": "This computer has no permission presets to switch."
+    },
+    {
+      "name": "desktop_plan_mode",
+      "value": "Plan mode"
+    },
+    {
+      "name": "desktop_plan_mode_summary",
+      "value": "Discuss and plan first; nothing changes until you approve"
+    },
+    {
+      "name": "desktop_plan_pending",
+      "value": "Applies from the next step"
+    },
+    {
       "name": "desktop_retry",
       "value": "Retry"
     },
     {
       "name": "desktop_running",
       "value": "Running"
+    },
+    {
+      "name": "desktop_session_settings",
+      "value": "Session settings"
     },
     {
       "name": "desktop_state_connected",
@@ -175,6 +319,46 @@
     {
       "name": "desktop_state_refused",
       "value": "Refused: %1$s"
+    },
+    {
+      "name": "desktop_team_blocked",
+      "value": "waiting on %1$s"
+    },
+    {
+      "name": "desktop_team_completed",
+      "value": "Done"
+    },
+    {
+      "name": "desktop_team_empty",
+      "value": "The team hasn't created any tasks yet."
+    },
+    {
+      "name": "desktop_team_enable",
+      "value": "Teamwork"
+    },
+    {
+      "name": "desktop_team_enable_summary",
+      "value": "Split work between teammates so they can work in parallel."
+    },
+    {
+      "name": "desktop_team_in_progress",
+      "value": "In progress"
+    },
+    {
+      "name": "desktop_team_off_summary",
+      "value": "Teamwork is off for this conversation."
+    },
+    {
+      "name": "desktop_team_owner",
+      "value": "by %1$s"
+    },
+    {
+      "name": "desktop_team_pending",
+      "value": "To do"
+    },
+    {
+      "name": "desktop_team_title",
+      "value": "Team Board"
     },
     {
       "name": "desktop_working_hint",

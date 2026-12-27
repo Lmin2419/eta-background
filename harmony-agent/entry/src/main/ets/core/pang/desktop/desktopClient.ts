@@ -2,11 +2,9 @@
 import { DesktopReferenceRow, DesktopReferenceWorkspace } from './desktopReference';
 import { DesktopCodec, DesktopError, DesktopSocket, DesktopTls, desktopPair } from './desktopSocket';
 
-type Frame=Record<string,unknown>;
-function object(x:unknown):Frame{return x&&typeof x==='object'&&!Array.isArray(x)?x as Frame:{};}
-function list(x:unknown):Frame[]{return Array.isArray(x)?x.map(object):[];}
-function str(x:unknown):string{return typeof x==='string'?x:'';}
-function seq(x:unknown):number{return typeof x==='number'&&Number.isSafeInteger(x)&&x>=0?x:-1;}
+import {DeskControls, DeskFrame, DeskJobOutput, deskJob, emptyControls, list, needsPermissionConfirmation,
+  num, object, projectControls, seq, str} from './desktopControls';
+type Frame=DeskFrame;
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
 export interface DeskMessage {
   seq:number;kind:string;text:string;detail:string;images:string[];
@@ -35,12 +33,12 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState {
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
-  features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
+  controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
   live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
@@ -222,7 +220,7 @@ export class DesktopClient {
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
     return new Promise(resolve=>{
-      const limit=['hello','ping'].includes(op)?10000:op==='attachments.image'?60000:
+      const limit=['hello','ping'].includes(op)?10000:['attachments.image','team.set'].includes(op)?60000:
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
       this.calls.set(id,{done:resolve,timer,quiet});
@@ -311,7 +309,7 @@ export class DesktopClient {
     this.readingOnOpen=!!id;
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
-    this.state={...old,sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -348,6 +346,83 @@ export class DesktopClient {
     if((!data||data.accepted===false)&&!s.error)s.error='request';
     this.emit();
     return data?.accepted===false?null:data;
+  }
+  private can(feature:string):boolean{
+    return this.online&&this.state.loaded&&!!this.state.sessionId&&this.state.features.includes(feature);
+  }
+  private async query(feature:string,op:string,fields:Frame):Promise<Frame|null>{
+    if(!this.can(feature))return null;
+    const selected=this.selected;
+    const data=await this.call(op,{...fields,sessionId:this.state.sessionId});
+    return selected===this.selected?data:null;
+  }
+  private project(frame:Frame):void{
+    this.state.controls=projectControls(this.state.controls,frame);
+    this.emit();
+  }
+  async permissions():Promise<void>{
+    const selected=this.selected;
+    if(!this.can('permissions'))return;
+    const data=await this.call('permissions.catalog');
+    if(!data||selected!==this.selected)return;
+    const options=list(data.options).filter(o=>str(o.value)).map(o=>({value:str(o.value),name:str(o.name)||str(o.value),
+      description:str(o.description)}));
+    this.state.controls={...this.state.controls,permissions:options};
+    this.emit();
+  }
+  async permission(preset:string,confirmed=false):Promise<boolean>{
+    const controls=this.state.controls;
+    if(!this.can('permissions')||!controls.permissions.some(o=>o.value===preset)||
+      (needsPermissionConfirmation(preset)&&!confirmed))return false;
+    const data=await this.mutate('permissions.set',{sessionId:this.state.sessionId,preset});
+    if(!data)return false;
+    this.project({permission:{currentValue:str(data.currentValue)||preset}});
+    return true;
+  }
+  async plan(active:boolean):Promise<void>{
+    if(!this.can('plan')||this.state.controls.planPending)return;
+    const data=await this.mutate('plan.set',{sessionId:this.state.sessionId,active});
+    if(!data)return;
+    const controls=this.state.controls;
+    this.state.controls={...controls,planReply:str(data.text),plan:data.kind==='error'?controls.plan:active};
+    if(data.kind==='error')this.state.error='request';
+    this.emit();
+  }
+  async goal(action:string,text=''):Promise<boolean>{
+    const edit=action==='create'||action==='edit';
+    if(!this.can('goal')||(edit?!text.trim():!['pause','resume','complete','clear'].includes(action)))return false;
+    const data=await this.mutate('goal.act',{sessionId:this.state.sessionId,action,objective:edit?text.trim():undefined});
+    if(!data||!('goal' in data))return false;
+    this.project({goal:data.goal});return true;
+  }
+  async jobs():Promise<void>{
+    const previous=this.state.controls.jobs;
+    const data=await this.query('jobs','jobs.list',{});
+    if(data&&previous===this.state.controls.jobs)this.project({jobs:data.jobs});
+  }
+  async jobOutput(jobId:string,from?:number):Promise<DeskJobOutput|null>{
+    const job=this.state.controls.jobs.find(j=>j.id===jobId);
+    if(!job||!this.foregrounded)return null;
+    const data=await this.query('jobs','jobs.output',{jobId,from});
+    if(!data)return null;
+    const next=deskJob(object(data.job)),current=this.state.controls;
+    if(next.id===jobId&&current.jobs.includes(job)){
+      this.state.controls={...current,jobs:current.jobs.map(item=>item===job?next:item)};this.emit();
+    }
+    const status=this.state.controls.jobs.find(j=>j.id===jobId)?.status;
+    return {text:str(data.text),gap:data.gap===true,next:num(data.next),running:status==='running'||status==='stopping'};
+  }
+  async killJob(jobId:string):Promise<void>{
+    if(!this.can('jobs')||!this.state.controls.jobs.some(j=>j.id===jobId&&j.status==='running'))return;
+    const data=await this.mutate('jobs.kill',{sessionId:this.state.sessionId,jobId});
+    if(data)await this.jobs();
+  }
+  async team(enabled:boolean):Promise<void>{
+    if(!this.can('team'))return;
+    const data=await this.mutate('team.set',{sessionId:this.state.sessionId,enabled});
+    if(data){
+      this.state.controls={...this.state.controls,team:data.enabled===true};this.emit();
+    }
   }
   async send(text:string,urls:string[]=[]):Promise<boolean>{
     if(!this.state.sessionId||(!text.trim()&&!urls.length)||!this.state.loaded)return false;
@@ -437,6 +512,7 @@ export class DesktopClient {
     }
     if(current&&this.followed===id){
       if(frame.t==='snapshot'&&(!frame.resumed||seq(frame.cursor)>=this.cursor)){
+        s.controls=projectControls(s.controls,frame);
         this.acknowledge(id);
         if(!frame.resumed){s.items=[];this.history(frame);}
         else s.items=mergeDesktopMessages(s.items,list(frame.items));
@@ -445,6 +521,7 @@ export class DesktopClient {
         const live=object(frame.live);
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
+      if(frame.t==='projection'||frame.t==='jobs')s.controls=projectControls(s.controls,frame);
       if(frame.t==='item'){
         const f=object(frame.item),at=seq(f.seq);
         s.items=mergeDesktopMessages(s.items,[f]);

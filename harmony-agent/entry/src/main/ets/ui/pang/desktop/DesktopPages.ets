@@ -3,6 +3,7 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
+import { DesktopControls } from './DesktopControls';
 import { desktopPair } from '../../../core/pang/desktop/desktopSocket';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
@@ -22,6 +23,7 @@ export struct DesktopPages {
   @State private pairing:string='';
   @State private invalid:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
+  @State private showControls:boolean=false;
   @State private detail:number=-1;
   @State private changes:DesktopChanges|null=null;
   @State private diff:DesktopDiff|null=null;
@@ -339,6 +341,13 @@ export struct DesktopPages {
       }.width('100%').enabled(this.desk.online&&!this.desk.pending)
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
   }
+  private hasControls():boolean{
+    return this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team'].includes(feature));
+  }
+  @Builder private controlsPanel(){
+    DesktopControls({client:this.client,controls:this.desk.controls,features:this.desk.features,
+      ready:this.desk.loaded&&this.desk.online&&!this.desk.pending,error:!!this.desk.error})
+  }
   @Builder private chat(){
     Column(){
       Row({space:S.Md}){
@@ -346,6 +355,13 @@ export struct DesktopPages {
         Text(this.desk.title||$r('app.string.desktop_untitled')).layoutWeight(1).fontSize(T.Headline)
           .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
         if(this.desk.running){Text($r('app.string.desktop_running')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))}
+        if(this.hasControls()){
+          Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
+            .width(S.MinTouchTarget).height(S.MinTouchTarget).backgroundColor(Color.Transparent)
+            .accessibilityText($r('app.string.desktop_session_settings')).id('desktop-controls')
+            .onClick(()=>{this.showControls=true;})
+            .bindSheet($$this.showControls,this.controlsPanel(),{height:SheetSize.LARGE,title:{title:$r('app.string.desktop_session_settings')}})
+        }
       }.width('100%').padding(S.Sm)
       if(this.desk.error||!this.desk.online){this.status()}
       Scroll(this.scroller){

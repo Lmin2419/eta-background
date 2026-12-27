@@ -97,12 +97,116 @@
       "value": "完整輸出"
     },
     {
+      "name": "desktop_goal_active",
+      "value": "進行中"
+    },
+    {
+      "name": "desktop_goal_blocked",
+      "value": "卡住了"
+    },
+    {
+      "name": "desktop_goal_clear",
+      "value": "清除目標"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_body",
+      "value": "Agent 不再自己接著做，對話內容保留。"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_title",
+      "value": "清除這個目標？"
+    },
+    {
+      "name": "desktop_goal_complete",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_goal_edit",
+      "value": "修改"
+    },
+    {
+      "name": "desktop_goal_hint",
+      "value": "要做成什麼"
+    },
+    {
+      "name": "desktop_goal_mark_complete",
+      "value": "標記完成"
+    },
+    {
+      "name": "desktop_goal_pause",
+      "value": "暫停"
+    },
+    {
+      "name": "desktop_goal_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "desktop_goal_resume",
+      "value": "繼續"
+    },
+    {
+      "name": "desktop_goal_rounds",
+      "value": "第 %1$d/%2$d 輪"
+    },
+    {
+      "name": "desktop_goal_set",
+      "value": "設定目標"
+    },
+    {
+      "name": "desktop_goal_summary",
+      "value": "設定目標後，Agent 會一輪接一輪地做，直到完成。"
+    },
+    {
+      "name": "desktop_goal_title",
+      "value": "目標"
+    },
+    {
       "name": "desktop_idle_hint",
       "value": "給電腦發訊息…"
     },
     {
       "name": "desktop_image",
       "value": "圖片"
+    },
+    {
+      "name": "desktop_job_completed",
+      "value": "已結束"
+    },
+    {
+      "name": "desktop_job_exit",
+      "value": "已結束，退出碼 %1$d"
+    },
+    {
+      "name": "desktop_job_failed",
+      "value": "失敗"
+    },
+    {
+      "name": "desktop_job_killed",
+      "value": "已停止"
+    },
+    {
+      "name": "desktop_job_output_empty",
+      "value": "還沒有輸出"
+    },
+    {
+      "name": "desktop_job_output_gap",
+      "value": "…更早的輸出已省略"
+    },
+    {
+      "name": "desktop_job_running",
+      "value": "執行中"
+    },
+    {
+      "name": "desktop_job_stopping",
+      "value": "正在停止"
+    },
+    {
+      "name": "desktop_jobs_empty",
+      "value": "沒有背景任務"
+    },
+    {
+      "name": "desktop_jobs_title",
+      "value": "背景任務"
     },
     {
       "name": "desktop_link_connected",
@@ -157,12 +261,52 @@
       "value": "配對碼無效"
     },
     {
+      "name": "desktop_permission_dialog_summary",
+      "value": "電腦上的 Agent 能做什麼、做之前要不要先問你。"
+    },
+    {
+      "name": "desktop_permission_full_confirm",
+      "value": "切換"
+    },
+    {
+      "name": "desktop_permission_full_confirm_body",
+      "value": "Agent 會不經詢問直接在電腦上執行命令、修改任何檔案。只在你信任這次任務時開啟。"
+    },
+    {
+      "name": "desktop_permission_full_confirm_title",
+      "value": "切換到完全存取？"
+    },
+    {
+      "name": "desktop_permission_title",
+      "value": "權限"
+    },
+    {
+      "name": "desktop_permission_unavailable",
+      "value": "這台電腦沒有可切換的權限預設。"
+    },
+    {
+      "name": "desktop_plan_mode",
+      "value": "計畫模式"
+    },
+    {
+      "name": "desktop_plan_mode_summary",
+      "value": "先討論、出計畫，你批准前不改東西"
+    },
+    {
+      "name": "desktop_plan_pending",
+      "value": "從下一步起生效"
+    },
+    {
       "name": "desktop_retry",
       "value": "重試"
     },
     {
       "name": "desktop_running",
       "value": "執行中"
+    },
+    {
+      "name": "desktop_session_settings",
+      "value": "會話設定"
     },
     {
       "name": "desktop_state_connected",
@@ -175,6 +319,46 @@
     {
       "name": "desktop_state_refused",
       "value": "連線被拒絕：%1$s"
+    },
+    {
+      "name": "desktop_team_blocked",
+      "value": "等 %1$s"
+    },
+    {
+      "name": "desktop_team_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_team_empty",
+      "value": "團隊還沒有建任務。"
+    },
+    {
+      "name": "desktop_team_enable",
+      "value": "團隊協作"
+    },
+    {
+      "name": "desktop_team_enable_summary",
+      "value": "把任務分給多位隊友，同時處理。"
+    },
+    {
+      "name": "desktop_team_in_progress",
+      "value": "進行中"
+    },
+    {
+      "name": "desktop_team_off_summary",
+      "value": "此對話尚未開啟團隊協作。"
+    },
+    {
+      "name": "desktop_team_owner",
+      "value": "由 %1$s 負責"
+    },
+    {
+      "name": "desktop_team_pending",
+      "value": "待辦"
+    },
+    {
+      "name": "desktop_team_title",
+      "value": "團隊看板"
     },
     {
       "name": "desktop_working_hint",
