@@ -1,7 +1,7 @@
 // PANG Harmony 40: deterministic local export, no access to any files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { writeMarkdownBytes, MARKDOWN_EXPORT_CHUNK_BYTES, MARKDOWN_EXPORT_MAX_BYTES, selectedMarkdownDocument, writeVerifiedMarkdown } from '../../entry/src/main/ets/core/eta/markdownExportWriter';
+import { writeMarkdownBytes, MARKDOWN_EXPORT_CHUNK_BYTES, MARKDOWN_EXPORT_MAX_BYTES, prepareMarkdownExportBytes, selectedMarkdownDocument, writeVerifiedMarkdown } from '../../entry/src/main/ets/core/eta/markdownExportWriter';
 import { ConversationMarkdownExporter as E, ExportLabels } from '../../entry/src/main/ets/core/eta/conversationMarkdownExporter';
 import { userMessage } from '../../entry/src/main/ets/core/eta/model/conversation';
 const labels:ExportLabels={user:'User',assistant:'Assistant',thinking:'Thinking',toolLineFormat:'%s %s',toolsLineFormat:'%s',argumentsFormat:'%s',resultFormat:'%s',imagesFormat:'%d',toolStatusRunning:'Running',toolStatusSuccess:'Success',toolStatusFailed:'Failed',toolStatusUnknown:'Unknown',noticeStopped:'Stopped',noticeEmptyResult:'Empty',noticeModelRetry:'Retry',noticeRuntimeFailed:'Failed',noticeInterrupted:'Interrupted'};
@@ -33,6 +33,24 @@ test('writer errors propagate unchanged and later chunks are not retried',async(
 });
 test('empty output causes no writes',async()=>{
   let calls=0;await writeMarkdownBytes(new Uint8Array(),async()=>{calls++;return 0;},'local export failed');assert.equal(calls,0);
+});
+test('export snapshot preflight rejects empty/oversized before encoding and checks encoded bytes before picker',()=>{
+  let calls=0;
+  const encode=(text:string)=>{calls++;return new TextEncoder().encode(text);};
+  for(const invalid of ['', 'a'.repeat(MARKDOWN_EXPORT_MAX_BYTES+1)])assert.throws(()=>prepareMarkdownExportBytes(invalid,encode,'local export failed'),/local export failed/);
+  assert.equal(calls,0);
+  const text='日本語繁體中文😀';
+  const expected=new TextEncoder().encode(text);
+  assert.deepEqual(prepareMarkdownExportBytes(text,encode,'local export failed'),expected);
+  assert.equal(calls,1);
+  const multibyte='中'.repeat(Math.floor(MARKDOWN_EXPORT_MAX_BYTES/3)+1);
+  assert.ok(multibyte.length<MARKDOWN_EXPORT_MAX_BYTES);
+  assert.throws(()=>prepareMarkdownExportBytes(multibyte,encode,'local export failed'),/local export failed/);
+  assert.equal(calls,2);
+  assert.equal(prepareMarkdownExportBytes('a'.repeat(MARKDOWN_EXPORT_MAX_BYTES),encode,'local export failed').byteLength,MARKDOWN_EXPORT_MAX_BYTES);
+  for(const broken of [()=>new Uint8Array(),()=>{throw Error('synthetic private detail');}]){
+    assert.throws(()=>prepareMarkdownExportBytes('fixture',broken,'local export failed'),error=>error instanceof Error&&error.message==='local export failed');
+  }
 });
 test('all newline variants in the title preserve exactly one heading',()=>{
   const output=E.export('甲\r\n乙\r丙\n丁',[userMessage('u','original\r\nbody')],labels);

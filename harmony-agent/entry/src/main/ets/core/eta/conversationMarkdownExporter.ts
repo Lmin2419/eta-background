@@ -32,7 +32,12 @@ export class ConversationMarkdownExporter {
     return result;
   }
   static defaultFileName(title: string, fallback: string, nowMillis: number = Date.now()): string {
-    const clean = title.replace(/[\t\n\v\f\r ]+/g, ' ').replace(/[\\/:*?"<>|\p{C}]/gu, '').trim().slice(0, 40).trim() || fallback;
+    // Keep Android's 40 UTF-16-unit title budget, but never pass a half
+    // surrogate to the native Documents picker. Apply the same sanitation
+    // to the injected fallback instead of treating it as an unchecked name.
+    const sanitize = (value:string):string=>value.replace(/[\t\n\v\f\r ]+/g, ' ')
+      .replace(/[\\/:*?"<>|\p{C}]/gu, '').trim().slice(0, 40).replace(/[\ud800-\udbff]$/,'').trim();
+    const clean = sanitize(title) || sanitize(fallback);
     const d = new Date(nowMillis), pad = (n: number): string => String(n).padStart(2, '0');
     const stamp = String(d.getFullYear()).padStart(4, '0') + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
     return `随身助手-${clean}-${stamp}.md`;

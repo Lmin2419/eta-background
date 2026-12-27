@@ -1,13 +1,14 @@
 // Local PANG gallery: only committed app-local artifact metadata, never webpage execution.
 import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../core/conversations';
-import { ArtifactKind, CatalogResult, CatalogEntry, localArtifactCatalog, previewLocalArtifact } from '../../core/eta/presentation/localArtifactCatalog';
+import { ArtifactKind, CatalogResult, CatalogEntry, LocalPreview, localArtifactCatalog } from '../../core/eta/presentation/localArtifactCatalog';
 import { localGallerySourceId } from '../../core/eta/presentation/localGalleryView';
 import { GalleryConversationDate, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../core/pang/data/galleryDisplayLayout';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { localChartView, PreviewChartView } from '../../core/eta/presentation/localArtifactPreview';
 import { PangLocalArtifactPreview } from './PangLocalArtifactPreview';
 import { GalleryFullAccess, galleryPreviewBack } from '../../core/pang/data/galleryFullOwner';
+import { currentGallerySample, gallerySampleMatches } from '../../core/pang/data/gallerySamplePreview';
 import { SelectedCsvArtifact } from '../../core/pang/data/selectedCsvArtifact';
 import { SelectedCsvArtifactViewer } from '../pang/data/SelectedCsvArtifactViewer';
 import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
@@ -35,13 +36,20 @@ export struct PangGalleryScreen {
   @State private fullAllowed:boolean=false;
   @State private fullArtifact:SelectedCsvArtifact|null=null;
   private fullEntry:CatalogEntry|null=null;
+  private sampleEntry:CatalogEntry|null=null;
+  private retainedSample:LocalPreview|null=null;
   private fullAccess:GalleryFullAccess|null=null;
   private generation: number = 0;
 
   private closeFull():void{this.fullArtifact=null;this.fullEntry=null;}
   private syncFullOwner():void{
     this.fullAllowed=this.fullAccess?.allowed()===true;
-    if(!this.fullArtifact||!this.fullEntry)return;
+    if(!this.fullArtifact||!this.fullEntry){
+      if(this.sampleEntry&&this.retainedSample&&!gallerySampleMatches(this.readSnapshot(),this.sampleEntry,this.retainedSample)){
+        this.refresh();
+      }
+      return;
+    }
     const fresh=this.fullAccess?.read(this.fullEntry)??null;
     if(!fresh||fresh.id!==this.fullArtifact.id||fresh.body!==this.fullArtifact.body||fresh.title!==this.fullArtifact.title||fresh.format!==this.fullArtifact.format)this.closePreview();
   }
@@ -60,19 +68,19 @@ export struct PangGalleryScreen {
 
   private closePreview(): void {
     this.closeFull();
+    this.sampleEntry=null;this.retainedSample=null;
     this.previewId=''; this.previewKind=''; this.previewRows=[];
     this.previewChart={kind:'',marks:[],omitted:0,bar:false};
   }
   private showPreview(entry: CatalogEntry): void {
     this.closePreview(); this.failed=false;
-    const document=this.readSnapshot();
-    if (!document) { this.failed=true; return; }
-    const result=previewLocalArtifact(document,entry.reference);
-    if (result.kind==='chart') {
+    const result=currentGallerySample(this.readSnapshot(),entry);
+    if (result?.kind==='chart') {
       this.previewChart=localChartView(result.chart); this.previewKind='chart';
-    } else if (result.kind==='table') {
+    } else if (result?.kind==='table') {
       this.previewRows=result.rows; this.previewKind='table';
     } else { this.failed=true; this.refresh(); return; }
+    this.sampleEntry=entry;this.retainedSample=result;
     this.previewId=entry.id;
   }
 

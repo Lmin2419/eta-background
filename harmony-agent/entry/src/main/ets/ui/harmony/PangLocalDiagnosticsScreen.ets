@@ -1,7 +1,7 @@
 // PANG local-only diagnostic report; never reads legacy diagnostics or other apps.
 import { bundleManager } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { localDiagnosticReport } from '../../core/diagnostic/localReport';
+import { localDiagnosticReport, readLocalDiagnosticVersion, LocalDiagnosticVersion } from '../../core/diagnostic/localReport';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../eta/components/MiuixScaffoldPage';
 
@@ -35,14 +35,15 @@ export struct PangLocalDiagnosticsScreen {
     if(this.checking||this.copying||this.disposed)return;
     const token=++this.generation;
     this.checking=true;this.report='';this.notice='';
-    let version:string|null=null,code:number|null=null;
-    try{
+    const metadata=await readLocalDiagnosticVersion(async():Promise<LocalDiagnosticVersion>=>{
+      let version:string|null=null,code:number|null=null;
       // Official self-only API. Do not inspect the returned object beyond version fields.
       const info=await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
       version=info.versionName;code=info.versionCode;
-    }catch(_){/* unavailable, never record raw platform errors */}
+      return {version,code};
+    });
     if(!this.current(token))return;
-    const result=localDiagnosticReport(version,code,this.appReady,this.appBusy,this.locale());
+    const result=localDiagnosticReport(metadata?.version??null,metadata?.code??null,this.appReady,this.appBusy,this.locale());
     this.report=result.report;this.checking=false;
     this.notice=result.versionAvailable?$r('app.string.pang_local_diag_ready'):$r('app.string.pang_local_diag_version_unavailable');
   }
@@ -69,7 +70,10 @@ export struct PangLocalDiagnosticsScreen {
     Column({space:S.Lg}){
       Text($r('app.string.pang_local_diag_intro')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
       Button({type:ButtonType.Normal}){
-        Text($r('app.string.pang_local_diag_check')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        Row({space:S.Sm}){
+          if(this.checking){LoadingProgress().width(S.Lg).height(S.Lg).color($r('app.color.pang_text_secondary')).accessibilityLevel('no')}
+          Text($r('app.string.pang_local_diag_check')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+        }
       }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Md)
         .backgroundColor($r('app.color.pang_surface_raised')).enabled(!this.checking&&!this.copying)
         .onClick(()=>{void this.check();})
@@ -80,8 +84,11 @@ export struct PangLocalDiagnosticsScreen {
         }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Lg)
           .backgroundColor($r('app.color.pang_surface'))
         Button({type:ButtonType.Normal}){
-          Text($r('app.string.pang_local_diag_copy')).fontSize(T.Body)
-            .fontColor(this.checking||this.copying?$r('app.color.pang_text_tertiary'):$r('app.color.pang_on_primary_button'))
+          Row({space:S.Sm}){
+            if(this.copying){LoadingProgress().width(S.Lg).height(S.Lg).color($r('app.color.pang_text_secondary')).accessibilityLevel('no')}
+            Text($r('app.string.pang_local_diag_copy')).fontSize(T.Body)
+              .fontColor(this.checking||this.copying?$r('app.color.pang_text_tertiary'):$r('app.color.pang_on_primary_button'))
+          }
         }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Xl)
           .backgroundColor(this.checking||this.copying?$r('app.color.pang_surface_sunken'):$r('app.color.pang_primary_button'))
           .enabled(!this.checking&&!this.copying).onClick(()=>{void this.copy();})

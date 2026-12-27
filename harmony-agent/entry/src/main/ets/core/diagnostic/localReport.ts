@@ -5,6 +5,28 @@ export interface LocalDiagnosticReport {
   readonly versionAvailable: boolean;
   readonly report: string;
 }
+export interface LocalDiagnosticVersion { version:string|null; code:number|null }
+export type DiagnosticVersionDeadline=(expire:()=>void)=>()=>void;
+export const LOCAL_DIAGNOSTIC_VERSION_TIMEOUT_MS=5000;
+const defaultVersionDeadline:DiagnosticVersionDeadline=(expire)=>{
+  const timer=setTimeout(expire,LOCAL_DIAGNOSTIC_VERSION_TIMEOUT_MS);
+  return ()=>clearTimeout(timer);
+};
+/** Only the existing self-bundle metadata lookup is bounded. A late result
+ * cannot replace the honest unavailable report or leak an error detail. */
+export function readLocalDiagnosticVersion(read:()=>Promise<LocalDiagnosticVersion>,
+  deadline:DiagnosticVersionDeadline=defaultVersionDeadline):Promise<LocalDiagnosticVersion|null>{
+  return new Promise(resolve=>{
+    let completed=false,cancel:()=>void=()=>{};
+    const finish=(value:LocalDiagnosticVersion|null):void=>{
+      if(completed)return;
+      completed=true;cancel();resolve(value);
+    };
+    cancel=deadline(()=>finish(null));
+    if(completed){cancel();return;}
+    Promise.resolve().then(read).then(value=>finish(value),()=>finish(null));
+  });
+}
 interface Labels {
   title: string; version: string; code: string; ready: string; busy: string;
   yes: string; no: string; unknown: string; safeMode: string; scope: string;
