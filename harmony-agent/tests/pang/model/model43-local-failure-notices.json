@@ -1,0 +1,208 @@
+{
+  "name": "model43-local-failure-notices",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "model-failure-402-fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "model-failure-402-fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "服务商额度不足，请检查余额或换模型。"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "不会自动重复执行。"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "typed-http-402-fixed-balance-notice"
+    },
+    {
+      "tap": {
+        "a11y": "更多选项"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "新建对话"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "新建对话"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "服务商额度不足，请检查余额或换模型。"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "model-failure-503-fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "model-failure-503-fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "服务商暂时不可用，请稍后重试。"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "不会自动重复执行。"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE BODY MUST NOT DISPLAY"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "typed-http-503-fixed-outage-notice"
+    },
+    {
+      "tap": {
+        "a11y": "更多选项"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "新建对话"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "新建对话"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "contains": "服务商暂时不可用，请稍后重试。"
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "model-failure-incomplete-fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "model-failure-incomplete-fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "服务返回的数据不完整，请检查模型接口再重试。"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "contains": "Retained incomplete fixture text."
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "已保留收到的部分内容，不代表任务已完成。"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "actual-incomplete-parser-partial-retained"
+    }
+  ]
+}
