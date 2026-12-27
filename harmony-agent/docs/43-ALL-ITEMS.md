@@ -3,6 +3,8 @@
 > 用户 2026-12-27：dot 接着推，推到完全做不动，再交回给 Claude。
 > 规矩、清单、对齐安卓的要求照旧（40、41 号）。说法不同的地方以这份为准。
 
+> 先后和几处卡住的定法，看 [44-NEXT-WAVES.md](44-NEXT-WAVES.md)。
+
 ## 1. 从哪里开始
 
 `origin/harmony/pang-claude`。`harmony/pang` 和九条 `harmony/pang-41-*` 都是它的前身，**全部直接快进过来**，不用再合一遍。
