@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import io.github.mangi.eta.agent.mcp.server.EtaMcpServerHost
+import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
 import io.github.mangi.eta.agent.runtime.StartupGuard
 import io.github.mangi.eta.agent.runtime.StartupTrace
@@ -180,6 +181,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
+                    PhoneSystemQuestion.AtLaunch()
                 }
             }
             contentReady = true

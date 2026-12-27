@@ -1,8 +1,4 @@
 <resources>
-    <string name="island42_question">Is this a HarmonyOS phone?</string>
-    <string name="island42_yes">Yes, HarmonyOS</string>
-    <string name="island42_no">No</string>
-    <string name="island42_note">This changes which permissions are shown, how progress appears and where the capsule sits.</string>
     <string name="island42_switch">Switch to Android?</string>
     <string name="island42_confirm">The capsule will move below the status bar.</string>
     <string name="island42_camera">Around the camera · %1$s</string>

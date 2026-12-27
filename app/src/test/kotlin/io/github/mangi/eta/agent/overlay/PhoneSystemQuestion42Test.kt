@@ -44,6 +44,7 @@ class PhoneSystemQuestion42Test {
         val previous = HarmonyContainer.detected
         val saved = Prefs.phoneSystem()
         val asked = prefs.getBoolean("phone_system_asked", false)
+        val optionsShown = prefs.getBoolean("phone_system_options_shown", false)
         var stage: Stage3TestPanel? = null
         var attached = 0
         lateinit var window: View
@@ -94,10 +95,11 @@ class PhoneSystemQuestion42Test {
             show(question)
             assertEquals(1, attached)
             assertFalse(HarmonyContainer.shouldAsk(activity))
+            assertFalse(HarmonyContainer.shouldAsk(activity, atLaunch = true))
             stage = Stage3TestPanel(activity) { body() }
             stage.advance(10)
             if (answer != null) {
-                val choice = activity.getString(if (answer) R.string.island42_yes else R.string.island42_no)
+                val choice = activity.getString(if (answer) R.string.phone_system_harmony else R.string.phone_system_android)
                 stage.click(stage.nodes().first { n ->
                     n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == choice }
                 })
@@ -121,7 +123,7 @@ class PhoneSystemQuestion42Test {
             stage?.close()
             HarmonyContainer.detected = previous
             Prefs.setPhoneSystem(saved)
-            prefs.edit().putBoolean("phone_system_asked", asked).apply()
+            prefs.edit().putBoolean("phone_system_asked", asked).putBoolean("phone_system_options_shown", optionsShown).apply()
             host.pause().stop().destroy()
         }
     }

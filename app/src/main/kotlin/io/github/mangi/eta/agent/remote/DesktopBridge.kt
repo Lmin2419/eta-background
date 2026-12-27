@@ -357,7 +357,9 @@ internal object DesktopBridge {
     }
 
     suspend fun refreshCatalog() {
-        runCatching { client.call("models.list").jsonObject }.getOrNull()?.let { _catalog.value = DesktopBridgeProtocol.parseCatalog(it) }
+        // 切换模型时重新取电脑校验过的清单。刷新失败保留上一份，不把断线当成未配置。
+        val data = try { client.call("models.list") as? JsonObject } catch (_: DesktopBridgeException) { null }
+        if (data != null) _catalog.value = DesktopBridgeProtocol.parseCatalog(data)
     }
 
     suspend fun createSession(workspaceId: String?, cwd: String?, agentPreset: String? = null): DesktopCreatedSession {

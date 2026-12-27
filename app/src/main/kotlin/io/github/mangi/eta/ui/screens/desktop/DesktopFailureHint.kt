@@ -6,6 +6,8 @@ import io.github.mangi.eta.agent.remote.DesktopAgentPreset
 internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean = false) {
     Key(R.string.desk37_need_key, true),
     Model(R.string.desk37_model, true),
+    ImageInput(R.string.desktop_model_no_images, true),
+    Effort(R.string.desktop_model_no_effort, true),
     Workspace(R.string.desk37_workspace),
     Preset(R.string.desk37_preset),
     Search(R.string.desk37_search),
@@ -15,8 +17,15 @@ internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean 
     DuplicateHost(R.string.desk39_duplicate_host),
     SessionIdentity(R.string.desk39_missing_session),
     WorkspaceMovedUnconfirmed(R.string.desk39_workspace_moved_unconfirmed),
-    RateLimit(R.string.desk39_rate_limit),
+    RateLimit(R.string.desk39_rate_limit);
+
+    // 只有服务商明说没配置才这样写。临时不可用、没权限也能换模型，但原因不同。
+    fun labelFor(message: String?): Int =
+        if (this == Model && message?.contains(MISSING_MODEL, ignoreCase = true) == true)
+            R.string.desktop_model_not_configured else label
 }
+
+private const val MISSING_MODEL = "no configured model"
 
 // DSH can report a configuration failure on the first turn, after sessions.create succeeded.
 // Do not treat account login as proof that every provider has a key.
@@ -29,15 +38,24 @@ internal fun desktopFailureHint(code: String, message: String?): DesktopFailureH
         code in setOf("session-create/no-id", "bad-response") -> DesktopFailureHint.SessionIdentity
         code in setOf("workspace/not-found", "workspace/archived", "workspace/invalid") ||
             ("workspace" in text && "archived" in text) -> DesktopFailureHint.Workspace
-        code in setOf("preset/not-found", "preset/invalid") -> DesktopFailureHint.Preset
+        code in setOf("preset/not-found", "preset/invalid", "agent-preset/conflict") -> DesktopFailureHint.Preset
         code in setOf("login/required", "auth/login-required") || "not logged in" in text ||
             "sign in required" in text -> DesktopFailureHint.Login
-        code == "model/not-found" -> DesktopFailureHint.Model
+        MISSING_MODEL in text -> DesktopFailureHint.Model
+        "model" in text && "does not support image input" in text -> DesktopFailureHint.ImageInput
+        code == "UNSUPPORTED_REASONING_EFFORT" || "does not support reasoning effort" in text -> DesktopFailureHint.Effort
         "eaddrinuse" in text || "address already in use" in text -> DesktopFailureHint.DuplicateHost
         code == "service/unavailable" || "service not ready" in text ||
             "plugin not loaded" in text -> DesktopFailureHint.HostReady
         "no api key" in text || "missing api key" in text || "invalid api key" in text ||
-            "api key is required" in text -> DesktopFailureHint.Key
+            "api key is required" in text || "no credential for provider route" in text ||
+            "provider credentials are unavailable" in text || "the api key resolved from" in text ||
+            code in setOf("MISSING_CREDENTIAL", "INVALID_CREDENTIAL") -> DesktopFailureHint.Key
+        code in setOf("model/not-found", "UNKNOWN_MODEL", "NO_ADAPTER", "session/model-unavailable",
+            "session/provider-models-unavailable", "models/provider-models-unavailable") ||
+            "select an available model before sending a message" in text ||
+            "no adapter registered for provider" in text || "pi-ai adapter does not own provider" in text ||
+            ("provider" in text && "has no available models" in text) -> DesktopFailureHint.Model
         "model" in text && listOf("unavailable", "not found", "not available", "not supported",
             "unknown", "disabled", "no access", "does not exist").any(text::contains) -> DesktopFailureHint.Model
         "agent preset" in text || "agentpreset" in text -> DesktopFailureHint.Preset
