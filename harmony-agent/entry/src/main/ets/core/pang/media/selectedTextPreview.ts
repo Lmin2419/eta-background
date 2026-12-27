@@ -21,18 +21,22 @@ export interface LocalTextSlice {
  */
 export interface LocalTextPage { readonly first:number; readonly slice:LocalTextSlice; }
 export const LOCAL_TEXT_PAGE_LINES=100;
+// Android DocumentPreview.kt asks DocumentReader for a 16,000-character excerpt.
+// The complete-file product presentation uses a conservative byte bound within
+// that budget, independently of the existing 512-byte fixture contract.
+export const PRODUCT_TEXT_MAX_BYTES=16000;
 
 /** The prepared pages contain only the already-selected literal display text.
  * No byte buffer, URI or path remains in the page receipt. */
-export function prepareSelectedTextPages(input:SelectedTextBytes):readonly LocalTextPage[]|null {
+function prepareTextPagesWithin(input:SelectedTextBytes,maxBytes:number):readonly LocalTextPage[]|null {
   if(!input)return null;
   const c=input.candidate,b=input.bytes;
   if(!c||!c.id||c.status!=='preflight-only'||!['text/plain','text/markdown'].includes(c.mimeType)||
-    !(b instanceof Uint8Array)||b.length!==c.sizeBytes||b.length>ATTACHMENT_PREFIX_BYTES||b.length===0)return null;
+    !(b instanceof Uint8Array)||b.length!==c.sizeBytes||b.length>maxBytes||b.length===0)return null;
   const copy=new Uint8Array(b.length);copy.set(b);
   try {
     const preflight=new AttachmentPreviewSelection(),generation=preflight.begin();
-    if(preflight.complete(generation,[{displayName:c.displayName,mimeType:c.mimeType,sizeBytes:c.sizeBytes,header:copy}])!=='accepted')return null;
+    if(preflight.complete(generation,[{displayName:c.displayName,mimeType:c.mimeType,sizeBytes:c.sizeBytes,header:copy.slice(0,ATTACHMENT_PREFIX_BYTES)}])!=='accepted')return null;
     let source:string;
     // decodeURIComponent rejects overlong sequences, malformed surrogates and truncated UTF-8.
     try{source=decodeURIComponent(Array.from(copy,v=>'%'+v.toString(16).padStart(2,'0')).join(''));}catch(_){return null;}
@@ -60,6 +64,15 @@ export function prepareSelectedTextPages(input:SelectedTextBytes):readonly Local
     }
     return Object.freeze(pages);
   }finally{copy.fill(0);}
+}
+
+/** Preserve the existing bounded fixture and preview contract. */
+export function prepareSelectedTextPages(input:SelectedTextBytes):readonly LocalTextPage[]|null {
+  return prepareTextPagesWithin(input,ATTACHMENT_PREFIX_BYTES);
+}
+/** A complete selected file, bounded to the product preview budget. */
+export function prepareProductSelectedTextPages(input:SelectedTextBytes):readonly LocalTextPage[]|null {
+  return prepareTextPagesWithin(input,PRODUCT_TEXT_MAX_BYTES);
 }
 
 /** Preserve the initial preview contract for existing callers. */
