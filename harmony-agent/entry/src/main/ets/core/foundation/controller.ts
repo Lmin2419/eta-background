@@ -20,6 +20,7 @@ import { chatToolSteps } from '../pang/chat/chatToolSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
 import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
 import { ConversationRepository, ConversationSummary, Conversation, ChatTurn, TurnStatus, statusLabel } from '../conversations';
+import { BackupPort, BackupPlan } from '../pang/data/androidBackup';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
 import { HttpTransport } from '../model';
@@ -86,6 +87,7 @@ export interface FoundationDependencies {
   /** Optional so tests and the preview can run without a persistent log. */
   modelPresets?:ModelPresetRepository;
   /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
+  backup?:BackupPort;
   chatTools?:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>;
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
   memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
@@ -403,7 +405,26 @@ export class FoundationController {
     // Typing stays local to the composer. Streaming and the message list are not rebuilt per keystroke.
   }
   viewport(id: string, scroll: number, followBottom: boolean): void { if (id) this.ports.drafts.setViewport(id, scroll, followBottom); }
+  private restoring=false;
+  async applyAndroidBackup(plan:BackupPlan):Promise<void>{
+    const stack=this.navigation.linePages.snapshot();
+    if(!this.ready||this.busy||!this.ports.backup||this.runtime.active()||this.queuedHandoffs.size||
+       stack[stack.length-1]?.name!=='DataBackup')throw Error('BACKUP_BUSY');
+    this.busy=true;this.restoring=true;clearTimeout(this.draftTimer);this.changed();
+    try{
+      await this.ports.drafts.flush();
+      if(this.runtime.active()||this.ports.chats.snapshot().conversations.some(c=>c.turns.some(t=>t.status==='running')))throw Error('BACKUP_BUSY');
+      await this.ports.backup.apply(plan);
+      for(const chat of this.ports.chats.snapshot().conversations)this.runtime.forget(chat.id);
+      this.edits.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
+      this.ports.drafts.acceptCleared();
+      this.ports.profiles.clearSessionKeys();this.ports.profiles.document=plan.profiles;
+      this.inputVersion++;this.search='';this.modelQuery='';this.providerSearch='';
+      this.ports.chats.acceptCommitted(JSON.stringify(plan.chats));
+    }finally{this.restoring=false;this.busy=false;this.changed();}
+  }
   async flush(): Promise<void> {
+    if(this.restoring)return;
     clearTimeout(this.draftTimer);
     if (!this.isForeground) try { await this.runtime.checkpointActive(); }
     catch (_) { this.log('storage', '后台回复保存未完成'); }

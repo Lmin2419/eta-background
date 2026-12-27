@@ -1,6 +1,42 @@
 {
   "string": [
     {
+      "name": "backup_encrypted_export",
+      "value": "匯出加密備份"
+    },
+    {
+      "name": "backup_encrypted_export_summary",
+      "value": "用密碼保護備份檔案"
+    },
+    {
+      "name": "backup_encryption_unreadable",
+      "value": "密碼錯誤或備份檔案已損毀"
+    },
+    {
+      "name": "backup_encryption_version",
+      "value": "此版本無法讀取該加密備份"
+    },
+    {
+      "name": "backup_password",
+      "value": "備份密碼"
+    },
+    {
+      "name": "backup_password_keep",
+      "value": "請記住密碼，還原這份備份時需要輸入。"
+    },
+    {
+      "name": "backup_password_mismatch",
+      "value": "兩次輸入的密碼不同"
+    },
+    {
+      "name": "backup_password_repeat",
+      "value": "再次輸入密碼"
+    },
+    {
+      "name": "backup_restore_complete",
+      "value": "資料已還原"
+    },
+    {
       "name": "longimage39_failed",
       "value": "未能產生或顯示完整預覽，請關閉後減少選取訊息重試。"
     },

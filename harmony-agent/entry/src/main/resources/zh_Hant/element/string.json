@@ -50,7 +50,7 @@
     },
     {
       "name": "action_export",
-      "value": "Export"
+      "value": "匯出"
     },
     {
       "name": "action_import",
@@ -1098,11 +1098,11 @@
     },
     {
       "name": "data_backup_export",
-      "value": "匯出資料"
+      "value": "匯出明文 JSON"
     },
     {
       "name": "data_backup_export_summary",
-      "value": "將對話、模型供應商與 MEMORY.md 儲存為 JSON 檔案"
+      "value": "儲存可直接閱讀的檔案，無需密碼"
     },
     {
       "name": "data_backup_exported",
@@ -1130,7 +1130,7 @@
     },
     {
       "name": "data_backup_import_summary",
-      "value": "從備份檔案取代對話、模型供應商與 MEMORY.md"
+      "value": "從加密備份或 JSON 檔案還原資料"
     },
     {
       "name": "data_backup_imported",
@@ -1142,7 +1142,7 @@
     },
     {
       "name": "data_backup_warning_summary",
-      "value": "檔案包含模型供應商 API Key，僅包含對話、模型供應商與 MEMORY.md。"
+      "value": "備份可能包含私人對話和模型供應商的金鑰。"
     },
     {
       "name": "data_backup_warning_title",
