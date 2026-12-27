@@ -24,11 +24,14 @@ export struct AgentChatInputBar {
   @State private inputTop: number = S.Dp0;
   private identity: string = '';
   private revision: number = -1;
+  private selectionStart:number=-1;
+  private selectionEnd:number=-1;
+  private holdingMic:boolean=false;
   private sentFromKeyboard: boolean = false;
   aboutToAppear(): void { this.syncInput(); }
   private syncInput(): void {
     if(this.identity!==this.state.chat.id||this.revision!==this.state.chat.inputVersion) {
-      this.identity=this.state.chat.id;this.revision=this.state.chat.inputVersion;this.text=this.state.chat.input;
+      this.selectionStart=-1;this.selectionEnd=-1;this.identity=this.state.chat.id;this.revision=this.state.chat.inputVersion;this.text=this.state.chat.input;
     }
     // 回复真的开始了才收键盘；没发出去就留着让人改。
     if(this.sentFromKeyboard&&this.state.chat.active){this.sentFromKeyboard=false;hideKeyboard(this.getUIContext());}
@@ -58,14 +61,58 @@ export struct AgentChatInputBar {
     }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityText($r('app.string.chat_stop')).onClick(()=>this.controller?.stop())
   }
+  private recording():boolean {
+    return this.state.voice.phase==='opening'||this.state.voice.phase==='listening'||this.state.voice.phase==='recognizing';
+  }
+  private speechText():ResourceStr {
+    const voice=this.state.voice;
+    if(voice.hold)return $r('app.string.voice_release_to_send');
+    if(voice.text)return voice.text;
+    if(voice.phase==='error')return $r('app.string.voice_no_speech');
+    return voice.phase==='listening'?$r('app.string.voice_listening'):$r('app.string.voice_recognizing');
+  }
+  @Builder private microphone(){
+    Button({type:ButtonType.Normal}){
+      Image($r('app.media.ic_rounded_mic')).width(C.ActionIconSize).height(C.ActionIconSize)
+        .fillColor(this.recording()?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
+    }.id('pang-dictate').width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+      .accessibilityText(this.recording()?$r('app.string.speech_dictation_finish'):$r('app.string.speech_dictation'))
+      .onTouch((event:TouchEvent)=>{
+        if(!this.holdingMic)return;
+        const touch=event.changedTouches[0];
+        if(event.type===TouchType.Cancel||(touch&&(touch.x<0||touch.y<0||touch.x>C.ActionSize||touch.y>C.ActionSize))){
+          this.holdingMic=false;this.controller?.voice.stop();
+        }
+      })
+      .gesture(GestureGroup(GestureMode.Exclusive,
+        LongPressGesture().onAction(()=>{
+          if(!this.recording()&&!this.holdingMic){
+            this.holdingMic=true;EtaHaptics.perform(EtaHaptic.LongPress);this.controller?.dictate(true,this.selectionStart,this.selectionEnd);
+          }
+        }).onActionEnd(()=>{if(this.holdingMic)void this.controller?.voice.finish();this.holdingMic=false;})
+          .onActionCancel(()=>{if(this.holdingMic)this.controller?.voice.stop();this.holdingMic=false;}),
+        TapGesture().onAction(()=>{
+          if(this.recording())void this.controller?.voice.finish();
+          else this.controller?.dictate(false,this.selectionStart,this.selectionEnd);
+        })
+      ))
+  }
   @Builder private composer() {
     Column() {
+      if(this.recording()||this.state.voice.phase==='error'){
+        Row({space:S.Dp8}){
+          Text(this.speechText()).id('pang-voice-feedback').layoutWeight(1).fontSize(F.Body2).maxLines(3)
+            .fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          Button($r('app.string.action_cancel')).fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
+        }.width('100%').padding(S.Dp8)
+      }
       if(this.state.chat.attachments?.length){ChatAttachmentStrip({controller:this.controller,refs:this.state.chat.attachments||[],draft:true})}
       TextArea({text:this.text,placeholder:this.state.chat.active?$r('app.string.chat_eta_working'):$r('app.string.chat_input_hint')})
         .id('eta-composer').fontSize(F.Body1).lineHeight(C.InputLineHeight).fontColor($r('app.color.miuix_on_surface'))
         .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
         .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp40})
         .padding({left:S.Dp8,right:S.Dp8,top:S.Dp6,bottom:S.Dp6}).backgroundColor($r('app.color.eta_transparent'))
+        .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;})
         .onChange((value:string)=>{this.text=value;this.controller?.draft(value);})
       Row() {
         if(this.state.chat.messageEdit) {
@@ -77,6 +124,7 @@ export struct AgentChatInputBar {
         else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
         AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
+        if(this.state.voice.available&&!this.state.chat.messageEdit){this.microphone()}
         Button({type:ButtonType.Normal}) {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))

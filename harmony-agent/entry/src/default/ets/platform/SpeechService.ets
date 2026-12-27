@@ -3,6 +3,7 @@ import { audio } from '@kit.AudioKit';
 import { common, abilityAccessCtrl } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { speechChunks, speechPlaybackCompleted } from '../../../main/ets/core/audio';
+import { VoiceStatus } from '../../../main/ets/core/speech/voiceSession';
 export class SpeechService {
  static readonly supported=true;
  private static visible=true;
@@ -15,32 +16,42 @@ export class SpeechService {
  private speaker:textToSpeech.TextToSpeechEngine|undefined;
  private session='';private generation=0;private timer:number=-1;
  private chunks:string[]=[];private cursor=0;private paused=false;private activeSpeechRequest='';private speechCleanupFailed=false;
- private onText:(text:string)=>void=()=>{};
- private onStatus:(text:string)=>void=()=>{};
+
+ private onStatus:VoiceStatus=()=>{};
  constructor(){SpeechService.active=this;}
- private async engine(result:(text:string)=>void,status:(text:string)=>void):Promise<number>{
-  this.cancel();this.onText=result;this.onStatus=status;const gen=this.generation;
+ private async engine(result:(text:string)=>void,status:VoiceStatus):Promise<number>{
+  this.cancel();this.onStatus=status;const gen=this.generation;
   const engine=await speechRecognizer.createEngine({language:'zh-CN',online:1});if(gen!==this.generation){engine.shutdown();throw new Error('语音已取消');}
   this.recognizer=engine;this.session=util.generateRandomUUID();let committed='';
-  engine.setListener({onStart:():void=>status('正在听…'),onEvent:():void=>{},onResult:(_id:string,r:speechRecognizer.SpeechRecognitionResult):void=>{if(gen!==this.generation)return;const text=committed+r.result;if(r.isFinal)committed=text;result(text.slice(0,8000));},onComplete:():void=>{if(gen===this.generation){status('转写完成，请检查后发送');this.cancel();}},onError:(_id:string,code:number):void=>{if(gen===this.generation){status('语音服务不可用：'+code+'；请检查离线语音资源');this.cancel();}}});
+  engine.setListener({onStart:():void=>status('正在听…'),onEvent:():void=>{},onResult:(_id:string,r:speechRecognizer.SpeechRecognitionResult):void=>{if(gen!==this.generation)return;const text=committed+r.result;if(r.isFinal)committed=text;result(text.slice(0,8000));},onComplete:():void=>{if(gen===this.generation){this.cancel();status('转写完成，请检查后发送','completed');}},onError:(_id:string,code:number):void=>{if(gen===this.generation){this.cancel();status('语音服务不可用：'+code+'；请检查离线语音资源','failed');}}});
   engine.startListening({sessionId:this.session,audioInfo:{audioType:'pcm',sampleRate:16000,soundChannel:1,sampleBit:16}});return gen;
  }
- async start(context:common.UIAbilityContext,result:(text:string)=>void,status:(text:string)=>void):Promise<void>{
-  const permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);if(permission.authResults.some(v=>v!==0))throw new Error('未授予麦克风权限');
+ async start(context:common.UIAbilityContext,result:(text:string)=>void,status:VoiceStatus):Promise<void>{
+  this.cancel();const request=this.generation;
+  const permission=await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context,['ohos.permission.MICROPHONE']);
+  if(request!==this.generation)return;
+  if(permission.authResults.length!==1||permission.authResults[0]!==0)throw new Error('未授予麦克风权限');
   if(!SpeechService.visible)throw new Error('请在助手前台使用语音输入');
   const gen=await this.engine(result,status);
   try{const capturer=await audio.createAudioCapturer({streamInfo:{samplingRate:audio.AudioSamplingRate.SAMPLE_RATE_16000,channels:audio.AudioChannel.CHANNEL_1,sampleFormat:audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,encodingType:audio.AudioEncodingType.ENCODING_TYPE_RAW},capturerInfo:{source:audio.SourceType.SOURCE_TYPE_MIC,capturerFlags:0}});if(gen!==this.generation){await capturer.release();return;}this.capturer=capturer;
-   capturer.on('readData',(buffer:ArrayBuffer):void=>{if(gen!==this.generation)return;try{this.recognizer?.writeAudio(this.session,new Uint8Array(buffer));}catch(_){status('语音写入失败');this.cancel();}});await capturer.start();this.timer=setTimeout(()=>{void this.finish();},60000);
-  }catch(e){this.cancel();throw e as Error;}
+   capturer.on('readData',(buffer:ArrayBuffer):void=>{if(gen!==this.generation)return;try{this.recognizer?.writeAudio(this.session,new Uint8Array(buffer));}catch(_){this.cancel();status('语音写入失败','failed');}});await capturer.start();if(gen===this.generation)this.timer=setTimeout(()=>{if(gen===this.generation)void this.finish();},60000);
+  }catch(e){if(gen===this.generation)this.cancel();throw e as Error;}
  }
- async transcribe(pcm:Uint8Array,result:(text:string)=>void,status:(text:string)=>void):Promise<void>{
+ async transcribe(pcm:Uint8Array,result:(text:string)=>void,status:VoiceStatus):Promise<void>{
   const gen=await this.engine(result,status);status('正在转写所选音频…');
   for(let at=0;at<pcm.length;at+=3200){if(gen!==this.generation)return;this.recognizer?.writeAudio(this.session,pcm.slice(at,at+3200));await new Promise<void>(resolve=>setTimeout(resolve,100));}
   if(gen===this.generation){this.recognizer?.finish(this.session);this.timer=setTimeout(()=>this.cancel(),15000);}
  }
- async finish():Promise<void>{clearTimeout(this.timer);const c=this.capturer;this.capturer=undefined;if(c){await c.stop().catch(()=>{});await c.release().catch(()=>{});}this.recognizer?.finish(this.session);this.timer=setTimeout(()=>this.cancel(),15000);}
- cancel():void{this.generation++;clearTimeout(this.timer);const c=this.capturer;this.capturer=undefined;if(c)void c.stop().catch(()=>{}).finally(()=>c.release().catch(()=>{}));try{this.recognizer?.cancel(this.session);this.recognizer?.shutdown();}catch(_){}this.recognizer=undefined;}
- async speak(text:string,status:(text:string)=>void):Promise<void>{
+ async finish():Promise<void>{
+  clearTimeout(this.timer);const gen=this.generation,c=this.capturer;this.capturer=undefined;
+  if(c){await c.stop().catch(()=>{});await c.release().catch(()=>{});}
+  if(gen!==this.generation||!this.recognizer)return;
+  const status=this.onStatus;
+  this.timer=setTimeout(()=>{if(gen===this.generation){this.cancel();status('语音识别服务无响应，请重试','failed');}},15000);
+  try{this.recognizer.finish(this.session);}catch(_){if(gen===this.generation){this.cancel();status('语音识别不可用','failed');}}
+ }
+ cancel():void{this.generation++;clearTimeout(this.timer);const c=this.capturer;this.capturer=undefined;if(c)void c.stop().catch(()=>{}).finally(()=>c.release().catch(()=>{}));const engine=this.recognizer;this.recognizer=undefined;this.onStatus=()=>{};try{engine?.cancel(this.session);}catch(_){}try{engine?.shutdown();}catch(_){}}
+ async speak(text:string,status:VoiceStatus):Promise<void>{
   this.stopSpeaking();if(this.speechCleanupFailed)throw new Error('播报服务释放失败，请重新打开应用');if(!SpeechService.visible)throw new Error('请在助手前台使用播报');this.chunks=speechChunks(text);this.cursor=0;this.paused=false;if(!this.chunks.length)throw new Error('没有可播报的文字');
   const gen=this.speechGeneration;const speaker=await textToSpeech.createEngine({language:'zh-CN',person:13,online:1});if(gen!==this.speechGeneration||!SpeechService.visible){try{speaker.shutdown();}catch(_){this.speechCleanupFailed=true;}return;}this.speaker=speaker;
   this.speaker.setListener({onStart:(id:string):void=>{if(gen===this.speechGeneration&&!this.paused&&id===this.activeSpeechRequest&&id)status('正在播报');},

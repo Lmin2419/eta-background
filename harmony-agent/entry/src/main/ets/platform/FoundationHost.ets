@@ -1,3 +1,4 @@
+import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt @ 3b1794d.
@@ -74,6 +75,7 @@ export class FoundationHost {
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
     const dependencies: FoundationDependencies = {
+      voice:new HarmonyVoiceDevice(context),
       desktop:createDesktopClient(),
       toolSettings,
       chatNotifications,
