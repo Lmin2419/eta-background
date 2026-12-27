@@ -8,6 +8,7 @@ import { tableCellAlignment, tableCellRenderKey, tableColumnWidths } from '../..
 import { renderKey, syncSlots } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaMarkdownFonts as F, EtaMarkdownDefaults as M, MiuixFontSizes as MF } from '../../../core/eta/tokens';
 import { copyEtaText } from '../../../platform/EtaTextActions';
+import { InlineMathSourceRange } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTextView } from './MarkdownText';
 import { BoundedMathBlock } from './BoundedMathBlock';
 import { codePreviewEnd, ordinaryCodePreview } from '../../../core/pang/chat/codePreview';
@@ -137,6 +138,7 @@ struct MarkdownBlockView {
   @Prop startedKeys:number[]=[];
   @Prop mathLayoutReady:boolean=true;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
+  private mathSources():InlineMathSourceRange[]{return this.slot.value.kind==='paragraph'?this.slot.value.inlineMathSources||[]:[];}
   private text():MarkdownText {return this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'||this.slot.value.kind==='code'?this.slot.value.text:plainText('');}
   private ordinaryCodeText():MarkdownText {
     const block=this.slot.value as MarkdownCode;
@@ -180,7 +182,7 @@ struct MarkdownBlockView {
   private alertColor():Resource {const kind=(this.slot.value as MarkdownAlert).alertKind;return kind==='Tip'?$r('app.color.eta_status_success'):kind==='Important'?$r('app.color.eta_markdown_important'):kind==='Warning'?$r('app.color.eta_status_warning'):kind==='Caution'?$r('app.color.miuix_error'):$r('app.color.miuix_primary');}
   build(){Column(){
     if(this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'){
-      MarkdownTextView({value:this.text(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp16:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
+      MarkdownTextView({value:this.text(),mathSources:this.mathSources(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp16:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
     }else if(this.slot.value.kind==='code'&&!this.slot.value.isMath){
       this.ordinaryCode()
     }else if(this.slot.value.kind==='code'){
