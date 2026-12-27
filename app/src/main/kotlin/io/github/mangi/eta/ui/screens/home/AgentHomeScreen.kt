@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import io.github.mangi.eta.ui.components.LocalCompactionHistorySummaries
+import io.github.mangi.eta.ui.components.LocalRegenerateWithModel
+import io.github.mangi.eta.ui.components.RegenerateWithModelSupport
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -72,9 +78,9 @@ internal fun AgentHomeScreen(
         previous != null && previous != savedKey && !(isDraftCompositionKey(previous) && !isDraftCompositionKey(savedKey))
     }
     SideEffect { lastKey[0] = savedKey }
-    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
-    val contentAlpha = remember(savedKey) { androidx.compose.animation.core.Animatable(if (fadeIn) 0f else 1f) }
-    androidx.compose.runtime.LaunchedEffect(contentAlpha) {
+    val motion = EtaTheme.motion
+    val contentAlpha = remember(savedKey) { Animatable(if (fadeIn) 0f else 1f) }
+    LaunchedEffect(contentAlpha) {
         if (contentAlpha.value < 1f) contentAlpha.animateTo(1f, motion.inkIn())
     }
     savedConversations.SaveableStateProvider(savedKey) {
@@ -98,9 +104,9 @@ internal fun AgentHomeScreen(
                     LocalChatHomeShortcuts provides homeShortcuts,
                     LocalRoleplayChat provides state.roleplayChatUi(),
                     LocalAgentBrowserSession provides browser,
-                    io.github.mangi.eta.ui.components.LocalCompactionHistorySummaries provides compactionSummaries,
-                    io.github.mangi.eta.ui.components.LocalRegenerateWithModel provides remember(modelPickerState, onAction) {
-                        io.github.mangi.eta.ui.components.RegenerateWithModelSupport(modelPickerState) { id, modelId ->
+                    LocalCompactionHistorySummaries provides compactionSummaries,
+                    LocalRegenerateWithModel provides remember(modelPickerState, onAction) {
+                        RegenerateWithModelSupport(modelPickerState) { id, modelId ->
                             onAction(AgentHomeAction.RegenerateWithModel(id, modelId))
                         }
                     },

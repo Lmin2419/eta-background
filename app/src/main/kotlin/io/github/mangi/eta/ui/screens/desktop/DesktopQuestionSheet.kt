@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.border
@@ -88,10 +94,10 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                     target.callId != null -> DesktopBridge.replyQuestion(target.sessionId, target.callId, answers)
                     else -> false
                 }
-                if (!accepted) io.github.mangi.eta.ui.components.EtaToastCenter.show(context, resources.getString(R.string.desktop_question_closed), Toast.LENGTH_SHORT)
+                if (!accepted) EtaToastCenter.show(context, resources.getString(R.string.desktop_question_closed), Toast.LENGTH_SHORT)
                 onDismiss()
             } catch (error: DesktopBridgeException) {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(context, error.display(resources), Toast.LENGTH_SHORT)
+                EtaToastCenter.show(context, error.display(resources), Toast.LENGTH_SHORT)
             } finally {
                 sending = false
             }
@@ -128,7 +134,7 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                             onValueChange = { customs[item.id] = it },
                             label = stringResource(R.string.desktop_plan_feedback),
                             modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             EtaButton(
@@ -182,7 +188,7 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                             },
                             label = stringResource(if (item.options.isEmpty()) R.string.desktop_question_answer else R.string.desktop_question_other),
                             modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
                         )
                     }
                 }
@@ -213,19 +219,19 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
 private fun QuestionOption(label: String, description: String?, picked: Boolean, multiple: Boolean, onClick: () -> Unit) {
     val colors = EtaTheme.colors
     val shape = EtaTheme.shapes.radiusLg
-    val role = if (multiple) androidx.compose.ui.semantics.Role.Checkbox else androidx.compose.ui.semantics.Role.RadioButton
+    val role = if (multiple) Role.Checkbox else Role.RadioButton
     Row(
         Modifier.fillMaxWidth().clip(shape).background(colors.controlFill)
             .then(if (picked) Modifier.border(1.5.dp, colors.textPrimary, shape) else Modifier)
             .selectable(selected = picked, role = role, onClick = onClick)
             .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
             if (description != null) Text(description, style = EtaTheme.type.footnote, color = colors.textSecondary)
         }
-        if (picked) top.yukonga.miuix.kmp.basic.Icon(io.github.mangi.eta.ui.components.EtaSymbols.CheckCircleFilled, null,
+        if (picked) top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.CheckCircleFilled, null,
             Modifier.size(20.dp), tint = colors.textPrimary)
     }
 }

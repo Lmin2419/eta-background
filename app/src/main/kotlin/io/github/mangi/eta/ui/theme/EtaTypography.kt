@@ -71,8 +71,8 @@ object EtaTypography {
  * 用它让文字仍按 PANG 的字重显示。系统字体按 600 字重取一次，中文跟着系统回退到同一档字重。
  */
 internal object EtaFixedWeight {
-    val SemiBold: androidx.compose.ui.text.font.FontFamily by lazy {
-        androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Typeface(
+    val SemiBold: FontFamily by lazy {
+        FontFamily(androidx.compose.ui.text.font.Typeface(
             android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)))
     }
 }

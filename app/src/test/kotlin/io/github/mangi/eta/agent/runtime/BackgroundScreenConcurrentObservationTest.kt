@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -69,8 +70,7 @@ class BackgroundScreenConcurrentObservationTest {
             // Cleanup runs on the maintenance thread; wait until it has released the binding.
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
             var after = JSONObject(tools.execute("screen_dump", "{}")!!)
-            while (after.optString("code") == "CLEANUP_PENDING" && System.nanoTime() < deadline) {
-                Thread.sleep(10)
+            awaitUntil(deadline, { after.optString("code") != "CLEANUP_PENDING" }) {
                 after = JSONObject(tools.execute("screen_dump", "{}")!!)
             }
             assertEquals("NO_SESSION", after.getString("code"))

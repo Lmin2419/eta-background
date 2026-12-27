@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.markdown
 
+import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.SideEffect
+import io.github.mangi.eta.ui.theme.EtaMotion
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -295,13 +299,13 @@ internal class SmoothTextRevealState(
 }
 
 @Composable
-@androidx.compose.runtime.NonRestartableComposable
+@NonRestartableComposable
 internal fun rememberSmoothTextRevealState(
     key: RevealBlockKey,
     coordinator: SmoothTextRevealCoordinator,
 ): SmoothTextRevealState {
     coordinator.onParagraphCommit?.let { observer ->
-        androidx.compose.runtime.SideEffect { observer(key.sourceOffset) }
+        SideEffect { observer(key.sourceOffset) }
     }
     return remember(key, coordinator) { SmoothTextRevealState(key, coordinator) }
 }
@@ -378,7 +382,7 @@ internal class SmoothTextRevealNode(
     // 流式收尾：显现追上目标后，尾巴再用约 120ms 淡完，不在最后一帧「啪」地变实。
     private var settleLayout: TextLayoutResult? = null
     private var settle = 0f
-    private var settleJob: kotlinx.coroutines.Job? = null
+    private var settleJob: Job? = null
     private var sawPartial = false
     private val tailPaths = arrayOfNulls<Path>(TailBuckets)
     private var tailKey: Any? = null
@@ -441,7 +445,7 @@ internal class SmoothTextRevealNode(
             val started = withFrameNanos { it }
             while (settle < TailWidth) {
                 val now = withFrameNanos { it }
-                settle = ((now - started) / 1_000_000f / io.github.mangi.eta.ui.theme.EtaMotion.StreamSettleMillis * TailWidth).coerceAtMost(TailWidth.toFloat())
+                settle = ((now - started) / 1_000_000f / EtaMotion.StreamSettleMillis * TailWidth).coerceAtMost(TailWidth.toFloat())
                 invalidateDraw()
             }
         }
@@ -659,7 +663,7 @@ internal fun updateGraphemeBoundaries(
 internal class RevealCadence {
     private var pace = 0f
     fun paceFor(backlog: Float, elapsedSeconds: Float): Float {
-        val response = io.github.mangi.eta.ui.theme.EtaMotion.StreamPaceSeconds
+        val response = EtaMotion.StreamPaceSeconds
         pace = when {
             backlog <= 0f -> 0f
             pace == 0f -> backlog

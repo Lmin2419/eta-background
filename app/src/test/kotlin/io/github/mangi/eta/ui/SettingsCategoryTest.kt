@@ -37,4 +37,16 @@ class SettingsCategoryTest {
         assertEquals(1, by.getValue(SettingsCategory.Tools).size)
         assertEquals(setOf(R.string.appearance_title, -7), by.searchGroups().last().rows.keys)
     }
+
+    @Test fun unavailableContainerSettingsCannotBeReintroducedBySearch() {
+        val ordinary = SettingsCategory.entries.flatMap { c -> c.sections.flatMap { it.rows.toList() } }
+        val groups = listOf(SettingsGroup("all", 0, ordinary.associateWith { {} }))
+        val visible = groups.byCategory(harmony = true).searchGroups().flatMap { it.rows.keys }
+        assertEquals(ordinary.filterNot { it in androidOnlySettings }, visible)
+        assertTrue(R.string.native_assistant_title !in visible)
+        assertTrue(R.string.ui_accessibility_enhancement_tools_8fd257 !in visible)
+        assertTrue(R.string.phone_system_title in visible)
+        assertTrue(R.string.speech_settings_title in visible)
+        assertEquals(ordinary, groups.byCategory().searchGroups().flatMap { it.rows.keys })
+    }
 }

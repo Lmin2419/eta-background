@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaButtonKind
+import io.github.mangi.eta.ui.model.ConversationPaneUiState
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -57,7 +61,7 @@ import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun FocusHome(
-    state: io.github.mangi.eta.ui.model.ConversationPaneUiState,
+    state: ConversationPaneUiState,
     modelLabel: String?,
     actions: ChatHubActions,
     openAll: () -> Unit,
@@ -71,7 +75,7 @@ internal fun FocusHome(
     val canSend = draft.isNotBlank()
     var focused by remember { mutableStateOf(false) }
     val expanded = focused || draft.isNotEmpty()
-    val sendInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val sendInteraction = remember { MutableInteractionSource() }
     val radius = EtaTheme.shapes.xl
     val shape = RoundedCornerShape(radius)
     val submit: () -> Unit = {
@@ -92,7 +96,7 @@ internal fun FocusHome(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EtaButton(stringResource(R.string.theme_all_conversations), openAll, kind = io.github.mangi.eta.ui.components.EtaButtonKind.Ghost)
+            EtaButton(stringResource(R.string.theme_all_conversations), openAll, kind = EtaButtonKind.Ghost)
             Box(Modifier.weight(1f)) { ThemeHomeHeader(title = null, onSearch = openAll, onVoice = null, onNew = actions.onCompose) }
         }
 
@@ -126,7 +130,7 @@ internal fun FocusHome(
                             textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
                             cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
                             minLines = 1, maxLines = 6,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, keyboardType = KeyboardType.Text),
                             keyboardActions = KeyboardActions(onSend = { submit() }),
                             decorationBox = { field ->
                                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp),

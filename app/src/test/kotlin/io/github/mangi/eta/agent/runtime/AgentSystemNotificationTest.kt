@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
@@ -161,6 +162,32 @@ class AgentSystemNotificationTest {
 
     private fun task(id: String, status: AgentOverlayStatus = AgentOverlayStatus.Reasoning, paused: Boolean = false) =
         TaskNotificationState(id, "chat-$id", "任务$id", status, "进度$id", paused)
+
+    @Test fun containerKeepsTheChatAndControlsWithoutRequestingAndroidLiveUpdates() {
+        HarmonyContainer.forTest = true
+        val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
+        val service = controller.get()
+        val manager = service.getSystemService(NotificationManager::class.java)
+        try {
+            AgentExecutionService.acquire(service, "container", onStop = {})
+            AgentExecutionService.updateTasks(service, listOf(task("container")))
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            val card = manager.activeNotifications.single().notification
+            assertFalse(AgentExecutionService.liveUpdatesAvailable(service))
+            assertFalse(card.extras.getBoolean("android.requestPromotedOngoing"))
+            assertEquals("chat-container",
+                shadowOf(card.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
+            assertEquals(listOf(AgentExecutionService.ACTION_PAUSE_RUN, AgentExecutionService.ACTION_STOP_RUN),
+                card.actions.map { shadowOf(it.actionIntent).savedIntent.action })
+        } finally {
+            HarmonyContainer.forTest = null
+            AgentExecutionService.release("container")
+            AgentExecutionService.updateTasks(service, emptyList())
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            controller.destroy()
+            manager.cancelAll()
+        }
+    }
 
     @Test fun concurrentTasksHaveSeparateCardsAndIndependentChatAndControls() {
         val controller = Robolectric.buildService(AgentExecutionService::class.java).create()

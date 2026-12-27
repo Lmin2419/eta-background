@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.export
 
+import android.text.SpannableStringBuilder
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -263,7 +264,7 @@ internal object ConversationLongImage {
             val column = if (question) cardWidth - cardInset * 2 else inner - answerIndent
             val label = makeLayout(if (question) labels.user else labels.assistant, labelSize, palette.secondary,
                 bold = true, column = column)
-            val text = android.text.SpannableStringBuilder().apply {
+            val text = SpannableStringBuilder().apply {
                 // 用户说的话原样画；回答按 Markdown 排好再画。
                 append(if (question) block.text else LongImageText((bodySize * 1.2f).toInt(), palette.secondary).styled(block.text))
                 if (block.omittedImages != 0) {

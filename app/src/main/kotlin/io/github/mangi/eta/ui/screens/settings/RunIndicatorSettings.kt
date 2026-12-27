@@ -83,6 +83,11 @@ private const val GLOW_OFF = 2
 /** 手机任务：流光（外观设置里的开关和样式）+ 进度显示在。 */
 @Composable
 internal fun PhoneRunIndicators(appearance: AppearanceSettings, update: ((AppearanceSettings) -> AppearanceSettings) -> Unit) {
+    if (rememberPhoneSystem().harmony) {
+        // 手机流光只在实际操作屏幕时出现，卓易通没有这项能力。
+        TaskProgressSurfacePreference(LocalContext.current, Prefs.localAgentPreferences())
+        return
+    }
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.run_indicators_glow),
         summary = stringResource(R.string.run_indicators_phone_glow_summary),
@@ -119,8 +124,10 @@ internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
         },
     )
     EtaPreferenceDivider(hasLeading = false)
-    val surfaces = DesktopProgressSurface.entries
-    val surface = prefs.progressSurface
+    val harmony = rememberPhoneSystem().harmony
+    val surfaces = DesktopProgressSurface.entries.filterNot { harmony && it == DesktopProgressSurface.SYSTEM }
+    // 和 DesktopLinkService 一样，旧的实况设置在卓易通用胶囊兜底，不覆盖切回安卓后的选择。
+    val surface = prefs.progressSurface.takeIf { it in surfaces } ?: DesktopProgressSurface.CAPSULE
     val drawable = rememberCapsuleDrawable(context)
     val summary = stringResource(when (surface) {
         DesktopProgressSurface.CAPSULE -> R.string.run_indicators_desktop_capsule_summary
@@ -132,11 +139,13 @@ internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
         summary = if (surface == DesktopProgressSurface.CAPSULE && !drawable) {
             summary + "\n" + stringResource(needsOverlayText(context))
         } else summary,
-        items = listOf(
-            stringResource(R.string.task_progress_surface_capsule),
-            stringResource(R.string.task_progress_surface_system),
-            stringResource(R.string.run_indicators_desktop_notification),
-        ),
+        items = surfaces.map {
+            stringResource(when (it) {
+                DesktopProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule
+                DesktopProgressSurface.SYSTEM -> R.string.task_progress_surface_system
+                DesktopProgressSurface.NOTIFICATION -> R.string.run_indicators_desktop_notification
+            })
+        },
         selectedIndex = surfaces.indexOf(surface),
         enabled = prefs.enabled,
         onSelectedIndexChange = { index ->
@@ -155,13 +164,13 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
     val draw = rememberCapsuleDrawable(context)
     val screen = LocalConfiguration.current
     val accessible = rememberOnResume { AgentAccessibilityService.current() != null }
-    val corrected = rememberOnResume { CameraHoles.corrected(CameraHoles.screen(context)) }
+    val corrected = rememberOnResume(screen) { CameraHoles.corrected(CameraHoles.screen(context)) }
     val place = remember(screen, around, phone.harmony, accessible, corrected) {
         CapsulePlacement.resolve(context, context.getSystemService(WindowManager::class.java),
             if (accessible) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
     }
     val normal = HarmonyContainer.detection(context) == HarmonyContainer.Detection.NO
-    val found = CameraHoles.current(context) != null
+    val found = rememberOnResume(screen) { CameraHoles.current(context) != null }
     PhoneSystemPicker(phone)
     EtaPreferenceDivider(hasLeading = false)
     CapsulePlacePicker(around) { next ->
@@ -172,20 +181,20 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
     }
     val misplaced = around && place.island == null
     val reason = stringResource(when (place.reason) {
-        Reason.ACCESSIBILITY -> R.string.island42_access
-        Reason.HARMONY -> R.string.island42_host
-        Reason.UNRECOGNIZED -> if (normal) R.string.island42_no_access else R.string.island42_unknown
-        Reason.ANDROID_CHOSEN -> R.string.island42_android
-        Reason.BELOW -> R.string.island42_manual
-        Reason.NO_CAMERA -> R.string.island42_no_camera
-        Reason.TOO_NARROW -> R.string.island42_narrow
+        Reason.ACCESSIBILITY -> R.string.task_island_access
+        Reason.HARMONY -> R.string.task_island_host
+        Reason.UNRECOGNIZED -> if (normal) R.string.task_island_no_access else R.string.task_island_unknown
+        Reason.ANDROID_CHOSEN -> R.string.task_island_android
+        Reason.BELOW -> R.string.task_island_manual
+        Reason.NO_CAMERA -> R.string.task_island_no_camera
+        Reason.TOO_NARROW -> R.string.task_island_narrow
     })
-    val position = stringResource(if (place.island == null) R.string.island42_below else R.string.island42_camera, reason)
-    val copyLabel = stringResource(R.string.island42_copy)
+    val position = stringResource(if (place.island == null) R.string.task_island_below else R.string.task_island_camera, reason)
+    val copyLabel = stringResource(R.string.task_island_copy)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
         Text(position,
             style = EtaTheme.type.footnote, color = if (misplaced) EtaTheme.colors.attentionText else EtaTheme.colors.textSecondary)
-        if (!draw) Text(stringResource(R.string.island42_allow),
+        if (!draw) Text(stringResource(R.string.task_island_allow),
             style = EtaTheme.type.footnote, color = EtaTheme.colors.attentionText)
         EtaButton(copyLabel, {
             runCatching {
@@ -194,19 +203,19 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
             }.onSuccess {
                 if (Build.VERSION.SDK_INT < 33) EtaToastCenter.show(context, R.string.copy_copied)
             }.onFailure {
-                EtaToastCenter.show(context, R.string.island42_copy_failed)
+                EtaToastCenter.show(context, R.string.task_island_copy_failed)
             }
         }, Modifier.padding(top = 8.dp))
         if (misplaced && place.reason in setOf(Reason.UNRECOGNIZED, Reason.ANDROID_CHOSEN)) {
             val button = Modifier.fillMaxWidth().padding(top = 8.dp)
             if (normal) {
-                EtaButton(stringResource(R.string.island42_enable), {
+                EtaButton(stringResource(R.string.task_island_enable), {
                     runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                        .onFailure { EtaToastCenter.show(context.applicationContext, R.string.island42_unavailable, Toast.LENGTH_SHORT) }
+                        .onFailure { EtaToastCenter.show(context.applicationContext, R.string.task_island_unavailable, Toast.LENGTH_SHORT) }
                 }, button)
             }
             if (!normal || place.reason == Reason.ANDROID_CHOSEN) {
-                EtaButton(stringResource(R.string.island42_fix), { phone.choose(true) }, button)
+                EtaButton(stringResource(R.string.task_island_fix), { phone.choose(true) }, button)
             }
         }
     }
@@ -255,9 +264,9 @@ private fun CapsulePlacePreview(around: Boolean) {
         .testTag(if (around) "capsule_around" else "capsule_below"),
         contentAlignment = Alignment.TopCenter) {
         Spacer(Modifier.padding(top = if (around) 4.dp else 16.dp).size(24.dp, 8.dp)
-            .background(colors.textPrimary, pill))
+            .background(colors.accent, pill))
         Spacer(Modifier.padding(top = 6.dp).size(4.dp)
-            .background(if (around) colors.surfaceRaised else colors.textPrimary, pill))
+            .background(if (around) colors.onAccent else colors.textSecondary, pill))
     }
 }
 
@@ -272,12 +281,18 @@ private fun needsOverlayText(context: Context): Int =
 
 /** 现在读一次，每次回到这页再读一次。 */
 @Composable
-private fun <T> rememberOnResume(read: () -> T): T {
-    var value by remember { mutableStateOf(read()) }
+internal fun <T> rememberOnResume(key: Any? = Unit, read: () -> T): T {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
+    var value by remember(lifecycle, key) { mutableStateOf(read()) }
+    DisposableEffect(lifecycle, key) {
+        // 刚加入已打开的页面也会同步收到 ON_RESUME，不要为滚进来的每一行查两遍系统。
+        var waiting = !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) value = read()
+            if (event == Lifecycle.Event.ON_PAUSE) waiting = true
+            if (event == Lifecycle.Event.ON_RESUME && waiting) {
+                waiting = false
+                value = read()
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -288,29 +303,35 @@ private fun <T> rememberOnResume(read: () -> T): T {
 /** 31.1：手机任务的进度显示在 自动 / 悬浮胶囊 / 系统实况通知。写入失败时提示，不改显示。 */
 @Composable
 internal fun TaskProgressSurfacePreference(context: Context, prefs: SharedPreferences?) {
-    val modes = TaskProgressSurface.entries
-    var mode by remember(prefs) { mutableStateOf(Prefs.taskProgressSurface(prefs)) }
+    val harmony = rememberPhoneSystem().harmony
+    val modes = TaskProgressSurface.entries.filterNot { harmony && it == TaskProgressSurface.AUTO }
+    var saved by remember(prefs) { mutableStateOf(Prefs.taskProgressSurface(prefs)) }
+    val mode = saved.takeIf { it in modes } ?: TaskProgressSurface.CAPSULE
     val drawable = rememberCapsuleDrawable(context)
     val summary = stringResource(when (mode) {
         TaskProgressSurface.AUTO -> R.string.task_progress_surface_auto_summary
         TaskProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule_summary
-        TaskProgressSurface.SYSTEM -> R.string.task_progress_surface_system_summary
+        TaskProgressSurface.SYSTEM -> if (harmony) R.string.run_indicators_desktop_notification_summary
+            else R.string.task_progress_surface_system_summary
     })
     val needsPermission = mode != TaskProgressSurface.SYSTEM && !drawable
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.task_progress_surface_title),
         summary = if (needsPermission) summary + "\n" + stringResource(needsOverlayText(context)) else summary,
-        items = listOf(
-            stringResource(R.string.task_progress_surface_auto),
-            stringResource(R.string.task_progress_surface_capsule),
-            stringResource(R.string.task_progress_surface_system),
-        ),
+        items = modes.map {
+            stringResource(when (it) {
+                TaskProgressSurface.AUTO -> R.string.task_progress_surface_auto
+                TaskProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule
+                TaskProgressSurface.SYSTEM -> if (harmony) R.string.run_indicators_desktop_notification
+                    else R.string.task_progress_surface_system
+            })
+        },
         selectedIndex = modes.indexOf(mode),
         enabled = prefs != null,
         onSelectedIndexChange = { index ->
             val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
             if (Prefs.setTaskProgressSurface(selected, prefs)) {
-                mode = selected
+                saved = selected
             } else {
                 EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
             }

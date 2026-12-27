@@ -411,6 +411,22 @@ class TaskIslandTest {
     }
 
     /** 2026-12-22 用户要求：应用全屏时收起来。缩回摄像头里、窗口只剩一像素、不接触摸；退出全屏再长出来，不重说那句话。 */
+    @Test fun fullscreenRemovesTheSpokenHintBeforeItFinishesFading() {
+        harmony()
+        panel.advance(140)
+        fun hasHint() = panel.nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG }
+        assertTrue(hasHint())
+        fullscreen.value = true
+        panel.advance(3)
+        assertTrue(touch.value.isEmpty())
+        assertTrue(!hasHint())
+        panel.advance(90)
+        assertEquals(1, window.value.height)
+        fullscreen.value = false
+        panel.advance(140)
+        assertTrue(hasHint() && touch.value.size == 2)
+    }
+
     @Test fun fullscreenTucksTheIslandIntoTheCamera() {
         phone()
         walk(TASK_CAPSULE_TAG, "full-before", 200, emptyList())
@@ -444,6 +460,34 @@ class TaskIslandTest {
         phone()
         walk(TASK_CAPSULE_TAG, "right", 60, listOf(60))
         toggle(); walk(TASK_CAPSULE_TAG, "right-open", 60, listOf(60))
+    }
+
+    @Test fun replacingAComputerSessionUnderTheFingerDoesNotOpenItsSuccessor() {
+        val rows = mutableStateOf(listOf(DesktopCapsuleTask("a", "排在前面"), DesktopCapsuleTask("b", "排在后面")))
+        val opened = mutableListOf<String>()
+        window.value = IntSize(plan.cardWidth, 900)
+        content.value = { DesktopTaskCapsule(rows.value, true, {}, { opened += it }, {}, island = plan) }
+        stage()
+        panel.advance(80)
+        fun point(title: String) = panel.nodes().first { node ->
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == title } == true
+        }.boundsInRoot.center
+        val down = android.os.SystemClock.uptimeMillis()
+        val p = point("排在前面")
+        panel.touch(android.view.MotionEvent.ACTION_DOWN, p.x, p.y, down)
+        panel.advance(5)
+        rows.value = listOf(DesktopCapsuleTask("c", "新来的"), rows.value.last())
+        panel.advance(18)
+        panel.touch(android.view.MotionEvent.ACTION_UP, p.x, p.y, down)
+        panel.advance(5)
+        assertTrue(opened.isEmpty())
+        val q = point("新来的")
+        val second = android.os.SystemClock.uptimeMillis()
+        panel.touch(android.view.MotionEvent.ACTION_DOWN, q.x, q.y, second)
+        panel.advance(4)
+        panel.touch(android.view.MotionEvent.ACTION_UP, q.x, q.y, second)
+        panel.advance(5)
+        assertEquals(listOf("c"), opened)
     }
 
     @Test fun desktopTasksUseTheSameIsland() {

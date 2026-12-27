@@ -1,0 +1,4 @@
+<resources>
+    <string name="conversation_pane_resize">调整列表宽度</string>
+    <string name="conversation_pane_recent">最近对话</string>
+</resources>

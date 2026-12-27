@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import java.time.DateTimeException
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.device.DeviceToolContract
 import java.time.Instant
@@ -94,7 +95,7 @@ internal class LogcatQuery(
         val nanos = groups[2].take(9).padEnd(9, '0').toLongOrNull() ?: return null
         val instant = try {
             Instant.ofEpochSecond(seconds, nanos)
-        } catch (_: java.time.DateTimeException) {
+        } catch (_: DateTimeException) {
             return null
         }
         return Line(raw, instant, groups[3].toIntOrNull() ?: return null, groups[4], groups[5].trim())

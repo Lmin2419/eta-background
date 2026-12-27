@@ -1,5 +1,12 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaFormField
+import io.github.mangi.eta.ui.components.EtaFormPage
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupItem
+import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -74,13 +81,13 @@ internal fun CharacterEditorScreen(
             return@MiuixScaffoldPage
         }
         // 苹果表单的写法：每一组输入都放进白色分组卡（以前直接铺在灰底上，和下面的卡片对不齐）。
-        item(key = "name") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = true) { CharacterTextField(stringResource(R.string.character_field_name), store.draftName, store::updateName, !store.busy, singleLine = true) } }
+        item(key = "name") { EtaPreferenceGroupItem(isFirst = true, isLast = true) { CharacterTextField(stringResource(R.string.character_field_name), store.draftName, store::updateName, !store.busy, singleLine = true) } }
         item(key = "description-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_section_description)) }
-        item(key = "description") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = true) { CharacterTextField(stringResource(R.string.character_field_description_label), card.description, { value -> store.updateDraft { it.withEdits(description = value) } }, !store.busy, minLines = 5) } }
+        item(key = "description") { EtaPreferenceGroupItem(isFirst = true, isLast = true) { CharacterTextField(stringResource(R.string.character_field_description_label), card.description, { value -> store.updateDraft { it.withEdits(description = value) } }, !store.busy, minLines = 5) } }
         item(key = "greeting-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_section_greetings)) }
-        item(key = "greeting") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_greeting_default), card.firstMessage, { value -> store.updateDraft { it.withEdits(firstMessage = value) } }, !store.busy) } }
+        item(key = "greeting") { EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_greeting_default), card.firstMessage, { value -> store.updateDraft { it.withEdits(firstMessage = value) } }, !store.busy) } }
         itemsIndexed(card.alternateGreetings, key = { index, _ -> "alternate-$index" }) { index, value ->
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = false) {
+            EtaPreferenceGroupItem(isFirst = false, isLast = false) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -95,7 +102,7 @@ internal fun CharacterEditorScreen(
                     minLines = 2,
                     maxLines = 14,
                     modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
                 )
                 EtaIconButton(
                     onClick = {
@@ -115,11 +122,11 @@ internal fun CharacterEditorScreen(
             }
         }
         item(key = "add-greeting") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = true) {
+            EtaPreferenceGroupItem(isFirst = false, isLast = true) {
                 // 组里最后一行「添加」：前面一个加号（和别的「添加」行一样），不另起一个按钮。
                 EtaPreference(
                     title = stringResource(R.string.character_greeting_add_alternate),
-                    startAction = { io.github.mangi.eta.ui.components.EtaPreferenceIcon(EtaSymbols.Add) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Add) },
                     enabled = !store.busy,
                     onClick = { store.updateDraft { it.withEdits(alternateGreetings = it.alternateGreetings + "") } },
                 )
@@ -135,17 +142,17 @@ internal fun CharacterEditorScreen(
             }
         }
         if (advanced) {
-            item(key = "personality") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_field_personality), card.personality, { value -> store.updateDraft { it.withEdits(personality = value) } }, !store.busy) } }
-            item(key = "scenario") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = false) { CharacterTextField(stringResource(R.string.character_field_scenario), card.scenario, { value -> store.updateDraft { it.withEdits(scenario = value) } }, !store.busy) } }
-            item(key = "examples") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_field_example_messages), card.exampleMessages, { value -> store.updateDraft { it.withEdits(exampleMessages = value) } }, !store.busy, minLines = 4) } }
+            item(key = "personality") { EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_field_personality), card.personality, { value -> store.updateDraft { it.withEdits(personality = value) } }, !store.busy) } }
+            item(key = "scenario") { EtaPreferenceGroupItem(isFirst = false, isLast = false) { CharacterTextField(stringResource(R.string.character_field_scenario), card.scenario, { value -> store.updateDraft { it.withEdits(scenario = value) } }, !store.busy) } }
+            item(key = "examples") { EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_field_example_messages), card.exampleMessages, { value -> store.updateDraft { it.withEdits(exampleMessages = value) } }, !store.busy, minLines = 4) } }
             item(key = "prompts-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_section_prompts)) }
-            item(key = "system") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_field_system_prompt), card.systemPrompt, { value -> store.updateDraft { it.withEdits(systemPrompt = value) } }, !store.busy) } }
-            item(key = "post-history") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_field_post_history_instructions), card.postHistoryInstructions, { value -> store.updateDraft { it.withEdits(postHistoryInstructions = value) } }, !store.busy) } }
+            item(key = "system") { EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_field_system_prompt), card.systemPrompt, { value -> store.updateDraft { it.withEdits(systemPrompt = value) } }, !store.busy) } }
+            item(key = "post-history") { EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_field_post_history_instructions), card.postHistoryInstructions, { value -> store.updateDraft { it.withEdits(postHistoryInstructions = value) } }, !store.busy) } }
             item(key = "credits-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_section_credits)) }
-            item(key = "creator-notes") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_field_creator_notes), card.creatorNotes, { value -> store.updateDraft { it.withEdits(creatorNotes = value) } }, !store.busy) } }
-            item(key = "tags") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = false) { CharacterTextField(stringResource(R.string.character_field_tags), card.tags.joinToString("\n"), { value -> store.updateDraft { it.withEdits(tags = value.lines()) } }, !store.busy) } }
-            item(key = "creator") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = false) { CharacterTextField(stringResource(R.string.character_field_creator), card.creator, { value -> store.updateDraft { it.withEdits(creator = value) } }, !store.busy, singleLine = true) } }
-            item(key = "version") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_field_version), card.version, { value -> store.updateDraft { it.withEdits(version = value) } }, !store.busy, singleLine = true) } }
+            item(key = "creator-notes") { EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_field_creator_notes), card.creatorNotes, { value -> store.updateDraft { it.withEdits(creatorNotes = value) } }, !store.busy) } }
+            item(key = "tags") { EtaPreferenceGroupItem(isFirst = false, isLast = false) { CharacterTextField(stringResource(R.string.character_field_tags), card.tags.joinToString("\n"), { value -> store.updateDraft { it.withEdits(tags = value.lines()) } }, !store.busy) } }
+            item(key = "creator") { EtaPreferenceGroupItem(isFirst = false, isLast = false) { CharacterTextField(stringResource(R.string.character_field_creator), card.creator, { value -> store.updateDraft { it.withEdits(creator = value) } }, !store.busy, singleLine = true) } }
+            item(key = "version") { EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_field_version), card.version, { value -> store.updateDraft { it.withEdits(version = value) } }, !store.busy, singleLine = true) } }
             characterWorldbookEditor(
                 store = store, expanded = worldbookExpanded, expandedEntry = worldbookEntry,
                 onToggleExpanded = { worldbookExpanded = !worldbookExpanded },
@@ -177,28 +184,28 @@ internal fun CharacterTextField(
     minLines: Int = 2,
 ) {
     if (singleLine) {
-        io.github.mangi.eta.ui.components.EtaFormField(
+        EtaFormField(
             value, onChange, label, Modifier.padding(horizontal = 16.dp), enabled = enabled,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
-                imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Next),
         )
     } else {
         var editing by rememberSaveable { mutableStateOf(false) }
         EtaArrowPreference(title = label,
             summary = value.lineSequence().firstOrNull { it.isNotBlank() }?.take(80),
             enabled = enabled, onClick = { editing = true })
-        io.github.mangi.eta.ui.components.EtaFormPage(editing, label, { editing = false }) {
+        EtaFormPage(editing, label, { editing = false }) {
             EtaTextField(value = value, onValueChange = onChange, label = label, enabled = enabled,
                 minLines = minLines, maxLines = Int.MAX_VALUE, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
-                    imeAction = androidx.compose.ui.text.input.ImeAction.Default))
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Default))
         }
     }
 }
 
 @Composable
 internal fun CharacterFieldGroupLabel(text: String) {
-    io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle(text, inset = 16.dp)
+    EtaPreferenceGroupTitle(text, inset = 16.dp)
 }

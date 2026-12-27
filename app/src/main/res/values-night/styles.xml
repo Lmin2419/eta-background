@@ -15,10 +15,4 @@
         <item name="android:colorAccent">@android:color/transparent</item>
     </style>
 
-    <style name="Theme.EtaVoiceInteractionSession" parent="@android:style/Theme.Material.NoActionBar.TranslucentDecor">
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowSoftInputMode">adjustNothing</item>
-    </style>
 </resources>

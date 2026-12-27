@@ -103,8 +103,8 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
                         },
                     )
                     EtaSwitchPreference(
-                        title = stringResource(R.string.voice38_continuous),
-                        summary = stringResource(R.string.voice38_continuous_hint),
+                        title = stringResource(R.string.voice_interruption_continuous),
+                        summary = stringResource(R.string.voice_interruption_continuous_hint),
                         checked = continuous,
                         enabled = current.recognitionEnabled && current.autoSpeak && current.tts != TtsProvider.NONE,
                         onCheckedChange = { value ->

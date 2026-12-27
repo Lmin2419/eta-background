@@ -1,5 +1,14 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.agent.runtime.InterruptedStage37
+import io.github.mangi.eta.agent.runtime.ProcessExitReasons
+import io.github.mangi.eta.agent.subagent.SubagentSessionStore
+import io.github.mangi.eta.data.db.ConversationGroupEntity
+import io.github.mangi.eta.data.db.EtaDatabase
+import io.github.mangi.eta.data.importer.ExternalChatImporter
+import io.github.mangi.eta.data.importer.ExternalChatPreview
+import io.github.mangi.eta.data.model.ModelPreset
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.ui.app.composer.ReferenceCatalog
 import io.github.mangi.eta.ui.app.composer.ReferenceSources
 import io.github.mangi.eta.ui.app.composer.ReferenceTokens
@@ -16,7 +25,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.SystemClock
-import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +53,6 @@ import io.github.mangi.eta.data.repository.ConversationBranchUnavailable
 import io.github.mangi.eta.data.repository.CharacterRepository
 import io.github.mangi.eta.data.repository.CommonTaskRepository
 import io.github.mangi.eta.agent.runtime.AgentEvent
-import io.github.mangi.eta.agent.runtime.GuiControlStatus
 import io.github.mangi.eta.agent.runtime.AgentConversationIdentity
 import io.github.mangi.eta.agent.runtime.AgentConversationIdentity.archiveConversationId
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
@@ -82,9 +89,7 @@ import io.github.mangi.eta.ui.model.AgentChatMessageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.AgentModelPickerProjector
 import io.github.mangi.eta.ui.model.AgentModelPickerUiState
-import io.github.mangi.eta.ui.model.ConversationModeUi
 import io.github.mangi.eta.ui.model.ConversationPaneUiState
-import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import io.github.mangi.eta.ui.model.ConversationArchiveChange
 import io.github.mangi.eta.ui.model.ConversationHistoryLoadState
 import io.github.mangi.eta.ui.model.MessageEditUiState
@@ -94,10 +99,7 @@ import io.github.mangi.eta.ui.model.QueuedMessageUi
 import io.github.mangi.eta.data.repository.ConversationSearchRepository
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
-import io.github.mangi.eta.ui.model.ThinkingMessageUi
-import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
-import io.github.mangi.eta.ui.model.contentMatches
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -117,7 +119,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
-import io.github.mangi.eta.agent.overlay.localizedText
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -247,6 +248,8 @@ internal class AgentAppState(
 
     private var runtimeTaskStatuses: Map<String, AgentOverlayStatus> = emptyMap()
     private val commonTaskLaunches = CommonTaskLaunchGuard()
+
+    private val conversationSummaries = ConversationSummaries(appContext, ::noticeText, runStore::guiStatus)
 
     init {
         scope.launch {
@@ -409,12 +412,12 @@ internal class AgentAppState(
 
     /** 从 ChatGPT / Claude 的导出文件搬对话进来：只新增，已有的对话不动。[onProgress] 在后台线程调用。 */
     suspend fun importChats(
-        preview: io.github.mangi.eta.data.importer.ExternalChatPreview,
-        selected: Set<io.github.mangi.eta.data.importer.ExternalChatPreview.Key>,
+        preview: ExternalChatPreview,
+        selected: Set<ExternalChatPreview.Key>,
         onProgress: (Int) -> Unit,
-    ): io.github.mangi.eta.data.importer.ExternalChatPreview.Receipt = withStoredConversations(saveFirst = true) { committed ->
-        io.github.mangi.eta.data.importer.ExternalChatImporter.importAll(
-            io.github.mangi.eta.data.db.EtaDatabase.get(appContext), preview, selected, committed, onProgress,
+    ): ExternalChatPreview.Receipt = withStoredConversations(saveFirst = true) { committed ->
+        ExternalChatImporter.importAll(
+            EtaDatabase.get(appContext), preview, selected, committed, onProgress,
         )
     }
 
@@ -494,7 +497,7 @@ internal class AgentAppState(
             conversationSelectionJob?.cancel()
             isLoadingConversation = false
             conversationLoadFailed = false
-            contentMatchCache.clear()
+            conversationSummaries.clear()
             conversationSearchJob?.cancel()
             persistedSearchMatches = emptySet()
             titleGenerationJobs.values.forEach(Job::cancel)
@@ -644,8 +647,8 @@ internal class AgentAppState(
             val removeAfterSave = mutableListOf<String>()
             // 31.2：被中断的任务查一下系统记的退出原因（内存不足、后台被关、手动划掉…），写进中断提示。
             val exitReasons = plan.interrupted.associate { checkpoint ->
-                checkpoint.runId to runCatching {
-                    io.github.mangi.eta.agent.runtime.ProcessExitReasons.forInterruptedRun(appContext, checkpoint.updatedAt)
+                checkpoint.runId to catchUnlessCancelled {
+                    ProcessExitReasons.forInterruptedRun(appContext, checkpoint.updatedAt)
                 }.getOrNull()
             }
             val changed = withContext(Dispatchers.Main) {
@@ -786,7 +789,7 @@ internal class AgentAppState(
                     runId = runId,
                     messages = interruptedTools,
                     pendingUsage = pendingInterruptedUsage,
-                    reason = io.github.mangi.eta.agent.runtime.InterruptedStage37.describe(appContext, runId, checkpoint.events, exitReason),
+                    reason = InterruptedStage37.describe(appContext, runId, checkpoint.events, exitReason),
                 )
             } else {
                 runMessageProjector.finalizeRun(runId, finalizedText)
@@ -1109,7 +1112,7 @@ internal class AgentAppState(
      * 应用模型预设：先换模型再设思考强度——强度要按新模型的能力规整，顺序不能反。
      * 回复进行中且模型要变时，两样都排到这一轮结束后。
      */
-    fun applyPreset(preset: io.github.mangi.eta.data.model.ModelPreset) {
+    fun applyPreset(preset: ModelPreset) {
         val conversationId = selectedConversationId
         val modelChanges = modelPickerState.selectedModel?.id != preset.modelId
         if (homeState.isConversationLoaded && homeState.isStreaming && conversationId != null && modelChanges) {
@@ -1136,7 +1139,7 @@ internal class AgentAppState(
                 throw cancelled
             } catch (_: Throwable) {
                 withContext(Dispatchers.Main) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext,
+                    EtaToastCenter.show(appContext,
                         appContext.getString(R.string.state_ui_model_switching_failed_please_try_again_later_4af439), Toast.LENGTH_SHORT)
                 }
             }
@@ -1153,7 +1156,7 @@ internal class AgentAppState(
             } else {
                 queuedModels = queuedModels + (conversationId to modelId)
                 val name = modelPickerState.providerGroups.firstNotNullOfOrNull { group -> group.models.firstOrNull { it.id == modelId } }?.displayName ?: modelId
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext,
+                EtaToastCenter.show(appContext,
                     appContext.getString(R.string.eta_model_queued_next_turn, name), Toast.LENGTH_SHORT)
             }
             refreshConversationModel()
@@ -1179,7 +1182,7 @@ internal class AgentAppState(
                 throw cancelled
             } catch (_: Throwable) {
                 withContext(Dispatchers.Main) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(R.string.state_ui_model_switching_failed_please_try_again_later_4af439), Toast.LENGTH_SHORT)
+                    EtaToastCenter.show(appContext, appContext.getString(R.string.state_ui_model_switching_failed_please_try_again_later_4af439), Toast.LENGTH_SHORT)
                 }
             } finally {
                 withContext(Dispatchers.Main) {
@@ -1198,7 +1201,7 @@ internal class AgentAppState(
         conversationPaneState = conversationPaneState.copy(searchQuery = query)
         conversationSearchJob?.cancel()
         persistedSearchMatches = emptySet()
-        contentMatchCache.clear()
+        conversationSummaries.clear()
         refreshConversationSummaries()
         if (query.isBlank()) return
         conversationSearchJob = scope.launch {
@@ -1244,7 +1247,7 @@ internal class AgentAppState(
                 if (homeState.roleplayMessages.pendingRewrites.isNotEmpty()) refreshRuntimeResults()
                 if (homeState.modelId != null && providers.enabledModel(homeState.modelId) == null) {
                     modelPickerState.selectedModel?.let { fallback ->
-                        io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(
+                        EtaToastCenter.show(appContext, appContext.getString(
                             R.string.conversation_model_unavailable, fallback.displayName,
                         ), Toast.LENGTH_SHORT)
                     }
@@ -1490,7 +1493,7 @@ internal class AgentAppState(
                 if (id == selectedConversationId || id == selectedDeleteConversation || id in conversationContentPins ||
                     runStore.activeRunId(id) != null || conversationsById[id] !== state) continue
                 conversationsById = conversationsById + (id to AgentConversationStore.unloadConversation(state))
-                contentMatchCache.remove(id)
+                conversationSummaries.remove(id)
             }
         }
     }
@@ -1560,7 +1563,7 @@ internal class AgentAppState(
         val now = System.currentTimeMillis()
         val id = if (isNew) java.util.UUID.randomUUID().toString() else normalized.id
         conversationGroups = if (isNew) {
-            val row = io.github.mangi.eta.data.db.ConversationGroupEntity(
+            val row = ConversationGroupEntity(
                 id, normalized.name, (conversationGroups.maxOfOrNull { it.sortOrder } ?: -1) + 1, createdAt = now,
             )
             conversationGroups + row.withProject(normalized, now)
@@ -1645,10 +1648,10 @@ internal class AgentAppState(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: ConversationBranchUnavailable) {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_branch_unavailable, Toast.LENGTH_LONG)
+                EtaToastCenter.show(appContext, R.string.conversation_branch_unavailable, Toast.LENGTH_LONG)
             } catch (failure: Exception) {
                 AndroidAgentLogger.error("Conversation branch failed: type=${failure.safeLogType()}")
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_branch_failed, Toast.LENGTH_LONG)
+                EtaToastCenter.show(appContext, R.string.conversation_branch_failed, Toast.LENGTH_LONG)
             } finally {
                 branchingConversationId = null
             }
@@ -1692,7 +1695,7 @@ internal class AgentAppState(
         persistConversations()
     }
 
-    val recentlyDeleted by lazy { io.github.mangi.eta.data.db.EtaDatabase.get(appContext).conversationDao().recentlyDeleted() }
+    val recentlyDeleted by lazy { EtaDatabase.get(appContext).conversationDao().recentlyDeleted() }
 
     fun restoreConversations(ids: Set<String>) {
         scope.launch(Dispatchers.Main.immediate) {
@@ -1707,7 +1710,7 @@ internal class AgentAppState(
             conversationUpdatedAt = conversationUpdatedAt + trash.updatedAt.filterKeys { it in targets }
             refreshConversationSummaries()
             if (!persistConversations().await())
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed)
+                EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed)
         }
     }
 
@@ -1718,10 +1721,10 @@ internal class AgentAppState(
             if (targets.isEmpty()) return@launch
             try {
                 AgentConversationStore.deleteForever(appContext, targets)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed)
+                EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed)
             }
         }
     }
@@ -1752,7 +1755,7 @@ internal class AgentAppState(
             pendingConversationDeletes.removeAll(batch.ids)
             if (ids.isEmpty()) { batch.onComplete(0); return@forEach }
             ids.forEach(BrowserSessionRegistry::requestRemove)
-            ids.forEach(io.github.mangi.eta.agent.subagent.SubagentSessionStore::clearConversation)
+            ids.forEach(SubagentSessionStore::clearConversation)
             ids.forEach { id ->
                 titleGenerationJobs.remove(id)?.cancel()
                 pendingAutoTitleFallbacks.remove(id)
@@ -1769,11 +1772,11 @@ internal class AgentAppState(
             scope.launch {
                 if (saved.await()) {
                     batch.onComplete(ids.size)
-                    io.github.mangi.eta.ui.components.EtaToastCenter.showAction(
+                    EtaToastCenter.showAction(
                         appContext.getString(R.string.eta_deleted_count, ids.size), appContext.getString(R.string.eta_undo),
                     ) { restoreConversations(ids) }
                 }
-                else io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed, Toast.LENGTH_LONG)
+                else EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed, Toast.LENGTH_LONG)
             }
         }
     }
@@ -1796,7 +1799,7 @@ internal class AgentAppState(
     private fun abortPendingConversationDelete(conversationId: String) {
         if (pendingConversationDeletes.remove(conversationId)) {
             conversationDeleteBatches.forEach { it.ids.remove(conversationId); it.waiting.remove(conversationId) }
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed, Toast.LENGTH_LONG)
+            EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed, Toast.LENGTH_LONG)
             drainConversationDeletes()
         }
     }
@@ -1830,7 +1833,7 @@ internal class AgentAppState(
 
     fun createConversationGroup(name: String, ids: Set<String> = emptySet()): String? {
         groupNameError(name)?.let { return it }
-        val group = io.github.mangi.eta.data.db.ConversationGroupEntity(
+        val group = ConversationGroupEntity(
             java.util.UUID.randomUUID().toString(), name.trim(), (conversationGroups.maxOfOrNull { it.sortOrder } ?: -1) + 1,
             createdAt = System.currentTimeMillis())
         conversationGroups = conversationGroups + group
@@ -1960,9 +1963,9 @@ internal class AgentAppState(
                 if (headState !== homeState) {
                     updateCurrentConversation(headState, updateTimestamp = false)
                 }
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     appContext,
-                    appContext.getString(if (target.references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.ref42_deferred),
+                    appContext.getString(if (target.references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.composer_reference_deferred),
                     Toast.LENGTH_SHORT,
                 )
                 return
@@ -1975,7 +1978,7 @@ internal class AgentAppState(
                         (Prefs.isToolEnabled("read_file") || Prefs.isToolEnabled("terminal")),
                 )
             ) {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     appContext,
                     appContext.getString(R.string.state_ui_file_path_reference_requires_opening_the_termina_deca4c),
                     Toast.LENGTH_SHORT,
@@ -2042,7 +2045,7 @@ internal class AgentAppState(
         val fileReferences = pendingFileReferences.map { it.reference }
         DocumentIntake.blockReason(fileReferences)?.let { reason ->
             updateCurrentConversation(homeState.copy(input = prompt, draftReferences = references, inputSyncVersion = homeState.inputSyncVersion + 1), updateTimestamp = false)
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(reason), Toast.LENGTH_SHORT)
+            EtaToastCenter.show(appContext, appContext.getString(reason), Toast.LENGTH_SHORT)
             return
         }
         if (
@@ -2054,7 +2057,7 @@ internal class AgentAppState(
         ) {
             updateCurrentConversation(homeState.copy(input = prompt, draftReferences = references,
                 inputSyncVersion = homeState.inputSyncVersion + 1), updateTimestamp = false)
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(
+            EtaToastCenter.show(
                 appContext,
                 appContext.getString(R.string.state_ui_file_path_reference_requires_opening_the_termina_deca4c),
                 Toast.LENGTH_SHORT,
@@ -2079,9 +2082,9 @@ internal class AgentAppState(
                     state = AgentMessageQueueReducer.enqueueAtHead(homeState, queued),
                     updateTimestamp = false,
                 )
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     appContext,
-                    appContext.getString(if (references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.ref42_deferred),
+                    appContext.getString(if (references.isEmpty()) R.string.chat_queue_steer_images_deferred else R.string.composer_reference_deferred),
                     Toast.LENGTH_SHORT,
                 )
                 paused?.let { AgentRuntimeService.dispatchNotificationAction(AgentExecutionService.ACTION_RESUME_RUN, it.runId) }
@@ -2203,7 +2206,7 @@ internal class AgentAppState(
 
         if (references.isEmpty()) return submitIfAllowed(state)
         if (!ReferenceTokens.withinLimit(references)) {
-            EtaToastCenter.show(appContext, R.string.ref42_limit)
+            EtaToastCenter.show(appContext, R.string.composer_reference_limit)
             return
         }
         val sources = ReferenceSources(
@@ -2224,7 +2227,7 @@ internal class AgentAppState(
                     val id = (token.payload as? ComposerItemPayload.ConversationRef)?.conversationId
                     id != null && (id in pendingConversationDeletes || id !in conversationsById)
                 }) {
-                EtaToastCenter.show(appContext, R.string.ref42_missing, Toast.LENGTH_LONG)
+                EtaToastCenter.show(appContext, R.string.composer_reference_missing, Toast.LENGTH_LONG)
                 return@launch
             }
             submitIfAllowed(current)
@@ -2336,7 +2339,7 @@ internal class AgentAppState(
             state.messages.getOrNull(editBoundary.userMessageIndex + 1)?.id == OfflineTurn37.PREFIX + userMessage.id
         if ((editBoundary == null || editingWaiting) && !preserveCurrentDraft && state.roleplay == null &&
             OfflineTurn37.requiresNetwork(endpoint) && OfflineTurn37.disconnected(appContext)) {
-            val waiting = OfflineTurn37.marker(userMessage, appContext.getString(R.string.refine37_wait_net))
+            val waiting = OfflineTurn37.marker(userMessage, appContext.getString(R.string.conversation_recovery_wait_net))
             updateConversation(conversationId, state.copy(
                 input = "", draftReferences = emptyList(), inputSyncVersion = state.inputSyncVersion + 1,
                 pendingImages = emptyList(), pendingFileReferences = emptyList(),
@@ -2450,7 +2453,7 @@ internal class AgentAppState(
     private fun revisionBoundary(messageId: String): AgentConversationRevisionReducer.Boundary? =
         AgentConversationRevisionReducer.boundary(homeState, messageId).also { boundary ->
             if (boundary == null && homeState.hasEarlierMessages) {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_load_turn_start, Toast.LENGTH_SHORT)
+                EtaToastCenter.show(appContext, R.string.conversation_load_turn_start, Toast.LENGTH_SHORT)
             }
         }
 
@@ -2582,7 +2585,7 @@ internal class AgentAppState(
         if (isBranchingCurrentConversation || state.roleplay != null || conversationId.isReadOnlyExternalArchiveConversation()) return
         val endpoint = providers.enabledModel(state.effectiveModelId)?.provider?.baseUrl
         if (OfflineTurn37.requiresNetwork(endpoint) && OfflineTurn37.disconnected(appContext)) return
-        dispatchMessageToConversation(conversationId, state, appContext.getString(R.string.refine37_resume_prompt),
+        dispatchMessageToConversation(conversationId, state, appContext.getString(R.string.conversation_recovery_resume_prompt),
             emptyList(), emptyList(), editBoundary = null, preserveCurrentDraft = true)
     }
 
@@ -2920,7 +2923,7 @@ internal class AgentAppState(
     }
 
     private fun showCompactedRevisionNotice() {
-        io.github.mangi.eta.ui.components.EtaToastCenter.show(
+        EtaToastCenter.show(
             appContext,
             appContext.getString(R.string.state_ui_the_earlier_context_has_been_compressed_and_will_cf6c86),
             Toast.LENGTH_LONG,
@@ -2939,7 +2942,7 @@ internal class AgentAppState(
                     is AgentImageCodec.StageResult.Success -> staged.image
                     AgentImageCodec.StageResult.InsufficientStorage -> {
                         withContext(Dispatchers.Main) {
-                            io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                            EtaToastCenter.show(
                                 appContext,
                                 appContext.getString(R.string.capability_import_insufficient_storage),
                                 Toast.LENGTH_SHORT,
@@ -2949,7 +2952,7 @@ internal class AgentAppState(
                     }
                     AgentImageCodec.StageResult.InvalidImage -> {
                         withContext(Dispatchers.Main) {
-                            io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                            EtaToastCenter.show(
                                 appContext,
                                 appContext.getString(R.string.state_ui_unable_to_read_this_image_please_try_again_or_us_d94978),
                                 Toast.LENGTH_SHORT,
@@ -2962,7 +2965,7 @@ internal class AgentAppState(
                 if (preview == null) {
                     deleteStagedAttachmentIfLocal(image.reference)
                     withContext(Dispatchers.Main) {
-                        io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                        EtaToastCenter.show(
                             appContext,
                             appContext.getString(R.string.state_ui_unable_to_read_this_image_please_try_again_or_us_d94978),
                             Toast.LENGTH_SHORT,
@@ -3026,7 +3029,7 @@ internal class AgentAppState(
                 }
                 if (failure != null) withContext(Dispatchers.Main) {
                     if (ownerVersion == fileAttachmentOwnerVersion)
-                        io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(failure), Toast.LENGTH_SHORT)
+                        EtaToastCenter.show(appContext, appContext.getString(failure), Toast.LENGTH_SHORT)
                 }
             }
         }
@@ -3140,7 +3143,7 @@ internal class AgentAppState(
             }
             withContext(Dispatchers.Main) {
                 if (ownerVersion != fileAttachmentOwnerVersion) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    EtaToastCenter.show(
                         appContext,
                         appContext.getString(R.string.state_ui_conversation_switched_selected_path_not_added_5bf91e),
                         Toast.LENGTH_SHORT,
@@ -3182,7 +3185,7 @@ internal class AgentAppState(
                     else -> null
                 }
                 if (message != null) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, message, Toast.LENGTH_SHORT)
+                    EtaToastCenter.show(appContext, message, Toast.LENGTH_SHORT)
                 }
             }
         }
@@ -3235,7 +3238,7 @@ internal class AgentAppState(
             }
             withContext(Dispatchers.Main) {
                 if (ownerVersion != fileAttachmentOwnerVersion) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(R.string.state_ui_conversation_switched_selected_path_not_added_5bf91e), Toast.LENGTH_SHORT)
+                    EtaToastCenter.show(appContext, appContext.getString(R.string.state_ui_conversation_switched_selected_path_not_added_5bf91e), Toast.LENGTH_SHORT)
                     return@withContext
                 }
                 val existingPaths = homeState.pendingFileReferences
@@ -3268,7 +3271,7 @@ internal class AgentAppState(
                     else -> null
                 }
                 if (message != null) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, message, Toast.LENGTH_SHORT)
+                    EtaToastCenter.show(appContext, message, Toast.LENGTH_SHORT)
                 }
             }
         }
@@ -3821,105 +3824,10 @@ internal class AgentAppState(
     }
 
     private fun refreshConversationSummaries() {
-        val summaries = conversationsById.entries
-            .sortedByDescending { (id, _) ->
-                conversationUpdatedAt[id] ?: 0L
-            }
-            .map { (id, state) ->
-                val lastMessage = state.messages.lastOrNull {
-                    (it !is SystemNoticeMessageUi || it.code != SystemNoticeCode.RunPerformance) &&
-                        (it !is ThinkingMessageUi || it.isVisible)
-                }
-                ConversationSummaryUi(
-                    id = id,
-                    title = conversationTitles[id].orEmpty().ifBlank {
-                        appContext.getString(R.string.conversation_unnamed)
-                    },
-                    preview = when (lastMessage) {
-                        is UserMessageUi -> AgentFileReferencePromptCodec
-                            .parse(lastMessage.content)
-                            .let { parsed ->
-                                AgentFileReferencePolicy.titleSource(
-                                    request = parsed.request,
-                                    references = parsed.references,
-                                )
-                            }
-                        is AgentMessageUi -> lastMessage.content.ifBlank {
-                            appContext.getString(R.string.conversation_preview_reasoning)
-                        }
-                        is SystemNoticeMessageUi -> noticeText(lastMessage.code)
-                        is ThinkingMessageUi -> appContext.getString(R.string.conversation_preview_reasoning)
-                        is ToolActivityMessageUi -> appContext.getString(
-                            R.string.conversation_preview_tool_call,
-                            lastMessage.toolName,
-                        )
-                        else -> appContext.getString(R.string.conversation_preview_empty)
-                    }.take(MAX_PREVIEW_CHARS),
-                    timeLabel = if (state.isStreaming) {
-                        appContext.getString(R.string.time_now)
-                    } else {
-                        conversationUpdatedAt[id]?.let { timestamp ->
-                            ConversationTimeLabels.label(
-                                timestampMillis = timestamp,
-                                locale = appContext.resources.configuration.locales[0],
-                                use24HourClock = DateFormat.is24HourFormat(appContext),
-                                yesterdayLabel = appContext.getString(R.string.time_yesterday),
-                                recentLabel = appContext.getString(R.string.time_recent),
-                            )
-                        } ?: appContext.getString(R.string.time_recent)
-                    },
-                    updatedAtMillis = conversationUpdatedAt[id] ?: 0L,
-                    archivedAt = state.archivedAt,
-                    isPinned = state.pinnedAt != null && state.archivedAt == null,
-                    pinnedAt = state.pinnedAt, groupId = state.groupId,
-                    mode = ConversationModeUi.Chat,
-                    characterName = state.roleplay?.characterName ?: state.conversationCharacterName,
-                    characterAvatarPath = state.roleplay?.avatarPath ?: state.conversationCharacterAvatarPath,
-                    isActiveRun = state.isStreaming || id in runtimeTaskStatuses,
-                    runStatus = runtimeTaskStatuses[id]?.localizedText(appContext.resources) ?: when (runStore.guiStatus(id)) {
-                        GuiControlStatus.Waiting -> appContext.getString(R.string.run_waiting_for_gui)
-                        GuiControlStatus.UserPaused -> appContext.getString(R.string.run_gui_user_paused)
-                        else -> null
-                    },
-                )
-            }
-        val query = conversationPaneState.searchQuery.trim()
-        val groupCounts = conversationsById.values.groupingBy { it.groupId }.eachCount()
-        conversationPaneState = conversationPaneState.copy(
-            selectedConversationId = selectedConversationId,
-            groups = conversationGroups.sortedWith(compareBy({ it.sortOrder }, { it.id })).map {
-                val project = it.toProject()
-                io.github.mangi.eta.ui.model.ConversationGroupUi(
-                    it.id, it.name, it.sortOrder, it.collapsed, groupCounts[it.id] ?: 0,
-                    workingDirLabel = project.displayWorkingDirLabel(),
-                    hasInstructions = project.instructions.isNotBlank(),
-                )
-            },
-            conversations = if (query.isBlank()) {
-                summaries
-            } else {
-                contentMatchCache.keys.retainAll(conversationsById.keys)
-                summaries.filter { summary ->
-                    summary.title.contains(query, ignoreCase = true) ||
-                        summary.preview.contains(query, ignoreCase = true) ||
-                        summary.id in persistedSearchMatches || conversationContentMatches(summary.id, query)
-                }
-            },
+        conversationPaneState = conversationSummaries.project(
+            conversationPaneState, selectedConversationId, conversationsById, conversationUpdatedAt,
+            conversationTitles, conversationGroups, persistedSearchMatches, runtimeTaskStatuses,
         )
-    }
-
-    // 内容匹配按（查询词, 会话状态引用）缓存：刷新摘要时未变化的会话不重复全文扫描。
-    private val contentMatchCache = mutableMapOf<String, ContentMatchCacheEntry>()
-
-    private fun conversationContentMatches(conversationId: String, query: String): Boolean {
-        val state = conversationsById[conversationId] ?: return false
-        val cached = contentMatchCache[conversationId]
-        if (cached != null && cached.query == query && cached.state === state) {
-            return cached.matches
-        }
-        val matches = state.contentMatches(query) { code -> noticeText(code) }
-        contentMatchCache[conversationId] = ContentMatchCacheEntry(query, state, matches)
-        return matches
     }
 
     private suspend fun awaitPendingPersistence() {
@@ -3991,7 +3899,6 @@ internal class AgentAppState(
 
     private companion object {
         const val MAX_TITLE_CHARS = 24
-        const val MAX_PREVIEW_CHARS = 48
         const val LEGACY_STOPPED_ERROR = "已停止"
         const val SYNTHETIC_STATUS_STOPPED = "eta_status:stopped"
         private val SHARED_IMAGE_EXTENSIONS = setOf(
@@ -4018,12 +3925,6 @@ internal class AgentAppState(
 
 internal data class MessageRevisionImpact(
     val laterTurnCount: Int,
-)
-
-private data class ContentMatchCacheEntry(
-    val query: String,
-    val state: AgentChatHomeUiState,
-    val matches: Boolean,
 )
 
 private fun AgentChatHomeUiState.canPrependMessageWindowAt(expectedStartIndex: Int): Boolean =

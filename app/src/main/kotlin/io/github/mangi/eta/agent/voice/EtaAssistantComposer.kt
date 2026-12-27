@@ -107,7 +107,7 @@ internal fun AssistantComposer(
     }
     Column(modifier) {
         if (state.interruptHint && state.interruptible) {
-            Text(stringResource(R.string.voice38_interrupt_info), Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            Text(stringResource(R.string.voice_interruption_interrupt_info), Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 style = EtaTheme.type.footnote, color = colors.textSecondary)
         }
         if (recognitionEnabled) EtaSpeechFeedback(speech, onDownloadModel, onOpenSpeechSettings)
@@ -126,7 +126,7 @@ internal fun AssistantComposer(
                 EtaIconButton(onStop) {
                     Icon(EtaSymbols.Stop, stringResource(R.string.action_stop), Modifier.size(20.dp), tint = colors.textSecondary)
                 }
-                Text(stringResource(R.string.voice38_interrupt), Modifier.weight(1f).align(Alignment.CenterVertically)
+                Text(stringResource(R.string.voice_interruption_interrupt), Modifier.weight(1f).align(Alignment.CenterVertically)
                     .clickable(role = Role.Button) { onMicrophone(false) }
                     .padding(horizontal = 4.dp, vertical = 14.dp), color = colors.textSecondary, style = EtaTheme.type.subhead)
             } else if (speech.active || thinking) {
@@ -246,7 +246,7 @@ private fun AssistantTextField(
 
 private enum class ComposerButton(val icon: ImageVector, val label: Int) {
     Speak(EtaSymbols.Mic, R.string.voice_tap_to_speak),
-    Interrupt(EtaSymbols.Mic, R.string.voice38_interrupt),
+    Interrupt(EtaSymbols.Mic, R.string.voice_interruption_interrupt),
     Send(EtaSymbols.ArrowUpward, R.string.voice_send),
     FinishSpeech(EtaSymbols.ArrowUpward, R.string.voice_finish_speech),
     CancelSpeech(EtaSymbols.Stop, R.string.action_stop),

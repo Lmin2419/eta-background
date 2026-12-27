@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import io.github.mangi.eta.ui.components.EtaListSkeleton
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -219,7 +220,7 @@ fun AgentSkillsScreen(
         }
 
         if (state.skills.isEmpty() && state.isLoading) {
-            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Skills) }
+            item(key = "loading") { EtaListSkeleton(LoadingLayout.Skills) }
         }
         if (state.skills.isEmpty() && !state.isLoading) {
             item(key = "empty") {

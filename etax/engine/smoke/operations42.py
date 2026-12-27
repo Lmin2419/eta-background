@@ -26,6 +26,13 @@ def button(image, color):
     return (max(xs) + min(xs)) // 2, (max(ys) + min(ys)) // 2
 
 
+def swipe_evidence(log, task):
+    # Only the target fixture task's last sample. A cancelled or duplicate gesture cannot pass.
+    rows = re.findall(rf"(?m)^task={task} (down=\d+ move=\d+ up=\d+ cancel=\d+)\s*$", log)
+    check(rows and re.fullmatch(r"down=1 move=[1-9]\d* up=1 cancel=0", rows[-1]), "bad swipe stream")
+    return "swipe " + rows[-1]
+
+
 class Tasks(Smoke):
     def observe(self, name, color, required=None):
         def capture():
@@ -104,6 +111,8 @@ class Tasks(Smoke):
         w, h = self.image.size
         self.act("swipe", x1=w//2, y1=h*85//100, x2=w//2, y2=h*54//100, durationMs=450)
         self.observe("scroll", 0x564eac, 0xae5a21)
+        self.record(swipe_evidence(self.shell("logcat", "-d", "-v", "raw", "-s", "EtaSwipeFixture:I"),
+                                   self.task))
         self.tap(0xae5a21)
         self.observe("open", 0xa8366b, 0x285f79)
         self.tap(0x285f79)

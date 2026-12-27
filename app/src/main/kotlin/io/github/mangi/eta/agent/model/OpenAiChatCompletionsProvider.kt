@@ -117,7 +117,7 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
         if (compat.cacheControlFormat == OpenAiChatCacheControlFormat.ANTHROPIC) {
             val skipTrailingCompactionPrompt = purpose == ProviderRequestPurpose.COMPACTION &&
                 (messages.lastOrNull() as? AgentMessage.User)?.origin ==
-                io.github.mangi.eta.agent.model.AgentUserTurnOrigin.COMPACTION_PROMPT
+                AgentUserTurnOrigin.COMPACTION_PROMPT
             applyAnthropicCacheControl(wireMessages, wireTools, skipTrailingCompactionPrompt)
         }
         if (purpose == ProviderRequestPurpose.COMPACTION) {

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import java.io.IOException
 import android.content.Context
 import android.net.Uri
 import io.github.mangi.eta.agent.device.AgentFileReferenceGateway
@@ -26,7 +27,7 @@ internal class WorkspaceFileStore(
     private val root: File get() = TerminalPrivateStorage.workspace(appContext.filesDir).canonicalFile
 
     suspend fun list(path: String): List<WorkspaceEntry> = withContext(Dispatchers.IO) {
-        if (!root.mkdirs() && !root.isDirectory) throw java.io.IOException("WORKSPACE_DIRECTORY_UNAVAILABLE")
+        if (!root.mkdirs() && !root.isDirectory) throw IOException("WORKSPACE_DIRECTORY_UNAVAILABLE")
         val backend = backendFor(root)
         val directory = resolve(backend, path)
         val entries = mutableListOf<WorkspaceEntry>()
@@ -60,7 +61,7 @@ internal class WorkspaceFileStore(
         val stat = backend.stat(source)
         check(stat.kind == FileToolKind.FILE) { "WORKSPACE_NOT_FILE" }
         val output = appContext.contentResolver.openOutputStream(destination, "wt")
-            ?: throw java.io.IOException("EXPORT_UNAVAILABLE")
+            ?: throw IOException("EXPORT_UNAVAILABLE")
         output.use {
             val file = File(source)
             if (file.canRead()) {

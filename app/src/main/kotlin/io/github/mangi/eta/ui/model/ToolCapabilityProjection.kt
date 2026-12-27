@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.model
 
+import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.AgentToolRequirements
 import io.github.mangi.eta.agent.tool.LocalToolRequirement
@@ -22,21 +23,26 @@ internal fun actualToolName(id: String): String = when (id) {
     else -> id
 }
 
-internal fun projectToolGroups(groups: List<ToolGroupUi>, showAll: Boolean, rootGranted: Boolean, colorOs: Boolean): List<ToolGroupUi> =
-    groups.map { group ->
-        group.copy(tools = group.tools.filter { showAll || visibleOnCurrentDevice(it.id, rootGranted, colorOs) })
-    }.filter { it.tools.isNotEmpty() }
+internal fun projectToolGroups(
+    groups: List<ToolGroupUi>, showAll: Boolean, rootGranted: Boolean, colorOs: Boolean, harmony: Boolean = false,
+): List<ToolGroupUi> = groups.map { group ->
+    group.copy(tools = group.tools.filter { tool ->
+        if (harmony) !ContainerScreenPolicy.applies(actualToolName(tool.id)) && visibleOnCurrentDevice(tool.id, false, false)
+        else showAll || visibleOnCurrentDevice(tool.id, rootGranted, colorOs)
+    })
+}.filter { it.tools.isNotEmpty() }
 
 /** 普通权限的缺失优先给出可执行的授权入口，查看增强说明本身不会请求 Root。 */
 internal fun toolCardAction(id: String, capabilities: AgentToolCapabilities): AgentToolsAction? {
     val requirement = toolCardRequirement(id)
+    if (capabilities.harmonyContainer && ContainerScreenPolicy.applies(actualToolName(id))) return null
     return when (capabilities.unavailableCode(actualToolName(id))) {
         "ROOT_REQUIRED", "DEVICE_UNSUPPORTED" -> AgentToolsAction.OpenEnhancements
         null -> when {
             id == "web_search" || id == "fetch_url" -> AgentToolsAction.OpenWebToolsSettings
             id == "generate_image" -> AgentToolsAction.OpenImageGenSettings
             id.startsWith("browser_") -> AgentToolsAction.OpenBrowser
-            !capabilities.rootAvailable && requirement.rootRequirement == RootRequirement.PARTIAL ->
+            !capabilities.harmonyContainer && !capabilities.rootAvailable && requirement.rootRequirement == RootRequirement.PARTIAL ->
                 AgentToolsAction.OpenEnhancements
             else -> null
         }

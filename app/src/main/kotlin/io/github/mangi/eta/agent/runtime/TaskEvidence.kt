@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import java.lang.ref.WeakReference
+import org.json.JSONArray
 import android.content.Context
 import io.github.mangi.eta.core.StorageUsage
 import android.graphics.Bitmap
@@ -60,12 +62,12 @@ internal class TaskEvidenceStore(private val root: File, private val quota: Long
         when (tool) {
             "generate_image" -> {
                 val images = out.optJSONArray("images") ?: return
-                val old = data.optJSONArray("images") ?: org.json.JSONArray()
+                val old = data.optJSONArray("images") ?: JSONArray()
                 val ids = (List(old.length()) { old.optString(it) } + List(minOf(images.length(), 24)) {
                     images.optJSONObject(it)?.optString("id").orEmpty()
                 }).filter { it.matches(Regex("img_[0-9]+_[a-zA-Z0-9-]{1,16}")) }.distinct().takeLast(24)
                 if (ids.isEmpty()) return
-                data.put("images", org.json.JSONArray(ids))
+                data.put("images", JSONArray(ids))
             }
             "browser_use" -> {
                 if (out.optString("tool") != tool || out.optString("action") != "navigate") return
@@ -202,12 +204,12 @@ internal class TaskEvidenceStore(private val root: File, private val quota: Long
 
     companion object {
         private const val MAX_DOCUMENT_BYTES = 2L * 1024 * 1024
-        private val stores = mutableMapOf<File, java.lang.ref.WeakReference<TaskEvidenceStore>>()
+        private val stores = mutableMapOf<File, WeakReference<TaskEvidenceStore>>()
         @Synchronized fun get(context: Context): TaskEvidenceStore {
             val dir = File(context.applicationContext.filesDir, "evidence").absoluteFile
             stores[dir]?.get()?.let { return it }
             stores.entries.removeAll { it.value.get() == null }
-            return TaskEvidenceStore(dir).also { stores[dir] = java.lang.ref.WeakReference(it) }
+            return TaskEvidenceStore(dir).also { stores[dir] = WeakReference(it) }
         }
         private val PAYLOAD = Regex("copy-[a-f0-9]{64}")
         private fun hash(s: String) = hashBytes(s.toByteArray())

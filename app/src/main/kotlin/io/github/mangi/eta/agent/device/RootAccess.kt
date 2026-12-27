@@ -36,7 +36,7 @@ internal object RootAccess {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutableState = MutableStateFlow(RootAccessState())
     val state: StateFlow<RootAccessState> = mutableState.asStateFlow()
-    val isGranted: Boolean get() = mutableState.value.isGranted
+    val isGranted: Boolean get() = mutableState.value.isGranted && !HarmonyContainer.known
     private var preferences: SharedPreferences? = null
     private var probeJob: Job? = null
     @Volatile
@@ -49,6 +49,12 @@ internal object RootAccess {
         }
         refresh(context)
     }
+
+    /** Read the existing grant history without requesting or changing authorization. */
+    @JvmStatic
+    fun previouslyGranted(context: Context): Boolean =
+        state.value.status != RootAccessStatus.DENIED &&
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(LAST_GRANTED, false)
 
     /** 首次发现 su 时请求一次；拒绝后只有显式 request 才会再次申请。 */
     fun refresh(context: Context): Job = startProbe(context, explicit = false)
@@ -65,7 +71,7 @@ internal object RootAccess {
      * （例如重启后 KernelSU 临时 Root 尚未就绪或超时），在冷却时间后自动复检一次，避免整次进程周期失灵。
      */
     fun awaitOrRetryIfPreviouslyGranted(context: Context, maxWaitMs: Long = 3_000L) {
-        if (isGranted) return
+        if (isGranted || HarmonyContainer.active(context)) return
         val prefs = preferences ?: context.applicationContext
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .also { preferences = it }
@@ -108,6 +114,10 @@ internal object RootAccess {
         mutableState.value = mutableState.value.copy(isChecking = true)
         scope.launch {
             try {
+                if (HarmonyContainer.active(context)) {
+                    mutableState.value = RootAccessState(RootAccessStatus.UNAVAILABLE)
+                    return@launch
+                }
                 val attempted = prefs.getBoolean(AUTOMATIC_REQUEST_ATTEMPTED, false)
                 val wasGranted = prefs.getBoolean(LAST_GRANTED, false)
                 val present = suExists()

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.operate
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.safety.ActionSafetySettings
@@ -183,11 +185,11 @@ internal object ReviewArchive {
     }
     private const val MAX_AGE = 14L * 24 * 60 * 60 * 1000
     private const val MAX_BYTES = 50L * 1024 * 1024
-    @Volatile private var prefs: android.content.SharedPreferences? = null
-    fun init(context: android.content.Context) {
+    @Volatile private var prefs: SharedPreferences? = null
+    fun init(context: Context) {
         val app = context.applicationContext
         directory = File(app.noBackupFilesDir, "screen-reviews")
-        prefs = app.getSharedPreferences("local_screen_review", android.content.Context.MODE_PRIVATE)
+        prefs = app.getSharedPreferences("local_screen_review", Context.MODE_PRIVATE)
         recent()
     }
     var enhanced: Boolean

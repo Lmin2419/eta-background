@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.backup
 
+import java.io.IOException
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -88,7 +89,7 @@ internal fun rememberExternalChatPreview(context: Context, onImport: ImportChats
                 val cancellation = currentCoroutineContext()
                 val preview = context.contentResolver.openInputStream(selected)?.use { input ->
                     ExternalChatPreview.stage(context.cacheDir, input, check = cancellation::ensureActive)
-                } ?: throw java.io.IOException()
+                } ?: throw IOException()
                 staged.hold(preview)
                 PreviewState.Ready(preview)
             }

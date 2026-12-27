@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.terminal
 
 import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -292,12 +293,6 @@ class RootShellTerminalControllerTest {
         }
     }
 
-    private object NoopLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
-    }
 
     private class RecordingLogger : AgentLogger {
         val messages = mutableListOf<String>()

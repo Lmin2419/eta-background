@@ -42,7 +42,7 @@ fun rememberIsWideScreen(): Boolean {
     return isWideScreen(containerSize.width, density)
 }
 
-internal fun isWideScreen(containerWidthPx: Int, density: androidx.compose.ui.unit.Density): Boolean =
+internal fun isWideScreen(containerWidthPx: Int, density: Density): Boolean =
     with(density) { containerWidthPx.toDp() >= WideScreenMinWidth }
 
 /** 低于这个高度的窗口不放大标题（同 iOS 横屏）：小折叠外屏、横屏手机、上下分屏。 */

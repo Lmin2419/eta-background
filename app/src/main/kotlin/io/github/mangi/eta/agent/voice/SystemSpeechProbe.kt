@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.core.compat.activitiesCompat
 import android.Manifest
 import android.content.Context
@@ -95,8 +96,8 @@ internal object SystemSpeechProbe {
     /** 逐个试；[onProgress] 报告正在试第几个（从 1 起）和总数。必须在主线程调用。 */
     suspend fun run(context: Context, onProgress: (Int, Int) -> Unit = { _, _ -> }): Report {
         val app = context.applicationContext
-        val candidates = runCatching { SystemSpeechRecognizer.candidates(app) }.getOrDefault(emptyList())
-        val onDevice = android.os.Build.VERSION.SDK_INT >= 33 && runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
+        val candidates = catchUnlessCancelled { SystemSpeechRecognizer.candidates(app) }.getOrDefault(emptyList())
+        val onDevice = Build.VERSION.SDK_INT >= 33 && catchUnlessCancelled { SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
         val sources = candidates.map { Triple(it.label, SystemSpeechRecognizer.Source(it.component), it) } +
             if (onDevice) listOf(Triple(ON_DEVICE, SystemSpeechRecognizer.Source(null), null)) else emptyList()
         val micGranted = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -109,7 +110,7 @@ internal object SystemSpeechProbe {
         return Report(
             device = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})",
             micGranted = micGranted,
-            defaultService = runCatching { Settings.Secure.getString(app.contentResolver, "voice_recognition_service") }.getOrNull(),
+            defaultService = catchUnlessCancelled { Settings.Secure.getString(app.contentResolver, "voice_recognition_service") }.getOrNull(),
             dialogApps = dialogApps(app),
             results = results,
         )

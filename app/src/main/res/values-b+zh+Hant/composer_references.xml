@@ -1,0 +1,15 @@
+<resources>
+    <string name="copy_conversation_id">複製對話 ID</string>
+    <string name="composer_reference_header">引用</string>
+    <string name="composer_reference_file">檔案</string>
+    <string name="composer_reference_chat">對話</string>
+    <string name="composer_reference_memory">記憶</string>
+    <string name="composer_reference_mcp">MCP</string>
+    <string name="composer_reference_more">更多</string>
+    <string name="composer_reference_limit">最多引用 16 項，其中對話最多 3 個。</string>
+    <string name="composer_reference_missing">引用的內容已無法使用，請移除後再傳送。</string>
+    <string name="composer_reference_remove">移除 %1$s</string>
+    <string name="composer_reference_deleted">已刪除</string>
+    <string name="composer_reference_announce">引用，%1$s，%2$s</string>
+    <string name="composer_reference_deferred">含引用的訊息將在目前回答結束後優先傳送。</string>
+</resources>

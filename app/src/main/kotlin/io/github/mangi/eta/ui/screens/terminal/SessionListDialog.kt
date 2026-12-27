@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -51,14 +53,14 @@ internal fun SessionListDialog(
     onClose: (String) -> Unit,
     onNew: () -> Unit,
 ) {
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = true,
         title = stringResource(R.string.terminal_sessions),
         onDismissRequest = onDismiss,
         scrollContent = rows.isEmpty(),
     ) {
         if (rows.isEmpty()) {
-            io.github.mangi.eta.ui.components.ListEmptyState(
+            ListEmptyState(
                 title = stringResource(R.string.terminal_session_empty),
             )
         } else {

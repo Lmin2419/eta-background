@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.ColumnScope
@@ -53,7 +57,7 @@ internal fun Modifier.preferenceTrailingGlyph() = size(20.dp).offset(x = 7.dp)
 internal fun EtaPreferenceTheme(content: @Composable () -> Unit) {
     // Scope typography to preferences; retain AgentAppTheme's palette and density.
     val type = EtaTheme.type
-    val selection = androidx.compose.foundation.text.selection.LocalTextSelectionColors.current
+    val selection = LocalTextSelectionColors.current
     MiuixTheme(colors = MiuixTheme.colorScheme, textStyles = MiuixTheme.textStyles.copy(
         body1 = type.rowTitle, body2 = type.subhead, button = type.rowTitle,
         footnote1 = type.footnote, footnote2 = type.caption, subtitle = type.caption,
@@ -61,7 +65,7 @@ internal fun EtaPreferenceTheme(content: @Composable () -> Unit) {
     )) {
         // 内层 MiuixTheme 会重设选区颜色，这里接回 App 统一的珊瑚橘。
         CompositionLocalProvider(LocalSquircleEnabled provides false,
-            androidx.compose.foundation.text.selection.LocalTextSelectionColors provides selection, content = content)
+            LocalTextSelectionColors provides selection, content = content)
     }
 }
 
@@ -78,7 +82,7 @@ internal fun EtaPreferenceGroup(
 
 @Composable
 /** [inset]：标题前面的空。放在卡片上方时 32（和卡片里的行文字对齐）；面板里直接跟一排不带卡片的行时传 16。 */
-internal fun EtaPreferenceGroupTitle(text: String, modifier: Modifier = Modifier, inset: androidx.compose.ui.unit.Dp = 32.dp) {
+internal fun EtaPreferenceGroupTitle(text: String, modifier: Modifier = Modifier, inset: Dp = 32.dp) {
     Text(
         text = text,
         style = EtaTheme.type.footnote,
@@ -90,7 +94,7 @@ internal fun EtaPreferenceGroupTitle(text: String, modifier: Modifier = Modifier
 
 /** 分组下的脚注：和组标题同一套字号、颜色与左右缩进，用来说明这一组的整体状态。 */
 @Composable
-internal fun EtaPreferenceGroupFooter(text: String, modifier: Modifier = Modifier, inset: androidx.compose.ui.unit.Dp = 32.dp) {
+internal fun EtaPreferenceGroupFooter(text: String, modifier: Modifier = Modifier, inset: Dp = 32.dp) {
     Text(
         text = text,
         style = EtaTheme.type.footnote,
@@ -108,9 +112,9 @@ internal fun EtaPreferenceIcon(
     enabled: Boolean = true,
 ) {
     // 设置行只画线条图标，不再画底块：列表更安静。图标格 24dp（与上游 COUI 一致）。
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier.size(EtaPreferenceDefaults.IconSize).alpha(if (enabled) 1f else 0.38f),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+        contentAlignment = Alignment.Center,
     ) {
         top.yukonga.miuix.kmp.basic.Icon(icon, null, Modifier.size(22.dp), tint = EtaTheme.colors.textSecondary)
     }

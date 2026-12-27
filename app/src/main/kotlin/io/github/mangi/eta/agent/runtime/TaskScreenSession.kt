@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.operate.ScreenLoop
+import io.github.mangi.eta.agent.safety.ActionTarget
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.model.AgentScreenObservationContract
 import io.github.mangi.eta.agent.model.AgentUnifiedOperationCatalog
@@ -174,7 +176,7 @@ internal class TaskScreenSession(
     }
 
     /** 17.2：后台屏上这次点按要点的元素（只读最近一次观察）。找不到返回 null。 */
-    fun describeTarget(name: String, args: JSONObject): io.github.mangi.eta.agent.safety.ActionTarget? {
+    fun describeTarget(name: String, args: JSONObject): ActionTarget? {
         val snapshot = synchronized(lock) { observation } ?: return null
         val node = when (name) {
             "tap_element", "long_press_element" -> findNode(snapshot, args)
@@ -186,7 +188,7 @@ internal class TaskScreenSession(
             }
             else -> null
         } ?: return null
-        return io.github.mangi.eta.agent.safety.ActionTarget(
+        return ActionTarget(
             node.text, node.description, node.packageName, node.password || node.editable,
         )
     }
@@ -556,7 +558,7 @@ internal class TaskScreenSession(
     }
 
     private fun executeBackground(name: String, args: JSONObject): AgentModelClient.ToolResult {
-        hurry = args.optBoolean(io.github.mangi.eta.agent.operate.ScreenLoop.HURRY)
+        hurry = args.optBoolean(ScreenLoop.HURRY)
         return try { runBackground(name, args) } finally { hurry = false }
     }
 

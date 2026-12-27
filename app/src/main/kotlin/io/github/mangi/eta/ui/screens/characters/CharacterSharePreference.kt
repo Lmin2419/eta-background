@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -44,14 +46,14 @@ internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean, exp
                         shareCharacterLink(context, link, shareTitle)
                     }
                 } catch (_: ActivityNotFoundException) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
+                    EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
                 } finally {
                     sharing = false
                 }
             }
         },
     )
-    if (showExport) io.github.mangi.eta.ui.components.EtaSheet(show = true, title = shareTitle, summary = stringResource(R.string.role_link_large),
+    if (showExport) EtaSheet(show = true, title = shareTitle, summary = stringResource(R.string.role_link_large),
         onDismissRequest = { showExport = false }, scrollContent = true) {
         MiuixDialogActions(confirmText = stringResource(R.string.character_action_export_json),
             cancelText = stringResource(R.string.action_close), onCancel = { showExport = false },

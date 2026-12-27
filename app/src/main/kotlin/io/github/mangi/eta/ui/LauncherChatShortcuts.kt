@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui
 
+import android.database.sqlite.SQLiteException
+import io.github.mangi.eta.core.AndroidAgentLogger
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -22,13 +25,13 @@ internal object LauncherChatShortcuts {
 
     fun onForeground() = foreground.update { it + 1 }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun observe(context: Context) {
         val manager = context.getSystemService(ShortcutManager::class.java) ?: return
         foreground.filter { it > 0 }.flatMapLatest {
             EtaDatabase.get(context).conversationDao().recentLauncherConversations().distinctUntilChanged().catch { failure ->
-                if (failure !is android.database.sqlite.SQLiteException) throw failure
-                io.github.mangi.eta.core.AndroidAgentLogger.warn("Launcher shortcuts could not read recent conversations")
+                if (failure !is SQLiteException) throw failure
+                AndroidAgentLogger.warn("Launcher shortcuts could not read recent conversations")
             }
         }.collect { rows ->
             try {

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -99,7 +100,7 @@ private fun DrawScope.drawJoined(island: Rect, drop: Rect, radius: Float, inset:
     val reachRight = right - stemRight
     if (reachLeft <= 0.5f && reachRight <= 0.5f) {
         // 还没往两边张开：就是岛被拉长了一截。
-        drawRoundRect(fill, androidx.compose.ui.geometry.Offset(stemLeft, inset), Size(stemRight - stemLeft, bottom - inset), CornerRadius(head))
+        drawRoundRect(fill, Offset(stemLeft, inset), Size(stemRight - stemLeft, bottom - inset), CornerRadius(head))
         return
     }
     val top = drop.top + inset

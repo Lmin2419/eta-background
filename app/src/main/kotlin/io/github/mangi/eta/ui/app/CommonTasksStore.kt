@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import kotlinx.coroutines.Job
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,6 @@ internal class CommonTasksStore(context: Context, private val scope: CoroutineSc
 
     private fun finishOperation() {
         busy = false
-        if (refreshPending && scope.coroutineContext[kotlinx.coroutines.Job]?.isActive != false) refresh()
+        if (refreshPending && scope.coroutineContext[Job]?.isActive != false) refresh()
     }
 }

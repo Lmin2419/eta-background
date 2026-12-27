@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.device
 
+import androidx.annotation.VisibleForTesting
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -29,7 +30,7 @@ internal object HarmonyContainer {
 
     enum class Detection { YES, NO, UNSURE }
 
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     @Volatile internal var detected: Detection? = null
 
     /** 用户自己选的手机系统；没选过是 null，按认出来的。 */
@@ -112,7 +113,7 @@ internal object HarmonyContainer {
     private const val ASKED = "phone_system_asked"
     private const val ASKED_WITH_OPTIONS = "phone_system_options_shown"
 
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     internal fun detect(
         manufacturer: String?,
         sdk: Int,
@@ -121,6 +122,6 @@ internal object HarmonyContainer {
     ): Boolean = classify(manufacturer, sdk, Evidence(installed(HOSTS.first()), installed(HOSTS.last()),
         ANDROID_ROMS.filter { property(it).isNotBlank() })) == Detection.YES
 
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     @Volatile internal var forTest: Boolean? = null
 }

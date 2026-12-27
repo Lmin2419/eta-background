@@ -68,27 +68,20 @@
     <string name="imagegen_model_presets">Model presets</string>
     <string name="imagegen_official_default">Official default</string>
     <string name="imagegen_linked_provider_footer_with_url">Reusing the API key and endpoint (%2$s) from “%1$s”. To specify a different URL or region, switch “Credential source” to “Enter standalone API key”.</string>
-    <string name="imagegen_linked_provider_footer">Reusing the API key and endpoint from “%1$s”. To specify a different URL or region, switch “Credential source” to “Enter standalone API key”.</string>
     <string name="imagegen_section_connection">Connection &amp; model</string>
     <string name="imagegen_field_model_id">Model ID</string>
     <string name="imagegen_field_model_or_endpoint_id">Model ID or Endpoint ID</string>
     <string name="imagegen_gemini_platform">Platform</string>
-    <string name="imagegen_gemini_endpoint_ai_studio">Google AI Studio (Interactions API)</string>
-    <string name="imagegen_gemini_endpoint_vertex">Google Cloud Vertex AI</string>
     <string name="imagegen_field_base_url_optional">Endpoint URL (leave blank for official default)</string>
     <string name="imagegen_field_vertex_project">Vertex Project (leave blank for Express mode)</string>
-    <string name="imagegen_field_vertex_project_placeholder">Leave blank to use the official global Express endpoint</string>
-    <string name="imagegen_field_vertex_location">Vertex Location</string>
     <string name="imagegen_field_vertex_location_default">Vertex Location (default: global)</string>
     <string name="imagegen_field_openai_base_url">Base URL (OpenAI or compatible relay)</string>
-    <string name="imagegen_field_xai_base_url">xAI Base URL</string>
     <string name="imagegen_field_doubao_base_url">Volcengine Ark Base URL</string>
     <string name="imagegen_qwen_region">Bailian region</string>
     <string name="imagegen_qwen_region_beijing">China North 2 (Beijing)</string>
     <string name="imagegen_qwen_region_singapore">Singapore (International)</string>
     <string name="imagegen_field_qwen_base_url">Custom workspace domain (optional; leave blank for regional default)</string>
     <string name="imagegen_field_siliconflow_base_url">SiliconFlow Base URL</string>
-    <string name="imagegen_field_api_key">API Key</string>
     <string name="imagegen_toggle_api_key_visibility">Toggle API key visibility</string>
     <string name="imagegen_section_defaults">Default preferences</string>
     <string name="imagegen_default_aspect_ratio">Default aspect ratio</string>
@@ -102,13 +95,10 @@
     <string name="imagegen_qwen_prompt_extend_title">Smart Prompt Enhancement</string>
     <string name="imagegen_qwen_prompt_extend_summary">Let Qwen automatically enrich scene details (recommended).</string>
     <string name="imagegen_qwen_watermark_title">Add Qwen-Image Watermark</string>
-    <string name="imagegen_default_off">Off by default</string>
     <string name="imagegen_action_test">Test Generation</string>
     <string name="imagegen_action_testing">Generating…</string>
     <string name="imagegen_action_save_config">Save Settings</string>
     <string name="imagegen_action_saving">Saving…</string>
-    <string name="imagegen_section_local_images">Local images</string>
-    <string name="imagegen_open_gallery">Generated images gallery</string>
     <string name="imagegen_gallery_summary_empty">No local images yet</string>
     <plurals name="imagegen_gallery_summary_count">
         <item quantity="one">%1$d image · %2$s</item>
@@ -131,14 +121,11 @@
 
     <!-- Gallery screen -->
     <string name="imagegen_action_clear">Clear</string>
-    <string name="imagegen_gallery_clear_all_desc">Clear all</string>
     <string name="imagegen_gallery_clear_title">Clear Generated Images</string>
     <plurals name="imagegen_gallery_clear_message">
         <item quantity="one">Delete %1$d locally cached image (about %2$s)? Images already saved to your system gallery will not be affected.</item>
         <item quantity="other">Delete %1$d locally cached images (about %2$s)? Images already saved to your system gallery will not be affected.</item>
     </plurals>
-    <string name="imagegen_gallery_delete_title">Delete This Image</string>
-    <string name="imagegen_gallery_delete_message">Once deleted, this local original image can no longer be loaded in chat history.</string>
     <string name="imagegen_gallery_deleted">Deleted</string>
     <string name="imagegen_gallery_delete_failed">Failed to delete. Please try again</string>
     <plurals name="imagegen_gallery_cleared">
@@ -153,7 +140,6 @@
     </plurals>
     <string name="imagegen_generated_image_desc">AI-generated image</string>
     <string name="imagegen_gallery_delete_image_desc">Delete image</string>
-    <string name="imagegen_gallery_no_prompt">No prompt recorded</string>
 
     <!-- Chat message card -->
     <string name="imagegen_card_completed">Image generation completed</string>

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.core.compat
 
+import android.net.Uri
+import android.os.Process
 import android.app.Activity
 import android.app.KeyguardManager
 import android.app.PendingIntent
@@ -23,7 +25,7 @@ internal class UnlockActionActivity : Activity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null || Build.VERSION.SDK_INT >= 31) return finish()
         val target = IntentCompat.getParcelableExtra(intent, TARGET, PendingIntent::class.java)
-        if (target == null || target.creatorUid != android.os.Process.myUid()) return finish()
+        if (target == null || target.creatorUid != Process.myUid()) return finish()
         val lock = getSystemService(KeyguardManager::class.java) ?: return finish()
         fun dispatch() {
             if (consumed || isFinishing || isDestroyed) return
@@ -49,7 +51,7 @@ internal class UnlockActionActivity : Activity() {
         fun protect(context: Context, key: String, target: PendingIntent): PendingIntent {
             if (Build.VERSION.SDK_INT >= 31) return target
             val gate = Intent(context, UnlockActionActivity::class.java)
-                .setData(android.net.Uri.Builder().scheme("pang-unlock").authority("action").appendPath(key).build())
+                .setData(Uri.Builder().scheme("pang-unlock").authority("action").appendPath(key).build())
                 .putExtra(TARGET, target)
             return PendingIntent.getActivity(context, 0, gate, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -99,7 +100,7 @@ internal object ImageGenSettingsRepository {
     /** 返回可用于指定生图渠道一键复用的模型服务商列表（过滤掉不支持 API Key 的 OAuth 账号）。 */
     suspend fun availableLinkedProviders(backend: ImageGenBackend): List<LinkedImageProviderOption> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            catchUnlessCancelled {
                 ProviderRepository.allProviders()
                     .filter { provider ->
                         if (ProviderAuthModes.isOAuth(provider.authMode)) return@filter false
@@ -140,9 +141,9 @@ internal object ImageGenSettingsRepository {
         settingsOverride: ImageGenSettings? = null,
         credentialsOverride: ImageGenCredentials? = null,
     ): ImageGenRuntimeConfig = withContext(Dispatchers.IO) {
-        val settings = settingsOverride ?: runCatching { settings() }.getOrDefault(ImageGenSettings())
-        val credentials = credentialsOverride ?: runCatching { credentials(context) }.getOrDefault(ImageGenCredentials())
-        val allProviders = runCatching { ProviderRepository.allProviders() }.getOrDefault(emptyList())
+        val settings = settingsOverride ?: catchUnlessCancelled { settings() }.getOrDefault(ImageGenSettings())
+        val credentials = credentialsOverride ?: catchUnlessCancelled { credentials(context) }.getOrDefault(ImageGenCredentials())
+        val allProviders = catchUnlessCancelled { ProviderRepository.allProviders() }.getOrDefault(emptyList())
         resolveRuntimeConfigPure(settings, credentials, allProviders)
     }
 

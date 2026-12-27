@@ -1,0 +1,53 @@
+<resources>
+  <string name="external_chat_preview_title">Move chats from ChatGPT or Claude</string>
+  <string name="external_chat_preview_entry_summary">Pick the ZIP or JSON file they exported</string>
+  <string name="external_chat_preview_notice">Text only: images and attachments stay behind. Your existing chats are not changed.</string>
+  <string name="external_chat_preview_loading">Reading the file…</string>
+  <string name="external_chat_preview_unknown">This is not a ChatGPT or Claude export.</string>
+  <string name="external_chat_preview_limit">This file is too large to read.</string>
+  <string name="external_chat_preview_invalid">This file is damaged. Try another copy.</string>
+  <string name="external_chat_preview_unreadable">Could not read the selected file.</string>
+  <plurals name="external_chat_preview_count">
+    <item quantity="one">%1$d conversation</item>
+    <item quantity="other">%1$d conversations</item>
+  </plurals>
+  <string name="external_chat_preview_untitled">Untitled conversation</string>
+  <string name="external_chat_preview_chatgpt">ChatGPT</string>
+  <string name="external_chat_preview_claude">Claude</string>
+  <plurals name="external_chat_preview_item">
+    <item quantity="one">%1$s · %2$d text message</item>
+    <item quantity="other">%1$s · %2$d text messages</item>
+  </plurals>
+    <string name="chat_long_image_preview">Make a long image</string>
+    <string name="chat_long_image_limit">Images and charts do not appear in the long image.</string>
+    <string name="chat_long_image_images_omitted">Images not included: %d</string>
+    <string name="chat_long_image_failed">Could not create or display the complete preview. Close and try again with fewer messages.</string>
+    <string name="chat_long_image_loading">Preparing preview on this device…</string>
+    <string name="chat_long_image_page">%1$d / %2$d</string>
+    <string name="chat_long_image_previous">Previous</string>
+    <string name="chat_long_image_next">Next</string>
+    <string name="chat_long_image_selection_changed">Some selected messages are unavailable for preview. Select completed questions and answers again.</string>
+  <string name="external_chat_import_known">, already here: %1$d</string>
+  <string name="external_chat_import_unreadable">, unreadable: %1$d</string>
+  <string name="external_chat_import_pick">Pick chats to move</string>
+  <string name="external_chat_import_progress">Moving %1$d of %2$d</string>
+  <string name="external_chat_import_failed">The chats were not moved. Try again.</string>
+  <plurals name="external_chat_import_confirm">
+    <item quantity="one">Move %1$d chat</item>
+    <item quantity="other">Move %1$d chats</item>
+  </plurals>
+  <plurals name="external_chat_import_done">
+    <item quantity="one">Moved %1$d chat</item>
+    <item quantity="other">Moved %1$d chats</item>
+  </plurals>
+  <string name="chat_long_image_gallery_action">Save pages to gallery</string>
+  <string name="chat_long_image_gallery_saving">Saving…</string>
+  <plurals name="chat_long_image_gallery_saved">
+    <item quantity="one">Saved %1$d page to gallery</item>
+    <item quantity="other">Saved %1$d pages to gallery</item>
+  </plurals>
+  <string name="chat_long_image_gallery_failed">Could not save pages. No completed save was confirmed.</string>
+  <string name="chat_long_image_gallery_cancelled">Save cancelled.</string>
+  <string name="chat_long_image_gallery_cleanup_incomplete">Some newly created gallery entries could not be removed. Check your gallery.</string>
+  <string name="chat_long_image_gallery_cancel">Cancel save</string>
+</resources>

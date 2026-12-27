@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaFormPage
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,7 +30,7 @@ internal fun characterTextBlock(text: String, block: Int): String {
 
 @Composable
 internal fun CharacterReaderDialog(title: String, text: String, onDismiss: () -> Unit) {
-    io.github.mangi.eta.ui.components.EtaFormPage(show = true, title = title, onDismissRequest = onDismiss) {
+    EtaFormPage(show = true, title = title, onDismissRequest = onDismiss) {
         LazyColumn(Modifier.fillMaxSize()) {
             items((text.length + BLOCK_SIZE - 1) / BLOCK_SIZE) { index ->
                 Text(characterTextBlock(text, index), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)

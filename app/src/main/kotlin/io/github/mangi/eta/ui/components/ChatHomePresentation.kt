@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import androidx.compose.runtime.State
 import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.mangi.eta.data.repository.CommonTask
@@ -19,7 +20,7 @@ internal data class ChatHomeShortcuts(
     val onOpenSpeechSettings: () -> Unit = {},
     // 09 第四期 4.1：新对话页「接着做」——未归档、有标题的最近 3 个对话；点一行打开。
     // 「正在进行」直接读全局任务状态（rememberBackgroundItems），只在新对话页组合，不会让对话列表跟着任务进度重组。
-    val recent: List<io.github.mangi.eta.ui.model.ConversationSummaryUi> = emptyList(),
+    val recent: List<ConversationSummaryUi> = emptyList(),
     val onOpenConversation: (String) -> Unit = {},
     val onOpenDesktopSession: (String) -> Unit = {},
     val commands: ChatCommandSource? = null,

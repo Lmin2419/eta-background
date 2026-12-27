@@ -1,0 +1,5 @@
+<resources>
+    <string name="device_tile_add_manually">Swipe down twice, tap Edit and drag the PANG voice tile into Quick Settings.</string>
+    <string name="device_open_reply">Open to reply</string>
+    <string name="device_update_webview">Update Android System WebView or Chrome to open this page.</string>
+</resources>

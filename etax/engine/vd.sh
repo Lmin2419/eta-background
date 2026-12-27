@@ -9,6 +9,8 @@ umask 077
 mkdir -p "$D"
 chmod 700 "$D"
 if [ "${ETA_ENGINE_LOCKED:-0}" != 1 ]; then
+  # Split starts are internal to an install transaction holding this lock.
+  case "${1:-}" in install-start|install-handshake) exit 64 ;; esac
   : >> "$D/engine.lock"
   (
     flock -n 0 || { echo 'ETA_ENGINE_ERROR=DEPLOY_BUSY'; exit 75; }
@@ -133,7 +135,7 @@ healthy_status() {
 }
 
 case "${1:-}" in
-  stop) stop_engine; echo 'vdrive stopped'; exit 0 ;;
+  stop) stop_engine; rm -f "$D/.starting"; echo 'vdrive stopped'; exit 0 ;;
   status) healthy_status; exit $? ;;
 esac
 
@@ -143,25 +145,34 @@ if [ "$(wc -c < "$D/engine.token")" -gt 65 ] ||
    ! LC_ALL=C grep -aEq '^[0-9a-f]{64}$' "$D/engine.token"; then
   echo 'ETA_ENGINE_ERROR=TOKEN_INVALID'; exit 78
 fi
-stop_engine
-for number in 2 1; do
-  [ ! -f "$LOG.$number" ] || mv -f "$LOG.$number" "$LOG.$((number + 1))"
-done
-[ ! -f "$LOG" ] || mv -f "$LOG" "$LOG.1"
-# Android 11 Toybox setsid starts a new process group before setsid(), so it
-# forks and $! names the short-lived parent. Snapshot the actual exec process
-# in a private file, before app_process can answer any status requests.
-launch=$(mktemp "$D/.launch.XXXXXX")
-trap 'rm -f "$launch"' EXIT
-# The resident engine must inherit neither the lock's stdin nor its ownership flag.
-(
-  unset ETA_ENGINE_LOCKED
-  exec setsid nohup sh -c '
-    cat "/proc/$$/stat" || exit 1
-    exec env CLASSPATH="$1" /system/bin/app_process /system/bin --nice-name=eta-vdrive-8733 VDrive --tcp="$2" --no-mcp >&2
-  ' vd-start "$DEX" "$PORT" </dev/null >"$launch" 2>"$LOG"
-) &
+action=${1:-standalone}
 started_pid=''
+if [ "$action" = install-handshake ]; then
+  read -r started_pid started_at < "$D/.starting"
+  rm -f "$D/.starting"
+  [ -n "$started_pid" ] && [ -n "$started_at" ] || exit 1
+else
+  # The installer already stopped and verified the old process under this same lock.
+  if [ "$action" != install-start ]; then stop_engine; fi
+  rm -f "$D/.starting"
+  for number in 2 1; do
+    [ ! -f "$LOG.$number" ] || mv -f "$LOG.$number" "$LOG.$((number + 1))"
+  done
+  [ ! -f "$LOG" ] || mv -f "$LOG" "$LOG.1"
+  # Android 11 Toybox setsid starts a new process group before setsid(), so it
+  # forks and $! names the short-lived parent. Snapshot the actual exec process
+  # in a private file, before app_process can answer any status requests.
+  launch=$(mktemp "$D/.launch.XXXXXX")
+  trap 'rm -f "$launch"' EXIT
+  # The resident engine must inherit neither the lock's stdin nor its ownership flag.
+  (
+    unset ETA_ENGINE_LOCKED
+    exec setsid nohup sh -c '
+      cat "/proc/$$/stat" || exit 1
+      exec env CLASSPATH="$1" /system/bin/app_process /system/bin --nice-name=eta-vdrive-8733 VDrive --tcp="$2" --no-mcp >&2
+    ' vd-start "$DEX" "$PORT" </dev/null >"$launch" 2>"$LOG"
+  ) &
+fi
 count=0
 startup_deadline=$(( $(cut -d. -f1 /proc/uptime) + 20 ))
 while [ "$count" -lt 35 ] && [ "$(cut -d. -f1 /proc/uptime)" -lt "$startup_deadline" ]; do
@@ -169,6 +180,10 @@ while [ "$count" -lt 35 ] && [ "$(cut -d. -f1 /proc/uptime)" -lt "$startup_deadl
     read -r started_pid rest < "$launch" || break
     started_at=$(start_ticks "$launch")
     [ -n "$started_pid" ] && [ -n "$started_at" ] || break
+    if [ "$action" = install-start ]; then
+      printf '%s %s\n' "$started_pid" "$started_at" > "$D/.starting"
+      exit 0
+    fi
   fi
   if [ -n "$started_pid" ] && response=$(healthy_status); then
     got=$(printf '%s' "$response" | sed -n 's/.*"pid":\([0-9]*\).*/\1/p')
@@ -183,6 +198,6 @@ while [ "$count" -lt 35 ] && [ "$(cut -d. -f1 /proc/uptime)" -lt "$startup_deadl
   count=$((count + 1))
 done
 grep '^ETA_ENGINE_ERROR=' "$LOG" 2>/dev/null || true
-stop_engine || true
+if [ "$action" = standalone ]; then stop_engine || true; fi
 echo 'ETA_ENGINE_ERROR=START_FAILED'
 exit 1

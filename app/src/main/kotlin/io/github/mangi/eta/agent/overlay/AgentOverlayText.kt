@@ -1,5 +1,9 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.agent.context.PersonalSearchTools
+import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
+import io.github.mangi.eta.agent.operate.ScreenOperator
+import io.github.mangi.eta.agent.runtime.BackgroundScreenPhase
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -14,7 +18,7 @@ internal sealed interface AgentOverlayStatus {
     data object Queued : AgentOverlayStatus
     data object AppTakeoverPaused : AgentOverlayStatus
     data object Reasoning : AgentOverlayStatus
-    data class BackgroundScreen(val phase: io.github.mangi.eta.agent.runtime.BackgroundScreenPhase) : AgentOverlayStatus
+    data class BackgroundScreen(val phase: BackgroundScreenPhase) : AgentOverlayStatus
     data object WaitingForModel : AgentOverlayStatus
     data object SupplementReceived : AgentOverlayStatus
     data class RunningTool(val name: String) : AgentOverlayStatus
@@ -43,10 +47,10 @@ internal fun AgentOverlayStatus.localizedText(resources: Resources): String = wh
     AgentOverlayStatus.Reasoning -> resources.getString(R.string.overlay_reasoning)
     AgentOverlayStatus.WaitingForModel -> resources.getString(R.string.background_waiting_model)
     is AgentOverlayStatus.BackgroundScreen -> resources.getString(when (phase) {
-        io.github.mangi.eta.agent.runtime.BackgroundScreenPhase.WaitingForApp -> R.string.background_waiting_app
-        io.github.mangi.eta.agent.runtime.BackgroundScreenPhase.ReleasingScreen -> R.string.background_releasing_screen
-        io.github.mangi.eta.agent.runtime.BackgroundScreenPhase.OpeningApp -> R.string.background_opening_app
-        io.github.mangi.eta.agent.runtime.BackgroundScreenPhase.RestoringDisplay -> R.string.background_restoring_display
+        BackgroundScreenPhase.WaitingForApp -> R.string.background_waiting_app
+        BackgroundScreenPhase.ReleasingScreen -> R.string.background_releasing_screen
+        BackgroundScreenPhase.OpeningApp -> R.string.background_opening_app
+        BackgroundScreenPhase.RestoringDisplay -> R.string.background_restoring_display
     })
     AgentOverlayStatus.SupplementReceived -> resources.getString(R.string.overlay_supplement_received)
     // 工具名本身就是动作（点击元素、读取文件），不再加"执行："前缀。
@@ -67,8 +71,8 @@ internal fun AgentOverlayStatus.localizedText(resources: Resources): String = wh
 internal fun toolDisplayName(name: String): String = toolDisplayName(LocalResources.current, name)
 
 internal fun toolDisplayName(resources: Resources, name: String): String {
-    val resource = toolDisplayNameResource(name) ?: return io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.entries.firstOrNull { it.name == name }?.title
-        ?: io.github.mangi.eta.agent.context.PersonalSearchTools.searches.firstOrNull { it.name == name }?.title ?: name
+    val resource = toolDisplayNameResource(name) ?: return AgentPhoneToolCatalog.entries.firstOrNull { it.name == name }?.title
+        ?: PersonalSearchTools.searches.firstOrNull { it.name == name }?.title ?: name
     return resources.getString(resource)
 }
 
@@ -87,7 +91,7 @@ internal fun toolDisplayNameResource(name: String): Int? = when (name) {
     "release_gui" -> R.string.tool_release_gui
     "tap" -> R.string.tool_tap
     "tap_element" -> R.string.tool_tap_element
-    io.github.mangi.eta.agent.operate.ScreenOperator.NAME -> R.string.tool_operate_screen
+    ScreenOperator.NAME -> R.string.tool_operate_screen
     "tap_area" -> R.string.tool_tap_area
     "long_press" -> R.string.tool_long_press
     "long_press_element" -> R.string.tool_long_press_element

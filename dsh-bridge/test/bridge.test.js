@@ -1658,3 +1658,66 @@ test('workspace attach error with no structured session ID preserves exact code 
       error => error.code === 'session/workspace-attach-failed' && error.message === message)
   } finally { c.ws.close(); await handle.close() }
 })
+
+test('0.4 uses the default environment for workspace listings and pushes as the main directory changes', async () => {
+  let directory = '/project/one'
+  const registry = {
+    list: () => [{ id: 'alpha', title: 'Alpha', defaultEnvironmentId: 'env-a', sessionIds: ['s1'] }],
+    environments: {
+      mainDirectory(id) { assert.equal(id, 'env-a'); return directory },
+    },
+  }
+  const { bridge, handle, url } = await setup({ workspaces: registry })
+  const c = await connect(url)
+  try {
+    await c.call('hello')
+    const listing = await c.call('sessions.list')
+    assert.deepEqual(listing.workspaces, [{ id: 'alpha', title: 'Alpha', path: directory }])
+    assert.equal(listing.sessions[0].workspaceId, 'alpha')
+    directory = '/project/two'
+    bridge.onWorkspacesChanged()
+    const push = await c.next(m => m.t === 'workspaces')
+    assert.deepEqual(push.workspaces, [{ id: 'alpha', title: 'Alpha', path: directory, sessionIds: ['s1'] }])
+  } finally {
+    c.ws.close()
+    await handle.close()
+  }
+})
+
+test('DSH 0.4: file locations are confined to the Session host and root; the wire stays relative', async t => {
+  const local = { host: { kind: 'local' }, rootDir: '/work/repo' }
+  const remote = { host: { kind: 'exec-host', id: 'builder' }, rootDir: 'C:\\build' }
+  const calls = []
+  const files = {
+    async scopeOf(sessionId) {
+      return { sessionId, roots: sessionId === 's1' ? [local] : sessionId === 's2' ? [remote] : [] }
+    },
+    async list(scope, target) { calls.push(['list', target]); return { path: '', entries: [] } },
+    async read(scope, target) { calls.push(['read', target]); return { text: 'ok' } },
+    async stat(scope, target) { calls.push(['stat', target]); return { bytes: 1 } },
+    async readBytes(scope, target) { calls.push(['readBytes', target]); return { data: Uint8Array.of(65) } },
+    async search(scope, target, request, signal) {
+      calls.push(['search', target, request.query, signal.aborted])
+      return { matches: [{ type: 'file', path: 'src/a.txt' }] }
+    },
+  }
+  const { handle, url } = await setup({ workspaceFiles: files })
+  t.after(() => handle.close())
+  const c = await connect(url)
+  t.after(() => c.ws.close())
+  assert.equal((await c.call('workspace.list', { sessionId: 's1' })).path, '')
+  assert.equal((await c.call('workspace.read', { sessionId: 's1', path: 'src/a.txt' })).text, 'ok')
+  assert.deepEqual(await c.call('workspace.bytes', { sessionId: 's2', path: 'src/a.txt' }),
+    { path: 'src/a.txt', bytes: 1, data: 'QQ==' })
+  assert.deepEqual((await c.call('workspace.search', { sessionId: 's2', query: 'a.txt' })).matches,
+    [{ path: 'src/a.txt', type: 'file' }])
+  await assert.rejects(c.call('workspace.read', { sessionId: 's2', path: '..\\escape' }), { code: 'bad-request' })
+  await assert.rejects(c.call('workspace.list', { sessionId: 'missing' }), { code: 'unavailable' })
+  assert.deepEqual(calls, [
+    ['list', { path: '/work/repo' }],
+    ['read', { path: '/work/repo/src/a.txt' }],
+    ['stat', { path: 'C:\\build\\src\\a.txt', hostId: 'builder' }],
+    ['readBytes', { path: 'C:\\build\\src\\a.txt', hostId: 'builder' }],
+    ['search', { path: 'C:\\build', hostId: 'builder' }, 'a.txt', false],
+  ])
+})

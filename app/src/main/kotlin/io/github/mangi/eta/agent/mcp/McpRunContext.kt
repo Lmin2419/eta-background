@@ -1,5 +1,12 @@
 package io.github.mangi.eta.agent.mcp
 
+import io.github.mangi.eta.agent.runtime.AgentRunController
+import io.github.mangi.eta.agent.runtime.BackgroundScreenTools
+import io.github.mangi.eta.agent.runtime.TaskScreenSession
+import io.github.mangi.eta.agent.safety.ActionSafetyGate
+import io.github.mangi.eta.agent.tool.AgentLocalTools
+import io.github.mangi.eta.agent.tool.AgentToolRequirements
+import io.github.mangi.eta.core.catchUnlessCancelled
 import android.util.Base64
 import io.github.mangi.eta.agent.model.AgentToolSchema
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -76,7 +83,7 @@ internal class McpRunSnapshot(
             val loaded = mutableListOf<Pair<McpServerSetting, String?>>()
             val now = System.currentTimeMillis()
             McpServerRepository.enabledServers().forEach { configured ->
-                val bearerToken = runCatching {
+                val bearerToken = catchUnlessCancelled {
                     McpOAuthManager.resolveAccessToken(configured)
                 }.getOrElse { failure ->
                     if (failure is McpOAuthException) {
@@ -92,7 +99,7 @@ internal class McpRunSnapshot(
                 val canAttemptRefresh = configured.authorizationType != McpAuthorizationType.OAUTH ||
                     !bearerToken.isNullOrBlank()
                 val server = if (needsRefresh && canAttemptRefresh) {
-                    runCatching {
+                    catchUnlessCancelled {
                         McpServerManager.discover(
                             server = configured,
                             bearerToken = bearerToken,
@@ -424,21 +431,21 @@ internal fun String.takeUtf8Bytes(maxBytes: Int): String {
 internal class RoutingToolExecutor(
     private val local: AgentModelClient.ToolExecutor,
     private val mcp: McpToolExecutor,
-    private val shadow: io.github.mangi.eta.agent.runtime.BackgroundScreenTools? = null,
-    private val taskScreen: io.github.mangi.eta.agent.runtime.TaskScreenSession? = null,
-    private val controller: io.github.mangi.eta.agent.runtime.AgentRunController? = null,
+    private val shadow: BackgroundScreenTools? = null,
+    private val taskScreen: TaskScreenSession? = null,
+    private val controller: AgentRunController? = null,
     /** 17.2：AI 不碰的应用、关键动作先问用户（所有工具调用先过这里）。 */
-    private val safety: io.github.mangi.eta.agent.safety.ActionSafetyGate? = null,
+    private val safety: ActionSafetyGate? = null,
 ) : AgentModelClient.ToolExecutor, AutoCloseable {
     override fun execute(toolCall: AgentModelClient.ToolCall): AgentModelClient.ToolResult {
         val gate = safety ?: return dispatch(toolCall)
         val args = runCatching { JSONObject(toolCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
         val background = taskScreen?.routesToBackground(args) == true
         // 只有点按类工具才读要点的元素（只读最近一次观察，不碰屏幕）；必须在执行前读，执行后观察就换了。
-        val target = if (toolCall.name !in io.github.mangi.eta.agent.safety.ActionSafetyGate.TARGETED_TOOLS) null
+        val target = if (toolCall.name !in ActionSafetyGate.TARGETED_TOOLS) null
             else runCatching {
                 if (background) taskScreen?.describeTarget(toolCall.name, args)
-                else (local as? io.github.mangi.eta.agent.tool.AgentLocalTools)?.describeTarget(toolCall.name, args)
+                else (local as? AgentLocalTools)?.describeTarget(toolCall.name, args)
             }.getOrNull()
         gate.check(toolCall.name, args, background) { target }?.let { refused ->
             gate.record(toolCall.name, args, background, target, refused)
@@ -462,8 +469,8 @@ internal class RoutingToolExecutor(
         if (toolCall.name == "terminal") shadow?.execute(toolCall.name, toolCall.argumentsJson)
             ?.let { raw -> return backgroundToolResult(toolCall.name, raw) }
         if (mcp.contains(toolCall.name)) return mcp.execute(toolCall)
-        val foreground = io.github.mangi.eta.agent.tool.AgentToolRequirements.requiresGuiControl(toolCall.name) ||
-            io.github.mangi.eta.agent.tool.AgentToolRequirements.hasForegroundIntentFallback(toolCall.name)
+        val foreground = AgentToolRequirements.requiresGuiControl(toolCall.name) ||
+            AgentToolRequirements.hasForegroundIntentFallback(toolCall.name)
         return if (foreground && controller != null) controller.withScreenOperation { local.execute(toolCall) }
             else local.execute(toolCall)
     }

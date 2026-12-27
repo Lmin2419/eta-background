@@ -1,5 +1,9 @@
 package io.github.mangi.eta.agent.document
 
+import android.graphics.Bitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import io.github.mangi.eta.ui.navigation.PageGrowth
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
@@ -115,7 +119,7 @@ internal class PreviewPosition(
     }
 }
 
-private data class Rendered(val data: DocumentSlice, val bitmap: android.graphics.Bitmap?)
+private data class Rendered(val data: DocumentSlice, val bitmap: Bitmap?)
 
 @Composable
 private fun DocumentPage(
@@ -161,7 +165,7 @@ private fun DocumentPage(
     val first = if (table) CellWindow.parse(selection.range).top else selection.page
     val previous = d?.let { position.adjacent(it, forward = false) }
     val next = d?.let { position.adjacent(it, forward = true) }
-    val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.toPx() }
+    val threshold = with(LocalDensity.current) { 100.dp.toPx() }
     val dragState = rememberDraggableState { dragDelta -> drag = (drag + dragDelta).coerceAtLeast(0f) }
     Column(Modifier.fillMaxSize().drawWithCache {
         val destination = Rect(0f, 0f, size.width, size.height)
@@ -171,7 +175,7 @@ private fun DocumentPage(
             val p = progress().coerceIn(0f, 1f)
             if (origin == null || motion.reduceMotion || p >= 1f) drawContent()
             else {
-                val frame = io.github.mangi.eta.ui.navigation.PageGrowth.bounds(origin, destination, p, media = true)
+                val frame = PageGrowth.bounds(origin, destination, p, media = true)
                 mask.reset()
                 mask.addRoundRect(RoundRect(frame, CornerRadius(radius * (1f - p))))
                 clipPath(mask) { this@onDrawWithContent.drawContent() }
@@ -242,7 +246,7 @@ private fun DocumentPage(
                     else -> R.string.doc_page_number
                 }
                 Text(stringResource(label, first, d.count), Modifier.weight(1f), style = EtaTheme.type.footnote,
-                    color = colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    color = colors.textSecondary, textAlign = TextAlign.Center)
                 EtaIconButton({ next?.let { position = it } }, enabled = next != null) { Icon(EtaSymbols.ChevronRight, stringResource(R.string.doc_next)) }
             }
         }
@@ -250,7 +254,7 @@ private fun DocumentPage(
 }
 
 @Composable
-private fun DocumentImage(bitmap: android.graphics.Bitmap, description: String) {
+private fun DocumentImage(bitmap: Bitmap, description: String) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Image(bitmap.asImageBitmap(), description, Modifier.fillMaxSize().pointerInput(bitmap) {

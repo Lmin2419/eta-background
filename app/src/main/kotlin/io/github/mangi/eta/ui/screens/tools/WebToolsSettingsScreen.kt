@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.screens.tools
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaListSkeleton
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -135,7 +140,7 @@ private fun DeepSeekWebSection(store: WebToolsSettingsStore) {
     val settings = store.settings
     val credentials = store.credentials
     var advanced by rememberSaveable { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(if (advanced) 180f else 0f, animationSpec = if (io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(io.github.mangi.eta.ui.theme.EtaTheme.motion.micro, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.standard))
+    val chevronRotation by animateFloatAsState(if (advanced) 180f else 0f, animationSpec = if (EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(EtaTheme.motion.micro, easing = EtaTheme.motion.standard))
     val linked = store.hasProviderDeepSeekKey && credentials.deepSeekApiKey.isBlank()
 
     Column {
@@ -198,7 +203,7 @@ private fun CustomSearchSection(store: WebToolsSettingsStore) {
     val config = settings.customSearch
     val credentials = store.credentials
     var advanced by rememberSaveable { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(if (advanced) 180f else 0f, animationSpec = if (io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(io.github.mangi.eta.ui.theme.EtaTheme.motion.micro, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.standard))
+    val chevronRotation by animateFloatAsState(if (advanced) 180f else 0f, animationSpec = if (EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(EtaTheme.motion.micro, easing = EtaTheme.motion.standard))
 
     Column {
         EtaPreferenceGroupTitle(stringResource(R.string.web_tools_group_custom_search))
@@ -306,7 +311,7 @@ private fun CustomFetchSection(store: WebToolsSettingsStore) {
     val config = settings.customFetch
     val credentials = store.credentials
     var advanced by rememberSaveable { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(if (advanced) 180f else 0f, animationSpec = if (io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(io.github.mangi.eta.ui.theme.EtaTheme.motion.micro, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.standard))
+    val chevronRotation by animateFloatAsState(if (advanced) 180f else 0f, animationSpec = if (EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(EtaTheme.motion.micro, easing = EtaTheme.motion.standard))
 
     Column {
         EtaPreferenceGroupTitle(stringResource(R.string.web_tools_group_custom_fetch))
@@ -425,7 +430,7 @@ private fun WebToolsLoadingState(failure: String?, onBack: () -> Unit) {
     if (failure != null) {
         ListEmptyState(title = failure, icon = EtaSymbols.Error, action = { EtaButton(stringResource(R.string.action_back), onBack) })
     } else {
-        io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
+        EtaListSkeleton(rows = 3)
     }
 }
 
@@ -469,7 +474,7 @@ private fun WebToolsField(
         } else {
             null
         },
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
     )
 }
 

@@ -1,5 +1,14 @@
 package io.github.mangi.eta.ui.components
 
+import android.os.Build
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Measured
+import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.mangi.eta.ui.components.coui.EtaCouiMenu
+import io.github.mangi.eta.ui.components.coui.EtaCouiMenuEntry
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
 import androidx.compose.animation.core.Animatable
@@ -50,7 +59,7 @@ import top.yukonga.miuix.kmp.basic.Text
 internal class EtaMenuCollector {
     class Entry(
         val text: String,
-        val icon: androidx.compose.ui.graphics.vector.ImageVector?,
+        val icon: ImageVector?,
         val enabled: Boolean,
         val destructive: Boolean,
         val selected: Boolean,
@@ -68,8 +77,8 @@ internal val LocalEtaMenuCollector = androidx.compose.runtime.staticCompositionL
 private object EtaMenuCollectScope : ColumnScope {
     override fun Modifier.weight(weight: Float, fill: Boolean): Modifier = this
     override fun Modifier.align(alignment: Alignment.Horizontal): Modifier = this
-    override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.VerticalAlignmentLine): Modifier = this
-    override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int): Modifier = this
+    override fun Modifier.alignBy(alignmentLine: VerticalAlignmentLine): Modifier = this
+    override fun Modifier.alignBy(alignmentLineBlock: (Measured) -> Int): Modifier = this
 }
 
 /**
@@ -78,14 +87,14 @@ private object EtaMenuCollectScope : ColumnScope {
  */
 internal object EtaCouiSupport {
     @Volatile
-    var shaders: Boolean = android.os.Build.VERSION.SDK_INT >= 33 && android.os.Build.FINGERPRINT != "robolectric"
+    var shaders: Boolean = Build.VERSION.SDK_INT >= 33 && Build.FINGERPRINT != "robolectric"
 
     /**
      * Miuix 0.9.5 的圆角遮罩（squircle）和玻璃按钮遮罩用的着色器：本机测试（Robolectric）即使按真机模式
      * 打开 [shaders] 也编译不了（AGSL 的 `layout(color)`），所以只在真机上用；本机测试里退回普通圆角、普通按钮。
      */
     val liquidControls: Boolean
-        get() = shaders && android.os.Build.FINGERPRINT != "robolectric" && !GlassRetired
+        get() = shaders && Build.FINGERPRINT != "robolectric" && !GlassRetired
 
     /**
      * 30 号第 5 节：玻璃退役（2026121802 起）。液态玻璃控件和真实模糊都关掉，真机和本机测试画同一套实色组件；
@@ -115,14 +124,14 @@ internal fun EtaContextMenu(
     // 只收集菜单项，不往父布局里放任何节点：以前这里放了一个 0 尺寸的 Column，
     // 侧栏（按子节点顺序摆放「侧栏、对话页」的自定义布局）把它当成了对话页，真正的对话页没有被测量和摆放，
     // 真机上首页整页空白（2026111407–11）。
-    androidx.compose.runtime.CompositionLocalProvider(LocalEtaMenuCollector provides collector) {
+    CompositionLocalProvider(LocalEtaMenuCollector provides collector) {
         EtaMenuCollectScope.content()
     }
     val entries = collector.entries.toList()
-    io.github.mangi.eta.ui.components.coui.EtaCouiMenu(
+    EtaCouiMenu(
         show = show,
         entries = entries.map { entry ->
-            io.github.mangi.eta.ui.components.coui.EtaCouiMenuEntry(
+            EtaCouiMenuEntry(
                 text = entry.text,
                 icon = entry.icon,
                 enabled = entry.enabled,
@@ -150,7 +159,7 @@ internal fun EtaMenuItem(
     onClick: () -> Unit,
     enabled: Boolean = true,
     destructive: Boolean = false,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    icon: ImageVector? = null,
     selected: Boolean = false,
     summary: String? = null,
 ) {
@@ -166,7 +175,7 @@ internal fun EtaMenuItem(
     }
     // 小窗圆角 24、内边距 8 → 条目圆角 16（同心圆角）。
     val shape = EtaShapes.radiusMd
-    androidx.compose.foundation.layout.Row(
+    Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
@@ -178,9 +187,9 @@ internal fun EtaMenuItem(
     ) {
         Column(Modifier.weight(1f)) {
             Text(text, style = EtaTheme.type.menuItem, color = color, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                overflow = TextOverflow.Ellipsis)
             if (summary != null) Text(summary, style = EtaTheme.type.menuSummary, color = EtaTheme.colors.textTertiary, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                overflow = TextOverflow.Ellipsis)
         }
         when {
             selected -> top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.Check, null,
@@ -194,7 +203,7 @@ internal fun EtaMenuItem(
 @Composable
 internal fun EtaMenuDivider() {
     LocalEtaMenuCollector.current?.let { it.dividerPending = true; return }
-    androidx.compose.foundation.layout.Box(
+    Box(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
             .height(0.5.dp).background(EtaTheme.colors.outline),
     )

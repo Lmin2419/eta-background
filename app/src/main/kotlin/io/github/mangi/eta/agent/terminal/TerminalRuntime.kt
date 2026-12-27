@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.terminal
 
+import android.app.NotificationManager
+import android.os.Environment
 import android.content.Context
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.agent.device.RootAccess
@@ -28,7 +30,7 @@ internal object TerminalRuntime {
             acquireLease = { onStop -> AgentExecutionService.acquire(app, "terminal-background-commands", onStop = onStop) },
             releaseLease = { AgentExecutionService.release("terminal-background-commands") },
             onCompleted = { BackgroundCommandNotification.show(app, it) },
-            completionNotificationsEnabled = { app.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled() },
+            completionNotificationsEnabled = { app.getSystemService(NotificationManager::class.java).areNotificationsEnabled() },
             onActiveChanged = { tasks ->
                 AgentExecutionService.updateBackgroundCommands(
                     tasks.sortedByDescending { it.startedAt }.map { it.description.ifBlank { it.command } },
@@ -50,7 +52,7 @@ internal object TerminalRuntime {
     }
 
     val rootAvailable: Boolean get() = RootAccess.isGranted
-    val publicStorageGranted: Boolean get() = appContext != null && android.os.Environment.isExternalStorageManager()
+    val publicStorageGranted: Boolean get() = appContext != null && Environment.isExternalStorageManager()
     val nativeLibraryDir: File? get() = appContext?.applicationInfo?.nativeLibraryDir?.let(::File)
     val userWorkspacePath: String get() = appContext?.let {
         TerminalPrivateStorage.workspace(it.filesDir).absolutePath

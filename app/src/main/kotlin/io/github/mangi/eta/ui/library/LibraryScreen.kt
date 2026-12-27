@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.library
 
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -19,7 +20,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -42,11 +43,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
 internal fun LibraryKind.labelRes(): Int = when (this) {
-    LibraryKind.WEB, LibraryKind.GRAPHIC -> R.string.library39_web
-    LibraryKind.CHART -> R.string.library39_chart
-    LibraryKind.TABLE -> R.string.library39_table
-    LibraryKind.IMAGE -> R.string.library39_image
-    LibraryKind.FILE -> R.string.library39_file
+    LibraryKind.WEB, LibraryKind.GRAPHIC -> R.string.artifact_library_web
+    LibraryKind.CHART -> R.string.artifact_library_chart
+    LibraryKind.TABLE -> R.string.artifact_library_table
+    LibraryKind.IMAGE -> R.string.artifact_library_image
+    LibraryKind.FILE -> R.string.artifact_library_file
 }
 
 internal enum class LibraryLayout { Gallery, Timeline, Focus }
@@ -112,7 +113,7 @@ internal fun LibraryScreen(
                         onOpenConversation(entry.conversationId)
                     } else {
                         selected = null
-                        EtaToastCenter.show(context, R.string.library39_missing)
+                        EtaToastCenter.show(context, R.string.artifact_library_missing)
                     }
                 }
             })
@@ -160,15 +161,15 @@ internal fun LibraryContent(
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             MiuixBackButton(onBack)
-            Text(stringResource(R.string.library39_title), color = colors.textPrimary, style = EtaTheme.type.headline)
+            Text(stringResource(R.string.artifact_library_title), color = colors.textPrimary, style = EtaTheme.type.headline)
         }
-        EtaTextField(query, { query = it }, Modifier.fillMaxWidth(), label = stringResource(R.string.library39_search),
+        EtaTextField(query, { query = it }, Modifier.fillMaxWidth(), label = stringResource(R.string.artifact_library_search),
             singleLine = true, useLabelAsPlaceholder = true)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             filters.forEach { item ->
                 val active = filter == item
-                val label = stringResource(item?.labelRes() ?: R.string.library39_all)
+                val label = stringResource(item?.labelRes() ?: R.string.artifact_library_all)
                 EtaButton(label, { filter = item },
                     // Always use the real fully measured layout for these six accessible labels.
                     // The diagnostic callback is optional, the production layout branch is not.
@@ -181,16 +182,16 @@ internal fun LibraryContent(
         if (visible.isEmpty()) {
             val all = query.isBlank() && filter == null
             val message = when {
-                state.failed -> R.string.library39_failed
-                state.scanning -> R.string.library39_scanning
-                all -> R.string.library39_empty
-                else -> R.string.library39_no_matches
+                state.failed -> R.string.artifact_library_failed
+                state.scanning -> R.string.artifact_library_scanning
+                all -> R.string.artifact_library_empty
+                else -> R.string.artifact_library_no_matches
             }
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 EtaCrossfade(message, label = "library_empty") { shown ->
                     ListEmptyState(stringResource(shown), icon = when (shown) {
-                        R.string.library39_failed -> EtaSymbols.Error
-                        R.string.library39_no_matches, R.string.library39_scanning -> EtaSymbols.Search
+                        R.string.artifact_library_failed -> EtaSymbols.Error
+                        R.string.artifact_library_no_matches, R.string.artifact_library_scanning -> EtaSymbols.Search
                         else -> EtaSymbols.FolderOpen
                     })
                 }
@@ -229,7 +230,7 @@ internal fun LibraryContent(
 private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend (LibraryEntry) -> LibraryPreview,
                         horizontal: Boolean, modifier: Modifier = Modifier, onOpen: (Rect?) -> Unit) {
     var preview by remember(entry) { mutableStateOf<LibraryPreview?>(null) }
-    var bounds by remember { mutableStateOf<Rect?>(null) }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentLoader by rememberUpdatedState(loader)
     LaunchedEffect(entry, scrolling) {
         if (!scrolling && preview == null) preview = currentLoader(entry)
@@ -239,7 +240,7 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
     val compact = preview == LibraryPreview.OpenOriginal || preview == LibraryPreview.Missing ||
         preview == LibraryPreview.LocalFile || preview == LibraryPreview.ExternalFile
     val previewPane: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }
+        Box(modifier.onPlaced { coordinates = it }
             .clip(EtaShapes.radiusMd).background(if (colors.isDark) colors.surfaceRaised else colors.surfaceSunken)
             .border(1.dp, colors.outline, EtaShapes.radiusMd).padding(12.dp),
             contentAlignment = Alignment.Center) {
@@ -252,11 +253,11 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
         if (entry.versions.size > 1) Text(stringResource(R.string.artifact_version, entry.versions.size),
             style = EtaTheme.type.caption, color = colors.textSecondary)
     }
-    if (horizontal) Row(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(bounds) },
+    if (horizontal) Row(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(coordinates?.takeIf { it.isAttached }?.boundsInWindow()) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         previewPane(Modifier.width(120.dp).heightIn(min = 56.dp).then(if (compact) Modifier else Modifier.height(104.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
-    } else Column(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(bounds) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    } else Column(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(coordinates?.takeIf { it.isAttached }?.boundsInWindow()) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         previewPane(Modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(1.25f)))
         Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
     }
@@ -267,7 +268,7 @@ private fun PreviewContent(preview: LibraryPreview?, entry: LibraryEntry) {
     val colors = EtaTheme.colors
     when (preview) {
         is LibraryPreview.Photo -> Image(remember(preview.bitmap) { preview.bitmap.asImageBitmap() },
-            stringResource(R.string.library39_image), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            stringResource(R.string.artifact_library_image), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         is LibraryPreview.Plot -> {
             val chart = preview.chart
             val marks = chart.points
@@ -337,9 +338,9 @@ private fun PreviewContent(preview: LibraryPreview?, entry: LibraryEntry) {
             }
         }
         else -> Text(stringResource(when (preview) {
-            LibraryPreview.Missing -> R.string.library39_missing
-            LibraryPreview.LocalFile, LibraryPreview.ExternalFile -> R.string.library39_file
-            LibraryPreview.OpenOriginal -> R.string.library39_original
+            LibraryPreview.Missing -> R.string.artifact_library_missing
+            LibraryPreview.LocalFile, LibraryPreview.ExternalFile -> R.string.artifact_library_file
+            LibraryPreview.OpenOriginal -> R.string.artifact_library_original
             else -> entry.kind.labelRes()
         }), color = colors.textSecondary, style = EtaTheme.type.footnote)
     }
@@ -358,17 +359,17 @@ private fun LibraryEntryDetail(entry: LibraryEntry, repository: LibraryRepositor
             if (entry.versions.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 EtaIconButton({ version-- }, enabled = version > 0) {
-                    Icon(EtaSymbols.ChevronLeft, stringResource(R.string.longimage39_previous), tint = EtaTheme.colors.textPrimary)
+                    Icon(EtaSymbols.ChevronLeft, stringResource(R.string.chat_long_image_previous), tint = EtaTheme.colors.textPrimary)
                 }
                 Text(stringResource(R.string.artifact_version, version + 1), color = EtaTheme.colors.textSecondary,
                     style = EtaTheme.type.footnote)
                 EtaIconButton({ version++ }, enabled = version < entry.versions.lastIndex) {
-                    Icon(EtaSymbols.ChevronRight, stringResource(R.string.longimage39_next), tint = EtaTheme.colors.textPrimary)
+                    Icon(EtaSymbols.ChevronRight, stringResource(R.string.chat_long_image_next), tint = EtaTheme.colors.textPrimary)
                 }
             }
             val card = original as? LibraryOriginal.Card
             if (card != null) ArtifactViewer(card.artifact, version + 1, cardBounds = bounds)
-            EtaButton(stringResource(R.string.library39_original), onOpenConversation, Modifier.fillMaxWidth(),
+            EtaButton(stringResource(R.string.artifact_library_original), onOpenConversation, Modifier.fillMaxWidth(),
                 kind = EtaButtonKind.Primary)
         }
     }

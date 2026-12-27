@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.ask
 
+import android.content.ClipData
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Process
+import io.github.mangi.eta.core.compat.AppLanguage
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -28,9 +33,9 @@ internal fun allowedShare(scheme: String?, authority: String?, length: Int, gran
         !authority.equals(own, ignoreCase = true) && !authority.startsWith("$own.", ignoreCase = true)
 
 class AskActivity : ComponentActivity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     private var shared = arrayListOf<Uri>()
@@ -51,8 +56,8 @@ class AskActivity : ComponentActivity() {
                 shared = ArrayList(all.distinct().filter {
                     allowedShare(it.scheme, it.authority, it.toString().length,
                         intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0, packageName) &&
-                        checkUriPermission(it, android.os.Process.myPid(), android.os.Process.myUid(),
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        checkUriPermission(it, Process.myPid(), Process.myUid(),
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED
                 }.take(16))
                 unreadable = all.distinct().size != shared.size ||
                     (intent.hasExtra(Intent.EXTRA_STREAM) && items.isEmpty())
@@ -121,8 +126,8 @@ class AskActivity : ComponentActivity() {
             .putExtra(Intent.EXTRA_TEXT, listOf(selection, question).filter { it.isNotBlank() }.joinToString("\n\n"))
         if (shared.isNotEmpty()) {
             target.putParcelableArrayListExtra(Intent.EXTRA_STREAM, shared)
-            val clips = android.content.ClipData.newRawUri("shared", shared.first())
-            shared.drop(1).forEach { clips.addItem(android.content.ClipData.Item(it)) }
+            val clips = ClipData.newRawUri("shared", shared.first())
+            shared.drop(1).forEach { clips.addItem(ClipData.Item(it)) }
             target.clipData = clips
             target.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.agent.runtime.AgentEvent
+import java.util.Locale
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
@@ -139,7 +141,7 @@ internal class AgentContextSummarizer(
             provider = provider,
             controller = controller,
             onEvent = { event ->
-                if (event is io.github.mangi.eta.agent.runtime.AgentEvent.RoundStarted) {
+                if (event is AgentEvent.RoundStarted) {
                     latestUsage = null
                     latestInputTokens = null
                 }
@@ -188,7 +190,7 @@ internal class AgentContextSummarizer(
         }
         if (CriticalContext39.split(summary).first.isNotEmpty() ||
             (sourceChars > 0 && summary.length >= sourceChars) ||
-            summary.trimEnd('.', '!', '。', '！', ' ').lowercase(java.util.Locale.ROOT) in GREETINGS_ONLY) {
+            summary.trimEnd('.', '!', '。', '！', ' ').lowercase(Locale.ROOT) in GREETINGS_ONLY) {
             throw InvalidCompletedText(effectiveUsage, elapsedMs)
         }
         return SummaryResult(summary = summary, usage = effectiveUsage, llmMs = elapsedMs)

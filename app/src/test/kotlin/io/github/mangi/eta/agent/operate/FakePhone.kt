@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream
  * [actionMs]、[lookMs]、[launchMs] 是每次动作、观察、开应用假装花的时间：对比新旧两种做法的用时用真机上量到的数，单测填 0。
  */
 internal class FakePhone(
+    private val controller: io.github.mangi.eta.agent.runtime.AgentRunController? = null,
     private val actionMs: Long = 0,
     private val lookMs: Long = 0,
     private val launchMs: Long = 0,
@@ -356,7 +357,7 @@ internal class FakePhone(
 
     /** 花在手机上的时间。 */
     var spentMs = 0L
-    private fun pause(ms: Long) { if (ms > 0) Thread.sleep(ms); spentMs += ms }
+    private fun pause(ms: Long) { if (ms > 0) checkNotNull(controller).awaitRetryDelay(ms); spentMs += ms }
 
     private fun node(args: JSONObject): Node? = if (isBlind) null else nodes().getOrNull(args.optInt("index", -1))
 

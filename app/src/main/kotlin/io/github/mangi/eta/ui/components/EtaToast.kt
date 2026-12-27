@@ -1,5 +1,17 @@
 package io.github.mangi.eta.ui.components
 
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.mangi.eta.ui.theme.EtaElevation
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.animation.*
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -46,13 +58,13 @@ internal fun EtaToast(
         enter = if (motion.reduceMotion) enter else enter + slideInVertically(tween(motion.toastEnter)) { -it },
         exit = if (motion.reduceMotion) exit else exit + slideOutVertically(tween(motion.toastExit)) { -it }) {
         Row(Modifier.heightIn(min = 44.dp)
-            .etaGlass(EtaTheme.shapes.radiusFull, tint = colors.surfaceRaised, elevation = io.github.mangi.eta.ui.theme.EtaElevation.E2, blurAlpha = 0.8f)
+            .etaGlass(EtaTheme.shapes.radiusFull, tint = colors.surfaceRaised, elevation = EtaElevation.E2, blurAlpha = 0.8f)
             .padding(start = 14.dp, end = 16.dp, top = if (actionLabel != null && onAction != null) 6.dp else 10.dp,
                 bottom = if (actionLabel != null && onAction != null) 6.dp else 10.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(io.github.mangi.eta.R.drawable.ic_notification), null,
-                Modifier.size(16.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(colors.accent))
+            Image(androidx.compose.ui.res.painterResource(io.github.mangi.eta.R.drawable.ic_notification), null,
+                Modifier.size(16.dp), colorFilter = ColorFilter.tint(colors.accent))
             Text(displayed, Modifier.weight(1f, fill = false), color = foreground, style = EtaTheme.type.subhead)
             if (actionLabel != null && onAction != null) EtaButton(actionLabel, onAction,
                 kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
@@ -66,25 +78,25 @@ internal fun EtaToast(
  */
 internal object EtaToastCenter {
     data class Item(val id: Long, val text: String, val long: Boolean, val actionLabel: String? = null, val onAction: (() -> Unit)? = null)
-    private val state = kotlinx.coroutines.flow.MutableStateFlow<Item?>(null)
-    val current: kotlinx.coroutines.flow.StateFlow<Item?> get() = state
-    private val visibleHosts = java.util.concurrent.atomic.AtomicInteger(0)
-    private val ids = java.util.concurrent.atomic.AtomicLong(0)
+    private val state = MutableStateFlow<Item?>(null)
+    val current: StateFlow<Item?> get() = state
+    private val visibleHosts = AtomicInteger(0)
+    private val ids = AtomicLong(0)
 
     // 刚打开系统设置时宿主还没收到 onStop，提示需要跟到新页面。
     fun show(
-        context: android.content.Context, text: CharSequence,
+        context: Context, text: CharSequence,
         duration: Int = android.widget.Toast.LENGTH_SHORT, leavingApp: Boolean = false,
     ) {
         if (!leavingApp && visibleHosts.get() > 0) state.value = Item(ids.incrementAndGet(), text.toString(), duration == android.widget.Toast.LENGTH_LONG)
         else android.widget.Toast.makeText(context, text, duration).show()
     }
 
-    fun show(context: android.content.Context, @androidx.annotation.StringRes res: Int, duration: Int = android.widget.Toast.LENGTH_SHORT) =
+    fun show(context: Context, @StringRes res: Int, duration: Int = android.widget.Toast.LENGTH_SHORT) =
         show(context, context.getString(res), duration)
 
     /** 只对某一页有用的提示：返回编号，离开那一页时用 [dismiss] 一起收走；界面不在前台时返回 0。 */
-    internal fun showTip(context: android.content.Context, @androidx.annotation.StringRes res: Int): Long {
+    internal fun showTip(context: Context, @StringRes res: Int): Long {
         show(context, res, android.widget.Toast.LENGTH_LONG)
         return if (visibleHosts.get() > 0) state.value?.id ?: 0L else 0L
     }
@@ -99,11 +111,11 @@ internal object EtaToastCenter {
 /** 放在 App 最外层：界面可见（started）期间接管全局提示。 */
 @Composable
 internal fun EtaToastHost(modifier: Modifier = Modifier) {
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         var counted = false
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, _ ->
-            val started = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        val observer = LifecycleEventObserver { _, _ ->
+            val started = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             if (started != counted) { counted = started; EtaToastCenter.hostVisible(started) }
         }
         lifecycle.addObserver(observer)

@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import android.content.res.Resources
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
 import io.github.mangi.eta.ui.components.etaAnimateItem
 
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -237,7 +240,7 @@ private fun PreviewMessage(text: String) {
     }
 }
 
-private fun previewError(res: android.content.res.Resources, error: DesktopBridgeException): String = when (error.code) {
+private fun previewError(res: Resources, error: DesktopBridgeException): String = when (error.code) {
     "binary" -> res.getString(R.string.desktop_files_binary)
     "too-large" -> res.getString(R.string.desktop_preview_too_large)
     else -> error.display(res)
@@ -393,8 +396,8 @@ private class PdfDocument(private val file: File, private val descriptor: Parcel
     /** 等正在画的那一页画完再关，渲染器不能在页面打开时关闭。 */
     fun close() {
         closed = true
-        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-        kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+        @OptIn(DelicateCoroutinesApi::class)
+        GlobalScope.launch(Dispatchers.IO) {
             lock.withLock {
                 runCatching { renderer.close() }
                 runCatching { descriptor.close() }

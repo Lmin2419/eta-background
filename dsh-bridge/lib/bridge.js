@@ -1,4 +1,4 @@
-import { createDesktopSession, recoverWorkspaceAttach } from './session-create.js'
+import { createDesktopSession, recoverWorkspaceAttach, workspaceMainDirectory } from './session-create.js'
 // Phone connection handling: request/response ops, Session follows with live
 // assistant streaming, global Session list updates, and tool approvals.
 // `host` is the narrow slice of DSH services the bridge uses, so tests can fake it.
@@ -6,6 +6,7 @@ import { createDesktopSession, recoverWorkspaceAttach } from './session-create.j
 import { readFile, stat } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { hostname, platform } from 'node:os'
+import { posix, win32 } from 'node:path'
 import {
   LiveAttempt, clip, inboxItems, sessionRow, textOf, translateEvent, translateRecords,
 } from './translate.js'
@@ -376,7 +377,7 @@ export class Bridge {
       workspaces: registry.list().map(workspace => ({
         id: String(workspace.id),
         title: workspace.title,
-        path: workspace.path,
+        path: workspaceMainDirectory(registry, workspace),
         sessionIds: [...workspace.sessionIds].map(String),
       })),
       archived: [...(registry.archivedSessionIds ?? [])].map(String),
@@ -1131,7 +1132,7 @@ class Client {
     const workspaces = registry === undefined ? [] : registry.list().map(workspace => ({
       id: String(workspace.id),
       title: workspace.title,
-      path: workspace.path,
+      path: workspaceMainDirectory(registry, workspace),
     }))
     return { sessions, workspaces }
   }
@@ -1725,7 +1726,7 @@ class Client {
   // ---- Workspace files ----------------------------------------------------
 
   /** @param {string} sessionId */
-  async workspaceScope(sessionId) {
+  async workspaceScope(sessionId, path = '') {
     const files = this.host.workspaceFiles
     if (!this.canBrowse()) throw new BridgeError('unavailable', 'workspace files are not available in this DSH profile')
     // DSH 0.2.1 has no `scopeOf`; the plugin resolves the Session's workspace root itself.
@@ -1733,15 +1734,28 @@ class Client {
       ? await files.scopeOf(sessionId, this.opSignal())
       : await this.host.workspaceScopeOf(sessionId)
     if (scope === undefined || scope === null) throw new BridgeError('not-found', `session ${sessionId} has no workspace`)
-    return { files, scope }
+    // 0.2/0.3 take a relative path ('.' for the root). 0.4 binds the Session to a host
+    // and an absolute directory. Never take either from the phone, even for remote Sessions.
+    if (!Array.isArray(scope.roots)) return { files, scope, location: path || '.' }
+    const root = scope.roots[0]
+    if (scope.roots.length !== 1 || !root?.rootDir || !root.host ||
+        !(root.host.kind === 'local' || (root.host.kind === 'exec-host' && root.host.id))) {
+      throw new BridgeError('unavailable', 'the session has no unique workspace root')
+    }
+    const paths = root.rootDir.startsWith('/') ? posix : win32
+    if (!paths.isAbsolute(root.rootDir)) throw new BridgeError('unavailable', 'the workspace root is invalid')
+    const location = {
+      path: path ? paths.join(root.rootDir, path) : root.rootDir,
+      ...(root.host.kind === 'exec-host' ? { hostId: root.host.id } : {}),
+    }
+    return { files, scope, location }
   }
 
   /** @param {string} sessionId @param {unknown} rawPath */
   async listDirectory(sessionId, rawPath) {
     const path = checkedPath(rawPath)
-    const { files, scope } = await this.workspaceScope(sessionId)
-    // DSH names the workspace root '.'; the phone names it ''.
-    const listing = await fileCall(() => files.list(scope, path === '' ? '.' : path, this.opSignal()))
+    const { files, scope, location } = await this.workspaceScope(sessionId, path)
+    const listing = await fileCall(() => files.list(scope, location, this.opSignal()))
     const item = directoryItem(listing)
     return { ...item, path: item.path === '.' ? '' : item.path }
   }
@@ -1749,9 +1763,9 @@ class Client {
   /** One page of a UTF-8 text file. @param {string} sessionId @param {unknown} rawPath @param {unknown} offset */
   async readWorkspaceText(sessionId, rawPath, offset) {
     const path = checkedPath(rawPath, true)
-    const { files, scope } = await this.workspaceScope(sessionId)
+    const { files, scope, location } = await this.workspaceScope(sessionId, path)
     const range = { offset: Number.isInteger(offset) && Number(offset) > 0 ? Number(offset) : 1, limit: MAX_FILE_LINES }
-    const page = await fileCall(() => files.read(scope, path, range, this.opSignal()))
+    const page = await fileCall(() => files.read(scope, location, range, this.opSignal()))
     const { text, truncated } = clip(String(page?.text ?? ''), MAX_FILE_TEXT_CHARS)
     return {
       path, text, offset: Number(page?.offset ?? range.offset), lines: Number(page?.lines ?? 0),
@@ -1763,10 +1777,10 @@ class Client {
   /** A whole file's bytes for a preview (images, PDF), capped. @param {string} sessionId @param {unknown} rawPath */
   async readWorkspaceBytes(sessionId, rawPath) {
     const path = checkedPath(rawPath, true)
-    const { files, scope } = await this.workspaceScope(sessionId)
-    const info = await fileCall(() => files.stat(scope, path, this.opSignal()))
+    const { files, scope, location } = await this.workspaceScope(sessionId, path)
+    const info = await fileCall(() => files.stat(scope, location, this.opSignal()))
     if (typeof info?.bytes === 'number' && info.bytes > MAX_FILE_BYTES) throw new BridgeError('too-large', `the file is ${info.bytes} bytes; open it on the computer`)
-    const read = await fileCall(() => files.readBytes(scope, path, {}, this.opSignal()))
+    const read = await fileCall(() => files.readBytes(scope, location, {}, this.opSignal()))
     const data = read?.data instanceof Uint8Array ? read.data : new Uint8Array(0)
     if (data.byteLength > MAX_FILE_BYTES) throw new BridgeError('too-large', 'open the file on the computer')
     return { path, bytes: data.byteLength, data: Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString('base64') }
@@ -1774,9 +1788,12 @@ class Client {
 
   /** @param {string} sessionId @param {string} query */
   async searchWorkspace(sessionId, query) {
-    const { files, scope } = await this.workspaceScope(sessionId)
+    const { files, scope, location } = await this.workspaceScope(sessionId)
     if (typeof files.search !== 'function') return this.searchByReferences(sessionId, query)
-    const result = await fileCall(() => files.search(scope, { query, excludedPaths: [], includeHidden: false, respectGitignore: true }, this.opSignal()))
+    const request = { query, excludedPaths: [], includeHidden: false, respectGitignore: true }
+    const result = await fileCall(() => typeof location === 'string'
+      ? files.search(scope, request, this.opSignal())
+      : files.search(scope, location, request, this.opSignal()))
     const matches = Array.isArray(result?.matches) ? result.matches : []
     return {
       matches: matches.slice(0, MAX_SEARCH_MATCHES).map(match => ({ path: String(match.path ?? ''), type: match.type === 'directory' ? 'directory' : match.type === 'file' ? 'file' : 'other' })),

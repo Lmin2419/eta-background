@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.browser
 
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeoutException
 import android.os.Handler
 import android.os.SystemClock
 import android.view.InputDevice
@@ -187,9 +189,9 @@ internal object BrowserNativeInputDriver {
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             throw interrupted
-        } catch (_: java.util.concurrent.TimeoutException) {
+        } catch (_: TimeoutException) {
             null
-        } catch (_: java.util.concurrent.ExecutionException) {
+        } catch (_: ExecutionException) {
             null
         } finally {
             if (!future.isDone) {

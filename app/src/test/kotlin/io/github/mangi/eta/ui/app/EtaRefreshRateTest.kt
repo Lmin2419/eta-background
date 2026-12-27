@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.R
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -69,6 +71,53 @@ class EtaRefreshRateTest {
     @Test fun theAppReallyAsksForIt() {
         val main = java.io.File("src/main/kotlin/io/github/mangi/eta/ui/MainActivity.kt").readText()
         assertTrue(main.contains("EtaRefreshRate.Apply()"))
+    }
+
+    @Test fun oneFrameHasOnlyOneDominantCostAndMissingTimingsRemainUnknown() {
+        val phases = listOf("wait", "input", "animation", "layout", "draw", "sync", "commands", "swap", "gpu")
+        val frames = EtaRefreshRate.SlowFrames(phases)
+        val values = LongArray(phases.size) { -1L }
+        frames.add(values, -1)
+        frames.add(values, 16_666_667)
+        frames.add(values, 16_666_668)
+        for (i in phases.indices) {
+            values[i] = 21_000_000
+            frames.add(values, 25_000_000)
+            values[i] = -1
+        }
+        // 缓冲交换与 GPU 并行时不相加，否则会把这帧错分到显卡。
+        frames.add(longArrayOf(0, 0, 0, 15, 0, 0, 0, 10, 10), 30_000_000)
+        val report = frames.budget()
+        assertEquals(12, report.getInt("samples"))
+        assertEquals(11, report.getInt("overBudget"))
+        assertEquals(2, report.getInt("layout"))
+        assertEquals(2, report.getInt("draw"))
+        assertEquals(3, report.getInt("graphicsWait"))
+        assertEquals(3, report.getInt("mainThread"))
+        assertEquals(1, report.getInt("unattributed"))
+    }
+
+    @Test fun choiceImmediatelyStartsAndStopsTheWindowRequest() {
+        Prefs.initLocal(activity)
+        val original = Prefs.phoneSystem()
+        try {
+            HarmonyContainer.choose(false)
+            assertEquals(0f, askedRate(), 0f)
+            HarmonyContainer.choose(true)
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+            assertEquals(120f, activity.window.attributes.preferredRefreshRate, 0f)
+            HarmonyContainer.choose(false)
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+            assertEquals(0f, activity.window.attributes.preferredRefreshRate, 0f)
+        } finally {
+            Prefs.setPhoneSystem(original)
+        }
+    }
+
+    @Test fun anEmptyReportDoesNotClaimSmoothFrames() {
+        val budget = EtaRefreshRate.snapshot(activity).getJSONObject("frameBudget60Hz")
+        assertEquals(0, budget.getInt("samples"))
+        assertEquals(activity.getString(R.string.frame_budget_empty), budget.getString("summary"))
     }
 
     @Test fun slowFramesSayWhereTheTimeWent() {

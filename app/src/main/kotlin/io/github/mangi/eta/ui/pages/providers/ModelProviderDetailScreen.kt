@@ -1,8 +1,13 @@
-@file:android.annotation.SuppressLint("LocalContextGetResourceValueCall")
+@file:SuppressLint("LocalContextGetResourceValueCall")
 
 package io.github.mangi.eta.ui.pages.providers
 
-import io.github.mangi.eta.ui.components.EtaButtonKind
+import io.github.maimport android.annotation.SuppressLint
+import android.content.Context
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+ngi.eta.ui.components.EtaButtonKind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -409,7 +414,7 @@ private fun ProviderConfigTab(
                                 .fillMaxWidth()
                                 .height(120.dp),
                             singleLine = false,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default)
                         )
                         Text(
                             text = stringResource(R.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8),
@@ -587,7 +592,7 @@ private fun ProviderConfigTab(
 }
 
 private suspend fun testConnection(
-    context: android.content.Context,
+    context: Context,
     provider: ProviderSetting,
 ): String {
     if (provider is GeminiProviderSetting && provider.isVertexAi) {

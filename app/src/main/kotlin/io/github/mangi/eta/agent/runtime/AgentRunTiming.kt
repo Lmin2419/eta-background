@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.operate.ScreenOperator
+import io.github.mangi.eta.agent.tool.AgentToolRequirements
 import android.os.SystemClock
 import io.github.mangi.eta.core.AgentLogger
 
@@ -185,8 +187,8 @@ internal class AgentRunTiming(
 internal object GuiRounds {
     private val lookOnly = setOf("observe_screen", "wait", "wait_for_text", "wait_for_package")
     fun isScreenTool(name: String): Boolean =
-        name in lookOnly || name == io.github.mangi.eta.agent.operate.ScreenOperator.NAME ||
-            io.github.mangi.eta.agent.tool.AgentToolRequirements.requiresGuiControl(name)
+        name in lookOnly || name == ScreenOperator.NAME ||
+            AgentToolRequirements.requiresGuiControl(name)
     fun isLookOnly(name: String): Boolean = name in lookOnly
     fun isStale(code: String): Boolean = code.startsWith("OBSERVATION_") || code.endsWith("_STALE") ||
         code == "OBSERVE_AFTER_RESUME" || code == "BACKGROUND_OBSERVATION_REQUIRED" || code == "BACKGROUND_OBSERVATION_CHANGED"

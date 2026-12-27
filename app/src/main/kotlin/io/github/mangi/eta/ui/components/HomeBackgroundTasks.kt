@@ -1,5 +1,18 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopBridgeClient
+import io.github.mangi.eta.agent.remote.DesktopSessionRow
+import io.github.mangi.eta.agent.remote.DesktopSessionsState
+import io.github.mangi.eta.agent.remote.DesktopTurnEvent
+import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.agent.runtime.TaskNotificationState
+import io.github.mangi.eta.ui.components.coui.EtaFloatingSurface
 import io.github.mangi.eta.agent.runtime.finishedWithFailure
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,7 +60,7 @@ import top.yukonga.miuix.kmp.basic.Text
 /** 首页任务胶囊里的一项：本机任务或电脑会话。 */
 internal sealed interface HomeBackgroundItem {
     val title: String
-    data class Local(val task: io.github.mangi.eta.agent.runtime.TaskNotificationState) : HomeBackgroundItem {
+    data class Local(val task: TaskNotificationState) : HomeBackgroundItem {
         override val title: String get() = task.title
     }
     data class Desktop(val sessionId: String, override val title: String) : HomeBackgroundItem
@@ -58,12 +71,12 @@ internal sealed interface HomeBackgroundItem {
  * 再点小窗就进了那块虚拟屏，用户想去的其实是那个会话；画面在对话里和「任务」页仍然能看。
  * 只有找不到对话的后台屏任务才退回画面预览。
  */
-internal fun io.github.mangi.eta.agent.runtime.TaskNotificationState.opensPreview(): Boolean =
+internal fun TaskNotificationState.opensPreview(): Boolean =
     conversationId.isNullOrBlank() && !targetPackage.isNullOrBlank()
 
 /** 正在电脑上跑的会话（不含子代理、已归档）；只在连着电脑、列表是最新的时候算，断线时不显示过时的「运行中」。 */
-internal fun desktopRunningSessions(state: io.github.mangi.eta.agent.remote.DesktopSessionsState, connected: Boolean):
-    List<io.github.mangi.eta.agent.remote.DesktopSessionRow> =
+internal fun desktopRunningSessions(state: DesktopSessionsState, connected: Boolean):
+    List<DesktopSessionRow> =
     if (!connected || !state.loaded || state.cached) emptyList()
     else state.rows.filter { it.busy && !it.subagent && !it.archived }
 
@@ -72,9 +85,9 @@ internal fun desktopRunningSessions(state: io.github.mangi.eta.agent.remote.Desk
  * 和正在看的电脑会话（[currentDesktopSessionId]）不列——它们的进度就在眼前。
  */
 internal fun backgroundItems(
-    snapshots: List<io.github.mangi.eta.agent.runtime.TaskNotificationState>,
+    snapshots: List<TaskNotificationState>,
     currentConversationId: String?,
-    desktop: io.github.mangi.eta.agent.remote.DesktopSessionsState,
+    desktop: DesktopSessionsState,
     connected: Boolean,
     currentDesktopSessionId: String?,
 ): List<HomeBackgroundItem> =
@@ -96,9 +109,9 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
     val running = rememberBackgroundItems(currentConversationId, currentDesktopSessionId)
     var open by remember { mutableStateOf(false) }
     // 胶囊在窗口里的位置：详情固定在胶囊正下方居中弹出，不跟着手指落点走（2026111610 真机反馈）。
-    var capsuleBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var capsuleBounds by remember { mutableStateOf(Rect.Zero) }
     LaunchedEffect(running.isEmpty()) { if (running.isEmpty()) open = false }
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val untitled = stringResource(R.string.desktop_untitled)
     EtaAnimatedVisibility(
         visible = running.isNotEmpty(),
@@ -113,7 +126,7 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
             else stringResource(R.string.eta_background_tasks_count, running.size)
         Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.onGloballyPositioned { capsuleBounds = it.boundsInWindow() }) {
-                io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
+                EtaFloatingSurface(
                     modifier = Modifier.height(32.dp).width(IntrinsicSize.Max).widthIn(max = 280.dp),
                     shape = EtaTheme.shapes.radiusFull,
                     capsule = true,
@@ -125,7 +138,7 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
                         StatusRing(TaskVisualStatus.Running, size = 12.dp, contentDescription = null)
                         if (running.size == 1 && first is HomeBackgroundItem.Desktop)
                             Icon(EtaSymbols.Computer, null, Modifier.size(14.dp), tint = EtaTheme.colors.textSecondary)
-                        Text(label, style = EtaTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                        Text(label, style = EtaTheme.type.footnote.copy(fontWeight = FontWeight.Medium),
                             color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false))
                     }
@@ -159,19 +172,19 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
 /** 别的对话、电脑上还在跑的任务（任务胶囊与新对话页「正在进行」共用）。 */
 @Composable
 internal fun rememberBackgroundItems(currentConversationId: String?, currentDesktopSessionId: String? = null): List<HomeBackgroundItem> {
-    val snapshots by io.github.mangi.eta.agent.runtime.AgentExecutionService.taskSnapshots.collectAsState()
-    val desktop by io.github.mangi.eta.agent.remote.DesktopBridge.sessions.collectAsState()
-    val link by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
+    val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
+    val desktop by DesktopBridge.sessions.collectAsState()
+    val link by DesktopBridge.client.state.collectAsState()
     return remember(snapshots, currentConversationId, desktop, link, currentDesktopSessionId) {
         backgroundItems(snapshots, currentConversationId, desktop,
-            link is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected, currentDesktopSessionId)
+            link is DesktopBridgeClient.State.Connected, currentDesktopSessionId)
     }
 }
 
 /** 首页顶部「已完成 · 查看」提示条的一项。 */
 internal data class DoneNoticeItem(val key: String, val title: String, val failed: Boolean, val desktop: Boolean, val target: String)
 
-internal fun io.github.mangi.eta.agent.runtime.TaskNotificationState.toDoneNotice(): DoneNoticeItem? {
+internal fun TaskNotificationState.toDoneNotice(): DoneNoticeItem? {
     val conversation = conversationId ?: return null
     return DoneNoticeItem("local:$runId", title, finishedWithFailure(), desktop = false, target = conversation)
 }
@@ -202,15 +215,15 @@ internal fun UnseenDot(level: UnseenLevel, modifier: Modifier = Modifier) {
         UnseenLevel.Failed -> EtaTheme.colors.danger
         UnseenLevel.Done -> EtaTheme.colors.accent
     }
-    Box(modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color))
+    Box(modifier.size(8.dp).clip(CircleShape).background(color))
 }
 
 /**
  * 电脑会话一轮结束 → 提示条。用户自己停掉的（aborted / cancelled）、子代理的不提示；
  * 其余非 completed 的结束原因都算出错。
  */
-internal fun desktopDoneNotice(turn: io.github.mangi.eta.agent.remote.DesktopTurnEvent,
-    rows: List<io.github.mangi.eta.agent.remote.DesktopSessionRow>): DoneNoticeItem? {
+internal fun desktopDoneNotice(turn: DesktopTurnEvent,
+    rows: List<DesktopSessionRow>): DoneNoticeItem? {
     if (turn.reason == "aborted" || turn.reason == "cancelled") return null
     // 子代理还在后台跑：父会话这一轮结束不等于做完。
     if (turn.reason == "completed" && turn.subagentsRunning > 0) return null
@@ -227,16 +240,16 @@ internal fun desktopDoneNotice(turn: io.github.mangi.eta.agent.remote.DesktopTur
 @Composable
 internal fun HomeDoneNotice(currentConversationId: String?, onOpenConversation: (String) -> Unit, onOpenDesktopSession: (String) -> Unit,
     currentDesktopSessionId: String? = null) {
-    val snapshots by io.github.mangi.eta.agent.runtime.AgentExecutionService.taskSnapshots.collectAsState()
+    val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
     val tracker = remember { DoneNoticeTracker() }
     var notice by remember { mutableStateOf<DoneNoticeItem?>(null) }
     val latestConversation by rememberUpdatedState(currentConversationId)
     LaunchedEffect(snapshots) { tracker.newlyFinished(snapshots, latestConversation)?.toDoneNotice()?.let { notice = it } }
     LaunchedEffect(Unit) {
-        io.github.mangi.eta.agent.remote.DesktopBridge.turns.collect { turn ->
+        DesktopBridge.turns.collect { turn ->
             // 正在看的这个电脑会话自己结束时不提示（回复就在眼前）。
             if (turn.sessionId != currentDesktopSessionId)
-                desktopDoneNotice(turn, io.github.mangi.eta.agent.remote.DesktopBridge.sessions.value.rows)?.let { notice = it }
+                desktopDoneNotice(turn, DesktopBridge.sessions.value.rows)?.let { notice = it }
         }
     }
     LaunchedEffect(notice) { if (notice != null) { kotlinx.coroutines.delay(6_000); notice = null } }
@@ -264,7 +277,7 @@ internal fun DoneNoticeCapsule(notice: DoneNoticeItem?, onOpen: (DoneNoticeItem)
         val name = item.title.ifBlank { stringResource(R.string.desktop_untitled) }.taskLabel(14)
         val label = stringResource(if (item.failed) R.string.eta_task_failed_notice else R.string.eta_task_done_notice, name)
         Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
-            io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
+            EtaFloatingSurface(
                 modifier = Modifier.height(32.dp).width(IntrinsicSize.Max).widthIn(max = 300.dp),
                 shape = EtaTheme.shapes.radiusFull,
                 capsule = true,
@@ -275,7 +288,7 @@ internal fun DoneNoticeCapsule(notice: DoneNoticeItem?, onOpen: (DoneNoticeItem)
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusRing(if (item.failed) TaskVisualStatus.Failed else TaskVisualStatus.Success, size = 12.dp, contentDescription = null)
                     if (item.desktop) Icon(EtaSymbols.Computer, null, Modifier.size(14.dp), tint = EtaTheme.colors.textSecondary)
-                    Text(label, style = EtaTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                    Text(label, style = EtaTheme.type.footnote.copy(fontWeight = FontWeight.Medium),
                         color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
                     Text(stringResource(R.string.eta_task_notice_open), style = EtaTheme.type.footnote,
@@ -293,15 +306,15 @@ internal fun DoneNoticeCapsule(notice: DoneNoticeItem?, onOpen: (DoneNoticeItem)
 internal class DoneNoticeTracker {
     private var seen: Set<String>? = null
 
-    fun newlyFinished(snapshots: List<io.github.mangi.eta.agent.runtime.TaskNotificationState>, currentConversationId: String?):
-        io.github.mangi.eta.agent.runtime.TaskNotificationState? {
+    fun newlyFinished(snapshots: List<TaskNotificationState>, currentConversationId: String?):
+        TaskNotificationState? {
         val completed = snapshots.filter { it.completed }
         val previous = seen
         seen = completed.mapTo(HashSet()) { it.runId }
         if (previous == null) return null
         return completed.lastOrNull {
             it.runId !in previous && it.conversationId != null && it.conversationId != currentConversationId &&
-                it.status != io.github.mangi.eta.agent.overlay.AgentOverlayStatus.Stopped
+                it.status != AgentOverlayStatus.Stopped
         }
     }
 }

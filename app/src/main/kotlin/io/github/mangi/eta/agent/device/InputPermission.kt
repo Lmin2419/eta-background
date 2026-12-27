@@ -21,7 +21,7 @@ internal object InputPermission {
 
     fun explain(context: Context?): String {
         if (context == null) return CODE
-        val text = context.getString(R.string.simulated_touch_denied_42)
+        val text = context.getString(R.string.device_simulated_touch_denied)
         context.mainExecutor.execute { EtaToastCenter.show(context, text, Toast.LENGTH_LONG) }
         return text
     }

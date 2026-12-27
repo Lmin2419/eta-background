@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import android.os.Build
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -132,7 +133,7 @@ internal class VoiceInterrupt(private val context: Context) {
         val personal = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
             it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
                 it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                (android.os.Build.VERSION.SDK_INT >= 31 && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+                (Build.VERSION.SDK_INT >= 31 && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
         }
         return !personal && audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 5 >=
             audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 4

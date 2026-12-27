@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.device.adb
 
+import java.security.GeneralSecurityException
 import android.net.ssl.SSLSockets
 import android.os.Build
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -94,7 +95,7 @@ internal object AdbTls {
 
 }
 
-internal class PairingUnavailable : java.security.GeneralSecurityException()
+internal class PairingUnavailable : GeneralSecurityException()
 
 internal fun pairingMaterial(
     sdk: Int,

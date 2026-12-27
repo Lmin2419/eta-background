@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -132,9 +133,7 @@ internal fun EtaPreferenceRow(
                         if (title != null) Text(
                             text = title,
                             // 23 号第 19.1 节：列表行标题 17 常规字重（苹果设置页同款），不加粗。
-                            style = if (separateValue) EtaTheme.type.rowTitle.copy(
-                                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
-                            ) else EtaTheme.type.rowTitle,
+                            style = EtaTheme.type.rowTitle.copy(lineBreak = LineBreak.Heading),
                             color = if (enabled) titleColor.color else titleColor.disabledColor,
                         )
                         if (!separateValue) titleValue?.invoke()
@@ -142,7 +141,7 @@ internal fun EtaPreferenceRow(
                             text = summary,
                             // 与 COUI 列表副标题一致：13sp，与标题间隔 2dp。
                             modifier = Modifier.padding(top = 2.dp),
-                            style = EtaTheme.type.footnote,
+                            style = EtaTheme.type.footnote.copy(lineBreak = LineBreak.Heading),
                             color = if (enabled) summaryColor.color else summaryColor.disabledColor,
                         )
                     }
@@ -152,7 +151,7 @@ internal fun EtaPreferenceRow(
                     if (summary != null) Text(
                         text = summary,
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                        style = EtaTheme.type.footnote,
+                        style = EtaTheme.type.footnote.copy(lineBreak = LineBreak.Heading),
                         color = if (enabled) summaryColor.color else summaryColor.disabledColor,
                     )
                 }

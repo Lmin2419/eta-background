@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.agent.remote.DesktopActionCard
+import kotlinx.serialization.json.JsonElement
 import io.github.mangi.eta.agent.remote.DesktopBridge
 import io.github.mangi.eta.agent.remote.DesktopDiffHunk
 import io.github.mangi.eta.agent.remote.DesktopHunk
@@ -40,7 +42,7 @@ internal object DesktopToolPresentation {
         if (summary != null) return summary
         val parsed = runCatching { lenientJson.parseToJsonElement(args) as? JsonObject }.getOrNull() ?: return null
         // 旧插件没有 summary：把原始参数里的几个长字段换成和 summary 一样的形状。
-        val extra = buildMap<String, kotlinx.serialization.json.JsonElement> {
+        val extra = buildMap<String, JsonElement> {
             val old = parsed.string("old_string")
             val new = parsed.string("new_string")
             if (old != null || new != null) put("edit", JsonObject(mapOf("oldText" to JsonPrimitive(old.orEmpty()), "newText" to JsonPrimitive(new.orEmpty()))))
@@ -289,11 +291,11 @@ internal object ActionCardFences {
     }
 
     /** 代码块里的卡片（标题、说明、动作种类）；内容不完整（还在生成）或不合格时为空。 */
-    fun parse(messageId: String, content: String): io.github.mangi.eta.agent.remote.DesktopActionCard? {
+    fun parse(messageId: String, content: String): DesktopActionCard? {
         val json = runCatching { lenientJson.parseToJsonElement(content) as? JsonObject }.getOrNull() ?: return null
         val title = (json["title"] as? JsonPrimitive)?.content?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val brief = (json["brief"] as? JsonPrimitive)?.content?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val action = (json["action"] as? JsonPrimitive)?.content.orEmpty()
-        return io.github.mangi.eta.agent.remote.DesktopActionCard(messageId, null, action, title, brief, null)
+        return DesktopActionCard(messageId, null, action, title, brief, null)
     }
 }

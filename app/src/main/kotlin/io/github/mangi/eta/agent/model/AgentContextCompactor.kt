@@ -19,7 +19,7 @@ internal class AgentContextCompactor(
     private val messageProjector: ((List<AgentMessage>) -> List<AgentMessage>)? = null,
     private val enableCacheReuse: Boolean = false,
     private val subagentsDigestProvider: (() -> String)? = null,
-    private val summaryRetry: io.github.mangi.eta.agent.model.AgentModelRetry =
+    private val summaryRetry: AgentModelRetry =
         AgentContextSummarizer.defaultRetry(),
 ) {
     data class CompactionOutcome(

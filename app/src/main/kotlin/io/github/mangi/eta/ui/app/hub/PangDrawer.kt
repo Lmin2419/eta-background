@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import io.github.mangi.eta.agent.runtime.FinishedUnseen
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -150,8 +154,8 @@ internal fun PangDrawer(
                 .semantics { paneTitle = "PANG" }) { drawer() }
         }
     }
-    val backState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
-    androidx.navigationevent.compose.NavigationBackHandler(backState,
+    val backState = androidx.navigationevent.compose.rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(backState,
         isBackEnabled = open && !LocalEtaLevelCovered.current, onBackCompleted = { onOpenChange(false) })
 }
 
@@ -215,7 +219,7 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
             raised = emptySet()
         }
     }
-    val unseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
+    val unseen by FinishedUnseen.state.collectAsState()
     val firstRunning = pinned.firstOrNull { it.isActiveRun } ?: recent.firstOrNull { it.isActiveRun }
     ThemeConversationMenuHost(state, chat) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -283,7 +287,7 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
 /** 黑色圆钮（浅色模式黑底白图标，深色反过来）：新对话、确认。 */
 @Composable
 internal fun PrimaryCircleButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = remember { MutableInteractionSource() }
     Box(Modifier.requiredSize(homeTouchHeight()).clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
         Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = EtaMotion.PressScale).clip(RoundedCornerShape(50))

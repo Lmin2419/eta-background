@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.theme
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
@@ -20,7 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 data class EtaMotion(val reduceMotion: Boolean = false) {
     /** Navigation phases share the same curve. Followers wait only during entry. */
     enum class Beat { Lead, Follow, Finish }
-    fun <T> beat(phase: Beat = Beat.Lead): androidx.compose.animation.core.FiniteAnimationSpec<T> {
+    fun <T> beat(phase: Beat = Beat.Lead): FiniteAnimationSpec<T> {
         if (reduceMotion) return androidx.compose.animation.core.snap()
         return when (phase) {
             Beat.Lead -> androidx.compose.animation.core.tween(short, easing = standard)
@@ -28,10 +29,10 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
             Beat.Finish -> androidx.compose.animation.core.tween(micro, easing = standard)
         }
     }
-    fun navigate(opening: Boolean): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+    fun navigate(opening: Boolean): FiniteAnimationSpec<Float> =
         if (reduceMotion) androidx.compose.animation.core.snap()
         else androidx.compose.animation.core.tween(if (opening) page else exitDuration(page), easing = pageEasing)
-    fun returnGesture(): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+    fun returnGesture(): FiniteAnimationSpec<Float> =
         if (reduceMotion) androidx.compose.animation.core.snap()
         else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = FollowStiffness, visibilityThreshold = .001f)
 
@@ -51,7 +52,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val medium: Int get() = duration(260)
     val long: Int get() = duration(380)
     val themeFade: Int get() = duration(240)
-    fun homeGreetingExit(): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+    fun homeGreetingExit(): FiniteAnimationSpec<Float> =
         if (reduceMotion) androidx.compose.animation.core.snap()
         else androidx.compose.animation.core.tween(80, easing = standard)
     fun duration(millis: Int): Int = if (reduceMotion) 150 else millis
@@ -64,27 +65,27 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val dampingRatio: Float get() = 0.86f
     val stiffness: Float get() = 420f
     /** 跟手：位置、尺寸。 */
-    fun <T> follow(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    fun <T> follow(): FiniteAnimationSpec<T> =
         if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = FollowDamping, stiffness = FollowStiffness)
     /** 弹出：按钮、对勾、爪印这类小东西冒出来（30 号第 6 节 `pop`：0.6 / 800，回弹约 10%）。 */
-    fun <T> pop(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(PopDamping, PopStiffness)
+    fun <T> pop(): FiniteAnimationSpec<T> = springOrSnap(PopDamping, PopStiffness)
 
     // ---- 30 号第 6 节：平稳（大块的东西，不回弹） ----
     /** 菜单和弹出层长出、提示出现，约 240ms 到 90%、400ms 收尾。 */
-    fun <T> calm(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(CalmDamping, CalmStiffness)
+    fun <T> calm(): FiniteAnimationSpec<T> = springOrSnap(CalmDamping, CalmStiffness)
     /** 胶囊与岛共用临界阻尼，约 250 / 200ms 走完九成。 */
-    fun <T> unfold(opening: Boolean = true): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    fun <T> unfold(opening: Boolean = true): FiniteAnimationSpec<T> =
         springOrSnap(1f, if (opening) 240f else 380f)
     /** 桌面和手机浮窗要把末帧后的时间留给系统窗口重排。语音面板仍用原曲线。 */
-    fun capsuleFold(opening: Boolean): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+    fun capsuleFold(opening: Boolean): FiniteAnimationSpec<Float> =
         if (opening) unfold() else springOrSnap(1f, CapsuleCloseStiffness)
     /** 底部面板、侧栏松手吸附，约 400ms。 */
-    fun <T> settle(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, SettleStiffness)
+    fun <T> settle(): FiniteAnimationSpec<T> = springOrSnap(1f, SettleStiffness)
     /** 发送变形、面板和菜单互变，约 370ms，终点不到 1% 回弹。 */
-    fun <T> morph(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(MorphDamping, MorphStiffness)
+    fun <T> morph(): FiniteAnimationSpec<T> = springOrSnap(MorphDamping, MorphStiffness)
 
     /** 展开的卡片翻页时，下沿从旧的高度走到新的高度（像素，约 220ms 到九成，不回弹）。 */
-    fun cardEdge(): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+    fun cardEdge(): FiniteAnimationSpec<Float> =
         if (reduceMotion) androidx.compose.animation.core.snap()
         else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = CardEdgeStiffness, visibilityThreshold = .5f)
     /** 旧的一页退到看不清了，新的一页才接上，字不叠在一起。 */
@@ -92,19 +93,19 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
 
     // ---- 30 号第 6 节：弹性（小东西、跟手的东西） ----
     /** 底栏胶囊前沿：约 150ms 到位，回弹约 3%。 */
-    fun <T> lively(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(LivelyDamping, LivelyStiffness)
+    fun <T> lively(): FiniteAnimationSpec<T> = springOrSnap(LivelyDamping, LivelyStiffness)
     /** 灵动岛滴下一句话、滴成一张卡片：约 350ms 张开，几乎不回弹（2026122208，原来的回弹在真机上看着像跳了一下）。 */
-    fun <T> drop(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(DropDamping, DropStiffness)
+    fun <T> drop(): FiniteAnimationSpec<T> = springOrSnap(DropDamping, DropStiffness)
     /** 底栏胶囊后沿：比前沿晚 [livelyTrailLag] 才动，不回弹。 */
-    fun <T> livelyTrail(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, LivelyTrailStiffness)
+    fun <T> livelyTrail(): FiniteAnimationSpec<T> = springOrSnap(1f, LivelyTrailStiffness)
     /** 后沿比前沿晚动的时间（毫秒）。 */
     val livelyTrailLag: Long get() = if (reduceMotion) 0L else 70L
     /** 按下缩到 [PressScale]。 */
-    fun <T> pressDown(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, PressDownStiffness)
+    fun <T> pressDown(): FiniteAnimationSpec<T> = springOrSnap(1f, PressDownStiffness)
     /** 松手弹回。 */
-    fun <T> pressRelease(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(PressReleaseDamping, PressReleaseStiffness)
+    fun <T> pressRelease(): FiniteAnimationSpec<T> = springOrSnap(PressReleaseDamping, PressReleaseStiffness)
 
-    private fun <T> springOrSnap(damping: Float, stiffness: Float): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    private fun <T> springOrSnap(damping: Float, stiffness: Float): FiniteAnimationSpec<T> =
         if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(damping, stiffness)
     /** 整页推入和返回。 */
     val page: Int get() = duration(350)

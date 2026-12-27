@@ -175,6 +175,7 @@ class VDriveWorker implements VDrive.Worker {
     private volatile boolean selfRaiseRunning;
     private volatile long selfRaiseEndAt;
     private long recentsTakeoverAt;
+    private long recentsHintAt;
     static final long RECENTS_QUIET_MS = 2500, RECENTS_DEBOUNCE_MS = 3000;
 
     /** Screenshots are confined here unless a caller explicitly opts out (P2). */
@@ -2610,6 +2611,7 @@ class VDriveWorker implements VDrive.Worker {
         }
         JSONObject moved = foregroundGuard();
         if (moved != null) return moved;
+        if (command.equals("preview_foreground")) return handoffPreview(req);
         if (command.equals("preview_input")) {
             JSONObject geometry = geometry(displayId).json();
             if (!ScreenGeometry.valid(req.optJSONObject("expectedGeometry")))
@@ -2674,7 +2676,8 @@ class VDriveWorker implements VDrive.Worker {
                 scaled.compress(Bitmap.CompressFormat.JPEG, 65, bytes);
             }
             if (bytes.size() > 400000) return fail("PREVIEW_TOO_LARGE", "预览超过内存传输限制");
-            return new JSONObject().put("ok", true).put("geometry", geometry.json()).put("previewKey", previewKey)
+            return new JSONObject().put("ok", true).put("taskId", launchedTaskId)
+                    .put("geometry", geometry.json()).put("previewKey", previewKey)
                     .put("width", scaled.getWidth()).put("height", scaled.getHeight())
                     .put("image", android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP));
         } finally {
@@ -2682,6 +2685,57 @@ class VDriveWorker implements VDrive.Worker {
             if (logical != null && logical != crop && logical != fr.bmp) logical.recycle();
             if (crop != fr.bmp) crop.recycle();
         }
+    }
+
+    // Never infer the target from the focused app. Another root task (e.g. login)
+    // on the hidden display would make the frame ambiguous. Do not re-launch it.
+    private boolean solePreviewTask(int task, int display, String pkg) {
+        try {
+            List<?> tasks = rootTasksSnapshot();
+            if (tasks == null) return false;
+            boolean found = false;
+            for (Object item : tasks) {
+                if (readInt(item.getClass(), item, "displayId") != display) continue;
+                if (found || readInt(item.getClass(), item, "taskId") != task) return false;
+                Object base = readField(item, "baseActivity");
+                String owner = base instanceof ComponentName ? ((ComponentName) base).getPackageName()
+                        : base instanceof String ? (String) base : null;
+                if (!pkg.equals(owner)) return false;
+                found = true;
+            }
+            return found;
+        } catch (Exception unavailable) {
+            return false;
+        }
+    }
+
+    private JSONObject handoffPreview(JSONObject request) throws Exception {
+        int task = request.optInt("taskId", -1);
+        int from = displayId;
+        if (task <= 0 || task != launchedTaskId || task != current.taskId || handingOver
+                || !current.pkg.equals(request.optString("package")) || !solePreviewTask(task, from, current.pkg))
+            return fail("PREVIEW_UNAVAILABLE", "原任务已经不在预览里");
+        JSONObject expected = request.optJSONObject("expectedGeometry");
+        if (!ScreenGeometry.valid(expected) || expected.optInt("displayId", -1) != from)
+            return fail("STALE_OBSERVATION", "请先等待预览画面");
+        JSONObject invalid = ScreenGeometry.check(expected, geometry(from).json());
+        if (invalid != null) return invalid;
+        checkCanceled();
+        try {
+            moveTask(task, Display.DEFAULT_DISPLAY);
+        } catch (Exception rejected) {
+            return fail("HANDOVER_FAILED", "请先在预览里操作，稍后再试");
+        }
+        if (!waitForTaskDisplay(task, Display.DEFAULT_DISPLAY, 30))
+            return fail("HANDOVER_FAILED", "还没切换到主屏，请先查看应用");
+        try { systemTasks.focus(task); }
+        catch (Exception rejected) { log("preview focus: " + rejected.getClass().getSimpleName()); }
+        // The watchdog retains the capture surface until the destination window settles.
+        if (current.orphanAt <= 0) markTakenOver(Display.DEFAULT_DISPLAY);
+        else handingOver = true;
+        log("event=preview_handoff task=" + task + " from=" + from);
+        reconcileForeground();
+        return new JSONObject().put("ok", true).put("taskId", task).put("toDisplay", Display.DEFAULT_DISPLAY);
     }
 
     /** Human input must hit the pixel the user selected, not an accessibility ancestor.
@@ -3058,12 +3112,26 @@ class VDriveWorker implements VDrive.Worker {
         final int reported = readInt(info.getClass(), info, "displayId");
         if (reported <= 0 || reported != displayId) return;
         final boolean busy = selfRaiseRunning || !selfRaiseQuiet(SystemClock.elapsedRealtime());
-        work.post(() -> {
-            if (retired || takenOver || current == null || taskId != launchedTaskId || reported != displayId) return;
-            log("event=recents_restart_signal task=" + taskId + " display=" + reported + " busy=" + busy
-                    + " primaryType=" + visibleLauncherType() + " home=" + home
-                    + " cleared=" + cleared + " visible=" + visible);
-        });
+        work.post(() -> handleRestartAttempt(taskId, reported, busy, home, cleared, visible));
+    }
+
+    void handleRestartAttempt(int taskId, int reported, boolean busy, boolean home, boolean cleared, boolean visible) {
+        if (retired || takenOver || current == null || taskId != launchedTaskId || reported != displayId) return;
+        int launcher = visibleLauncherType();
+        log("event=recents_restart_signal task=" + taskId + " display=" + reported + " busy=" + busy
+                + " primaryType=" + launcher + " home=" + home
+                + " cleared=" + cleared + " visible=" + visible);
+        // A restart is ambiguous, even in Overview. Offer directions only.
+        long now = SystemClock.elapsedRealtime();
+        if (busy || cleared || !visible || launcher < 0 || handingOver || selfRaiseRunning || !selfRaiseQuiet(now)
+                || (recentsHintAt != 0 && now - recentsHintAt < 5000) || displayOfTask(taskId) != reported) return;
+        recentsHintAt = now;
+        try {
+            JSONObject reply = proxyA11y(new JSONObject().put("cmd", "preview_hint")
+                    .put("displayId", Display.DEFAULT_DISPLAY), 400);
+            if (reply != null && reply.optBoolean("ok"))
+                log("event=recents_hint task=" + taskId + " display=" + reported);
+        } catch (org.json.JSONException malformed) { log("event=recents_hint_failed"); }
     }
 
     /** Binder thread: the system raised a task. Decide on the work thread, where commands also run. */
@@ -3087,7 +3155,7 @@ class VDriveWorker implements VDrive.Worker {
 
     private void recentsTap(int taskId, int reportedDisplay, long at, boolean engineBusy) throws Exception {
         int ownedDisplay = displayId;
-        if (retired || takenOver || ownedDisplay <= 0 || current == null) return;
+        if (retired || takenOver || ownedDisplay <= 0 || current == null || taskId != launchedTaskId) return;
         int shown = displayOfTask(taskId);
         if (shown < 0) shown = reportedDisplay;
         if (shown != ownedDisplay) return;   // not ours, or already somewhere else (the patrol handles that)

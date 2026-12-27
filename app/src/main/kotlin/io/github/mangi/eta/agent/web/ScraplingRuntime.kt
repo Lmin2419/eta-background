@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.web
 
+import io.github.mangi.eta.agent.terminal.LinuxPackageProfile
 import android.content.Context
 import io.github.mangi.eta.agent.terminal.LinuxPackageProfiles
 import io.github.mangi.eta.agent.terminal.ShellProcessSupervisor
@@ -91,7 +92,7 @@ internal class ScraplingRuntime(
         )
     }
 
-    private fun installed(profile: io.github.mangi.eta.agent.terminal.LinuxPackageProfile): Boolean =
+    private fun installed(profile: LinuxPackageProfile): Boolean =
         executionContext.linuxReady && executionContext.linuxRootfsPath?.let {
             linuxPackageProfileReady(File(it), profile)
         } == true

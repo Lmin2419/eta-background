@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import time
 import unittest
-from shell_compat import environment, shells
+from shell_compat import environment, executable, shells
 
 ENGINE = pathlib.Path(__file__).resolve().parents[1]
 FILES = 'vdrive.dex vdrive.version vd.sh install_vdrive.sh check_pair.sh'.split()
@@ -24,6 +24,7 @@ class InstallerTest(unittest.TestCase):
 D='{live}'
 case "${{1:-}}" in
 status) exit 1 ;;
+install-handshake) exit 0 ;;
 stop)
   echo "stop:$(cat "$D/vdrive.dex")" >> "$D/trace"
   [ '{mode}' != stop_fail ] || exit 1
@@ -39,6 +40,52 @@ echo "start:$(cat "$D/vdrive.dex")" >> "$D/trace"
         installer = (ENGINE / 'install_vdrive.sh').read_text().replace('/data/local/tmp/eta', str(live)).replace('/system/bin/app_process', str(android))
         script = root / 'install.sh'; script.write_text(installer)
         return live, stage, shell + [str(script), str(stage)], environment(root, shell, uid)
+
+
+    def test_phases_time_out_under_toybox_without_advancing_the_transaction(self):
+        for name, shell in shells():
+            phases = ('VERIFY', 'STOP', 'REPLACE', 'START', 'HANDSHAKE')
+            for phase in (*phases, 'ROLLBACK', 'RESTORE'):
+                with self.subTest(shell=name, phase=phase), tempfile.TemporaryDirectory() as temp:
+                    root = pathlib.Path(temp)
+                    mode = 'success' if phase in phases else 'start_fail'
+                    live, stage, command, env = self.setup_install(root, shell, mode)
+                    script = root / 'install.sh'
+                    # Inject only a hung command, leaving the actual phase watchdog and
+                    # exit classification in control. Keep the test's time budget small.
+                    script.write_text(script.read_text().replace('  timeout -k', f"""
+  if [ "$step" = {phase} ]; then budget=0.12; set -- sleep 5; fi
+  {executable('toybox')} timeout -k"""))
+                    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=4)
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertIn('ETA_ENGINE_ERROR=' + phase + '_TIMEOUT', result.stdout)
+                    self.assertRegex(result.stdout, rf'ETA_ENGINE_DURATION={phase}_[0-9]+ms')
+                    if phase in phases:
+                        self.assertEqual('old-vdrive.dex', (live / 'vdrive.dex').read_text())
+                    if phase == 'VERIFY': self.assertFalse((live / 'trace').exists())
+                    self.assertFalse(list(live.glob('.install.*')))
+                    self.assertNotIn(NEW_TOKEN, result.stdout + result.stderr)
+
+    def test_full_disk_and_interrupted_copy_do_not_stop_the_running_engine(self):
+        for name, shell in shells():
+            for code in ('STORAGE_FAILED', 'INSTALL_INTERRUPTED'):
+                with self.subTest(shell=name, failure=code), tempfile.TemporaryDirectory() as temp:
+                    root = pathlib.Path(temp)
+                    live, _, command, env = self.setup_install(root, shell)
+                    # Only the disposable verify child receives the signal.
+                    if code == 'INSTALL_INTERRUPTED':
+                        script = root / 'install.sh'
+                        script.write_text(script.read_text().replace('copy() {', 'kill -KILL $$\ncopy() {'))
+                    else:
+                        fake_copy = root / 'bin/cp'
+                        fake_copy.write_text('#!/bin/sh\necho "No space left on device" >&2; exit 1\n')
+                        fake_copy.chmod(0o700)
+                    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=4)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('ETA_ENGINE_ERROR=' + code, result.stdout)
+                    self.assertFalse((live / 'trace').exists())
+                    self.assertEqual(OLD_TOKEN, (live / 'engine.token').read_text())
+                    self.assertFalse(list(live.glob('.install.*')))
 
     def test_transaction_and_legacy_rollback_in_every_android_shell(self):
         for name, shell in shells():

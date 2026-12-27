@@ -1,5 +1,9 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.os.Process
+import android.os.SystemClock
+import io.github.mangi.eta.core.StorageUsage
+import org.json.JSONException
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
@@ -76,7 +80,7 @@ internal class LocalCrashLog(context: Context) {
                     is IOException -> "IOException"
                     else -> "Throwable"
                 }
-                val uptime = (android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis())
+                val uptime = (SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
                     .coerceAtLeast(0)
                 val runtime = Runtime.getRuntime()
                 append(listOf(CrashRecord(System.currentTimeMillis(), processLabel(process), "java", type, frames,
@@ -117,13 +121,13 @@ internal class LocalCrashLog(context: Context) {
 
     fun records(): List<CrashRecord> = withLock { read().records }
     fun storageUsage() = withLock {
-        val count = try { read().records.size } catch (_: org.json.JSONException) { 1 }
+        val count = try { read().records.size } catch (_: JSONException) { 1 }
         // Clearing leaves a timestamp so Android cannot reimport old exits.
-        io.github.mangi.eta.core.StorageUsage(count, if (count == 0) 0L else file.length())
+        StorageUsage(count, if (count == 0) 0L else file.length())
     }
 
     fun clear() = withLock {
-        val state = try { read() } catch (_: org.json.JSONException) { State() }
+        val state = try { read() } catch (_: JSONException) { State() }
         write(State(clearedAt = maxOf(state.clearedAt, System.currentTimeMillis(), state.records.firstOrNull()?.time ?: 0)))
     }
 

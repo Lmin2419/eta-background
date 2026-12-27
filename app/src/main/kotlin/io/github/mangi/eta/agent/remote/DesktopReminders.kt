@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.remote
 
+import android.os.Build
+import io.github.mangi.eta.agent.runtime.ForegroundConversation
 import io.github.mangi.eta.core.compat.UnlockActionActivity
 import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
@@ -58,7 +60,7 @@ internal class DesktopReminders(private val context: Context, private val scope:
     private fun onTurn(turn: DesktopTurnEvent) {
         if (!wants(turn.sessionId)) return
         // 停在 PANG 首页时，首页顶部已经弹出「已完成 · 查看」提示条（HomeDoneNotice），不再重复发通知。
-        if (io.github.mangi.eta.agent.runtime.ForegroundConversation.homeVisible) return
+        if (ForegroundConversation.homeVisible) return
         when (turn.reason) {
             // 这一轮结束了，但子代理还在后台跑：任务没做完，等它们交回结果、父会话再跑完一轮时才提醒。
             "completed" -> if (prefs.remindCompleted && turn.subagentsRunning == 0) post(
@@ -131,11 +133,11 @@ internal class DesktopReminders(private val context: Context, private val scope:
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
-        if (reply && android.os.Build.VERSION.SDK_INT < 31) {
+        if (reply && Build.VERSION.SDK_INT < 31) {
             builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
-                context.getString(R.string.open_reply_42), UnlockActionActivity.protect(context,
+                context.getString(R.string.device_open_reply), UnlockActionActivity.protect(context,
                     "desktop-reply-$id", DesktopLinkNav.openIntent(context, sessionId, id))).build())
-        } else if (reply && android.os.Build.VERSION.SDK_INT >= 31) {
+        } else if (reply && Build.VERSION.SDK_INT >= 31) {
             val intent = receiverIntent(DesktopReminderReceiver.ACTION_REPLY, sessionId, id)
             val pending = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),

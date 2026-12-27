@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.geometry.Offset
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -97,7 +99,7 @@ fun ConversationSidePaneScaffold(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val expanded = maxWidth >= 840.dp
         if (expanded || !compactDrawerEnabled) {
-            val outline = io.github.mangi.eta.ui.theme.EtaTheme.colors.outline
+            val outline = EtaTheme.colors.outline
             val listState = rememberLazyListState()
             Row(Modifier.fillMaxSize()) {
                 if (expanded) ConversationPanePanel(state, 320.dp, listState, onSearchChange, onConversationSelected,
@@ -105,8 +107,8 @@ fun ConversationSidePaneScaffold(
                     onOpenTools, onOpenSkills, onOpenCharacters, onOpenPermissions,
                     Modifier.drawWithContent {
                         drawContent()
-                        drawLine(outline, androidx.compose.ui.geometry.Offset(size.width - 0.25.dp.toPx(), 0f),
-                            androidx.compose.ui.geometry.Offset(size.width - 0.25.dp.toPx(), size.height), 0.5.dp.toPx())
+                        drawLine(outline, Offset(size.width - 0.25.dp.toPx(), 0f),
+                            Offset(size.width - 0.25.dp.toPx(), size.height), 0.5.dp.toPx())
                     }, active = backHandlerEnabled && sceneLifecycleState == Lifecycle.State.RESUMED,
                     onOpenScheduledTasks = onOpenScheduledTasks)
                 // Keep the editor in the same composition slot when folding or resizing.
@@ -129,7 +131,7 @@ fun ConversationSidePaneScaffold(
                 anchors = anchors,
             )
         }
-        val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+        val motion = EtaTheme.motion
         val settleAnimation = remember(motion) {
             if (motion.reduceMotion) androidx.compose.animation.core.snap<Float>() else spring<Float>(
                 dampingRatio = motion.dampingRatio,
@@ -229,7 +231,7 @@ fun ConversationSidePaneScaffold(
         Box(
             modifier = Modifier.fillMaxSize()
                 .clipToBounds()
-                .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas)
+                .background(EtaTheme.colors.canvas)
                 // 手势由共同容器拥有，侧栏和聊天舞台均可拖动；子级先处理滚动与选择。
                 .anchoredDraggable(
                     state = paneDragState,

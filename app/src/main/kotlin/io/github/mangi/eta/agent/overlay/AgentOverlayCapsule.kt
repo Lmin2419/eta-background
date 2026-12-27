@@ -1,5 +1,12 @@
 package io.github.mangi.eta.agent.overlay
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntRect
+import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaShapes
 import android.content.res.Resources
 import androidx.compose.animation.SizeTransform
@@ -148,7 +155,7 @@ internal fun AgentOverlayCapsule(
     onIslandLine: (Boolean) -> Unit = {},
     onIslandPress: () -> Unit = {},
     /** 岛的窗口里哪几块接触摸（已经告诉系统了，这里再知会一声）。 */
-    onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
+    onIslandTouchable: (List<IntRect>) -> Unit = {},
     /** 应用全屏时胶囊收起来，状态栏回来再出现。 */
     fullscreen: Boolean = rememberFullscreen(),
     onTucked: (Boolean) -> Unit = {},
@@ -161,7 +168,7 @@ internal fun AgentOverlayCapsule(
     val exit = remember(selectedTaskId, supplementMode) { SupplementExit() }
     val activeExit by rememberUpdatedState(exit)
     val modeChange by rememberUpdatedState(onSupplementModeChange)
-    androidx.compose.runtime.DisposableEffect(selectedTaskId) {
+    DisposableEffect(selectedTaskId) {
         onDispose { if (supplementMode) modeChange(false) }
     }
     val scope = rememberCoroutineScope()
@@ -388,7 +395,7 @@ internal fun AgentOverlayCapsule(
                     }
                 })
             .semantics {
-                this[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription] =
+                this[SemanticsProperties.ContentDescription] =
                     if (inside) listOf(label) else listOf(label, stop)
             }, contentAlignment = Alignment.Center) {
             MoreGlyph(open = inside, tint = EtaTheme.colors.textSecondary)
@@ -430,7 +437,7 @@ internal fun AgentOverlayCapsule(
                 .capsuleSurface(attention) { expansion.value },
             header = { opened ->
                 // 同一任务的步骤照常过渡。换任务时不把上一条状态画在新标题下。
-                androidx.compose.runtime.CompositionLocalProvider(LocalCardCopy provides CardCopy(main, detail)) {
+                CompositionLocalProvider(LocalCardCopy provides CardCopy(main, detail)) {
                     PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = trailing, title = title, attention = attention,
@@ -449,11 +456,11 @@ internal fun AgentOverlayCapsule(
 private fun Modifier.rememberTaskInk(
     selected: String?,
     tasks: List<OverlayTaskItem>,
-    motion: io.github.mangi.eta.ui.theme.EtaMotion,
+    motion: EtaMotion,
 ): Modifier {
     val index = tasks.indexOfFirst { it.id == selected }
     val last = remember { mutableIntStateOf(index) }
-    val slide = remember { androidx.compose.animation.core.Animatable(0f) }
+    val slide = remember { Animatable(0f) }
     LaunchedEffect(selected, index, motion) {
         val before = last.intValue
         last.intValue = index
@@ -485,7 +492,7 @@ private fun <T> heldUnless(live: Boolean, value: T): T {
 @Composable
 internal fun CalibrateHint(onClick: () -> Unit) {
     Text(stringResource(R.string.island_calibrate_hint), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.revealRow().fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
 }
 
@@ -561,7 +568,7 @@ private fun CapsuleAction(label: Int, modifier: Modifier, primary: Boolean = fal
                 fadeOut(tween(motion.micro, easing = motion.accelerate)) using SizeTransform(clip = false) { _, _ -> motion.calm() }
         }, contentAlignment = Alignment.Center, label = "capsule_action") { shown ->
             Text(shown, style = EtaTypography.subhead, color = if (primary) colors.onPrimaryButton else colors.textPrimary,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -14,6 +14,7 @@ import android.view.WindowInsets
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -122,7 +123,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "vivo", "wake-ui", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("manual", "pages", "vivo", "wake-ui", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -130,6 +131,16 @@ class SmokeDriver : Instrumentation() {
                     .putBoolean(Onboarding.PREF_SEEN, true).commit())
                 check(targetContext.getSharedPreferences("eta_execution_notifications", 0).edit()
                     .putBoolean("requested", true).commit())
+            }
+            // MainActivity owns the conversation index. Replacing its Compose content
+            // reuses that ViewModel, so persist the fixtures before the first load.
+            if (suite in listOf("pages", "stress", "leak39")) {
+                val app = targetContext.applicationContext as Application
+                seedConversations(app)
+                kotlinx.coroutines.runBlocking {
+                    check(AgentConversationStore.loadAllMessages(app, "crawl-a").size == 4)
+                    check(AgentConversationStore.loadAllMessages(app, "crawl-b").size == 1)
+                }
             }
             host = startActivitySync(Intent(targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
@@ -151,6 +162,7 @@ class SmokeDriver : Instrumentation() {
                     check(targetContext.noBackupFilesDir.resolve("adb/adbkey.bin").readText() == "fixture-adb/adbkey.bin")
                 }
                 "overlay" -> overlay()
+                "manual" -> manualPreview()
                 "pages" -> pages()
                 "vivo", "wake-ui" -> vivo42()
                 "wireless" -> wireless42()
@@ -215,8 +227,7 @@ class SmokeDriver : Instrumentation() {
     private fun command(cmd: String) {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(driver.executeShellCommand(cmd)).use { it.readBytes() }
     }
-    private fun seedConversations() {
-        val app = host.application
+    private fun seedConversations(app: Application = host.application) {
         val a = io.github.mangi.eta.ui.model.AgentChatHomeUiState(messages = listOf(
             io.github.mangi.eta.ui.model.UserMessageUi("u1", "帮我查一下明天的天气"),
             io.github.mangi.eta.ui.model.AgentMessageUi("a1", "明天多云转晴，最高 18 度。\n\n- 早上带件外套\n- 下午适合出门"),
@@ -261,6 +272,40 @@ class SmokeDriver : Instrumentation() {
             check(AgentConversationStore.loadAllMessages(app,"crawl-b").size == 1)
         }
     }
+    /** Real task parked by run.py. Click the same two enabled controls TalkBack sees. */
+    private fun manualPreview() {
+        fun click(tag: String) {
+            fun activate(node: SemanticsNode): Boolean {
+                if (node.config.getOrNull(SemanticsProperties.TestTag) != tag) return node.children.any(::activate)
+                if (node.config.contains(SemanticsProperties.Disabled) || node.boundsInRoot.isEmpty) return false
+                return node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+            }
+            fun visit(view: View): Boolean {
+                if (!view.isShown || view.alpha == 0f) return false
+                if (view is ViewRootForTest) return activate(view.semanticsOwner.unmergedRootSemanticsNode)
+                return view is ViewGroup && (0 until view.childCount).any { visit(view.getChildAt(it)) }
+            }
+            val until = SystemClock.uptimeMillis() + 20_000L
+            var tapped = false
+            while (!tapped && SystemClock.uptimeMillis() < until) {
+                runOnMainSync { tapped = preview?.window?.peekDecorView()?.let(::visit) == true }
+                if (!tapped) SystemClock.sleep(80)
+            }
+            sendStatus(1, Bundle().apply { putString("manual", "$tag tapped=$tapped") })
+            check(tapped)
+        }
+        runOnMainSync {
+            host.startActivity(Intent(host, TaskPreviewActivity::class.java)
+                .putExtra("run_id", "eta-smoke")
+                .putExtra("package", "io.github.mangi.etax.smoke"))
+        }
+        click("preview_primary")
+        click("preview_foreground")
+        val until = SystemClock.uptimeMillis() + 12_000L
+        while (preview != null && SystemClock.uptimeMillis() < until) SystemClock.sleep(80)
+        check(preview == null)
+    }
+
     // Real secure, non-focusable window. Do not require a live model, engine or a user's task.
     private fun exercisePreview(step: Int, onClosed: ((Activity, View) -> Unit)? = null) {
         // Use the resumed host as caller. A separate task with empty affinity may return to
@@ -273,11 +318,15 @@ class SmokeDriver : Instrumentation() {
         }
         val opening = SystemClock.uptimeMillis() + 10_000
         var attached = false
+        // Waiting for a globally idle queue has no timeout. A continuously
+        // animating preview can starve IdleHandler long past this deadline.
         while (!attached && SystemClock.uptimeMillis() < opening) {
-            waitForIdleSync()
-            runOnMainSync { attached = preview?.window?.peekDecorView()?.isAttachedToWindow == true }
+            runOnMainSync {
+                attached = preview?.window?.peekDecorView()?.let { it.isAttachedToWindow && it.isLaidOut } == true
+            }
             if (!attached) SystemClock.sleep(50)
         }
+        check(attached) { "preview did not lay out" }
         val target = checkNotNull(preview)
         runOnMainSync {
             check(preview === target && !target.isFinishing)
@@ -286,8 +335,13 @@ class SmokeDriver : Instrumentation() {
             target.finish()
         }
         val deadline = SystemClock.uptimeMillis() + 10_000
-        while ((preview != null || !host.hasWindowFocus()) && SystemClock.uptimeMillis() < deadline) {
-            waitForIdleSync()
+        while (SystemClock.uptimeMillis() < deadline) {
+            var released = false
+            runOnMainSync {
+                released = preview == null && target.isDestroyed && !target.window.decorView.isAttachedToWindow &&
+                    host.hasWindowFocus()
+            }
+            if (released) break
             SystemClock.sleep(50)
         }
         runOnMainSync {
@@ -305,7 +359,6 @@ class SmokeDriver : Instrumentation() {
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
-        seedConversations()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         fun sample(name: String): Int {
             var result = -1
@@ -406,7 +459,6 @@ class SmokeDriver : Instrumentation() {
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
-        seedConversations()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         runOnMainSync { host.setContent { } }
         waitForIdleSync()
@@ -601,6 +653,9 @@ class SmokeDriver : Instrumentation() {
                     runOnMainSync { ready = foregroundContains(expected) }
                     if (!ready) SystemClock.sleep(100)
                 }
+                if (!ready) sendStatus(1, Bundle().apply {
+                    putString("missingFixture", "scene=conversation step=$step id=$id focused=${host.hasWindowFocus()}")
+                })
                 check(ready) { "leak39 seeded conversation did not render" }
             }
             runOnMainSync { host.setContent { } }
@@ -1141,7 +1196,7 @@ class SmokeDriver : Instrumentation() {
             checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
             snap("vivo-permissions-bottom")
             open(AppRoute.SettingsCategory("Assistant"))
-            val entry = text(if (sdk == 30) "wake_methods_42" else "native_assistant_title")
+            val entry = text(if (sdk == 30) "device_wake_methods" else "native_assistant_title")
             val wake = checkNotNull(find(entry, 6))
             command("input tap ${wake.centerX()} ${wake.centerY()}")
             SystemClock.sleep(1500)
@@ -1261,7 +1316,7 @@ class SmokeDriver : Instrumentation() {
         }
     }
 
-    /** First 20 normal OfflineExam39Test questions, reordered. Use only current visible node labels. */
+    /** First 20 normal OfflineExamTest questions, reordered. Use only current visible node labels. */
     private fun exam39(
         service: AgentAccessibilityService,
         fixture: String,
@@ -1429,7 +1484,6 @@ class SmokeDriver : Instrumentation() {
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
-        seedConversations()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         val routes = kotlinx.coroutines.runBlocking {
             val role = io.github.mangi.eta.data.repository.CharacterRepository.create(

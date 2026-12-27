@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import android.os.Build
+import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,7 +55,7 @@ internal fun LanguagePreference(iconTint: Color = MiuixTheme.colorScheme.onBackg
         }
     }
     val selectedIndex = selectedLocale?.let { selected ->
-        locales.indexOfFirst { androidx.core.os.LocaleListCompat.matchesLanguageAndScript(it, selected) } + 1
+        locales.indexOfFirst { LocaleListCompat.matchesLanguageAndScript(it, selected) } + 1
     } ?: 0
 
     EtaDropdownPreference(
@@ -67,7 +69,7 @@ internal fun LanguagePreference(iconTint: Color = MiuixTheme.colorScheme.onBackg
                 val previous = selectedLocale
                 repository.selectLocale(if (index == 0) null else locales[index - 1])
                 selectedLocale = repository.selectedLocale()
-                if (android.os.Build.VERSION.SDK_INT < 33 && previous != selectedLocale) activity?.recreate()
+                if (Build.VERSION.SDK_INT < 33 && previous != selectedLocale) activity?.recreate()
             }
         },
     )

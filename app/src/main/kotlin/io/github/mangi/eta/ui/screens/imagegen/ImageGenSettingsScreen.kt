@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.screens.imagegen
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -231,7 +235,7 @@ internal fun ImageGenSettingsScreen(
                         ),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
                     // 只在独立配置时显示地址与平台参数，避免把关联服务商的 Key 发到别的主机。
                     if (!usingLinkedProvider) {
@@ -244,7 +248,7 @@ internal fun ImageGenSettingsScreen(
                                     label = stringResource(R.string.imagegen_field_base_url_optional),
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                                 )
                                 if (vertex) {
                                     EtaTextField(
@@ -253,7 +257,7 @@ internal fun ImageGenSettingsScreen(
                                         label = stringResource(R.string.imagegen_field_vertex_project),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth(),
-                                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                                     )
                                     EtaTextField(
                                         value = settings.gemini.vertexLocation,
@@ -261,7 +265,7 @@ internal fun ImageGenSettingsScreen(
                                         label = stringResource(R.string.imagegen_field_vertex_location_default),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth(),
-                                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                                     )
                                 }
                             }
@@ -271,7 +275,7 @@ internal fun ImageGenSettingsScreen(
                                 label = stringResource(R.string.imagegen_field_openai_base_url),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                             )
                             ImageGenBackend.XAI -> EtaTextField(
                                 value = settings.xai.baseUrl,
@@ -279,7 +283,7 @@ internal fun ImageGenSettingsScreen(
                                 label = "xAI Base URL",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                             )
                             ImageGenBackend.DOUBAO -> EtaTextField(
                                 value = settings.doubao.baseUrl,
@@ -287,7 +291,7 @@ internal fun ImageGenSettingsScreen(
                                 label = stringResource(R.string.imagegen_field_doubao_base_url),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                             )
                             ImageGenBackend.QWEN -> EtaTextField(
                                 value = settings.qwen.baseUrl,
@@ -295,7 +299,7 @@ internal fun ImageGenSettingsScreen(
                                 label = stringResource(R.string.imagegen_field_qwen_base_url),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                             )
                             ImageGenBackend.SILICONFLOW -> EtaTextField(
                                 value = settings.siliconFlow.baseUrl,
@@ -303,7 +307,7 @@ internal fun ImageGenSettingsScreen(
                                 label = stringResource(R.string.imagegen_field_siliconflow_base_url),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
                             )
                         }
                         EtaTextField(
@@ -468,7 +472,7 @@ private fun ImageGenFeedback(store: ImageGenSettingsStore, onPreview: (String) -
 }
 
 @Composable
-private fun Notice(text: String, color: androidx.compose.ui.graphics.Color, container: androidx.compose.ui.graphics.Color) {
+private fun Notice(text: String, color: Color, container: Color) {
     // 底色用主题的浅色状态底：原来文字色 12% 叠在分组底上，红字只有 4.1（2026121101）。
     Box(
         Modifier.fillMaxWidth().clip(EtaShapes.radiusMd).background(container)

@@ -54,7 +54,7 @@ internal class AgentModelRetry(
                 if (serverDelay != null && serverDelay > RetryAfter37.LIMIT_MS) {
                     val seconds = serverDelay / 1000 + if (serverDelay % 1000 == 0L) 0 else 1
                     throw AgentModelFailure(classified.code, false,
-                        AppStrings.get(R.string.refine37_retry_later, "%1\$d 秒后再试，已保留此前的工具结果。", seconds),
+                        AppStrings.get(R.string.conversation_recovery_retry_later, "%1\$d 秒后再试，已保留此前的工具结果。", seconds),
                         classified, serverDelay)
                 }
                 val retryLimit = maxRetries.coerceAtLeast(0)
@@ -62,7 +62,7 @@ internal class AgentModelRetry(
                     if (retryLimit == 0) throw classified
                     throw AgentModelFailure(
                         classified.code, false,
-                        AppStrings.get(R.string.refine37_exhausted,
+                        AppStrings.get(R.string.conversation_recovery_exhausted,
                             "%1\$s 已重试 %2\$d 次仍未恢复，已保留此前完成的工具结果。", classified.message.orEmpty(), retryLimit),
                         classified,
                     )

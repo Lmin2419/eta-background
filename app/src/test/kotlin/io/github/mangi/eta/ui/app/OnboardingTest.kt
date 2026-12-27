@@ -71,7 +71,7 @@ class OnboardingTest {
     @Config(sdk = [30])
     fun android11ExplainsManualSetupWithoutChangingTheHarmonySteps() {
         val steps = Onboarding.steps(modelReady = true, permissions = permissions(), engineReady = false)
-        assertEquals(R.string.onboarding_permissions_legacy_42, steps[1].summary)
+        assertEquals(R.string.device_onboarding_permissions_legacy, steps[1].summary)
         val manual = Onboarding.steps(true, permissions("accessibility", "overlay"), false)
         assertTrue(manual[1].done)
         assertFalse(manual[2].done)
@@ -80,7 +80,7 @@ class OnboardingTest {
         assertTrue(harmony[1].done)
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         val shot = DeviceModeScreens.capture("onboarding-manual-30", deviceMode = false, act = { panel ->
-            assertTrue(context.getString(R.string.onboarding_permissions_legacy_42) in panel.texts())
+            assertTrue(context.getString(R.string.device_onboarding_permissions_legacy) in panel.texts())
         }) {
             DeviceModeScreens.SettingsProviders { OnboardingScreen(steps, onStep = {}, onFinish = {}, onBack = {}) }
         }

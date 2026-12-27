@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.tools
 
+import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -50,14 +51,18 @@ fun AgentToolsScreen(
     var showAll by rememberSaveable { mutableStateOf(false) }
     val currentListState = rememberLazyListState()
     val allListState = rememberLazyListState()
-    val groups = projectToolGroups(state.groups, showAll, capabilities.root.isGranted, capabilities.tools.colorOs)
+    val harmony = capabilities.tools.harmonyContainer
+    val groups = projectToolGroups(state.groups, showAll, capabilities.root.isGranted, capabilities.tools.colorOs, harmony)
     MiuixScaffoldPage(
         title = stringResource(R.string.ui_tool_ability_9f0f80),
         onBack = { onAction(AgentToolsAction.NavigateBack) },
         modifier = modifier,
         listState = if (showAll) allListState else currentListState,
     ) {
-        item(key = "capability-view") {
+        if (harmony) item(key = "container") {
+            Text(stringResource(R.string.harmony_no_control), Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        } else item(key = "capability-view") {
             EtaSegmented(
                 items = listOf(stringResource(R.string.capability_current_device), stringResource(R.string.capability_all)),
                 selectedIndex = if (showAll) 1 else 0,
@@ -65,7 +70,7 @@ fun AgentToolsScreen(
                 modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding, vertical = 12.dp),
             )
         }
-        item(key = "capability-discovery") {
+        if (!harmony) item(key = "capability-discovery") {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding).padding(bottom = 12.dp)) {
                 EtaArrowPreference(
                     title = stringResource(R.string.capability_enhancements),
@@ -98,7 +103,7 @@ fun AgentToolsScreen(
                     val shared = sharedRequirement(group.tools, capabilities.root.isGranted, capabilities.tools)
                     if (shared != null) ToolGroupNotice(shared, onAction)
                     group.tools.forEachIndexed { index, tool ->
-                        if (index > 0 || shared != null) io.github.mangi.eta.ui.components.EtaPreferenceDivider()
+                        if (index > 0 || shared != null) EtaPreferenceDivider()
                         ToolCard(tool, capabilities.root.isGranted, capabilities.tools, onAction, Modifier.fillMaxWidth(), shared?.text)
                     }
                 }

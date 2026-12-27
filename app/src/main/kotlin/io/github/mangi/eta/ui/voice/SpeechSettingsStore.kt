@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.voice
 
+import kotlinx.coroutines.TimeoutCancellationException
 import android.content.Context
 import io.github.mangi.eta.agent.voice.BoundSpeechChoice
 import io.github.mangi.eta.agent.voice.boundSpeechChoices
@@ -193,7 +194,7 @@ internal class SpeechSettingsStore(
                 accountVoicesProvider = snapshotSettings.tts
                 accountVoicesError = null
             } catch (error: Exception) {
-                if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) {
+                if (error is CancellationException && error !is TimeoutCancellationException) {
                     throw error
                 }
                 if (generation != accountVoicesGeneration) return@launch

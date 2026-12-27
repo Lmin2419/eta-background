@@ -1,4 +1,15 @@
 package io.github.mangi.eta.ui.app
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopBridgeClient
+import io.github.mangi.eta.ui.FixedContentPage
+import io.github.mangi.eta.ui.components.ChatScrollEdge
+import io.github.mangi.eta.ui.components.LocalPaneManagement
+import io.github.mangi.eta.ui.components.PaneDesktopSession
+import io.github.mangi.eta.ui.components.PaneManagementActions
+import io.github.mangi.eta.ui.components.coui.LocalChatCouiSource
+import io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.screens.desktop.DesktopListing
 import io.github.mangi.eta.ui.components.conversationSwitchMotion
 
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
@@ -114,7 +125,7 @@ internal fun AgentAppShell(
     onOpenDesktop: (() -> Unit)? = null,
     desktopRunning: Int = 0,
     onOpenDesktopSession: (String) -> Unit = {},
-    paneManagement: io.github.mangi.eta.ui.components.PaneManagementActions = io.github.mangi.eta.ui.components.PaneManagementActions(),
+    paneManagement: PaneManagementActions = PaneManagementActions(),
     onOpenCharacter: () -> Unit = {},
     compactDrawerEnabled: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
@@ -128,7 +139,7 @@ internal fun AgentAppShell(
     io.github.mangi.eta.ui.components.trackRenderSource("对话页(COUI)", chatCouiSource)
     val pageContent: @Composable () -> Unit = {
         if (currentRoute is AppRoute.Terminal) {
-            io.github.mangi.eta.ui.FixedContentPage(stringResource(R.string.route_terminal), onBack) {
+            FixedContentPage(stringResource(R.string.route_terminal), onBack) {
                 content(PaddingValues(0.dp))
             }
         } else Scaffold(
@@ -138,9 +149,9 @@ internal fun AgentAppShell(
                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
             ),
             topBar = {
-                if (currentRoute is AppRoute.Home && homeTopBar != null) io.github.mangi.eta.ui.components.ChatScrollEdge(backdrop) {
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides chatCouiSource,
+                if (currentRoute is AppRoute.Home && homeTopBar != null) ChatScrollEdge(backdrop) {
+                    CompositionLocalProvider(
+                        LocalEtaCouiBackdrop provides chatCouiSource,
                     ) { homeTopBar() }
                 }
             },
@@ -151,7 +162,7 @@ internal fun AgentAppShell(
                     .captureForTopBar(backdrop),
             ) {
                 // 背景源挂在对话页的消息区上（AgentChatBody），这里只往下传。
-                CompositionLocalProvider(io.github.mangi.eta.ui.components.coui.LocalChatCouiSource provides chatCouiSource) {
+                CompositionLocalProvider(LocalChatCouiSource provides chatCouiSource) {
                     content(padding)
                 }
             }
@@ -160,7 +171,7 @@ internal fun AgentAppShell(
 
     val workspace = rememberPaneWorkspaceActions(onNewConversation, onOpenCommonTasks, onOpenTerminal, onOpenBrowser,
         runningTaskCount, permissionsPending, onOpenDesktop, desktopRunning, onOpenDesktopSession)
-    CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalPaneManagement provides paneManagement, LocalChatToast provides { toast = it },
+    CompositionLocalProvider(LocalPaneManagement provides paneManagement, LocalChatToast provides { toast = it },
         LocalPaneWorkspace provides workspace) {
     Box(modifier = modifier.fillMaxSize()) {
         if (conversationPaneState != null && currentRoute is AppRoute.Home && !compactDrawerEnabled) {
@@ -216,20 +227,20 @@ internal fun rememberPaneWorkspaceActions(
     desktopRunning: Int,
     onOpenDesktopSession: (String) -> Unit,
 ): PaneWorkspaceActions {
-    val desktopList by io.github.mangi.eta.agent.remote.DesktopBridge.sessions.collectAsState()
-    val desktopServer by io.github.mangi.eta.agent.remote.DesktopBridge.server.collectAsState()
-    val desktopLink by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
-    val desktopApprovals by io.github.mangi.eta.agent.remote.DesktopBridge.approvals.collectAsState()
-    val desktopQuestions by io.github.mangi.eta.agent.remote.DesktopBridge.questions.collectAsState()
-    val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()
+    val desktopList by DesktopBridge.sessions.collectAsState()
+    val desktopServer by DesktopBridge.server.collectAsState()
+    val desktopLink by DesktopBridge.client.state.collectAsState()
+    val desktopApprovals by DesktopBridge.approvals.collectAsState()
+    val desktopQuestions by DesktopBridge.questions.collectAsState()
+    val desktopUnread by DesktopBridge.unread.collectAsState()
     val paneDesktop = remember(desktopList, desktopApprovals, desktopQuestions, desktopUnread, onOpenDesktop != null) {
         if (onOpenDesktop == null) emptyList() else {
             val needsYou = desktopApprovals.mapTo(HashSet()) { it.sessionId } + desktopQuestions.map { it.sessionId }
-            desktopList.rows.filter { with(io.github.mangi.eta.ui.screens.desktop.DesktopListing) { it.isListed() } }
+            desktopList.rows.filter { with(DesktopListing) { it.isListed() } }
                 .sortedByDescending { it.updatedAt }.take(8).map { row ->
-                    io.github.mangi.eta.ui.components.PaneDesktopSession(row.id, row.title.orEmpty(), row.updatedAt, unread = row.id in desktopUnread, status = when {
-                        row.id in needsYou -> io.github.mangi.eta.ui.model.TaskVisualStatus.Attention
-                        row.busy -> io.github.mangi.eta.ui.model.TaskVisualStatus.Running
+                    PaneDesktopSession(row.id, row.title.orEmpty(), row.updatedAt, unread = row.id in desktopUnread, status = when {
+                        row.id in needsYou -> TaskVisualStatus.Attention
+                        row.busy -> TaskVisualStatus.Running
                         else -> null
                     })
                 }
@@ -240,7 +251,7 @@ internal fun rememberPaneWorkspaceActions(
         runningTaskCount, permissionsPending, onOpenDesktop, desktopRunning,
         desktopSessions = paneDesktop,
         desktopName = desktopServer?.host,
-        desktopOnline = desktopLink is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected,
+        desktopOnline = desktopLink is DesktopBridgeClient.State.Connected,
         onOpenDesktopSession = onOpenDesktopSession,
     )
 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import java.util.Locale
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -182,9 +183,9 @@ internal object UsageLedger {
 }
 
 /** 「12.3 万」「4,560」这类简短写法（中文按万，其他语言按 K / M）。 */
-internal fun formatTokens(value: Long, chinese: Boolean = java.util.Locale.getDefault().language == "zh"): String = when {
-    chinese && value >= 10_000 -> String.format(java.util.Locale.ROOT, "%.1f 万", value / 10_000.0).replace(".0 万", " 万")
-    !chinese && value >= 1_000_000 -> String.format(java.util.Locale.ROOT, "%.1fM", value / 1_000_000.0).replace(".0M", "M")
-    !chinese && value >= 1_000 -> String.format(java.util.Locale.ROOT, "%.1fK", value / 1_000.0).replace(".0K", "K")
+internal fun formatTokens(value: Long, chinese: Boolean = Locale.getDefault().language == "zh"): String = when {
+    chinese && value >= 10_000 -> String.format(Locale.ROOT, "%.1f 万", value / 10_000.0).replace(".0 万", " 万")
+    !chinese && value >= 1_000_000 -> String.format(Locale.ROOT, "%.1fM", value / 1_000_000.0).replace(".0M", "M")
+    !chinese && value >= 1_000 -> String.format(Locale.ROOT, "%.1fK", value / 1_000.0).replace(".0K", "K")
     else -> value.toString()
 }

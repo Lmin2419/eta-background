@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.mangi.eta.ui.screens.subagent.SubagentModelPickerContent
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -47,7 +49,7 @@ import top.yukonga.miuix.kmp.basic.Text
 @Composable
 internal fun ContextCompactionSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val agentPrefs = remember { Prefs.localAgentPreferences() }
     val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = emptyList())
@@ -93,7 +95,7 @@ internal fun ContextCompactionSettingsScreen(onBack: () -> Unit) {
         overlay = {
             EtaSheet(show = showModelSheet, title = modelTitle, onDismissRequest = { showModelSheet = false },
                 insideMargin = DpSize(0.dp, 0.dp)) {
-                io.github.mangi.eta.ui.screens.subagent.SubagentModelPickerContent(
+                SubagentModelPickerContent(
                     pickerState = pickerState,
                     selectedSecondaryModelId = resolvedCustom?.model?.id,
                     primaryModelName = pickerState.selectedModel?.displayName,

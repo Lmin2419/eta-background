@@ -66,7 +66,7 @@ internal fun EtaModal(
         }
     }
     if (!visible.value) return
-    val label = stringResource(R.string.eta38_dismiss)
+    val label = stringResource(R.string.app_notice_dismiss)
     DialogLayout(
         visible = visible, enableWindowDim = false, enableAutoLargeScreen = false,
         enterTransition = EnterTransition.None, exitTransition = ExitTransition.None,

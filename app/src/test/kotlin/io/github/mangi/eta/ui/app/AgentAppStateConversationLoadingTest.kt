@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.content.Context
 import androidx.lifecycle.viewModelScope
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -1070,7 +1071,7 @@ class AgentAppStateConversationLoadingTest {
     }
 
     private fun awaitMissingReference() {
-        val expected = context.getString(io.github.mangi.eta.R.string.ref42_missing)
+        val expected = context.getString(io.github.mangi.eta.R.string.composer_reference_missing)
         awaitCondition { ShadowToast.getTextOfLatestToast() == expected }
     }
 
@@ -1178,10 +1179,7 @@ class AgentAppStateConversationLoadingTest {
 
     private fun awaitCondition(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!condition() && System.nanoTime() < deadline) {
-            ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS)
-            Thread.sleep(1)
-        }
+        awaitUntil(deadline, { condition() }) { ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS) }
         assertTrue("异步会话操作未在限定时间内完成", condition())
     }
 }

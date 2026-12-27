@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontWeight
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
+import io.github.mangi.eta.ui.app.HarmonySettings
 import androidx.core.content.edit
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -58,7 +63,7 @@ import top.yukonga.miuix.kmp.basic.Text
 internal class ScheduledTasksModel(
     val tasks: List<ScheduledTask>,
     val activeTaskIds: Set<String>,
-    val health: io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthSnapshot,
+    val health: ScheduledTaskHealthSnapshot,
     val nowMs: Long,
     val onToggleEnabled: (ScheduledTask, Boolean) -> Unit,
 )
@@ -99,9 +104,9 @@ internal fun rememberScheduledTasksModel(): ScheduledTasksModel {
 }
 
 /** 定时任务列表（健康提示、全部任务、快速开始）。 */
-internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksContent(
+internal fun LazyListScope.scheduledTasksContent(
     model: ScheduledTasksModel,
-    context: android.content.Context,
+    context: Context,
     onNavigate: (AppRoute) -> Unit,
 ) {
     val tasks = model.tasks
@@ -117,8 +122,9 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
                     title = guidance.first,
                     summary = guidance.second,
                     startAction = { EtaPreferenceIcon(EtaSymbols.Warning, tint = EtaPreferenceColors.Orange) },
-                    endActions = {
-                        Text(guidance.third, style = EtaTheme.type.subhead.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = EtaTheme.colors.textPrimary)
+                    // 让整行仍然可点，操作名称在说明下面使用完整的文字宽度。
+                    bottomAction = {
+                        Text(guidance.third, style = EtaTheme.type.subhead.copy(fontWeight = FontWeight.Medium), color = EtaTheme.colors.textPrimary)
                     },
                     onClick = { openPrimaryHealthFix(context, health) },
                 )
@@ -168,7 +174,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     }
     if (tasks.isNotEmpty()) {
         item(key = "hint") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_scheduled_intro))
+            EtaPreferenceGroupFooter(stringResource(R.string.layout_scheduled_intro))
         }
     }
 }
@@ -202,7 +208,7 @@ internal fun ScheduledTasksScreen(
                 color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
-            androidx.compose.runtime.LaunchedEffect(tips) { tips.edit { putBoolean("schedule", true) } }
+            LaunchedEffect(tips) { tips.edit { putBoolean("schedule", true) } }
         }
         scheduledTasksContent(model, context, onNavigate)
     }
@@ -285,6 +291,11 @@ private fun healthGuidance(health: ScheduledTaskHealthSnapshot): Triple<String, 
 }
 
 private fun openPrimaryHealthFix(context: Context, health: ScheduledTaskHealthSnapshot) {
+    HarmonySettings.explain(context, when {
+        !health.ignoringBatteryOptimizations -> "background"
+        !health.canScheduleExactAlarms -> "exact_alarm"
+        else -> "notifications"
+    })
     val intent = when {
         !health.ignoringBatteryOptimizations -> ScheduledTaskHealthChecker.batteryOptimizationIntent(context)
         !health.canScheduleExactAlarms -> ScheduledTaskHealthChecker.exactAlarmSettingsIntent(context)

@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.tools
 
+import io.github.mangi.eta.EtaApp
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.ui.components.EtaArrowPreference
+import io.github.mangi.eta.ui.components.EtaPreference
+import io.github.mangi.eta.ui.components.EtaSwitch
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.width
@@ -43,7 +49,7 @@ internal fun ToolCard(
     coveredRequirement: String? = null,
 ) {
     // 上游 3.4.1：每个本机工具可单独关闭；关闭后不再提供给模型，误调用也会被拒绝。
-    var toolEnabled by remember(tool.id) { mutableStateOf(io.github.mangi.eta.config.Prefs.isToolEnabled(tool.id)) }
+    var toolEnabled by remember(tool.id) { mutableStateOf(Prefs.isToolEnabled(tool.id)) }
     val description = if (!rootGranted && tool.id == "terminal") {
         stringResource(R.string.capability_terminal_ordinary_summary)
     } else {
@@ -59,20 +65,20 @@ internal fun ToolCard(
         AgentToolsAction.OpenEnhancements -> stringResource(R.string.tools_view_enhancements)
         else -> null
     }
-    io.github.mangi.eta.ui.components.EtaPreference(
+    EtaPreference(
         title = tool.title,
         summary = listOfNotNull(description, requirementText.takeIf { it != coveredRequirement }).joinToString("\n"),
         modifier = modifier,
         startAction = { EtaPreferenceIcon(icon = iconForTool(tool.id), enabled = requirementText == null || requirementText != coveredRequirement) },
         onClick = action?.let { { onAction(it) } },
         endActions = {
-            io.github.mangi.eta.ui.components.EtaSwitch(
+            EtaSwitch(
                 checked = toolEnabled,
                 onCheckedChange = { enabled ->
-                    if (io.github.mangi.eta.config.Prefs.setToolEnabled(tool.id, enabled, io.github.mangi.eta.EtaApp.serviceInstance)) toolEnabled = enabled
+                    if (Prefs.setToolEnabled(tool.id, enabled, EtaApp.serviceInstance)) toolEnabled = enabled
                 }, label = tool.title)
         },
-        bottomAction = if (actionText == null || requirementText != null && requirementText == coveredRequirement) null else ({ Text(actionText, style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote) }),
+        bottomAction = if (actionText == null || requirementText != null && requirementText == coveredRequirement) null else ({ Text(actionText, style = EtaTheme.type.footnote) }),
     )
 }
 
@@ -90,11 +96,11 @@ internal class SharedRequirement(val text: String, val count: Int, val action: A
 
 @Composable
 internal fun ToolGroupNotice(notice: SharedRequirement, onAction: (AgentToolsAction) -> Unit) {
-    io.github.mangi.eta.ui.components.EtaArrowPreference(
+    EtaArrowPreference(
         title = notice.text,
         summary = stringResource(R.string.tools_shared_requirement, notice.count),
-        titleColor = top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(color = io.github.mangi.eta.ui.theme.EtaTheme.colors.attentionText),
-        startAction = { Icon(EtaSymbols.Info, null, androidx.compose.ui.Modifier.size(22.dp), tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.attentionText) },
+        titleColor = top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(color = EtaTheme.colors.attentionText),
+        startAction = { Icon(EtaSymbols.Info, null, Modifier.size(22.dp), tint = EtaTheme.colors.attentionText) },
         onClick = { onAction(notice.action) },
     )
 }
@@ -110,7 +116,7 @@ private fun toolRequirementText(id: String, rootGranted: Boolean, capabilities: 
         unavailableCode == "APP_USAGE_ACCESS_REQUIRED" -> stringResource(R.string.capability_usage_access_required)
         unavailableCode == "LOCATION_PERMISSION_REQUIRED" -> stringResource(R.string.capability_location_access_required)
         requirement.colorOs -> stringResource(R.string.capability_coloros_required)
-        !rootGranted && requirement.rootRequirement == RootRequirement.PARTIAL -> stringResource(R.string.capability_root_partial)
+        !capabilities.harmonyContainer && !rootGranted && requirement.rootRequirement == RootRequirement.PARTIAL -> stringResource(R.string.capability_root_partial)
         else -> null
     }
 }

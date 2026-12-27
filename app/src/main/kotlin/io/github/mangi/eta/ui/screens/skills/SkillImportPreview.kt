@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.agent.skill.SkillTransferSource
 import kotlinx.coroutines.CancellationException
 import android.net.Uri
@@ -53,7 +54,7 @@ internal fun SkillImportPreview(value: String, onDismiss: () -> Unit, onConfirm:
         is SkillArchiveInspectionResult.Success -> listOfNotNull(candidate?.name, candidate?.description)
             .filter(String::isNotBlank).joinToString("\n").take(800)
     }
-    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.skill_package_preview), summary = summary,
+    EtaSheet(show = true, title = stringResource(R.string.skill_package_preview), summary = summary,
         onDismissRequest = onDismiss, scrollContent = true) {
         if (!unreadable && result !is SkillArchiveInspectionResult.Failure) {
             MiuixDialogActions(confirmText = stringResource(R.string.skill_package_install), confirmEnabled = success?.archiveSha256 != null,

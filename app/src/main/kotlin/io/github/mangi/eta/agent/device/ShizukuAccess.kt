@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.device
 
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -120,7 +121,7 @@ internal object ShizukuAccess {
     }
 
     private fun accessibilityComponent(context: Context): String =
-        ComponentName(context, io.github.mangi.eta.agent.accessibility.AgentAccessibilityService::class.java).flattenToString()
+        ComponentName(context, AgentAccessibilityService::class.java).flattenToString()
 
     private fun probe(context: Context): ShizukuStatus {
         val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)

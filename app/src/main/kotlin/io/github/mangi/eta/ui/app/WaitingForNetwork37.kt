@@ -69,8 +69,8 @@ internal fun WaitingForNetwork37(id: String, modifier: Modifier) {
         }
     }
     Column(modifier) {
-        Text(stringResource(if (offline) R.string.refine37_wait_net else R.string.refine37_send_question))
-        if (send != null) EtaButton(stringResource(R.string.refine37_send), { send(id) }, enabled = !offline)
+        Text(stringResource(if (offline) R.string.conversation_recovery_wait_net else R.string.conversation_recovery_send_question))
+        if (send != null) EtaButton(stringResource(R.string.conversation_recovery_send), { send(id) }, enabled = !offline)
     }
 }
 
@@ -79,5 +79,5 @@ internal val LocalContinueInterrupted37 = staticCompositionLocalOf<((String) -> 
 @Composable
 internal fun ContinueInterrupted37(id: String) {
     val review = LocalContinueInterrupted37.current ?: return
-    EtaButton(stringResource(R.string.refine37_continue), { review(id) })
+    EtaButton(stringResource(R.string.conversation_recovery_continue), { review(id) })
 }

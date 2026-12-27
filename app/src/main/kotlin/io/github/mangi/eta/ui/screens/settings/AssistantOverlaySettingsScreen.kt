@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.screens.subagent.SubagentModelPickerContent
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
@@ -139,7 +140,7 @@ internal fun AssistantOverlaySettingsScreen(
                 onDismissRequest = { showModelSheet = false },
                 insideMargin = DpSize(0.dp, 0.dp),
             ) {
-                io.github.mangi.eta.ui.screens.subagent.SubagentModelPickerContent(
+                SubagentModelPickerContent(
                     pickerState = pickerState,
                     selectedSecondaryModelId = resolvedCustom?.model?.id,
                     primaryModelName = pickerState.selectedModel?.displayName,

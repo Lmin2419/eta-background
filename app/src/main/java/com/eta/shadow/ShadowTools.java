@@ -604,7 +604,7 @@ public final class ShadowTools {
         JSONObject request = new JSONObject(arguments).put("cmd", command).put("runId", runId)
                 .put("package", pkg).put("owner", owner);
         return new ShadowTools("user-preview").send(ENGINE_PORT, request.toString(),
-                "preview_input".equals(command) ? 35000 : 3000);
+                "preview_input".equals(command) ? 35000 : "preview_foreground".equals(command) ? 6000 : 3000);
     }
 
     public void keepAlive() {

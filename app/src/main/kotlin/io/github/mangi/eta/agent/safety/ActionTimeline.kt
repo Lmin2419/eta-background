@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.safety
 
+import android.net.Uri
 import android.content.Context
 import io.github.mangi.eta.agent.operate.ReviewArchive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,7 +120,7 @@ internal object ActionTimeline {
         fun short(value: String) = value.trim().replace(Regex("\\s+"), " ").take(40)
         return when (name) {
             "launch_app" -> short(args.optString("app_name").ifBlank { args.optString("package_name") })
-            "open_uri" -> runCatching { android.net.Uri.parse(args.optString("uri")) }.getOrNull()
+            "open_uri" -> runCatching { Uri.parse(args.optString("uri")) }.getOrNull()
                 ?.let { uri -> listOfNotNull(uri.scheme, uri.host).joinToString("://") }.orEmpty()
             "tap", "tap_element", "long_press", "long_press_element" ->
                 exportLabel(name, target?.text?.ifBlank { target.description }.orEmpty().trim())

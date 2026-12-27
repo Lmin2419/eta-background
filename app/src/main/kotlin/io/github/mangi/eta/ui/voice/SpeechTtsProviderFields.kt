@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.voice
 
+import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -168,7 +169,7 @@ internal fun SpeechDeliveryFields(store: SpeechSettingsStore, resolved: Resolved
             store.edit(settings.copy(deepseekTts = config.copy(filterMarkdown = checked)))
         }
         EtaPreferenceDivider(hasLeading = false)
-        io.github.mangi.eta.ui.components.EtaSwitchPreference(
+        EtaSwitchPreference(
             title = stringResource(R.string.speech_filter_markdown),
             checked = config.filterMarkdown,
             onCheckedChange = onToggle,

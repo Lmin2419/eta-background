@@ -1,0 +1,4 @@
+<resources>
+    <string name="conversation_pane_resize">Adjust list width</string>
+    <string name="conversation_pane_recent">Recent conversations</string>
+</resources>

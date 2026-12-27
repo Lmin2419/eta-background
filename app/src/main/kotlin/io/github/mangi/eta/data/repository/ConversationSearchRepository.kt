@@ -1,5 +1,9 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
+import io.github.mangi.eta.ui.model.AgentChatHomeUiState
+import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.UserMessageUi
 import android.content.Context
 import androidx.room.withTransaction
 import io.github.mangi.eta.data.db.ConversationDao
@@ -46,7 +50,7 @@ internal object ConversationSearchRepository {
     data class Hit(val id: String, val excerpt: String, val fromUser: Boolean)
 
     private fun hit(id: String, text: String, fromUser: Boolean, query: String): Hit? {
-        val body = if (fromUser) io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec.parse(text).request else text
+        val body = if (fromUser) AgentFileReferencePromptCodec.parse(text).request else text
         val index = body.indexOf(query, ignoreCase = true)
         if (index < 0) return null
         val start = (index - 28).coerceAtLeast(0)
@@ -54,15 +58,15 @@ internal object ConversationSearchRepository {
         return Hit(id, body.substring(start, end), fromUser)
     }
 
-    suspend fun messages(context: Context, id: String, loaded: io.github.mangi.eta.ui.model.AgentChatHomeUiState,
+    suspend fun messages(context: Context, id: String, loaded: AgentChatHomeUiState,
         query: String, limit: Int): List<Hit> = withContext(Dispatchers.IO) {
         if (query.isBlank() || limit <= 0) return@withContext emptyList()
         val matches = mutableListOf<Hit>()
         for (message in loaded.messages.asReversed()) {
             ensureActive()
             val match = when (message) {
-                is io.github.mangi.eta.ui.model.UserMessageUi -> hit(message.id, message.content, true, query)
-                is io.github.mangi.eta.ui.model.AgentMessageUi -> hit(message.id, message.content, false, query)
+                is UserMessageUi -> hit(message.id, message.content, true, query)
+                is AgentMessageUi -> hit(message.id, message.content, false, query)
                 else -> null
             }
             if (match != null) matches += match

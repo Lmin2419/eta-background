@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.core.AppStrings
+import org.json.JSONException
+import org.json.JSONObject
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import java.io.BufferedReader
 import java.io.InputStream
@@ -43,12 +46,12 @@ internal fun readProviderSse(
 }
 
 /** Only classify malformed *provider* JSON. Exceptions from local callbacks must still escape. */
-internal fun decodeProviderFrame(payload: String): org.json.JSONObject = try {
-    org.json.JSONObject(payload)
-} catch (_: org.json.JSONException) {
+internal fun decodeProviderFrame(payload: String): JSONObject = try {
+    JSONObject(payload)
+} catch (_: JSONException) {
     throw AgentModelFailure(
         "INVALID_PROVIDER_FRAME", false,
-        io.github.mangi.eta.core.AppStrings.get(io.github.mangi.eta.R.string.refine37_bad_frame,
+        AppStrings.get(io.github.mangi.eta.R.string.conversation_recovery_bad_frame,
             "服务返回的数据不完整，请检查模型接口再重试。"),
     )
 }

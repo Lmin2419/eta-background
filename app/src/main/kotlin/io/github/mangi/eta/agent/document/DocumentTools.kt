@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.document
 
+import java.io.IOException
 import android.content.Context
 import android.util.Base64
 import io.github.mangi.eta.R
@@ -89,7 +90,7 @@ internal fun prepareDocumentInput(
             }
         } catch (e: DocumentException) {
             records.put(JSONObject().put("path", path).put("error", context.getString(e.reason.messageRes)))
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             records.put(JSONObject().put("path", path).put("error", context.getString(R.string.doc_unavailable)))
         }
     }

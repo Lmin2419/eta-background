@@ -20,11 +20,22 @@ jobs:
       - id: changes
         env:
           BEFORE: ${{ github.event.before }}
+          RUN_LONG: ${{ contains(github.event.head_commit.message, '[long-tests]') }}
+          RUN_MANUAL: ${{ contains(github.event.head_commit.message, '[handoff]') }}
+          RUN_RECENTS: ${{ contains(github.event.head_commit.message, '[recents]') }}
         run: |
           # Block 0's final evidence commit may follow several [skip ci]
           # changes. Validate every available suite, not just its last diff.
           if [[ "$GITHUB_REF_NAME" == codex43/1 || "$GITHUB_REF_NAME" == codex43/3 ]]; then
             echo 'suites=["overlay"]'
+          elif [[ "$GITHUB_REF_NAME" == codex43/6 && "$RUN_LONG" == true ]]; then
+            echo 'suites=["pages","watch","stress","leak39"]'
+          elif [[ "$GITHUB_REF_NAME" == codex43/6 && "$RUN_MANUAL" == true ]]; then
+            echo 'suites=["manual-root","manual-shell"]'
+          elif [[ "$GITHUB_REF_NAME" == codex43/6 && "$RUN_RECENTS" == true ]]; then
+            echo 'suites=["root","shell"]'
+          elif [[ "$GITHUB_REF_NAME" == codex43/6 ]]; then
+            echo 'suites=["ops-root","ops-shell","root","shell"]'
           elif [[ "$GITHUB_REF_NAME" == codex42/10 ]]; then
             echo 'suites=["power"]'
           elif [[ "$GITHUB_REF_NAME" == codex39/0 || "$GITHUB_REF_NAME" == codex39/all || "$GITHUB_REF_NAME" == codex42/all || "$GITHUB_REF_NAME" == codex43/all ]]; then
@@ -60,6 +71,26 @@ jobs:
           # scheduling debug, instrumentation and benchmark variants together.
           ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:assembleDebug
           ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:assembleDebugAndroidTest
+      # Split jobs should spend their 30 minutes on the device. These two APKs
+      # were just compiled together, including this commit's embedded engine.
+      - name: Collect the debug APK and matching instrumentation for device checks
+        if: github.ref_name == 'codex43/6' || github.ref_name == 'codex43/all'
+        run: |
+          dest="$RUNNER_TEMP/device-apks"
+          mkdir "$dest"
+          cp app/build/outputs/apk/debug/*.apk "$dest/debug.apk"
+          cp app/build/outputs/apk/androidTest/debug/*.apk "$dest/driver.apk"
+          cd "$dest"
+          echo "$GITHUB_SHA" > revision
+          sha256sum debug.apk driver.apk > SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: github.ref_name == 'codex43/6' || github.ref_name == 'codex43/all'
+        with:
+          name: device-apks
+          path: ${{ runner.temp }}/device-apks
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
       - name: Compile benchmark dependencies separately
         if: contains(fromJSON(needs.select.outputs.suites), 'profile')
         run: |
@@ -95,7 +126,16 @@ jobs:
     needs: [select, dependencies]
     if: ${{ needs.select.outputs.suites != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ startsWith(matrix.suite, 'endurance39-') && 240 || 95 }}
+    timeout-minutes: ${{ startsWith(matrix.suite, 'endurance39-') && 240 || (startsWith(matrix.suite, 'stress-') || startsWith(matrix.suite, 'leak39-')) && 30 || 95 }}
+    env:
+      # Upgrades need a locally shared signing key with the historical package.
+      # Profile also builds its matching benchmark project locally.
+      SAME_RUN_APKS: >-
+        ${{ github.ref_name == 'codex43/6' || (github.ref_name == 'codex43/all' &&
+            (startsWith(matrix.suite, 'stress-') || startsWith(matrix.suite, 'leak39-') ||
+             startsWith(matrix.suite, 'manual-') || startsWith(matrix.suite, 'ops-') ||
+             matrix.suite == 'root' || matrix.suite == 'shell' || matrix.suite == 'pages' ||
+             matrix.suite == 'watch')) }}
     concurrency:
       group: emulator-${{ github.ref }}-${{ matrix.api }}-${{ matrix.suite }}
       cancel-in-progress: true
@@ -108,13 +148,25 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
+      - name: Verify and install the APK pair from this run
+        if: env.SAME_RUN_APKS == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dest="$RUNNER_TEMP/device-apks"
+          gh run download "$GITHUB_RUN_ID" -n device-apks -D "$dest"
+          (cd "$dest" && grep -Fx "$GITHUB_SHA" revision && sha256sum -c SHA256SUMS)
+          install -D -m 0644 "$dest/debug.apk" app/build/outputs/apk/debug/debug.apk
+          install -D -m 0644 "$dest/driver.apk" app/build/outputs/apk/androidTest/debug/driver.apk
       - name: Restore same-run dependencies
+        if: env.SAME_RUN_APKS != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
           bash etax/tools/ci39/dependency_cache.sh restore
       - name: Build debug
+        if: env.SAME_RUN_APKS != 'true'
         run: |
           bash etax/embed_engine.sh
           ./gradlew --offline --no-daemon :app:assembleDebug
@@ -152,10 +204,14 @@ jobs:
           sed -i '/<\/manifest>/i\    <instrumentation android:name="io.github.mangi.eta.BeforeRetirement42" android:targetPackage="io.github.mangi.etax" />' app/src/androidTest/AndroidManifest.xml
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'wake-ui' || matrix.suite == 'power-audio' || matrix.suite == 'wireless' || matrix.suite == 'retirement' || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
+        if: startsWith(matrix.suite, 'manual-') || matrix.suite == 'wake-ui' || matrix.suite == 'power-audio' || matrix.suite == 'wireless' || matrix.suite == 'retirement' || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || (matrix.suite == 'stress' || matrix.suite == 'stress-preview') || matrix.suite == 'pages' || matrix.suite == 'recovery' || startsWith(matrix.suite, 'leak39') || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
         run: |
           sudo apt-get install -y ffmpeg
-          ./gradlew --offline :app:assembleDebugAndroidTest
+          if [[ "$SAME_RUN_APKS" != true ]]; then
+            ./gradlew --offline --no-daemon :app:assembleDebugAndroidTest
+          else
+            test -s app/build/outputs/apk/androidTest/debug/driver.apk
+          fi
       - name: Enable hosted KVM
         run: |
           test -c /dev/kvm
@@ -181,7 +237,7 @@ jobs:
           path: ${{ env.SDK }}/system-images/android-37.0/google_apis/x86_64
           key: smoke-37-0-image-v1-${{ runner.os }}
       - name: Build synthetic offline fixture
-        if: startsWith(matrix.suite, 'ops-') || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'root' || matrix.suite == 'shell'
+        if: startsWith(matrix.suite, 'manual-') || startsWith(matrix.suite, 'ops-') || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'root' || matrix.suite == 'shell'
         run: |
           sudo apt-get install -y python3-pil
           python3 etax/engine/smoke/build_fixture.py build/fixture.apk
@@ -189,10 +245,48 @@ jobs:
         env:
           API_LEVEL: ${{ matrix.api }}
           SUITE: ${{ matrix.suite }}
-        run: bash etax/engine/smoke/avd.sh app/build/outputs/apk/debug/*.apk
+        run: |
+          if [[ "$GITHUB_REF_NAME" == codex43/6 && "$SUITE" == ops-* ]]; then
+            bash etax/engine/smoke/repeat_operations.sh app/build/outputs/apk/debug/*.apk
+          else
+            bash etax/engine/smoke/avd.sh app/build/outputs/apk/debug/*.apk
+          fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
           name: android${{ matrix.api }}-${{ matrix.suite }}-${{ github.run_attempt }}
           path: build/engine-smoke
+          retention-days: 7
+  memory-report:
+    needs: [select, android]
+    if: >-
+      always() && !cancelled() &&
+      (github.ref_name == 'codex43/6' || github.ref_name == 'codex43/all') &&
+      contains(needs.select.outputs.suites, '"leak39"')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Require complete curves for all five scenes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # On a partial rerun use only the newest attempt for each scene in this run.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[].name' > "$RUNNER_TEMP/artifacts"
+          scenes=(browser preview conversation image assistant)
+          mkdir -p build/memory
+          for scene in "${scenes[@]}"; do
+            name=$(grep -Ex "android36-leak39-$scene-[0-9]+" "$RUNNER_TEMP/artifacts" | sort -V | tail -1)
+            gh run download "$GITHUB_RUN_ID" -n "$name" -D "$RUNNER_TEMP/$scene"
+            cat "$RUNNER_TEMP/$scene/leak39-$scene.jsonl" >> build/memory/samples.jsonl
+          done
+          python3 etax/tools/ci39/leak/analyze.py build/memory/samples.jsonl --out build/memory --require "${scenes[@]}"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: android36-memory-${{ github.run_attempt }}
+          path: build/memory
           retention-days: 7

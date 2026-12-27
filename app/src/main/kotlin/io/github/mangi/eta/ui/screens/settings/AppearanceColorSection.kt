@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.input.ImeAction
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -46,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
@@ -201,7 +205,7 @@ private fun Swatch(label: String, fill: Brush, innerColor: Color?, selected: Boo
     val colors = EtaTheme.colors
     val description = if (selected) stringResource(R.string.appearance_accent_selected, label) else label
     // 大字号时色块格子跟着变宽（每行少放几个），名字不被截成「Car…」。
-    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
     Column(
         modifier = Modifier.width(56.dp * fontScale).clip(EtaShapes.radiusMd)
             .clickable(role = Role.RadioButton, onClick = onClick)
@@ -222,7 +226,7 @@ private fun Swatch(label: String, fill: Brush, innerColor: Color?, selected: Boo
             }
         }
         Text(label, style = EtaTheme.type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            color = if (selected) colors.textPrimary else colors.textSecondary, modifier = Modifier.padding(top = 2.dp))
+            color = if (selected) colors.textPrimary else colors.textSecondary, modifier = Modifier.padding(top = 2.dp).clearAndSetSemantics {})
     }
 }
 
@@ -276,7 +280,7 @@ private fun GlowChip(label: String, stops: GlowStops, selected: Boolean, onClick
             if (selected) Icon(EtaSymbols.Check, null, Modifier.size(14.dp), tint = Color.White)
         }
         Text(label, style = EtaTheme.type.caption, maxLines = 1, color = if (selected) colors.textPrimary else colors.textSecondary,
-            modifier = Modifier.padding(top = 4.dp))
+            modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {})
     }
 }
 
@@ -292,7 +296,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
         hsl = next
         hexText = ColorSchemeChoices.hex(hslArgb(next))
     }
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = show,
         title = stringResource(R.string.appearance_custom_color_title),
         summary = stringResource(R.string.appearance_custom_color_summary),
@@ -328,7 +332,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
                 },
                 label = stringResource(R.string.appearance_custom_hex),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
             MiuixDialogActions(

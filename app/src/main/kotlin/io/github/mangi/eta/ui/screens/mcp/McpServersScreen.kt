@@ -1,5 +1,12 @@
 package io.github.mangi.eta.ui.screens.mcp
 
+import androidx.compose.ui.text.input.ImeAction
+import io.github.mangi.eta.ui.components.EtaFormPage
+import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
+import io.github.mangi.eta.ui.components.EtaPreferenceIcon
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.StatusSuccess
 
@@ -146,7 +153,7 @@ internal fun McpServersScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.mcp_host_title),
                     summary = stringResource(R.string.mcp_host_entry_summary),
-                    startAction = { io.github.mangi.eta.ui.components.EtaPreferenceIcon(EtaSymbols.Hub) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Hub) },
                     bottomAction = {
                         Text(
                             text = if (hostStatus.running) {
@@ -218,7 +225,7 @@ internal fun McpServersScreen(
         }
     }
 
-    io.github.mangi.eta.ui.components.EtaFormPage(
+    EtaFormPage(
         show = showAdd,
         title = stringResource(R.string.mcp_add_server),
         onDismissRequest = { if (!working) showAdd = false },
@@ -239,7 +246,7 @@ internal fun McpServersScreen(
                     singleLine = true,
                     enabled = !working,
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                 )
                 EtaTextField(
                     value = url,
@@ -247,7 +254,7 @@ internal fun McpServersScreen(
                     label = stringResource(R.string.mcp_server_url),
                     singleLine = true,
                     enabled = !working,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 McpAuthModeSelector(
@@ -278,8 +285,8 @@ internal fun McpServersScreen(
                                     else -> R.string.mcp_oauth_add_hint
                                 },
                             ),
-                            style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
-                            color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary,
+                            style = EtaTheme.type.footnote,
+                            color = EtaTheme.colors.textSecondary,
                         )
                         EtaArrowPreference(
                             title = stringResource(R.string.mcp_oauth_advanced_options),
@@ -393,7 +400,7 @@ internal fun McpServersScreen(
                         result.onSuccess {
                             showAdd = false
                             resetAddForm()
-                            io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                            EtaToastCenter.show(
                                 context,
                                 resources.getString(R.string.mcp_server_added, it.tools.size),
                                 Toast.LENGTH_SHORT,
@@ -504,7 +511,7 @@ internal fun McpServerDetailScreen(
                 result.onSuccess { (discovered, credential) ->
                     oauthCredential = credential
                     oauthStatusError = null
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    EtaToastCenter.show(
                         context,
                         resources.getString(R.string.mcp_oauth_authorized_toast, discovered.tools.size),
                         Toast.LENGTH_SHORT,
@@ -538,7 +545,7 @@ internal fun McpServerDetailScreen(
                 oauthCredential = kept
                 oauthStatusError = null
                 working = false
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                EtaToastCenter.show(
                     context,
                     resources.getString(R.string.mcp_oauth_cleared_toast),
                     Toast.LENGTH_SHORT,
@@ -591,7 +598,7 @@ internal fun McpServerDetailScreen(
                         }
                         working = false
                         oauthRefreshTick++
-                        io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                        EtaToastCenter.show(
                             context,
                             result.fold(
                                 onSuccess = { resources.getString(R.string.mcp_refreshed, it.tools.size) },
@@ -638,7 +645,7 @@ internal fun McpServerDetailScreen(
                 )
 
                 EtaPreferenceDivider(hasLeading = false)
-                io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference(
+                EtaOverlayDropdownPreference(
                     title = stringResource(R.string.mcp_auth_method),
                     items = mcpAuthModeLabels(),
                     selectedIndex = McpAuthModes.indexOf(server.authorizationType).coerceAtLeast(0),
@@ -691,10 +698,10 @@ internal fun McpServerDetailScreen(
                     EtaPreference(
                         title = stringResource(R.string.mcp_tools_truncated_title, server.tools.size),
                         summary = stringResource(when (reason) {
-                            io.github.mangi.eta.data.model.McpDiscoveryTruncation.TOOL_LIMIT -> R.string.mcp_tools_truncated_tool_limit
-                            io.github.mangi.eta.data.model.McpDiscoveryTruncation.PAGE_LIMIT -> R.string.mcp_tools_truncated_page_limit
-                            io.github.mangi.eta.data.model.McpDiscoveryTruncation.SIZE_LIMIT -> R.string.mcp_tools_truncated_size_limit
-                            io.github.mangi.eta.data.model.McpDiscoveryTruncation.CURSOR_LOOP -> R.string.mcp_tools_truncated_cursor_loop
+                            McpDiscoveryTruncation.TOOL_LIMIT -> R.string.mcp_tools_truncated_tool_limit
+                            McpDiscoveryTruncation.PAGE_LIMIT -> R.string.mcp_tools_truncated_page_limit
+                            McpDiscoveryTruncation.SIZE_LIMIT -> R.string.mcp_tools_truncated_size_limit
+                            McpDiscoveryTruncation.CURSOR_LOOP -> R.string.mcp_tools_truncated_cursor_loop
                         }),
                     )
                 }
@@ -775,7 +782,7 @@ internal fun McpServerDetailScreen(
         }
     }
 
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = showToken,
         title = stringResource(R.string.mcp_update_token),
         summary = stringResource(R.string.mcp_update_token_summary),
@@ -843,7 +850,7 @@ internal fun McpServerDetailScreen(
         )
     }
 
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = showOAuthOptions,
         title = stringResource(R.string.mcp_oauth_advanced_options),
         summary = stringResource(R.string.mcp_oauth_advanced_summary),

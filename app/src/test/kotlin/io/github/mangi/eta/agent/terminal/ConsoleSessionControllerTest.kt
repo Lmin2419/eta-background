@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
-import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -102,12 +102,5 @@ class ConsoleSessionControllerTest {
         val syntax = ProcessBuilder("sh", "-n", "-c", bootstrap).redirectErrorStream(true).start()
         val output = syntax.inputStream.bufferedReader().readText()
         assertEquals(output, 0, syntax.waitFor())
-    }
-
-    private object NoopLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
     }
 }

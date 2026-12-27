@@ -35,7 +35,7 @@ public class VDriveLifecycleTest {
         boolean realHandover;
         boolean realPatrol;
         java.util.List<?> tasks;
-        int taskDisplay = 42, moves;
+        int taskDisplay = 42, moves, previewHints;
         Worker(Context context) throws Exception {
             super(context);
             work.removeCallbacksAndMessages(null);
@@ -53,7 +53,10 @@ public class VDriveLifecycleTest {
             readinessCalls++;
             return windowProbe == null ? (windowReady ? "stable-window" : null) : super.foregroundWindowSnapshot(pkg, display);
         }
-        @Override JSONObject proxyA11y(JSONObject request, int timeout) { return windowProbe; }
+        @Override JSONObject proxyA11y(JSONObject request, int timeout) {
+            if ("preview_hint".equals(request.optString("cmd"))) previewHints++;
+            return windowProbe;
+        }
         @Override int displayOfTask(int task) { return taskDisplay; }
         @Override boolean waitForTaskDisplay(int task, int display, int attempts) { return taskDisplay == display; }
         @Override void moveTask(int task, int display) { moves++; taskDisplay = display; }
@@ -319,6 +322,76 @@ public class VDriveLifecycleTest {
     public static class RootTask {
         public int taskId = 71;
         public int displayId = 0;
+    }
+
+    public static class PreviewTask extends RootTask {
+        public String baseActivity = "audit.preview";
+        PreviewTask() { displayId = 42; }
+    }
+
+    public static class MainTask extends RootTask {
+        public boolean visible = true;
+        public int topActivityType = 2;
+        MainTask() { taskId = 5; }
+    }
+
+    @Test public void restartAttemptCanOfferDirectionsButNeverMoveAnApp() throws Exception {
+        worker = new Worker(RuntimeEnvironment.getApplication());
+        VDriveWorker.Session session = worker.new Session("audit.preview");
+        session.displayId = 42; session.taskId = 71;
+        worker.sessions.put(session.pkg, session); worker.load(session);
+        MainTask home = new MainTask();
+        worker.tasks = java.util.Arrays.asList(new PreviewTask(), home);
+        worker.windowProbe = new JSONObject().put("ok", true);
+        worker.sleepCancellable(6000);
+        worker.handleRestartAttempt(71, 42, true, false, false, true);
+        worker.handleRestartAttempt(71, 42, false, false, true, true);
+        worker.handleRestartAttempt(71, 42, false, false, false, false);
+        worker.handleRestartAttempt(72, 42, false, false, false, true);
+        worker.handleRestartAttempt(71, 43, false, false, false, true);
+        home.topActivityType = 1;
+        worker.handleRestartAttempt(71, 42, false, false, false, true);
+        home.topActivityType = 2;
+        home.visible = false;
+        worker.handleRestartAttempt(71, 42, false, false, false, true);
+        assertEquals(0, worker.previewHints);
+        home.visible = true;
+        worker.handleRestartAttempt(71, 42, false, false, false, true);
+        worker.handleRestartAttempt(71, 42, false, false, false, true);
+        assertEquals(1, worker.previewHints);
+        assertEquals(0, worker.moves);
+        assertFalse(worker.isTakenOver());
+    }
+
+    @Test public void previewMovesOnlyItsOwnSingleTaskFromTheObservedDisplayOnce() throws Exception {
+        worker = new Worker(RuntimeEnvironment.getApplication());
+        VDriveWorker.Session session = worker.new Session("audit.preview");
+        session.displayId = 42; session.taskId = 71;
+        worker.sessions.put(session.pkg, session); worker.load(session);
+        PreviewTask root = new PreviewTask();
+        JSONObject request = new JSONObject().put("cmd", "preview_foreground")
+            .put("taskId", 71).put("package", session.pkg)
+            .put("expectedGeometry", worker.geometry(42).json());
+        worker.tasks = java.util.Arrays.asList(root, new PreviewTask());
+        assertFalse(worker.preview(request).getBoolean("ok"));
+        worker.tasks = java.util.Collections.singletonList(root);
+        root.baseActivity = "audit.other";
+        assertFalse(worker.preview(request).getBoolean("ok"));
+        root.baseActivity = session.pkg;
+        assertFalse(worker.preview(request.put("taskId", 72)).getBoolean("ok"));
+        request.put("taskId", 71).put("expectedGeometry", worker.geometry(41).json());
+        assertFalse(worker.preview(request).getBoolean("ok"));
+        request.getJSONObject("expectedGeometry").remove("displayId");
+        assertFalse(worker.preview(request).getBoolean("ok"));
+        assertEquals(0, worker.moves);
+        request.put("expectedGeometry", worker.geometry(42).json());
+        JSONObject result = worker.preview(request);
+        assertTrue(result.toString(), result.getBoolean("ok"));
+        assertEquals(71, result.getInt("taskId"));
+        assertEquals(0, result.getInt("toDisplay"));
+        assertTrue(worker.isTakenOver());
+        assertFalse(worker.preview(request).getBoolean("ok"));
+        assertEquals(1, worker.moves);
     }
 
     @Test public void recentsHandoffKeepsSurfaceUntilTheDestinationWindowIsActuallyReady() throws Exception {

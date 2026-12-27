@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.screens.settings.PhoneRunIndicators
+import io.github.mangi.eta.data.model.AppearanceSettings
+import io.github.mangi.eta.config.TaskProgressSurface
+import io.github.mangi.eta.ui.app.HarmonySettings
+import io.github.mangi.eta.ui.missingCount
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -68,6 +73,10 @@ class HarmonyPermissionsTest {
 
     private fun assertContainerPermissions() {
         assertTrue(shown(activity.getString(R.string.phone_system_harmony_note)))
+        val projected = HarmonySettings.permissions(state, true)
+        assertEquals(3, projected.missingCount())
+        assertEquals(4, HarmonySettings.permissions(state, false).missingCount())
+        for (id in projected.items.map { it.id }) assertTrue(id, shown(activity.getString(HarmonySettings.path(id))))
         assertTrue(shown(activity.getString(R.string.permission_group_missing, 3)))
         for (name in listOf("悬浮窗权限", "通知权限", "麦克风权限")) assertTrue(name, shown(name))
         for (text in listOf("无障碍服务", "Root 权限", "调试通道", "无线调试", "电脑转接", "开发者选项",
@@ -85,6 +94,22 @@ class HarmonyPermissionsTest {
         }
         assertEquals(3, actions.size)
         page.capture("harmony-permissions")
+    }
+
+    @Test fun containerPresentsTheOldSystemChoiceAsAnOrdinaryNotification() {
+        val original = Prefs.taskProgressSurface()
+        try {
+            assertTrue(Prefs.setTaskProgressSurface(TaskProgressSurface.SYSTEM))
+            val page = Stage3TestPanel(activity) { PhoneRunIndicators(AppearanceSettings()) {} }
+            panel = page
+            page.advance(30)
+            assertTrue(shown(activity.getString(R.string.run_indicators_desktop_notification_summary)))
+            assertFalse(shown(activity.getString(R.string.run_indicators_glow)))
+            assertFalse(shown("实况"))
+            assertEquals(TaskProgressSurface.SYSTEM, Prefs.taskProgressSurface())
+        } finally {
+            Prefs.setTaskProgressSurface(original)
+        }
     }
 
     @Test fun choosingThePhoneSystemSwitchesThePage() {
@@ -109,7 +134,7 @@ class HarmonyPermissionsTest {
         assertContainerPermissions()
         val android = activity.getString(R.string.phone_system_android)
         click(android)
-        assertTrue(shown(activity.getString(R.string.island42_confirm)))
+        assertTrue(shown(activity.getString(R.string.task_island_confirm)))
         assertTrue(HarmonyContainer.active(activity))
         assertEquals("", Prefs.phoneSystem())
         click(activity.getString(R.string.action_cancel))

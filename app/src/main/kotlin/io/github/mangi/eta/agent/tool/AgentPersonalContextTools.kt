@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import android.view.Display
 import io.github.mangi.eta.core.compat.applicationInfoCompat
 import android.app.AppOpsManager
 import android.app.KeyguardManager
@@ -154,7 +155,7 @@ internal class AgentPersonalContextTools(private val context: Context) {
             .put("dnd_filter", notification?.currentInterruptionFilter?.let(::interruptionFilter))
             .put("audio_outputs", JSONArray(routes))
             .put("display_count", displays.size)
-            .put("external_display_count", displays.count { it.displayId != android.view.Display.DEFAULT_DISPLAY })
+            .put("external_display_count", displays.count { it.displayId != Display.DEFAULT_DISPLAY })
             .toString()
     }
 

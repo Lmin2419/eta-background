@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import java.util.concurrent.ConcurrentHashMap
 import android.content.Context
 import io.github.mangi.eta.agent.terminal.LinuxDistribution
 import io.github.mangi.eta.agent.terminal.LinuxEnvironmentPaths
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.onEach
 internal object LinuxEnvironmentSettingsRepository {
     @Volatile
     private var cachedSelection: LinuxDistribution? = null
-    private val cachedBackends = java.util.concurrent.ConcurrentHashMap<LinuxDistribution, LinuxExecutionBackend>()
+    private val cachedBackends = ConcurrentHashMap<LinuxDistribution, LinuxExecutionBackend>()
 
     fun backend(context: Context, distribution: LinuxDistribution): LinuxExecutionBackend =
         cachedBackends[distribution] ?: defaultBackend(context, distribution)

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.voice
 
+import android.content.pm.PackageManager
+import android.os.BadParcelableException
 import android.app.assist.AssistStructure
 import android.content.Context
 import android.os.Bundle
@@ -20,7 +22,7 @@ internal object EtaAssistContentReader {
             try {
                 val info = context.packageManager.getApplicationInfo(it.packageName, 0)
                 output.line("应用名称", context.packageManager.getApplicationLabel(info).toString())
-            } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+            } catch (_: PackageManager.NameNotFoundException) {
                 // 包在采集后卸载时仍保留系统提供的组件信息。
             }
         }
@@ -39,7 +41,7 @@ internal object EtaAssistContentReader {
         }
         try {
             appendData(output, state.assistData)
-        } catch (_: android.os.BadParcelableException) {
+        } catch (_: BadParcelableException) {
             output.line("提示", "部分应用附加数据不可读")
         }
         if (structure != null) {

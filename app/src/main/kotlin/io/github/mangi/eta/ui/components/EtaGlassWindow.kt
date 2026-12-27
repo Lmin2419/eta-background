@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -104,7 +107,7 @@ internal fun EtaGlassWindow(
 
 @Composable
 private fun EtaGlassWindowFrame(
-    progress: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    progress: Animatable<Float, AnimationVector1D>,
     depth: Int,
     closing: Boolean,
     onRequestClose: () -> Unit,
@@ -169,13 +172,13 @@ private fun EtaGlassWindowFrame(
                         .clip(EtaTheme.shapes.radiusFull)
                         .background(EtaTheme.colors.textPrimary.copy(alpha = 0.06f))
                         .clickable(onClickLabel = closeLabel, onClick = onRequestClose)
-                        .semantics { contentDescription = closeLabel; role = androidx.compose.ui.semantics.Role.Button },
+                        .semantics { contentDescription = closeLabel; role = Role.Button },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(EtaSymbols.Close, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
                 }
             }
-            androidx.compose.runtime.CompositionLocalProvider(LocalEtaWindow provides EtaWindowInfo(depth)) {
+            CompositionLocalProvider(LocalEtaWindow provides EtaWindowInfo(depth)) {
                 Box(Modifier.fillMaxSize()) { content() }
             }
         }

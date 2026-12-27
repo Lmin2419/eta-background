@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
@@ -33,7 +34,7 @@ internal fun PowerWatchPanel(available: Boolean, show: Boolean, disabled: Boolea
         scope.launch {
             try {
                 failed = !PowerWatch.setEnabled(app, enable)
-            } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+            } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { failed = true }
             finally {
                 active = PowerWatch.enabled(app)

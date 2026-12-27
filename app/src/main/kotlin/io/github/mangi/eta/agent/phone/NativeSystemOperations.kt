@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.phone
 
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioManager
@@ -35,12 +37,12 @@ internal class NativeSystemOperations(
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     private fun mobileData(tool: String, args: JSONObject): JSONObject {
-        val subscription = android.telephony.SubscriptionManager.getDefaultDataSubscriptionId()
-        if (!android.telephony.SubscriptionManager.isValidSubscriptionId(subscription))
+        val subscription = SubscriptionManager.getDefaultDataSubscriptionId()
+        if (!SubscriptionManager.isValidSubscriptionId(subscription))
             PhoneOperation.error("MOBILE_DATA_UNAVAILABLE", "没有可用的默认数据 SIM 卡")
         val manager =
             context
-                .getSystemService(android.telephony.TelephonyManager::class.java)
+                .getSystemService(TelephonyManager::class.java)
                 .createForSubscriptionId(subscription)
         val before = manager.isDataEnabled
         if (tool == "get_mobile_data")

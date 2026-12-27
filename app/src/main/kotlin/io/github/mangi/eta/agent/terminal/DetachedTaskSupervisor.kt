@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.terminal
 
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import io.github.mangi.eta.core.AgentLogger
 
 import android.content.Context
@@ -42,8 +45,8 @@ internal class DetachedTaskSupervisor(
 
         // 进程内允许 AI 侧与 UI 侧各持一个实例；记录文件的读-改-写必须经同一把锁串行。
         private val RECORDS_LOCK = Any()
-        private val COMMAND_PROCESSES = java.util.concurrent.ConcurrentHashMap<String, CommandProcess>()
-        private val USER_WAITERS = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val COMMAND_PROCESSES = ConcurrentHashMap<String, CommandProcess>()
+        private val USER_WAITERS = ConcurrentHashMap.newKeySet<String>()
 
         /** AI 工具侧与 UI 侧共用同一份记录文件，路径只能在这里定义一次。 */
         fun defaultRecordsFile(context: Context): File =
@@ -381,7 +384,7 @@ internal class DetachedTaskSupervisor(
             ProotCommandBuilder.payload(requireNotNull(rootfs), "cd ${shellQuote(cwd)} && $commandBody", linuxSharedMountsProvider(), workspace = workspace)
         } else "cd ${shellQuote(cwd)} && $commandBody"
         val lease = "daemon:$id"
-        val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
+        val stopped = AtomicBoolean(false)
         val launchLock = Any()
         // 停止先标记意图，再等启动临界区结束；记录建立前的停止不会被丢弃。
         return synchronized(launchLock) {
@@ -403,7 +406,7 @@ internal class DetachedTaskSupervisor(
                     redirectOutput(logFile)
                     redirectErrorStream(true)
                 }.start()
-            } catch (_: java.io.IOException) {
+            } catch (_: IOException) {
                 releaseUserLease(lease)
                 return@synchronized DaemonStartResult.Failed("PROCESS_START_FAILED", "无法启动后台任务")
             }
@@ -443,7 +446,7 @@ internal class DetachedTaskSupervisor(
     private fun adoptUserTask(task: DetachedTask): Boolean {
         if (!USER_WAITERS.add(task.id)) return true
         val lease = "daemon:${task.id}"
-        val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
+        val stopped = AtomicBoolean(false)
         if (!acquireUserLease(lease) { stopped.set(true); stop(task.id) }) {
             USER_WAITERS.remove(task.id)
             return !stop(task.id)

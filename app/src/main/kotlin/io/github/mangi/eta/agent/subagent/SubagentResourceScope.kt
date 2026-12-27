@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.subagent
 
+import io.github.mangi.eta.agent.runtime.AgentRunCancelledException
 import io.github.mangi.eta.agent.browser.AgentBrowserSession
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -81,14 +82,14 @@ internal class SubagentResourceScope(
         try {
             while (!acquired) {
                 if (closed.get() || isCancelled()) {
-                    throw io.github.mangi.eta.agent.runtime.AgentRunCancelledException()
+                    throw AgentRunCancelledException()
                 }
                 acquired = BROWSER_CONCURRENCY_SEMAPHORE.tryAcquire(150L, TimeUnit.MILLISECONDS)
             }
             return block()
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw io.github.mangi.eta.agent.runtime.AgentRunCancelledException()
+            throw AgentRunCancelledException()
         } finally {
             if (acquired) {
                 BROWSER_CONCURRENCY_SEMAPHORE.release()

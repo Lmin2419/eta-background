@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.data.db.LegacySnapshotRead
 import org.json.JSONObject
 import android.content.Context
 import android.util.JsonReader
@@ -106,7 +107,7 @@ internal object AgentConversationStore {
     }
 
     fun load(context: Context, initialSelection: InitialSelection = InitialSelection.Persisted): Snapshot =
-        io.github.mangi.eta.data.db.LegacySnapshotRead.await { loadAsync(context, initialSelection) }
+        LegacySnapshotRead.await { loadAsync(context, initialSelection) }
 
     suspend fun loadAsync(
         context: Context,
@@ -870,7 +871,7 @@ internal object AgentConversationStore {
             JSONArray().also { array ->
                 forEach { source ->
                     array.put(
-                        org.json.JSONObject()
+                        JSONObject()
                             .put("url", source.url)
                             .put("title", source.title),
                     )

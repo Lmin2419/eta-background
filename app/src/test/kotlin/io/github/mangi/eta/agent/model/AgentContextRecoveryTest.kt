@@ -30,7 +30,7 @@ class AgentContextRecoveryTest {
                 "继续",
                 AgentModelClient.ToolExecutor { error("不应执行工具") },
                 history = history(),
-                provider = provider { request, emit ->
+                provider = fixtureProvider { request, emit ->
                     if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                         summaries++
                         response("摘要")
@@ -56,7 +56,7 @@ class AgentContextRecoveryTest {
                 AgentModelClient.ToolExecutor { error("不应执行工具") },
                 history = history(),
                 onEvent = events::add,
-                provider = provider { request, emit ->
+                provider = fixtureProvider { request, emit ->
                     if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                         summaries++
                         response("此前任务已完成。")
@@ -84,7 +84,7 @@ class AgentContextRecoveryTest {
         val disabled = config.copy(autoCompactionEnabled = false)
         var summaries = 0
         val events = mutableListOf<AgentEvent>()
-        val provider = provider { request, emit ->
+        val provider = fixtureProvider { request, emit ->
             if (request.purpose == ProviderRequestPurpose.COMPACTION) {
                 summaries++
                 response("此前任务已完成。")
@@ -128,7 +128,7 @@ class AgentContextRecoveryTest {
             messages,
             1,
             "operation",
-            provider { _, _ ->
+            fixtureProvider { _, _ ->
                 summaries++
                 response("历史已完成。")
             },
@@ -155,7 +155,7 @@ class AgentContextRecoveryTest {
             recoverableMessages,
             1,
             "operation",
-            provider { _, _ ->
+            fixtureProvider { _, _ ->
                 if (++recoverableAttempts == 1) throw AgentModelFailure("MODEL_TIMEOUT", true, "fixture")
                 response("重试后生成的有效摘要。")
             },
@@ -178,7 +178,7 @@ class AgentContextRecoveryTest {
             exhaustedMessages,
             1,
             "operation",
-            provider { _, _ ->
+            fixtureProvider { _, _ ->
                 exhaustedAttempts++
                 throw AgentModelFailure("MODEL_TIMEOUT", true, "fixture")
             },
@@ -204,7 +204,7 @@ class AgentContextRecoveryTest {
                 nonRetryMessages,
                 1,
                 "operation",
-                provider { _, _ ->
+                fixtureProvider { _, _ ->
                     attempts++
                     throw AgentModelFailure(code, false, "fixture")
                 },
@@ -231,7 +231,7 @@ class AgentContextRecoveryTest {
             longAcceptedMessages,
             1,
             "operation",
-            provider { _, _ -> response("摘".repeat(15_000), "stop") },
+            fixtureProvider { _, _ -> response("摘".repeat(15_000), "stop") },
             AgentRunController(),
             { emptySet() },
             {},
@@ -257,7 +257,7 @@ class AgentContextRecoveryTest {
                 messages,
                 1,
                 "operation",
-                provider { _, _ ->
+                fixtureProvider { _, _ ->
                     requests++
                     response(content, stop)
                 },
@@ -282,7 +282,7 @@ class AgentContextRecoveryTest {
                 "继续",
                 AgentModelClient.ToolExecutor { error("不应执行工具") },
                 history = history(),
-                provider = provider { _, emit ->
+                provider = fixtureProvider { _, emit ->
                     requests++
                     emit(ProviderEvent.Usage(AgentTokenUsage(inputTokens = 850_000)))
                     response("", "length")
@@ -301,7 +301,7 @@ class AgentContextRecoveryTest {
             config,
             messages(),
             emptyList(),
-            provider { request, emit ->
+            fixtureProvider { request, emit ->
                 assertEquals(ProviderRequestPurpose.CHAT, request.purpose)
                 if (++requests == 1) {
                     emit(ProviderEvent.Usage(AgentTokenUsage(inputTokens = 850_000)))
@@ -331,7 +331,7 @@ class AgentContextRecoveryTest {
             messages,
             1,
             "operation",
-            provider { _, _ ->
+            fixtureProvider { _, _ ->
                 controller.cancel()
                 response("不应提交")
             },
@@ -361,7 +361,7 @@ class AgentContextRecoveryTest {
                     "继续",
                     AgentModelClient.ToolExecutor { error("不应执行工具") },
                     history = history(),
-                    provider = provider { request, emit ->
+                    provider = fixtureProvider { request, emit ->
                         calls += request.purpose
                         when {
                             request.purpose == ProviderRequestPurpose.COMPACTION -> response("此前任务已完成。")
@@ -402,11 +402,4 @@ class AgentContextRecoveryTest {
             rawStopReason = stop,
         ),
     )
-
-    private fun provider(block: (ProviderRequest, (ProviderEvent) -> Unit) -> ProviderResponse) = object : AgentProviderClient {
-        override val id = "fixture"
-        override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, toolResultImages = true)
-        override fun complete(request: ProviderRequest, runController: AgentRunController, onEvent: (ProviderEvent) -> Unit): ProviderResponse =
-            block(request, onEvent)
-    }
 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaListSkeleton
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -272,7 +273,7 @@ private fun StateMessage(message: String, icon: ImageVector, onReturn: () -> Uni
 
 @Composable
 private fun LoadingRow() {
-    io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Files)
+    EtaListSkeleton(LoadingLayout.Files)
 }
 
 @Composable

@@ -79,7 +79,7 @@ internal fun AgentChatQueueStrip(
     }
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = if (io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(io.github.mangi.eta.ui.theme.EtaTheme.motion.micro, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.standard),
+        animationSpec = if (EtaTheme.motion.reduceMotion) androidx.compose.animation.core.snap() else tween(EtaTheme.motion.micro, easing = EtaTheme.motion.standard),
         label = "queue_chevron",
     )
     val first = queuedMessages.first()

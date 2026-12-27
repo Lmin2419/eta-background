@@ -23,6 +23,50 @@ class ScheduledTaskScheduleCalculatorTest {
     private fun zdt(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         ZonedDateTime.of(year, month, day, hour, minute, 0, 0, shanghai).toInstant().toEpochMilli()
 
+    @Test fun springGapMovesCalendarReminderForwardWhileCronRequiresAnExistingMinute() {
+        val zone = ZoneId.of("America/New_York")
+        val daily = ScheduledTaskSchedule(ScheduledTaskTriggerKind.DAILY, hour = 2, minute = 30)
+        val weekly = daily.copy(kind = ScheduledTaskTriggerKind.WEEKLY, daysOfWeek = setOf(7))
+        val cron = daily.copy(kind = ScheduledTaskTriggerKind.CRON, cronExpression = "30 2 * * *")
+        fun at(day: Int, hour: Int) = ZonedDateTime.of(2026, 3, day, hour, 30, 0, 0, zone).toInstant().toEpochMilli()
+        fun next(schedule: ScheduledTaskSchedule, time: Long) =
+            ScheduledTaskScheduleCalculator.computeNextRunAt(schedule, time, defaultZone = zone)
+        // 3 月 8 日从 01:59 跳到 03:00。当天日历提醒各一次，Cron 当天零次。
+        assertEquals(at(8, 3), next(daily, at(8, 1)))
+        assertEquals(at(8, 3), next(weekly, at(8, 1)))
+        assertEquals(at(9, 2), next(daily, at(8, 3)))
+        assertEquals(at(15, 2), next(weekly, at(8, 3)))
+        assertEquals(at(9, 2), next(cron, at(8, 1)))
+    }
+
+    @Test fun repeatedLocalMinuteFiresOnceEvenIfRebuiltInsideTheSecondHour() {
+        val zone = ZoneId.of("America/New_York")
+        val daily = ScheduledTaskSchedule(ScheduledTaskTriggerKind.DAILY, hour = 1, minute = 30)
+        val weekly = daily.copy(kind = ScheduledTaskTriggerKind.WEEKLY, daysOfWeek = setOf(7))
+        val cron = daily.copy(kind = ScheduledTaskTriggerKind.CRON, cronExpression = "30 1 * * *")
+        val first = ZonedDateTime.of(2026, 11, 1, 1, 30, 0, 0, zone)
+        val second = first.withLaterOffsetAtOverlap()
+        assertEquals(first.plusHours(1), second)
+        for (schedule in listOf(daily, weekly, cron)) {
+            fun next(after: ZonedDateTime) = ScheduledTaskScheduleCalculator.computeNextRunAt(
+                schedule, after.toInstant().toEpochMilli(), defaultZone = zone)
+            val tomorrow = first.plusDays(if (schedule == weekly) 7L else 1L).toInstant().toEpochMilli()
+            assertEquals(first.toInstant().toEpochMilli(), next(first.minusMinutes(1)))
+            assertEquals(tomorrow, next(first))
+            assertEquals(tomorrow, next(second.minusMinutes(1)))
+        }
+    }
+
+    @Test fun deepSleepUsesInclusiveJitterAndCatchupLimitsAndSkipsBeyondTheWindow() {
+        val task = ScheduledTask("late", "检查", "提醒", misfireWindowMinutes = 15)
+        val at = 1_800_000_000_000L
+        fun after(delayMs: Long) = ScheduledTaskScheduleCalculator.evaluateMisfire(task, at, at + delayMs, shanghai)
+        assertEquals(ScheduledTaskScheduleCalculator.MisfireDecision.RunNow, after(120_000L))
+        assertEquals(ScheduledTaskScheduleCalculator.MisfireDecision.RunCatchUp, after(120_001L))
+        assertEquals(ScheduledTaskScheduleCalculator.MisfireDecision.RunCatchUp, after(900_000L))
+        assertTrue((after(900_001L) as ScheduledTaskScheduleCalculator.MisfireDecision.Skip).reason.isNotBlank())
+    }
+
     @Test fun scheduledChargingConditionSkipsOnlyTheUnpluggedOccurrence() {
         val task = ScheduledTask(id = "charging", name = "Reminder", prompt = "Read calendar",
             schedule = ScheduledTaskSchedule(kind = ScheduledTaskTriggerKind.DAILY, requiresCharging = true))

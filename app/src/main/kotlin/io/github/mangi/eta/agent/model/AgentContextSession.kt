@@ -22,7 +22,7 @@ internal class AgentContextSession(
     private val enableCacheReuse: Boolean = false,
     private val background: BackgroundCompactionPolicy? = null,
     private val subagentsDigestProvider: (() -> String)? = null,
-    private val summaryRetry: io.github.mangi.eta.agent.model.AgentModelRetry =
+    private val summaryRetry: AgentModelRetry =
         AgentContextSummarizer.defaultRetry(),
 ) {
     private val contextWindow = config.knownContextWindow

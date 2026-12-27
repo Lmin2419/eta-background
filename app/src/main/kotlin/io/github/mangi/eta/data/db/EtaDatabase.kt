@@ -1,5 +1,7 @@
 package io.github.mangi.eta.data.db
 
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.concurrent.ConcurrentHashMap
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import androidx.room.Database
@@ -49,7 +51,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
         @Volatile
         private var instance: EtaDatabase? = null
 
-        private val testDatabases = java.util.concurrent.ConcurrentHashMap<Context, EtaDatabase>()
+        private val testDatabases = ConcurrentHashMap<Context, EtaDatabase>()
 
         fun get(context: Context): EtaDatabase {
             testDatabases[context.applicationContext]?.let { return it }
@@ -101,12 +103,12 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_39_40,
                 )
                 .addCallback(object : Callback() {
-                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
                         createTextChunkCleanup(db)
                         createSubagentCleanup(db)
                         MessageSearchIndex.installTriggers(db)
                     }
-                    override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                    override fun onOpen(db: SupportSQLiteDatabase) {
                         createTextChunkCleanup(db)
                         createSubagentCleanup(db)
                         MessageSearchIndex.installTriggers(db)
@@ -378,7 +380,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
             createSubagentCleanup(database)
         }
 
-        private fun createSubagentCleanup(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+        private fun createSubagentCleanup(database: SupportSQLiteDatabase) {
             if (!hasTable(database, "subagent_sessions")) return
             database.execSQL(
                 "CREATE TRIGGER IF NOT EXISTS conversations_subagent_cleanup AFTER DELETE ON conversations " +
@@ -386,7 +388,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
             )
         }
 
-        private fun hasTable(database: androidx.sqlite.db.SupportSQLiteDatabase, name: String): Boolean =
+        private fun hasTable(database: SupportSQLiteDatabase, name: String): Boolean =
             database.query(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
                 arrayOf(name),
@@ -430,7 +432,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
             }
         }
 
-        private fun createTextChunkCleanup(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+        private fun createTextChunkCleanup(database: SupportSQLiteDatabase) {
             mapOf("runtime_results" to "run_id", "runtime_archive_runs" to "archive_run_id",
                 "runtime_inflight_runs" to "run_id", "conversation_context_checkpoints" to "conversation_id",
                 "conversation_messages" to "id", "conversations" to "id",

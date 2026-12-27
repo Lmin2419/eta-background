@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.terminal
 
+import java.io.IOException
+import org.json.JSONException
 import io.github.mangi.eta.core.AgentLogger
 import io.github.mangi.eta.agent.tool.requiredText
 import java.io.File
@@ -635,12 +637,12 @@ internal class RootShellTerminalController(
             AgentModelClient.ToolResult(errorJson(failure.code, failure.message ?: "文件操作失败"))
         } catch (_: IllegalArgumentException) {
             AgentModelClient.ToolResult(errorJson("INVALID_ARGUMENT", "文件环境、路径或参数无效"))
-        } catch (failure: org.json.JSONException) {
+        } catch (failure: JSONException) {
             AgentModelClient.ToolResult(errorJson("INVALID_ARGUMENT", failure.message ?: "文件参数缺失或类型错误"))
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             AgentModelClient.ToolResult(errorJson("CANCELLED", "文件操作已取消"))
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             AgentModelClient.ToolResult(errorJson("FILE_IO_ERROR", "文件环境不可访问"))
         }
     }

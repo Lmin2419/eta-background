@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.app
 
+import android.os.Build
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.components.EtaWindowDialog
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -48,7 +51,7 @@ internal fun rememberLocalNetworkPermissionRequest(onResult: () -> Unit): () -> 
         showSettingsGuide = !granted
     }
     if (showSettingsGuide) {
-        io.github.mangi.eta.ui.components.EtaWindowDialog(
+        EtaWindowDialog(
             show = true,
             title = stringResource(R.string.permission_local_network_title),
             summary = stringResource(R.string.permission_local_network_denied),
@@ -68,7 +71,7 @@ internal fun rememberLocalNetworkPermissionRequest(onResult: () -> Unit): () -> 
         when (LocalNetworkPermission.accessState(context)) {
             LocalNetworkPermission.AccessState.NOT_REQUIRED -> onResult()
             LocalNetworkPermission.AccessState.GRANTED -> openLocalNetworkPermissionSettings(context)
-            LocalNetworkPermission.AccessState.DENIED -> if (android.os.Build.VERSION.SDK_INT >= 37) {
+            LocalNetworkPermission.AccessState.DENIED -> if (Build.VERSION.SDK_INT >= 37) {
                 launcher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
             }
         }
@@ -76,11 +79,12 @@ internal fun rememberLocalNetworkPermissionRequest(onResult: () -> Unit): () -> 
 }
 
 private fun openLocalNetworkPermissionSettings(context: Context) {
+    HarmonySettings.explain(context, LOCAL_NETWORK_PERMISSION_ITEM_ID)
     try {
         context.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
         )
     } catch (_: ActivityNotFoundException) {
-        io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.permission_local_network_settings_unavailable, Toast.LENGTH_LONG)
+        EtaToastCenter.show(context, R.string.permission_local_network_settings_unavailable, Toast.LENGTH_LONG)
     }
 }

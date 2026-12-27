@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaButtonSize
+import io.github.mangi.eta.ui.components.EtaContextMenu
+import io.github.mangi.eta.ui.components.EtaMenuItem
+import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -387,19 +393,19 @@ private suspend fun Clipboard.setPlainText(text: String) {
 @Composable
 private fun BlockMenu(
     show: Boolean,
-    anchor: io.github.mangi.eta.ui.components.coui.EtaMenuAnchor,
+    anchor: EtaMenuAnchor,
     hasOutput: Boolean,
     onDismiss: () -> Unit,
     onCopyCommand: () -> Unit,
     onCopyOutput: () -> Unit,
     onReinput: () -> Unit,
 ) {
-    io.github.mangi.eta.ui.components.EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor) {
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_copy_command), onCopyCommand,
+    EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor) {
+        EtaMenuItem(stringResource(R.string.terminal_copy_command), onCopyCommand,
             icon = EtaSymbols.ContentCopy)
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_copy_output), onCopyOutput,
+        EtaMenuItem(stringResource(R.string.terminal_copy_output), onCopyOutput,
             enabled = hasOutput, icon = EtaSymbols.Description)
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_reinput), onReinput,
+        EtaMenuItem(stringResource(R.string.terminal_reinput), onReinput,
             icon = EtaSymbols.Edit)
     }
 }
@@ -456,7 +462,7 @@ private fun InputPanel(
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 imeAction = ImeAction.Send,
-                autoCorrectEnabled = false, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+                autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
             keyboardActions = KeyboardActions(onSend = { onSubmit() }),
             textStyle = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
             trailingIcon = {
@@ -555,14 +561,14 @@ internal fun TerminalPlaceholder(
             modifier = Modifier.padding(top = 14.dp),
         )
         if (suggestions != null) {
-            androidx.compose.foundation.layout.FlowRow(
+            FlowRow(
                 modifier = Modifier.padding(top = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (example in listOf("pwd", "ls -l", "date")) {
                     EtaButton(example, { suggestions(example) }, enabled = canFill, minWidth = 64.dp, minHeight = 48.dp,
-                        size = io.github.mangi.eta.ui.components.EtaButtonSize.Small)
+                        size = EtaButtonSize.Small)
                 }
             }
         }

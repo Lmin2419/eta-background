@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -50,10 +51,7 @@ class SettingsCategoryScreensTest {
                 node.boundsInRoot.width > 0f && node.boundsInRoot.height > 0f &&
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
             }
-            while (!ready() && System.nanoTime() < deadline) {
-                panel.advance(3)
-                Thread.sleep(5)
-            }
+            awaitUntil(deadline, { ready() }) { panel.advance(3) }
             assertTrue("settings-home-$name: default model row not visible", ready())
         }) {
             AgentAppRoot(initialRoute = AppRoute.Settings)

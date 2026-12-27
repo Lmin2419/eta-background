@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.content.Context
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.roleplay.RoleplayBinding
@@ -46,10 +47,7 @@ class CommonTaskFreshRunTest {
     @After fun cleanup() {
         scope.cancel()
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!job.isCompleted && System.nanoTime() < deadline) {
-            ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS)
-            Thread.sleep(1)
-        }
+        awaitUntil(deadline, { job.isCompleted }) { ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS) }
         try {
             assertTrue(job.isCompleted)
         } finally { EtaDatabase.closeForTests() }

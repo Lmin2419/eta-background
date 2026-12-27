@@ -1,5 +1,16 @@
 package io.github.mangi.eta.agent.tool
 
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.context.PersonalSearchTools
+import io.github.mangi.eta.agent.media.ModelImageBudget
+import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
+import io.github.mangi.eta.agent.operate.ScreenLoop
+import io.github.mangi.eta.agent.runtime.ScreenSparseness
+import io.github.mangi.eta.agent.safety.ActionTarget
+import io.github.mangi.eta.agent.terminal.TerminalRuntime
+import java.security.MessageDigest
+import java.util.concurrent.Callable
+import org.json.JSONException
 import io.github.mangi.eta.core.compat.activitiesCompat
 import android.content.Context
 import android.graphics.Rect
@@ -32,19 +43,10 @@ import io.github.mangi.eta.agent.overlay.GestureIndicator
 import io.github.mangi.eta.agent.runtime.AgentAppContext
 import io.github.mangi.eta.agent.runtime.AgentRunCancelledException
 import io.github.mangi.eta.agent.runtime.GuiControlCoordinator
-import io.github.mangi.eta.agent.skill.SkillCompatibilityChecker
 import io.github.mangi.eta.agent.skill.SkillIndexService
-import io.github.mangi.eta.agent.skill.SkillInstallErrorCode
-import io.github.mangi.eta.agent.skill.SkillInstallResult
 import io.github.mangi.eta.agent.skill.SkillLoader
 import io.github.mangi.eta.agent.skill.SkillPackageInstaller
-import io.github.mangi.eta.agent.skill.SkillParser
 import io.github.mangi.eta.agent.skill.SkillResourceReader
-import io.github.mangi.eta.agent.skill.SkillResourceReadResult
-import io.github.mangi.eta.agent.skill.GitHubSkillRepositoryParser
-import io.github.mangi.eta.agent.skill.GitHubSkillInspection
-import io.github.mangi.eta.agent.skill.GitHubSkillRepository
-import io.github.mangi.eta.agent.skill.GitHubSkillSourceException
 import io.github.mangi.eta.agent.skill.PublicGitHubSkillSource
 import io.github.mangi.eta.agent.terminal.TerminalExecutionContext
 import io.github.mangi.eta.agent.terminal.DetachedTaskSupervisor
@@ -61,7 +63,6 @@ import io.github.mangi.eta.data.repository.AgentMemoryRepository
 import io.github.mangi.eta.data.repository.AgentMemoryWriteResult
 import io.github.mangi.eta.data.repository.WebToolsSettingsRepository
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONArray
@@ -101,11 +102,11 @@ internal class AgentLocalTools(
     private val beforeToolExecution: (String) -> ToolExecutionDecision = {
         ToolExecutionDecision.Allow
     },
-    private val skillIndexService: SkillIndexService? = null,
-    private val skillLoader: SkillLoader? = null,
-    private val skillResourceReader: SkillResourceReader? = null,
-    private val githubSkillSource: PublicGitHubSkillSource? = null,
-    private val skillPackageInstaller: SkillPackageInstaller? = null,
+    skillIndexService: SkillIndexService? = null,
+    skillLoader: SkillLoader? = null,
+    skillResourceReader: SkillResourceReader? = null,
+    githubSkillSource: PublicGitHubSkillSource? = null,
+    skillPackageInstaller: SkillPackageInstaller? = null,
     runAvailableSkillIds: Set<String> = emptySet(),
     pendingSkillConflict: PendingSkillConflictCapability? = null,
     private val rootAvailable: () -> Boolean = { RootAccess.isGranted },
@@ -113,8 +114,8 @@ internal class AgentLocalTools(
         Prefs.isToolEnabled(it)
     },
     private val guiControl: GuiControlCoordinator.RunControl? = null,
-    private val imageBudgetProvider: () -> io.github.mangi.eta.agent.media.ModelImageBudget = {
-        io.github.mangi.eta.agent.media.ModelImageBudget.DEFAULT
+    private val imageBudgetProvider: () -> ModelImageBudget = {
+        ModelImageBudget.DEFAULT
     },
     browserSession: AgentBrowserSession? = null,
     browserSessionProvider: (() -> AgentBrowserSession)? = null,
@@ -159,7 +160,7 @@ internal class AgentLocalTools(
         logger = logger,
         rootAvailable = rootAvailable,
         executionContext = terminalExecutionContext,
-        backgroundJobs = io.github.mangi.eta.agent.terminal.TerminalRuntime.backgroundJobs(context),
+        backgroundJobs = TerminalRuntime.backgroundJobs(context),
         detachedSupervisor = DetachedTaskSupervisor(
             logger = logger,
             recordsFile = DetachedTaskSupervisor.defaultRecordsFile(context),
@@ -179,13 +180,10 @@ internal class AgentLocalTools(
 
     private val publishedObservation = AtomicReference(PublishedObservation())
     private val repeatGuard = ActionRepeatGuard(SystemClock::uptimeMillis)
-    private val runAvailableSkillIds = runAvailableSkillIds
-        .mapTo(mutableSetOf(), SkillParser::normalizeSkillLookup)
-    private val mutatedSkillIds = ConcurrentHashMap.newKeySet<String>()
-    private val skillTreeMutationUncertain = AtomicBoolean(false)
-    private val pendingSkillConflict = AtomicReference(pendingSkillConflict)
-    private val inspectedGitHubSnapshots =
-        ConcurrentHashMap<String, GitHubInspectionSnapshot>()
+    private val skills = RunSkillTools(
+        skillIndexService, skillLoader, skillResourceReader, githubSkillSource, skillPackageInstaller,
+        runAvailableSkillIds, pendingSkillConflict, closed, ::errorResult,
+    )
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
@@ -197,8 +195,7 @@ internal class AgentLocalTools(
         terminalController.interruptAll()
         deviceController.close()
         rootCommandExecutor.close()
-        githubSkillSource?.close()
-        inspectedGitHubSnapshots.clear()
+        skills.close()
         guiControl?.close()
     }
 
@@ -212,7 +209,7 @@ internal class AgentLocalTools(
      * 17.2：这次点按要点的元素（只读最近一次发布的观察，不碰屏幕）。点元素按 index 找；点坐标找包含这个点的最小元素。
      * 找不到时返回 null（不拦）。
      */
-    internal fun describeTarget(name: String, args: JSONObject): io.github.mangi.eta.agent.safety.ActionTarget? {
+    internal fun describeTarget(name: String, args: JSONObject): ActionTarget? {
         val observation = publishedObservation.get().elements ?: return null
         val node = when (name) {
             "tap_element", "long_press_element" -> observation.nodes.firstOrNull { it.index == args.optInt("index", -1) }
@@ -225,7 +222,7 @@ internal class AgentLocalTools(
             }
             else -> null
         } ?: return null
-        return io.github.mangi.eta.agent.safety.ActionTarget(
+        return ActionTarget(
             node.text, node.desc, node.packageName.ifBlank { observation.packageName }, node.password || node.editable,
         )
     }
@@ -363,12 +360,12 @@ internal class AgentLocalTools(
                 "memory_write" -> textResult(memoryWrite(args))
                 "common_task" -> textResult(commonTaskTools.execute(args))
                 PlanTool.NAME -> textResult(PlanTool.execute(args))
-                "skills_list" -> textResult(skillsList(args))
-                "skills_read" -> textResult(skillsRead(args))
-                "skills_read_resource" -> textResult(skillsReadResource(args))
-                "skills_list_curated" -> textResult(skillsListCurated())
-                "skills_inspect_github" -> textResult(skillsInspectGitHub(args))
-                "skills_install_from_github" -> textResult(skillsInstallFromGitHub(args))
+                "skills_list" -> textResult(skills.skillsList(args))
+                "skills_read" -> textResult(skills.skillsRead(args))
+                "skills_read_resource" -> textResult(skills.skillsReadResource(args))
+                "skills_list_curated" -> textResult(skills.skillsListCurated())
+                "skills_inspect_github" -> textResult(skills.skillsInspectGitHub(args))
+                "skills_install_from_github" -> textResult(skills.skillsInstallFromGitHub(args))
                 else -> textResult(
                     errorResult(
                         code = "UNKNOWN_TOOL",
@@ -385,7 +382,7 @@ internal class AgentLocalTools(
             textResult(
                 errorResult(
                     code = when (throwable) {
-                        is InvalidToolArgumentException, is org.json.JSONException -> "INVALID_ARGUMENT"
+                        is InvalidToolArgumentException, is JSONException -> "INVALID_ARGUMENT"
                         is DeviceControlUnavailableException -> "ACCESSIBILITY_UNAVAILABLE"
                         is WebRequestException -> throwable.code
                         else -> "TOOL_ERROR"
@@ -616,10 +613,10 @@ internal class AgentLocalTools(
         val width = screen?.optInt("width") ?: 0
         val height = screen?.optInt("height") ?: 0
         val views = elements.nodes.map { node ->
-            io.github.mangi.eta.agent.runtime.ScreenSparseness.View(node.className,
+            ScreenSparseness.View(node.className,
                 node.text.isNotBlank() || node.desc.isNotBlank(), node.bounds.width().toLong() * node.bounds.height().toLong())
         }
-        return io.github.mangi.eta.agent.runtime.ScreenSparseness.needsScreenshot(views,
+        return ScreenSparseness.needsScreenshot(views,
             width.takeIf { it > 0 } ?: elements.nodes.maxOfOrNull { it.bounds.right } ?: 0,
             height.takeIf { it > 0 } ?: elements.nodes.maxOfOrNull { it.bounds.bottom } ?: 0)
     }
@@ -632,7 +629,7 @@ internal class AgentLocalTools(
         val before = publishedObservation.get().elements
         val target = repeatTarget(name, args, before)
         val state = repeatState(before)
-        val feedbackWindow = if (before == null) io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()
+        val feedbackWindow = if (before == null) AgentAccessibilityService.current()
             ?.foregroundFeedbackWindow() else before.windowId?.let { before.packageName to it }
         GuiActionFeedback.beforeInput(feedbackOwner, feedbackWindow?.first.orEmpty(), 0,
             feedbackWindow?.second ?: -1)?.let { late ->
@@ -647,7 +644,7 @@ internal class AgentLocalTools(
             feedbackWindow?.first.orEmpty(), 0, feedbackWindow?.second ?: -1)
         feedback.use {
             if (name in FEEDBACK_IMAGE_ACTIONS && feedbackWindow != null) {
-                feedback.startFrames(java.util.concurrent.Callable {
+                feedback.startFrames(Callable {
                     if (closed.get()) null else deviceController.captureFeedbackFrame(feedbackWindow.first, feedbackWindow.second)
                 })
             }
@@ -663,7 +660,7 @@ internal class AgentLocalTools(
                 publishedObservation.updateAndGet { it.copy(visualCoordinatesValid = false) }
                 result.put("screenshot_coordinates_valid", false)
                 // 边看边点（33 号方案）要整屏、带位置的节点来决定下一步（省掉一次单独观察）；平时只给大模型精简的 30 个。
-                val fullNodes = args.optInt(io.github.mangi.eta.agent.operate.ScreenLoop.AFTER_NODES, 0)
+                val fullNodes = args.optInt(ScreenLoop.AFTER_NODES, 0)
                 val options = if (fullNodes > 0) AFTER_ACTION_OPTIONS.copy(maxNodes = fullNodes) else AFTER_ACTION_OPTIONS
                 val after = runCatching {
                     screenObservationProvider?.invoke(options) ?: deviceController.observe(
@@ -696,7 +693,7 @@ internal class AgentLocalTools(
             "${obs.packageName}:${obs.windowId}:" + obs.nodes.take(AFTER_ACTION_OPTIONS.maxNodes).joinToString("|") {
                 "${it.bounds}:${it.text}:${it.desc}:${it.enabled}:${it.checked}:${it.selected}:${it.focused}"
             }
-        }.orEmpty().let { java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
+        }.orEmpty().let { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
 
     private fun repeatTarget(name: String, args: JSONObject, before: RootShellDeviceController.ElementObservation?): String? {
         if (before == null || name !in setOf("tap", "tap_area", "tap_element", "long_press", "long_press_element")) return null
@@ -847,7 +844,7 @@ internal class AgentLocalTools(
     }
 
     /** 滚动派发那一刻出震动和轨迹（上游 43df5196）。 */
-    private fun showScrollFeedback(hint: io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.ScrollVisualHint) {
+    private fun showScrollFeedback(hint: AgentAccessibilityService.ScrollVisualHint) {
         AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.SWIPE)
         GestureIndicator.showScroll(context, hint.startX, hint.startY, hint.endX, hint.endY, hint.durationMs, hint.isNodeAction)
     }
@@ -1210,443 +1207,6 @@ internal class AgentLocalTools(
         }
     }
 
-    // ==================== Skills tools ====================
-
-    private fun skillsList(args: JSONObject): String {
-        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill 树")
-        val indexService = skillIndexService
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能服务未初始化")
-        val query = args.optString("query").trim().lowercase()
-        val limit = args.optInt("limit", 50).coerceIn(1, 200)
-        val entries = indexService.listInstalledSkills()
-            .filter { entry -> SkillCompatibilityChecker.evaluate(entry).available }
-            .filter { entry -> isVisibleInCurrentRun(entry.id) }
-            .filter { entry ->
-                if (query.isBlank()) true
-                else listOf(entry.id, entry.name, entry.description, entry.skillFilePath, entry.rootPath)
-                    .any { it.lowercase().contains(query) }
-            }
-            .take(limit)
-        val items = JSONArray()
-        entries.forEach { entry ->
-            val capabilities = JSONArray()
-            if (entry.hasScripts) capabilities.put("scripts")
-            if (entry.hasReferences) capabilities.put("references")
-            if (entry.hasAssets) capabilities.put("assets")
-            if (entry.hasEvals) capabilities.put("evals")
-            items.put(
-                JSONObject()
-                    .put("id", entry.id)
-                    .put("name", entry.name)
-                    .put("description", entry.description)
-                    .put("enabled", entry.enabled)
-                    .put("source", entry.source)
-                    .put("rootPath", entry.rootPath)
-                    .put("skillFilePath", entry.skillFilePath)
-                    .put("capabilities", capabilities)
-            )
-        }
-        return JSONObject()
-            .put("ok", true)
-            .put("query", query)
-            .put("count", entries.size)
-            .put("items", items)
-            .toString()
-    }
-
-    private fun skillsRead(args: JSONObject): String {
-        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill 树")
-        val indexService = skillIndexService
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能服务未初始化")
-        val loader = skillLoader
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能加载器未初始化")
-        val skillId = args.optString("skillId").trim()
-        if (skillId.isBlank()) return errorResult("MISSING_PARAM", "缺少 skillId")
-        val maxChars = args.optInt("maxChars", 16_000).coerceIn(512, 64_000)
-        val entry = indexService.findInstalledSkill(skillId)
-            ?: return errorResult("NOT_FOUND", "未找到 skill：$skillId")
-        if (!isVisibleInCurrentRun(entry.id)) return nextTurnRequired(entry.id)
-        val compat = SkillCompatibilityChecker.evaluate(entry)
-        if (!compat.available) return errorResult("INCOMPATIBLE", compat.reason ?: "当前环境不可用")
-        val resolved = loader.load(entry, "agent 主动读取 skill")
-            ?: return errorResult("READ_FAILED", "读取 SKILL.md 失败：${entry.skillFilePath}")
-        val body = if (resolved.bodyMarkdown.length <= maxChars) {
-            resolved.bodyMarkdown
-        } else {
-            resolved.bodyMarkdown.take(maxChars) + "\n..."
-        }
-        val references = JSONArray()
-        resolved.loadedReferences.forEach { references.put(it) }
-        val frontmatter = JSONObject()
-        resolved.frontmatter.forEach { (k, v) -> frontmatter.put(k, v) }
-        return JSONObject()
-            .put("ok", true)
-            .put("id", entry.id)
-            .put("name", entry.name)
-            .put("description", entry.description)
-            .put("rootPath", entry.rootPath)
-            .put("skillFilePath", entry.skillFilePath)
-            .put("scriptsDir", resolved.scriptsDir ?: JSONObject.NULL)
-            .put("assetsDir", resolved.assetsDir ?: JSONObject.NULL)
-            .put("references", references)
-            .put("frontmatter", frontmatter)
-            .put("bodyMarkdown", body)
-            .toString()
-    }
-
-    private fun skillsReadResource(args: JSONObject): String {
-        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill 树")
-        val indexService = skillIndexService
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能服务未初始化")
-        val reader = skillResourceReader
-            ?: return errorResult("SKILLS_UNAVAILABLE", "Skill 资源读取器未初始化")
-        val skillId = args.getString("skillId").trim()
-        val relativePath = args.getString("relativePath").trim()
-        val maxChars = args.optInt("maxChars", 16_000).coerceIn(512, 64_000)
-        val entry = indexService.findInstalledSkill(skillId)
-            ?: return errorResult("NOT_FOUND", "未找到已启用 Skill：$skillId")
-        if (!isVisibleInCurrentRun(entry.id)) return nextTurnRequired(entry.id)
-        val compatibility = SkillCompatibilityChecker.evaluate(entry)
-        if (!compatibility.available) {
-            return errorResult(
-                "INCOMPATIBLE",
-                compatibility.reason ?: "当前环境不可用",
-            )
-        }
-        return when (val result = reader.readText(entry, relativePath)) {
-            is SkillResourceReadResult.Success -> {
-                val truncated = result.text.length > maxChars
-                val visibleText = if (truncated) {
-                    result.text.take(maxChars).let { prefix ->
-                        if (prefix.lastOrNull()?.isHighSurrogate() == true) {
-                            prefix.dropLast(1)
-                        } else {
-                            prefix
-                        }
-                    }
-                } else {
-                    result.text
-                }
-                JSONObject()
-                    .put("ok", true)
-                    .put("skillId", entry.id)
-                    .put("relativePath", result.relativePath)
-                    .put("text", visibleText)
-                    .put("truncated", truncated)
-                    .put("totalChars", result.text.length)
-                    .toString()
-            }
-            is SkillResourceReadResult.Failure -> errorResult(
-                code = result.error.code.name,
-                message = result.error.message,
-            )
-        }
-    }
-
-    private fun skillsListCurated(): String {
-        val source = githubSkillSource
-            ?: return errorResult("SKILL_INSTALLER_UNAVAILABLE", "GitHub Skill 服务未初始化")
-        return skillSourceResult {
-            val inspection = source.listCurated()
-            rememberInspection(
-                repository = GitHubSkillRepositoryParser.parse(inspection.repository),
-                inspection = inspection,
-                rememberDefault = true,
-            )
-            inspectionResult(inspection)
-        }
-    }
-
-    private fun skillsInspectGitHub(args: JSONObject): String {
-        val source = githubSkillSource
-            ?: return errorResult("SKILL_INSTALLER_UNAVAILABLE", "GitHub Skill 服务未初始化")
-        return skillSourceResult {
-            val repository = GitHubSkillRepositoryParser.resolve(
-                repository = args.getString("repository"),
-                explicitRef = args.optString("ref").takeIf { args.has("ref") },
-                explicitPath = args.optString("path").takeIf { args.has("path") },
-            )
-            val inspection = source.inspect(repository)
-            rememberInspection(
-                repository = repository,
-                inspection = inspection,
-                rememberDefault = repository.ref == null,
-            )
-            inspectionResult(inspection)
-        }
-    }
-
-    private fun skillsInstallFromGitHub(args: JSONObject): String {
-        val replaceExisting = args.optBoolean("replaceExisting", false)
-        return skillSourceResult {
-            val requestedRepository = GitHubSkillRepositoryParser.resolve(
-                repository = args.getString("repository"),
-                explicitRef = args.optString("ref").takeIf { args.has("ref") },
-                explicitPath = null,
-            )
-            val pathsJson = args.getJSONArray("paths")
-            val selectedPaths = (0 until pathsJson.length()).map { index ->
-                GitHubSkillRepositoryParser.normalizeRelativePath(pathsJson.getString(index))
-            }
-            if (replaceExisting && selectedPaths.size != 1) {
-                return@skillSourceResult errorResult(
-                    "SKILL_REPLACE_SCOPE_TOO_BROAD",
-                    "一次只能替换一个 Skill 路径；请逐个重试",
-                )
-            }
-            val expectedReplacementId = args.optString("expectedReplacementId").trim()
-            val repository = if (replaceExisting) {
-                validateReplacementReplay(
-                    requestedRepository = requestedRepository,
-                    selectedPaths = selectedPaths,
-                    expectedReplacementId = expectedReplacementId,
-                )?.let { return@skillSourceResult it }
-                requestedRepository.copy(ref = pendingSkillConflict.get()!!.commitSha)
-            } else {
-                val snapshot = inspectedGitHubSnapshots[
-                    inspectionKey(requestedRepository.slug, requestedRepository.ref)
-                ] ?: return@skillSourceResult errorResult(
-                    "SKILL_INSPECTION_REQUIRED",
-                    "安装前必须在本轮先检查同一仓库与 ref 的 Skill 候选",
-                )
-                val invalidSelection = selectedPaths.firstOrNull {
-                    it !in snapshot.candidatesByPath
-                }
-                if (invalidSelection != null) {
-                    return@skillSourceResult errorResult(
-                        "INVALID_SKILL_SELECTION",
-                        "所选路径不在本轮检查返回的候选中：$invalidSelection",
-                    )
-                }
-                val snapshotPrefix = snapshot.prefix
-                if (
-                    snapshotPrefix != null &&
-                    selectedPaths.any {
-                        it != snapshotPrefix && !it.startsWith("$snapshotPrefix/")
-                    }
-                ) {
-                    return@skillSourceResult errorResult(
-                        "INVALID_SKILL_SELECTION",
-                        "所选路径不在本轮检查的目录范围内",
-                    )
-                }
-                requestedRepository.copy(ref = snapshot.commitSha)
-            }
-            val prefix = requestedRepository.path?.takeUnless { it == "." }
-            if (
-                prefix != null &&
-                selectedPaths.any { it != prefix && !it.startsWith("$prefix/") }
-            ) {
-                return@skillSourceResult errorResult(
-                    "INVALID_SKILL_SELECTION",
-                    "所选路径不在 GitHub URL 指定目录内",
-                )
-            }
-            val source = githubSkillSource
-                ?: return@skillSourceResult errorResult(
-                    "SKILL_INSTALLER_UNAVAILABLE",
-                    "GitHub Skill 服务未初始化",
-                )
-            val installer = skillPackageInstaller
-                ?: return@skillSourceResult errorResult(
-                    "SKILL_INSTALLER_UNAVAILABLE",
-                    "Skill 安装器未初始化",
-                )
-            source.downloadArchive(repository).use { archive ->
-                if (closed.get()) {
-                    return@skillSourceResult errorResult(
-                        "SKILL_INSTALL_CANCELLED",
-                        "Skill 安装已取消，未提交文件",
-                    )
-                }
-                val result = installer.installRepositoryZip(
-                    openStream = { archive.file.inputStream() },
-                    selectedPaths = selectedPaths,
-                    replaceUserSkills = replaceExisting,
-                    expectedReplacementIds = if (replaceExisting) {
-                        setOf(expectedReplacementId)
-                    } else {
-                        emptySet()
-                    },
-                    isCancelled = closed::get,
-                )
-                installResult(
-                    result = result,
-                    repository = archive.repository,
-                    ref = archive.ref,
-                    commitSha = archive.commitSha,
-                    selectedPaths = selectedPaths,
-                )
-            }
-        }
-    }
-
-    private fun inspectionResult(
-        inspection: io.github.mangi.eta.agent.skill.GitHubSkillInspection,
-    ): String {
-        val installedIds = skillIndexService
-            ?.listSkillsForManagement()
-            .orEmpty()
-            .filter { it.installed }
-            .mapTo(mutableSetOf()) { SkillParser.normalizeSkillLookup(it.id) }
-        val items = JSONArray()
-        inspection.candidates.forEach { candidate ->
-            items.put(
-                JSONObject()
-                    .put("name", candidate.name)
-                    .put("path", candidate.path)
-                    .put(
-                        "installed",
-                        SkillParser.normalizeSkillLookup(candidate.name) in installedIds,
-                    ),
-            )
-        }
-        return JSONObject()
-            .put("ok", true)
-            .put("repository", inspection.repository)
-            .put("ref", inspection.ref)
-            .put("commitSha", inspection.commitSha)
-            .put("prefix", inspection.prefix ?: JSONObject.NULL)
-            .put("count", inspection.candidates.size)
-            .put("items", items)
-            .toString()
-    }
-
-    private fun rememberInspection(
-        repository: GitHubSkillRepository,
-        inspection: GitHubSkillInspection,
-        rememberDefault: Boolean,
-    ) {
-        val snapshot = GitHubInspectionSnapshot(
-            commitSha = inspection.commitSha,
-            prefix = inspection.prefix,
-            candidatesByPath = inspection.candidates.associate { it.path to it.name },
-        )
-        inspectedGitHubSnapshots[inspectionKey(repository.slug, repository.ref)] = snapshot
-        inspectedGitHubSnapshots[inspectionKey(repository.slug, inspection.ref)] = snapshot
-        inspectedGitHubSnapshots[inspectionKey(repository.slug, inspection.commitSha)] = snapshot
-        if (rememberDefault) {
-            inspectedGitHubSnapshots[inspectionKey(repository.slug, null)] = snapshot
-        }
-    }
-
-    private fun inspectionKey(repository: String, ref: String?): String =
-        "${repository.lowercase(Locale.ROOT)}@${ref.orEmpty()}"
-
-    private fun validateReplacementReplay(
-        requestedRepository: GitHubSkillRepository,
-        selectedPaths: List<String>,
-        expectedReplacementId: String,
-    ): String? {
-        val pending = pendingSkillConflict.get() ?: return errorResult(
-            "SKILL_REPLACE_CAPABILITY_REQUIRED",
-            "没有可供精确重放的 Skill 冲突",
-        )
-        if (
-            !requestedRepository.slug.equals(pending.repository, ignoreCase = true) ||
-            requestedRepository.ref != pending.commitSha ||
-            selectedPaths.singleOrNull() != pending.selectedPath ||
-            expectedReplacementId != pending.expectedReplacementId
-        ) {
-            return errorResult(
-                "SKILL_REPLACE_CAPABILITY_MISMATCH",
-                "覆盖参数必须精确重放冲突结果中的仓库、commitSha、路径与 Skill ID",
-            )
-        }
-        return null
-    }
-
-    private fun isVisibleInCurrentRun(skillId: String): Boolean {
-        val normalized = SkillParser.normalizeSkillLookup(skillId)
-        return normalized in runAvailableSkillIds && normalized !in mutatedSkillIds
-    }
-
-    private fun nextTurnRequired(skillId: String): String = errorResult(
-        "NEXT_TURN_REQUIRED",
-        "Skill $skillId 在本轮已安装或变更，将从下一轮对话开始可用",
-    )
-
-    private fun installResult(
-        result: SkillInstallResult,
-        repository: String,
-        ref: String,
-        commitSha: String,
-        selectedPaths: List<String>,
-    ): String = when (result) {
-        is SkillInstallResult.Success -> {
-            pendingSkillConflict.set(null)
-            val installed = JSONArray()
-            result.installed.forEach { skill ->
-                mutatedSkillIds += SkillParser.normalizeSkillLookup(skill.id)
-                installed.put(
-                    JSONObject()
-                        .put("id", skill.id)
-                        .put("name", skill.name),
-                )
-            }
-            JSONObject()
-                .put("ok", true)
-                .put("repository", repository)
-                .put("ref", ref)
-                .put("commitSha", commitSha)
-                .put("selectedPaths", JSONArray(selectedPaths))
-                .put("installed", installed)
-                .put("available", "next_turn")
-                .put("scriptsExecuted", false)
-                .put("message", "Skill 已安装并启用，将从下一轮对话开始可用；安装过程未执行脚本")
-                .toString()
-        }
-        is SkillInstallResult.Conflict -> {
-            val conflicts = JSONArray()
-            result.conflicts.forEach { conflict ->
-                conflicts.put(
-                    JSONObject()
-                        .put("id", conflict.id)
-                        .put("name", conflict.name)
-                        .put("replaceAllowed", conflict.replaceAllowed),
-                )
-            }
-            pendingSkillConflict.set(
-                result.conflicts.singleOrNull()
-                    ?.takeIf { it.replaceAllowed && selectedPaths.size == 1 }
-                    ?.let { conflict ->
-                        PendingSkillConflictCapability(
-                            repository = repository,
-                            commitSha = commitSha,
-                            selectedPath = selectedPaths.single(),
-                            expectedReplacementId = conflict.id,
-                            expectedReplacementName = conflict.name,
-                        )
-                    },
-            )
-            JSONObject()
-                .put("ok", false)
-                .put("code", "SKILL_CONFLICT")
-                .put("message", "Skill 已存在；可替换的单个用户 Skill 可按返回参数直接重试，内置 Skill 不可覆盖")
-                .put("repository", repository)
-                .put("ref", ref)
-                .put("commitSha", commitSha)
-                .put("selectedPaths", JSONArray(selectedPaths))
-                .put("conflicts", conflicts)
-                .toString()
-        }
-        is SkillInstallResult.Failure -> {
-            if (result.error.code == SkillInstallErrorCode.COMMIT_FAILED) {
-                skillTreeMutationUncertain.set(true)
-            }
-            errorResult(
-                code = result.error.code.name,
-                message = result.error.message,
-            )
-        }
-    }
-
-    private inline fun skillSourceResult(block: () -> String): String = try {
-        block()
-    } catch (failure: GitHubSkillSourceException) {
-        errorResult(failure.code, failure.message ?: "GitHub Skill 请求失败")
-    }
-
     private fun errorResult(code: String, message: String): String =
         JSONObject()
             .put("ok", false)
@@ -1667,13 +1227,7 @@ internal class AgentLocalTools(
         val coordinateSpace: RootShellDeviceController.CoordinateSpace? = null,
         val generation: Long? = null,
         val visualCoordinatesValid: Boolean = false,
-        val inputLayout: io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.InputLayout? = null,
-    )
-
-    private data class GitHubInspectionSnapshot(
-        val commitSha: String,
-        val prefix: String?,
-        val candidatesByPath: Map<String, String>,
+        val inputLayout: AgentAccessibilityService.InputLayout? = null,
     )
 
     /** 手势经过状态胶囊时让它暂时穿透并淡出；滑动按起止点包围盒判断。 */
@@ -1707,7 +1261,7 @@ internal class AgentLocalTools(
 
     private companion object {
         val FEEDBACK_IMAGE_ACTIONS = setOf("tap", "tap_area", "tap_element", "long_press", "long_press_element", "type_text", "press_key")
-        val DEVICE_DIRECT_TOOL_NAMES = io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.direct + setOf(
+        val DEVICE_DIRECT_TOOL_NAMES = AgentPhoneToolCatalog.direct + setOf(
             "set_alarm",
             "set_timer",
             "device_status",
@@ -1718,7 +1272,7 @@ internal class AgentLocalTools(
             "media_control",
             "set_volume",
         )
-        val DEVICE_SENSITIVE_READ_TOOL_NAMES = io.github.mangi.eta.agent.context.PersonalSearchTools.names + io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.reads + setOf(
+        val DEVICE_SENSITIVE_READ_TOOL_NAMES = PersonalSearchTools.names + AgentPhoneToolCatalog.reads + setOf(
             "search_notes", "search_system_memories",
             "get_setting",
             "wifi_credentials",
@@ -1752,7 +1306,7 @@ internal class AgentLocalTools(
             "search_qq_chat_images",
             "search_wechat_chat_images",
         )
-        val DEVICE_SENSITIVE_ACTION_TOOL_NAMES = io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.writes + setOf(
+        val DEVICE_SENSITIVE_ACTION_TOOL_NAMES = AgentPhoneToolCatalog.writes + setOf(
             "set_setting",
             "set_device_state",
             "app_state_control",
