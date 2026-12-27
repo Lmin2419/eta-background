@@ -15,11 +15,17 @@ stage boot
 : "${RUNNER_TEMP:?}"
 api=${API_LEVEL:-36}
 export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
-if [[ "$api" == 36 && "$SUITE" == pages ]]; then
-  # Never restore graphics handles from another host for the screenshot
-  # traversal. Leave the common pristine snapshot untouched for other jobs.
-  ANDROID_AVD_HOME="$(mktemp -d "$RUNNER_TEMP/eta-pages.XXXXXXXX")"
-  stage pages-fresh-avd
+graphics=(-gpu swiftshader_indirect)
+isolated=false
+if [[ "$api" == 36 && ( "$SUITE" == pages || "$SUITE" == watch ) ]]; then
+  # The emulator process (not the instrumented app) exited with SIGSEGV
+  # under gfxstream in both suites. Keep GPU rendering through SwiftShader
+  # GLES; avoid restoring stale handles or starting a guest Vulkan context.
+  isolated=true
+  graphics=(-gpu swiftshader -feature -Vulkan)
+  ANDROID_AVD_HOME="$(mktemp -d "$RUNNER_TEMP/eta-$SUITE.XXXXXXXX")"
+  stage "$SUITE-fresh-avd"
+  stage swiftshader-gles
 fi
 mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
 [[ "$api" == 30 || "$api" == 36 || "$api" == 37 ]] || exit 64
@@ -117,7 +123,7 @@ finish_host() {
   exit "$code"
 }
 "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
-  -no-boot-anim "${snap[@]}" -gpu swiftshader_indirect -accel on >"$emulator_log" 2>&1 &
+  -no-boot-anim "${snap[@]}" "${graphics[@]}" -accel on >"$emulator_log" 2>&1 &
 pid=$!
 trap finish_host EXIT
 if ! timeout 200 adb -s "$ANDROID_SERIAL" wait-for-device; then
@@ -140,7 +146,7 @@ adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$r
 adb -s "$ANDROID_SERIAL" shell dumpsys window policy | grep -i LongPressOnPowerBehavior >> "$report/power-button-long-press.txt" || true
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
-if [[ "$api" == 36 && "$SUITE" != pages && ${snap[0]} == -no-snapshot-load ]]; then
+if [[ "$api" == 36 && "$isolated" == false && ${snap[0]} == -no-snapshot-load ]]; then
   adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
   test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
   # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.
