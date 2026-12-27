@@ -1,6 +1,6 @@
 // Local read-only subset of Android TasksScreen.CompletedTaskRow @ bc970716.
 // Explicit local conversation navigation is delegated to the host; never dispatch work.
-import { CompletedLocalChatRecord, localChatElapsedLabel, localChatRecordKey } from '../../../core/pang/tasks/completedChatRecords';
+import { CompletedLocalChatRecord, localChatElapsedLabel, localChatRecordRenderKey } from '../../../core/pang/tasks/completedChatRecords';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 @Component
 struct CompletedTaskRow {
@@ -45,7 +45,7 @@ export struct CompletedTaskList {
       }
       ForEach(this.rows,(row:CompletedLocalChatRecord)=>{
         CompletedTaskRow({row:row,rowsEnabled:!this.busy&&this.onOpen!==undefined,formatTime:this.formatTime,onOpen:(record:CompletedLocalChatRecord)=>{if(!this.busy)this.onOpen?.(record);}})
-      },(row:CompletedLocalChatRecord)=>localChatRecordKey(row))
+      },(row:CompletedLocalChatRecord)=>localChatRecordRenderKey(row))
     }
   }.width('100%').padding({left:S.Dp16,right:S.Dp16})}
 }

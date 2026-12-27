@@ -1,5 +1,6 @@
 // Read-only local subset of Android ui/screens/tasks/TaskPresentation.kt @ bc970716.
 // Input contains only authoritative already-persisted metadata: no request/reply/error/tool payloads.
+import { renderKey } from '../../eta/renderKey';
 export type CompletedChatStatus='completed'|'stopped'|'failed'|'interrupted';
 export interface LocalChatRecordMetadata {
   conversationId:string; runId:string; title:string; mode:string; status:string;
@@ -16,6 +17,11 @@ function terminal(status:string):CompletedChatStatus|null {
   switch(status){case 'completed':case 'stopped':case 'failed':case 'interrupted':return status;default:return null;}
 }
 export function localChatRecordKey(row:CompletedLocalChatRecord):string{return row.conversationId.length+':'+row.conversationId+row.runId;}
+/** Read-only row identity for ArkUI: rebuild whenever the displayed metadata changes,
+ * without changing the durable conversation/run identity used by selection. */
+export function localChatRecordRenderKey(row:CompletedLocalChatRecord):string {
+  return renderKey(localChatRecordKey(row), [row.title,row.status,row.completedAt,row.durationMs]);
+}
 
 /** Latest twenty, known end-time first; missing time is not the current time. A recovery
  * marks interrupted at reopening, not necessarily the actual termination instant. */
