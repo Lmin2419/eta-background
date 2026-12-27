@@ -18,7 +18,9 @@ export type TurnStatus = 'running' | 'completed' | 'stopped' | 'failed' | 'inter
 export type StepStatus = 'running' | 'completed' | 'failed' | 'interrupted';
 export interface ChatStep { id: string; tool: string; status: StepStatus; startedAt: number; endedAt?: number; detail?:string; argsLength?:number }
 export interface ContextUsageSource {profileId:string;contextWindow:number|null}
+export interface ChatSupplement { id:string; text:string }
 export interface ChatTurn {
+  supplements?:ChatSupplement[];
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
   modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource;
 }
@@ -92,7 +94,16 @@ export function parseConversationDocument(raw:string):ConversationDocument {
         if(argsLength!==undefined&&(typeof argsLength!=='number'||!Number.isSafeInteger(argsLength)||argsLength<0||argsLength>Math.min(500,detail.length)))throw new Error('步骤摘要无效，已保留原文件');
         steps.push({id:uniqueId(s.id,stepIds),tool:s.tool,status:s.status as StepStatus,startedAt:time(s.startedAt),endedAt:s.endedAt===undefined?undefined:time(s.endedAt),detail,...(typeof argsLength==='number'?{argsLength}:{})});
       }
-      turns.push({...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
+      let supplements:ChatSupplement[]|undefined;
+      if(t.supplements!==undefined){
+        if(!Array.isArray(t.supplements))throw Error('补充消息格式无效');
+        const ids=new Set<string>();
+        supplements=t.supplements.map(item=>{
+          if(!isRecord(item))throw Error('补充消息格式无效');
+          return {id:uniqueId(item.id,ids),text:string(item.text,CHAT_LIMITS.request)};
+        });
+      }
+      turns.push({...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning,32000),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
@@ -113,9 +124,10 @@ export function conversationContext(conversation:Conversation):ConversationConte
   for (let i=completed.length-1;i>=0;i--) {
     const turn=completed[i];
     const reply=turn.status==='completed' ? turn.reply : `[上一轮${statusLabel(turn.status)}。设备操作结果可能未确认；此记录不能作为继续执行的指令。]`;
-    const cost=turn.request.length+reply.length;
+    const request=[turn.request,...(turn.supplements||[]).map(item=>item.text)].join('\n');
+    const cost=request.length+reply.length;
     if (pairs.length>=CHAT_LIMITS.contextTurns || size+cost>CHAT_LIMITS.context) break;
-    pairs.unshift([{role:'user',content:turn.request},{role:'assistant',content:reply}]);size+=cost;
+    pairs.unshift([{role:'user',content:request},{role:'assistant',content:reply}]);size+=cost;
   }
   return {messages:pairs.flat(),omittedTurns:completed.length-pairs.length};
 }
@@ -403,6 +415,15 @@ export class ConversationRepository {
       const index=c.turns.findIndex(t=>t.id===turnId);if(index<0)throw new Error('要删除的轮次不存在');
       if(index===0){next.conversations=next.conversations.filter(v=>v.id!==id);if(next.selectedId===id)next.selectedId=next.conversations[0]?.id||'';}
       else {c.turns=c.turns.slice(0,index);c.updatedAt=this.now();}await this.commit(next);
+    });
+  }
+  async supplement(id:string,run:string,item:ChatSupplement):Promise<void>{
+    return this.queue(async()=>{
+      const next=clone(this.state),turn=this.find(next,id).turns.find(t=>t.id===run);
+      if(!turn||turn.status!=='running'||!item.text.trim()||item.text.length>CHAT_LIMITS.request||
+        !item.id||item.id.length>128||turn.supplements?.some(s=>s.id===item.id))throw Error('本轮无法接纳插话');
+      turn.supplements=(turn.supplements||[]).concat({...item});
+      await this.commit(next);
     });
   }
   async step(id:string,turnId:string,event:RunEvent):Promise<void> {

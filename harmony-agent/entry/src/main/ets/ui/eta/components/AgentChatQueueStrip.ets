@@ -3,6 +3,7 @@
 import { QueuedMessageUi } from '../../../core/eta/model/conversation';
 import { EtaComponentSizes as S, EtaQueueDefaults as Q, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { renderKey } from '../../../core/eta/renderKey';
+import { attachmentLabel } from '../../../core/pang/media/attachmentKeys';
 import { maskPangQueuePreview } from '../../../core/pang/chat/queuePreview';
 import { PangTypography as T, PangShapes as SH, PangSpacing as G, PangMotion as PM } from '../../../core/eta/pangTokens';
 @Component
@@ -15,7 +16,7 @@ export struct AgentChatQueueStrip {
   @State private expanded:boolean=false;
   private reset():void{if(this.items.length<=1)this.expanded=false;}
   @Builder private preview(item:QueuedMessageUi,index:number){
-    Text(maskPangQueuePreview(item.content)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+    Text(maskPangQueuePreview(item.content||attachmentLabel(item.attachments?.[0]||''))).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
       .padding(S.Dp4).borderRadius(S.Dp6).layoutWeight(1).id('pang-chat-queue-preview-'+index).onClick(()=>this.onRecall(item.id))
   }
   @Builder private actions(item:QueuedMessageUi){Row(){
