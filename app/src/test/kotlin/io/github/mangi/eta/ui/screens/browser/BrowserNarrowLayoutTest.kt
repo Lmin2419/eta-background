@@ -47,6 +47,8 @@ class BrowserNarrowLayoutTest {
             }
         }
         try {
+            // 先等页面排好：系统第一次派发会把提前塞进去的挖孔重置成 0。
+            panel.advance(12)
             val notch = android.graphics.Rect(0, 98, 32, 122)
             panel.root().view.dispatchApplyWindowInsets(WindowInsets.Builder()
                 .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 24, 0, 0))

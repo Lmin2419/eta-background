@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -350,35 +351,40 @@ private fun MemoryEditor(
 ) {
     val colors = MiuixTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(interactionSource = null, indication = null) { focusRequester.requestFocus() }
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            textStyle = MemoryTextStyle().copy(color = colors.onSurface),
-            cursorBrush = SolidColor(colors.primary),
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // 文字框至少占满整个正文区：空文档滚到底也看得见、点得中，读屏也能摸到。
+        val fieldHeight = (maxHeight - 28.dp).coerceAtLeast(0.dp)
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default),
-            decorationBox = { editor ->
-                // 空文档的示例也是输入框的一部分，点任意一行都能直接取得焦点。
-                Box {
-                    if (value.isEmpty()) Text(
-                        text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
-                        style = MemoryTextStyle(),
-                        color = colors.onSurfaceVariantSummary,
-                    )
-                    editor()
-                }
-            },
-        )
+                .fillMaxSize()
+                .clickable(interactionSource = null, indication = null) { focusRequester.requestFocus() }
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                enabled = enabled,
+                textStyle = MemoryTextStyle().copy(color = colors.onSurface),
+                cursorBrush = SolidColor(colors.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = fieldHeight)
+                    .focusRequester(focusRequester),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default),
+                decorationBox = { editor ->
+                    // 空文档的示例也是输入框的一部分，点任意一行都能直接取得焦点。
+                    Box {
+                        if (value.isEmpty()) Text(
+                            text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
+                            style = MemoryTextStyle(),
+                            color = colors.onSurfaceVariantSummary,
+                        )
+                        editor()
+                    }
+                },
+            )
+        }
     }
 }
 
