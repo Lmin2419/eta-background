@@ -17,7 +17,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - The computer plugin 1.1.5 supports DSH 0.4. No update is needed for DSH 0.3 or earlier.
 - Not verified on a real HarmonyOS or vivo phone. Taking over a background app from the system's recent tasks still does not work.
 
-The signed APK is being built · [Changelog](etax/README.md#release-2026122801)
+[Download the signed APK: PANG-3.3.5-2026122801.apk](https://github.com/Lmin2419/eta-background/actions/runs/52166150877) · [Changelog](etax/README.md#release-2026122801)
 
 ## What this branch adds
 

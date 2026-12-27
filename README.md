@@ -15,7 +15,7 @@
 - 电脑插件 1.1.5 支持 DSH 0.4；电脑上还是 0.3 或更早的不用更新。
 - 卓易通和 vivo 真机都没有验证；从最近任务接管后台应用还没修好。
 
-签名包正在云端打 · [更新记录](etax/README.md#release-2026122801)
+[下载签名 APK：PANG-3.3.5-2026122801.apk](https://github.com/Lmin2419/eta-background/actions/runs/52166150877) · [更新记录](etax/README.md#release-2026122801)
 
 ## 我们新增与改进的功能
 
