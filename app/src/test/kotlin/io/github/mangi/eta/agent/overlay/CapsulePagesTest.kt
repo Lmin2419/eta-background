@@ -41,7 +41,7 @@ import kotlin.math.abs
 @Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN-w411dp-h640dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CapsulePagesTest {
-    private class Stage(island: Boolean, dark: Boolean = false, reduce: Boolean = false, tasks: Int = 2) {
+    private class Stage(island: Boolean, dark: Boolean = false, reduce: Boolean = false, tasks: Int = 2, fontScale: Float = 1f) {
         val host = Robolectric.buildActivity(ComponentActivity::class.java).also { DeviceModeScreens.initEnvironment() }.setup().visible()
         var expanded by mutableStateOf(true)
         var selected by mutableStateOf("a")
@@ -50,10 +50,11 @@ class CapsulePagesTest {
         val sizes = mutableListOf<Int>()
         val items = listOf(OverlayTaskItem("a", "整理本周笔记"), OverlayTaskItem("b", "复核明天行程")).take(tasks)
         val plan = if (island) checkNotNull(IslandPlan.of(CameraHole(205, 24, 26, 26), 411, 1f, 48)) else null
-        val panel = Stage3TestPanel(host.get(), dark = dark, reduceMotion = reduce, blur = false) {
+        var state by mutableStateOf(AgentOverlayState(plan = PlanTool.Progress(2, 5, "把常点的那杯加进购物车")))
+        val panel = Stage3TestPanel(host.get(), dark = dark, fontScale = fontScale, reduceMotion = reduce, blur = false) {
             Box(Modifier.fillMaxSize().background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.width(360.dp).padding(top = (plan?.top ?: 12).dp), propagateMinConstraints = true) {
-                    AgentOverlayCapsule(AgentOverlayState(plan = PlanTool.Progress(2, 5, "把常点的那杯加进购物车")), expanded, false,
+                    AgentOverlayCapsule(state, expanded, false,
                         { expanded = !expanded }, {}, {}, {}, { stopped++ }, {}, {}, tasks = items, selectedTaskId = selected,
                         onSelectTask = { selected = it }, onOpenConversation = { opened++ }, onExpandedHeight = { sizes += it },
                         island = plan, fullscreen = false)
@@ -122,6 +123,59 @@ class CapsulePagesTest {
     @Test fun pillTurnsPagesWithoutAJump() = run("pill", Stage(island = false))
     @Test fun islandTurnsPagesWithoutAJump() = run("island", Stage(island = true))
     @Test fun darkPillTurnsPagesWithoutAJump() = run("pill-dark", Stage(island = false, dark = true))
+
+    @Test fun stopIsVisibleBesideMoreAndStillNeedsConfirmation() {
+        for (island in listOf(false, true)) with(Stage(island)) {
+            try {
+                panel.advance(60)
+                val stop = find(R.string.overlay_stop_task).single().boundsInRoot
+                assertTrue(stop.width >= 44f && stop.height >= 44f)
+                assertTrue(stop.right <= find(R.string.action_more).single().boundsInRoot.left)
+                assertTrue("展开就能看到停止任务", panel.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text(R.string.overlay_stop_task) } &&
+                        node.boundsInRoot.center in stop
+                })
+                panel.touch(MotionEvent.ACTION_DOWN, stop.center.x, stop.center.y)
+                panel.touch(MotionEvent.ACTION_UP, stop.center.x, stop.center.y)
+                panel.advance(40)
+                assertEquals(0, stopped)
+                click(R.string.action_cancel)
+                panel.advance(40)
+                assertTrue(find(R.string.overlay_pause).isNotEmpty())
+                assertTrue(find(R.string.overlay_supplement_short).isNotEmpty())
+                state = AgentOverlayState(AgentOverlayPhase.PAUSED, status = AgentOverlayStatus.Paused)
+                panel.advance(40)
+                assertTrue(find(R.string.overlay_resume).isNotEmpty())
+                click(R.string.overlay_stop_task)
+                panel.advance(40)
+                assertEquals(0, stopped)
+                panel.click(find(R.string.overlay_stop_task).single())
+                assertEquals(1, stopped)
+            } finally { close() }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w250dp-h640dp-mdpi")
+    fun largeTextKeepsSeparateStopAndMoreTargetsOnNarrowScreens() {
+        with(Stage(island = false, fontScale = 2f)) {
+            try {
+                panel.advance(60)
+                val stop = find(R.string.overlay_stop_task).single().boundsInRoot
+                val more = find(R.string.action_more).single().boundsInRoot
+                assertTrue(stop.left >= 0f && stop.right <= more.left && more.right <= panel.view.width)
+                assertTrue(listOf(stop, more).all { it.width >= 44f && it.height >= 44f })
+                assertTrue(panel.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text(R.string.action_stop) } &&
+                        node.boundsInRoot.center in stop
+                })
+                click(R.string.overlay_stop_task)
+                panel.advance(40)
+                assertTrue(find(R.string.action_cancel).isNotEmpty())
+                assertEquals(0, stopped)
+            } finally { close() }
+        }
+    }
 
     /** 半路上又点回去：从当时的样子接着走，不先跳到头。 */
     @Test fun turningBackHalfwayContinuesFromThere() {
