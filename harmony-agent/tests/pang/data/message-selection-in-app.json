@@ -21,7 +21,7 @@
  {"expectMissing":{"id":"pang-long-image-native-bitmap"}},
  {"tap":{"id":"pang-message-selection-cancel"}},
  {"waitFor":{"id":"eta-composer","text":"retained image draft"},"timeout":10},
- {"longPress":{"text":"image alpha","within":{"id":"eta-chat-message-list"}},"offset":[-52,0],"hold":1},
+ {"longPress":{"text":"image alpha","within":{"id":"eta-chat-message-list"}},"offset":[-100,0],"hold":1},
  {"waitFor":{"id":"pang-message-select-menu"},"timeout":10},{"tap":{"id":"pang-message-select-menu"}},
  {"waitFor":{"id":"pang-message-selection-count","contains":"1"},"timeout":10},
  {"screenshot":"actual-chat-row-menu-selected"},
