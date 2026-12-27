@@ -62,14 +62,14 @@ export class PangLocalRoleRepository {
       notes.persona=persona(value);doc.notebook=notes;await this.write(doc);
     });
   }
-  saveMemory(id:string,value:string,expected:string):Promise<boolean>{
+  saveMemory(id:string,value:string,expected:string,visible:()=>boolean=()=>true):Promise<boolean>{
     return this.serial(async()=>{
       const doc=parse(await this.storage.read()),notes=notebook(doc.notebook);
       if(!doc.roles.some(role=>role.id===id))throw Error('role missing');
       if((notes.memories.find(m=>m.characterId===id)?.memoryMd||'')!==expected)return false;
       notes.memories=notes.memories.filter(m=>m.characterId!==id);
       if(value)notes.memories.push({characterId:id,memoryMd:value});
-      doc.notebook=notebook(notes);await this.write(doc);return true;
+      doc.notebook=notebook(notes);if(!visible())return false;await this.write(doc);return true;
     });
   }
   story(role:LocalRole,usePersona:boolean):Promise<CharacterStory>{

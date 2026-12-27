@@ -1,5 +1,6 @@
 // Fixed Android AgentMemoryScreen.kt @ bc970716; same existing safe local memory store.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). Native ArkUI text editor and dialogs replace Compose mechanisms.
+import { ChatMemoryPreferences } from './ChatMemoryPreferences';
 import { TypedText } from '../../../core/eta/typedText';
 import {FoundationController,ShellState,emptyShellState} from '../../../core/foundation/controller';
 import {MemoryNotice} from '../../../core/eta/memory/agentMemoryStore';
@@ -51,7 +52,15 @@ export struct PangMemoryScreen {
    }
    Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_delete_outline')).width(S.Dp24).height(S.Dp24).fillColor(!this.state.memory.isLoading&&this.state.memory.draft.length?$r('app.color.miuix_on_surface'):$r('app.color.miuix_disabled_on_surface'))}.width(I.MinWidth).height(I.MinHeight).padding(S.Dp0).borderRadius(I.CornerRadius).backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.memory.isLoading&&!this.state.memory.isSaving&&!!this.state.memory.draft).accessibilityText($r('app.string.ui_clear_all_memory_a43bd3')).onClick(()=>this.clear())
  }.alignItems(VerticalAlign.Center)}
- @Builder private settings(){Column(){EtaSwitchPreference({title:$r('app.string.pang_memory_local_preference'),summary:$r('app.string.pang_memory_preference_only'),checked:this.state.memory.enabled,isEnabled:!this.state.memory.isLoading,onCheckedChange:(value:boolean)=>{void this.controller?.memory?.toggle(value);}});EtaPreferenceDivider({hasLeading:false});EtaPreferenceRow({title:$r('app.string.pang_memory_reserved_budget'),summary:$r('app.string.pang_memory_budget_unused',this.state.memory.coreBudgetChars.toLocaleString())});Text($r('app.string.pang_memory_local_scope')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Md})}}
+ @Builder private settings(){
+   if(this.controller?.ports.approveMemory){
+     ChatMemoryPreferences({enabledMemory:this.state.memory.enabled,loading:this.state.memory.isLoading,
+       coreBudgetChars:this.state.memory.coreBudgetChars,onToggle:(value:boolean)=>{void this.controller?.memory?.toggle(value);}})
+   }else{
+     this.localSettings()
+   }
+ }
+ @Builder private localSettings(){Column(){EtaSwitchPreference({title:$r('app.string.pang_memory_local_preference'),summary:$r('app.string.pang_memory_preference_only'),checked:this.state.memory.enabled,isEnabled:!this.state.memory.isLoading,onCheckedChange:(value:boolean)=>{void this.controller?.memory?.toggle(value);}});EtaPreferenceDivider({hasLeading:false});EtaPreferenceRow({title:$r('app.string.pang_memory_reserved_budget'),summary:$r('app.string.pang_memory_budget_unused',this.state.memory.coreBudgetChars.toLocaleString())});Text($r('app.string.pang_memory_local_scope')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Md})}}
  @Builder private modeButton(mode:'preview'|'edit',label:Resource){
    Button(label,{type:ButtonType.Normal}).fontSize(T.Subhead).fontWeight(this.state.memory.mode===mode?FontWeight.Medium:FontWeight.Normal)
      .fontColor(this.state.memory.mode===mode?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))

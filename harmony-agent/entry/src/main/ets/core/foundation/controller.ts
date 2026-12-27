@@ -10,6 +10,7 @@ import {McpUiStore,McpUiState,emptyMcpState} from '../eta/mcp/mcpUiStore';
 import {McpServerRepository} from '../eta/mcp/mcpRepository';
 import {McpTransport} from '../eta/mcp/mcpHttpClient';
 import {AgentMemoryUiStore,MemoryUiState,emptyMemoryState} from '../eta/memory/agentMemoryStore';
+import { prepareMemory } from '../eta/memory/memoryChat';
 import {AgentMemoryRepository} from '../eta/memory/agentMemoryRepository';
 import { LocalRole, PangLocalRoleRepository } from '../role/localRoleLibrary';
 import { ChatCompactions,CompactionPhase,savedSummary } from '../pang/chat/contextCompaction';
@@ -122,6 +123,7 @@ export interface FoundationDependencies {
   backup?:BackupPort;
   chatTools?:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>;
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
+  approveMemory?:(id:string,label:string,args:Record<string,unknown>)=>Promise<boolean>;
   memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
   paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
   elapsed?:()=>number; diagnostics?: DiagnosticLog; environment?: () => Promise<DiagnosticEnvironment>;
@@ -183,7 +185,11 @@ export class FoundationController {
     this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
       if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
       return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
-    },()=>[ports.activeSkills?.guidance(),ports.userSkills?.guidance()].filter(Boolean).join('\n\n'),ports.subagents);
+    },()=>[ports.activeSkills?.guidance(),ports.userSkills?.guidance()].filter(Boolean).join('\n\n'),ports.subagents,
+    async (id,window,enabled,characterId)=>ports.memory&&ports.approveMemory?prepareMemory(ports.memory,window,enabled,characterId,ports.localRoles,
+      async (label,args)=>await ports.approveMemory?.(id,label,args)===true,
+      ()=>this.canConfirmTool(id)&&!this.navigation.linePages.size&&!this.navigation.localPanel&&this.navigation.sheet==='none'&&!this.localSelection.active(),
+      name=>ports.toolSettings?.snapshot().disabled.includes(name)===true):undefined);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {

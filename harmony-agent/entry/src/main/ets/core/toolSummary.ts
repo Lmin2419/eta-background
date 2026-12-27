@@ -23,7 +23,7 @@ export function toolOutcome(name:string,result:import('./types').ToolResult):str
   return result.message||result.code||'执行器已返回；仍需核对目标';
 }
 
-const chatTools = new Set(['read_file','web_fetch','web_search','calendar_draft','system_status','file_list',
+const chatTools = new Set(['memory_get','memory_write','character_memory_get','character_memory_write','read_file','web_fetch','web_search','calendar_draft','system_status','file_list',
   'file_search','file_read','file_write','file_edit','file_delete','mcp_call']);
 export function chatStepName(name:string):string {
   if (name.startsWith('mcp_')) return 'mcp_call';

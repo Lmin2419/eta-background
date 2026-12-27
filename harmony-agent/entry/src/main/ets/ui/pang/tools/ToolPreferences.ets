@@ -108,6 +108,14 @@ export struct ToolPreferences {
       this.option('time_now',$r('app.string.time_now'))
     }
   }
+  @Builder private memoryOptions(){
+    Column(){
+      this.option('memory_get',$r('app.string.tool_ui_read_memory_979135'))
+      this.option('memory_write',$r('app.string.tool_ui_organize_memory_2b08eb'))
+      this.option('character_memory_get',$r('app.string.ui_misc_tool_character_memory_get'))
+      this.option('character_memory_write',$r('app.string.ui_misc_tool_character_memory_write'))
+    }
+  }
   @Builder private files(){
     Column(){
       this.option('file_list',$r('app.string.tool_list_directory'))
@@ -177,6 +185,10 @@ export struct ToolPreferences {
         EtaPreferenceGroup({content:()=>{this.general();}})
         EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_system')})
         EtaPreferenceGroup({content:()=>{this.system();}})
+        if(this.controller?.ports.memory&&this.controller?.ports.approveMemory){
+          EtaPreferenceGroupTitle({title:$r('app.string.state_memory_b55ff5')})
+          EtaPreferenceGroup({content:()=>{this.memoryOptions();}})
+        }
         EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_files')})
         EtaPreferenceGroup({content:()=>{this.files();}})
       }

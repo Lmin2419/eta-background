@@ -16,6 +16,7 @@ import { HttpTransport, OpenAIClient } from '../model';
 import { AgentLoop } from '../loop';
 import { ChatDevice, RunEvent } from '../types';
 import type { AttachmentInput } from '../pang/media/chatAttachments';
+import { MemoryForChat } from '../eta/memory/memoryChat';
 import { ChatTools, chatToolNames, combineChatTools } from './chatTools';
 import { DiagnosticLog } from '../diagnostics';
 import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
@@ -64,7 +65,8 @@ export class FoundationChatRuntime {
     private takeSupplement:(id:string,runId:string)=>Promise<string>=async()=>'',
     private plotMemory:(characterId:string)=>Promise<string>=async()=>'',
     private skills:()=>string=()=>'',
-    private children?:import('../pang/tools/subagents').Subagents) {}
+    private children?:import('../pang/tools/subagents').Subagents,
+    private memory?:(id:string,window:number|null,tools:boolean,characterId:string)=>Promise<MemoryForChat|undefined>) {}
   acceptsSupplement(id:string):boolean{return Boolean(this.executions.get(id)?.acceptsSupplement&&this.active(id));}
   publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
     for(const {activity:a} of this.executions.values()){
@@ -107,14 +109,18 @@ export class FoundationChatRuntime {
         // The user turn is durable before even the secret lookup or a network request begins.
         const apiKey = await this.profiles.key(profile); secrets.push(apiKey,...Object.values(snapshot.extraHeaders||{}));
         if (stopped) throw new Error('CANCELLED');
-        const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId)):'';
+        const enabled=profile.metadata?.find(m=>m.id===model)?.toolCall!==false;
+        const provided=enabled?await this.tools(conversationId):undefined;
         if(stopped)throw new Error('CANCELLED');
-        const guidance=[project,character,this.skills()].filter(Boolean).join('\n\n');
+        // A failed local memory read must not block the message or offer a write against an unknown version.
+        const memory=await this.memory?.(conversationId,snapshot.contextWindow??null,enabled,conversation.story?.characterId||'').catch(()=>undefined);
+        const local=memory?.tools?combineChatTools(provided?[provided,memory.tools]:[memory.tools]):provided;
+        const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId).catch(()=>'')):'';
+        if(stopped)throw new Error('CANCELLED');
+        const guidance=[project,character,memory?.guidance,this.skills()].filter(Boolean).join('\n\n');
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
         execution.transport = transport;
-        const enabled=profile.metadata?.find(m=>m.id===model)?.toolCall!==false;
-        const local=enabled?await this.tools(conversationId):undefined;
         const base=enabled&&this.children?this.children.connect(conversationId,snapshot,this.profiles,
           ()=>new LifecycleTextTransport(this.transport(),()=>this.foreground),
           ()=>conversation.turns.filter(t=>t.status==='completed').flatMap(t=>[
