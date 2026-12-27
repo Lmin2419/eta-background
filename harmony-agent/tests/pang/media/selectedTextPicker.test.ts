@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseSelectedText,SelectedTextHandle,SelectedTextPickerPort,SelectedTextStamp,textMime } from '../../../entry/src/main/ets/core/pang/media/selectedTextPicker';
-const stamp=(size:number):SelectedTextStamp=>({regular:true,size,ino:1,mtime:2,ctime:3});
+const stamp=(size:number):SelectedTextStamp=>({regular:true,size,ino:'9007199254740993',mtime:2,ctime:3});
 class Synthetic implements SelectedTextHandle {
   closes=0;reads=0;stats=0; mutate=false;badRead=false;closeFault=false;regular=true;limitSize=0;
   constructor(readonly name:string,private source:Uint8Array,private afterRead?:()=>void){}

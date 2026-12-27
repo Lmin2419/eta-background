@@ -3,7 +3,7 @@ import { ATTACHMENT_PREFIX_BYTES, AttachmentPreviewSelection } from '../../attac
 import { LocalTextPage, PRODUCT_TEXT_MAX_BYTES, prepareProductSelectedTextPages } from './selectedTextPreview';
 
 export interface SelectedTextStamp {
-  regular:boolean; size:number; ino:number; mtime:number; ctime:number;
+  regular:boolean; size:number; ino:string; mtime:number; ctime:number;
 }
 export interface SelectedTextHandle {
   readonly name:string;

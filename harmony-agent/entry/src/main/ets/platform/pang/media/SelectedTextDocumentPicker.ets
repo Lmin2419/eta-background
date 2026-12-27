@@ -6,10 +6,12 @@ import { fileIo, fileUri, picker } from '@kit.CoreFileKit';
 import { SelectedTextHandle, SelectedTextPickerPort, SelectedTextStamp, textMime } from '../../../core/pang/media/selectedTextPicker';
 let closeFailed:boolean=false;
 class ChosenTextDocument implements SelectedTextHandle {
-  constructor(readonly name:string,private file:fileIo.File){}
+  readonly name:string;
+  private file:fileIo.File;
+  constructor(name:string,file:fileIo.File){this.name=name;this.file=file;}
   async stat():Promise<SelectedTextStamp>{
     const s=await fileIo.stat(this.file.fd);
-    return {regular:s.isFile(),size:s.size,ino:s.ino,mtime:s.mtime,ctime:s.ctime};
+    return {regular:s.isFile(),size:s.size,ino:s.ino.toString(),mtime:s.mtime,ctime:s.ctime};
   }
   async read(buffer:ArrayBuffer,offset:number):Promise<number>{return fileIo.read(this.file.fd,buffer,{offset});}
   async close():Promise<void>{
@@ -17,7 +19,8 @@ class ChosenTextDocument implements SelectedTextHandle {
   }
 }
 export class SelectedTextDocumentPicker implements SelectedTextPickerPort {
-  constructor(private context:common.UIAbilityContext){}
+  private context:common.UIAbilityContext;
+  constructor(context:common.UIAbilityContext){this.context=context;}
   async selectOpen(stillCurrent:()=>boolean):Promise<SelectedTextHandle|null>{
     if(!stillCurrent())return null;
     if(closeFailed)throw new Error('selected document reader unavailable');
