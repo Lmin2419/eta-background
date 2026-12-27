@@ -1,4 +1,5 @@
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
+import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
@@ -98,6 +99,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
   controller = new FoundationController({ voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
+    activeSkills:new ActiveSkills(memory()),
     toolSettings:new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter),
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),

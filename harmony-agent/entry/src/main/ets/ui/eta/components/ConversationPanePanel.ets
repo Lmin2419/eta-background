@@ -147,7 +147,7 @@ export struct ConversationPanePanel {
         rowContent:(item:ConversationSummaryUi)=>{this.historyRow(item)},onBack:()=>this.onHistoryBack?.(),onArchiveMode:(archived:boolean)=>this.onArchiveMode?.(archived),
         onSearchChange:(query:string)=>this.controller?.searchHistoryConversations(query),onNew:()=>this.onNewHistoryConversation?.()})
     }else if(this.viewMode==='sidebar'&&this.onCloseSidebar&&this.onOpenHistory&&this.onOpenLocalSearch){
-      PangSidebar({groups:this.state.paneGroups,rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
+      PangSidebar({groups:this.state.paneGroups,query:this.state.search,onFilter:(text:string)=>this.controller?.searchConversations(text),rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
         onClose:()=>this.onCloseSidebar?.(),onOpenHistory:()=>this.onOpenHistory?.(),onOpenSearch:()=>this.onOpenLocalSearch?.(),onOpenGallery:this.onOpenGallery,
         onOpenSettings:()=>this.controller?.navigate('settings'),
         onNew:()=>{this.controller?.drawer(false);void this.controller?.newConversation();}})

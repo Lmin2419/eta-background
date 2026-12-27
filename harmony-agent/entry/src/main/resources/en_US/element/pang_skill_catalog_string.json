@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "pang_bundled_skill_catalog_note",
-      "value": "Descriptions of bundled Skills only. Installation, activation and execution are not yet integrated."
+      "value": "Tap Manage to enable built-in skills for your next turn."
     }
   ]
 }

@@ -10,7 +10,7 @@
     {"waitFor":{"id":"pang-settings-row-route_skills"},"timeout":10},
     {"tap":{"id":"pang-settings-row-route_skills"}},
     {"waitFor":{"id":"pang-bundled-skills-note"},"timeout":10},
-    {"expect":{"text":"仅显示随应用附带的内置 Skill 说明。安装、启用及运行尚未接入。"}},
+    {"expect":{"text":"点按管理可启用内置 Skill，下一轮对话生效。"}},
     {"expect":{"id":"pang-skill-row-self-improving-agent"}},
     {"expect":{"id":"pang-skill-row-skill-creator"}},
     {"expect":{"id":"pang-skill-row-skill-installer"}},
@@ -28,6 +28,18 @@
     {"back":true},
     {"waitFor":{"id":"pang-settings-row-route_skills"},"timeout":10},
     {"tap":{"id":"pang-settings-row-route_skills"}},
-    {"waitFor":{"id":"pang-skill-row-self-improving-agent"},"timeout":10}
+    {"waitFor":{"id":"pang-skill-row-self-improving-agent"},"timeout":10},
+    {"tap":{"id":"skill-manage"}},
+    {"waitFor":{"id":"skill-enable-self-improving-agent"}},
+    {"tap":{"id":"skill-enable-self-improving-agent"}},
+    {"waitFor":{"id":"skill-change-result","text":"“self-improving-agent”已启用，将从下一轮对话开始可用。"}},
+    {"back":true},
+    {"waitFor":{"id":"skill-manage"}},
+    {"back":true},
+    {"tap":{"id":"pang-settings-row-route_skills"}},
+    {"tap":{"id":"skill-manage"}},
+    {"waitFor":{"text":"已启用"}},
+    {"tap":{"id":"skill-enable-self-improving-agent"}},
+    {"waitFor":{"id":"skill-change-result","text":"已禁用"}}
   ]
 }

@@ -62,7 +62,8 @@ export class FoundationChatRuntime {
     private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
     private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined,
     private takeSupplement:(id:string,runId:string)=>Promise<string>=async()=>'',
-    private plotMemory:(characterId:string)=>Promise<string>=async()=>'') {}
+    private plotMemory:(characterId:string)=>Promise<string>=async()=>'',
+    private skills:()=>string=()=>'') {}
   acceptsSupplement(id:string):boolean{return Boolean(this.executions.get(id)?.acceptsSupplement&&this.active(id));}
   publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
     for(const {activity:a} of this.executions.values()){
@@ -107,7 +108,7 @@ export class FoundationChatRuntime {
         if (stopped) throw new Error('CANCELLED');
         const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId)):'';
         if(stopped)throw new Error('CANCELLED');
-        const guidance=[project,character].filter(Boolean).join('\n\n');
+        const guidance=[project,character,this.skills()].filter(Boolean).join('\n\n');
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
         execution.transport = transport;

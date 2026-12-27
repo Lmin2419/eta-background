@@ -4,6 +4,7 @@ import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/et
 import { projectPangSidebar, PangSidebarProjection } from '../../../core/pang/chat/conversationPane';
 import { PangSpacing as G, PangTypography as T, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
+import { TypedText } from '../../../core/eta/typedText';
 import { renderKey } from '../../../core/eta/renderKey';
 @Builder
 function EmptySidebarRow(_item:ConversationSummaryUi){}
@@ -11,6 +12,9 @@ function EmptySidebarRow(_item:ConversationSummaryUi){}
 export struct PangSidebar {
   @Prop @Watch('refresh') groups:ConversationDrawerGroup[]=[];
   @Require @BuilderParam rowContent:(item:ConversationSummaryUi)=>void=EmptySidebarRow;
+  @Prop query:string='';
+  onFilter:((text:string)=>void)|undefined=undefined;
+  private typed:TypedText=new TypedText();
   onClose:()=>void=()=>{};
   onOpenHistory:()=>void=()=>{};
   onOpenSearch:()=>void=()=>{};
@@ -79,6 +83,13 @@ export struct PangSidebar {
         Text('PANG').fontSize(T.BrandTitle).lineHeight(T.BrandTitleLineHeight).fontFamily(EtaFontFamilies.BrandMedium).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
         this.circle($r('app.media.pang_symbol_chevron_left'),$r('app.string.sidebar_close'),'pang-sidebar-close',this.onClose)
       }.width('100%').padding({left:G.Xl,right:G.Sm,top:G.Sm,bottom:G.Xs})
+      if(this.onFilter){
+        Search({value:this.typed.show(this.query),placeholder:$r('app.string.conversation_search_hint')})
+          .id('eta-conversation-search').searchButton('').fontColor($r('app.color.pang_text_primary'))
+          .backgroundColor($r('app.color.pang_surface_sunken')).margin({left:G.Md,right:G.Md})
+          .onChange((value:string)=>this.onFilter?.(this.typed.typed(value)))
+      }
+      Column(){
       List({space:0}){
         if(this.projection.pinned.length>0){
           ListItem(){this.heading($r('app.string.sidebar_pinned'))}
@@ -92,6 +103,7 @@ export struct PangSidebar {
           ListItem(){this.galleryLink()}
         }
       }.width('100%').layoutWeight(1).padding({left:G.Md,right:G.Md,top:G.Xs,bottom:G.Xs}).scrollBar(BarState.Off).id('pang-sidebar-list')
+      }.id('eta-conversation-list').layoutWeight(1).width('100%')
       this.footer()
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas')).id('pang-sidebar')
   }
