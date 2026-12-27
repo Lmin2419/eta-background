@@ -11,6 +11,7 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
     const user=userMessage(row.id+'-user',row.request);
     if(row.attachments?.length)user.attachments=row.attachments;
     add(user);
+    for(const item of row.supplements||[])add(userMessage(row.id+'-supplement-'+item.id,item.text));
     if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add(step);

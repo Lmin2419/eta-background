@@ -58,7 +58,14 @@
       "screenshot": "mcp-form"
     },
     {
-      "back": true
+      "tap": {
+        "text": "取消"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "服务器地址"
+      }
     },
     {
       "waitFor": {
@@ -66,7 +73,32 @@
       }
     },
     {
-      "back": true
+      "tap": {
+        "a11y": "添加服务器"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "服务器地址"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1.0
+    },
+    {
+      "expectMissing": {
+        "text": "服务器地址"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "还没有 MCP 服务器"
+      }
+    },
+    {
+      "back": true,
+      "settle": 1.0
     },
     {
       "waitFor": {

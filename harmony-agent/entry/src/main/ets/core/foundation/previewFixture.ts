@@ -1,3 +1,4 @@
+import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
 import { ConversationRepository } from '../conversations';
@@ -89,6 +90,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   };
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
   controller = new FoundationController({ chats, profiles, drafts, transport, appearance,
+    toolSettings:new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter),
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),
     attachments:attachmentPreviewShelf(),

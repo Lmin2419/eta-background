@@ -23,7 +23,7 @@ export interface ChatActivity {
   id: string; conversationId: string; text: string; model: string;
   reply: string; reasoning: string; phase: string; error: string; active: boolean;
 }
-interface Execution { activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; transport?:LifecycleTextTransport }
+interface Execution { activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; acceptsSupplement?:boolean; transport?:LifecycleTextTransport }
 
 /** A text run may finish a request it already issued, but cannot start another while hidden.
  * This guard deliberately preserves the optional streaming capability and transport cancellation.
@@ -60,7 +60,9 @@ export class FoundationChatRuntime {
     private diagnostics?: DiagnosticLog, private clock:()=>number=()=>0,
     private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
     private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined,
+    private takeSupplement:(id:string,runId:string)=>Promise<string>=async()=>'',
     private plotMemory:(characterId:string)=>Promise<string>=async()=>'') {}
+  acceptsSupplement(id:string):boolean{return Boolean(this.executions.get(id)?.acceptsSupplement&&this.active(id));}
   publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
     for(const {activity:a} of this.executions.values()){
       const status=a.active?'running':this.chats.get(a.conversationId)?.turns.find(t=>t.id===a.id)?.status;
@@ -73,7 +75,7 @@ export class FoundationChatRuntime {
   active(id?: string): boolean {
     return id ? Boolean(this.executions.get(id)?.activity.active) : [...this.executions.values()].some(e => e.activity.active);
   }
-  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput): string {
+  start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId=''): string {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
     if ([...this.executions.values()].filter(e => e.activity.active).length >= 2) throw new Error('已有两个会话正在回复，请先等待其中一个完成');
@@ -86,7 +88,7 @@ export class FoundationChatRuntime {
     const snapshot = { ...profile, ...foundationReasoningConfig(profile,model,this.preferences(),conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
     const project=projectGuidance(this.chats.projectFor(conversation.projectId||''));
     const secrets: string[] = [];
-    const activity: ChatActivity = { id: this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
+    const activity: ChatActivity = { id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
     let loop: AgentLoop | undefined, stopped = false, admitted = false;
     let resolveAdmission:()=>void=()=>{},rejectAdmission:(error:Error)=>void=()=>{};
     const admission=new Promise<void>((resolve,reject)=>{resolveAdmission=resolve;rejectAdmission=reject;});
@@ -115,6 +117,7 @@ export class FoundationChatRuntime {
         loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
+            if(event.kind==='tool')execution.acceptsSupplement=true;
             const clean = redactSecrets(event.text, secrets);
             if (event.kind === 'stream') { activity.reply = clean; run.capture(clean); projection.update('TEXT',clean); }
             else if (event.kind === 'reasoning') { activity.reasoning = clean; run.capture(clean, true); projection.update('THINKING',clean); }
@@ -123,7 +126,12 @@ export class FoundationChatRuntime {
               projection.step(event,redactSecrets(event.detail||'',secrets));
             }
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
-          }, { allowDevice: false, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts, allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
+          }, { allowDevice: false, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts, 
+            takeSupplement:async()=>{
+              execution.acceptsSupplement=false;
+              if(stopped||!this.foreground)return '';
+              return this.takeSupplement(conversationId,activity.id);
+            },allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);
       }
     }));

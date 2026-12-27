@@ -6,5 +6,9 @@
   {
     "file": "tools45-mcp.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools45-web.json",
+    "page": "pages/FoundationPreview"
   }
 ]

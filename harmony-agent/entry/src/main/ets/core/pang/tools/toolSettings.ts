@@ -1,0 +1,131 @@
+// Ported from data/model/WebToolsSettings.kt and agent/web/ConfigurableWebBackends.kt @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ProfileStorage, SecretStorage } from '../../profiles';
+import { HttpTransport } from '../../model';
+import { RunControl, ToolResult } from '../../types';
+import { redactSecrets } from '../../conversations';
+
+export type Backend='builtin'|'deepseek'|'custom';
+export interface Endpoint {
+  backend:Backend;url:string;key:string;headers:string;method:'GET'|'POST';body:string;
+  path:string;title:string;link:string;snippet:string;
+}
+export interface ToolSettings {
+  disabled:string[];search:Endpoint;fetch:Endpoint;deepKey:string;deepUrl:string;
+}
+function endpoint(search:boolean):Endpoint{
+  return {backend:'builtin',url:'',key:'',headers:'',method:'POST',
+    body:search?'{"query": {{query_json}}, "count": {{count}}}':'{"url": {{url_json}}}',
+    path:search?'results':'content',title:'title',link:'url',snippet:'snippet'};
+}
+export function toolDefaults():ToolSettings{
+  return {disabled:[],search:endpoint(true),fetch:endpoint(false),deepKey:'',deepUrl:'https://api.deepseek.com'};
+}
+function copy<T>(v:T):T{return JSON.parse(JSON.stringify(v));}
+function validUrl(url:string):void{
+  if(!/^https:\/\/[^\s@/?#{}]+(?:[/?][^\s#]*)?$/.test(url)||/[\\\x00-\x1f]/.test(url))throw Error('INVALID_WEB_ENDPOINT');
+}
+function headers(e:Endpoint,key:string):Record<string,string>{
+  const h:Record<string,string>={'Accept':'application/json','Content-Type':'application/json'};
+  for(const line of e.headers.split(/\r?\n/)){
+    if(!line.trim())continue;
+    const i=line.indexOf(':'),k=line.slice(0,i).trim();
+    if(i<=0||!/^[a-zA-Z0-9_-]+$/.test(k)||/^(host|content-length|connection|transfer-encoding|__proto__)$/i.test(k)||line.includes('\r'))throw Error('INVALID_HEADER');
+    h[k]=line.slice(i+1).trim();
+  }
+  if(/[\r\n]/.test(key))throw Error('INVALID_KEY');
+  if(key&&!Object.keys(h).some(k=>k.toLowerCase()==='authorization'))h.Authorization='Bearer '+key;
+  return h;
+}
+function renderBody(e:Endpoint,value:string,count:number):string{
+  const rendered=e.body.replace(/{{(query_json|url_json|count)}}/g,(_,key)=>key==='count'?String(count):JSON.stringify(value));
+  JSON.parse(rendered);return rendered;
+}
+function validate(settings:ToolSettings):void{
+  if(!Array.isArray(settings.disabled)||!settings.disabled.every(n=>typeof n==='string'))throw Error('INVALID_TOOL');
+  for(const e of [settings.search,settings.fetch]){
+    if(!['builtin','deepseek','custom'].includes(e.backend))throw Error('INVALID_BACKEND');
+    if(e.backend==='deepseek'){
+      validUrl(settings.deepUrl);
+      if(!settings.deepKey.trim()||settings.deepUrl.includes('?'))throw Error('INVALID_DEEPSEEK');
+    }
+    if(e.backend==='custom'){
+      validUrl(e.url);headers(e,e.key);
+      if(e.method==='POST')renderBody(e,'example',5);
+      else if(e.method!=='GET')throw Error('INVALID_METHOD');
+    }
+  }
+}
+export class ToolSettingsStore {
+  private current=toolDefaults();
+  private alias='';
+  private tail:Promise<void>=Promise.resolve();
+  constructor(private storage:ProfileStorage,private secrets:SecretStorage,private uuid:()=>string){}
+  snapshot():ToolSettings{return copy(this.current);}
+  async load():Promise<void>{
+    const raw=await this.storage.read();if(!raw)return;
+    const {alias,settings}=JSON.parse(raw) as {alias:string;settings:ToolSettings};
+    if(alias){
+      if(!/^pang-web-[a-z0-9-]+$/i.test(alias))throw Error('INVALID_ALIAS');
+      const keys=JSON.parse(await this.secrets.get(alias)) as string[];
+      if(keys.length!==5||!keys.every(k=>typeof k==='string'))throw Error('INVALID_CREDENTIALS');
+      [settings.deepKey,settings.search.key,settings.search.headers,settings.fetch.key,settings.fetch.headers]=keys;
+    }
+    validate(settings);this.current=settings;this.alias=alias;
+  }
+  save(value:ToolSettings):Promise<void>{
+    const next=copy(value);
+    const write=this.tail.then(async()=>{
+      validate(next);
+      const settings=copy(next),previous=this.alias;
+      const keys=[settings.deepKey,settings.search.key,settings.search.headers,settings.fetch.key,settings.fetch.headers];
+      const alias=keys.some(Boolean)?'pang-web-'+this.uuid():'';
+      settings.deepKey=settings.search.key=settings.search.headers=settings.fetch.key=settings.fetch.headers='';
+      if(alias)await this.secrets.put(alias,JSON.stringify(keys));
+      try{await this.storage.write(JSON.stringify({alias,settings}));}
+      catch(error){if(alias)await this.secrets.remove(alias).catch(()=>{});throw error;}
+      this.current=next;this.alias=alias;
+      if(previous)await this.secrets.remove(previous).catch(()=>{});
+    });
+    this.tail=write.catch(()=>{});return write;
+  }
+}
+function resolve(root:unknown,path:string):unknown{
+  let node=root;
+  for(const part of path.replace(/^\$\.?/,'').split('.').filter(Boolean)){
+    if(!node||typeof node!=='object'||!Object.prototype.hasOwnProperty.call(node,part))return undefined;
+    node=(node as Record<string,unknown>)[part];
+  }
+  return node;
+}
+export async function remoteWeb(http:HttpTransport,settings:ToolSettings,kind:'search'|'fetch',value:string,count:number,control:RunControl):Promise<ToolResult>{
+  const search=kind==='search',deep=settings[kind].backend==='deepseek';
+  const e=deep?endpoint(search):settings[kind];
+  const key=deep?settings.deepKey:e.key;
+  let url=e.url;
+  if(deep){
+    const base=settings.deepUrl.replace(/\/+$/,'');
+    url=base.endsWith('/tools/'+kind)?base:base+(/\/tools$/.test(base)?'/':base.endsWith('/v1')?'/tools/':'/v1/tools/')+kind;
+    if(search)value=Array.from(value).slice(0,128).join('');
+  }else{
+    const marked=/{{(query|url)}}/.test(url);
+    url=url.replace(/{{(query|url|count)}}/g,(_,k)=>k==='count'?String(count):encodeURIComponent(value));
+    if(!marked&&e.method==='GET')url+=(url.includes('?')?'&':'?')+(search?'query=':'url=')+encodeURIComponent(value)+(search?'&count='+count:'');
+  }
+  const h=headers(e,key);validUrl(url);control.check();
+  try{
+    const raw=e.method==='GET'?await http.get!(url,h):await http.post(url,h,deep&&search?JSON.stringify({query:value,count,need_content:false}):renderBody(e,value,count));
+    control.check();
+    if(raw.length>2000000)throw Error('LIMIT');
+    const root:unknown=JSON.parse(raw);
+    const result=resolve(root,e.path);
+    const clean=(v:unknown,n:number)=>typeof v==='string'?redactSecrets(v,Object.values(h).concat(key).filter(Boolean)).slice(0,n):'';
+    if(!search){
+      const text=clean(result,24000);if(!text)throw Error('CONTENT');
+      return {ok:true,data:{url:value,title:clean(resolve(root,e.title),300),text}};
+    }
+    if(!Array.isArray(result))throw Error('RESULTS');
+    const results=result.slice(0,count).map(row=>({title:clean(resolve(row,e.title),300),url:clean(resolve(row,e.link),2048),content:clean(resolve(row,e.snippet),1500)}));
+    return {ok:true,data:{query:value,results}};
+  }catch(_){control.check();return {ok:false,code:'WEB_SERVICE_ERROR',message:'网页服务请求失败，请检查地址、凭据与返回字段'};}
+}

@@ -44,6 +44,7 @@ import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
+  supplements?:import('../conversations').ChatSupplement[];
   attachments?:string[];
   id: string; request: string; reply: string; reasoning: string; model: string; status: string; notice: string;
   active: boolean; resultStatus?: TurnStatus; usage?: TokenUsageUi|null; elapsedMs?: number|null;
@@ -84,6 +85,7 @@ export interface ShellState {
 }
 export interface FoundationDependencies {
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
+  toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   attachments?:AttachmentShelf;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
@@ -126,8 +128,10 @@ export class FoundationController {
   private pickerSession = new ModelPickerSession();
   private modelQuery = '';
   private inputVersion = 0;
+  private recoveredQueue=new Set<string>();
+  private takingSupplement=new Set<string>();
   private queueStates=new Map<string,QueuedMessageUi[]>();
-  private queuedHandoffs=new Map<string,{cancelled:boolean}>();
+  private queuedHandoffs=new Map<string,{cancelled:boolean;item:QueuedMessageUi}>();
   private editAttachments=new Map<string,string[]>();
   private edits=new Map<string,MessageEditUiState>();
   private mutation:MessageMutation|null=null;
@@ -144,7 +148,7 @@ export class FoundationController {
     this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
     this.editor = new ProviderEditor(ports.profiles, ports.drafts, () => ports.transport(), () => this.changed());
     this.community=ports.communityCatalog?new CommunityCatalogStore(ports.communityCatalog,async draft=>(await ports.profiles.save(draft,'',false)).id,()=>this.changed()):undefined;
-    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),async id=>{
+    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
       if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
       return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
     });
@@ -167,7 +171,7 @@ export class FoundationController {
     const chats = this.ports.chats, selected = chats.get(chats.selectedId), id = selected?.id || '';
     const draft = this.ports.drafts.message(id), activity = this.runtime.activity(id), choice = this.selection();
     const rows: MessageRow[] = (selected?.turns || []).map((turn: ChatTurn): MessageRow => ({
-      id: turn.id, request: turn.request, attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
+      id: turn.id, request: turn.request, supplements:turn.supplements, attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
@@ -306,6 +310,14 @@ export class FoundationController {
     await this.action(async () => {
       await this.ports.load();
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
+      if(!this.ready)for(const chat of this.ports.chats.snapshot().conversations){
+        const restored=this.ports.drafts.queue(chat.id).filter(item=>!chat.turns.some(t=>t.id===item.id||t.supplements?.some(s=>s.id===item.id)));
+        if(restored.length){
+          this.queueStates.set(chat.id,restored);
+          restored.forEach(item=>this.recoveredQueue.add(item.id));
+        }
+        this.ports.drafts.setQueue(chat.id,restored);
+      }
       this.ready = true; this.inputVersion++;
     });
     await this.refreshEnvironment();
@@ -442,6 +454,10 @@ export class FoundationController {
   }
   private async forgetAttachments(id:string,keys:Set<string>):Promise<void>{
     this.editAttachments.delete(id);
+    if(!this.ports.chats.get(id)&&this.ports.drafts.queue(id).length){
+      this.queueStates.delete(id);
+      this.ports.drafts.setQueue(id,[]);await this.ports.drafts.flush();
+    }
     if(!this.ports.chats.get(id)&&this.ports.drafts.message(id).attachments?.length){
       this.ports.drafts.setAttachments(id,[]);await this.ports.drafts.flush();
     }
@@ -507,7 +523,7 @@ export class FoundationController {
       if(this.runtime.active()||this.ports.chats.snapshot().conversations.some(c=>c.turns.some(t=>t.status==='running')))throw Error('BACKUP_BUSY');
       await this.ports.backup.apply(plan);
       for(const chat of this.ports.chats.snapshot().conversations)this.runtime.forget(chat.id);
-      this.edits.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
+      this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
       this.ports.drafts.acceptCleared();
       this.ports.profiles.clearSessionKeys();this.ports.profiles.document=plan.profiles;
       this.inputVersion++;this.search='';this.modelQuery='';this.providerSearch='';
@@ -658,8 +674,34 @@ export class FoundationController {
     for(const turn of c?.turns||[]){state.history.push(conversationMessage('user',turn.request));if(turn.reply)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;
   }
-  private queueState(id:string,state:AgentChatUiState):void {this.queueStates.set(id,state.queuedMessages);this.changed();}
-  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean},keys:string[]=[]):Promise<void>{
+  private queueState(id:string,state:AgentChatUiState):void {
+    this.queueStates.set(id,state.queuedMessages);
+    const handoff=this.queuedHandoffs.get(id);
+    this.ports.drafts.setQueue(id,handoff?[handoff.item,...state.queuedMessages]:state.queuedMessages);
+    this.changed();
+  }
+  // A tool round can consume a user supplement at the next provider boundary.
+  // Keep the pending entry until its text and ID have been saved alongside the run.
+  private async takeSupplement(id:string,run:string):Promise<string>{
+    const head=this.queueStates.get(id)?.[0];
+    if(!head?.immediateInterrupt||head.attachments?.length||this.recoveredQueue.has(head.id))return '';
+    this.takingSupplement.add(head.id);
+    try{
+      await this.ports.chats.supplement(id,run,{id:head.id,text:head.content});
+      this.queueState(id,Queue.remove(this.etaState(id),head.id));
+      await this.flush();return head.content;
+    }finally{this.takingSupplement.delete(head.id);}
+  }
+  private steer(id:string,state:AgentChatUiState):void{
+    const head=state.queuedMessages[0];
+    if(head?.attachments?.length){
+      this.queueState(id,Queue.clearInterruptFlags(state));
+      return;
+    }
+    this.queueState(id,state);
+    if(!this.runtime.acceptsSupplement(id))this.runtime.stop(id,undefined,false);
+  }
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[]):Promise<void>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     const choice=this.selection(id);if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
     const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
@@ -670,7 +712,7 @@ export class FoundationController {
     await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
-    this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input);
+    this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
@@ -686,7 +728,7 @@ export class FoundationController {
         const queued=queuedMessage('queue-'+this.ports.uuid(),text,[],[],immediateInterrupt);
         if(keys.length)queued.attachments=keys;
         const state=Queue.enqueue(this.etaState(id),queued);
-        this.queueState(id,state);if(immediateInterrupt)this.runtime.stop(id,undefined,false);
+        if(immediateInterrupt)this.steer(id,state);else this.queueState(id,state);
       }else{
         const edit=this.edits.get(id),target=edit?this.revisionTarget(id,edit.targetMessageId,'regenerate'):null;
         if(edit&&!target)throw new Error('要编辑的消息不存在');
@@ -699,25 +741,36 @@ export class FoundationController {
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
     if(!saved||!this.isForeground)return;
+    const head=this.queueStates.get(id)?.[0];
+    if(!head||this.recoveredQueue.has(head.id))return;
     const next=Queue.pollNextToSendAfterRun(this.etaState(id),stopped);
     if(next.item)await this.submitQueued(id,next.state,next.item);else this.queueState(id,next.state);
   }
   private async submitQueued(id:string,state:AgentChatUiState,item:QueuedMessageUi):Promise<void>{
     // Register before publishing the dequeued state, so even a synchronous Stop listener
     // can invalidate this handoff. A foreground return never clears its cancellation.
-    const handoff={cancelled:!this.isForeground};this.queuedHandoffs.set(id,handoff);this.queueState(id,state);
+    const handoff={cancelled:!this.isForeground,item};this.queuedHandoffs.set(id,handoff);this.queueState(id,state);
     try{await this.submit(id,item.content,'',handoff,item.attachments);}
     catch(e){this.queueStates.set(id,[{...item,immediateInterrupt:false},...(this.queueStates.get(id)||[])]);this.error=e instanceof Error?e.message:'排队消息未发送';this.changed();}
-    finally{if(this.queuedHandoffs.get(id)===handoff)this.queuedHandoffs.delete(id);}
+    finally{
+      if(this.queuedHandoffs.get(id)===handoff){
+        this.queuedHandoffs.delete(id);
+        this.ports.drafts.setQueue(id,this.queueStates.get(id)||[]);
+        await this.flush();
+      }
+    }
   }
   async steerQueued(id:string):Promise<void>{if(this.localSelection.active())return;await this.action(async()=>{
     const conversationId=this.ports.chats.selectedId,state=this.etaState(conversationId);
     if(this.queuedHandoffs.has(conversationId)&&!state.isStreaming)throw Error('排队消息正在准备，请先停止或等待');
     const next=Queue.promoteToInterrupt(state,id);
-    if(!next.item)return;if(state.isStreaming){this.queueState(conversationId,next.state);this.runtime.stop(conversationId,undefined,false);}else await this.submitQueued(conversationId,next.state,next.item);
+    if(!next.item||this.takingSupplement.has(id))return;
+    this.recoveredQueue.delete(id);
+    if(state.isStreaming){this.steer(conversationId,next.state);await this.flush();}
+    else await this.submitQueued(conversationId,next.state,next.item);
   });}
   recallQueued(id:string,currentDraft:string):void{
-    if(this.busy||this.localSelection.active())return;const conversationId=this.ports.chats.selectedId;
+    if(this.busy||this.localSelection.active()||this.takingSupplement.has(id))return;const conversationId=this.ports.chats.selectedId;
     const next=Queue.recallToDraft(this.etaState(conversationId),currentDraft,id);if(!next)return;
     if(next.input.length>8000){this.error='合并后的草稿超过 8000 字符，请先缩短输入内容';this.changed();return;}
     const keys=this.pendingKeys(conversationId).concat(this.queueStates.get(conversationId)?.find(item=>item.id===id)?.attachments||[]);
@@ -727,7 +780,7 @@ export class FoundationController {
     }
     this.ports.drafts.setMessage(conversationId,next.input);this.queueState(conversationId,next);this.inputVersion++;this.changed();void this.flush();
   }
-  removeQueued(id:string):void{if(this.busy||this.localSelection.active())return;const conversationId=this.ports.chats.selectedId;const keys=this.queueStates.get(conversationId)?.find(item=>item.id===id)?.attachments||[];this.queueState(conversationId,Queue.remove(this.etaState(conversationId),id));if(keys.length)void this.discardUnused(conversationId,keys);}
+  removeQueued(id:string):void{if(this.busy||this.localSelection.active()||this.takingSupplement.has(id))return;const conversationId=this.ports.chats.selectedId;const keys=this.queueStates.get(conversationId)?.find(item=>item.id===id)?.attachments||[];this.queueState(conversationId,Queue.remove(this.etaState(conversationId),id));void this.flush();if(keys.length)void this.discardUnused(conversationId,keys);}
   private revisionTarget(id:string,messageId:string,kind:'delete'|'regenerate'):MessageMutation|null{
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return null;
     const turn=this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
