@@ -22,7 +22,11 @@ const fixtures:Partial<Record<ConversationImportSource,string>>={
     {uuid:'c-question',sender:'human',text:'Synthetic Claude question'},
     {uuid:'c-answer',sender:'assistant',content:[{type:'text',text:'Synthetic Claude answer'}]}]}])
 };
-export function createLocalImportFlowFixture():LocalImportFlowFixture {
+const subsetFixture=JSON.stringify(['Keep','Exclude'].map((name,i)=>({uuid:'external-subset-'+i,name:'Import subset '+name,chat_messages:[
+    {uuid:'q-'+i,sender:'human',text:'Synthetic subset '+name+' question'},
+    {uuid:'a-'+i,sender:'assistant',text:'Synthetic subset '+name+' answer'}
+]})));
+export function createLocalImportFlowFixture(subset:boolean=false):LocalImportFlowFixture {
   let seq=0,inputs=0,requests=0,existing='';
   const fixtureNow=1000;
   const next=():string=>'import-flow-'+(++seq);
@@ -41,7 +45,7 @@ export function createLocalImportFlowFixture():LocalImportFlowFixture {
       format:(ms:number)=>new Date(ms).toISOString().slice(11,16),mediumDate:(ms:number)=>new Date(ms).toISOString().slice(0,10)}}),
     testOnlyLocalImportInput:async(source,stillCurrent)=>{
       if(!stillCurrent())return null;
-      inputs++;return fixtures[source]??null;
+      inputs++;return subset&&source==='claude'?subsetFixture:fixtures[source]??null;
     },
     load:async()=>{
       await profiles.load();await chats.load();await drafts.load();
