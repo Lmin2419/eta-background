@@ -1,7 +1,7 @@
 import { http } from '@kit.NetworkKit';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
-import { HttpTransport } from '../core/model';
+import { HttpGetOptions, HttpTransport } from '../core/model';
 
 /** The NetworkKit code (e.g. DNS, TLS, timeout) is what a device report needs; the text stays the same. */
 function errorCode(e:BusinessError|undefined):string{return e&&typeof e.code==='number'?'（错误码 '+e.code+'）':'';}
@@ -49,19 +49,19 @@ export class HarmonyHttpTransport implements HttpTransport {
   async post(url: string, headers: Record<string,string>, body: string): Promise<string> {
     return this.send(url,headers,http.RequestMethod.POST,body);
   }
-  async get(url: string, headers: Record<string,string>): Promise<string> {
-    return this.send(url,headers,http.RequestMethod.GET);
+  async get(url: string, headers: Record<string,string>, options?:HttpGetOptions): Promise<string> {
+    return this.send(url,headers,http.RequestMethod.GET,undefined,options);
   }
-  private async send(url: string, headers: Record<string,string>, method: http.RequestMethod, body?: string): Promise<string> {
+  private async send(url: string, headers: Record<string,string>, method: http.RequestMethod, body?: string, options?:HttpGetOptions): Promise<string> {
     if (deviceInfo.sdkApiVersion < 23) throw new Error('模型网络连接需要 API 23 及以上系统，以禁止携带密钥的自动重定向');
     const request = http.createHttp(); this.request = request;
     try {
       const response = await request.request(url, {
         method: method, header: headers, extraData: body,
-        expectDataType: http.HttpDataType.STRING, connectTimeout: 15000, readTimeout: 60000,
-        usingCache: false, maxRedirects: 0, maxLimit: method===http.RequestMethod.GET?4*1024*1024:2_000_000
+        expectDataType: http.HttpDataType.STRING, connectTimeout: options?.timeoutMs ?? 15000, readTimeout: options?.timeoutMs ?? 60000,
+        usingCache: false, maxRedirects: 0, maxLimit: options?.maxBytes ?? (method===http.RequestMethod.GET?4*1024*1024:2_000_000)
       });
-      if (response.responseCode < 200 || response.responseCode >= 300) {
+      if ((options?.rejectAccepted && response.responseCode === 202) || response.responseCode < 200 || response.responseCode >= 300) {
         throw new Error('模型服务返回 HTTP ' + response.responseCode + '，请检查 API 地址、密钥和额度');
       }
       return response.result as string;

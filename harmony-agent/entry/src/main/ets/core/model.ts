@@ -5,7 +5,8 @@ import { completeFoundationProvider } from './eta/protocol/foundationProviderBri
 import {fetchGeminiCatalog} from './eta/geminiModelCatalog';
 import { ModelReasoningCapabilities } from './eta/protocol/providerTypes';
 
-export interface HttpTransport { post(url: string, headers: Record<string,string>, body: string): Promise<string>; get?(url: string, headers: Record<string,string>): Promise<string>; stream?(url:string,headers:Record<string,string>,body:string,onChunk:(chunk:string)=>boolean|void,onStatus?:(status:number)=>void):Promise<void>; cancel(): void }
+export interface HttpGetOptions { timeoutMs:number; maxBytes:number; rejectAccepted:boolean }
+export interface HttpTransport { post(url: string, headers: Record<string,string>, body: string): Promise<string>; get?(url: string, headers: Record<string,string>, options?:HttpGetOptions): Promise<string>; stream?(url:string,headers:Record<string,string>,body:string,onChunk:(chunk:string)=>boolean|void,onStatus?:(status:number)=>void):Promise<void>; cancel(): void }
 export interface ModelSettings { anthropicVersion?:string; contextWindow?:number;autoCompactionEnabled?:boolean;contextCompaction?:import('./eta/context/textContextRunner').TextContextOptions; sessionId?:string;providerId?:string;providerSourceType?:string;thinkingEnabled?:boolean;reasoningCapabilities?:ModelReasoningCapabilities|null;systemPrompt?:string; baseUrl: string; model: string; apiKey: string; screenshots: boolean; allowInsecureHttp?: boolean; streaming?: boolean; protocol?:ModelProtocol; maxOutputTokens?:number; reasoningEffort?:string;extraHeaders?:Record<string,string> }
 export const field = (type: string, description: string): Record<string,unknown> => ({type, description});
 const observation = field('string','最近一次观察返回的 observation.id');
