@@ -62,6 +62,6 @@ class ChatImageCacheTest {
         assertEquals(0, ChatImageCache.bytes())
         assertNull(ChatImageCache.key("dsh-image:fixture", 768))
         assertNull(ChatImageCache.key("data:" + "a".repeat(524_288), 768))
-        assertNull(decodeDataUrlBitmap("data:image/png;base64,YQ=="))
+        assertNull(decodeDataUrlBitmap("data:image/png;base64,YQ==", 1600))
     }
 }
