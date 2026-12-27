@@ -11,6 +11,27 @@ export class McpServerRepository {
  private alias(id:string):string{return 'eta_mcp_'+id;}
  list():Promise<McpServer[]>{return this.serial(async()=>(await this.read()).sort((a,b)=>a.sortOrder-b.sortOrder));}
  token(id:string):Promise<string>{return this.serial(async()=>{const server=(await this.read()).find(s=>s.id===id);if(!server)throw Error('MCP_SERVER_MISSING');return server.authorizationType==='bearer'?this.secrets.get(this.alias(id)):'';});}
+ // Bind the credential to the exact server the user configured. Never read a new
+ // token for an old endpoint, or let a late discovery overwrite newer switches.
+ chatToken(snapshot:McpServer):Promise<string>{
+   return this.serial(async()=>{
+     const current=(await this.read()).find(s=>s.id===snapshot.id);
+     if(!current?.enabled||JSON.stringify(current)!==JSON.stringify(snapshot))throw Error('MCP_SETTINGS_CHANGED');
+     if(current.authorizationType==='none')return '';
+     if(current.authorizationType!=='bearer')throw Error('MCP_AUTH_UNSUPPORTED');
+     const token=await this.secrets.get(this.alias(current.id));
+     if(!token.trim())throw Error('MCP_SECRET_MISSING');
+     return token;
+   });
+ }
+ saveDiscovery(snapshot:McpServer,updated:McpServer):Promise<void>{
+   return this.serial(async()=>{
+     const values=await this.read(),at=values.findIndex(s=>s.id===snapshot.id);
+     if(at<0||JSON.stringify(values[at])!==JSON.stringify(snapshot))throw Error('MCP_SETTINGS_CHANGED');
+     values[at]=updated;
+     await this.write(values);
+   });
+ }
  private secret(s:McpServer,token:string):Promise<void>{if(/[\r\n\0]/.test(token)||utf8Size(token)>1024)throw Error('MCP_TOKEN_INVALID');return s.authorizationType==='bearer'?this.secrets.put(this.alias(s.id),token):this.secrets.remove(this.alias(s.id));}
  add(server:McpServer,token:string):Promise<McpServer>{return this.serial(async()=>{const values=await this.read(),added={...copy(server),id:server.id||this.uuid(),sortOrder:values.reduce((n,s)=>Math.max(n,s.sortOrder),-1)+1};if(values.some(s=>s.id===added.id))throw Error('MCP_DUPLICATE_ID');await this.secret(added,token);try{await this.write([...values,added]);}catch(_){try{await this.secrets.remove(this.alias(added.id));}catch(_){}throw Error('MCP_SAVE_FAILED');}return copy(added);});}
  update(server:McpServer,token:string|null=null):Promise<void>{return this.serial(()=>this.updateUnlocked(server,token));}
