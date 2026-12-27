@@ -1,7 +1,11 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/data/repository/ModelPresetRepository.kt,
 // ui/screens/settings/ModelPresetsScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import type { AgentModelPickerUiState, AgentModelOptionUi } from '../../eta/modelPicker';
+import type { ModelProfile } from '../../profiles';
 import { ReasoningEffort, REASONING_EFFORTS } from '../../eta/protocol/providerTypes';
+import { foundationReasoningChoices } from '../../eta/foundationReasoningConfig';
+import { renderKey } from '../../eta/renderKey';
 export interface PresetTarget {
   profileId:string;
   modelId:string;
@@ -44,6 +48,20 @@ export function parseModelPresets(raw:string):PresetDocument{
 }
 function same(a:ModelPreset,b:ModelPreset):boolean{
   return a.id===b.id&&a.name===b.name&&a.profileId===b.profileId&&a.modelId===b.modelId&&a.effort===b.effort;
+}
+/** Exact locally visible available provider/model pair; no fallback based on label or model ID alone. */
+export function availablePresetModel(profiles:readonly ModelProfile[],picker:AgentModelPickerUiState,t:PresetTarget):AgentModelOptionUi|null{
+  if(!validTarget(t))return null;
+  const option=picker.providerGroups.find(group=>group.providerId===t.profileId)?.models.find(model=>model.modelId===t.modelId);
+  const profile=profiles.find(p=>p.id===t.profileId);
+  if(!option||!profile||profile.isEnabled===false||profile.metadata?.find(model=>model.id===t.modelId)?.enabled===false)return null;
+  if(t.effort!==null&&!foundationReasoningChoices(profile,t.modelId).includes(t.effort))return null;
+  return option;
+}
+/** Recreate the captured visible group when its bounded displayed row identities change.
+ * Provider/model identity and raw configuration are deliberately not included. */
+export function presetGroupRenderKey(rows:readonly ModelPreset[]):string{
+  return renderKey('preset-group',rows.map(row=>[row.id,row.name,row.effort]));
 }
 /** One host-owned repository instance serializes all operations on the fixed document.
  * Only ID/name/provider/model/effort persist; credentials, addresses, messages and tools never enter it.

@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {modelContextPreviewFixture} from '../../../entry/src/main/ets/core/pang/model/modelContextPreviewFixture';
+test('existing isolated provider/model UI fixture stages context only and saves local disabled metadata without transport',async()=>{
+ const f=modelContextPreviewFixture(),c=f.controller;await f.initializeLocal();
+ assert.equal(c.snapshot().screen,'provider');
+ assert.equal(c.snapshot().editor.draft.apiKey,'');assert.equal(c.snapshot().editor.draft.isEnabled,false);
+ assert.equal(f.persistedContext(),128000);assert.equal(f.disabledEmptyKey(),true);assert.equal(f.metadataUnchanged(),true);
+ c.editor.tab('models');
+ const model=c.editor.models()[0];
+ assert.equal(c.editor.editModel(model.id,model.id,model.displayName,'512000',!!model.vision),true);
+ assert.equal(c.editor.models()[0].contextWindow,512000);
+ assert.equal(f.persistedContext(),128000);
+ await c.saveProvider();
+ assert.equal(f.persistedContext(),512000);assert.equal(f.metadataUnchanged(),true);assert.equal(f.disabledEmptyKey(),true);
+ assert.equal(c.back(),true);await f.openLocal();c.editor.tab('models');
+ assert.equal(c.editor.models()[0].contextWindow,512000);assert.equal(c.snapshot().editor.draft.apiKey,'');
+ assert.equal(f.secretAttempts(),0);assert.equal(f.transportAttempts(),0);assert.equal(f.requestAttempts(),0);
+ await c.flush();
+});

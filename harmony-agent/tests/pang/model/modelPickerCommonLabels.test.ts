@@ -47,8 +47,11 @@ test('common picker projects only known exact metadata and override; unknown and
 test('common model capability labels have exactly the three fixed Android reference keys in each locale',()=>{
   const reference=JSON.parse(readFileSync(new URL('./picker-labels-resources.reference',import.meta.url),'utf8'));
   for(const locale of ['base','en_US','zh_Hant']){
-    const {string}=JSON.parse(readFileSync(new URL('../../../entry/src/main/resources/'+locale+'/element/pang_model_picker_labels_reference_string.json',import.meta.url),'utf8'));
+    const {string}=JSON.parse(readFileSync(new URL('../../../entry/src/main/resources/'+locale+'/element/pang_model_picker_reference_string.json',import.meta.url),'utf8'));
     assert.deepEqual(Object.keys(reference.locales[locale]),['eta_vision','eta_reasoning','eta_tools']);
-    assert.deepEqual(Object.fromEntries(string.map((e:{name:string;value:string})=>[e.name,e.value])),Object.fromEntries(Object.entries(reference.locales[locale]).map(([k,v])=>[k,(v as {value:string}).value])));
+    // 三个标签与模型面板共用一份资源（重名会被 restool 拒绝），这里只取这三个键，并要求各出现一次。
+    const labels=string.filter((e:{name:string;value:string})=>Object.hasOwn(reference.locales[locale],e.name));
+    assert.equal(labels.length,3);
+    assert.deepEqual(Object.fromEntries(labels.map((e:{name:string;value:string})=>[e.name,e.value])),Object.fromEntries(Object.entries(reference.locales[locale]).map(([k,v])=>[k,(v as {value:string}).value])));
   }
 });

@@ -35,7 +35,7 @@ test('bounded latest twenty, no device/running rows, invalid/missing wall time s
 });
 
 test('Android string manifest matches dedicated three-language resources with no duplicate key',()=>{
-  const root=new URL('../../../entry/src/main/resources/',import.meta.url),manifest=JSON.parse(readFileSync(new URL('RESOURCE_REFERENCES.json',import.meta.url),'utf8')) as {keys:string[];sources:{locale:string;values:string[]}[]};
+  const root=new URL('../../../entry/src/main/resources/',import.meta.url),manifest=JSON.parse(readFileSync(new URL('RESOURCE_REFERENCES.source',import.meta.url),'utf8')) as {keys:string[];sources:{locale:string;values:string[]}[]};
   for(const s of manifest.sources){const rows=JSON.parse(readFileSync(new URL(s.locale+'/element/pang41_tasks_string.json',root),'utf8')).string as {name:string;value:string}[];
     assert.deepEqual(rows,manifest.keys.map((name,i)=>({name,value:s.values[i]})));}
 });

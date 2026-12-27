@@ -197,14 +197,6 @@
         "shell"
       ]
     },
-    "25-pang-probe-local.json": {
-      "name": "25-pang-probe-local",
-      "original_sha256": "5b02b0fa4cdd6d51e556d16095aa0ece1997258a0a5ee93376f9d03f2553780b",
-      "accepted_sha256": "5b02b0fa4cdd6d51e556d16095aa0ece1997258a0a5ee93376f9d03f2553780b",
-      "lines": [
-        "base"
-      ]
-    },
     "26-pang-local-task-center.json": {
       "name": "26-pang-local-task-center",
       "original_sha256": "ea28909865b1cc203aae989cf4cfe9ebbff6b36ef1065f9132a831c50b66335f",
@@ -422,6 +414,13 @@
         "data"
       ],
       "accepted_sha256": "429cee9223bdf210901b8985e001accb96b02d7d3d0c9632ae95f08d52f3a0e6"
+    },
+    "25-pang-trial.json": {
+      "name": "25-pang-trial",
+      "lines": [
+        "base"
+      ],
+      "accepted_sha256": "cc03954bab76133f90eabe5f7093fc31dc12ffa12b3895642e36d9dae6a65d93"
     }
   }
 }

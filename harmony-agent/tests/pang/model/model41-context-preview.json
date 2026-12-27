@@ -1,0 +1,241 @@
+{
+  "name": "model41-context-preview",
+  "page": "pages/PangModelContextPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "Fixture Context"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "provider-api-key",
+        "text": ""
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-models-tab"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Example Model"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "128K 上下文"
+      }
+    },
+    {
+      "dump": "context-model-original"
+    },
+    {
+      "tap": {
+        "a11y": "编辑模型参数"
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextInput",
+        "text": "128000"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "512K"
+      },
+      "timeout": 15
+    },
+    {
+      "dump": "context-existing-presets"
+    },
+    {
+      "tap": {
+        "text": "512K"
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextInput",
+        "text": "512000"
+      },
+      "timeout": 15
+    },
+    {
+      "dump": "context-selected-512k"
+    },
+    {
+      "tap": {
+        "text": "确认"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "512K 上下文"
+      },
+      "timeout": 15
+    },
+    {
+      "dump": "context-draft-512k"
+    },
+    {
+      "tap": {
+        "text": "保存配置"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "服务已保存"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "context41-persisted",
+        "text": "512000"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "context41-disabled-empty-key",
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-metadata-unchanged",
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-secret-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-transport-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-request-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "dump": "context-persisted-local"
+    },
+    {
+      "tap": {
+        "id": "context41-open-local"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "Fixture Context"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "provider-api-key",
+        "text": ""
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-models-tab"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "512K 上下文"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "编辑模型参数"
+      }
+    },
+    {
+      "waitFor": {
+        "type": "TextInput",
+        "text": "512000"
+      },
+      "timeout": 15
+    },
+    {
+      "dump": "context-reopened-512k"
+    },
+    {
+      "tap": {
+        "text": "取消"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "context41-persisted",
+        "text": "512000"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "context41-disabled-empty-key",
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-metadata-unchanged",
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-secret-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-transport-attempts",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "context41-request-attempts",
+        "text": "0"
+      }
+    }
+  ]
+}

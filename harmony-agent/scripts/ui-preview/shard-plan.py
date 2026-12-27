@@ -12,7 +12,7 @@ import shutil
 import sys
 
 SHARDS = 5
-LEGACY_SCENE_COUNT = 44
+LEGACY_SCENE_COUNT = 43  # 25 号换成了真的试一试（approved_new_root）
 LEGACY_SOURCE_SHA="926a07c48f4f6147489b3be64026ef10576a42b9"
 SCOPE_CATALOG=json.loads(Path(__file__).with_name("legacy-scene-scope.json").read_text(encoding="utf-8"))
 SAFE_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.json\Z")

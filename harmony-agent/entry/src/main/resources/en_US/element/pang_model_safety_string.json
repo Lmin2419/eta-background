@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_model_reset_address_changed",
+      "value": "Restore the default settings and official model catalog for “%1$s”. The API key for the old address will not be kept. Enter it again."
+    }
+  ]
+}

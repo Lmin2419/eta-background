@@ -8,7 +8,7 @@ import { EtaTextButton } from './EtaControls';
 // and onDidDisappear is onDismissFinished. Both Eta window/overlay variants use the same panel.
 @Component
 export struct EtaDialogContent {
-  @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
+  @Provide({allowOverride:'etaPreferenceTheme'}) preferenceTheme: boolean = true;
   @Prop title: ResourceStr = '';
   @Prop summary: ResourceStr = '';
   @BuilderParam content: () => void = EmptyEtaSlot;

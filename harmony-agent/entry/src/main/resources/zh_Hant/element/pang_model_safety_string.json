@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_model_reset_address_changed",
+      "value": "將恢復「%1$s」的預設設定和官方模型清單。舊位址的 API Key 不會保留，請重新填寫。"
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "reference": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "locales": {
+    "base": {
+      "eta_vision": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "视觉"
+      },
+      "eta_reasoning": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "思考"
+      },
+      "eta_tools": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "工具"
+      },
+      "eta_effort_off": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "关"
+      },
+      "eta_manage_models_ellipsis": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "管理模型…"
+      },
+      "hig_reasoning": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "思考强度"
+      },
+      "eta_effort_auto": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "自动"
+      },
+      "eta_effort_minimal": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "最少"
+      },
+      "eta_effort_low": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "低"
+      },
+      "eta_effort_medium": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "中"
+      },
+      "eta_effort_high": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "高"
+      },
+      "eta_effort_xhigh": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "很高"
+      },
+      "eta_effort_max": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "最高"
+      },
+      "eta_effort_faster": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "更快"
+      },
+      "eta_effort_deeper": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "更深入"
+      }
+    },
+    "en_US": {
+      "eta_vision": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Vision"
+      },
+      "eta_reasoning": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Reasoning"
+      },
+      "eta_tools": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Tools"
+      },
+      "eta_effort_off": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Off"
+      },
+      "eta_manage_models_ellipsis": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Manage models…"
+      },
+      "hig_reasoning": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Thinking Level"
+      },
+      "eta_effort_auto": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Auto"
+      },
+      "eta_effort_minimal": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Minimal"
+      },
+      "eta_effort_low": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Low"
+      },
+      "eta_effort_medium": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Medium"
+      },
+      "eta_effort_high": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "High"
+      },
+      "eta_effort_xhigh": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Very high"
+      },
+      "eta_effort_max": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Maximum"
+      },
+      "eta_effort_faster": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Faster"
+      },
+      "eta_effort_deeper": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Deeper"
+      }
+    },
+    "zh_Hant": {
+      "eta_vision": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "視覺"
+      },
+      "eta_reasoning": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "思考"
+      },
+      "eta_tools": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "工具"
+      },
+      "eta_effort_off": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "關"
+      },
+      "eta_manage_models_ellipsis": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "管理模型…"
+      },
+      "hig_reasoning": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "思考強度"
+      },
+      "eta_effort_auto": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "自動"
+      },
+      "eta_effort_minimal": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "最少"
+      },
+      "eta_effort_low": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "低"
+      },
+      "eta_effort_medium": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "中"
+      },
+      "eta_effort_high": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "高"
+      },
+      "eta_effort_xhigh": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "很高"
+      },
+      "eta_effort_max": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "最高"
+      },
+      "eta_effort_faster": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "更快"
+      },
+      "eta_effort_deeper": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "更深入"
+      }
+    }
+  }
+}

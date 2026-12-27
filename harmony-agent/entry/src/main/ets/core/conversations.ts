@@ -149,13 +149,15 @@ export class ConversationRepository {
     const rows:CompletedLocalChatMetadata[]=[];
     const known=(value:number|undefined):number|null=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000?value:null;
     for(const c of this.state.conversations){
+      if(c.mode!=='chat')continue;
       for(const turn of c.turns){
         // Local model admission requires a non-empty label; text imports
         // deliberately lack one and use the import timestamp, not a run time.
         if(turn.mode!=='chat'||turn.status==='running'||!turn.modelLabel.trim())continue;
         const startedAt=known(turn.startedAt);
         const end=turn.status==='interrupted'?null:known(turn.endedAt);
-        const endedAt=end!==null&&startedAt!==null&&end<startedAt?null:end;
+        // Without a valid start the recorded end cannot be trusted either.
+        const endedAt=end!==null&&startedAt!==null&&end>=startedAt?end:null;
         rows.push({conversationId:c.id,runId:turn.id,title:c.title,mode:'chat',status:turn.status,startedAt,endedAt});
         // Maintain a bounded window, newest known completion first; unknown
         // times remain unknown and order ties keep stored traversal order.

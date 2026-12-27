@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { ConversationRepository, ConversationDocument, CompletedLocalChatMetadata } from '../../../entry/src/main/ets/core/conversations';
 import { previewSelectedConversationJson } from '../../../entry/src/main/ets/core/import/conversationPreview';
 class Memory { raw='';writes=0; async read(){return this.raw;}async write(raw:string){this.raw=raw;this.writes++;} }
-const keys=['conversationId','endedAt','mode','runId','status','title'];
+const keys=['conversationId','endedAt','mode','runId','startedAt','status','title'];
 function assertNarrow(rows:CompletedLocalChatMetadata[]):void{
   for(const row of rows)assert.deepEqual(Object.keys(row).sort(),keys);
-  assert.doesNotMatch(JSON.stringify(rows),/PRIVATE_FIXTURE|duration|startedAt|provider|modelLabel|request|reply|notice|steps|execution|origin/);
+  assert.doesNotMatch(JSON.stringify(rows),/PRIVATE_FIXTURE|duration|provider|modelLabel|request|reply|notice|steps|execution|origin/);
 }
 test('actual repository unloaded vs empty, stored completed/stopped/failed/interrupted and recovery end unknown; projection neither writes nor publishes',async()=>{
   const memory=new Memory();let time=1000,seq=0,changed=0;const id=()=>`own-${++seq}`;const repo=new ConversationRepository(memory,id,()=>time,()=>{changed++;});

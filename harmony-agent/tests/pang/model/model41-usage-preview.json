@@ -1,0 +1,452 @@
+{
+  "name": "model41-usage-preview",
+  "page": "pages/PangUsagePreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "usage41-fixture-calendar",
+        "text": "2026-12-25 (synthetic)"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-unchanged",
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-writes",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-recorded-reads",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-empty-reads",
+        "text": "0"
+      }
+    },
+    {
+      "tap": {
+        "id": "usage41-open-empty"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "聊一次或做完一个任务，这里就有数字了"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-usage-today-card"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-usage-refresh"
+      }
+    },
+    {
+      "dump": "usage-empty-real"
+    },
+    {
+      "tap": {
+        "id": "pang-usage-refresh"
+      },
+      "expectChange": false
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "usage41-fixture-calendar",
+        "text": "2026-12-25 (synthetic)"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-unchanged",
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-writes",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-empty-reads",
+        "text": "2"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-recorded-reads",
+        "text": "0"
+      }
+    },
+    {
+      "tap": {
+        "id": "usage41-open-recorded"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "今天已记录的令牌",
+        "within": {
+          "id": "pang-usage-today-card"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-usage-today-total",
+        "text": "30"
+      }
+    },
+    {
+      "expect": {
+        "text": "24",
+        "within": {
+          "id": "pang-usage-input"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "6",
+        "within": {
+          "id": "pang-usage-output"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "—",
+        "within": {
+          "id": "pang-usage-cache"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "缓存命中（暂无记录）",
+        "within": {
+          "id": "pang-usage-cache"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "已记录 2 轮",
+        "within": {
+          "id": "pang-usage-today-card"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "用量未知",
+        "within": {
+          "id": "pang-usage-today-card"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-usage-selected-day",
+        "text": "12/25：30 tokens"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "usage-recorded-chart"
+    },
+    {
+      "tap": {
+        "id": "pang-usage-chart-day-5"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-usage-selected-day",
+        "text": "12/24：0 tokens"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "已记录 1 轮",
+        "within": {
+          "id": "pang-usage-week-card"
+        }
+      }
+    },
+    {
+      "dump": "usage-real-zero"
+    },
+    {
+      "tap": {
+        "id": "pang-usage-chart-day-4"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-usage-selected-day",
+        "text": "12/23：— tokens"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "另有 1 轮用量未知",
+        "within": {
+          "id": "pang-usage-week-card"
+        }
+      }
+    },
+    {
+      "dump": "usage-unknown"
+    },
+    {
+      "tap": {
+        "id": "pang-usage-chart-day-3"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-usage-selected-day",
+        "text": "12/22：60 tokens"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-usage-table-toggle"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-usage-table-day-0"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "12/19：— tokens",
+        "within": {
+          "id": "pang-usage-table-day-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "12/20：— tokens",
+        "within": {
+          "id": "pang-usage-table-day-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "12/21：— tokens",
+        "within": {
+          "id": "pang-usage-table-day-2"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "12/22：60 tokens",
+        "within": {
+          "id": "pang-usage-table-day-3"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "12/23：— tokens",
+        "within": {
+          "id": "pang-usage-table-day-4"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "12/24：0 tokens",
+        "within": {
+          "id": "pang-usage-table-day-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "12/25：30 tokens",
+        "within": {
+          "id": "pang-usage-table-day-6"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "另有 1 轮用量未知",
+        "within": {
+          "id": "pang-usage-table-day-4"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "已记录 1 轮",
+        "within": {
+          "id": "pang-usage-table-day-5"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "已记录 2 轮",
+        "within": {
+          "id": "pang-usage-table-day-6"
+        }
+      }
+    },
+    {
+      "dump": "usage-recorded-table"
+    },
+    {
+      "swipe": {
+        "direction": "up",
+        "distance": 0.65,
+        "on": {
+          "type": "Scroll"
+        },
+        "duration": 0.45
+      }
+    },
+    {
+      "waitFor": {
+        "text": "Example Model",
+        "within": {
+          "id": "pang-usage-model-0"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "90",
+        "within": {
+          "id": "pang-usage-model-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "已记录 4 轮",
+        "within": {
+          "id": "pang-usage-model-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "未记录模型",
+        "within": {
+          "id": "pang-usage-model-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "—",
+        "within": {
+          "id": "pang-usage-model-1"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "另有 1 轮用量未知",
+        "within": {
+          "id": "pang-usage-model-1"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-usage-refresh"
+      },
+      "timeout": 10
+    },
+    {
+      "dump": "usage-models-refresh"
+    },
+    {
+      "tap": {
+        "id": "pang-usage-refresh"
+      },
+      "expectChange": false
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "usage41-fixture-calendar",
+        "text": "2026-12-25 (synthetic)"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-unchanged",
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-writes",
+        "text": "0"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-recorded-reads",
+        "text": "2"
+      }
+    },
+    {
+      "expect": {
+        "id": "usage41-fixture-empty-reads",
+        "text": "2"
+      }
+    },
+    {
+      "dump": "usage-real-read-receipt"
+    }
+  ]
+}

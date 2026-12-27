@@ -1,5 +1,45 @@
 [
   {
+    "file": "model41-picker-preview.json",
+    "page": "pages/PangModelPickerPreview"
+  },
+  {
+    "file": "model41-picker-dark.json",
+    "page": "pages/PangModelPickerPreview"
+  },
+  {
+    "file": "model41-picker-cover.json",
+    "page": "pages/PangModelPickerPreview"
+  },
+  {
+    "file": "model41-provider-preview.json",
+    "page": "pages/PangModelProviderPreview"
+  },
+  {
+    "file": "model41-provider-dark.json",
+    "page": "pages/PangModelProviderPreview"
+  },
+  {
+    "file": "model41-provider-cover.json",
+    "page": "pages/PangModelProviderPreview"
+  },
+  {
+    "file": "model41-presets-preview.json",
+    "page": "pages/PangModelPresetPreview"
+  },
+  {
+    "file": "model41-usage-preview.json",
+    "page": "pages/PangUsagePreview"
+  },
+  {
+    "file": "model41-catalog-preview.json",
+    "page": "pages/PangModelCatalogPreview"
+  },
+  {
+    "file": "model41-context-preview.json",
+    "page": "pages/PangModelContextPreview"
+  },
+  {
     "file": "model41-common-usage-chart-preview.json",
     "page": "pages/PangUsageCommonPreview"
   },

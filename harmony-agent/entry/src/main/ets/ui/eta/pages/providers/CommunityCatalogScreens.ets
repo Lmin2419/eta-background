@@ -50,6 +50,10 @@ export struct CommunityCatalogProviderScreen {
   @Builder private importButton(){EtaTextButton({text:$r('app.string.eta_catalog_import',this.state.catalog.selectedIds.length),isEnabled:!!this.state.catalog.selection&&!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>{void this.controller?.importCommunity();}})}
   @Builder private providerInfo(){Column(){
     EtaPreferenceRow({title:$r('app.string.ui_name_1be7ae'),summary:this.state.catalog.selection?.name||''});EtaPreferenceDivider({hasLeading:false})
+    // The existing local catalog imports only the fixed Chat Completions protocol.
+    if(this.state.catalog.selection){
+      EtaPreferenceRow({controlId:'catalog41-protocol-row',title:$r('app.string.provider_i18n_api_protocol'),summary:'OpenAI Chat Completions'});EtaPreferenceDivider({hasLeading:false})
+    }
     EtaPreferenceRow({title:$r('app.string.eta_provider_base_url'),summary:this.state.catalog.selection?.baseUrl||''})
   }}
   @Builder private body(){List(){

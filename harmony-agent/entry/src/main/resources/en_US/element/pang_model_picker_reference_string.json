@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "eta_vision",
+      "value": "Vision"
+    },
+    {
+      "name": "eta_reasoning",
+      "value": "Reasoning"
+    },
+    {
+      "name": "eta_tools",
+      "value": "Tools"
+    },
+    {
+      "name": "eta_effort_off",
+      "value": "Off"
+    },
+    {
+      "name": "eta_manage_models_ellipsis",
+      "value": "Manage models…"
+    },
+    {
+      "name": "hig_reasoning",
+      "value": "Thinking Level"
+    },
+    {
+      "name": "eta_effort_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "eta_effort_minimal",
+      "value": "Minimal"
+    },
+    {
+      "name": "eta_effort_low",
+      "value": "Low"
+    },
+    {
+      "name": "eta_effort_medium",
+      "value": "Medium"
+    },
+    {
+      "name": "eta_effort_high",
+      "value": "High"
+    },
+    {
+      "name": "eta_effort_xhigh",
+      "value": "Very high"
+    },
+    {
+      "name": "eta_effort_max",
+      "value": "Maximum"
+    },
+    {
+      "name": "eta_effort_faster",
+      "value": "Faster"
+    },
+    {
+      "name": "eta_effort_deeper",
+      "value": "Deeper"
+    }
+  ]
+}
