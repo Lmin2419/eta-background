@@ -7,6 +7,7 @@ import android.accessibilityservice.AccessibilityService.ScreenshotResult
 import android.accessibilityservice.AccessibilityService.TakeScreenshotCallback
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -345,7 +346,7 @@ internal class AccessibilityScreenshotCapture(
     ): Bitmap? {
         var merged: Bitmap? = null
         return try {
-            val output = Bitmap.createBitmap(screenWidth, screenHeight, Bitmap.Config.ARGB_8888)
+            val output = createBitmap(screenWidth, screenHeight, Bitmap.Config.ARGB_8888)
             merged = output
             val canvas = Canvas(output)
             canvas.drawColor(Color.BLACK)

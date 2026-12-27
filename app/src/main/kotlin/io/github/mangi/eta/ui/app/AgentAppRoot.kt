@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 import android.view.KeyEvent
+import androidx.core.content.edit
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -750,7 +751,7 @@ fun AgentAppRoot(
         if (!Onboarding.autoShowEnabled ||
             hubPrefs.getBoolean(Onboarding.PREF_SEEN, false)) return@LaunchedEffect
         val ready = onboardingModelReady()
-        hubPrefs.edit().putBoolean(Onboarding.PREF_SEEN, true).apply()
+        hubPrefs.edit { putBoolean(Onboarding.PREF_SEEN, true) }
         if (Onboarding.shouldAutoShow(seen = false, modelReady = ready)) pushRoute(AppRoute.Onboarding)
     }
 

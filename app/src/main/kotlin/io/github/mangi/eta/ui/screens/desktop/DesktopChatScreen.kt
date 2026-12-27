@@ -1,6 +1,6 @@
 package io.github.mangi.eta.ui.screens.desktop
 
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.activity.result.contract.ActivityResultContracts
@@ -862,13 +862,13 @@ internal fun DesktopChatScreen(
 private const val MAX_FILE_BASE64 = 14_000_000
 
 private fun displayNameOf(context: Context, uri: String): String = runCatching {
-    context.contentResolver.query(Uri.parse(uri), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+    context.contentResolver.query(uri.toUri(), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
     }
 }.getOrNull() ?: uri.substringAfterLast('/').ifBlank { "file" }
 
 private fun readFile(context: Context, reference: AgentFileReference): DesktopFile? = runCatching {
-    val bytes = context.contentResolver.openInputStream(Uri.parse(reference.absolutePath))?.use { it.readBytes() } ?: return null
+    val bytes = context.contentResolver.openInputStream(reference.absolutePath.toUri())?.use { it.readBytes() } ?: return null
     DesktopFile(reference.displayName, Base64.encodeToString(bytes, Base64.NO_WRAP))
 }.getOrNull()
 

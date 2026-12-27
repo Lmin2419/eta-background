@@ -2,7 +2,7 @@ package io.github.mangi.eta.ui
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
+import androidx.core.graphics.drawable.toDrawable
 import android.os.Build
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
@@ -278,8 +278,7 @@ class MainActivity : ComponentActivity() {
     private fun updateSystemBars(isDark: Boolean) {
         latestResolvedDarkMode = isDark
         // 不重建就不会重新套主题，窗口底色要自己跟着换（转场、键盘动画时露出来的那一圈）。
-        window.setBackgroundDrawable(ColorDrawable(
-            if (isDark) 0xFF1F1E1D.toInt() else Color.WHITE))
+        window.setBackgroundDrawable((if (isDark) 0xFF1F1E1D.toInt() else Color.WHITE).toDrawable())
         val style = if (isDark) {
             SystemBarStyle.dark(Color.TRANSPARENT)
         } else {
