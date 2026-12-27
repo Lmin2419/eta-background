@@ -35,6 +35,7 @@ import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow
+import io.github.mangi.eta.agent.overlay.CapsuleSeat
 import io.github.mangi.eta.agent.overlay.HiddenCapsules
 import io.github.mangi.eta.agent.overlay.OverlayOrientation
 import io.github.mangi.eta.config.Prefs
@@ -158,6 +159,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
         }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        CapsuleSeat.attach(this) { updateCapsule(emptyList()) }
         ensureChannels(this)
         startInForeground(buildOngoing(LinkSummary()))
         DesktopBridge.acquire(this)
@@ -239,6 +241,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     override fun onDestroy() {
         Prefs.localAgentPreferences()?.unregisterOnSharedPreferenceChangeListener(placementListener)
+        CapsuleSeat.detach(this)
         unregisterReceiver(screenReceiver)
         rotationWatcher.stop()
         orientation.clear()
@@ -316,7 +319,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun phoneTaskOpenWithGrace(): kotlinx.coroutines.flow.Flow<Boolean> {
         var seenOpen = false
-        return io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen.transformLatest { open ->
+        return combine(io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen,
+            CapsuleSeat.occupied) { task, window -> task || window }.distinctUntilChanged().transformLatest { open ->
             if (open) { seenOpen = true; emit(true) }
             else {
                 if (seenOpen) { emit(true); kotlinx.coroutines.delay(PHONE_GRACE_MS) }
@@ -453,7 +457,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     /** 有任务就显示（更新列表），没有就收掉。要无障碍浮层或悬浮窗权限，和手机任务的胶囊一样。 */
     private fun updateCapsule(tasks: List<DesktopCapsuleTask>) {
-        if (tasks.isEmpty()) {
+        if (tasks.isEmpty() || CapsuleSeat.occupied.value) {
             phoneQuestion.dismiss()
             capsule?.update(emptyList())
             capsule = null

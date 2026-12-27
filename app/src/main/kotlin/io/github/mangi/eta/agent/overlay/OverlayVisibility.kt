@@ -163,3 +163,35 @@ internal class OverlaySignalHistory {
 
     companion object { val local = OverlaySignalHistory() }
 }
+
+/** 通知可能静默或尚在节流队列。手机挂窗前先同步腾位，不能靠通知到达顺序。 */
+internal object CapsuleSeat {
+    private var phone: Any? = null
+    private var desktop: Any? = null
+    private var yieldDesktop: (() -> Unit)? = null
+    val occupied = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    fun attach(owner: Any, hide: () -> Unit) {
+        desktop = owner
+        yieldDesktop = hide
+        if (phone != null) hide()
+    }
+
+    fun detach(owner: Any) {
+        if (desktop !== owner) return
+        desktop = null
+        yieldDesktop = null
+    }
+
+    fun claim(owner: Any) {
+        phone = owner
+        occupied.value = true
+        yieldDesktop?.invoke()
+    }
+
+    fun release(owner: Any) {
+        if (phone !== owner) return
+        phone = null
+        occupied.value = false
+    }
+}
