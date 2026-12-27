@@ -2,7 +2,7 @@ package io.github.mangi.eta.agent.runtime
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.widget.Toast
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
@@ -381,7 +381,7 @@ internal class AgentRuntimeRunExecutor(
                 settings = ActionSafetySettings::snapshot,
                 resolveUriPackage = { uri ->
                     appContext.packageManager.resolveActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse(uri)),
+                        Intent(Intent.ACTION_VIEW, uri.toUri()),
                         PackageManager.MATCH_DEFAULT_ONLY,
                     )?.activityInfo?.packageName
                 },

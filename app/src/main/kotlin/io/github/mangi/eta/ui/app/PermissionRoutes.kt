@@ -7,7 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +69,7 @@ internal fun NavEntryBuilder.permissionEntries(
                             "all_files" -> {
                                 val opened = startActivityIfAvailable(context, Intent(
                                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                    Uri.parse("package:${context.packageName}"),
+                                    "package:${context.packageName}".toUri(),
                                 )) || startActivityIfAvailable(context, Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                                 if (!opened) openAppDetailsSettings(context)
                             }
@@ -104,7 +104,7 @@ internal fun NavEntryBuilder.permissionEntries(
                                     context.startActivity(
                                         Intent(
                                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                            Uri.parse("package:${context.packageName}")
+                                            "package:${context.packageName}".toUri()
                                         )
                                     )
                                 }
@@ -125,7 +125,7 @@ internal fun NavEntryBuilder.permissionEntries(
                                             context.startActivity(
                                                 Intent(
                                                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                                    Uri.parse("package:${context.packageName}")
+                                                    "package:${context.packageName}".toUri()
                                                 )
                                             )
                                         }
@@ -189,6 +189,6 @@ private fun startActivityIfAvailable(context: Context, intent: Intent): Boolean 
 internal fun openAppDetailsSettings(context: Context) {
     startActivityIfAvailable(
         context,
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()),
     )
 }

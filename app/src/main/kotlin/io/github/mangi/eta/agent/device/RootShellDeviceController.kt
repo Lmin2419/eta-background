@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.device
 
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import android.os.Looper
 import android.util.Base64
 import io.github.mangi.eta.agent.device.adb.WirelessAdb
@@ -820,7 +821,7 @@ internal class RootShellDeviceController(
         try {
             if (!capture.complete || !service.matchesForegroundWindow(pkg, window)) return null
             val scale = minOf(1.0, 960.0 / maxOf(bitmap.width, bitmap.height))
-            val scaled = Bitmap.createScaledBitmap(bitmap, maxOf(1, (bitmap.width * scale).toInt()),
+            val scaled = bitmap.scale(maxOf(1, (bitmap.width * scale).toInt()),
                 maxOf(1, (bitmap.height * scale).toInt()), true)
             try {
                 val bytes = ByteArrayOutputStream()

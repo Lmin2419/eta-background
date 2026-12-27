@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.browser
 
-import android.net.Uri
+import androidx.core.net.toUri
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -162,5 +162,5 @@ internal object BrowserWire {
         left.substringBefore('#') == right.substringBefore('#')
 
     fun hostOf(url: String): String =
-        runCatching { Uri.parse(url).host.orEmpty() }.getOrDefault("")
+        runCatching { url.toUri().host.orEmpty() }.getOrDefault("")
 }
