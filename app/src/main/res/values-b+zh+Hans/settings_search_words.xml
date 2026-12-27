@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 设置搜索用的词：不显示在界面上，只用来搜到「在这一行点进去的页面里」的设置和常见叫法。 -->
 <resources>
+  <string name="settings_words_phone_system">安卓手机、鸿蒙手机、卓易通、华为、灵动岛、胶囊、Android、HarmonyOS</string>
   <string name="settings_words_appearance">深色模式、夜间、暗色、颜色、配色、强调色、灵动岛、胶囊、悬浮胶囊、屏幕流光、边光、运行提示、运行进度、实况、摄像头、挖孔、返回手势</string>
   <string name="settings_words_run_indicators">灵动岛、胶囊、悬浮胶囊、屏幕流光、边光、实况、流体云、超级岛、运行进度、摄像头</string>
   <string name="settings_words_permissions">一键授权、一键全部开启、无线调试、ADB、配对码、Shizuku、Root、无障碍、悬浮窗、通知、电池、后台运行、麦克风、位置、定位、日历、所有文件、引擎、免 Root 后台屏、虚拟屏</string>

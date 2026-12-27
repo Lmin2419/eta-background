@@ -55,6 +55,7 @@ internal fun MutableList<SettingsGroup>.settingGroup(
  */
 internal val SettingsWords: Map<Int, Int> = mapOf(
     R.string.appearance_title to R.string.settings_words_appearance,
+    R.string.phone_system_title to R.string.settings_words_phone_system,
     R.string.run_indicators_title to R.string.settings_words_run_indicators,
     R.string.ui_permission_health_3048bb to R.string.settings_words_permissions,
     R.string.native_assistant_title to R.string.settings_words_power_key,
