@@ -808,7 +808,7 @@ internal class AgentRuntimeRunExecutor(
             if (!runController.isCancelled) runCatching {
                 val target = evidenceScreen?.evidenceWindow() ?: return@runCatching
                 val bitmap = io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()
-                    ?.finalTaskWindow(target.first, target.second) ?: return@runCatching
+                    ?.screenshots?.finalTaskWindow(target.first, target.second) ?: return@runCatching
                 try {
                     if (evidenceScreen?.evidenceWindow() == target) evidence.saveScreenshot(request.runId, evidenceEpoch, bitmap)
                 } finally { bitmap.recycle() }
