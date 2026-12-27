@@ -3,6 +3,7 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
+import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopControls } from './DesktopControls';
 import { desktopPair } from '../../../core/pang/desktop/desktopSocket';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
@@ -256,6 +257,19 @@ export struct DesktopPages {
       },(group:DesktopReferenceGroup)=>renderKey(group.key,group))
     }
   }
+  private scheduleSummary():ResourceStr{
+    if(!this.desk.scheduleReady)return $r('app.string.desktop_schedule_entry_summary');
+    if(!this.desk.schedules.length)return $r('app.string.desktop_schedule_entry_empty');
+    let active=0,next='';
+    for(let index=0;index<this.desk.schedules.length;index++){
+      const item=this.desk.schedules[index];
+      if(item.status!=='active')continue;
+      active++;
+      if(item.scheduledAt&&(!next||item.scheduledAt<next))next=item.scheduledAt;
+    }
+    if(next)return $r('app.string.desktop_schedule_entry_next',active,new Date(next).toLocaleString());
+    return $r('app.string.desktop_schedule_entry_count',active);
+  }
   @Builder private sessions(){
     Column(){
       this.tipCard()
@@ -263,6 +277,13 @@ export struct DesktopPages {
       if(!this.desk.address){this.unconfigured()}
       else{
         if(!this.desk.online&&this.desk.rows.length){Text($r('app.string.desktop_offline_hint')).fontSize(T.Footnote).padding(S.Md)}
+        if(this.desk.online&&this.desk.features.includes('schedule')&&!this.projected.searching){
+          Column({space:S.Sm}){
+            Text($r('app.string.desktop_schedule_title')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+            Text(this.scheduleSummary()).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface'))
+            .borderRadius(R.Lg).id('desktop-schedules').onClick(()=>this.controller?.openLinePage('DesktopSchedules'))
+        }
         this.grouped()
         if(this.desk.online&&!this.projected.searching&&this.projected.groups.length===0){
           Text($r('app.string.desktop_no_sessions')).width('100%').textAlign(TextAlign.Center).padding(S.Xxl).fontSize(T.Subhead)
@@ -409,6 +430,9 @@ export struct DesktopPages {
       if(this.name==='DesktopSessions'){
         MiuixScaffoldPage({title:$r('app.string.desktop_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
+      }else if(this.name==='DesktopSchedules'){
+        MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
+          content:()=>{DesktopSchedules({client:this.client,desk:this.desk,open:(id:string)=>this.open(id)})}})
       }else if(this.name==='DesktopBridgeSettings'){
         MiuixScaffoldPage({title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           content:()=>{this.settings()}})

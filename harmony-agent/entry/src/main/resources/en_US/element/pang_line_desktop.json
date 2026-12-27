@@ -61,6 +61,10 @@
       "value": "The computer didn't respond in time"
     },
     {
+      "name": "desktop_error_conflict",
+      "value": "It was changed on the computer in the meantime. Reload and try again."
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "The computer plugin is too old for this. Update dsh-bridge and restart DSH."
     },
@@ -297,12 +301,272 @@
       "value": "Applies from the next step"
     },
     {
+      "name": "desktop_refresh",
+      "value": "Refresh"
+    },
+    {
       "name": "desktop_retry",
       "value": "Retry"
     },
     {
       "name": "desktop_running",
       "value": "Running"
+    },
+    {
+      "name": "desktop_schedule_busy",
+      "value": "This task is still running. Try again when it finishes."
+    },
+    {
+      "name": "desktop_schedule_cron_hint",
+      "value": "Five fields: minute hour day month weekday, in this phone's time zone."
+    },
+    {
+      "name": "desktop_schedule_cwd",
+      "value": "Workspace"
+    },
+    {
+      "name": "desktop_schedule_delete_body",
+      "value": "It stops running on the computer. Conversations it already started are kept."
+    },
+    {
+      "name": "desktop_schedule_delete_title",
+      "value": "Delete this task?"
+    },
+    {
+      "name": "desktop_schedule_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "desktop_schedule_empty_summary",
+      "value": "The computer sends the prompt at the time you set, into a conversation of your choice. It runs while DSH is open."
+    },
+    {
+      "name": "desktop_schedule_entry_count",
+      "value": "%1$d active"
+    },
+    {
+      "name": "desktop_schedule_entry_empty",
+      "value": "None yet. Tap to add one"
+    },
+    {
+      "name": "desktop_schedule_entry_next",
+      "value": "%1$d active · next %2$s"
+    },
+    {
+      "name": "desktop_schedule_entry_summary",
+      "value": "Tasks the computer runs on a schedule"
+    },
+    {
+      "name": "desktop_schedule_field_cron",
+      "value": "Cron expression"
+    },
+    {
+      "name": "desktop_schedule_field_every",
+      "value": "Every"
+    },
+    {
+      "name": "desktop_schedule_field_prompt",
+      "value": "What to send"
+    },
+    {
+      "name": "desktop_schedule_field_title",
+      "value": "Name"
+    },
+    {
+      "name": "desktop_schedule_group_active",
+      "value": "Active"
+    },
+    {
+      "name": "desktop_schedule_group_ended",
+      "value": "Finished"
+    },
+    {
+      "name": "desktop_schedule_group_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "desktop_schedule_history",
+      "value": "History"
+    },
+    {
+      "name": "desktop_schedule_history_empty",
+      "value": "It hasn't run yet."
+    },
+    {
+      "name": "desktop_schedule_history_pruned",
+      "value": "Older runs have been cleared on the computer."
+    },
+    {
+      "name": "desktop_schedule_keep_timing",
+      "value": "Keeps its current schedule (%1$s). Pick a kind above to change it."
+    },
+    {
+      "name": "desktop_schedule_kind_cron",
+      "value": "Cron"
+    },
+    {
+      "name": "desktop_schedule_kind_daily",
+      "value": "Daily"
+    },
+    {
+      "name": "desktop_schedule_kind_every",
+      "value": "Interval"
+    },
+    {
+      "name": "desktop_schedule_kind_once",
+      "value": "Once"
+    },
+    {
+      "name": "desktop_schedule_kind_weekly",
+      "value": "Weekly"
+    },
+    {
+      "name": "desktop_schedule_last",
+      "value": "Last %1$s"
+    },
+    {
+      "name": "desktop_schedule_new",
+      "value": "New task"
+    },
+    {
+      "name": "desktop_schedule_next",
+      "value": "Next %1$s"
+    },
+    {
+      "name": "desktop_schedule_no_sessions",
+      "value": "No conversations to pick from."
+    },
+    {
+      "name": "desktop_schedule_offline",
+      "value": "Not connected to the computer"
+    },
+    {
+      "name": "desktop_schedule_open_session",
+      "value": "Open the conversation"
+    },
+    {
+      "name": "desktop_schedule_pause",
+      "value": "Pause"
+    },
+    {
+      "name": "desktop_schedule_problem_cron",
+      "value": "A cron expression has five fields."
+    },
+    {
+      "name": "desktop_schedule_problem_date",
+      "value": "Enter the date as yyyy-MM-dd."
+    },
+    {
+      "name": "desktop_schedule_problem_interval",
+      "value": "Enter a whole number for the interval."
+    },
+    {
+      "name": "desktop_schedule_problem_past",
+      "value": "That time has already passed."
+    },
+    {
+      "name": "desktop_schedule_problem_prompt",
+      "value": "Write what to send."
+    },
+    {
+      "name": "desktop_schedule_problem_session",
+      "value": "Pick a conversation."
+    },
+    {
+      "name": "desktop_schedule_problem_time",
+      "value": "Enter the time as HH:mm, for example 09:30."
+    },
+    {
+      "name": "desktop_schedule_problem_title",
+      "value": "Give it a name."
+    },
+    {
+      "name": "desktop_schedule_problem_weekdays",
+      "value": "Pick at least one day."
+    },
+    {
+      "name": "desktop_schedule_reminders_fixed",
+      "value": "The reminder keeps going to the conversation it was made in."
+    },
+    {
+      "name": "desktop_schedule_reminders_note",
+      "value": "Your computer runs DSH 0.2.1, where a scheduled task is a reminder sent into one existing conversation. It can't be paused or run now; update DSH to 0.2.2 or later for that."
+    },
+    {
+      "name": "desktop_schedule_resume",
+      "value": "Resume"
+    },
+    {
+      "name": "desktop_schedule_rule_cron",
+      "value": "Cron %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_custom",
+      "value": "Custom schedule"
+    },
+    {
+      "name": "desktop_schedule_rule_daily",
+      "value": "Every day %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_once",
+      "value": "Once"
+    },
+    {
+      "name": "desktop_schedule_rule_weekly",
+      "value": "%1$s %2$s"
+    },
+    {
+      "name": "desktop_schedule_run_now",
+      "value": "Run now"
+    },
+    {
+      "name": "desktop_schedule_running",
+      "value": "Running now"
+    },
+    {
+      "name": "desktop_schedule_target_new",
+      "value": "New each time"
+    },
+    {
+      "name": "desktop_schedule_target_new_once",
+      "value": "New conversation"
+    },
+    {
+      "name": "desktop_schedule_target_session",
+      "value": "Existing conversation"
+    },
+    {
+      "name": "desktop_schedule_target_session_named",
+      "value": "Conversation “%1$s”"
+    },
+    {
+      "name": "desktop_schedule_title",
+      "value": "Scheduled tasks"
+    },
+    {
+      "name": "desktop_schedule_unit_days",
+      "value": "days"
+    },
+    {
+      "name": "desktop_schedule_unit_hours",
+      "value": "h"
+    },
+    {
+      "name": "desktop_schedule_unit_minutes",
+      "value": "min"
+    },
+    {
+      "name": "desktop_schedule_unsupported",
+      "value": "The plugin on the computer can't manage scheduled tasks yet"
+    },
+    {
+      "name": "desktop_schedule_when",
+      "value": "When"
+    },
+    {
+      "name": "desktop_schedule_where",
+      "value": "Send to"
     },
     {
       "name": "desktop_session_settings",
