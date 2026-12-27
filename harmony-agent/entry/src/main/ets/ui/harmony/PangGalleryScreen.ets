@@ -3,7 +3,7 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../core/conversations';
 import { ArtifactKind, CatalogResult, CatalogEntry, LocalPreview, localArtifactCatalog } from '../../core/eta/presentation/localArtifactCatalog';
 import { localGallerySourceId } from '../../core/eta/presentation/localGalleryView';
-import { GalleryConversationDate, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../core/pang/data/galleryDisplayLayout';
+import { GalleryConversationDate, GalleryDisplayFilter, GalleryDisplayLayout, GalleryDisplayDay, GalleryDisplayRow, galleryConversationDates, galleryDisplayLayout, galleryDisplayDayKey, galleryDisplayRowKey } from '../../core/pang/data/galleryDisplayLayout';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
 import { localChartView, PreviewChartView } from '../../core/eta/presentation/localArtifactPreview';
 import { PangLocalArtifactPreview } from './PangLocalArtifactPreview';
@@ -24,7 +24,7 @@ export struct PangGalleryScreen {
   @State private displayDates:GalleryConversationDate[]=[];
   @State private widthVp:number=0;
   @State private query: string = '';
-  @State private kind: ArtifactKind | null = null;
+  @State private kind: GalleryDisplayFilter = null;
   @State private pages: number = 1;
   @State private available: boolean = false;
   @State private opening: boolean = false;
@@ -121,10 +121,10 @@ export struct PangGalleryScreen {
       default: return $r('app.string.pang_gallery_table');
     }
   }
-  @Builder private filter(label: Resource, value: ArtifactKind | null) {
+  @Builder private filter(label: Resource, value: GalleryDisplayFilter) {
     Button({ type: ButtonType.Normal }) {
       Text(label).fontSize(T.Callout).fontColor(this.kind === value ? $r('app.color.pang_on_primary_button') : $r('app.color.pang_text_primary'))
-    }.constraintSize({ minHeight: S.MinTouchTarget, minWidth: S.MinTouchTarget })
+    }.id('pang-gallery-filter-'+(value??'all')).constraintSize({ minHeight: S.MinTouchTarget, minWidth: S.MinTouchTarget })
       .padding({left:S.Md,right:S.Md,top:S.Sm,bottom:S.Sm})
       .borderRadius(R.Md).backgroundColor(this.kind === value ? $r('app.color.pang_primary_button') : $r('app.color.pang_surface_raised'))
       .onClick(() => { this.closePreview(); this.kind = value; this.pages = 1; })
@@ -167,8 +167,9 @@ export struct PangGalleryScreen {
   }
 
   @Builder private displayRows(){
-    if(this.view().total===0){
-      Text($r('app.string.pang_gallery_empty')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
+    if(this.view().total===0&&this.view().complete){
+      Text(this.kind===null&&!this.query.trim()?$r('app.string.pang_gallery_empty'):$r('app.string.library39_no_matches'))
+        .fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))
     }
     ForEach(this.view().days,(day:GalleryDisplayDay)=>{
       Column({space:S.Md}){
@@ -203,11 +204,12 @@ export struct PangGalleryScreen {
           .constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Lg)
           .onChange((value:string) => { this.closePreview(); this.query=value; this.pages=1; })
         Flex({wrap:FlexWrap.Wrap,space:{ main:LengthMetrics.vp(S.Sm), cross:LengthMetrics.vp(S.Sm) }}) {
-          this.filter($r('app.string.pang_gallery_all'),null)
-          this.filter($r('app.string.pang_gallery_chart'),'chart')
-          this.filter($r('app.string.pang_gallery_table'),'table')
-          this.filter($r('app.string.pang_gallery_page'),'page')
-          this.filter($r('app.string.pang_gallery_graphic'),'graphic')
+          this.filter($r('app.string.library39_all'),null)
+          this.filter($r('app.string.library39_web'),'web')
+          this.filter($r('app.string.library39_chart'),'chart')
+          this.filter($r('app.string.library39_table'),'table')
+          this.filter($r('app.string.library39_image'),'image')
+          this.filter($r('app.string.library39_file'),'file')
         }.width('100%')
         if (!this.catalog.complete) {
           Text($r('app.string.pang_gallery_partial')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))

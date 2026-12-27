@@ -6,6 +6,7 @@ import { LibraryFixtureSource,createLocalLibraryFixture,createNumberLibraryFixtu
 import { registerEtaFonts } from '../platform/EtaFonts';
 import { LocalImportFlowFixture, createLocalImportFlowFixture } from './PangLocalImportFlowFixture';
 import { MarkdownExportFlowFixture, createMarkdownExportFlowFixture, MARKDOWN_EXPORT_FIXTURE_TEXT } from './PangMarkdownExportFlowFixture';
+import { ProductGalleryFlowFixture, createProductGalleryFlowFixture } from './PangProductGalleryFlowFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 @Entry
@@ -22,6 +23,11 @@ struct PangLocalLibraryPreview {
   @State private exportReceipt:string='';
   private exportFixture:MarkdownExportFlowFixture|undefined=undefined;
   private exportUnsubscribe:(()=>void)|undefined=undefined;
+  @State private productGalleryShown:boolean=false;
+  @State private productGalleryStarting:boolean=false;
+  @State private productGalleryState:ShellState=emptyShellState();
+  private productGalleryFixture:ProductGalleryFlowFixture|undefined=undefined;
+  private productGalleryUnsubscribe:(()=>void)|undefined=undefined;
   private importFixture:LocalImportFlowFixture|undefined=undefined;
   private importUnsubscribe:(()=>void)|undefined=undefined;
   private fixture:LibraryFixtureSource|undefined=undefined;
@@ -29,7 +35,8 @@ struct PangLocalLibraryPreview {
   aboutToAppear():void{registerEtaFonts(this.getUIContext());AppStorage.setOrCreate('darkTheme',false);void this.initialize();}
   aboutToDisappear():void{this.generation++;this.fixture=undefined;this.ready=false;this.shown=false;this.receipt='';
     this.importUnsubscribe?.();this.importUnsubscribe=undefined;this.importFixture=undefined;this.importShown=false;
-    this.exportUnsubscribe?.();this.exportUnsubscribe=undefined;this.exportFixture=undefined;this.exportShown=false;this.exportReceipt='';}
+    this.exportUnsubscribe?.();this.exportUnsubscribe=undefined;this.exportFixture=undefined;this.exportShown=false;this.exportReceipt='';
+    this.productGalleryUnsubscribe?.();this.productGalleryUnsubscribe=undefined;this.productGalleryFixture=undefined;this.productGalleryShown=false;this.productGalleryStarting=false;}
   private async initialize():Promise<void>{const generation=++this.generation;try{const f=await createLocalLibraryFixture();if(generation!==this.generation)return;this.fixture=f;this.ready=true;this.shown=true;}catch(_){if(generation===this.generation)this.failed=true;}}
   private async showNumberFixture():Promise<void>{
     // Explicit, test-only switch after leaving the ordinary gallery. Never mixes
@@ -59,12 +66,25 @@ struct PangLocalLibraryPreview {
     });
     this.exportShown=true;void fixture.controller.initialize();
   }
+  private async openProductGalleryFlow():Promise<void>{
+    if(this.shown||this.importShown||this.exportShown||this.productGalleryShown||this.productGalleryStarting||!this.ready)return;
+    this.productGalleryStarting=true;const generation=this.generation;
+    try{
+      const fixture=await createProductGalleryFlowFixture();if(generation!==this.generation)return;
+      this.productGalleryFixture=fixture;this.productGalleryState=fixture.controller.snapshot();
+      this.productGalleryUnsubscribe=fixture.controller.subscribe(()=>{this.productGalleryState=fixture.controller.snapshot();});
+      this.productGalleryShown=true;void fixture.controller.initialize();
+    }catch(_){if(generation===this.generation){this.ready=false;this.failed=true;}}
+    finally{if(generation===this.generation)this.productGalleryStarting=false;}
+  }
   onBackPress():boolean{
+    if(this.productGalleryShown)return this.productGalleryFixture?.controller.back()??false;
     if(this.exportShown)return this.exportFixture?.controller.back()??false;
     return this.importShown?(this.importFixture?.controller.back()??false):false;
   }
   build(){Column(){
-    if(this.exportShown&&this.exportFixture){
+    if(this.productGalleryShown&&this.productGalleryFixture){AgentAppShell({state:this.productGalleryState,keyboardVisible:false,preview:true,controller:this.productGalleryFixture.controller})}
+    else if(this.exportShown&&this.exportFixture){
       Text(this.exportReceipt).id('pang-markdown-export-fixture-receipt').fontSize(10)
       AgentAppShell({state:this.exportState,keyboardVisible:false,preview:true,controller:this.exportFixture.controller}).layoutWeight(1)
     }
@@ -79,6 +99,7 @@ struct PangLocalLibraryPreview {
       Button($r('app.string.library39_title')).id('pang-library-fixture-return').onClick(()=>{this.receipt='';this.shown=true;})
       Button('Test-only import flow').id('pang-library-fixture-import-flow').onClick(()=>this.openImportFlow())
       Button('Test-only Markdown export flow').id('pang-library-fixture-export-flow').onClick(()=>this.openExportFlow())
+      Button('Test-only actual gallery route').id('pang-library-fixture-product-gallery').enabled(!this.productGalleryStarting).onClick(()=>{void this.openProductGalleryFlow();})
     }else if(this.failed){Text($r('app.string.library39_failed')).id('pang-library-fixture-failed')}
   }.width('100%').height('100%')}
 }

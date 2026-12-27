@@ -22,5 +22,9 @@
   {
     "file": "markdown-export-confirmed-preview.json",
     "page": "pages/PangLocalLibraryPreview"
+  },
+  {
+    "file": "actual-gallery-product-filter-preview.json",
+    "page": "pages/PangLocalLibraryPreview"
   }
 ]

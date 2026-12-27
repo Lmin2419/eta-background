@@ -4,6 +4,7 @@ import type { ConversationDocument } from '../../conversations';
 import type { ArtifactKind, CatalogEntry, CatalogResult } from '../../eta/presentation/localArtifactCatalog';
 import { localGalleryView } from '../../eta/presentation/localGalleryView';
 import { libraryColumns, libraryRowRenderKey } from './localLibraryGallery';
+export type GalleryDisplayFilter = ArtifactKind | 'web' | 'image' | 'file' | null;
 export interface GalleryConversationDate { id:string; updatedAt:number|null }
 export interface GalleryDisplayRow { entries:CatalogEntry[]; columns:number; selected:boolean }
 export interface GalleryDisplayDay { key:string; time:number|null; rows:GalleryDisplayRow[] }
@@ -21,12 +22,17 @@ function dayKey(time:number|null):string {
 }
 /** Same existing search/filter/page contract. Date ordering uses real conversation
  * updatedAt before paging; an expanded selected sample occupies the entire row. */
-export function galleryDisplayLayout(catalog:CatalogResult,dates:readonly GalleryConversationDate[],query:string,kind:ArtifactKind|null,pages:number,width:number,selectedId:string):GalleryDisplayLayout {
+export function galleryDisplayLayout(catalog:CatalogResult,dates:readonly GalleryConversationDate[],query:string,kind:GalleryDisplayFilter,pages:number,width:number,selectedId:string):GalleryDisplayLayout {
   const byId=new Map<string,number|null>();
   for(const date of dates){byId.set(date.id,byId.has(date.id)?null:actualTime(date.updatedAt));}
   const dateOf=(entry:CatalogEntry):number|null=>byId.get(entry.reference.conversationId)??null;
   const sorted=[...catalog.entries].sort((a,b)=>(dateOf(b)??-1)-(dateOf(a)??-1));
-  const view=localGalleryView({entries:sorted,complete:catalog.complete},query,kind,pages);
+  // Android LibraryScreen's Web includes graphics. Image/File are only
+  // filters of this existing text-artifact catalog, not file-system scans.
+  const broadFilter=kind==='web'||kind==='image'||kind==='file';
+  const candidates=kind==='web'?sorted.filter(entry=>entry.reference.kind==='page'||entry.reference.kind==='graphic'):
+    kind==='image'||kind==='file'?[]:sorted;
+  const view=localGalleryView({entries:candidates,complete:catalog.complete},query,broadFilter?null:kind as ArtifactKind|null,pages);
   const columns=libraryColumns(width),days:GalleryDisplayDay[]=[];
   for(const entry of view.entries){
     const time=dateOf(entry),key=dayKey(time);let day=days[days.length-1];

@@ -23,6 +23,15 @@ export function localGalleryView(catalog: CatalogResult, query: string, kind: Ar
 
 /** Return only an existing local conversation identity; no artifact is opened/executed. */
 export function localGallerySourceId(document: ConversationDocument, entry: CatalogEntry): string | null {
-  if (previewLocalArtifact(document,entry.reference).kind === 'missing') return null;
-  return entry.reference.conversationId;
+  if(!entry?.reference)return null;
+  const ref=entry.reference;
+  if(!Number.isSafeInteger(ref.offset)||ref.offset<0||entry.id!==JSON.stringify([ref.conversationId,ref.turnId,ref.offset,ref.kind]))return null;
+  const conversations=document.conversations.filter(c=>c.id===ref.conversationId);
+  if(conversations.length!==1)return null;
+  const source=conversations[0],turns=source.turns.filter(t=>t.id===ref.turnId);
+  if(turns.length!==1||turns[0].status!=='completed')return null;
+  const exact:ConversationDocument={version:1,selectedId:source.id,conversations:[{...source,turns}]};
+  const catalog=localArtifactCatalog(exact),current=catalog.entries.find(row=>row.id===entry.id);
+  if(!catalog.complete||!current||current.title!==entry.title||current.time!==entry.time)return null;
+  return previewLocalArtifact(exact,current.reference).kind==='missing'?null:source.id;
 }
