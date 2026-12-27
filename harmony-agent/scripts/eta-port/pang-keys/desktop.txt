@@ -30,3 +30,17 @@ desktop_full_result_title
 desktop_offline_hint
 desktop_mark_unread
 desktop_mark_read
+desktop_files_title
+desktop_files_too_large
+desktop_exit_code
+desktop_exit_signal
+desktop_omitted
+desktop_full_result
+desktop_changes_failed
+desktop_full_result_failed
+desktop_changes_more
+desktop_changes_fallback
+desktop_changes_binary
+desktop_changes_oversized
+desktop_changes_coarse
+desktop_diff_truncated

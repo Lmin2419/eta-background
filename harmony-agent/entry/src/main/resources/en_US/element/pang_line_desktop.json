@@ -13,6 +13,34 @@
       "value": "Allow %1$s?"
     },
     {
+      "name": "desktop_changes_binary",
+      "value": "Binary file, not shown"
+    },
+    {
+      "name": "desktop_changes_coarse",
+      "value": "The comparison timed out, so the whole file is shown as replaced."
+    },
+    {
+      "name": "desktop_changes_failed",
+      "value": "Couldn’t load this file’s changes"
+    },
+    {
+      "name": "desktop_changes_fallback",
+      "value": "The computer no longer has this turn’s full comparison. Showing what the file tools changed."
+    },
+    {
+      "name": "desktop_changes_more",
+      "value": "%1$d more files"
+    },
+    {
+      "name": "desktop_changes_oversized",
+      "value": "File too large to show"
+    },
+    {
+      "name": "desktop_diff_truncated",
+      "value": "Too many changes; showing part of them"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Incorrect token (HTTP %1$d)"
     },
@@ -37,8 +65,32 @@
       "value": "The computer plugin is too old for this. Update dsh-bridge and restart DSH."
     },
     {
+      "name": "desktop_exit_code",
+      "value": "Exit %1$d"
+    },
+    {
+      "name": "desktop_exit_signal",
+      "value": "Killed by %1$s"
+    },
+    {
+      "name": "desktop_files_title",
+      "value": "Files"
+    },
+    {
+      "name": "desktop_files_too_large",
+      "value": "Files are too large: send up to about 10 MB at a time"
+    },
+    {
       "name": "desktop_forget",
       "value": "Forget this computer"
+    },
+    {
+      "name": "desktop_full_result",
+      "value": "Show full output"
+    },
+    {
+      "name": "desktop_full_result_failed",
+      "value": "Couldn’t load the full output"
     },
     {
       "name": "desktop_full_result_title",
@@ -83,6 +135,10 @@
     {
       "name": "desktop_offline_hint",
       "value": "Offline, showing the last synced content"
+    },
+    {
+      "name": "desktop_omitted",
+      "value": "%1$d characters omitted"
     },
     {
       "name": "desktop_pair",

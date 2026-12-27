@@ -13,6 +13,34 @@
       "value": "允許 %1$s 執行？"
     },
     {
+      "name": "desktop_changes_binary",
+      "value": "二進位檔案，不顯示內容"
+    },
+    {
+      "name": "desktop_changes_coarse",
+      "value": "對比逾時，整個檔案顯示為替換。"
+    },
+    {
+      "name": "desktop_changes_failed",
+      "value": "沒取到這個檔案的改動"
+    },
+    {
+      "name": "desktop_changes_fallback",
+      "value": "電腦上已沒有這一輪的完整對比，下面是檔案工具改動的部分。"
+    },
+    {
+      "name": "desktop_changes_more",
+      "value": "還有 %1$d 個檔案"
+    },
+    {
+      "name": "desktop_changes_oversized",
+      "value": "檔案太大，不顯示內容"
+    },
+    {
+      "name": "desktop_diff_truncated",
+      "value": "改動太多，只顯示了一部分"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Token 不正確（HTTP %1$d）"
     },
@@ -37,8 +65,32 @@
       "value": "電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。"
     },
     {
+      "name": "desktop_exit_code",
+      "value": "結束碼 %1$d"
+    },
+    {
+      "name": "desktop_exit_signal",
+      "value": "被 %1$s 終止"
+    },
+    {
+      "name": "desktop_files_title",
+      "value": "檔案"
+    },
+    {
+      "name": "desktop_files_too_large",
+      "value": "檔案太大：一次最多傳約 10 MB"
+    },
+    {
       "name": "desktop_forget",
       "value": "刪除連線設定"
+    },
+    {
+      "name": "desktop_full_result",
+      "value": "看全文"
+    },
+    {
+      "name": "desktop_full_result_failed",
+      "value": "沒取到全文"
     },
     {
       "name": "desktop_full_result_title",
@@ -83,6 +135,10 @@
     {
       "name": "desktop_offline_hint",
       "value": "已中斷，顯示的是上次同步的內容"
+    },
+    {
+      "name": "desktop_omitted",
+      "value": "中間省略了 %1$d 字"
     },
     {
       "name": "desktop_pair",

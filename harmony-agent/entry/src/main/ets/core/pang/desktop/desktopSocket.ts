@@ -20,7 +20,7 @@ export function desktopPair(code:string):DesktopPair|null{
   return pin&&token?{address:{host,port,authority,pin},token}:null;
 }
 
-export type DesktopError='network'|'certificate'|'auth'|'protocol'|'timeout'|'storage'|'pair'|'request'|'';
+export type DesktopError='network'|'certificate'|'auth'|'protocol'|'timeout'|'storage'|'pair'|'request'|'large'|'';
 /** The TLS layer never receives the token. The fingerprint must come from this same socket's validated leaf. */
 export interface DesktopTls {
   open(address:DesktopAddress,receive:(bytes:Uint8Array)=>void,closed:()=>void):Promise<string>;
@@ -85,7 +85,12 @@ export class DesktopSocket {
         '\r\nAuthorization: Bearer '+config.token+'\r\n\r\n'));
     }catch(error){this.fail(error instanceof Error&&error.message==='certificate'?'certificate':'network');}
   }
-  send(json:string):void{this.frame(1,this.codec.encode(json));}
+  // dsh-bridge/lib/ws.js MAX_MESSAGE_BYTES. A large selection must not break the pinned link.
+  send(json:string):boolean{
+    const encoded=this.codec.encode(json);
+    if(encoded.length>MAX)return false;
+    this.frame(1,encoded);return true;
+  }
   private frame(op:number,body:Uint8Array):void{
     if(this.phase!=='connected'||body.length>MAX){this.fail('protocol');return;}
     const count=body.length,offset=count<126?2:count<=65535?4:10;

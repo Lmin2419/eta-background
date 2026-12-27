@@ -8,16 +8,40 @@ function list(x:unknown):Frame[]{return Array.isArray(x)?x.map(object):[];}
 function str(x:unknown):string{return typeof x==='string'?x:'';}
 function seq(x:unknown):number{return typeof x==='number'&&Number.isSafeInteger(x)&&x>=0?x:-1;}
 export interface DeskApproval {id:string;sessionId:string;tool:string;reason:string}
-export interface DeskMessage {seq:number;kind:string;text:string;detail:string;images:string[]}
+export interface DeskMessage {
+  seq:number;kind:string;text:string;detail:string;images:string[];
+  tool:string;metadata:string;truncated:boolean;failed:boolean;omitted:number;exit?:number;signal:string;
+}
+export interface DesktopImage {mediaType:string;data:string}
+export function desktopImage(url:string):DesktopImage|null{
+  const match=/^data:(image\/(?:jpeg|png|webp|gif|avif|bmp|heic|heif));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(url);
+  return match?{mediaType:match[1],data:match[2]}:null;
+}
+export interface DesktopChange {name:string;added:number;deleted:number;index:number}
+export interface DesktopChanges {files:DesktopChange[];total:number}
+export interface DesktopDiff {kind:string;truncated:boolean;coarse:boolean;content:string}
+export interface DesktopResult {text:string;truncated:boolean}
+function metadata(meta:Frame):string{
+  const lines=[str(meta.operation),str(meta.path)];
+  for(const change of list(meta.diffs)){
+    lines.push(str(change.path));
+    if(typeof change.oldText==='string')lines.push('- '+change.oldText.split('\n').join('\n- '));
+    if(typeof change.newText==='string')lines.push('+ '+change.newText.split('\n').join('\n+ '));
+    if(change.truncated)lines.push('…');
+  }
+  if(meta.diffsTruncated)lines.push('…');
+  for(const source of list(meta.sources))lines.push(str(source.title),str(source.url));
+  return lines.filter(Boolean).join('\n');
+}
 export interface DeskState {
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
-  live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;
+  live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
   return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',features:[],rows:[],workspaces:[],sessionId:'',title:'',
-    running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:''};
+    running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
@@ -34,25 +58,34 @@ function approval(f:Frame):DeskApproval{
   return {id:str(f.id),sessionId:str(f.sessionId),tool:str(f.toolName),reason:str(object(f.displayReason).zh)||str(f.reason)||str(object(f.displayReason).en)};
 }
 function message(f:Frame):DeskMessage{
-  const text:string[]=[],detail:string[]=[];
+  const text:string[]=[],detail:string[]=[],tools:string[]=[];
   if(f.k==='assistant'){
     for(const b of list(f.blocks)){
       if(b.type==='text')text.push(str(b.text));
       if(b.type==='reasoning')detail.push(str(b.text));
-      if(b.type==='tool')detail.push(str(b.name)+'\n'+(typeof b.args==='string'?b.args:JSON.stringify(b.args,null,2)));
+      if(b.type==='tool'){
+        tools.push(str(b.name));
+        detail.push(str(b.name),typeof b.args==='string'?b.args:JSON.stringify(b.args??b.summary??{},null,2));
+        if(b.summary&&b.args)detail.push(JSON.stringify(b.summary,null,2));
+      }
     }
-  }else if(f.k==='tool_result')detail.push(str(f.text));
+  }else if(f.k==='tool_result'){
+    const error=object(f.error);
+    detail.push(str(f.text),str(error.reason)||str(error.code));
+  }
   else if(f.k==='turn_end'&&f.reason==='error')text.push(str(f.message));
   else if(['user','trigger','notice'].includes(str(f.k)))text.push(str(f.text));
   if(Array.isArray(f.files))text.push(...f.files.map(str));
   return {seq:seq(f.seq),kind:str(f.k),text:text.join('\n').trim(),detail:detail.join('\n').trim(),
-    images:list(f.imageRefs).filter(x=>str(x.attachmentId)).slice(0,6).map(x=>JSON.stringify(x))};
+    tool:tools.join(' · '),metadata:metadata(object(f.meta)),truncated:f.truncated===true,failed:f.isError===true,
+    omitted:Math.max(0,seq(f.omitted)),exit:typeof f.exitCode==='number'?f.exitCode:undefined,signal:str(f.signal),
+    images:list(f.imageRefs).filter(x=>str(x.attachmentId)).map(x=>JSON.stringify(x))};
 }
 export function mergeDesktopMessages(existing:DeskMessage[],frames:Frame[]):DeskMessage[]{
   const bySeq=new Map(existing.map(item=>[item.seq,item]));
   for(const frame of frames){
     const item=message(frame);
-    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.text||item.detail||item.images.length))bySeq.set(item.seq,item);
+    if(item.seq>=0&&!bySeq.has(item.seq)&&(item.text||item.detail||item.images.length||item.kind==='changes'||item.kind==='tool_result'))bySeq.set(item.seq,item);
   }
   return Array.from(bySeq.values()).sort((a,b)=>a.seq-b.seq);
 }
@@ -83,6 +116,7 @@ export class DesktopClient {
   private busyStorage=false;
   private loaded=false;
   private selected=0;
+  private preview=0;
   constructor(private ports:DesktopPorts){}
   get online():boolean{return this.state.online;}
   snapshot():DeskState{
@@ -124,7 +158,7 @@ export class DesktopClient {
   stop():void{
     ++this.generation;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
-    this.followed='';this.state.loaded=false;
+    this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     this.link?.close();this.link=undefined;
     this.state.online=false;this.state.connecting=false;this.state.pending=false;this.state.approvals=[];
     for(const call of this.calls.values()){clearTimeout(call.timer);call.done(null);}
@@ -188,9 +222,13 @@ export class DesktopClient {
     if(!link||(!this.state.online&&op!=='hello'))return Promise.resolve(null);
     const id=this.ports.uuid();
     return new Promise(resolve=>{
-      const timer=setTimeout(()=>this.drop('timeout'),['hello','ping'].includes(op)?10000:20000);
+      const limit=['hello','ping'].includes(op)?10000:op==='attachments.image'?60000:
+        op==='sessions.prompt'&&fields.images?120000:20000;
+      const timer=setTimeout(()=>this.drop('timeout'),limit);
       this.calls.set(id,{done:resolve,timer,quiet});
-      link.send(JSON.stringify({id,op,...fields}));
+      if(!link.send(JSON.stringify({id,op,...fields}))){
+        clearTimeout(timer);this.calls.delete(id);this.state.error='large';resolve(null);this.emit();
+      }
     });
   }
   private async hello(version:number):Promise<void>{
@@ -274,7 +312,7 @@ export class DesktopClient {
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
     this.state={...old,sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
-      items:[],more:false,live:'',thinking:'',image:'',pending:false};
+      items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
   }
@@ -307,13 +345,20 @@ export class DesktopClient {
     const data=await this.call(op,fields);
     if(this.state!==s||this.generation!==version)return null;
     s.pending=false;
-    if(!data||data.accepted===false)s.error='request';
+    if((!data||data.accepted===false)&&!s.error)s.error='request';
     this.emit();
     return data?.accepted===false?null:data;
   }
-  async send(text:string):Promise<boolean>{
-    if(!this.state.sessionId||!text.trim()||!this.state.loaded)return false;
-    const data=await this.mutate('sessions.prompt',{sessionId:this.state.sessionId,text:text.trim(),mode:'queue',requestId:this.ports.uuid()});
+  async send(text:string,urls:string[]=[]):Promise<boolean>{
+    if(!this.state.sessionId||(!text.trim()&&!urls.length)||!this.state.loaded)return false;
+    const images:DesktopImage[]=[];
+    for(const url of urls){
+      const image=desktopImage(url);
+      if(!image){this.state.error='request';this.emit();return false;}
+      images.push(image);
+    }
+    const data=await this.mutate('sessions.prompt',{sessionId:this.state.sessionId,text:text.trim(),mode:'queue',
+      images:images.length?images:undefined,requestId:this.ports.uuid()});
     return data?.accepted===true;
   }
   async cancel():Promise<void>{if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});}
@@ -326,15 +371,42 @@ export class DesktopClient {
     this.state.approvals=this.state.approvals.filter(a=>a.id!==id);this.emit();
   }
   async image(ref:string):Promise<void>{
-    if(!ref){this.state.image='';this.emit();return;}
+    const active=++this.preview;
+    if(!ref){this.state.image='';this.state.imagePending=false;this.emit();return;}
     if(!this.state.items.some(i=>i.images.includes(ref)))return;
-    const generation=this.selected;
+    const selected=this.selected;
+    this.state.imagePending=true;this.emit();
     const data=await this.call('attachments.image',{ref:JSON.parse(ref)});
-    if(generation!==this.selected||!data)return;
-    const mime=str(data.mediaType),raw=str(data.data);
-    if(/^image\/(jpeg|png|webp|gif)$/.test(mime)&&raw.length<=11200000&&/^[A-Za-z0-9+/]+=*$/.test(raw))this.state.image='data:'+mime+';base64,'+raw;
+    if(active!==this.preview||selected!==this.selected)return;
+    this.state.imagePending=false;
+    const url='data:'+(str(data?.mediaType)||'image/jpeg')+';base64,'+str(data?.data);
+    if(desktopImage(url))this.state.image=url;
     else this.state.error='request';
     this.emit();
+  }
+  private async itemData(op:string,feature:string,kind:string,at:number,index?:number):Promise<Frame|null>{
+    const selected=this.selected;
+    if(!this.state.features.includes(feature)||!this.state.items.some(i=>i.seq===at&&i.kind===kind))return null;
+    const data=await this.call(op,{sessionId:this.state.sessionId,seq:at,index});
+    return selected===this.selected?data:null;
+  }
+  async fullResult(at:number):Promise<DesktopResult|null>{
+    const data=await this.itemData('tools.result','tool-result','tool_result',at);
+    return typeof data?.text==='string'?{text:data.text,truncated:data.truncated===true}:null;
+  }
+  async changes(at:number):Promise<DesktopChanges|null>{
+    const data=await this.itemData('changes.summary','changes','changes',at);
+    if(!data?.available)return null;
+    const files=list(data.files).map((file,index)=>({index,name:str(file.display)||str(file.path),
+      added:Math.max(0,seq(file.added)),deleted:Math.max(0,seq(file.deleted))}));
+    return {files,total:Math.max(files.length,seq(data.total))};
+  }
+  async diff(at:number,index:number):Promise<DesktopDiff|null>{
+    const data=await this.itemData('changes.diff','changes','changes',at,index);
+    if(!data?.available)return null;
+    const content=list(data.hunks).map(hunk=>'@@ -'+seq(hunk.oldStart)+' +'+seq(hunk.newStart)+' @@\n'+
+      (Array.isArray(hunk.lines)?hunk.lines.map(str).join('\n'):'')).join('\n');
+    return {kind:str(data.kind)||'text',truncated:data.truncated===true,coarse:data.coarse===true,content};
   }
   private receive(frame:Frame):void{
     const s=this.state,id=str(frame.sessionId),current=!!id&&id===s.sessionId;

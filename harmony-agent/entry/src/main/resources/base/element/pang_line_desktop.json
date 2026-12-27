@@ -13,6 +13,34 @@
       "value": "允许 %1$s 执行？"
     },
     {
+      "name": "desktop_changes_binary",
+      "value": "二进制文件，不显示内容"
+    },
+    {
+      "name": "desktop_changes_coarse",
+      "value": "对比超时，整个文件显示为替换。"
+    },
+    {
+      "name": "desktop_changes_failed",
+      "value": "没取到这个文件的改动"
+    },
+    {
+      "name": "desktop_changes_fallback",
+      "value": "电脑上已没有这一轮的完整对比，下面是文件工具改动的部分。"
+    },
+    {
+      "name": "desktop_changes_more",
+      "value": "还有 %1$d 个文件"
+    },
+    {
+      "name": "desktop_changes_oversized",
+      "value": "文件太大，不显示内容"
+    },
+    {
+      "name": "desktop_diff_truncated",
+      "value": "改动太多，只显示了一部分"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Token 不正确（HTTP %1$d）"
     },
@@ -37,8 +65,32 @@
       "value": "电脑上的插件版本太旧，不支持这个操作。请更新 dsh-bridge 并重启 DSH。"
     },
     {
+      "name": "desktop_exit_code",
+      "value": "退出码 %1$d"
+    },
+    {
+      "name": "desktop_exit_signal",
+      "value": "被 %1$s 终止"
+    },
+    {
+      "name": "desktop_files_title",
+      "value": "文件"
+    },
+    {
+      "name": "desktop_files_too_large",
+      "value": "文件太大：一次最多发约 10 MB"
+    },
+    {
       "name": "desktop_forget",
       "value": "删除连接配置"
+    },
+    {
+      "name": "desktop_full_result",
+      "value": "看全文"
+    },
+    {
+      "name": "desktop_full_result_failed",
+      "value": "没取到全文"
     },
     {
       "name": "desktop_full_result_title",
@@ -83,6 +135,10 @@
     {
       "name": "desktop_offline_hint",
       "value": "已断开，显示的是上次同步的内容"
+    },
+    {
+      "name": "desktop_omitted",
+      "value": "中间省略了 %1$d 字"
     },
     {
       "name": "desktop_pair",
