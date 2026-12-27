@@ -116,13 +116,13 @@ export function parseConversationDocument(raw:string):ConversationDocument {
         });
       }
       turns.push({...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
-        mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
+        mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
     if (c.manualTitle!==undefined && typeof c.manualTitle!=='boolean') throw new Error('会话名称标记无效，已保留原文件');
     if(c.projectId!==undefined&&(typeof c.projectId!=='string'||!projects?.some(project=>project.id===c.projectId)))throw Error('会话项目标记无效，已保留原文件');
-    conversations.push({...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel,256)});
+    conversations.push({...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel)});
   }
   const selected=string(value.selectedId,128);
   return {version:1,selectedId:ids.has(selected)?selected:(conversations[0]?.id||''),conversations,...(projects!==undefined?{projects}:{})};
@@ -274,7 +274,7 @@ export class ConversationRepository {
     return this.queue(async()=>{
       this.requireLoaded();
       const next=this.edit(),id=this.id(),now=this.now();
-      if(story&&(requestedMode!=='chat'||preferredModel.length>256||profileId.length>128))throw Error('角色对话无效');
+      if(story&&(requestedMode!=='chat'||profileId.length>128))throw Error('角色对话无效');
       next.conversations.push({id,title:story?.characterName.slice(0,80)||'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[],
         ...(story?{story:parseStory(story),preferredModel}:{} )});next.selectedId=id;
       await this.commit(next);return id;
@@ -309,7 +309,7 @@ export class ConversationRepository {
       if(!this.skipEmpty)throw Error('空对话仅可在当前聊天流程中新建');
       if(!this.storage.writeChanges && this.state.conversations.length>=CHAT_LIMITS.conversations)throw Error('旧版文本存储最多保留 50 个会话');
       if(typeof projectId!=='string'||!projectId||!this.state.projects?.some(project=>project.id===projectId))throw Error('项目不存在');
-      if(typeof profileId!=='string'||profileId.length>128||typeof preferredModel!=='string'||preferredModel.length>256||(preferredModel.length>0&&!profileId))throw Error('会话模型标记无效');
+      if(typeof profileId!=='string'||profileId.length>128||typeof preferredModel!=='string'||(preferredModel.length>0&&!profileId))throw Error('会话模型标记无效');
 
       const id=this.id(),now=time(this.now());
       if(typeof id!=='string'||!id||id.length>128||this.state.projects?.some(project=>project.id===id)||
@@ -457,13 +457,13 @@ export class ConversationRepository {
     return this.queue(async()=>{this.requireLoaded();const next=this.edit();this.idle(this.find(next,id));next.conversations=next.conversations.filter(c=>c.id!==id);if(next.selectedId===id) next.selectedId=next.conversations[0]?.id||'';await this.commit(next);});
   }
   async preferences(id:string,profileId:string,requestedMode:ConversationMode,preferredModel?:string):Promise<void> {
-    return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);if(c.profileId!==profileId||preferredModel!==undefined&&c.preferredModel!==preferredModel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;if(preferredModel!==undefined)c.preferredModel=preferredModel.slice(0,256);await this.commit(next);});
+    return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);if(c.profileId!==profileId||preferredModel!==undefined&&c.preferredModel!==preferredModel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;if(preferredModel!==undefined)c.preferredModel=preferredModel;await this.commit(next);});
   }
   /** User-selected, idle ordinary conversation only. Pair and effort commit in one durable write. */
   async applyLocalModelPreset(id:string,profileId:string,model:string,effort:ReasoningEffort|null,stillCurrent:()=>boolean):Promise<void>{
     return this.queue(async()=>{
       this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
-      if(next.selectedId!==id||c.mode!=='chat'||!profileId.trim()||profileId.length>128||!model.trim()||model.length>256||
+      if(next.selectedId!==id||c.mode!=='chat'||!profileId.trim()||profileId.length>128||!model.trim()||
         /[\u0000-\u001f\u007f]/.test(profileId+model)||effort!==null&&!REASONING_EFFORTS.includes(effort)||!stillCurrent())throw Error('模型不可用，请重新选择');
       if(c.profileId===profileId&&c.preferredModel===model&&(c.reasoningOverride??null)===effort)return;
       c.profileId=profileId;c.preferredModel=model;
@@ -488,7 +488,7 @@ export class ConversationRepository {
       if(reviseFromTurnId){const index=c.turns.findIndex(t=>t.id===reviseFromTurnId);if(index<0)throw new Error('要修订的轮次不存在');c.turns=c.turns.slice(0,index);}
       const context=conversationContext(c,contextWindow===undefined&&this.storage.writeChanges?null:contextWindow),turnId=runId||this.id(),now=this.now();
       if(c.turns.some(t=>t.id===turnId))throw new Error('运行已经接纳，拒绝重复执行');
-      c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel:modelLabel.slice(0,256),startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
+      c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel,startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
       if(!reviseFromTurnId && c.turns.length===1 && !c.manualTitle && c.title==='新会话') c.title=localConversationTitle(request);
       if(c.profileId!==profileId||c.preferredModel!==modelLabel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;c.updatedAt=now;if(!runId)next.selectedId=id;
       await this.commit(next);return {turnId,context};

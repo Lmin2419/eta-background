@@ -199,3 +199,14 @@ test('legacy automatic title state, first-turn revision and failed durable renam
   const restored=new ConversationRepository(storage,()=> 'unused');await assert.rejects(()=>restored.load());
   assert.equal(storage.raw,JSON.stringify(invalid));
 });
+
+test('long provider model identifiers survive selection, a turn, and reopening without truncation',async()=>{
+  const {repo,id,storage}=await setup(),model='custom/'+ 'variant-'.repeat(40);
+  await repo.preferences(id,'provider-a','chat',model);
+  const {turnId}=await repo.begin(id,'hello',model,'provider-a','chat');
+  await repo.finish(id,turnId,'completed','world');
+  const reopened=new ConversationRepository(storage,()=> 'unused');
+  await reopened.load();
+  assert.equal(reopened.get(id)?.preferredModel,model);
+  assert.equal(reopened.get(id)?.turns[0].modelLabel,model);
+});

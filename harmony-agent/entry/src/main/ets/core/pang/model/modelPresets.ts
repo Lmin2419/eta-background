@@ -26,7 +26,15 @@ function validTarget(t:PresetTarget):boolean{
   return validString(t.profileId)&&validString(t.modelId)&&(t.effort===null||REASONING_EFFORTS.includes(t.effort));
 }
 /** Preserve malformed old values; never silently replace them with an empty list. */
+/** Compatibility reader for the original bounded interchange format only.
+ * The on-device repository below accepts Android-sized lists. */
 export function parseModelPresets(raw:string):PresetDocument{
+  if(raw.length>256000)throw Error('model preset document too large');
+  const doc=readStoredPresets(raw);
+  if(doc.presets.length>128)throw Error('model preset document invalid');
+  return doc;
+}
+function readStoredPresets(raw:string):PresetDocument{
   if(raw==='')return {version:1,presets:[]};
   let value:unknown;
   try{value=JSON.parse(raw);}catch(_){throw Error('model preset document invalid');}
@@ -69,12 +77,12 @@ export class ModelPresetRepository{
   private serial<T>(fn:()=>Promise<T>):Promise<T>{
     const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});return result;
   }
-  async list():Promise<ModelPreset[]>{return this.serial(async()=>parseModelPresets(await this.storage.read()).presets);}
+  async list():Promise<ModelPreset[]>{return this.serial(async()=>readStoredPresets(await this.storage.read()).presets);}
   /** Keep the exact stored preset stable during one explicit local selection; no preset write. */
   selectStored(expected:ModelPreset,apply:(preset:PresetTarget)=>Promise<void>):Promise<void>{
     const captured={...expected};
     return this.serial(async()=>{
-      const rows=parseModelPresets(await this.storage.read()).presets;
+      const rows=readStoredPresets(await this.storage.read()).presets;
       const current=rows.find(p=>p.id===captured.id);
       if(!current||!same(current,captured))throw Error('model preset changed');
       await apply({profileId:current.profileId,modelId:current.modelId,effort:current.effort});
@@ -85,7 +93,7 @@ export class ModelPresetRepository{
     const selected:PresetTarget={profileId:target.profileId,modelId:target.modelId,effort:target.effort};
     return this.serial(async()=>{
       if(!validPresetName(name)||!validTarget(selected))throw Error('model preset invalid');
-      const doc=parseModelPresets(await this.storage.read());
+      const doc=readStoredPresets(await this.storage.read());
       const id=this.newId();
       if(!validId(id)||doc.presets.some(preset=>preset.id===id))throw Error('model preset id invalid');
       // Recheck actual availability and identity after any asynchronous read.
@@ -99,7 +107,7 @@ export class ModelPresetRepository{
     const old={...expected};
     return this.serial(async()=>{
       if(!validPresetName(name))throw Error('model preset invalid');
-      const doc=parseModelPresets(await this.storage.read()),index=doc.presets.findIndex(p=>p.id===old.id);
+      const doc=readStoredPresets(await this.storage.read()),index=doc.presets.findIndex(p=>p.id===old.id);
       if(index<0||!same(doc.presets[index],old))throw Error('model preset changed');
       doc.presets[index]={...doc.presets[index],name:name.trim()};
       await this.storage.write(JSON.stringify(doc));
@@ -110,7 +118,7 @@ export class ModelPresetRepository{
     const old={...expected};
     return this.serial(async()=>{
       if(confirmed!==true)throw Error('model preset delete not confirmed');
-      const doc=parseModelPresets(await this.storage.read()),index=doc.presets.findIndex(p=>p.id===old.id);
+      const doc=readStoredPresets(await this.storage.read()),index=doc.presets.findIndex(p=>p.id===old.id);
       if(index<0||!same(doc.presets[index],old))throw Error('model preset changed');
       doc.presets.splice(index,1);
       await this.storage.write(JSON.stringify(doc));
