@@ -17,6 +17,7 @@ export struct SettingsScreen {
   onOpenBackupInventory:(()=>void)|undefined=undefined;
   onOpenLocalDiagnostics:(()=>void)|undefined=undefined;
   onOpenLocalRoles:(()=>void)|undefined=undefined;
+  onOpenHarmonyEntry:((row:string)=>void)|undefined=undefined;
   onBack:(()=>void)|undefined=undefined;
-  build(){PangSettingsHome({state:this.state,category:this.category,controller:this.controller,localDataAvailable:this.localDataAvailable,localDiagnosticsAvailable:this.localDiagnosticsAvailable,localRolesAvailable:this.localRolesAvailable,onOpenCategory:this.onOpenCategory,onOpenLocalImport:this.onOpenLocalImport,onOpenBackupInventory:this.onOpenBackupInventory,onOpenLocalDiagnostics:this.onOpenLocalDiagnostics,onOpenLocalRoles:this.onOpenLocalRoles,onBack:this.onBack})}
+  build(){PangSettingsHome({state:this.state,category:this.category,controller:this.controller,localDataAvailable:this.localDataAvailable,localDiagnosticsAvailable:this.localDiagnosticsAvailable,localRolesAvailable:this.localRolesAvailable,onOpenCategory:this.onOpenCategory,onOpenLocalImport:this.onOpenLocalImport,onOpenBackupInventory:this.onOpenBackupInventory,onOpenLocalDiagnostics:this.onOpenLocalDiagnostics,onOpenLocalRoles:this.onOpenLocalRoles,onOpenHarmonyEntry:this.onOpenHarmonyEntry,onBack:this.onBack})}
 }

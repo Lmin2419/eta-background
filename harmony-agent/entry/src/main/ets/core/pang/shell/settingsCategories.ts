@@ -43,6 +43,8 @@ export const PANG_SETTINGS_HOME_CARDS: readonly (readonly PangSettingsCategoryKe
 const MIGRATION_ROWS:Record<string,string[]> = {
   'data_backup_title':['pang_backup_inventory_title','pang_import_title'],
   'local_crashes_title':['pang_local_diag_title'],
+  // 鸿蒙专有的两页先住在「设备直达工具」的位置，并进 HarmonyLinkCard 后删掉。
+  'ui_enable_device_direct_tools_e2d595':['phone_ops_title','pang_probe_title'],
   'eta_characters':['pang_role_title'],
 };
 export function availableSettingsCategories(available: readonly string[]): PangSettingsCategory[] {
@@ -75,6 +77,9 @@ export interface PangSettingsAvailability {
   readonly localBackup?: boolean;
   readonly localDiagnostics?: boolean;
   readonly localRoles?: boolean;
+  /** 手机操作、试一试、导出运行诊断：本应用自己的页面，都接好了才显示。 */
+  readonly harmonyEntries?: boolean;
+  readonly sourceLink?: boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
@@ -85,6 +90,8 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.localImport)rows.push('pang_import_title');
   if(value.localDiagnostics)rows.push('pang_local_diag_title');
   if(value.localRoles)rows.push('pang_role_title');
+  if(value.harmonyEntries)rows.push('phone_ops_title','pang_probe_title','background_diagnostics_title');
+  if(value.sourceLink)rows.push('ui_about_github_star_title');
   return rows;
 }
 
@@ -93,8 +100,9 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
  * its own current application state and store. */
 export function localSettingEntryCategory(row:string):PangSettingsCategoryKey|null {
   switch(row){
-    case 'pang_backup_inventory_title': case 'pang_import_title': case 'pang_local_diag_title':return 'About';
+    case 'pang_backup_inventory_title': case 'pang_import_title': case 'pang_local_diag_title': case 'background_diagnostics_title': case 'ui_about_github_star_title':return 'About';
     case 'pang_role_title':return 'Tools';
+    case 'phone_ops_title': case 'pang_probe_title':return 'PhoneTasks';
     default:return null;
   }
 }

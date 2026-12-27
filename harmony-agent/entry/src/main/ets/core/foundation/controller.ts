@@ -277,6 +277,15 @@ export class FoundationController {
     if(!this.localSettingsEntryAllowed('About'))return false;
     this.navigate('localDiagnostics');return this.navigation.screen==='localDiagnostics';
   }
+  openHarmonyEntryFromSettings(row:string):boolean{
+    if(row==='background_diagnostics_title'){
+      if(!this.localSettingsEntryAllowed('About'))return false;
+      this.openDiagnostics();return this.navigation.screen==='diagnostics';
+    }
+    if(row!=='phone_ops_title'&&row!=='pang_probe_title'||!this.localSettingsEntryAllowed('PhoneTasks'))return false;
+    const screen=row==='phone_ops_title'?'phoneOps':'probe';
+    this.navigate(screen);return this.navigation.screen===screen;
+  }
   openLocalRolesFromSettings():boolean{
     if(!this.localSettingsEntryAllowed('Tools')||!this.ports.localRoles)return false;
     this.navigate('localRoles');return this.navigation.screen==='localRoles';

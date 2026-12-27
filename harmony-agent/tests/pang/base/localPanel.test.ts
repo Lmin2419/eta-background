@@ -106,6 +106,16 @@ test('Fixed local settings leaf routes require the actual typed category and do 
   c.openSettingsCategory('Tools');assert.equal(c.openBackupInventoryFromSettings(),false);assert.equal(c.openLocalRolesFromSettings(),true);assert.equal(c.snapshot().screen,'localRoles');c.back();assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'Tools'});
   assert.deepEqual(chats.snapshot(),before);assert.deepEqual(await roles!.list(),[]);assert.equal(requests(),0);
 });
+test('Phone operation, trial and run diagnostics open only from their own settings category and return to it',async()=>{
+  const {c,requests}=await fixture();c.navigate('settings');assert.equal(c.openHarmonyEntryFromSettings('pang_probe_title'),false);
+  c.openSettingsCategory('PhoneTasks');assert.equal(c.openHarmonyEntryFromSettings('background_diagnostics_title'),false);assert.equal(c.openHarmonyEntryFromSettings('unknown'),false);
+  for(const [row,screen] of [['pang_probe_title','probe'],['phone_ops_title','phoneOps']]){
+    assert.equal(c.openHarmonyEntryFromSettings(row),true);assert.equal(c.snapshot().screen,screen);c.back();assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'PhoneTasks'});
+  }
+  c.back();c.openSettingsCategory('About');assert.equal(c.openHarmonyEntryFromSettings('phone_ops_title'),false);
+  assert.equal(c.openHarmonyEntryFromSettings('background_diagnostics_title'),true);assert.equal(c.snapshot().screen,'diagnostics');c.back();
+  assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});assert.equal(requests(),0);
+});
 test('Missing actual role repository and a pending sheet or local mutation cannot open a settings leaf',async()=>{
   const {c,requests}=await fixture();c.navigate('settings');c.openSettingsCategory('Tools');assert.equal(c.openLocalRolesFromSettings(),false);c.back();c.openSettingsCategory('About');
   c.navigation.sheet='catalog';assert.equal(c.openLocalImportFromSettings(),false);c.back();

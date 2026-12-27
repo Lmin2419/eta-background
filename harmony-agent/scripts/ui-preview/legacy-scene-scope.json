@@ -94,7 +94,7 @@
     "12-diagnostics.json": {
       "name": "12-diagnostics",
       "original_sha256": "26420ef82d6d92dcaae3f009e765479353f4cdb2b0e39b8cfc229f019ebeb734",
-      "accepted_sha256": "26420ef82d6d92dcaae3f009e765479353f4cdb2b0e39b8cfc229f019ebeb734",
+      "accepted_sha256": "54f0c6583c71a3b925c6105f22dcf4c17c9f7bd0c4ba68019501084006083161",
       "lines": [
         "shell"
       ]
@@ -151,7 +151,7 @@
     "19-a11y-probe.json": {
       "name": "19-a11y-probe",
       "original_sha256": "50bb629cf05e83cc113e661dfdc258e688c27a2abb0b110bae08cae1368a941f",
-      "accepted_sha256": "50bb629cf05e83cc113e661dfdc258e688c27a2abb0b110bae08cae1368a941f",
+      "accepted_sha256": "697a6a8c2ad8cb85b0780a99e7f346111bef29149756f8e402580d506c6f4419",
       "lines": [
         "base"
       ]
@@ -159,7 +159,7 @@
     "20-phone-ops.json": {
       "name": "20-phone-ops",
       "original_sha256": "402283ed01bc061275c1560eca9fc3a9ef4945cbfe7888e659c566c09cb382ae",
-      "accepted_sha256": "402283ed01bc061275c1560eca9fc3a9ef4945cbfe7888e659c566c09cb382ae",
+      "accepted_sha256": "1674e87c3bc220f9776a76b5b3fd6b8d2930dff6d64813b6a1a6c321198aeae8",
       "lines": [
         "base"
       ]
@@ -167,7 +167,7 @@
     "21-phone-ops-invalid.json": {
       "name": "21-phone-ops-invalid",
       "original_sha256": "d876334983da1f2a56174550f2c4a91762d5212f6c245ed319fe39285eedda2e",
-      "accepted_sha256": "d876334983da1f2a56174550f2c4a91762d5212f6c245ed319fe39285eedda2e",
+      "accepted_sha256": "5dbe7efeea68d1fbd0daa482332d886722967d3a5f55d010cb00c23531497786",
       "lines": [
         "base"
       ]
@@ -346,7 +346,7 @@
     "43-pang-known-usage.json": {
       "name": "43-pang-known-usage",
       "original_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
-      "accepted_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
+      "accepted_sha256": "3346c6b2bd6ecf48c15afea738256ac4231e2c9ce5d1f27f862cc12a61a60a31",
       "lines": [
         "data",
         "model"
@@ -420,7 +420,7 @@
       "lines": [
         "base"
       ],
-      "accepted_sha256": "cc03954bab76133f90eabe5f7093fc31dc12ffa12b3895642e36d9dae6a65d93"
+      "accepted_sha256": "ea63f99a522353af0996fc56265c4967af9c3e1fe87388baef800b43d5caf8fd"
     }
   }
 }

@@ -10,6 +10,8 @@ import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
+import { common } from '@kit.AbilityKit';
+import { openEtaLink } from '../../../platform/EtaTextActions';
 
 @Component
 export struct PangSettingsHome {
@@ -23,6 +25,7 @@ export struct PangSettingsHome {
   onOpenBackupInventory:(()=>void)|undefined=undefined;
   onOpenLocalDiagnostics:(()=>void)|undefined=undefined;
   onOpenLocalRoles:(()=>void)|undefined=undefined;
+  onOpenHarmonyEntry:((row:string)=>void)|undefined=undefined;
   onBack:(()=>void)|undefined=undefined;
   controller:FoundationController|undefined=undefined;
   @State private localCategory:PangSettingsCategoryKey|''='';
@@ -35,7 +38,8 @@ export struct PangSettingsHome {
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
       localDiagnostics:this.state.ready&&!!this.onOpenLocalDiagnostics&&!!this.controller,
-      localRoles:this.state.ready&&!!this.onOpenLocalRoles&&!!this.controller?.ports.localRoles});
+      localRoles:this.state.ready&&!!this.onOpenLocalRoles&&!!this.controller?.ports.localRoles,
+      harmonyEntries:this.state.ready&&!!this.onOpenHarmonyEntry&&!!this.controller,sourceLink:true});
   }
   private rowTitle(key:string):ResourceStr{
     switch(key){
@@ -47,6 +51,10 @@ export struct PangSettingsHome {
       case 'pang_import_title':return $r('app.string.pang_import_title');
       case 'pang_local_diag_title':return $r('app.string.pang_local_diag_title');
       case 'pang_role_title':return $r('app.string.pang_role_title');
+      case 'phone_ops_title':return $r('app.string.phone_ops_title');
+      case 'pang_probe_title':return $r('app.string.pang_probe_title');
+      case 'background_diagnostics_title':return $r('app.string.background_diagnostics_title');
+      case 'ui_about_github_star_title':return $r('app.string.ui_about_github_star_title');
       case 'settings_extensions':return $r('app.string.settings_extensions');
       case 'ui_about_version_title':return $r('app.string.ui_about_version_title');
       case 'settings_sec_data':return $r('app.string.settings_sec_data');
@@ -105,6 +113,7 @@ export struct PangSettingsHome {
     if(key==='Models')return $r('app.media.pang_symbol_neurology_filled');
     if(key==='Conversation')return $r('app.media.pang_symbol_chat_filled');
     if(key==='Tools')return $r('app.media.pang_symbol_extension_filled');
+    if(key==='PhoneTasks')return $r('app.media.pang_symbol_smartphone_filled');
     if(key==='General')return $r('app.media.pang_symbol_palette_filled');
     return $r('app.media.pang_symbol_info_filled');
   }
@@ -112,6 +121,7 @@ export struct PangSettingsHome {
     if(key==='Models')return $r('app.color.pang_shell_coral_soft');
     if(key==='Conversation')return $r('app.color.pang_shell_blue_soft');
     if(key==='Tools')return $r('app.color.pang_shell_amber_soft');
+    if(key==='PhoneTasks')return $r('app.color.pang_shell_teal_soft');
     if(key==='General')return $r('app.color.pang_shell_rose_soft');
     return $r('app.color.pang_shell_slate_soft');
   }
@@ -119,6 +129,7 @@ export struct PangSettingsHome {
     if(key==='Models')return $r('app.color.pang_shell_coral_ink');
     if(key==='Conversation')return $r('app.color.pang_shell_blue_ink');
     if(key==='Tools')return $r('app.color.pang_shell_amber_ink');
+    if(key==='PhoneTasks')return $r('app.color.pang_shell_teal_ink');
     if(key==='General')return $r('app.color.pang_shell_rose_ink');
     return $r('app.color.pang_shell_slate_ink');
   }
@@ -142,6 +153,8 @@ export struct PangSettingsHome {
         case 'pang_import_title':this.onOpenLocalImport?.();break;
         case 'pang_local_diag_title':this.onOpenLocalDiagnostics?.();break;
         case 'pang_role_title':this.onOpenLocalRoles?.();break;
+        case 'ui_about_github_star_title':void openEtaLink(this.getUIContext().getHostContext() as common.UIAbilityContext,'https://github.com/Lmin2419/eta-background').catch(()=>{});break;
+        default:this.onOpenHarmonyEntry?.(row);
       }
     }
   }
@@ -191,6 +204,14 @@ export struct PangSettingsHome {
       EtaArrowPreference({title:$r('app.string.pang_local_diag_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('pang_local_diag_title')})
     }else if(key==='pang_role_title'){
       EtaArrowPreference({title:$r('app.string.pang_role_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.openLocalEntry('pang_role_title')})
+    }else if(key==='phone_ops_title'){
+      EtaArrowPreference({title:$r('app.string.phone_ops_title'),summary:$r('app.string.phone_ops_summary'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_smartphone'))},onAction:()=>this.openLocalEntry('phone_ops_title')})
+    }else if(key==='pang_probe_title'){
+      EtaArrowPreference({title:$r('app.string.pang_probe_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('pang_probe_title')})
+    }else if(key==='background_diagnostics_title'){
+      EtaArrowPreference({title:$r('app.string.background_diagnostics_title'),summary:$r('app.string.background_diagnostics_summary'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('background_diagnostics_title')})
+    }else if(key==='ui_about_github_star_title'){
+      EtaArrowPreference({title:$r('app.string.ui_about_github_star_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_code'))},onAction:()=>this.openLocalEntry('ui_about_github_star_title')})
     }else if(key==='ui_about_version_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_version_title'),summary:this.state.appVersion,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_info'))},onAction:():void=>{this.about.open();}})
     }

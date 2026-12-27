@@ -34,7 +34,7 @@ export class EtaShellNavigation {
     }else if(this.screen==='chat')this.clearLocalPanel();
   }
   private leavePanelForScreen(screen:Screen):void {
-    if(screen==='providers'||screen==='provider'||screen==='localImport'||screen==='backupInventory'||screen==='localDiagnostics'||screen==='localRoles'||screen==='localUsage'){
+    if(screen==='providers'||screen==='provider'||screen==='localImport'||screen==='backupInventory'||screen==='localDiagnostics'||screen==='localRoles'||screen==='localUsage'||screen==='diagnostics'||screen==='phoneOps'||screen==='probe'){
       this.leavePanelForSettingsChild();
     }else this.clearLocalPanel();
   }
@@ -131,9 +131,9 @@ export class EtaShellNavigation {
     if(this.localImportOpen) { this.localImportOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.galleryOpen) { this.galleryOpen = false; return true; }
     if(this.tasksOpen) { this.tasksOpen = false; return true; }
-    if(this.probeOpen) { this.probeOpen = false; return true; }
-    if(this.diagnostics) { this.diagnostics = false; return true; }
-    if(this.phoneOpsOpen) { this.phoneOpsOpen = false; return true; }
+    if(this.probeOpen) { this.probeOpen = false; this.restoreSettingsCategory(); return true; }
+    if(this.diagnostics) { this.diagnostics = false; this.restoreSettingsCategory(); return true; }
+    if(this.phoneOpsOpen) { this.phoneOpsOpen = false; this.restoreSettingsCategory(); return true; }
     const handled=this.eta.back();if(handled)this.restoreSettingsCategory();return handled;
   }
   providersAfterDelete(): void {

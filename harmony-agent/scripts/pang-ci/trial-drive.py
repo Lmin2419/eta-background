@@ -108,7 +108,7 @@ def to_trial():
     if not menu: raise RuntimeError('没有左上角菜单')
     press(menu[0]); shot('drawer'); dock = buttons(560, 720)
     if len(dock) < 4: raise RuntimeError('侧栏没打开：' + str(dock))
-    press(dock[2]); shot('settings'); scroll_to('试一试'); tap('试一试')
+    press(dock[2]); shot('settings'); scroll_to('pang-settings-category-PhoneTasks'); tap('pang-settings-category-PhoneTasks'); scroll_to('试一试'); tap('试一试')
     return ' | '.join(words())[:200]
 def address():
     guest = json.loads((REPORT / 'guest.json').read_text())

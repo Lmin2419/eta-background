@@ -57,6 +57,16 @@ test('local-entry intent is exact and state guarded, root search only opens pare
     assert.equal(localSettingEntryIntent(row,category!,rows,true,true),'none');
     assert.equal(localSettingEntryIntent(row,category!,[],true,false),'none');
   }
+  assert.deepEqual(['phone_ops_title','pang_probe_title','background_diagnostics_title','ui_about_github_star_title'].map(localSettingEntryCategory),['PhoneTasks','PhoneTasks','About','About']);
   assert.equal(localSettingEntryCategory('unrecognized'),null);
   assert.equal(localSettingEntryIntent('unrecognized','',rows,true,false),'none');
+});
+
+test('phone operation, trial and run diagnostics stay reachable in their Android slots',()=>{
+  const rows=availableShellSettingRows({memory:false,appearance:false,language:false,localDiagnostics:true,harmonyEntries:true,sourceLink:true});
+  const list=availableSettingsCategories(rows);
+  assert.deepEqual(list.map(c=>c.key),['Models','PhoneTasks','About']);
+  assert.deepEqual(list[1].sections,[{titleKey:'',rows:['phone_ops_title','pang_probe_title']}]);
+  assert.deepEqual(list[2].sections.map(g=>g.rows),[['pang_local_diag_title','background_diagnostics_title'],['ui_about_version_title','ui_about_github_star_title']]);
+  assert.equal(settingsHomeCards(rows)[1][0],'PhoneTasks');
 });

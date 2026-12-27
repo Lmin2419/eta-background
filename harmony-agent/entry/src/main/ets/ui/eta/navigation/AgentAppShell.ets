@@ -66,13 +66,17 @@ export struct AgentAppShell {
     const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
     return ():void=>{c.openLocalDiagnosticsFromSettings();};
   }
+  private harmonyEntryAction():((row:string)=>void)|undefined{
+    const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
+    return (row:string):void=>{c.openHarmonyEntryFromSettings(row);};
+  }
   private localRolesEntryAction():(()=>void)|undefined{
     const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready||!c.ports.localRoles)return undefined;
     return ():void=>{c.openLocalRolesFromSettings();};
   }
   private settingAvailability():PangSettingsAvailability{
     return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,
-      localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction()};
+      localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true};
   }
   private localCategory():PangSettingsCategoryKey|''{const panel=this.state.localPanel;return panel?.kind==='settingsCategory'?panel.category:'';}
   private localPanelDestination():string{
@@ -180,7 +184,7 @@ export struct AgentAppShell {
     SettingsScreen({state:this.state,controller:this.controller,category:category,onOpenCategory:this.localCategoryAction(),
       onBack:()=>{this.controller?.back();},localDataAvailable:false,localDiagnosticsAvailable:false,localRolesAvailable:false,
       onOpenLocalImport:this.localImportEntryAction(),onOpenBackupInventory:this.backupInventoryEntryAction(),
-      onOpenLocalDiagnostics:this.localDiagnosticsEntryAction(),onOpenLocalRoles:this.localRolesEntryAction()})
+      onOpenLocalDiagnostics:this.localDiagnosticsEntryAction(),onOpenLocalRoles:this.localRolesEntryAction(),onOpenHarmonyEntry:this.harmonyEntryAction()})
   }
   @Builder private destination(name: string) {
     NavDestination() {
