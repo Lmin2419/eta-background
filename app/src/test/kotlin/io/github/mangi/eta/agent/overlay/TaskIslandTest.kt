@@ -411,6 +411,22 @@ class TaskIslandTest {
     }
 
     /** 2026-12-22 用户要求：应用全屏时收起来。缩回摄像头里、窗口只剩一像素、不接触摸；退出全屏再长出来，不重说那句话。 */
+    @Test fun fullscreenRemovesTheSpokenHintBeforeItFinishesFading() {
+        harmony()
+        panel.advance(140)
+        fun hasHint() = panel.nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG }
+        assertTrue(hasHint())
+        fullscreen.value = true
+        panel.advance(3)
+        assertTrue(touch.value.isEmpty())
+        assertTrue(!hasHint())
+        panel.advance(90)
+        assertEquals(1, window.value.height)
+        fullscreen.value = false
+        panel.advance(140)
+        assertTrue(hasHint() && touch.value.size == 2)
+    }
+
     @Test fun fullscreenTucksTheIslandIntoTheCamera() {
         phone()
         walk(TASK_CAPSULE_TAG, "full-before", 200, emptyList())
