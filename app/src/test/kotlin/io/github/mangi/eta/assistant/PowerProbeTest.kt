@@ -20,6 +20,16 @@ class PowerProbeTest {
             { check }, { ++calls > 1 && call }, { visible }).run {}
     }
 
+    @Test fun serviceStartedIsNotAVisibleWindowOrAnExplicitDenial() {
+        assertEquals(VoiceCheck.NO_FRAME, checkOverlayStage(true, WakeStage.SERVICE))
+        assertEquals(VoiceCheck.BLOCKED, checkOverlayStage(true, WakeStage.BLOCKED))
+        assertEquals(VoiceCheck.NO_OVERLAY, checkOverlayStage(false, WakeStage.SERVICE))
+        assertEquals(VoiceCheck.NO_SERVICE, checkOverlayStage(true, WakeStage.SESSION))
+        assertEquals(VoiceCheck.NO_SESSION, checkOverlayStage(true, null))
+        assertEquals(VoiceCheck.READY, checkOverlayStage(true, WakeStage.VISIBLE))
+        assertEquals(PowerFinding.OK, testProbe(press, VoiceCheck.DENIED, visible = 10600).finding)
+    }
+
     @Test fun physicalEvidenceAndDirectCommandAreIndependent() {
         assertEquals(PowerFinding.APP, testProbe(press, VoiceCheck.NO_SESSION).finding)
         assertEquals(PowerFinding.MENU, testProbe(press + "MENU").finding)

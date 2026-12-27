@@ -41,6 +41,7 @@ internal fun Context.powerLines(report: PowerReport, share: Boolean): List<Strin
             VoiceCheck.NO_SESSION -> R.string.power_probe_session
             VoiceCheck.NO_SERVICE -> R.string.power_probe_service
             VoiceCheck.NO_OVERLAY -> R.string.native_assistant_overlay_required
+            VoiceCheck.NO_FRAME -> R.string.power_probe_no_frame
             VoiceCheck.BLOCKED -> R.string.power_probe_blocked
         }
         add(getString(R.string.power_probe_show) + " · " + getString(result))
