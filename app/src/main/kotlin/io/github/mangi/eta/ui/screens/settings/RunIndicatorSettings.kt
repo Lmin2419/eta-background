@@ -8,10 +8,18 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
@@ -22,12 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.PhoneSystemPicker
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CameraHoles
@@ -44,6 +54,8 @@ import io.github.mangi.eta.data.model.AppearanceGlowShape
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaCheckmarkRow
+import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
@@ -150,17 +162,14 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
     }
     val normal = HarmonyContainer.detection(context) == HarmonyContainer.Detection.NO
     val found = CameraHoles.current(context) != null
-    EtaOverlayDropdownPreference(
-        title = stringResource(R.string.island_place_title),
-        items = listOf(stringResource(R.string.island_place_camera), stringResource(R.string.island_place_below)),
-        selectedIndex = if (around) 0 else 1,
-        onSelectedIndexChange = { index ->
-            if (Prefs.setCapsuleAroundCamera(index == 0)) {
-                around = index == 0
-                if (around && !found) onCalibrate()
-            } else EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
-        },
-    )
+    PhoneSystemPicker(phone)
+    EtaPreferenceDivider(hasLeading = false)
+    CapsulePlacePicker(around) { next ->
+        if (Prefs.setCapsuleAroundCamera(next)) {
+            around = next
+            if (around && !found) onCalibrate()
+        } else EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
+    }
     val misplaced = around && place.island == null
     val reason = stringResource(when (place.reason) {
         Reason.ACCESSIBILITY -> R.string.island42_access
@@ -212,6 +221,43 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
             }),
             onClick = onCalibrate,
         )
+    }
+}
+
+@Composable
+private fun CapsulePlacePicker(around: Boolean, onSelect: (Boolean) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.island_place_title)
+    val camera = stringResource(R.string.island_place_camera)
+    val below = stringResource(R.string.island_place_below)
+    EtaArrowPreference(title = title, summary = if (around) camera else below,
+        startAction = { CapsulePlacePreview(around) }, onClick = { open = true })
+    EtaSheet(show = open, title = title, onDismissRequest = { open = false }, scrollContent = true) {
+        Column(Modifier.selectableGroup()) {
+            for (next in listOf(true, false)) {
+                EtaCheckmarkRow(title = if (next) camera else below, selected = next == around,
+                    startAction = { CapsulePlacePreview(next) },
+                    onClick = {
+                        open = false
+                        onSelect(next)
+                    })
+            }
+        }
+    }
+}
+
+/** 手机上沿的缩略图。镜头位置不动，胶囊在状态栏内或下方。 */
+@Composable
+private fun CapsulePlacePreview(around: Boolean) {
+    val colors = EtaTheme.colors
+    val pill = EtaTheme.shapes.radiusFull
+    Box(Modifier.size(44.dp, 32.dp).border(1.dp, colors.textSecondary, EtaTheme.shapes.radiusXs)
+        .testTag(if (around) "capsule_around" else "capsule_below"),
+        contentAlignment = Alignment.TopCenter) {
+        Spacer(Modifier.padding(top = if (around) 4.dp else 16.dp).size(24.dp, 8.dp)
+            .background(colors.textPrimary, pill))
+        Spacer(Modifier.padding(top = 6.dp).size(4.dp)
+            .background(if (around) colors.surfaceRaised else colors.textPrimary, pill))
     }
 }
 
