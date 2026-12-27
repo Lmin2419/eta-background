@@ -8,7 +8,7 @@ export interface ModelMetadata {contextWindowOverride?:number;geminiGenerateCont
 export function metadataFor(row:any,id:string):ModelMetadata{
  const n=row.context_length??row.context_window??row.inputTokenLimit;
  const modalities=row.architecture?.input_modalities??row.input_modalities;
- return {id,name:typeof row.name==='string'?row.name.slice(0,160):typeof row.display_name==='string'?row.display_name.slice(0,160):id,contextWindow:typeof n==='number'&&Number.isInteger(n)&&n>=1000&&n<=10000000?n:undefined,vision:Array.isArray(modalities)?modalities.includes('image'):undefined,source:'provider'};
+ return {id,name:typeof row.name==='string'?row.name:typeof row.display_name==='string'?row.display_name:id,contextWindow:typeof n==='number'&&Number.isInteger(n)&&n>=1000&&n<=10000000?n:undefined,vision:Array.isArray(modalities)?modalities.includes('image'):undefined,source:'provider'};
 }
 export function safeHeaders(value:unknown):Record<string,string>{
  if(value===undefined)return {};if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('附加请求头必须为 JSON 对象');
@@ -17,8 +17,8 @@ export function safeHeaders(value:unknown):Record<string,string>{
  return Object.fromEntries(rows.map(h=>[h.name.trim(),h.value]));
 }
 export function parseMetadata(value:unknown):ModelMetadata[]{
- if(value===undefined)return [];if(!Array.isArray(value)||value.length>5000)throw new Error('模型元信息无效');
- return value.map(m=>{if(!m||typeof m.id!=='string'||m.id.length>256||typeof m.name!=='string'||m.name.length>160)throw new Error('模型元信息无效');return {...capabilityMetadata(m),id:m.id,name:m.name,contextWindow:typeof m.contextWindow==='number'&&Number.isFinite(m.contextWindow)?m.contextWindow:undefined,vision:typeof m.vision==='boolean'?m.vision:undefined,enabled:typeof m.enabled==='boolean'?m.enabled:undefined,source:m.source==='catalog'||m.source==='custom'?m.source:'provider'};});
+ if(value===undefined)return [];if(!Array.isArray(value))throw new Error('模型元信息无效');
+ return value.map(m=>{if(!m||typeof m.id!=='string'||typeof m.name!=='string')throw new Error('模型元信息无效');return {...capabilityMetadata(m),id:m.id,name:m.name,contextWindow:typeof m.contextWindow==='number'&&Number.isFinite(m.contextWindow)?m.contextWindow:undefined,vision:typeof m.vision==='boolean'?m.vision:undefined,enabled:typeof m.enabled==='boolean'?m.enabled:undefined,source:m.source==='catalog'||m.source==='custom'?m.source:'provider'};});
 }
 
 function capability(value:unknown):ModelReasoningCapabilities|undefined {
@@ -34,4 +34,4 @@ function modalities(v:unknown):string[]|undefined{return Array.isArray(v)?v.filt
 function capabilityMetadata(v:Record<string,unknown>):Partial<ModelMetadata>{return {
  geminiGenerateContent:bool(v.geminiGenerateContent),protocolOverride:catalogProtocol(v.protocolOverride),baseUrlOverride:typeof v.baseUrlOverride==='string'?safeChatBaseUrl(v.baseUrlOverride)||undefined:undefined,
  maxOutputTokens:positive(v.maxOutputTokens),maxOutputTokensOverride:positive(v.maxOutputTokensOverride),reasoningField:catalogReasoningField(v.reasoningField),catalogId:typeof v.catalogId==='string'?v.catalogId.slice(0,256):undefined,sortOrder:typeof v.sortOrder==='number'?v.sortOrder:undefined,
- catalogContextWindow:positive(v.catalogContextWindow),contextWindowOverride:positive(v.contextWindowOverride),ownedBy:typeof v.ownedBy==='string'?v.ownedBy.slice(0,160):undefined,inputModalities:modalities(v.inputModalities),outputModalities:modalities(v.outputModalities),attachment:bool(v.attachment),toolCall:bool(v.toolCall),reasoning:bool(v.reasoning),structuredOutput:bool(v.structuredOutput),supportsTemperature:bool(v.supportsTemperature),reasoningOverride:bool(v.reasoningOverride),reasoningCapabilities:capability(v.reasoningCapabilities),reasoningCapabilitiesOverride:capability(v.reasoningCapabilitiesOverride)};}
+ catalogContextWindow:positive(v.catalogContextWindow),contextWindowOverride:positive(v.contextWindowOverride),ownedBy:typeof v.ownedBy==='string'?v.ownedBy:undefined,inputModalities:modalities(v.inputModalities),outputModalities:modalities(v.outputModalities),attachment:bool(v.attachment),toolCall:bool(v.toolCall),reasoning:bool(v.reasoning),structuredOutput:bool(v.structuredOutput),supportsTemperature:bool(v.supportsTemperature),reasoningOverride:bool(v.reasoningOverride),reasoningCapabilities:capability(v.reasoningCapabilities),reasoningCapabilitiesOverride:capability(v.reasoningCapabilitiesOverride)};}

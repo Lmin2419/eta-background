@@ -79,3 +79,57 @@ async function run(protocol:ModelProtocol,toolCall?:boolean){
 }
 for(const p of ['chat_completions','responses','anthropic','gemini'] as const)test(p+' runs a tool and reloads the result',()=>run(p));
 test('explicit toolCall false suppresses discovery and tool definitions',()=>run('chat_completions',false));
+
+for(const protocol of ['chat_completions','responses','anthropic','gemini'] as const){
+  test('B1/B2 create '+protocol+' in provider editor, select, send, use tool and reopen',async()=>{
+    let n=0;
+    const uuid=()=> 'provider'+ ++n,store=memory(),providerStore=memory(),draftStore=memory();
+    const keys=new Map<string,string>();
+    const secrets={put:async(id:string,key:string)=>{keys.set(id,key);},get:async(id:string)=>keys.get(id)||'',
+      remove:async(id:string)=>{keys.delete(id);}};
+    const bodies:string[]=[],urls:string[]=[],responses=replies(protocol);
+    const receive=(url:string,body:string)=>{urls.push(url);bodies.push(body);return responses.shift()!;};
+    async function open(){
+      const profiles=new ProfileRepository(providerStore,secrets,uuid);
+      const chats=new ConversationRepository(store,uuid),drafts=new DraftRepository(draftStore);
+      const controller=new FoundationController({chats,drafts,profiles,uuid,
+        load:async()=>{await profiles.load();await chats.load();await drafts.load();},
+        chatTools:()=>fixture(async()=>false).tools,
+        transport:()=>({cancel(){},post:async(url,_headers,body)=>receive(url,body),
+          async stream(url,_headers,body,chunk,status){status?.(200);chunk(receive(url,body));}})});
+      await controller.initialize();return controller;
+    }
+    const c=await open();
+    c.navigate('providers');await c.openProvider('',protocol);
+    assert.equal(c.snapshot().screen,'provider');
+    c.editor.text('name','Provider '+protocol);c.editor.text('baseUrl','https://model.example/v1');
+    c.editor.text('apiKey','example-key');c.editor.flag('rememberKey',true);
+    c.editor.flag('streaming',false);c.editor.addModel('example');
+    await c.saveProvider();
+    const draft=c.editor.snapshot().draft;
+    assert.ok(draft.id,c.editor.snapshot().error);assert.equal(draft.protocol,protocol);
+    c.back();c.back();assert.equal(c.snapshot().screen,'chat');
+    await c.useModel({key:draft.id,profileId:draft.id,provider:draft.name,model:'example'});
+    await c.flush();
+    const reopened=await open();
+    reopened.draft('阅读网页');await reopened.send();await reopened.runtime.idle();await reopened.flush();
+    const state=(await open()).snapshot().chat;
+    assert.equal(state.rows[0].resultStatus,'completed',state.rows[0].notice);
+    assert.equal(state.rows[0].reply,'answer');
+    assert.equal(bodies.length,2);assert.match(bodies[0],/web_fetch/);assert.match(bodies[1],/example-page/);
+    assert.ok(urls.every(url=>url.startsWith('https://model.example/')));
+  });
+}
+
+test('provider and catalog sizes survive saving beyond the old JSON limits',async()=>{
+  let n=0;
+  const data=memory(),secrets={put:async()=>{},get:async()=>'',remove:async()=>{}};
+  const repository=()=>new ProfileRepository(data,secrets,()=> 'p'+ ++n);
+  const profiles=repository();await profiles.load();
+  const models=Array.from({length:5001},(_,i)=>'model'+i);
+  for(let i=0;i<51;i++)await profiles.save({id:'',name:'custom-'+i,baseUrl:'https://model.example/v1',
+    model:models[0],models:i===50?models:[models[0]],streaming:false,screenshots:false,allowInsecureHttp:false},'',false);
+  const again=repository();await again.load();
+  assert.equal(again.document.profiles.filter(p=>p.name.startsWith('custom-')).length,51);
+  assert.deepEqual(again.document.profiles.find(p=>p.name==='custom-50')?.models,models);
+});

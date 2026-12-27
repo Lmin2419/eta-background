@@ -51,7 +51,6 @@ function headers(settings: ModelSettings): Record<string,string> {
   return result;
 }
 function parse(raw: string): any {
-  if (raw.length > 2_000_000) throw new Error('模型响应超过大小限制');
   try { return JSON.parse(raw); } catch (_) { throw new Error('服务返回的内容不是有效 JSON，请检查接口地址'); }
 }
 export interface ModelList { ids: string[]; partial: boolean;metadata?:ModelMetadata[] }
@@ -61,19 +60,17 @@ export async function fetchModels(settings: ModelSettings, transport: HttpTransp
   if(settings.protocol==='gemini'){const metadata=await fetchGeminiCatalog({...settings,id:settings.providerId,baseUrl:base.replace(/\/models$/,'')},new RunControl(),(url,h)=>transport.get!(url,h));if(!metadata.length)throw Error('没有可选模型，请手动输入模型 ID');return {ids:metadata.map(m=>m.id),metadata,partial:false};}
   const metadata:ModelMetadata[]=[];const ids: string[] = [];const seen=new Set<string>();const cursors=new Set<string>();
   let url=base,partial=false;
-  for(let page=0;page<50;page++) {
+  for(;;) {
     const data=parse(await transport.get(url,{...headers(settings),...safeHeaders(settings.extraHeaders)}));
     if(!Array.isArray(data?.data))throw new Error('服务未提供标准模型列表，请手动输入模型 ID');
     for(const row of data.data) {
-      if(typeof row?.id==='string'&&row.id.trim()&&row.id.length<=256&&!seen.has(row.id)) {
-        if(ids.length>=5000){partial=true;break;}
+      if(typeof row?.id==='string'&&row.id.trim()&&!seen.has(row.id)) {
         seen.add(row.id);ids.push(row.id);metadata.push(metadataFor(row,row.id));
       }
     }
-    if(partial)break;
     if(!data.has_more) {partial=Boolean(data.next);break;}
     const cursor=data.last_id||data.data[data.data.length-1]?.id;
-    if(typeof cursor!=='string'||!cursor||cursor.length>256||cursors.has(cursor)||page===49){partial=true;break;}
+    if(typeof cursor!=='string'||!cursor||cursors.has(cursor)){partial=true;break;}
     cursors.add(cursor);
     // Never follow a server-supplied URL with the user's bearer token.
     url=base+'?after='+encodeURIComponent(cursor)+'&limit=100';
