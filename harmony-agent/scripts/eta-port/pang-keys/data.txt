@@ -30,3 +30,6 @@ longimage39_gallery_cancelled
 artifact_saved
 ui_misc_share
 ui_misc_share_failed
+longimage39_page
+longimage39_previous
+longimage39_next

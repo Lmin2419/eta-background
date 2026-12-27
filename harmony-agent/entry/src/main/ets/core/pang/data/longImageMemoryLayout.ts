@@ -24,6 +24,9 @@ function widthOf(text:string,measure:(text:string)=>number):number|null{
  * wraps simple Latin, CJK, kana, Hangul and common punctuation at whitespace
  * or scalar boundaries; unsupported wide text is not truncated. */
 export function wrapLongImageLiteral(text:string,maxWidth:number,measure:(text:string)=>number):string[]|null{
+  return wrapRows(text,maxWidth,measure,64);
+}
+function wrapRows(text:string,maxWidth:number,measure:(text:string)=>number,maxRows:number):string[]|null{
   if(typeof text!=='string'||!Number.isFinite(maxWidth)||maxWidth<=0||text.length>LONG_IMAGE_MAX_CHARS||/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/.test(text))return null;
   const result:string[]=[];
   for(const paragraph of text.split(/\r\n|\r|\n/)){
@@ -43,31 +46,55 @@ export function wrapLongImageLiteral(text:string,maxWidth:number,measure:(text:s
       if(end===at)return null;
       if(end<paragraph.length&&space>at)end=space;
       result.push(paragraph.slice(at,end));at=end;
-      if(result.length>64)return null;
+      if(result.length>maxRows)return null;
     }
   }
-  return result.length<=64?result:null;
+  return result.length<=maxRows?result:null;
 }
 export function layoutLongImageMemory(blocks:readonly LongImageTextBlock[],measure:(text:string)=>number):LongImageMemoryLayout|null{
+  const pages=layoutLongImagePages(blocks,measure,1,LONG_IMAGE_MAX_HEIGHT);
+  return pages?.length===1?pages[0]:null;
+}
+
+/** Android ConversationLongImage.flush: slice only between measured lines.
+ * The physical canvas is capped for high density displays. No bitmap is kept
+ * for a page unless the user is currently viewing or saving that page. */
+export function layoutLongImagePages(blocks:readonly LongImageTextBlock[],measure:(text:string)=>number,
+  scale:number,requestedHeight=8192):LongImageMemoryLayout[]|null{
   if(!blocks.length||blocks.length>LONG_IMAGE_MAX_BLOCKS||blocks.some(b=>!b.text.trim())||
-    blocks.reduce((n,b)=>n+b.text.length,0)>LONG_IMAGE_MAX_CHARS)return null;
-  let y=MARGIN;const placed:LongImageLayoutBlock[]=[];
+    blocks.reduce((n,b)=>n+b.text.length,0)>LONG_IMAGE_MAX_CHARS||!Number.isFinite(scale)||scale<=0)return null;
+  const physicalWidth=Math.ceil(LONG_IMAGE_WIDTH*scale);
+  const maxHeight=Math.floor(Math.min(8192,Math.floor(LONG_IMAGE_MAX_PIXELS/physicalWidth),requestedHeight*scale)/scale);
+  if(!Number.isSafeInteger(maxHeight)||maxHeight<2*MARGIN+2*INSET+16+LINE)return null;
+  const pages:LongImageMemoryLayout[]=[];
+  let placed:LongImageLayoutBlock[]=[],y=MARGIN;
+  function flush():boolean{
+    if(!placed.length||pages.length>=300||!placed.some(b=>b.lines.some(line=>line.text.trim().length>0)))return false;
+    pages.push({width:LONG_IMAGE_WIDTH,height:y-GAP+MARGIN,blocks:placed});
+    placed=[];y=MARGIN;return true;
+  }
   try{
     for(const block of blocks){
       if(block.speaker!=='user'&&block.speaker!=='assistant')return null;
-      const lines=wrapLongImageLiteral(block.text,LONG_IMAGE_WIDTH-2*(MARGIN+INSET),measure);
+      const lines=wrapRows(block.text,LONG_IMAGE_WIDTH-2*(MARGIN+INSET),measure,LONG_IMAGE_MAX_CHARS+1);
       if(!lines)return null;
-      const top=y,labelY=y+INSET;
-      y=labelY+16;
-      const body=lines.map(text=>{
-        const line:LongImageLayoutLine={text,x:MARGIN+INSET,y,width:LONG_IMAGE_WIDTH-2*(MARGIN+INSET),height:LINE};
-        y+=LINE;return line;
-      });
-      const bottom=y+INSET;placed.push({speaker:block.speaker,top,bottom,labelY,lines:body});y=bottom+GAP;
-      if(y+MARGIN>LONG_IMAGE_MAX_HEIGHT)return null;
+      let at=0;
+      while(at<lines.length){
+        const capacity=Math.floor((maxHeight-y-2*INSET-16-MARGIN)/LINE);
+        if(capacity<1){if(!flush())return null;continue;}
+        const top=y,labelY=y+INSET;
+        y=labelY+16;
+        const body=lines.slice(at,at+capacity).map(text=>{
+          const line:LongImageLayoutLine={text,x:MARGIN+INSET,y,width:LONG_IMAGE_WIDTH-2*(MARGIN+INSET),height:LINE};
+          y+=LINE;return line;
+        });
+        const bottom=y+INSET;placed.push({speaker:block.speaker,top,bottom,labelY,lines:body});y=bottom+GAP;
+        at+=body.length;
+        if(at<lines.length&&!flush())return null;
+      }
     }
   }catch(_){return null;}
-  return {width:LONG_IMAGE_WIDTH,height:y-GAP+MARGIN,blocks:placed};
+  return flush()?pages:null;
 }
 /** Native RGBA readback must show actual ink in every visible nonblank body
  * line, not just a colored background/card. Pure evidence check consumes only

@@ -69,8 +69,20 @@
       "value": "正在本機準備預覽…"
     },
     {
+      "name": "longimage39_next",
+      "value": "下一頁"
+    },
+    {
+      "name": "longimage39_page",
+      "value": "%1$d / %2$d"
+    },
+    {
       "name": "longimage39_preview",
       "value": "產生長圖"
+    },
+    {
+      "name": "longimage39_previous",
+      "value": "上一頁"
     },
     {
       "name": "longimage39_selection_changed",

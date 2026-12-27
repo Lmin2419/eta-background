@@ -69,8 +69,20 @@
       "value": "正在本机准备预览…"
     },
     {
+      "name": "longimage39_next",
+      "value": "下一页"
+    },
+    {
+      "name": "longimage39_page",
+      "value": "%1$d / %2$d"
+    },
+    {
       "name": "longimage39_preview",
       "value": "生成长图"
+    },
+    {
+      "name": "longimage39_previous",
+      "value": "上一页"
     },
     {
       "name": "longimage39_selection_changed",

@@ -7,7 +7,7 @@ import { common } from '@kit.AbilityKit';
 import { LongImageBitmap } from '../../../core/pang/data/longImageOutput';
 import { Conversation } from '../../../core/conversations';
 import { ExplicitLongImageSelection,projectSelectedLongImageText } from '../../../core/pang/data/selectedLongImageText';
-import { boundedBitmapDimensions,layoutLongImageMemory,nativeLongImageHasInk,LongImageRgb,LongImageMemoryLayout,LONG_IMAGE_BODY_FONT,LONG_IMAGE_LABEL_FONT,LONG_IMAGE_WIDTH } from '../../../core/pang/data/longImageMemoryLayout';
+import { boundedBitmapDimensions,layoutLongImageMemory,layoutLongImagePages,nativeLongImageHasInk,LongImageRgb,LongImageMemoryLayout,LONG_IMAGE_BODY_FONT,LONG_IMAGE_LABEL_FONT,LONG_IMAGE_WIDTH } from '../../../core/pang/data/longImageMemoryLayout';
 import { PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { MiuixBackButton } from '../../eta/components/MiuixBackButton';
 
@@ -33,7 +33,9 @@ export struct PangLongImageMemoryPreview {
   // Explicit Previewer fixture input only. Default production path still reads
   // current native theme resources; if unavailable, rendering fails closed.
   readPreviewFixturePalette:()=>LongImagePaletteInput|null=()=>null;
-  onBitmap?:(bitmap:LongImageBitmap)=>void;
+  pageIndex:number=0;
+  private total:number=1;
+  onBitmap?:(bitmap:LongImageBitmap,total:number)=>void;
   private validated:LongImageBitmap|undefined=undefined;
   onRendered:(receipt:NativeLongImageReceipt)=>void=(_receipt:NativeLongImageReceipt)=>{};
   onFailure:(stage:string)=>void=(_stage:string)=>{};
@@ -78,7 +80,10 @@ export struct PangLongImageMemoryPreview {
       // bounded article bitmap only after validating the selection and size.
       const measure=new OffscreenCanvasRenderingContext2D(1,1,this.settings);
       measure.font=LONG_IMAGE_BODY_FONT;measure.textAlign='left';measure.textBaseline='top';
-      const layout=layoutLongImageMemory(blocks,(value:string)=>measure.measureText(value).width);
+      const width=(value:string):number=>measure.measureText(value).width;
+      const pages=this.onBitmap?layoutLongImagePages(blocks,width,this.getUIContext().vp2px(1)):null;
+      const layout=this.onBitmap?pages?.[this.pageIndex]:layoutLongImageMemory(blocks,width);
+      this.total=pages?.length??1;
       if(!layout)throw Error('Unavailable bounded layout');
       for(const block of layout.blocks)for(const line of block.lines){
         if(!line.text.trim())continue;
@@ -133,7 +138,7 @@ export struct PangLongImageMemoryPreview {
     try{
       this.display.transferFromImageBitmap(this.bitmap);
       this.transferred=true;this.onRendered(this.receipt);this.phase='shown';
-      if(this.validated)this.onBitmap?.(this.validated);
+      if(this.validated)this.onBitmap?.(this.validated,this.total);
     }catch(_){this.release();this.phase='failed';this.onFailure('native-display');}
   }
   build(){
