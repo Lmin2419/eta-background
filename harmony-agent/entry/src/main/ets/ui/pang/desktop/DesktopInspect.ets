@@ -7,6 +7,8 @@ import { DeskFile, DeskTurn, DeskUsage, emptyUsage } from '../../../core/pang/de
 import { PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 
+interface InspectorNote {message:ResourceStr}
+interface InspectorValue {label:ResourceStr;value:string}
 @Component
 export struct DesktopInspect {
   client:DesktopClient|undefined=undefined;
@@ -108,52 +110,52 @@ export struct DesktopInspect {
   }
   private total():number{return this.usage.system+this.usage.messages+this.usage.tools;}
   private used():number{return this.usage.used||this.total();}
-  @Builder private note(message:ResourceStr){
-    Text(message).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
+  @Builder private note(model:InspectorNote){
+    Text(model.message).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp)
   }
-  @Builder private value(label:ResourceStr,v:string){
+  @Builder private value(model:InspectorValue){
     Row({space:S.Sm}){
-      Text(label).layoutWeight(1).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-      Text(v).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary'))
+      Text(model.label).layoutWeight(1).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+      Text(model.value).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary'))
     }.width('100%')
   }
   @Builder private contextPanel(){
     if(this.usage.window>0){
-      this.note($r('app.string.desktop_context_used_of',this.used().toString(),this.usage.window.toString(),Math.floor(this.used()*100/this.usage.window)))
+      this.note({message:$r('app.string.desktop_context_used_of',this.used().toString(),this.usage.window.toString(),Math.floor(this.used()*100/this.usage.window))})
       Progress({value:this.used(),total:this.usage.window,type:ProgressType.Linear}).width('100%')
     }
     if(this.usage.breakdown){
-      this.value($r('app.string.desktop_context_system'),this.usage.system.toString())
-      this.value($r('app.string.desktop_context_tools'),this.usage.tools.toString())
-      this.value($r('app.string.desktop_context_messages'),this.usage.messages.toString())
-      if(this.usage.window>0){this.value($r('app.string.desktop_context_free'),Math.max(0,this.usage.window-this.total()).toString())}
-    }else{this.note($r('app.string.desktop_context_breakdown_missing'))}
-    this.note($r('app.string.desktop_context_session_total'))
-    this.value($r('app.string.desktop_stats_input'),this.usage.uncached.toString())
-    this.value($r('app.string.desktop_stats_cache_read'),this.usage.cacheRead.toString())
-    this.value($r('app.string.desktop_stats_cache_write'),this.usage.cacheWrite.toString())
-    this.value($r('app.string.desktop_stats_output'),this.usage.output.toString())
-    this.note($r('app.string.desktop_context_note'))
+      this.value({label:$r('app.string.desktop_context_system'),value:this.usage.system.toString()})
+      this.value({label:$r('app.string.desktop_context_tools'),value:this.usage.tools.toString()})
+      this.value({label:$r('app.string.desktop_context_messages'),value:this.usage.messages.toString()})
+      if(this.usage.window>0){this.value({label:$r('app.string.desktop_context_free'),value:Math.max(0,this.usage.window-this.total()).toString()})}
+    }else{this.note({message:$r('app.string.desktop_context_breakdown_missing')})}
+    this.note({message:$r('app.string.desktop_context_session_total')})
+    this.value({label:$r('app.string.desktop_stats_input'),value:this.usage.uncached.toString()})
+    this.value({label:$r('app.string.desktop_stats_cache_read'),value:this.usage.cacheRead.toString()})
+    this.value({label:$r('app.string.desktop_stats_cache_write'),value:this.usage.cacheWrite.toString()})
+    this.value({label:$r('app.string.desktop_stats_output'),value:this.usage.output.toString()})
+    this.note({message:$r('app.string.desktop_context_note')})
   }
   @Builder private turnRows(){
-    this.note($r('app.string.desktop_stats_counts',this.usage.turns,this.usage.steps))
-    this.note($r('app.string.desktop_ledger_total_time',this.duration(this.usage.totalMs)))
-    if(!this.turns.length&&!this.busy){this.note($r('app.string.desktop_ledger_empty'))}
+    this.note({message:$r('app.string.desktop_stats_counts',this.usage.turns,this.usage.steps)})
+    this.note({message:$r('app.string.desktop_ledger_total_time',this.duration(this.usage.totalMs))})
+    if(!this.turns.length&&!this.busy){this.note({message:$r('app.string.desktop_ledger_empty')})}
     ForEach(this.turns,(turn:DeskTurn)=>{
       Divider().margin({top:S.Md,bottom:S.Sm})
-      this.note($r('app.string.desktop_ledger_turn',turn.turn))
-      if(turn.scheduled){this.note($r('app.string.desktop_ledger_scheduled'))}
-      if(turn.prompt){this.note(turn.prompt)}
-      if(turn.wall<0){this.note($r('app.string.desktop_ledger_unfinished'))}
-      else{this.note($r('app.string.desktop_ledger_wall',this.duration(turn.wall)))}
-      this.value($r('app.string.desktop_stats_llm'),this.duration(turn.model))
-      this.value($r('app.string.desktop_stats_tool'),this.duration(turn.tools))
-      if(turn.first>=0){this.value($r('app.string.desktop_stats_ttft'),this.duration(turn.first))}
-      if(turn.speed>0){this.value($r('app.string.desktop_stats_tps'),turn.speed.toFixed(1))}
-      this.note($r('app.string.desktop_ledger_input',turn.input.toString()))
-      this.value($r('app.string.desktop_stats_output'),turn.output.toString())
-      if(turn.hit>=0){this.note($r('app.string.desktop_ledger_hit',turn.hit))}
-      this.value($r('app.string.desktop_stats_context'),turn.peak.toString())
+      this.note({message:$r('app.string.desktop_ledger_turn',turn.turn)})
+      if(turn.scheduled){this.note({message:$r('app.string.desktop_ledger_scheduled')})}
+      if(turn.prompt){this.note({message:turn.prompt})}
+      if(turn.wall<0){this.note({message:$r('app.string.desktop_ledger_unfinished')})}
+      else{this.note({message:$r('app.string.desktop_ledger_wall',this.duration(turn.wall))})}
+      this.value({label:$r('app.string.desktop_stats_llm'),value:this.duration(turn.model)})
+      this.value({label:$r('app.string.desktop_stats_tool'),value:this.duration(turn.tools)})
+      if(turn.first>=0){this.value({label:$r('app.string.desktop_stats_ttft'),value:this.duration(turn.first)})}
+      if(turn.speed>0){this.value({label:$r('app.string.desktop_stats_tps'),value:turn.speed.toFixed(1)})}
+      this.note({message:$r('app.string.desktop_ledger_input',turn.input.toString())})
+      this.value({label:$r('app.string.desktop_stats_output'),value:turn.output.toString()})
+      if(turn.hit>=0){this.note({message:$r('app.string.desktop_ledger_hit',turn.hit)})}
+      this.value({label:$r('app.string.desktop_stats_context'),value:turn.peak.toString()})
     },(turn:DeskTurn)=>renderKey(turn.seq,turn))
     if(this.older>=0){Button($r('app.string.desktop_load_older')).enabled(!this.busy).onClick(()=>{void this.ledger(this.older);})}
   }
@@ -163,31 +165,31 @@ export struct DesktopInspect {
     Button($r('app.string.desktop_files_search')).enabled(!this.busy).onClick(()=>{void this.browse(this.folder,this.query);})
     if(this.searched){Button($r('app.string.desktop_files_back')).onClick(()=>{void this.browse(this.folder);})}
     else if(this.folder){Button($r('app.string.desktop_files_up')).onClick(()=>this.up())}
-    this.note(this.folder||$r('app.string.desktop_files_root'))
-    if(!this.files.length&&!this.busy){this.note(this.searched?$r('app.string.desktop_files_no_match'):$r('app.string.desktop_files_empty'))}
+    this.note({message:this.folder||$r('app.string.desktop_files_root')})
+    if(!this.files.length&&!this.busy){this.note({message:this.searched?$r('app.string.desktop_files_no_match'):$r('app.string.desktop_files_empty')})}
     ForEach(this.files,(file:DeskFile)=>{
       Text(file.name+(file.folder?'/':file.size<0?'':'  ·  '+file.size+' B')).width('100%').fontSize(T.Body)
         .fontColor(file.folder?$r('app.color.pang_accent'):$r('app.color.pang_text_primary')).padding(S.Md)
         .onClick(()=>{if(file.folder)void this.browse(file.path);else void this.view(file.path);})
-    },(file:DeskFile)=>file.path)
-    if(this.clipped){this.note(this.searched?$r('app.string.desktop_files_more_matches'):$r('app.string.desktop_files_truncated'))}
+    },(file:DeskFile)=>renderKey(file.path,file))
+    if(this.clipped){this.note({message:this.searched?$r('app.string.desktop_files_more_matches'):$r('app.string.desktop_files_truncated')})}
   }
   @Builder private preview(){
     Button($r('app.string.desktop_files_back')).onClick(()=>this.clear())
-    this.note(this.selected)
+    this.note({message:this.selected})
     if(this.image){
       Image(this.image).objectFit(ImageFit.Contain).width('100%').aspectRatio(0.8)
       if(this.count){
         Row({space:S.Sm}){
           Button('‹').enabled(!this.busy&&this.page>1).onClick(()=>{void this.pdfPage(this.page-1);})
-          this.note($r('app.string.desktop_files_pdf_page',this.page))
+          this.note({message:$r('app.string.desktop_files_pdf_page',this.page)})
           Button('›').enabled(!this.busy&&this.page<this.count).onClick(()=>{void this.pdfPage(this.page+1);})
         }
       }
     }else if(this.content){
       Text(this.content).fontSize(T.Mono).fontColor($r('app.color.pang_text_primary')).copyOption(CopyOptions.InApp)
-    }else if(!this.busy&&!this.failed){this.note($r('app.string.desktop_files_empty_file'))}
-    if(this.truncated){this.note('…')}
+    }else if(!this.busy&&!this.failed){this.note({message:$r('app.string.desktop_files_empty_file')})}
+    if(this.truncated){this.note({message:'…'})}
     if(this.next>0){Button($r('app.string.desktop_files_more_lines')).enabled(!this.busy).onClick(()=>{void this.view(this.selected,this.next);})}
   }
   build(){
@@ -202,10 +204,10 @@ export struct DesktopInspect {
       }
       if(this.mode==='context'){this.contextPanel()}
       if(this.mode==='ledger'){this.turnRows()}
-      if(this.busy){this.note($r('app.string.desktop_loading'))}
+      if(this.busy){this.note({message:$r('app.string.desktop_loading')})}
       if(this.failed){
-        this.note(this.failed==='binary'?$r('app.string.desktop_files_binary'):this.failed==='too-large'?
-          $r('app.string.desktop_preview_too_large'):$r('app.string.desktop_err_request_failed'))
+        this.note({message:this.failed==='binary'?$r('app.string.desktop_files_binary'):this.failed==='too-large'?
+          $r('app.string.desktop_preview_too_large'):$r('app.string.desktop_err_request_failed')})
       }
     }.alignItems(HorizontalAlign.Start).width('100%')
   }
