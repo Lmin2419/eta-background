@@ -3,7 +3,7 @@ package io.github.mangi.eta.ui.pages.providers
 import io.github.mangi.eta.ui.components.EtaListSkeleton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
-import io.github.mangi.eta.ui.components.etaAnimateItem
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import androidx.compose.ui.res.pluralStringResource
@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,6 +88,7 @@ internal fun CommunityCatalogScreen(
 
     MiuixScaffoldPage(
         title = stringResource(R.string.catalog_add_from_catalog),
+        compactTitle = LocalDensity.current.fontScale > 1f,
         onBack = onBack,
         actions = {
             EtaIconButton(
@@ -164,8 +166,12 @@ internal fun CommunityCatalogScreen(
         } else {
             items(providers, key = { "provider:${it.id}" }, contentType = { "provider" }) { provider ->
                 EtaCard(
-                    modifier = etaAnimateItem()
-                        .fillMaxWidth()
+                    // 目录状态和字号变化会同时改变多行高度，不能让卡片从旧位置穿过标题和相邻的卡片。
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = EtaTheme.motion.contentIn(),
+                        placementSpec = null,
+                        fadeOutSpec = null,
+                    ).fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     pressFeedbackType = PressFeedbackType.None,
