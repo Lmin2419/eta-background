@@ -39,8 +39,13 @@ export struct AgentChatInputBar {
   private primaryStop(): boolean { return this.state.chat.active&&!this.canSend(); }
   private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
   private quickBaseHeight(): number {
-    const lineVp=this.getUIContext().px2vp(this.getUIContext().fp2px(F.Body2));
-    return modelCount(this.state.picker)*(lineVp+S.Dp26)+this.state.pickerGroups.length*S.Dp32+S.Dp12;
+    const ui=this.getUIContext();
+    const titleVp=ui.px2vp(ui.fp2px(F.Headline1));
+    const subtitleVp=ui.px2vp(ui.fp2px(F.Footnote1));
+    // The original row allows two title lines and one explicit feature line.
+    // Reserve the text at the current scale, still bounded by the available viewport.
+    const rowHeight=Math.max(S.Dp56,Math.ceil((titleVp*2+subtitleVp)*1.25+S.Dp16));
+    return modelCount(this.state.picker)*rowHeight+this.state.pickerGroups.length*S.Dp32+S.Dp12;
   }
   @Builder private quickModels() {
     // The popup's own picker holds the actually loaded preset rows. Let that

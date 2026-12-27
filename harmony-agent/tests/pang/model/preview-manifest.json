@@ -74,5 +74,13 @@
   {
     "file": "model43-preset-picker-fit-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model44-picker-original-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model44-picker-full-in-app.json",
+    "page": "pages/PangModelPickerProductPreview"
   }
 ]

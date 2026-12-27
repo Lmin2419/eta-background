@@ -7,6 +7,7 @@ import { EtaComponentSizes as S, MiuixFontSizes as F, EtaChatDefaults as C, EtaM
 import { modelBrandResource } from './ModelBrandResources';
 import { EtaListDataSource } from './EtaListDataSource';
 import { EtaChoiceChip } from './EtaSmallComponents';
+import { AndroidModelPickerRow, AndroidPickerEffortCard } from '../../pang/model/AgentModelPicker';
 import { renderKey } from '../../../core/eta/renderKey';
 // Preset section from HomeConversationTopBar.kt @ bc970716; idle selection only.
 import { ModelPreset } from '../../../core/pang/model/modelPresets';
@@ -136,57 +137,34 @@ export struct AgentModelPickerContent {
       .enabled(this.presetEnabled(preset)).accessibilitySelected(this.presetSelected(preset)).id('model-preset-picker-row-'+index)
       .onClick(()=>{void this.controller?.applyLocalModelPreset(conversationId,preset);})
   }
-  @Builder private featureLabels(model:AgentModelOptionUi) {
-    Row({space:S.Dp4}){
-      if(model.vision===true){
-        Text($r('app.string.eta_vision')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
-      }
-      if(model.reasoning===true){
-        if(model.vision===true){Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)}
-        Text($r('app.string.eta_reasoning')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
-      }
-      if(model.tools===true){
-        if(model.vision===true||model.reasoning===true){Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)}
-        Text($r('app.string.eta_tools')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
-      }
-    }.width('100%')
-  }
-  @Builder private modelRow(model: AgentModelOptionUi) {
-    Column() { Row({space:S.Dp8}) {
-      if(this.isSheet){
-        Column({space:S.Dp2}){
-          Text(model.displayName).fontSize(F.Body1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-            .fontColor(this.selected(model)?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
-          if(model.vision===true||model.reasoning===true||model.tools===true){this.featureLabels(model)}
-        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      }else{
-        Text(model.displayName).fontSize(F.Body2).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
-          .fontColor(this.selected(model)?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
-      }
-      if(this.selected(model)) { Image($r('app.media.ic_rounded_check')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_primary')).accessibilityText($r('app.string.ui_current_model_a0af8f')) }
-    }.width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp11,bottom:S.Dp11}).borderRadius(S.Dp12)
-      .enabled(!this.state.pickerPending && !this.state.chat.active && !this.state.busy)
-      .onClick(()=>this.controller?.confirmPickerModel(model)).accessibilitySelected(this.selected(model))
-    }.width('100%').padding({left:this.isSheet?S.Dp12:S.Dp8,right:this.isSheet?S.Dp12:S.Dp8})
+  @Builder private modelRow(model:AgentModelOptionUi){
+    AndroidModelPickerRow({model:model,rowId:'model-picker-option-'+model.id,selected:this.selected(model),
+      vision:model.vision===true,reasoning:model.reasoning===true,tools:model.tools===true,
+      isEnabled:!this.state.pickerPending&&!this.state.chat.active&&!this.state.busy,
+      onSelect:()=>this.controller?.confirmPickerModel(model)})
+    .width('100%').padding({left:this.isSheet?S.Dp12:S.Dp8,right:this.isSheet?S.Dp12:S.Dp8})
   }
   build() {
     Column() {
       if(this.isSheet) {
         TextInput({text:this.typedQuery.show(this.state.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')})
-          .fontSize(F.Body1).margin({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp8})
+          .fontSize(F.Body1).id('model-picker-search').margin({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp8})
           .onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
         if(this.state.picker.providerGroups.length>1) {
           Scroll() {
             Row({space:S.Dp8}) {
               EtaChoiceChip({text:$r('app.string.model_picker_filter_all'),selected:this.state.pickerFilter===null,onAction:()=>this.controller?.filterPickerProvider(null)})
               ForEach(this.state.picker.providerGroups,(group:AgentModelProviderGroupUi)=>{
-                EtaChoiceChip({text:group.providerName,selected:this.state.pickerFilter===group.providerId,onAction:()=>this.controller?.filterPickerProvider(group.providerId)})
+                EtaChoiceChip({text:group.providerName,selected:this.state.pickerFilter===group.providerId,onAction:()=>this.controller?.filterPickerProvider(group.providerId)}).id('model-picker-filter-'+group.providerId)
               },(group:AgentModelProviderGroupUi)=>renderKey(group.providerId,group))
             }.padding({left:S.Dp20,right:S.Dp20})
           }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).margin({bottom:S.Dp6})
         }
       }
       List({scroller:this.scroller}) {
+        if(this.isSheet&&this.showsPresets()&&(this.controller?.reasoningChoices(this.state.chat.id).efforts.length||0)>0){
+          ListItem(){AndroidPickerEffortCard({state:this.state,controller:this.controller}).padding({left:S.Dp12,right:S.Dp12})}
+        }
         if(this.showsPresets()){
           ForEach(this.presets,(preset:ModelPreset,index:number)=>{
             ListItem(){this.presetRow(preset,index,this.state.chat.id)}
@@ -201,7 +179,18 @@ export struct AgentModelPickerContent {
               .textOverflow({overflow:TextOverflow.Ellipsis}).padding({left:this.isSheet?S.Dp24:S.Dp20,right:this.isSheet?S.Dp24:S.Dp20,top:S.Dp14,bottom:S.Dp4})}
           }
         },(entry:PickerEntry)=>renderKey(entry.key,entry))
-      }.id('model-preset-picker-list').width('100%').layoutWeight(1).padding({top:S.Dp2,bottom:this.isSheet?S.Dp12:S.Dp6}).scrollBar(BarState.Auto).onAppear(()=>{try{this.scroller.scrollToIndex(this.selectedIndex,false);}catch(_){}})
+        if(this.isSheet){
+          ListItem(){
+            Row(){
+              Text($r('app.string.eta_manage_models_ellipsis')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+              Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_primary'))
+            }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp24,right:S.Dp24})
+              .id('manage-models').enabled(!this.state.busy&&!this.state.chat.active&&!this.state.pickerPending)
+              .onClick(()=>{const owner=this.controller;if(!owner)return;const current=owner.snapshot();
+                if(current.sheet==='models'&&!current.busy&&!current.chat.active&&!current.pickerPending)owner.navigate('providers');})
+          }
+        }
+      }.id('model-preset-picker-list').width('100%').layoutWeight(1).padding({top:S.Dp2,bottom:this.isSheet?S.Dp12:S.Dp6}).scrollBar(BarState.Auto).onAppear(()=>{try{this.scroller.scrollToIndex(this.isSheet&&this.showsPresets()&&(this.controller?.reasoningChoices(this.state.chat.id).efforts.length||0)>0?0:this.selectedIndex,false);}catch(_){}})
     }.width('100%').height(this.isSheet?'100%':this.quickHeight()).backgroundColor($r('app.color.miuix_surface'))
   }
 }
