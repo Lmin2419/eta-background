@@ -94,6 +94,7 @@ internal fun AgentConversationMessages(
     bottomInset: Dp,
     keepBottomAnchored: Boolean,
     onBottomAnchorChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
     pinTurnRequest: Int = 0,
     assistantOverlay: Boolean = false,
     onSuggestionClick: (String) -> Unit = {},
@@ -115,7 +116,6 @@ internal fun AgentConversationMessages(
     onLoadEarlierMessages: () -> Unit = {},
     onHistoryViewportChanged: (Boolean) -> Unit = {},
     historyWhileStreaming: Boolean = false,
-    modifier: Modifier = Modifier,
 ) {
     val uiMotion = EtaTheme.motion
     val preset = LocalAppearanceSettings.current.themePreset

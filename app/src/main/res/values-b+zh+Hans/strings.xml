@@ -1272,9 +1272,7 @@
     <string name="desktop_token_required">请填写 Token</string>
     <string name="desktop_state_idle">未连接</string>
     <string name="desktop_state_connecting">正在连接…</string>
-    <string name="desktop_state_reconnecting">重连中 · %1$s</string>
     <string name="desktop_state_connected">%1$s · %2$d ms</string>
-    <string name="desktop_state_refused">连接被拒绝：%1$s</string>
     <string name="desktop_not_configured">还没有配置电脑连接</string>
     <string name="desktop_configure">去配置</string>
     <string name="desktop_retry">重试</string>

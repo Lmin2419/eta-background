@@ -1266,9 +1266,7 @@
     <string name="desktop_token_required">Enter the token</string>
     <string name="desktop_state_idle">Not connected</string>
     <string name="desktop_state_connecting">Connecting…</string>
-    <string name="desktop_state_reconnecting">Reconnecting · %1$s</string>
     <string name="desktop_state_connected">%1$s · %2$d ms</string>
-    <string name="desktop_state_refused">Refused: %1$s</string>
     <string name="desktop_not_configured">No computer connected yet</string>
     <string name="desktop_configure">Set up</string>
     <string name="desktop_retry">Retry</string>
