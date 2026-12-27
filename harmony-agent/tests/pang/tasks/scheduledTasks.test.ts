@@ -1,0 +1,104 @@
+// Ported schedule calculation and task chain checks from agent/scheduler/ @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {parseCron,parseTime,parseDateTime,dateLabel,defaultSchedule,checkChain,nextRun,shouldRun} from '../../../entry/src/main/ets/core/pang/tasks/schedule';
+import {ScheduledTasks,newTask,AlarmPort,textTaskRunner} from '../../../entry/src/main/ets/core/pang/tasks/scheduledTasks';
+import {ProfileRepository} from '../../../entry/src/main/ets/core/profiles';
+import {previewController} from '../../../entry/src/main/ets/core/foundation/previewFixture';
+
+const at=parseDateTime('2026-10-02 09:00'),minute=60000;
+const plan=defaultSchedule(at);
+function memory(){return {value:'',fail:false,async read(){return this.value;},async write(v:string){if(this.fail)throw Error('disk');this.value=v;}};}
+function draft(){return {...newTask(at),name:'Local task',prompt:'hello',model:'fixture',profileId:'test'};}
+test('one shot, weekdays and explicit ISO weekly days strictly advance in local wall time',()=>{
+ assert.equal(dateLabel(at),'2026-10-02 09:00');
+ assert.equal(nextRun({...plan,kind:'once',once:at},at),null);
+ assert.equal(nextRun({...plan,kind:'once',once:at+minute},at),at+minute);
+ assert.equal(dateLabel(nextRun(plan,at)!),'2026-10-03 09:00');
+ assert.equal(dateLabel(nextRun({...plan,kind:'weekdays'},at)!),'2026-10-05 09:00');
+ assert.equal(dateLabel(nextRun({...plan,kind:'weekly',days:[7]},at)!),'2026-10-04 09:00');
+ assert.throws(()=>parseDateTime('2025-02-29 09:00'));assert.throws(()=>parseTime('24:01'));
+ assert.throws(()=>nextRun({...plan,kind:'weekly',days:[]},at));
+});
+test('five cron fields, Sunday aliases, OR semantics and impossible dates',()=>{
+ for(const cron of ['0 9 * * 7','0 9 * * 0','0 9 30 * 0'])assert.equal(dateLabel(nextRun({...plan,kind:'cron',cron},at)!),'2026-10-04 09:00');
+ assert.equal(dateLabel(nextRun({...plan,kind:'cron',cron:'*/15 9-17 * 10 1,3,5'},at)!),'2026-10-02 09:15');
+ assert.equal(nextRun({...plan,kind:'cron',cron:'0 9 31 2 *'},at),null);
+ for(const cron of ['* *','*/0 * * * *','60 9 * * *','0 9 * * 5-1','0 9 * * 8'])assert.throws(()=>parseCron(cron));
+});
+test('overnight quiet hours, interval skip and missed window',()=>{
+ const s={...plan,quiet:true},last=parseDateTime('2026-10-02 22:30');
+ assert.equal(dateLabel(nextRun({...s,kind:'interval'},last)!),'2026-10-03 07:30');
+ assert.throws(()=>nextRun({...s,kind:'interval',interval:4},last));
+ assert.equal(nextRun({...s,hour:2},last),null);
+ assert.equal(shouldRun(s,last,last+31*minute),false);
+ assert.equal(shouldRun({...s,catchUp:false},at,at+2*minute),true);
+ assert.equal(shouldRun({...s,catchUp:false},at,at+3*minute),false);
+ assert.equal(shouldRun(s,at,at+180*minute),true);assert.equal(shouldRun(s,at,at+181*minute),false);
+});
+test('rejects self links, missing tasks, cycles and chains above five including predecessors',()=>{
+ const rows=['a','b','c','d','e'].map((id,i,ids)=>({id,then:ids[i+1]||''}));
+ checkChain(rows);
+ for(const then of ['a','e','missing'])assert.throws(()=>checkChain([...rows.slice(0,-1),{id:'e',then}]));
+ assert.throws(()=>checkChain([{id:'first',then:'a'},...rows]));
+});
+test('durable before dispatch, catch up once after reopen, failed write rolls back system alarm, disable cancels it',async()=>{
+ const store=memory(),alarms=new Set<number>();let seq=0,now=at,calls=0;
+ const alarm:AlarmPort={async publish(){alarms.add(++seq);return seq;},async cancel(id){alarms.delete(id);}};
+ const open=()=>new ScheduledTasks(store,()=>String(++seq),async t=>{
+  calls++;assert.ok(store.value.includes('"running"'));return 'saved '+t.prompt;
+ },alarm,()=>now);
+ let svc=open();await svc.load();
+ const id=await svc.save({...draft(),schedule:{...plan,kind:'interval',interval:5},remind:true});
+ const before=store.value;store.fail=true;await assert.rejects(svc.save({...svc.snapshot().tasks[0],name:'changed'}));store.fail=false;
+ assert.equal(store.value,before);assert.deepEqual([...alarms],[2]);alarms.clear();
+ svc=open();now+=20*minute;await svc.load();await svc.checkDue();assert.equal(calls,0);
+ svc.foreground(true);
+ try{await Promise.all([svc.checkDue(),svc.checkDue()]);assert.equal(calls,1);assert.equal(alarms.size,1);}
+ finally{svc.foreground(false);}
+ svc=open();await svc.load();const result=svc.snapshot().tasks[0];assert.equal(result.history[0].summary,'saved hello');assert.equal(result.next,now+5*minute);
+ await svc.save({...result,enabled:false});assert.equal(alarms.size,0);await svc.remove(id);
+ svc=open();await svc.load();assert.deepEqual(svc.snapshot().tasks,[]);
+});
+test('manual run leaves schedule unchanged, hands off only success, aborts on background and pauses at five failures',async()=>{
+ let seq=0,fail=false,block=false;
+ const handoffs:string[]=[];
+ const svc=new ScheduledTasks(memory(),()=>String(++seq),async(t,previous)=>{
+   if(fail)throw Error('synthetic secret');if(block)return new Promise<string>(()=>{});
+   handoffs.push(previous);return t.name;
+ },undefined,()=>at);
+ await svc.load();svc.foreground(true);
+ try{
+   const next=await svc.save({...draft(),name:'follow'}),first=await svc.save({...draft(),name:'first',then:next});
+   const initial=svc.snapshot().tasks[1].next;await svc.run(first);
+   assert.deepEqual(handoffs,['','first']);assert.equal(svc.snapshot().tasks[1].next,initial);
+   block=true;const inflight=svc.run(first);await new Promise(resolve=>setTimeout(resolve,5));
+   svc.foreground(false);await inflight;assert.equal(svc.snapshot().tasks[1].history[0].status,'stopped');
+   svc.foreground(true);block=false;fail=true;
+   for(let i=0;i<5;i++)await svc.run(first);
+   assert.equal(svc.snapshot().tasks[1].enabled,false);assert.ok(!JSON.stringify(svc.snapshot()).includes('synthetic secret'));
+   assert.deepEqual(handoffs,['','first']);
+ }finally{svc.foreground(false);}
+});
+test('with the real chat adapter scheduled work sends text without tool definitions and masks secrets',async()=>{
+ const repo=new ProfileRepository(memory(),{async get(){return '';},async put(){},async remove(){}},()=> 'test');
+ await repo.save({id:'',baseUrl:'https://example.invalid',name:'Example',model:'fixture',models:['fixture'],streaming:false,allowInsecureHttp:false,screenshots:false},'secret-fixture',false);
+ const svc=new ScheduledTasks(memory(),()=> 'plan',textTaskRunner(repo,()=>({cancel(){},async post(url,h,body){
+  const wire=JSON.parse(body);assert.equal(wire.tools,undefined);assert.equal(wire.messages.at(-1).content,'hello');
+  return JSON.stringify({choices:[{message:{role:'assistant',content:'result secret-fixture'},finish_reason:'stop'}]});
+ }})),undefined,()=>at);
+ await svc.load();svc.foreground(true);
+ try{
+  const id=await svc.save(draft());await svc.run(id);
+  assert.match(svc.snapshot().tasks[0].history[0].summary,/result/);
+  assert.ok(!JSON.stringify(svc.snapshot()).includes('secret-fixture'));
+ }finally{svc.foreground(false);}
+});
+test('home controller opens all three scheduled pages and refuses deleted detail ids',async()=>{
+ const c=previewController();await c.initialize();assert.equal(c.openLinePage('ScheduledTasks'),true);
+ assert.equal(c.openLinePage('ScheduledTaskEditor'),true);c.back();
+ const id=await c.ports.scheduled!.save({...draft(),enabled:false});assert.equal(c.openLinePage('ScheduledTaskDetail',id),true);
+ assert.equal(c.openLinePage('ScheduledTaskEditor',id),true);c.back();c.back();await c.ports.scheduled!.remove(id);
+ assert.equal(c.openLinePage('ScheduledTaskDetail',id),false);c.foreground(false);
+});

@@ -1,3 +1,6 @@
+import { chatBrowser } from '../core/pang/tools/chatBrowser';
+import { BrowserHost } from './BrowserHost';
+import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
 import { HarmonyVoiceDevice } from './VoiceDevice';
@@ -32,6 +35,8 @@ import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
 import { ConversationRepository } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
+import { ScheduledReminder } from './ScheduledReminder';
+import { ScheduledTasks, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
 import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
 import { ProfileRepository } from '../core/profiles';
 import { ChatNotifications } from '../core/notices/chatNotifications';
@@ -81,7 +86,10 @@ export class FoundationHost {
       voice:new HarmonyVoiceDevice(context),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
+      subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
+      scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
+        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),new ScheduledReminder(context)),
       toolSettings,
       chatNotifications,
       attachments:new ChatAttachmentStore(context),
@@ -99,7 +107,12 @@ export class FoundationHost {
           } catch (_) {return false;}
         };
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,[remote],toolSettings.snapshot());
+        const extra:ChatTools[]=[remote];
+        if(this.controller.browserAvailable(id)){
+          const host=BrowserHost.instance;
+          extra.push(chatBrowser(host.tools,()=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id),approve));
+        }
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.snapshot());
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
@@ -131,6 +144,7 @@ export class FoundationHost {
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       await this.runtimePreferences.load();
+      try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
       await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');

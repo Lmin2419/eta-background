@@ -1,6 +1,42 @@
 {
   "string": [
     {
+      "name": "subagent_default_model",
+      "value": "Default model"
+    },
+    {
+      "name": "subagent_settings_enable",
+      "value": "Enable Subagent"
+    },
+    {
+      "name": "subagent_settings_follow_primary",
+      "value": "Follow main model"
+    },
+    {
+      "name": "subagent_settings_group_general",
+      "value": "General & Model"
+    },
+    {
+      "name": "subagent_settings_group_limits",
+      "value": "Concurrency & Limits"
+    },
+    {
+      "name": "subagent_settings_max_concurrent",
+      "value": "Max parallel subagents"
+    },
+    {
+      "name": "subagent_settings_max_steps",
+      "value": "Step budget per run"
+    },
+    {
+      "name": "subagent_settings_reasoning",
+      "value": "Reasoning effort"
+    },
+    {
+      "name": "subagent_settings_reasoning_follow_default",
+      "value": "Follow model default"
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "Subagents"
     }

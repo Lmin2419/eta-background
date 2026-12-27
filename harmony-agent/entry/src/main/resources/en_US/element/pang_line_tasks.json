@@ -5,8 +5,116 @@
       "value": "In progress"
     },
     {
+      "name": "route_scheduled_task_detail",
+      "value": "Task Details"
+    },
+    {
+      "name": "route_scheduled_task_edit",
+      "value": "Edit Scheduled Task"
+    },
+    {
+      "name": "route_scheduled_task_new",
+      "value": "New Scheduled Task"
+    },
+    {
       "name": "route_scheduled_tasks",
       "value": "Scheduled Tasks"
+    },
+    {
+      "name": "scheduled_action_delete_task",
+      "value": "Delete Scheduled Task"
+    },
+    {
+      "name": "scheduled_action_run_now",
+      "value": "Run Now"
+    },
+    {
+      "name": "scheduled_action_stop",
+      "value": "Stop"
+    },
+    {
+      "name": "scheduled_all_tasks",
+      "value": "All tasks · %1$d/%2$d on"
+    },
+    {
+      "name": "scheduled_chain_none",
+      "value": "Nothing"
+    },
+    {
+      "name": "scheduled_chain_then",
+      "value": "Then run"
+    },
+    {
+      "name": "scheduled_detail_enable_schedule_title",
+      "value": "Enable Schedule"
+    },
+    {
+      "name": "scheduled_detail_missing",
+      "value": "This scheduled task no longer exists or has been deleted."
+    },
+    {
+      "name": "scheduled_detail_section_timeline",
+      "value": "Run timeline"
+    },
+    {
+      "name": "scheduled_detail_timeline_empty",
+      "value": "No runs yet. Tap \"Run now\" above to test this task."
+    },
+    {
+      "name": "scheduled_ed_cron_label",
+      "value": "Cron: minute hour day month weekday (e.g. 0 9 * * 1-5)"
+    },
+    {
+      "name": "scheduled_ed_misfire",
+      "value": "If a run is missed"
+    },
+    {
+      "name": "scheduled_ed_prompt_label",
+      "value": "What should PANG do: goal, sources, output"
+    },
+    {
+      "name": "scheduled_ed_quiet_hours",
+      "value": "Night quiet hours"
+    },
+    {
+      "name": "scheduled_ed_timeout",
+      "value": "Max run time"
+    },
+    {
+      "name": "scheduled_editor_name_label",
+      "value": "Task name"
+    },
+    {
+      "name": "scheduled_field_model",
+      "value": "Model"
+    },
+    {
+      "name": "scheduled_field_prompt",
+      "value": "Instruction"
+    },
+    {
+      "name": "scheduled_trigger_cron",
+      "value": "Cron"
+    },
+    {
+      "name": "scheduled_trigger_daily",
+      "value": "Daily"
+    },
+    {
+      "name": "scheduled_trigger_interval",
+      "value": "Interval"
+    },
+    {
+      "name": "scheduled_trigger_once",
+      "value": "One-time"
+    },
+    {
+      "name": "scheduled_trigger_weekdays",
+      "value": "Weekdays"
+    },
+    {
+      "name": "scheduled_trigger_weekly",
+      "value": "Weekly"
     },
     {
       "name": "task_notice_failed",

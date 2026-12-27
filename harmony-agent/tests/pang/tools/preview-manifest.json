@@ -10,5 +10,13 @@
   {
     "file": "tools45-web.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools45-subagents.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools45-browser.json",
+    "page": "pages/FoundationPreview"
   }
 ]

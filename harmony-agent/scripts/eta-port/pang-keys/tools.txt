@@ -1,3 +1,12 @@
 # 这条线的页面要用的安卓文案名（app/src/main/res/values-b+zh+Hans/*.xml 里的 name），一行一个。
 # 加完跑：python3 scripts/port-eta-pang.py --eta-root <安卓参照目录>
 ui_misc_route_subagents
+subagent_settings_group_general
+subagent_settings_enable
+subagent_settings_follow_primary
+subagent_settings_reasoning
+subagent_settings_reasoning_follow_default
+subagent_settings_group_limits
+subagent_settings_max_concurrent
+subagent_settings_max_steps
+subagent_default_model

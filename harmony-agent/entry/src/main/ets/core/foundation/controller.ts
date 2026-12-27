@@ -42,7 +42,7 @@ import { PangLinePage } from '../pang/base/linePages';
 import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel } from '../pang/model/modelPresets';
 import { DocumentQuery } from '../pang/media/tableReader';
 import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from '../pang/media/chatAttachments';
-import { validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
+import { attachmentExt,validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
 import { ChatTools } from './chatTools';
 import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
@@ -84,6 +84,7 @@ export interface ChatView {
 }
 export interface DiagnosticView { facts: DiagnosticFact[]; lines: string[]; total: number }
 export interface ShellState {
+  browserOpen?:boolean;
   voice:VoiceState;
   mcp:McpUiState;
   memory:MemoryUiState;
@@ -97,7 +98,9 @@ export interface ShellState {
 export interface FoundationDependencies {
   voice?:VoiceDevice;
   voicePreferences?:VoicePreferencesRepository;
+  scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
+  subagents?:import('../pang/tools/subagents').Subagents;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
@@ -174,7 +177,7 @@ export class FoundationController {
     this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
       if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
       return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
-    },()=>ports.activeSkills?.guidance()||'');
+    },()=>ports.activeSkills?.guidance()||'',ports.subagents);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {
@@ -189,6 +192,15 @@ export class FoundationController {
     if (!profile) return undefined;
     const model = conversation?.preferredModel || profile.model;
     return { key: profile.id + ':' + model, profileId: profile.id, provider: profile.name, model };
+  }
+  private browserChat='';
+  browserAvailable(id:string):boolean{
+    const nav=this.navigation;
+    return !!id&&this.browserChat===id&&this.canConfirmTool(id)&&!nav.linePages.size&&!nav.localPanel&&nav.sheet==='none'&&!this.localSelection.active();
+  }
+  toggleBrowser():void{
+    this.browserChat=this.browserChat===this.ports.chats.selectedId?'':this.ports.chats.selectedId;
+    this.changed();
   }
   snapshot(): ShellState {
     const chats = this.ports.chats, selected = chats.get(chats.selectedId), id = selected?.id || '';
@@ -229,7 +241,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
@@ -303,7 +315,7 @@ export class FoundationController {
         const keys=this.attachmentSet(target.id);
         this.queueStates.delete(target.id);this.edits.delete(target.id);
         if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
-        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.forgetAttachments(target.id,keys);
+        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.ports.subagents?.forget(target.id);await this.forgetAttachments(target.id,keys);
         if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');this.inputVersion++;
       }
       this.paneMutation=null;
@@ -343,6 +355,8 @@ export class FoundationController {
         }
         this.ports.drafts.setQueue(chat.id,restored);
       }
+      await this.ports.scheduled?.load();
+      this.ports.scheduled?.foreground(this.isForeground);
       this.ready = true; this.inputVersion++;
     });
     await this.refreshEnvironment();
@@ -379,6 +393,10 @@ export class FoundationController {
   }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
+    if(name.startsWith('ScheduledTask')){
+      const plan=this.ports.scheduled?.snapshot();
+      if(!plan?.loaded||argument&&!plan.tasks.some(t=>t.id===argument))return false;
+    }
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;
     if(name.startsWith('Character')&&!this.ports.localRoles)return false;
@@ -423,6 +441,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
       if(this.mcpPage()&&this.mcp?.snapshot().modal){this.mcp.dismiss();return true;}
@@ -496,7 +515,7 @@ export class FoundationController {
   async previewAttachment(key:string,offset=0,query?:DocumentQuery):Promise<AttachmentPage>{
     const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
     if(!shelf||!validAttachment(key)||!this.attachmentSet(id).has(key))throw Error('附件不可用');
-    const page=await shelf.read(id,key,offset,6000,0,query);
+    const page=await shelf.read(id,key,offset,6000,attachmentExt(key)==='pdf'?-1:0,query);
     if(this.ports.chats.selectedId!==id||!this.attachmentSet(id).has(key))throw Error('附件已变更');
     return page;
   }
@@ -768,7 +787,7 @@ export class FoundationController {
       if (this.runtime.active(id)) throw new Error('请先停止此会话的回复');
       const keys=this.attachmentSet(id);
       await this.ports.chats.remove(id);
-      this.runtime.forget(id);this.queueStates.delete(id);this.edits.delete(id);await this.forgetAttachments(id,keys);
+      this.runtime.forget(id);await this.ports.subagents?.forget(id);this.queueStates.delete(id);this.edits.delete(id);await this.forgetAttachments(id,keys);
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
       this.inputVersion++;
     });
@@ -1071,6 +1090,7 @@ export class FoundationController {
     this.isForeground=value;
     this.voice.foreground(value);
     if(!value){this.titles?.cancel();this.compactions?.cancel();}
+    this.ports.scheduled?.foreground(value);
     if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));

@@ -75,6 +75,7 @@ function stageEmulatorChatProduct(source,destination){
   if(profile.app.products.find(p=>p.name==='emulator')?.runtimeOS!=='OpenHarmony'||profile.app.products.find(p=>p.name==='default')?.runtimeOS!=='HarmonyOS'||profile.app.signingConfigs.length!==0)throw Error('Unexpected emulator product configuration');
   replaceFixture(source,destination);
   stagePlatformImport(destination,'VoiceDevice','SpeechService','../../../emulator/ets/platform/SpeechService');
+  stagePlatformImport(destination,'PdfDevice','PdfService','../../../emulator/ets/platform/PdfService');
   stagePlatformImport(destination,'IncomingShare','ShareInput','../../../emulator/ets/platform/ShareInput');
   console.log('Emulator-only chat fixture staged in disposable archive; original real default shim unchanged.');
 }
@@ -99,6 +100,7 @@ function stageTargetSources(project,destination,target){
     replaceFixture(project,destination);copyTree(overlay,main);fs.rmSync(overlay,{recursive:true,force:true});
   }else copyTree(path.join(entry,'src',target),main);
   stagePlatformImport(destination,'VoiceDevice','SpeechService','./SpeechService');
+  stagePlatformImport(destination,'PdfDevice','PdfService','./PdfService');
   stagePlatformImport(destination,'IncomingShare','ShareInput','./ShareInput');
   return {project:destination,moduleDir:stagedEntry,src:path.join(main,'ets')};
 }

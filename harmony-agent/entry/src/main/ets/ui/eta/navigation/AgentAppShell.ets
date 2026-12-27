@@ -1,3 +1,4 @@
+import { BrowserPanel } from '../../../components/BrowserPanel';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ConversationPanePanel } from '../components/ConversationPanePanel';
@@ -161,13 +162,16 @@ export struct AgentAppShell {
   @Builder private homeContent() {
     Stack(){
       Column() {
-        AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
+        AgentTopBar({onBrowser:()=>this.controller?.toggleBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
           canCompact:this.state.chat.canCompact===true,onCompact:()=>{void this.controller?.compactContext(this.state.chat.id);},
           canSelectMessages:this.state.chat.messageSelection.eligibleIds.length>0&&!this.state.chat.messageSelection.active,
           selectionPageToken:this.state.chat.messageSelection.pageToken,selectionConversationId:this.state.chat.messageSelection.conversationId,
           onSelectMessages:(token:number,conversationId:string)=>{this.controller?.startMessageSelection(token,conversationId);},
           onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
         this.error()
+        if(this.state.browserOpen){
+          BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()}).height(this.keyboardVisible?'30%':'44%')
+        }
         if(this.state.chat.compaction){ContextCompactionNotice({state:this.state,controller:this.controller})}
         PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
         PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })

@@ -15,6 +15,7 @@ import { etaRouteTitle } from './RouteTitles';
 export struct AgentTopBar {
   @Prop conversationTitle: string = '';
   @Prop canCompact:boolean=false;
+  onBrowser:(()=>void)|undefined=undefined;
   onCompact:()=>void=()=>{};
   @Prop contextUsage:AgentContextUsageUi={contextTokens:null,contextWindow:null};
   @Prop route: AppRouteName = AppRouteName.Home;
@@ -68,6 +69,13 @@ export struct AgentTopBar {
   }
   @Builder private actions() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
+      if(this.onBrowser){
+        Button({type:ButtonType.Normal}){
+          Image($r('app.media.ic_rounded_language')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_primary'))
+        }.id('pang-chat-browser').accessibilityText($r('app.string.action_open_browser'))
+          .width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor($r('app.color.eta_transparent'))
+          .enabled(this.isEnabled).onClick(()=>this.onBrowser?.())
+      }
       if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
         AgentContextUsageButton({usage:this.contextUsage,canCompact:this.canCompact,onCompact:this.onCompact})
       }
