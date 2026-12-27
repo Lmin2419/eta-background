@@ -30,15 +30,15 @@ export function notebook(value:unknown):StoryNotebook{
   const ids=new Set<string>();
   const memories=doc.memories.map(item=>{
     const entry=object(item),id=entry?.characterId;
-    if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(id)||ids.has(id))throw Error('CHARACTER_MEMORY_INVALID');
+    if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(id)||ids.has(id))throw Error('CHARACTER_MEMORY_INVALID');
     ids.add(id);return {characterId:id,memoryMd:validText(entry?.memoryMd)};
   });
   return {persona:persona(doc.persona),memories};
 }
 export function parseStory(value:unknown):CharacterStory{
   const data=object(value);
-  if(!data||typeof data.characterId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(data.characterId)||
-     typeof data.characterName!=='string'||!data.characterName.trim()||data.characterName.length>256)throw Error('CHARACTER_INVALID');
+  if(!data||typeof data.characterId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(data.characterId)||
+     typeof data.characterName!=='string'||!data.characterName.trim()||data.characterName.length>512)throw Error('CHARACTER_INVALID');
   const cardSnapshotJson=validText(data.cardSnapshotJson);
   if(!object(JSON.parse(cardSnapshotJson)))throw Error('CHARACTER_INVALID');
   const user=persona({name:data.userName??'用户',description:data.userDescription??''});

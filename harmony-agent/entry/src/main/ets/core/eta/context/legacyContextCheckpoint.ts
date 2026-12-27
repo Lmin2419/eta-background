@@ -8,9 +8,9 @@ import { toWire } from './conversationWireCodec';
 export interface LegacyContextCheckpoint { version: 1; sourceTurnIds: string[]; omittedTurns: number; snapshot: string; }
 export function parseLegacyCheckpoint(value: unknown): LegacyContextCheckpoint | undefined {
   if (value === undefined) return undefined; const v = value as LegacyContextCheckpoint;
-  if (!v || v.version !== 1 || !Array.isArray(v.sourceTurnIds) || !v.sourceTurnIds.length || v.sourceTurnIds.length > 200 || v.sourceTurnIds.some(id => typeof id !== 'string' || !id || id.length > 128) || new Set(v.sourceTurnIds).size !== v.sourceTurnIds.length || typeof v.snapshot !== 'string' || v.snapshot.length > 1000000) throw Error('上下文检查点无效，原记录已保留');
+  if (!v || v.version !== 1 || !Array.isArray(v.sourceTurnIds) || !v.sourceTurnIds.length || v.sourceTurnIds.some(id => typeof id !== 'string' || !id || id.length > 128) || new Set(v.sourceTurnIds).size !== v.sourceTurnIds.length || typeof v.snapshot !== 'string') throw Error('上下文检查点无效，原记录已保留');
   const snapshot = decodeContextSnapshot(v.snapshot); if (!snapshot || snapshot.messages.some(m => !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || m.contentJson || m.toolCallId || m.toolCallsJson || m.reasoningContent)) throw Error('上下文检查点无效，原记录已保留');
-  if (!Number.isInteger(v.omittedTurns) || v.omittedTurns < 0 || v.omittedTurns > 200) throw Error('上下文检查点无效，原记录已保留');
+  if (!Number.isInteger(v.omittedTurns) || v.omittedTurns < 0 || v.omittedTurns > v.sourceTurnIds.length) throw Error('上下文检查点无效，原记录已保留');
   return { version: 1, omittedTurns: v.omittedTurns, sourceTurnIds: v.sourceTurnIds.slice(), snapshot: v.snapshot };
 }
 export function checkpointFor(c: Conversation, runId: string, snapshot: AgentContextSnapshot): LegacyContextCheckpoint {

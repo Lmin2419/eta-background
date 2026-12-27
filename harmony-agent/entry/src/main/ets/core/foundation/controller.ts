@@ -305,9 +305,27 @@ export class FoundationController {
   closeSelectedLongImage(conversationId:string,session:number):void{
     if(this.localSelection.closePreview(this.freshMessageSelectionContext(),conversationId,session))this.changed();
   }
+  private historySearch?:{query:string;revision:number;matches:Set<string>|null};
   private searchedConversations():ConversationSummary[]{
     const query=this.search.trim(),folded=conversationCaseFold(query),notices=this.ports.noticeSearch?.(query)||[];
-    return this.ports.chats.list().filter(c=>!query||conversationCaseFold(c.title).includes(folded)||this.etaState(c.id).messages.some(m=>messageMatchesQuery(m,query,notices)));
+    const chats=this.ports.chats;
+    if(!query){this.historySearch=undefined;return chats.list();}
+    if(chats.canSearchStorage){
+      const revision=chats.contentRevision;
+      if(this.historySearch?.query!==query||this.historySearch.revision!==revision){
+        const job={query,revision,matches:new Set<string>() as Set<string>|null};
+        this.historySearch=job;
+        const check=()=>{if(this.historySearch!==job||chats.contentRevision!==revision)throw Error('搜索已更新');};
+        void chats.searchMessages(query,notices,check).then(matches=>{
+          check();job.matches=matches;this.changed();
+        }).catch(()=>{
+          if(this.historySearch===job&&chats.contentRevision===revision){job.matches=null;this.changed();}
+        });
+      }
+      const found=this.historySearch.matches;
+      if(found)return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||found.has(c.id));
+    }
+    return chats.list().filter(c=>conversationCaseFold(c.title).includes(folded)||this.etaState(c.id).messages.some(m=>messageMatchesQuery(m,query,notices)));
   }
   private paneGroups():ConversationDrawerGroup[]{
     if(!this.ready||!this.ports.paneDate)return [];const context=this.ports.paneDate();
@@ -765,7 +783,6 @@ export class FoundationController {
     void this.voice.listen(id,hold,text=>{
       if(id!==this.voiceOwner()||this.busy||version!==this.inputVersion||this.ports.drafts.message(id).text!==draft||this.pendingKeys(id).join('|')!==attachments)return;
       const next=draft.slice(0,start)+text+draft.slice(end);
-      if(next.length>8000){this.error='请输入消息，最多 8000 字符';return;}
       this.reuse(next);
       if(hold)void this.sendVoice(false);
       else this.rememberDictation(id);
@@ -795,7 +812,7 @@ export class FoundationController {
       this.ports.drafts.acceptCleared();
       this.ports.profiles.clearSessionKeys();this.ports.profiles.document=plan.profiles;
       this.inputVersion++;this.search='';this.modelQuery='';this.providerSearch='';
-      this.ports.chats.acceptCommitted(JSON.stringify(plan.chats));
+      this.ports.chats.acceptDocument(plan.chats);
     }finally{this.restoring=false;this.busy=false;this.changed();}
   }
   async flush(): Promise<void> {
@@ -1001,7 +1018,7 @@ export class FoundationController {
     await this.action(async()=>{
       const id=this.ports.chats.selectedId,text=this.ports.drafts.message(id).text;
       const keys=this.pendingKeys(id),editing=this.edits.has(id);
-      if((!text.trim()&&!keys.length)||text.length>8000)throw new Error('请输入消息，最多 8000 字符');
+      if(!text.trim()&&!keys.length)throw new Error('请输入消息');
       if(this.queuedHandoffs.has(id)&&!this.runtime.active(id))throw Error('排队消息正在准备，请先停止或等待');
       if(this.runtime.active(id)){
         const queued=queuedMessage('queue-'+this.ports.uuid(),text,[],[],immediateInterrupt);
@@ -1069,7 +1086,6 @@ export class FoundationController {
   recallQueued(id:string,currentDraft:string):void{
     if(this.busy||this.localSelection.active()||this.takingSupplement.has(id))return;const conversationId=this.ports.chats.selectedId;
     const next=Queue.recallToDraft(this.etaState(conversationId),currentDraft,id);if(!next)return;
-    if(next.input.length>8000){this.error='合并后的草稿超过 8000 字符，请先缩短输入内容';this.changed();return;}
     const keys=this.pendingKeys(conversationId).concat(this.queueStates.get(conversationId)?.find(item=>item.id===id)?.attachments||[]);
     if(keys.length){
       try{checkAttachmentKeys(keys);}catch(e){this.error=(e as Error).message;this.changed();return;}
@@ -1180,6 +1196,7 @@ export class FoundationController {
   }
   foreground(value: boolean): void {
     this.isForeground=value;
+    this.ports.desktop?.foreground(value);
     void this.ports.localMcp?.foreground(value).catch(()=>{});
     this.voice.foreground(value);
     if(value&&this.promptOnForeground){

@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from './eta/context/agentContextSession';
-import { AgentContextSnapshot } from './eta/model/conversation';
+import { AgentContextSnapshot, SystemNoticeCode } from './eta/model/conversation';
 import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
 import { CharacterStory, parseStory } from './pang/library/story';
@@ -38,9 +38,18 @@ export interface CompletedLocalChatMetadata {
   conversationId:string;runId:string;title:string;mode:'chat';status:Exclude<TurnStatus,'running'>;
   startedAt:number|null;endedAt:number|null;
 }
-export interface ConversationStorage { read(): Promise<string>; write(value: string): Promise<void> }
+export interface ConversationStorage {
+  read(): Promise<string>;
+  write(value: string): Promise<void>;
+  readDocument?(): Promise<ConversationDocument>;
+  writeChanges?(before:ConversationDocument, after:ConversationDocument): Promise<void>;
+  searchMessages?(query:string,codes:SystemNoticeCode[],check:()=>void):Promise<Set<string>|null>;
+}
 export interface ConversationContext { messages: Message[]; omittedTurns: number }
-export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
+// Retain the 0.9 text-import contract for legacy callers with a whole-document
+// writer. The Eta-backed repository has no conversation, turn or body limits.
+export const CHAT_LIMITS = { conversations:Infinity, turns:Infinity, request:8000, reply:32000, document:Infinity, context:48000 };
+export const ETA_TEXT_IMPORT = { conversations:Infinity, turns:Infinity, request:Infinity, reply:Infinity };
 export const TOOL_LABELS: Record<string,string> = {
   open_known_app:'打开已知应用',browser_snapshot:'网页截图',apps_list:'已知应用',system_status:'系统状态',contact_pick:'选择联系人',calendar_draft:'日历草稿',location_once:'获取位置',browser_open:'浏览器导航',browser_read:'读取网页',browser_click:'网页点击',browser_input:'网页输入',delegate_analysis:'次模型分析',skill_read_resource:'技能资源',
   read_file:'读取附件',mcp_call:'MCP 工具',file_delete:'删除文件',file_list:'工作区文件',file_read:'读取文件',file_write:'保存文件',file_edit:'精确编辑',file_search:'搜索文件',memory_read:'读取记忆',memory_get:'读取记忆',character_memory_get:'读取剧情记忆',character_memory_write:'保存剧情记忆',memory_write:'保存记忆',time_now:'当前时间',web_fetch:'读取网页',web_search:'网页搜索',
@@ -56,7 +65,7 @@ export function redactSecrets(text: string, secrets: string[]): string {
 }
 function clone<T>(value:T):T { return JSON.parse(JSON.stringify(value)); }
 function isRecord(value:unknown):value is Record<string,unknown> { return Boolean(value) && typeof value==='object' && !Array.isArray(value); }
-function string(value:unknown, max:number):string {
+function string(value:unknown, max=Infinity):string {
   if (typeof value!=='string' || value.length>max) throw new Error('会话文件格式无效，已保留原文件');
   return value;
 }
@@ -78,17 +87,16 @@ function uniqueId(value:unknown, ids:Set<string>):string {
   ids.add(id);return id;
 }
 export function parseConversationDocument(raw:string):ConversationDocument {
-  if (raw.length>CHAT_LIMITS.document) throw new Error('会话文件过大，已保留原文件');
   let value:unknown;
   try {value=JSON.parse(raw);} catch (_) {throw new Error('会话文件损坏，已保留原文件');}
-  if (!isRecord(value) || value.version!==1 || !Array.isArray(value.conversations) || value.conversations.length>CHAT_LIMITS.conversations) throw new Error('不支持的会话文件，已保留原文件');
+  if (!isRecord(value) || value.version!==1 || !Array.isArray(value.conversations)) throw new Error('不支持的会话文件，已保留原文件');
   const projects=parseLocalProjects(value.projects);
   const ids=new Set<string>();const conversations:Conversation[]=[];
   for (const c of value.conversations) {
-    if (!isRecord(c) || !Array.isArray(c.turns) || c.turns.length>CHAT_LIMITS.turns) throw new Error('会话格式无效，已保留原文件');
+    if (!isRecord(c) || !Array.isArray(c.turns)) throw new Error('会话格式无效，已保留原文件');
     const turns:ChatTurn[]=[]; const turnIds=new Set<string>();
     for (const t of c.turns) {
-      if (!isRecord(t) || !Array.isArray(t.steps) || t.steps.length>CHAT_LIMITS.steps || !['running','completed','stopped','failed','interrupted'].includes(String(t.status))) throw new Error('对话轮次无效，已保留原文件');
+      if (!isRecord(t) || !Array.isArray(t.steps) || !['running','completed','stopped','failed','interrupted'].includes(String(t.status))) throw new Error('对话轮次无效，已保留原文件');
       const steps:ChatStep[]=[];const stepIds=new Set<string>();
       for (const s of t.steps) {
         if (!isRecord(s) || !['running','completed','failed','interrupted'].includes(String(s.status)) || typeof s.tool!=='string' || !Object.keys(TOOL_LABELS).includes(s.tool)) throw new Error('步骤格式无效，已保留原文件');
@@ -103,11 +111,11 @@ export function parseConversationDocument(raw:string):ConversationDocument {
         const ids=new Set<string>();
         supplements=t.supplements.map(item=>{
           if(!isRecord(item))throw Error('补充消息格式无效');
-          return {id:uniqueId(item.id,ids),text:string(item.text,CHAT_LIMITS.request)};
+          return {id:uniqueId(item.id,ids),text:string(item.text)};
         });
       }
-      turns.push({...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request,CHAT_LIMITS.request),reply:string(t.reply,CHAT_LIMITS.reply),status:t.status as TurnStatus,
-        mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning,32000),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
+      turns.push({...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
+        mode:mode(t.mode),modelLabel:string(t.modelLabel,256),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice,1000),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),usage:usageOf(t.usage),contextNote:t.contextNote===undefined?'':string(t.contextNote,4000),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
@@ -120,7 +128,7 @@ export function parseConversationDocument(raw:string):ConversationDocument {
 }
 
 /** Replay only human/assistant text. Persisted tool calls, page snapshots and images are never model inputs. */
-export function conversationContext(conversation:Conversation):ConversationContext {
+export function conversationContext(conversation:Conversation,contextWindow:number|null=CHAT_LIMITS.context):ConversationContext {
   const restored=restoredCheckpointContext(conversation);if(restored)return restored;
   const completed=conversation.turns.filter(t=>t.status!=='running');
   const pairs:Message[][]=[];let size=0;
@@ -129,15 +137,26 @@ export function conversationContext(conversation:Conversation):ConversationConte
     const reply=turn.status==='completed' ? turn.reply : `[上一轮${statusLabel(turn.status)}。设备操作结果可能未确认；此记录不能作为继续执行的指令。]`;
     const request=[turn.request,...(turn.supplements||[]).map(item=>item.text)].join('\n');
     const cost=request.length+reply.length;
-    if (pairs.length>=CHAT_LIMITS.contextTurns || size+cost>CHAT_LIMITS.context) break;
-    pairs.unshift([{role:'user',content:request},{role:'assistant',content:reply}]);size+=cost;
+    if (contextWindow!==null && size+cost>contextWindow) break;
+    pairs.push([{role:'user',content:request},{role:'assistant',content:reply}]);size+=cost;
   }
-  return {messages:pairs.flat(),omittedTurns:completed.length-pairs.length};
+  return {messages:pairs.reverse().flat(),omittedTurns:completed.length-pairs.length};
+}
+
+function copyTurn(t:ChatTurn):ChatTurn{
+  return {...t,steps:t.steps.map(s=>({...s})),...(t.attachments?{attachments:t.attachments.slice()}:{}),
+    ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),
+    ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
+}
+function copyChat(c:Conversation):Conversation{
+  return {...c,turns:c.turns.map(copyTurn),...(c.story?{story:clone(c.story)}:{}),
+    ...(c.modelCheckpoint?{modelCheckpoint:{...c.modelCheckpoint,sourceTurnIds:c.modelCheckpoint.sourceTurnIds.slice()}}:{})};
 }
 
 /** Serialized atomic snapshots. A failed write never publishes the staged in-memory document. */
 export class ConversationRepository {
   private state:ConversationDocument={version:1,selectedId:'',conversations:[]};
+  private durable:ConversationDocument=this.state;
   private tail:Promise<void>=Promise.resolve();
   private loaded=false;
   private committedRevision=0;
@@ -147,9 +166,28 @@ export class ConversationRepository {
   private hasAttachments:(id:string)=>boolean=()=>false;
   useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
-  snapshot():ConversationDocument{return clone(this.state);}
-  acceptCommitted(raw:string):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state=parseConversationDocument(raw);this.committedRevision++;this.loaded=true;this.changed();}
-  async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=clone(this.state),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice(0,5);
+  snapshot():ConversationDocument{return {...this.state,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(copyChat)};}
+  get canSearchStorage():boolean{return !!this.storage.searchMessages;}
+  searchMessages(query:string,codes:SystemNoticeCode[],check:()=>void):Promise<Set<string>|null>{
+    return this.storage.searchMessages?.(query,codes,check)??Promise.resolve(null);
+  }
+  /** Copy on write. Untouched conversations and turns retain object identity so
+   * a streaming update cannot accidentally dirty another conversation. */
+  private edit(chatId?:string,turnId?:string):ConversationDocument {
+    const conversations=this.state.conversations.map(chat=>{
+      if(chatId!==chat.id)return chat;
+      const turns=chat.turns.slice();
+      if(turnId){
+        const index=turns.findIndex(turn=>turn.id===turnId);
+        if(index>=0)turns[index]=copyTurn(turns[index]);
+      }
+      return {...chat,turns};
+    });
+    return {...this.state,conversations,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{})};
+  }
+  acceptCommitted(raw:string):void{this.acceptDocument(parseConversationDocument(raw));}
+  acceptDocument(document:ConversationDocument):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state={...document,conversations:document.conversations.map(copyChat),...(document.projects?{projects:document.projects.map(p=>({...p}))}:{})};this.durable=this.state;this.committedRevision++;this.loaded=true;this.changed();}
+  async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=this.edit(id,turnId),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice();
     if(meta.usage){
       // The per-turn counters may accumulate multiple replies. A context-window comparison
       // requires one actual text response with its initiating source, not that aggregate.
@@ -157,7 +195,7 @@ export class ConversationRepository {
       turn.usage=sumUsage(turn.usage,meta.usage);
     }if(meta.contextNote)turn.contextNote=meta.contextNote.slice(0,4000);await this.commit(next);});}
   get selectedId():string {return this.state.selectedId;}
-  get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?clone(c):undefined;}
+  get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?copyChat(c):undefined;}
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();
     return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0||this.hasAttachments(c.id)).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))
@@ -202,15 +240,20 @@ export class ConversationRepository {
     const durable=this.skipEmpty?{...next,conversations:next.conversations.filter(c=>c.turns.length>0||this.hasAttachments(c.id)||previousIds.has(c.id))}:next;
     if(this.skipEmpty&&!durable.conversations.some(c=>c.id===durable.selectedId))durable.selectedId=
       durable.conversations.some(c=>c.id===previousDurable?.selectedId)?previousDurable!.selectedId:durable.conversations[0]?.id||'';
-    const raw=JSON.stringify(durable);
-    if (raw.length>CHAT_LIMITS.document) throw new Error('会话存储已满，请导出并删除不需要的会话后重试');
-    await this.storage.write(raw);this.state=next;this.committedRevision++;
+    if(this.storage.writeChanges)await this.storage.writeChanges(this.durable,durable);
+    else await this.storage.write(JSON.stringify(durable));
+    this.durable=durable;this.state=next;this.committedRevision++;
     try {this.changed();} catch (_) { /* View errors cannot roll back durable state. */ }
   }
   async load():Promise<number> {
     return this.queue(async()=>{
       if (this.loaded) throw new Error('会话仓库不能重复加载');
-      const raw=await this.storage.read();const next=raw?parseConversationDocument(raw):clone(this.state);let interrupted=0;
+      const raw=this.storage.readDocument?'':await this.storage.read();
+      const loaded=this.storage.readDocument?await this.storage.readDocument():raw?parseConversationDocument(raw):this.state;
+      this.durable=loaded;
+      const next={...loaded,conversations:loaded.conversations.map(c=>c.turns.some(t=>t.status==='running')?
+        {...c,turns:c.turns.map(t=>t.status==='running'?copyTurn(t):t)}:c)};
+      let interrupted=0;
       for (const c of next.conversations) for (const t of c.turns) if (t.status==='running') {
         t.status='interrupted';t.endedAt=this.now();t.notice='上次运行已中断，未自动恢复操作。继续前请先确认手机当前状态。';
         for (const s of t.steps) if (s.status==='running') {s.status='interrupted';s.endedAt=this.now();}
@@ -227,8 +270,8 @@ export class ConversationRepository {
   private idle(c:Conversation):void {if(c.turns.some(t=>t.status==='running')) throw new Error('请先停止正在运行的任务');}
   async create(profileId='',requestedMode:ConversationMode='chat',story?:CharacterStory,preferredModel=''):Promise<string> {
     return this.queue(async()=>{
-      this.requireLoaded();if(this.state.conversations.length>=CHAT_LIMITS.conversations) throw new Error('最多保留 50 个会话，请先导出或删除旧会话');
-      const next=clone(this.state),id=this.id(),now=this.now();
+      this.requireLoaded();
+      const next=this.edit(),id=this.id(),now=this.now();
       if(story&&(requestedMode!=='chat'||preferredModel.length>256||profileId.length>128))throw Error('角色对话无效');
       next.conversations.push({id,title:story?.characterName.slice(0,80)||'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[],
         ...(story?{story:parseStory(story),preferredModel}:{} )});next.selectedId=id;
@@ -241,12 +284,12 @@ export class ConversationRepository {
     return this.queue(async()=>{
       this.requireLoaded();
       if(!this.skipEmpty||!this.hasAttachments(id)||this.state.selectedId!==previous)throw Error('分享草稿已变更');
-      const next=clone(this.state);
+      const next=this.edit();
       if(previous===id){
         const reused=this.find(next,id);
         if(reused.turns.length||reused.archived||reused.story)throw Error('分享草稿已变更');
       }else{
-        if(next.conversations.length>=CHAT_LIMITS.conversations)throw Error('最多保留 50 个会话');
+
         if(!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||next.projects?.some(p=>p.id===id)||
           next.conversations.some(c=>c.id===id||c.turns.some(t=>t.id===id)))throw Error('会话标识无效');
         const now=time(this.now());
@@ -264,17 +307,16 @@ export class ConversationRepository {
       if(!this.skipEmpty)throw Error('空对话仅可在当前聊天流程中新建');
       if(typeof projectId!=='string'||!projectId||!this.state.projects?.some(project=>project.id===projectId))throw Error('项目不存在');
       if(typeof profileId!=='string'||profileId.length>128||typeof preferredModel!=='string'||preferredModel.length>256||(preferredModel.length>0&&!profileId))throw Error('会话模型标记无效');
-      if(this.state.conversations.length>=CHAT_LIMITS.conversations)throw Error('最多保留 50 个会话，请先导出或删除旧会话');
+
       const id=this.id(),now=time(this.now());
       if(typeof id!=='string'||!id||id.length>128||this.state.projects?.some(project=>project.id===id)||
         this.state.conversations.some(c=>c.id===id||c.turns.some(turn=>turn.id===id)))throw Error('无法分配会话标记');
-      const next=clone(this.state);
+      const next=this.edit();
       next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,preferredModel,mode:'chat',turns:[],projectId});
       next.selectedId=id;
       // Preserve any previously persisted empty imports. The new draft remains
       // memory-only until the user explicitly submits the first turn.
-      const previousRaw=await this.storage.read();
-      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      const previousDurable=this.skipEmpty?this.durable:undefined;
       await this.commit(next,previousDurable);
       return id;
     });
@@ -286,9 +328,9 @@ export class ConversationRepository {
     return this.queue(async()=>{
       this.requireLoaded();
       if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止正在运行的任务');
-      const plan=planLocalTextImport(preview,CHAT_LIMITS);
-      if(this.state.conversations.length+plan.length>CHAT_LIMITS.conversations)throw new Error('导入后会话数量超过本地限制；没有修改历史');
-      const next=clone(this.state),used=new Set<string>();
+      const plan=planLocalTextImport(preview,this.storage.writeChanges?ETA_TEXT_IMPORT:CHAT_LIMITS);
+
+      const next=this.edit(),used=new Set<string>();
       for(const c of next.conversations){used.add(c.id);for(const t of c.turns)used.add(t.id);}
       const fresh=():string=>{const id=this.id();if(typeof id!=='string'||!id||id.length>128||used.has(id))throw new Error('无法分配新的会话记录；没有修改历史');used.add(id);return id;};
       const now=this.now();
@@ -301,8 +343,7 @@ export class ConversationRepository {
           notice:turn.missingReply?'本地导入的末条记录没有回复；没有发送请求。':''}));
         next.conversations.push({id:fresh(),title:item.title,createdAt,updatedAt,profileId:'',mode:'chat',turns});
       }
-      const previousRaw=this.skipEmpty?await this.storage.read():'';
-      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      const previousDurable=this.skipEmpty?this.durable:undefined;
       await this.commit(next,previousDurable);
       return plan.length;
     });
@@ -311,9 +352,9 @@ export class ConversationRepository {
   projectFor(id:string):LocalProject|undefined{const p=this.state.projects?.find(p=>p.id===id);return p?{...p}:undefined;}
   async createLocalProject(name:string,guidance=''):Promise<string>{
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),title=validLocalProjectName(name);
+      this.requireLoaded();const next=this.edit(),title=validLocalProjectName(name);
       const projects=next.projects||[];
-      if(projects.length>=LOCAL_PROJECT_LIMIT)throw Error('本地项目已达数量限制');
+      if(!this.storage.writeChanges&&projects.length>=LOCAL_PROJECT_LIMIT)throw Error('本地项目已达数量限制');
       const id=this.id(),now=time(this.now());
       if(typeof id!=='string'||!id||id.length>128||projects.some(p=>p.id===id)||next.conversations.some(c=>c.id===id))throw Error('无法分配项目标记');
       const instructions=validProjectInstructions(guidance);
@@ -322,7 +363,7 @@ export class ConversationRepository {
   }
   async renameLocalProject(id:string,name:string,guidance?:string):Promise<void>{
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),project=next.projects?.find(p=>p.id===id),title=validLocalProjectName(name);
+      this.requireLoaded();const next=this.edit(),project=next.projects?.find(p=>p.id===id),title=validLocalProjectName(name);
       if(!project)throw Error('项目不存在');
       const instructions=validProjectInstructions(guidance??project.instructions);
       if(project.name===title&&(project.instructions||'')===instructions)return;
@@ -340,11 +381,10 @@ export class ConversationRepository {
       if(!current||!sameLocalProjectOrderTarget(current,target))throw Error('项目顺序已变化，请重试');
       const order=projectOrderAfterMove(current,direction);
       if(!order)throw Error('无法移动项目');
-      const next=clone(this.state),projects=next.projects||[];
+      const next=this.edit(),projects=next.projects||[];
       // The verified order is a permutation of existing project identities.
       next.projects=order.map(id=>projects[projects.findIndex(p=>p.id===id)]);
-      const previousRaw=this.skipEmpty?await this.storage.read():'';
-      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      const previousDurable=this.skipEmpty?this.durable:undefined;
       await this.commit(next,previousDurable);
     });
   }
@@ -358,22 +398,22 @@ export class ConversationRepository {
       if(confirmed!==true)throw Error('未确认删除项目');
       const current=localProjectDeletionTarget(this.state,target.id);
       if(!current||!sameLocalProjectDeletionTarget(current,target))throw Error('项目已变化，请重新确认');
-      const next=clone(this.state);
-      for(const conversation of next.conversations){
-        if(conversation.projectId!==target.id)continue;
+      const next=this.edit();
+      for(const [index,member] of next.conversations.entries()){
+        if(member.projectId!==target.id)continue;
+        const conversation=next.conversations[index]={...member};
         this.idle(conversation);
         delete conversation.projectId;
       }
       next.projects=(next.projects||[]).filter(project=>project.id!==target.id);
-      const previousRaw=this.skipEmpty?await this.storage.read():'';
-      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      const previousDurable=this.skipEmpty?this.durable:undefined;
       await this.commit(next,previousDurable);
     });
   }
   /** Move existing history into/out of theme project only, preserving chat identity and context. */
   async moveLocalConversation(id:string,projectId:string|null):Promise<void>{
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);
+      this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
       if(!c.turns.length)throw Error('空对话不属于历史记录');
       const target=projectId===null?undefined:next.projects?.find(p=>p.id===projectId);
       if(projectId!==null&&!target)throw Error('项目不存在');
@@ -384,12 +424,12 @@ export class ConversationRepository {
       await this.commit(next);
     });
   }
-  async select(id:string):Promise<void> {return this.queue(async()=>{this.requireLoaded();const next=clone(this.state);this.find(next,id);next.selectedId=id;await this.commit(next);});}
+  async select(id:string):Promise<void> {return this.queue(async()=>{this.requireLoaded();const next=this.edit();this.find(next,id);next.selectedId=id;await this.commit(next);});}
   /** Local organization only; preserves selected identity, content, timestamps and model bindings. */
   async setListFlag(id:string,flag:'pinned'|'archived',enabled:boolean):Promise<void> {
     return this.queue(async()=>{
       this.requireLoaded();
-      const next=clone(this.state),c=this.find(next,id);
+      const next=this.edit(id),c=this.find(next,id);
       if ((flag!=='pinned'&&flag!=='archived')||typeof enabled!=='boolean') throw new Error('会话列表标记无效');
       if (this.skipEmpty&&!c.turns.length) throw new Error('空对话不属于历史记录');
       this.idle(c);
@@ -401,25 +441,25 @@ export class ConversationRepository {
   }
   async applyGeneratedTitle(id:string,first:string,expected:string,title:string,allowed:()=>boolean):Promise<void> {
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),chat=next.conversations.find(c=>c.id===id);
+      this.requireLoaded();const next=this.edit(id),chat=next.conversations.find(c=>c.id===id);
       if(!chat||chat.manualTitle||chat.title!==expected||chat.turns[0]?.id!==first||chat.turns[0].status!=='completed'||!title.trim()||!allowed())return;
       chat.title=title.trim().slice(0,40);
       await this.commit(next);
     });
   }
   async rename(id:string,title:string):Promise<void> {
-    return this.queue(async()=>{this.requireLoaded();if(!title.trim()) throw new Error('会话名称不能为空');const next=clone(this.state),c=this.find(next,id);if(!this.skipEmpty)this.idle(c);c.title=title.trim().slice(0,80);c.manualTitle=true;await this.commit(next);});
+    return this.queue(async()=>{this.requireLoaded();if(!title.trim()) throw new Error('会话名称不能为空');const next=this.edit(id),c=this.find(next,id);if(!this.skipEmpty)this.idle(c);c.title=title.trim().slice(0,80);c.manualTitle=true;await this.commit(next);});
   }
   async remove(id:string):Promise<void> {
-    return this.queue(async()=>{this.requireLoaded();const next=clone(this.state);this.idle(this.find(next,id));next.conversations=next.conversations.filter(c=>c.id!==id);if(next.selectedId===id) next.selectedId=next.conversations[0]?.id||'';await this.commit(next);});
+    return this.queue(async()=>{this.requireLoaded();const next=this.edit();this.idle(this.find(next,id));next.conversations=next.conversations.filter(c=>c.id!==id);if(next.selectedId===id) next.selectedId=next.conversations[0]?.id||'';await this.commit(next);});
   }
   async preferences(id:string,profileId:string,requestedMode:ConversationMode,preferredModel?:string):Promise<void> {
-    return this.queue(async()=>{this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);if(c.profileId!==profileId||preferredModel!==undefined&&c.preferredModel!==preferredModel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;if(preferredModel!==undefined)c.preferredModel=preferredModel.slice(0,256);await this.commit(next);});
+    return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);if(c.profileId!==profileId||preferredModel!==undefined&&c.preferredModel!==preferredModel)delete c.reasoningOverride;c.profileId=profileId;c.mode=requestedMode;if(preferredModel!==undefined)c.preferredModel=preferredModel.slice(0,256);await this.commit(next);});
   }
   /** User-selected, idle ordinary conversation only. Pair and effort commit in one durable write. */
   async applyLocalModelPreset(id:string,profileId:string,model:string,effort:ReasoningEffort|null,stillCurrent:()=>boolean):Promise<void>{
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);
+      this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
       if(next.selectedId!==id||c.mode!=='chat'||!profileId.trim()||profileId.length>128||!model.trim()||model.length>256||
         /[\u0000-\u001f\u007f]/.test(profileId+model)||effort!==null&&!REASONING_EFFORTS.includes(effort)||!stillCurrent())throw Error('模型不可用，请重新选择');
       if(c.profileId===profileId&&c.preferredModel===model&&(c.reasoningOverride??null)===effort)return;
@@ -429,21 +469,21 @@ export class ConversationRepository {
     });
   }
   async setReasoningOverride(id:string,profileId:string,model:string,effort:ReasoningEffort|null):Promise<void>{
-    return this.queue(async()=>{this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);
+    return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
       if((c.profileId&&c.profileId!==profileId)||(c.preferredModel&&c.preferredModel!==model))throw Error('模型已变化，请重新选择');
       if(effort===null)delete c.reasoningOverride;else{if(!REASONING_EFFORTS.includes(effort)||!profileId||!model)throw Error('思考档位无效');c.profileId=profileId;c.preferredModel=model;c.reasoningOverride=effort;}
       await this.commit(next);});
   }
-  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[]):Promise<{turnId:string;context:ConversationContext}> {
+  async begin(id:string,request:string,modelLabel:string,profileId:string,requestedMode:ConversationMode,runId='',reviseFromTurnId='',attachments:string[]=[],contextWindow?:number|null):Promise<{turnId:string;context:ConversationContext}> {
     return this.queue(async()=>{
-      this.requireLoaded();if(!request.trim() || request.length>CHAT_LIMITS.request) throw new Error('消息不能为空，且最多 8000 字符');
+      this.requireLoaded();if(!request.trim())throw new Error('消息不能为空');
+      if(!this.storage.writeChanges&&request.length>CHAT_LIMITS.request)throw new Error('旧版文本存储单条消息最多 8000 字符');
       if(this.state.conversations.reduce((n,c)=>n+c.turns.filter(t=>t.status==='running').length,0)>=this.concurrentLimit) throw new Error('已有任务运行中或等待恢复，请先停止');
-      const next=clone(this.state),c=this.find(next,id);this.idle(c);
+      const next=this.edit(id),c=this.find(next,id);this.idle(c);
       if(runId && c.turns.some(t=>t.id===runId))throw new Error('运行已经接纳，拒绝重复执行');
       // Revision and admission are one durable write. A failed write leaves the old history intact.
       if(reviseFromTurnId){const index=c.turns.findIndex(t=>t.id===reviseFromTurnId);if(index<0)throw new Error('要修订的轮次不存在');c.turns=c.turns.slice(0,index);}
-      if(c.turns.length>=CHAT_LIMITS.turns) throw new Error('当前会话已达 200 轮，请新建会话');
-      const context=conversationContext(c),turnId=runId||this.id(),now=this.now();
+      const context=conversationContext(c,contextWindow===undefined&&this.storage.writeChanges?null:contextWindow),turnId=runId||this.id(),now=this.now();
       if(c.turns.some(t=>t.id===turnId))throw new Error('运行已经接纳，拒绝重复执行');
       c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel:modelLabel.slice(0,256),startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});
       if(!reviseFromTurnId && c.turns.length===1 && !c.manualTitle && c.title==='新会话') c.title=localConversationTitle(request);
@@ -452,7 +492,7 @@ export class ConversationRepository {
     });
   }
   async truncateFrom(id:string,turnId:string):Promise<void>{
-    return this.queue(async()=>{this.requireLoaded();const next=clone(this.state),c=this.find(next,id);this.idle(c);
+    return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
       const index=c.turns.findIndex(t=>t.id===turnId);if(index<0)throw new Error('要删除的轮次不存在');
       if(index===0){next.conversations=next.conversations.filter(v=>v.id!==id);if(next.selectedId===id)next.selectedId=next.conversations[0]?.id||'';}
       else {c.turns=c.turns.slice(0,index);c.updatedAt=this.now();}await this.commit(next);
@@ -460,8 +500,8 @@ export class ConversationRepository {
   }
   async supplement(id:string,run:string,item:ChatSupplement):Promise<void>{
     return this.queue(async()=>{
-      const next=clone(this.state),turn=this.find(next,id).turns.find(t=>t.id===run);
-      if(!turn||turn.status!=='running'||!item.text.trim()||item.text.length>CHAT_LIMITS.request||
+      const next=this.edit(id,run),turn=this.find(next,id).turns.find(t=>t.id===run);
+      if(!turn||turn.status!=='running'||!item.text.trim()||
         !item.id||item.id.length>128||turn.supplements?.some(s=>s.id===item.id))throw Error('本轮无法接纳插话');
       turn.supplements=(turn.supplements||[]).concat({...item});
       await this.commit(next);
@@ -469,14 +509,14 @@ export class ConversationRepository {
   }
   async step(id:string,turnId:string,event:RunEvent):Promise<void> {
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
+      this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t || t.status!=='running') throw new Error('运行记录已经结束，拒绝迟到步骤');
       if(!event.stepId || !event.toolName || !['tool','result','error'].includes(event.kind)) throw new Error('步骤事件无效');
       const chatTool=t.mode==='chat'?chatStepName(event.toolName):'';
       const tool=chatTool||(Object.keys(TOOL_LABELS).includes(event.toolName)?event.toolName:'unknown');
       const found=t.steps.find(s=>s.id===event.stepId);
       if(event.kind==='tool') {
-        if(found || t.steps.length>=CHAT_LIMITS.steps) throw new Error('步骤重复或超过上限');
+        if(found) throw new Error('步骤重复');
         const detail=(event.detail||'').slice(0,500);
         t.steps.push({id:event.stepId,tool,status:'running',startedAt:this.now(),detail,...(chatTool?{argsLength:detail.length}:{})});
       } else {
@@ -489,7 +529,7 @@ export class ConversationRepository {
   async saveCompletedCheckpoint(source:Conversation,snapshot:AgentContextSnapshot,check:()=>void):Promise<void>{
     return this.queue(async()=>{
       check();this.requireLoaded();
-      const next=clone(this.state),chat=this.find(next,source.id),sourceTurnIds=source.turns.map(t=>t.id);
+      const next=this.edit(source.id),chat=this.find(next,source.id),sourceTurnIds=source.turns.map(t=>t.id);
       // Appending a newer turn does not invalidate a completed prefix. Revisions,
       // model changes and a newer checkpoint do, even if the title is identical.
       if(!sourceTurnIds.length||sourceTurnIds.some((turn,i)=>chat.turns[i]?.id!==turn)||
@@ -501,20 +541,19 @@ export class ConversationRepository {
       await this.commit(next);
     });
   }
-  async saveModelCheckpoint(id:string,runId:string,snapshot:AgentContextSnapshot,check:()=>void):Promise<void>{return this.queue(async()=>{check();const next=clone(this.state),c=this.find(next,id);c.modelCheckpoint=checkpointFor(c,runId,snapshot);await this.commit(next);});}
+  async saveModelCheckpoint(id:string,runId:string,snapshot:AgentContextSnapshot,check:()=>void):Promise<void>{return this.queue(async()=>{check();const next=this.edit(id),c=this.find(next,id);c.modelCheckpoint=checkpointFor(c,runId,snapshot);await this.commit(next);});}
   async progress(id:string,turnId:string,reply:string,reasoning?:string):Promise<void> {
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
+      this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t||t.status!=='running')throw new Error('运行记录已经结束，拒绝迟到回复');
-      t.reply=reply.slice(0,CHAT_LIMITS.reply);if(reasoning!==undefined)t.reasoning=reasoning.slice(0,32000);await this.commit(next);
+      t.reply=reply;if(reasoning!==undefined)t.reasoning=reasoning;await this.commit(next);
     });
   }
   async finish(id:string,turnId:string,status:Exclude<TurnStatus,'running'|'interrupted'>,reply='',notice=''):Promise<void> {
     return this.queue(async()=>{
-      this.requireLoaded();const next=clone(this.state),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
+      this.requireLoaded();const next=this.edit(id,turnId),c=this.find(next,id),t=c.turns.find(t=>t.id===turnId);
       if(!t || t.status!=='running') throw new Error('运行记录已经结束，拒绝迟到回复');
-      t.status=status;t.reply=reply.slice(0,CHAT_LIMITS.reply);t.notice=notice.slice(0,1000);t.endedAt=this.now();
-      if(reply.length>CHAT_LIMITS.reply) t.notice='回复过长，历史只保留前 32000 字符。';
+      t.status=status;t.reply=reply;t.notice=notice.slice(0,1000);t.endedAt=this.now();
       for(const s of t.steps) if(s.status==='running') {s.status='interrupted';s.endedAt=this.now();}
       c.updatedAt=this.now();await this.commit(next);
     });

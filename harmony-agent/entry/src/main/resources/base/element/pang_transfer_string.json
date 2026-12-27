@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "pang_restore_scope",
-      "value": "上方是源文件统计。已删除对话、图片、附件原件、头像和上下文快照不会导入。恢复会清空当前草稿、分身设置和分身记录。请先保存重要数据。"
+      "value": "恢复前会自动保存当前数据。确认后替换本地对话和配置，并清空草稿、分身设置与记录。只能恢复备份里实际包含的文件。"
     },
     {
       "name": "pang_export_scope",
@@ -10,7 +10,7 @@
     },
     {
       "name": "pang_transfer_limits",
-      "value": "文件上限 8 MB，最多 50 个对话，每个对话最多 200 轮。内容过长或超出本地容量时，导入会取消。"
+      "value": "安卓备份解密后最大 512 MiB。确认恢复前可查看不兼容的项目。"
     },
     {
       "name": "pang_backup_body_invalid",
@@ -19,6 +19,66 @@
     {
       "name": "pang_backup_model_incompatible",
       "value": "此备份包含不兼容的模型设置。请检查单模型请求头、重复的模型 ID、思考档位、Vertex AI 和协议覆盖。模型地址必须与服务商使用相同的 HTTPS 来源。"
+    },
+    {
+      "name": "pang_skipped_items",
+      "value": "以下项目不兼容，恢复时跳过。数字为备份中的序号。"
+    },
+    {
+      "name": "pang_skip_provider",
+      "value": "服务商"
+    },
+    {
+      "name": "pang_skip_model",
+      "value": "模型"
+    },
+    {
+      "name": "pang_skip_project",
+      "value": "项目或关联"
+    },
+    {
+      "name": "pang_skip_conversation",
+      "value": "会话"
+    },
+    {
+      "name": "pang_skip_message",
+      "value": "消息"
+    },
+    {
+      "name": "pang_skip_attachment",
+      "value": "附件所在消息"
+    },
+    {
+      "name": "pang_skip_avatar",
+      "value": "角色头像"
+    },
+    {
+      "name": "pang_skip_checkpoint",
+      "value": "上下文快照"
+    },
+    {
+      "name": "pang_skip_role",
+      "value": "角色或绑定"
+    },
+    {
+      "name": "pang_skip_persona",
+      "value": "用户设定"
+    },
+    {
+      "name": "pang_skip_memory",
+      "value": "角色记忆"
+    },
+    {
+      "name": "pang_skip_settings",
+      "value": "设备或分身设置"
+    },
+    {
+      "name": "pang_skip_selection",
+      "value": "当前选择"
+    },
+    {
+      "name": "pang_skip_revision",
+      "value": "修订或日志"
     }
   ]
 }

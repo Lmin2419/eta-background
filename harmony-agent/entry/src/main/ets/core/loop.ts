@@ -1,5 +1,5 @@
 import { toolSummary, toolOutcome } from './toolSummary';
-import { fitContext } from './contextBudget';
+import { fitContext, fitChatHistory } from './contextBudget';
 import { HdcDisconnectedError } from './device';
 import { UnknownToolOutcomeError, ContentPart, DeviceTools, EventSink, Message, ModelClient, RunControl, ToolResult } from './types';
 
@@ -19,6 +19,7 @@ export interface LoopOptions {
   attachments?:ContentPart[];
   takeSupplement?:()=>Promise<string>;
   contextTokens?:number;
+  useModelWindow?:boolean;
   outputTokens?:number;
   journal?: (event: import('./types').RunEvent) => Promise<void>;
 }
@@ -54,7 +55,6 @@ export class AgentLoop {
     let transcript='',currentText='';
     const shown=():string=>{
       const text=[transcript,currentText].filter(Boolean).join('\n\n');
-      if(text.length>32000)throw new Error('本轮输出超过 32000 字符，请拆分任务');
       return text;
     };
     try {
@@ -71,7 +71,7 @@ export class AgentLoop {
         }
         this.emit({kind:'thinking',text:`正在思考 · 第 ${turn + 1} 轮`});
         currentText='';
-        const fitted=fitContext(this.history,this.options.contextTokens||32000,this.options.outputTokens||4096);
+        const fitted=this.options.useModelWindow?fitChatHistory(this.history,this.options.contextTokens,this.options.outputTokens):fitContext(this.history,this.options.contextTokens||32000,this.options.outputTokens||4096);
         if(fitted.summary){this.emit({kind:'context',text:fitted.summary});await this.options.journal?.({kind:'context',text:fitted.summary});}
         const requestHistory=fitted.messages.map(m=>{const {currentGoal,...wire}=m;return wire;});
         const reply = await this.model.complete(requestHistory, control,text=>{
@@ -138,7 +138,7 @@ export class AgentLoop {
       }
       throw new Error('已达到本次任务的步骤上限，请检查当前页面后继续');
     } catch(error) {
-      const partial=[transcript,currentText].filter(Boolean).join('\n\n').slice(0,32000);
+      const partial=[transcript,currentText].filter(Boolean).join('\n\n');
       if(partial)await this.options.journal?.({kind:'reply',text:partial});
       throw error;
     } finally {

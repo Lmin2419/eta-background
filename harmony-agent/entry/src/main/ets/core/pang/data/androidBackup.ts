@@ -13,9 +13,20 @@ import { inspectBackupJson, BackupInventory } from '../../import/backupInventory
 import { usageOf } from '../../usage';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
 import { StoryNotebook, notebook, parseStory } from '../library/story';
-import { LocalRole, validLocalRoleDraft } from '../../role/localRoleLibrary';
+import { LocalRole, roleCard, validLocalRoleDraft } from '../../role/localRoleLibrary';
 
+export type SkipKind='provider'|'model'|'project'|'conversation'|'message'|'attachment'|'avatar'|'checkpoint'|'role'|'persona'|'memory'|'settings'|'selection'|'revision';
+export interface BackupIssue {kind:SkipKind;index:number}
+export interface BackupMedia {
+  // Invalid images return false. Storage errors must throw and roll back the restore.
+  stage(owner:string,key:string,base64:string,avatar:boolean):Promise<boolean>;
+  publish():Promise<void>;
+  installed():void;
+  discard():Promise<void>;
+}
 export interface BackupPlan {
+  skipped?:BackupIssue[];
+  files?:BackupMedia;
   inventory:BackupInventory;
   chats:ConversationDocument;
   profiles:ProfileDocument;
@@ -28,7 +39,8 @@ export interface BackupPlan {
 export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; roles?:string;}
 export interface BackupPort {
   choose():Promise<Uint8Array|null>;
-  open(bytes:Uint8Array,password:string):Promise<string>;
+  open?(bytes:Uint8Array,password:string):Promise<string>;
+  preview?(bytes:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>;
   apply(plan:BackupPlan):Promise<void>;
   save(chats:ConversationDocument,profiles:ProfileDocument,password:string):Promise<boolean>;
 }
@@ -43,7 +55,7 @@ function time(value:unknown,fallback:number):number{
 function ordered(value:unknown,by:string):JsonObject[]{
   return array(value).map(row).sort((a,b)=>integer(a[by],0)-integer(b[by],0));
 }
-function provider(value:JsonObject,selected:string,models:Map<string,{id:string;model:string}>,secrets:Map<string,string>,uuid:()=>string):ModelProfile {
+export function backupProvider(value:JsonObject,selected:string,models:Map<string,{id:string;model:string}>,secrets:Map<string,string>,uuid:()=>string):ModelProfile {
   const p=row(value.provider),id=text(p.id),baseUrl=text(p.baseUrl);
   const auth=text(p.authMode,'api_key');
   if(!['api_key','openai_chatgpt','xai_grok'].includes(auth))invalid();
@@ -83,8 +95,7 @@ function provider(value:JsonObject,selected:string,models:Map<string,{id:string;
   return profile;
 }
 
-function turns(messages:JsonObject[],created:number):ChatTurn[]{
-  const result:ChatTurn[]=[];
+export function appendBackupMessages(messages:JsonObject[],created:number,result:ChatTurn[]=[]):ChatTurn[]{
   for(const message of messages){
     const type=text(message.type).toLowerCase(),content=text(message.content);
     let turn=result[result.length-1];
@@ -101,21 +112,14 @@ function turns(messages:JsonObject[],created:number):ChatTurn[]{
       const name=text(message.toolName,'unknown'),label=Object.keys(TOOL_LABELS).includes(name)?name:'unknown';
       const summary=text(message.resultSummary)||content;
       turn.steps.push({id:text(message.id),tool:label,startedAt:created,endedAt:created,
-        status:message.toolStatus==='failed'?'failed':message.toolStatus==='running'?'interrupted':'completed',
+        status:text(message.toolStatus).toLowerCase()==='failed'?'failed':text(message.toolStatus).toLowerCase()==='running'?'interrupted':'completed',
         detail:((name===label?'':name+' · ')+summary).slice(0,2000)});
     }else if(content)turn.notice=((turn.notice?turn.notice+'\n':'')+content).slice(0,1000);
   }
   return result;
 }
 
-export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
-  const inventory=inspectBackupJson(raw);
-  if(inventory.status!=='metadata'||inventory.source!=='pang')return invalid();
-  const doc=row(JSON.parse(raw.replace(/^\uFEFF/,''))),memory=text(doc.memoryMd);
-  if(utf8Size(memory)>1024*1024)invalid();
-  const now=time(doc.exportedAt,0),secrets=new Map<string,string>(),models=new Map<string,{id:string;model:string}>();
-  const imported=array(doc.providers).map(row).sort((a,b)=>integer(row(a.provider).sortOrder,0)-integer(row(b.provider).sortOrder,0))
-    .map(p=>provider(p,text(doc.selectedModelId),models,secrets,uuid));
+export function backupProfiles(doc:JsonObject,imported:ModelProfile[],secrets:Map<string,string>):ProfileDocument{
   const merged=mergeBuiltinProviders({profiles:imported,selectedId:text(doc.selectedProviderId),officialCatalogRevision:integer(doc.catalogRevision,0)});
   const profiles=parseProfileDocument(JSON.stringify(merged));
   for(const p of profiles.profiles)if(p.headersRef)p.extraHeaders=safeHeaders(JSON.parse(secrets.get(p.headersRef)||'{}'));
@@ -126,6 +130,18 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     if(!source||source.modelBodies?.some(row=>!p.models?.includes(row.id)))throw Error(OVERRIDE_FAILURE);
     p.customBody=source.customBody;p.modelBodies=source.modelBodies;
   }
+  return profiles;
+}
+
+export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
+  const inventory=inspectBackupJson(raw);
+  if(inventory.status!=='metadata'||inventory.source!=='pang')return invalid();
+  const doc=row(JSON.parse(raw.replace(/^\uFEFF/,''))),memory=text(doc.memoryMd);
+  if(utf8Size(memory)>1024*1024)invalid();
+  const now=time(doc.exportedAt,0),secrets=new Map<string,string>(),models=new Map<string,{id:string;model:string}>();
+  const imported=array(doc.providers).map(row).sort((a,b)=>integer(row(a.provider).sortOrder,0)-integer(row(b.provider).sortOrder,0))
+    .map(p=>backupProvider(p,text(doc.selectedModelId),models,secrets,uuid));
+  const profiles=backupProfiles(doc,imported,secrets);
   const names=new Set<string>();
   const projects=inventory.schema<6?[]:ordered(doc.conversationGroups,'sort_order').map(g=>{
     const name=text(g.name);
@@ -145,7 +161,7 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const projectId=inventory.schema>=6?text(c.group_id)||undefined:undefined;
     return {id,title:text(c.title),createdAt,updatedAt:time(c.updatedAt,createdAt),mode:'chat',pinned:c.pinned_at!=null,
       archived:c.archived_at!=null,story,projectId,profileId:model?.id||profiles.selectedId,preferredModel:model?.model,
-      turns:turns(perChat.get(id)||[],createdAt)};
+      turns:appendBackupMessages(perChat.get(id)||[],createdAt)};
   });
   if(!conversations.length)conversations.push({id:uuid(),title:'',createdAt:now,updatedAt:now,profileId:profiles.selectedId,mode:'chat',turns:[]});
   const selectedId=text(object(doc.conversationState)?.selectedConversationId)||conversations[0].id;
@@ -157,15 +173,13 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const card=row(JSON.parse(text(c.cardJson,'{}')));
     const description=text(card.description)||text(object(card.data)?.description);
     const role:LocalRole={id:text(c.id),name:text(c.name),description};
-    if(!/^[A-Za-z0-9_-]{1,100}$/.test(role.id)||!validLocalRoleDraft(role))invalid();
+    if(!/^[A-Za-z0-9_-]{1,128}$/.test(role.id)||!validLocalRoleDraft(role))invalid();
     return role;
   });
-  if(roles&&roles.length>128)invalid();
   const source=object(doc.roleplay),notes=source?notebook({
     persona:source.persona||{name:'用户',description:''},
     memories:array(source.assets).map(row).filter(a=>!!a.memoryMd).map(a=>({characterId:a.characterId,memoryMd:a.memoryMd}))
   }):undefined;
-  if(JSON.stringify({version:1,roles,notebook:notes}).length>1500000)invalid();
   return {inventory,chats,profiles,memory,roles,notebook:notes,secrets};
 }
 
@@ -186,10 +200,14 @@ export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,c
       return record;
     })});
     parseProfileDocument(profiles);
+    await plan.files?.publish();
     await commit({chats:plan.chats,profiles,memory:plan.memory,
       roles:plan.roles?JSON.stringify({version:1,roles:plan.roles,notebook:plan.notebook}):undefined});
+    plan.files?.installed();
   }catch(error){
-    const clean=await Promise.allSettled(written.map(key=>store.remove(key)));
+    const cleanup=written.map(key=>store.remove(key));
+    if(plan.files)cleanup.push(plan.files.discard());
+    const clean=await Promise.allSettled(cleanup);
     if(clean.some(r=>r.status==='rejected'))throw Error('BACKUP_CLEANUP_FAILED');
     throw error;
   }finally{plan.secrets.clear();}
@@ -245,7 +263,7 @@ export async function writeAndroidBackup(chats:ConversationDocument,profiles:Pro
       pinned_at:c.pinned?c.updatedAt:null};
   });
   const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,instructions:g.instructions||'',sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
-  const characters=roles.map(r=>({id:r.id,name:r.name,cardJson:JSON.stringify({name:r.name,description:r.description}),createdAt:now,updatedAt:now}));
+  const characters=roles.map(r=>({id:r.id,name:r.name,cardJson:roleCard(r),createdAt:now,updatedAt:now}));
   const raw=JSON.stringify({format:'eta-backup',schemaVersion:6,exportedAt:now,providers,conversations,conversationGroups,
     selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,
     messages,memoryMd:memory,conversationState:chats.selectedId?{selectedConversationId:chats.selectedId}:null,

@@ -2,7 +2,6 @@
 export interface DesktopAddress {host:string;port:number;authority:string;pin:string}
 export interface DesktopPair {address:DesktopAddress; token:string}
 export function desktopPair(code:string):DesktopPair|null{
-  if(code.length>1024)return null;
   const match=/^pxp:\/\/([a-z0-9.-]+)(?::([0-9]{1,5}))?\/?\?([^#\s]+)$/i.exec(code.trim());
   if(!match)return null;
   const host=match[1],port=Number(match[2]||443);
@@ -21,7 +20,7 @@ export function desktopPair(code:string):DesktopPair|null{
   return pin&&token?{address:{host,port,authority,pin},token}:null;
 }
 
-export type DesktopError='network'|'certificate'|'auth'|'protocol'|'timeout'|'storage'|'pair'|'request'|'';
+export type DesktopError='network'|'certificate'|'auth'|'protocol'|'timeout'|'storage'|'pair'|'request'|'large'|'';
 /** The TLS layer never receives the token. The fingerprint must come from this same socket's validated leaf. */
 export interface DesktopTls {
   open(address:DesktopAddress,receive:(bytes:Uint8Array)=>void,closed:()=>void):Promise<string>;
@@ -49,6 +48,11 @@ export class DesktopSocket {
   private fragmented=false;
   private timer:ReturnType<typeof setTimeout>|undefined;
   private queue:Promise<void>=Promise.resolve();
+  private idle=60000;
+  heartbeat(intervalMs:number):void{
+    this.idle=intervalMs*4;
+    if(this.phase==='connected')this.deadline(this.idle);
+  }
   constructor(private tls:DesktopTls,private codec:DesktopCodec,private ready:()=>void,
     private message:(value:string)=>void,private disconnected:(error:DesktopError)=>void){}
   private deadline(ms:number):void{
@@ -81,7 +85,12 @@ export class DesktopSocket {
         '\r\nAuthorization: Bearer '+config.token+'\r\n\r\n'));
     }catch(error){this.fail(error instanceof Error&&error.message==='certificate'?'certificate':'network');}
   }
-  send(json:string):void{this.frame(1,this.codec.encode(json));}
+  // dsh-bridge/lib/ws.js MAX_MESSAGE_BYTES. A large selection must not break the pinned link.
+  send(json:string):boolean{
+    const encoded=this.codec.encode(json);
+    if(encoded.length>MAX)return false;
+    this.frame(1,encoded);return true;
+  }
   private frame(op:number,body:Uint8Array):void{
     if(this.phase!=='connected'||body.length>MAX){this.fail('protocol');return;}
     const count=body.length,offset=count<126?2:count<=65535?4:10;
@@ -120,7 +129,7 @@ export class DesktopSocket {
         this.input=this.input.subarray(end+4);
         this.phase='connected';this.ready();
       }
-      this.deadline(60000);
+      this.deadline(this.idle);
       while(this.phase==='connected'&&this.input.length>=2){
         const data=this.input,view=new DataView(data.buffer,data.byteOffset,data.length);
         const fin=!!(data[0]&128),op=data[0]&15,n=data[1]&127;

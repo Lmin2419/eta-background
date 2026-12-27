@@ -1,20 +1,19 @@
+// CharacterRepository.kt / CharacterBackupData.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { isChatImage } from '../pang/media/attachmentKeys';
 // Local role cards and persona/plot notes share one atomic document.
 import { StoryNotebook, StoryPersona, CharacterStory, notebook, parseStory, persona } from '../pang/library/story';
-export interface LocalRole { id: string; name: string; description: string; favorite?:boolean }
-export interface LocalRoleDraft { name: string; description: string }
+export interface LocalRole { id: string; name: string; description: string; favorite?:boolean; avatarKey?:string; cardJson?:string }
+export interface LocalRoleDraft { name: string; description: string; avatarKey?:string }
 export interface LocalRoleWriteResult { record:LocalRole; records:LocalRole[] }
 export interface LocalRoleStorage { read():Promise<string>; write(value:string):Promise<void> }
 interface RoleDocument { version:1; roles:LocalRole[]; notebook?:StoryNotebook }
-const MAX_ROLES=128;
-const MAX_RAW=1_500_000;
-const MAX_NAME=80;
-const MAX_DESCRIPTION=2000;
-const validId=(id:string):boolean=>/^[A-Za-z0-9_-]{1,100}$/.test(id);
+const MAX_NAME=512;
+const validId=(id:string):boolean=>/^[A-Za-z0-9_-]{1,128}$/.test(id);
 function plainRecord(raw:unknown):raw is Record<string,unknown>{return raw!==null&&typeof raw==='object'&&!Array.isArray(raw);}
 function exact(raw:Record<string,unknown>,keys:string[]):boolean{return Object.keys(raw).length===keys.length&&keys.every(key=>Object.prototype.hasOwnProperty.call(raw,key));}
 export function validLocalRoleDraft(draft:LocalRoleDraft):boolean {
   return typeof draft.name==='string'&&typeof draft.description==='string'&&draft.name.trim().length>0&&
-    draft.name.length<=MAX_NAME&&draft.description.length<=MAX_DESCRIPTION&&
+    draft.name.length<=MAX_NAME&&(draft.avatarKey===undefined||draft.avatarKey===''||isChatImage(draft.avatarKey))&&
     !/[\u0000-\u001f\u007f]/.test(draft.name)&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(draft.description);
 }
 /** Existing v1 records remain valid and byte-shaped as before when unfavorited.
@@ -22,26 +21,44 @@ export function validLocalRoleDraft(draft:LocalRoleDraft):boolean {
 export function copyLocalRole(role:LocalRole):LocalRole{
   const copy:LocalRole={id:role.id,name:role.name,description:role.description};
   if(role.favorite===true)copy.favorite=true;
+  if(role.avatarKey)copy.avatarKey=role.avatarKey;
+  if(role.cardJson)copy.cardJson=role.cardJson;
   return copy;
+}
+export function roleCard(role:LocalRole):string{
+  const card:unknown=JSON.parse(role.cardJson||'{}');
+  if(!plainRecord(card))throw Error('role storage invalid');
+  const fields=plainRecord(card.data)?card.data:card;
+  fields.name=role.name;fields.description=role.description;
+  return JSON.stringify(card);
 }
 function parse(raw:string):RoleDocument{
   if(raw==='')return {version:1,roles:[]};
-  if(raw.length>MAX_RAW)throw Error('role storage too large');
   let doc:unknown;
   try{doc=JSON.parse(raw);}catch(_){throw Error('role storage invalid');}
-  if(!plainRecord(doc)||!exact(doc,doc.notebook===undefined?['version','roles']:['version','roles','notebook'])||doc.version!==1||!Array.isArray(doc.roles)||doc.roles.length>MAX_ROLES)throw Error('role storage invalid');
+  if(!plainRecord(doc)||!exact(doc,doc.notebook===undefined?['version','roles']:['version','roles','notebook'])||doc.version!==1||!Array.isArray(doc.roles))throw Error('role storage invalid');
   const result:LocalRole[]=[]; const ids=new Set<string>();
   for(const row of doc.roles){
     if(!plainRecord(row))throw Error('role storage invalid');
     const hasFavorite=Object.prototype.hasOwnProperty.call(row,'favorite');
-    if(!exact(row,hasFavorite?['id','name','description','favorite']:['id','name','description'])||
+    const fields=['id','name','description'];
+    if(hasFavorite)fields.push('favorite');
+    if(row.avatarKey!==undefined){
+      if(typeof row.avatarKey!=='string'||!isChatImage(row.avatarKey))throw Error('role storage invalid');
+      fields.push('avatarKey');
+    }
+    if(row.cardJson!==undefined){
+      if(typeof row.cardJson!=='string'||!plainRecord(JSON.parse(row.cardJson)))throw Error('role storage invalid');
+      fields.push('cardJson');
+    }
+    if(!exact(row,fields)||
       (hasFavorite&&typeof row.favorite!=='boolean')||typeof row.id!=='string'||typeof row.name!=='string'||typeof row.description!=='string'||
       !validId(row.id)||ids.has(row.id)||!validLocalRoleDraft({name:row.name,description:row.description}))throw Error('role storage invalid');
-    result.push(copyLocalRole({id:row.id,name:row.name,description:row.description,favorite:row.favorite===true}));ids.add(row.id);
+    result.push(copyLocalRole({id:row.id,name:row.name,description:row.description,avatarKey:row.avatarKey,cardJson:row.cardJson,favorite:row.favorite===true}));ids.add(row.id);
   }
   return {version:1,roles:result,...(doc.notebook===undefined?{}:{notebook:notebook(doc.notebook)})};
 }
-function same(a:LocalRole,b:LocalRole):boolean{return a.id===b.id&&a.name===b.name&&a.description===b.description&&(a.favorite===true)===(b.favorite===true);}
+function same(a:LocalRole,b:LocalRole):boolean{return a.id===b.id&&a.avatarKey===b.avatarKey&&a.cardJson===b.cardJson&&a.name===b.name&&a.description===b.description&&(a.favorite===true)===(b.favorite===true);}
 /** A single host-owned instance serializes all operations. The underlying document
  * storage atomically replaces this one explicitly scoped value. It never scans
  * other documents; an invalid old value fails closed, never silently overwritten. */
@@ -53,7 +70,6 @@ export class PangLocalRoleRepository {
   notes():Promise<StoryNotebook>{return this.serial(async()=>notebook(parse(await this.storage.read()).notebook));}
   private write(doc:RoleDocument):Promise<void>{
     const raw=JSON.stringify(doc);
-    if(raw.length>MAX_RAW)throw Error('role storage too large');
     return this.storage.write(raw);
   }
   savePersona(value:StoryPersona):Promise<void>{
@@ -79,11 +95,11 @@ export class PangLocalRoleRepository {
       if(!current||!same(current,expected))throw Error('role changed');
       const user=notebook(usePersona?doc.notebook:undefined).persona;
       return parseStory({characterId:current.id,characterName:current.name,userName:user.name,userDescription:user.description,
-        cardSnapshotJson:JSON.stringify({name:current.name,description:current.description})});
+        cardSnapshotJson:roleCard(current)});
     });
   }
   save(draft:LocalRoleDraft,expected:LocalRole|null):Promise<LocalRoleWriteResult>{
-    const copy={name:draft.name,description:draft.description};
+    const copy={name:draft.name,description:draft.description,avatarKey:draft.avatarKey};
     const old=expected?{...expected}:null;
     return this.serial(async()=>{
       if(!validLocalRoleDraft(copy))throw Error('role draft invalid');
@@ -92,13 +108,12 @@ export class PangLocalRoleRepository {
       if(old){
         const index=doc.roles.findIndex(role=>role.id===old.id);
         if(index<0||!same(doc.roles[index],old))throw Error('role changed');
-        next=copyLocalRole({id:old.id,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
+        next=copyLocalRole({...doc.roles[index],avatarKey:copy.avatarKey??doc.roles[index].avatarKey,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
         doc.roles[index]=next;
       }else{
-        if(doc.roles.length>=MAX_ROLES)throw Error('role limit');
         const id=this.id();
         if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
-        next={id,name:copy.name.trim(),description:copy.description};doc.roles.push(next);
+        next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey});doc.roles.push(next);
       }
       await this.write(doc);
       return {record:{...next},records:doc.roles.map(role=>({...role}))};
@@ -115,10 +130,9 @@ export class PangLocalRoleRepository {
       if(index<0||!same(doc.roles[index],old))throw Error('role changed');
       const copy={name:copyName,description:doc.roles[index].description};
       if(!validLocalRoleDraft(copy)||copy.name.trim()===old.name)throw Error('role draft invalid');
-      if(doc.roles.length>=MAX_ROLES)throw Error('role limit');
       const id=this.id();
       if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
-      const next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
+      const next=copyLocalRole({id,cardJson:old.cardJson,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
       doc.roles.push(next);
       await this.write(doc);
       return {record:{...next},records:doc.roles.map(role=>({...role}))};
@@ -132,7 +146,7 @@ export class PangLocalRoleRepository {
     return this.serial(async()=>{
       const doc=parse(await this.storage.read()),index=doc.roles.findIndex(role=>role.id===old.id);
       if(index<0||!same(doc.roles[index],old))throw Error('role changed');
-      const next=copyLocalRole({id:old.id,name:old.name,description:old.description,favorite:old.favorite!==true});
+      const next=copyLocalRole({...old,favorite:old.favorite!==true});
       doc.roles[index]=next;
       await this.write(doc);
       return {record:copyLocalRole(next),records:doc.roles.map(copyLocalRole)};

@@ -1,6 +1,6 @@
 // Ported page entry from app/src/main/kotlin/io/github/mangi/eta/ui/screens/backup/DataBackupScreen.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { BackupPlan, prepareAndroidBackup } from '../../../core/pang/data/androidBackup';
+import { BackupIssue, BackupPlan, prepareAndroidBackup, SkipKind } from '../../../core/pang/data/androidBackup';
 import { BODY_FAILURE, OVERRIDE_FAILURE } from '../../../core/pang/data/androidModelFields';
 import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
 import { BackupInventory } from '../../../core/import/backupInventory';
@@ -13,6 +13,7 @@ import { EtaPreferenceGroup, EtaPreferenceDivider } from '../../eta/components/E
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { LocalConversationImportScreen } from '../../eta/pages/import/LocalConversationImportScreen';
 
+interface IssueGroup { kind:SkipKind; rows:string; }
 type DataBackupSection='home'|'inventory'|'import'|'plain'|'protect'|'unlock'|'confirm';
 @Component
 export struct DataBackupScreen {
@@ -24,6 +25,7 @@ export struct DataBackupScreen {
   @State private repeat:string='';
   @State private working:boolean=false;
   @State private preview:BackupInventory|null=null;
+  @State private skipped:BackupIssue[]=[];
   @State private notice:ResourceStr='';
   private bytes:Uint8Array|null=null;
   private plan:BackupPlan|null=null;
@@ -55,7 +57,7 @@ export struct DataBackupScreen {
   private open(section:DataBackupSection):void{
     if(!this.active()||!this.state.ready||this.state.busy||this.section!=='home')return;
     if(section==='import'&&!this.controller?.ports.chats.selectedId)return;
-    this.notice='';this.section=section;
+    this.notice='';this.skipped=[];this.section=section;
   }
   private attachImportBack(check:()=>boolean):()=>void{
     if(!this.active()||this.section!=='import')return ()=>{};
@@ -64,7 +66,9 @@ export struct DataBackupScreen {
   }
   private reset():void{
     this.epoch++;this.bytes?.fill(0);this.bytes=null;this.preview=null;
-    this.plan?.secrets.clear();this.plan=null;this.password='';this.repeat='';this.notice='';
+    this.plan?.secrets.clear();
+    if(this.plan?.files)void this.plan.files.discard().catch(()=>{});
+    this.plan=null;this.skipped=[];this.password='';this.repeat='';this.notice='';
   }
   private failure(error:Error):Resource{
     if(error?.message===BODY_FAILURE)return $r('app.string.pang_backup_body_invalid');
@@ -75,7 +79,7 @@ export struct DataBackupScreen {
     const controller=this.controller,port=controller?.ports.backup;
     if(!controller||!port||!this.active()||this.working)return;
     const epoch=++this.epoch;
-    this.working=true;this.notice='';
+    this.working=true;this.notice='';this.skipped=[];
     try{
       const bytes=select?await port.choose():this.bytes;
       if(!bytes||epoch!==this.epoch||!this.active())return;
@@ -83,12 +87,16 @@ export struct DataBackupScreen {
         if(bytes[8]!==1){this.notice=$r('app.string.backup_encryption_version');return;}
         this.bytes=bytes;this.section='unlock';return;
       }
-      const raw=await port.open(bytes,this.password);
+      let plan:BackupPlan;
+      if(port.preview)plan=await port.preview(bytes,this.password,()=>controller.ports.uuid());
+      else if(port.open)plan=prepareAndroidBackup(await port.open(bytes,this.password),()=>controller.ports.uuid());
+      else throw Error('BACKUP_UNAVAILABLE');
       bytes.fill(0);this.bytes=null;
-      if(epoch!==this.epoch||!this.active())return;
+      if(epoch!==this.epoch||!this.active()){
+        plan.secrets.clear();await plan.files?.discard();return;
+      }
       this.password='';
-      const plan=prepareAndroidBackup(raw,()=>controller.ports.uuid());
-      this.plan=plan;this.preview=plan.inventory;this.section='confirm';
+      this.plan=plan;this.skipped=plan.skipped||[];this.preview=plan.inventory;this.section='confirm';
     }catch(error){
       if(epoch===this.epoch){
         this.password='';
@@ -102,11 +110,15 @@ export struct DataBackupScreen {
     if(!controller||!port||!this.active()||this.working)return;
     const epoch=++this.epoch;
     let message:ResourceStr='';
+    let report:BackupIssue[]=[];
     this.working=true;
     try{
       if(this.section==='confirm'&&this.plan){
-        const counts=this.plan.inventory.counts,imported=this.plan.chats.conversations.length;
-        await controller.applyAndroidBackup(this.plan);
+        const plan=this.plan,counts=plan.inventory.counts,imported=plan.chats.conversations.length;
+        this.plan=null;
+        try{await controller.applyAndroidBackup(plan);}
+        finally{plan.secrets.clear();await plan.files?.discard();}
+        report=plan.skipped||[];
         message=$r('app.string.data_backup_imported',imported,counts.providers||0);
       }else if(this.section==='plain'||this.section==='protect'){
         if(this.section==='protect'&&(!this.password||this.password!==this.repeat))return;
@@ -115,7 +127,49 @@ export struct DataBackupScreen {
       }
     }catch(error){message=this.failure(error as Error);}
     finally{
-      if(this.epoch===epoch){this.reset();this.working=false;this.section='home';this.notice=message;}
+      if(this.epoch===epoch){this.reset();this.working=false;this.section='home';this.notice=message;this.skipped=report;}
+    }
+  }
+  private groups():IssueGroup[]{
+    const grouped=new Map<SkipKind,number[]>();
+    for(const issue of this.skipped){
+      const rows=grouped.get(issue.kind)||[];
+      rows.push(issue.index);grouped.set(issue.kind,rows);
+    }
+    const result:IssueGroup[]=[];
+    grouped.forEach((indices:number[],key:SkipKind)=>{
+      result.push({kind:key,rows:indices.join(', ')});
+    });
+    return result;
+  }
+  private issueLabel(kind:SkipKind):Resource{
+    switch(kind){
+      case 'provider':return $r('app.string.pang_skip_provider');
+      case 'model':return $r('app.string.pang_skip_model');
+      case 'project':return $r('app.string.pang_skip_project');
+      case 'conversation':return $r('app.string.pang_skip_conversation');
+      case 'message':return $r('app.string.pang_skip_message');
+      case 'attachment':return $r('app.string.pang_skip_attachment');
+      case 'avatar':return $r('app.string.pang_skip_avatar');
+      case 'checkpoint':return $r('app.string.pang_skip_checkpoint');
+      case 'role':return $r('app.string.pang_skip_role');
+      case 'persona':return $r('app.string.pang_skip_persona');
+      case 'memory':return $r('app.string.pang_skip_memory');
+      case 'settings':return $r('app.string.pang_skip_settings');
+      case 'selection':return $r('app.string.pang_skip_selection');
+      case 'revision':return $r('app.string.pang_skip_revision');
+      default:return $r('app.string.pang_skip_settings');
+    }
+  }
+  @Builder private report(){
+    if(this.skipped.length>0){
+      Text($r('app.string.pang_skipped_items')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
+      ForEach(this.groups(),(item:IssueGroup)=>{
+        Row({space:S.Md}){
+          Text(this.issueLabel(item.kind)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_primary'))
+          Text(item.rows).layoutWeight(1).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+        }.width('100%')
+      },(item:IssueGroup)=>item.kind)
     }
   }
   @Builder private counts(){
@@ -188,6 +242,7 @@ export struct DataBackupScreen {
         EtaPreferenceGroup({content:()=>{this.rows();}})
         Text($r('app.string.pang_transfer_limits')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
       }else{this.transfer()}
+      if(!this.working){this.report()}
     }.width('100%').padding(S.Lg)
   }
   build(){

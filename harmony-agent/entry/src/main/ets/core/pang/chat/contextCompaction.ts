@@ -50,7 +50,7 @@ export class ChatCompactions {
     const custom=manual?undefined:models.find(m=>m.key===prefs.compactionModel);
     const target=custom||models.find(m=>m.profile.id===source.profileId&&m.model===(source.preferredModel||last.modelLabel));
     if(!target){if(manual)throw Error('请先选择可用的对话模型');return;}
-    const history=conversationContext(source).messages;
+    const history=conversationContext(source,window??null).messages;
     if(!manual&&history.filter(m=>m.role==='user').length<=keep)return;
     const operationId=this.uuid(),control=new RunControl(),io=this.transport();
     const cancel=()=>{control.stop();io.cancel();};
