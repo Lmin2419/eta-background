@@ -18,7 +18,7 @@ import androidx.core.content.edit
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
-import androidx.work.Worker
+import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.DeviceToolContract
@@ -30,7 +30,6 @@ import io.github.mangi.eta.config.Prefs
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -188,9 +187,9 @@ internal object PowerWatch {
     }
 }
 
-class PowerWatchWorker(app: Context, params: WorkerParameters) : Worker(app, params) {
-    override fun doWork(): Result {
-        runBlocking { PowerWatch.recover(applicationContext) }
+class PowerWatchWorker(app: Context, params: WorkerParameters) : CoroutineWorker(app, params) {
+    override suspend fun doWork(): Result {
+        PowerWatch.recover(applicationContext)
         return Result.success()
     }
 }
