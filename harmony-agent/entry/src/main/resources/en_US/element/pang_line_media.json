@@ -35,6 +35,22 @@
     {
       "name": "image_gen_settings_title",
       "value": "AI Image Generation"
+    },
+    {
+      "name": "speech_hold_recognizing_send",
+      "value": "Transcribing and sending…"
+    },
+    {
+      "name": "voice38_continuous",
+      "value": "Continuous conversation"
+    },
+    {
+      "name": "voice38_continuous_hint",
+      "value": "Listen again after reading aloud while the panel is visible. Close after 8 seconds of silence."
+    },
+    {
+      "name": "voice38_interrupt",
+      "value": "Tap to interrupt"
     }
   ]
 }

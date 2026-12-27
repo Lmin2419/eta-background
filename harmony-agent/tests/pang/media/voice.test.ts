@@ -183,3 +183,52 @@ test('preference writes serialize, fail closed, and never replace corrupt data',
   assert.deepEqual(repo.snapshot(),{...voiceDefaults(),synthesis:true,speed:0.7});
   assert.equal(writes,2);
 });
+
+test('continuous dialogue reads a single matching completed answer, reopens after playback, and never treats a confirmation as a command',async()=>{
+  const {open,voice,bodies}=await fixture();
+  let c=await open(true);
+  await c.saveVoiceSettings({synthesis:true,speed:1.5,autoSpeak:true,continuous:true});
+  c=await open(true);assert.equal(voice.starts,0);c.startVoiceConversation();await spin();
+  assert.equal(c.snapshot().voice.continuous,true);
+  voice.result('tell me');voice.status('','completed');await spin();await c.runtime.idle();
+  assert.equal(voice.speed,1.5);assert.equal(voice.starts,1);
+  assert.deepEqual(voice.played,['answer']);assert.equal(c.snapshot().voice.phase,'playing');
+  const stale=voice.playback;voice.playback('','completed');await spin();
+  assert.equal(voice.starts,2);assert.equal(c.snapshot().voice.phase,'listening');
+  stale('','completed');assert.equal(voice.starts,2);
+  voice.result('one more');voice.status('','completed');await spin();await c.runtime.idle();
+  assert.equal(bodies.length,2);assert.deepEqual(voice.played,['answer','answer']);
+  voice.playback('','completed');await spin();
+  voice.result('确认。');voice.status('','completed');await spin();
+  assert.equal(c.snapshot().voice.phase,'idle');assert.equal(bodies.length,2);
+  assert.equal(c.snapshot().chat.input,'确认。');await c.flush();
+  c=await open(true);assert.equal(c.snapshot().chat.rows.length,2);
+  assert.equal(c.snapshot().chat.input,'确认。');assert.equal(c.snapshot().voice.phase,'idle');
+  c.startVoiceConversation();assert.equal(voice.starts,3);
+});
+test('continuous listening closes on silence, stop phrase and background, and no callback restarts it',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {open,voice,bodies}=await fixture();const c=await open(true);
+  await c.saveVoiceSettings({synthesis:true,autoSpeak:true});
+  c.startVoiceConversation();await spin();
+  t.mock.timers.tick(7999);assert.equal(c.snapshot().voice.phase,'listening');
+  t.mock.timers.tick(1);assert.equal(c.snapshot().voice.phase,'idle');
+  voice.result('ignored');voice.status('','completed');
+  c.startVoiceConversation();await spin();voice.result("That's all!");voice.status('','completed');
+  assert.equal(c.snapshot().voice.phase,'idle');assert.equal(bodies.length,0);
+  c.startVoiceConversation();await spin();voice.result('continue');voice.status('','completed');
+  await spin();await c.runtime.idle();
+  assert.equal(c.snapshot().voice.phase,'playing');
+  c.foreground(false);c.foreground(true);voice.playback('','completed');
+  assert.equal(c.snapshot().voice.phase,'idle');assert.equal(voice.starts,3);
+});
+test('automatic reading is only for a spoken question and an ordinary hold does not silently open another microphone',async()=>{
+  const {open,voice}=await fixture();const c=await open(true);
+  await c.saveVoiceSettings({synthesis:true,autoSpeak:true});
+  c.draft('typed');await c.send();await c.runtime.idle();
+  assert.deepEqual(voice.played,[]);
+  c.dictate(true);await spin();voice.result('held');await c.voice.finish();voice.status('','completed');
+  await spin();await c.runtime.idle();assert.deepEqual(voice.played,['answer']);
+  voice.playback('','completed');await spin();assert.equal(voice.starts,1);
+  await c.saveVoiceSettings({continuous:false});c.startVoiceConversation();assert.equal(voice.starts,1);
+});

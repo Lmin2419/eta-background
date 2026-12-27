@@ -39,6 +39,13 @@ export struct SpeechSettingsScreen {
     }catch(_){this.feedback=-1;}
     finally{this.saving=false;}
   }
+  private async changeAssistant(autoSpeak:boolean,continuous:boolean):Promise<void>{
+    if(!this.controller||this.saving)return;
+    this.saving=true;this.feedback=0;
+    try{await this.controller.saveVoiceSettings({autoSpeak,continuous});}
+    catch(_){this.feedback=-1;}
+    finally{this.saving=false;}
+  }
   private test():void {
     if(this.voice.phase!=='idle'&&this.voice.phase!=='error'){
       if(this.voice.phase==='listening')void this.controller?.voice.finish();
@@ -75,6 +82,21 @@ export struct SpeechSettingsScreen {
       hasLeading:true,startAction:()=>{this.speakerIcon();},
       onAction:()=>{this.controller?.openLinePage('SpeechSynthesis');}})
   }
+  @Builder private assistantIcon(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_record_voice_over'),color:$r('app.color.eta_preference_green')})
+  }
+  @Builder private assistant(){
+    Column(){
+      EtaSwitchPreference({controlId:'speech-auto-read',title:$r('app.string.speech_auto_speak'),
+        summary:$r('app.string.speech_auto_speak_summary'),hasLeading:true,startAction:()=>{this.assistantIcon();},
+        checked:this.voice.preferences.autoSpeak,isEnabled:!this.saving&&this.voice.preferences.synthesis,
+        onCheckedChange:(value:boolean)=>{void this.changeAssistant(value,this.voice.preferences.continuous);}})
+      EtaSwitchPreference({controlId:'speech-continuous',title:$r('app.string.voice38_continuous'),
+        summary:$r('app.string.voice38_continuous_hint'),checked:this.voice.preferences.continuous,
+        isEnabled:!this.saving&&this.voice.preferences.recognition&&this.voice.preferences.synthesis&&this.voice.preferences.autoSpeak,
+        onCheckedChange:(value:boolean)=>{void this.changeAssistant(this.voice.preferences.autoSpeak,value);}})
+    }
+  }
   @Builder private recognitionService(){
     EtaSwitchPreference({controlId:'speech-recognition-enabled',title:$r('app.string.speech_recognition_enabled'),
       summary:$r('app.string.speech_asr_system'),checked:this.recognition,isEnabled:!this.saving,
@@ -108,6 +130,9 @@ export struct SpeechSettingsScreen {
         EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
         EtaPreferenceGroup({content:()=>{this.recognitionRow();}})
         EtaPreferenceGroup({content:()=>{this.synthesisRow();}})
+        EtaPreferenceGroupTitle({title:$r('app.string.speech_group_assistant')})
+        EtaPreferenceGroup({content:()=>{this.assistant();}})
+        if(this.feedback<0){this.note($r('app.string.speech_save_retry'))}
         this.note($r('app.string.speech_overview_note'))
       }else{
         if(this.feedback!==0){this.note(this.feedback===1?$r('app.string.speech_saved'):$r('app.string.speech_save_retry'))}

@@ -1,6 +1,7 @@
+import { voiceReply } from '../speech/voiceConversation';
 import { VoicePreferencesRepository, VoicePreferences } from '../speech/voicePreferences';
 import { readableAnswer } from '../speech/readableAnswer';
-import { VoiceDevice, VoiceSession, VoiceState, emptyVoice } from '../speech/voiceSession';
+import { VoiceDevice, VoiceSession, VoiceState, VoiceTurn, emptyVoice } from '../speech/voiceSession';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {McpUiStore,McpUiState,emptyMcpState} from '../eta/mcp/mcpUiStore';
@@ -569,6 +570,48 @@ export class FoundationController {
     if(!answer||answer.kind!=='assistant'||answer.isStreaming||answer.content!==rendered)return;
     void this.voice.read(conversationId,readableAnswer(answer.content),this.voiceView().preferences.speed);
   }
+  startVoiceConversation():void{
+    const id=this.voiceOwner(),settings=this.ports.voicePreferences?.snapshot();
+    if(!id||this.busy||!this.canReadReply()||!settings?.autoSpeak||!settings.continuous||!settings.recognition||
+       this.runtime.active(id)||this.ports.drafts.message(id).text||this.pendingKeys(id).length||this.queueStates.get(id)?.length)return;
+    const version=this.inputVersion;
+    void this.voice.listen(id,false,text=>{
+      if(id!==this.voiceOwner()||version!==this.inputVersion||this.busy||this.runtime.active(id)||
+         this.ports.drafts.message(id).text||this.pendingKeys(id).length||this.queueStates.get(id)?.length)return;
+      const reply=voiceReply(text);
+      if(reply==='close')return;
+      this.reuse(text);
+      if(reply==='confirm')this.rememberDictation(id);
+      else void this.sendVoice(true);
+    },true);
+  }
+  private rememberDictation(id:string):void{
+    this.ports.drafts.rememberDictation(id);
+    if(!this.ports.chats.get(id)?.turns.length)void this.ports.chats.select(id).catch(()=>{this.error='草稿保存失败';this.changed();});
+    void this.flush();
+  }
+  private async sendVoice(continuous:boolean):Promise<void>{
+    const id=this.voiceOwner();
+    if(!id||this.busy)return;
+    if(this.runtime.active(id)||!this.canReadReply()||!this.ports.voicePreferences?.snapshot().autoSpeak){
+      if(!continuous)await this.send();
+      return;
+    }
+    const receipt=this.voice.awaitReply(id,continuous);
+    await this.sendInput(false,receipt);
+    if(!receipt.run&&this.voice.waiting()===receipt)this.voice.stop();
+  }
+  private completeVoiceReply(id:string,stopped:boolean,saved:boolean):void {
+    const receipt=this.voice.waiting();
+    if(!receipt||receipt.owner!==id)return;
+    const turn=this.ports.chats.get(id)?.turns.find(t=>t.id===receipt.run);
+    if(stopped||!saved||id!==this.voiceOwner()||turn?.status!=='completed'||this.queueStates.get(id)?.length||
+        !this.canReadReply()||this.runtime.activity(id)?.id!==receipt.run){this.voice.stop();return;}
+    const text=readableAnswer(turn.reply);
+    if(!text){this.voice.stop();return;}
+    const resume=receipt.continuous?()=>{if(this.voiceOwner()===id)this.startVoiceConversation();}:undefined;
+    void this.voice.read(id,text,this.voiceView().preferences.speed,resume);
+  }
   dictate(hold=false,start=-1,end=-1):void {
     const id=this.voiceOwner();
     if(!id||this.busy||this.ports.voicePreferences&&(!this.ports.voicePreferences.ready||!this.ports.voicePreferences.snapshot().recognition))return;
@@ -579,12 +622,8 @@ export class FoundationController {
       const next=draft.slice(0,start)+text+draft.slice(end);
       if(next.length>8000){this.error='请输入消息，最多 8000 字符';return;}
       this.reuse(next);
-      if(hold)void this.send();
-      else {
-        this.ports.drafts.rememberDictation(id);
-        if(!this.ports.chats.get(id)?.turns.length)void this.ports.chats.select(id).catch(()=>{this.error='草稿保存失败';this.changed();});
-        void this.flush();
-      }
+      if(hold)void this.sendVoice(false);
+      else this.rememberDictation(id);
     });
   }
   draft(text: string): void {
@@ -784,7 +823,7 @@ export class FoundationController {
     this.queueState(id,state);
     if(!this.runtime.acceptsSupplement(id))this.runtime.stop(id,undefined,false);
   }
-  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[]):Promise<void>{
+  private async submit(id:string,text:string,reviseFromTurnId='',handoff?:{cancelled:boolean;item:QueuedMessageUi},keys:string[]=[],voiceTurn?:VoiceTurn):Promise<void>{
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
     const choice=this.selection(id);if(!choice)throw new Error('先在“模型服务”添加服务，再选择聊天模型');
     const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
@@ -795,14 +834,19 @@ export class FoundationController {
     await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
     // Stop/background may occur while the durable model preference write is pending.
     if(handoff?.cancelled)throw Error('排队消息未发送，已保留');
-    this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
+    if(voiceTurn&&(this.voice.waiting()!==voiceTurn||id!==this.voiceOwner()))return;
+    const run=this.runtime.start(id,text.trim()?text:attachmentLabel(keys[0]),choice.profileId,choice.model,reviseFromTurnId,input,handoff?.item.id);
+    if(voiceTurn)voiceTurn.run=run;
     await this.runtime.admitted(id);
     if(before)await this.discardUnused(id,before);
     this.ports.drafts.setViewport(id,0,true);
   }
   async send(immediateInterrupt=false):Promise<void> {
     this.voice.stop();
-    if(this.localSelection.active())return;
+    await this.sendInput(immediateInterrupt);
+  }
+  private async sendInput(immediateInterrupt:boolean,voiceTurn?:VoiceTurn):Promise<void>{
+    if(this.localSelection.active()||voiceTurn&&this.voice.waiting()!==voiceTurn)return;
     await this.action(async()=>{
       const id=this.ports.chats.selectedId,text=this.ports.drafts.message(id).text;
       const keys=this.pendingKeys(id),editing=this.edits.has(id);
@@ -816,7 +860,9 @@ export class FoundationController {
       }else{
         const edit=this.edits.get(id),target=edit?this.revisionTarget(id,edit.targetMessageId,'regenerate'):null;
         if(edit&&!target)throw new Error('要编辑的消息不存在');
-        await this.submit(id,text,target?.turnId||'',undefined,keys);this.edits.delete(id);this.editAttachments.delete(id);
+        await this.submit(id,text,target?.turnId||'',undefined,keys,voiceTurn);
+        if(voiceTurn&&!voiceTurn.run)return;
+        this.edits.delete(id);this.editAttachments.delete(id);
       }
       if(!editing&&keys.length)this.ports.drafts.setAttachments(id,[]);
       if(this.ports.drafts.message(id).text===text)this.ports.drafts.setMessage(id,'');
@@ -835,6 +881,7 @@ export class FoundationController {
     });
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{
+    this.completeVoiceReply(id,stopped,saved);
     if(!saved||!this.isForeground)return;
     if(!stopped)void this.titles?.generate(id);
     const head=this.queueStates.get(id)?.[0];
@@ -943,7 +990,7 @@ export class FoundationController {
       this.mutation=null;
     });
   }
-  stop(): void { const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
+  stop(): void { this.voice.stop();const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
   reuse(text: string): void { if(this.localSelection.active())return;this.draft(text); this.inputVersion++; this.changed(); }
   async openProvider(id = '',protocol?:import('../protocols').ModelProtocol): Promise<void> {
     if (this.busy) return;

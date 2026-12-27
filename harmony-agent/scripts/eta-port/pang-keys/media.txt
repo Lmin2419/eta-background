@@ -10,3 +10,7 @@ attachment_camera
 doc_attached
 doc_reading
 doc_source
+voice38_interrupt
+voice38_continuous
+voice38_continuous_hint
+speech_hold_recognizing_send
