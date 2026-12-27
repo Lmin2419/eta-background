@@ -10,6 +10,9 @@ import { LONG_IMAGE_MAX_BLOCKS,LONG_IMAGE_MAX_CHARS } from './longImageMemoryLay
 export interface LocalMessageSelectionContext {
   conversation:Conversation|null;
   selectedConversationId:string;
+  // Optional committed-document identity supplied only with an exact durable
+  // projection (no live runtime overlay); never substitutes for intent checks.
+  sourceRevision?:number;
   // Current presented message page (not pixel viewport). Never manufacture IDs
   // from a file, other conversation or raw repository-only hidden rows.
   visibleMessages:readonly AgentChatMessageUi[];
@@ -72,6 +75,13 @@ function witness(c:Conversation,index:SourceIndex,id:string):Witness|null {
   // N-turn scan for every candidate. Whole-selection preview rechecks full c.
   const blocks=projectSelectedLongImageText({...c,turns:[turn]},{conversationId:c.id,messageIds:[id]});
   return blocks?.length===1&&blocks[0].text.length<=LONG_IMAGE_MAX_CHARS?{id,block:blocks[0]}:null;
+}
+/** IDs of exact, currently presented complete literal rows only. Used for
+ * ordinary menus; the reducer revalidates each tap again. */
+export function eligibleLocalMessageIds(context:LocalMessageSelectionContext):string[]{
+  const c=allowed(context);if(!c)return [];
+  const index=indexSource(c,context.visibleMessages);
+  return context.visibleMessages.filter(m=>!!witness(c,index,m.id)).map(m=>m.id);
 }
 function fits(witnesses:readonly Witness[]):boolean {
   return witnesses.length<=LONG_IMAGE_MAX_BLOCKS&&witnesses.reduce((n,w)=>n+w.block.text.length,0)<=LONG_IMAGE_MAX_CHARS;

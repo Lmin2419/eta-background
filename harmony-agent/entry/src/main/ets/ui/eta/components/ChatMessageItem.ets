@@ -10,6 +10,7 @@ import { copyEtaText } from '../../../platform/EtaTextActions';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography } from '../../../core/eta/pangTokens';
 import { displayedMessageUsageCounts } from '../../../core/eta/presentation/messageUsageLine';
+import { ChatSelectionRow } from '../../../core/pang/data/presentedChatSelection';
 @Component
 export struct ThinkingRow {
   @Prop message:ThinkingMessageUi={kind:'thinking',id:'',content:'',isStreaming:false,elapsedSeconds:null,collapsed:false};
@@ -35,6 +36,7 @@ export struct ThinkingRow {
 export struct ChatMessageItem {
   controller:FoundationController|undefined=undefined;
   @Prop message:AgentChatMessageUi=userMessage('','');
+  @Prop selection:ChatSelectionRow={active:false,selectable:false,selected:false,pageToken:0,session:0,conversationId:''};
   @Prop actionsEnabled:boolean=true;
   @Prop showTurnStats:boolean=true;
   @Prop retryConversationId:string='';
@@ -42,9 +44,13 @@ export struct ChatMessageItem {
   @State private copied:boolean=false;
   @State private revealed:boolean=false;
   private timer:number=-1;
+  private menuSelectionToken:number=0;
+  private menuSelectionConversation:string='';
+  private menuSelectionMessage:string='';
+  private tappedSelection:ChatSelectionRow|null=null;
   aboutToDisappear():void {clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
-  private copy():void {void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{});}
+  private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{});}
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
   private usageLine():ResourceStr {
     if(this.message.kind!=='assistant'||this.message.isStreaming||!this.message.usage)return '';
@@ -63,7 +69,23 @@ export struct ChatMessageItem {
       !c.canRetryFailedNotice(expectedId,noticeId))return;
     void c.requestMessageMutation(noticeId,'regenerate');
   }
-  @Builder private userMenu(){Menu(){MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')}).onClick(()=>this.copy())
+  private captureSelectionMenu():void{
+    this.menuSelectionToken=this.selection.pageToken;this.menuSelectionConversation=this.selection.conversationId;this.menuSelectionMessage=this.message.id;
+  }
+  private startSelection():void {
+    if(!this.selection.active&&this.selection.selectable&&this.menuSelectionMessage===this.message.id)
+      this.controller?.startMessageSelection(this.menuSelectionToken,this.menuSelectionConversation,this.menuSelectionMessage);
+  }
+  private toggleSelection():void{
+    const receipt=this.tappedSelection??this.selection;this.tappedSelection=null;
+    if(this.selection.active&&receipt.active&&receipt.selectable)this.controller?.toggleMessageSelection(receipt.pageToken,receipt.conversationId,receipt.session,this.message.id);
+  }
+  @Builder private selectionMenu(){Menu(){
+    if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')})
+      .id('pang-message-select-menu').onClick(()=>this.startSelection())}
+  }}
+  @Builder private userMenu(){Menu(){if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')}).id('pang-message-select-menu').onClick(()=>this.startSelection())}
+    MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')}).onClick(()=>this.copy())
     MenuItem({content:$r('app.string.ui_edit_a7f814')}).enabled(this.actionsEnabled).onClick(()=>this.controller?.editMessage(this.message.id))
     MenuItem({content:$r('app.string.ui_delete_3755f5')}).enabled(this.actionsEnabled).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
   }}
@@ -72,15 +94,15 @@ export struct ChatMessageItem {
     Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_refresh')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_regenerate')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'regenerate');})
     Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_delete')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_delete')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
   }.margin({top:S.Dp4})}
-  build(){Column(){
+  @Builder private normalBody(){Column(){
     if(this.message.kind==='user'){
       Row(){Column(){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
         if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
       }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})
-        .bindContextMenu(this.userMenu,ResponseType.LongPress,{onAppear:()=>EtaHaptics.perform(EtaHaptic.LongPress)})
+        .bindContextMenu(this.userMenu,ResponseType.LongPress,{onAppear:()=>{this.captureSelectionMenu();EtaHaptics.perform(EtaHaptic.LongPress);}})
       }.width('100%').justifyContent(FlexAlign.End)
     }else if(this.message.kind==='assistant'){
-      StreamingMarkdown({content:this.content(),streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})
+      Column(){StreamingMarkdown({content:this.content(),streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})}.width('100%').bindContextMenu(this.selectionMenu,ResponseType.LongPress,{onAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})
       if(this.revealed&&!(this.message as AgentMessageUi).isStreaming){
         if(this.usageLine()){
           Text(this.usageLine()).id('pang-message-usage').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
@@ -97,4 +119,28 @@ export struct ChatMessageItem {
       }
     }
   }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8,bottom:S.Dp8})}
+  @Builder private selectedBody(){
+    // During selection, retain the message layout but no live menus, copy,
+    // link or mutation controls. Only this parent row receives a selection tap.
+    Stack({alignContent:Alignment.TopEnd}){
+      Column(){
+        if(this.message.kind==='user'){
+          Row(){Column(){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+            if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
+          }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})}.width('100%').justifyContent(FlexAlign.End)
+        }else if(this.message.kind==='assistant'){
+          StreamingMarkdown({content:this.content(),streaming:false,session:this.store?.get(this.message.id)}).enabled(false)
+        }else if(this.message.kind==='notice'){
+          Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+          if(this.content()){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).margin({top:S.Dp12})}
+        }
+      }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8,bottom:S.Dp8}).hitTestBehavior(HitTestMode.None)
+      if(this.selection.selected){Image($r('app.media.pang_symbol_check_circle_filled')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary')).margin({top:S.Dp6,right:S.Dp6}).hitTestBehavior(HitTestMode.None)}
+    }.width('100%').borderRadius(S.Dp14).backgroundColor(this.selection.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent'))
+      .id('pang-message-selection-row-'+this.message.id).accessibilitySelected(this.selection.selected)
+      .onTouch((event:TouchEvent)=>{if(event.type===TouchType.Down)this.tappedSelection={active:this.selection.active,selectable:this.selection.selectable,selected:this.selection.selected,pageToken:this.selection.pageToken,session:this.selection.session,conversationId:this.selection.conversationId};else if(event.type===TouchType.Cancel)this.tappedSelection=null;}).onClick(()=>this.toggleSelection())
+  }
+  build(){
+    if(this.selection.active){this.selectedBody()}else{this.normalBody()}
+  }
 }

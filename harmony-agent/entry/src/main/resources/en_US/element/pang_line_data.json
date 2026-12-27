@@ -21,6 +21,14 @@
       "value": "Some selected messages are unavailable for preview. Select completed questions and answers again."
     },
     {
+      "name": "message_selection_menu",
+      "value": "Select"
+    },
+    {
+      "name": "message_selection_start",
+      "value": "Select messages"
+    },
+    {
       "name": "message_selection_user",
       "value": "Me"
     }

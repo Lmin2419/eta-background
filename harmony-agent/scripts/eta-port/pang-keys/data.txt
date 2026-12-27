@@ -6,3 +6,5 @@ longimage39_limit
 longimage39_loading
 longimage39_failed
 longimage39_selection_changed
+message_selection_start
+message_selection_menu

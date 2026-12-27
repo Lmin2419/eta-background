@@ -21,6 +21,14 @@
       "value": "部分選取訊息無法預覽，請重新選取已完成的問答。"
     },
     {
+      "name": "message_selection_menu",
+      "value": "多選"
+    },
+    {
+      "name": "message_selection_start",
+      "value": "多選訊息"
+    },
+    {
       "name": "message_selection_user",
       "value": "我"
     }
