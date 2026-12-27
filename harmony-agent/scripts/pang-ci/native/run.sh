@@ -20,13 +20,19 @@ cd "$PROJECT"
 failed=0
 while IFS=$'\t' read -r size scenes; do
   echo "== 屏幕 $size"
-  sudo setfacl -m "u:$runner:rw" /dev/kvm  # 上一台关掉后系统会把权限收回去
-  (cd "$(dirname "$launcher")" && inside bash "$launcher" --headless --audio none -a kvm -r "$size") > "$ROOT/report/emulator-$size.log" 2>&1 < /dev/null &
-  emulator=$!
-  # shellcheck disable=SC2086 场景路径由清单脚本给出，没有空格
-  inside python3 "$HERE/drive.py" "$ROOT" "$size" $scenes < /dev/null || failed=1
-  sudo ip netns pids "$ns" | while read -r pid; do if [[ "$(ps -o comm= -p "$pid")" == qemu-system* ]]; then sudo kill -TERM "$pid"; fi; done
-  wait "$emulator" || true
+  for try in 1 2; do  # 偶尔有一台开机卡住：只为开机重来一次，场景没过不重跑
+    sudo setfacl -m "u:$runner:rw" /dev/kvm  # 上一台关掉后系统会把权限收回去
+    (cd "$(dirname "$launcher")" && inside bash "$launcher" --headless --audio none -a kvm -r "$size") > "$ROOT/report/emulator-$size-$try.log" 2>&1 < /dev/null &
+    emulator=$!
+    code=0
+    # shellcheck disable=SC2086 场景路径由清单脚本给出，没有空格
+    inside python3 "$HERE/drive.py" "$ROOT" "$size" $scenes < /dev/null || code=$?
+    sudo ip netns pids "$ns" | while read -r pid; do if [[ "$(ps -o comm= -p "$pid")" == qemu-system* ]]; then sudo kill -TERM "$pid"; fi; done
+    wait "$emulator" || true
+    [[ $code == 3 && $try == 1 ]] || break
+    echo "== 重开一次模拟器"
+  done
+  [[ $code == 0 ]] || failed=1
 done < <(python3 -c 'import json,os
 for size, scenes in json.loads(os.environ["RUNS"]).items(): print(size + "\t" + " ".join(scenes))')
 exit "$failed"

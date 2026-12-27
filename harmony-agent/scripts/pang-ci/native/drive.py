@@ -112,12 +112,12 @@ class Phone:
     def sh(self, command, timeout=60): return self.hdc('-t', KEY, 'shell', command, timeout=timeout)
 
     def boot(self):
-        end = time.time() + 600
+        end = time.time() + 200
         while time.time() < end:
             self.hdc('tconn', KEY, timeout=10)
             if 'true' in self.sh('param get bootevent.boot.completed', 10): break
             time.sleep(3)
-        else: raise Stop('模拟器没开完机')
+        else: print('模拟器三分多钟没开完机', flush=True); sys.exit(3)
         time.sleep(6); self.sh('power-shell wakeup; power-shell setmode 602; hilog -G 8M'); time.sleep(1)
         self.sh(f'uitest uiInput swipe {self.width // 2} {self.height - 60} {self.width // 2} {self.height // 6} 2000')
     def install(self, hap):
