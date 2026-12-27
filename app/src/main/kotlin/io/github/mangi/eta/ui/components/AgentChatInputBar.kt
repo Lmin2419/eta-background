@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
+import androidx.compose.runtime.SideEffect
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.ui.graphics.drawOutline
@@ -214,6 +216,14 @@ internal fun AgentChatInputBar(
         } ?: TextFieldState(input)
     }
     val arrival = if (incoming === textFieldState) remember(textFieldState) { DraftPlace(textFieldState) } else null
+    val shortcuts = LocalChatHomeShortcuts.current
+    var composerFocused by remember { mutableStateOf(false) }
+    val refs = rememberReferenceEditor(
+        textFieldState, composerFocused,
+        enabled = remoteComposer == null && shortcuts.commands != null,
+        incoming = relay?.trip?.source?.references?.buffer,
+    )
+    if (arrival != null) SideEffect { arrival.references = refs }
     if (remoteComposer != null) {
         val onDraftChange by rememberUpdatedState(remoteComposer.onDraftChange)
         LaunchedEffect(textFieldState) {
@@ -237,8 +247,8 @@ internal fun AgentChatInputBar(
                 }
                 textFieldState.text.toString().trim()
             }
-            textFieldState.clearText()
-            onSubmit(toSubmit)
+            val send: (String) -> Unit = { text -> textFieldState.clearText(); onSubmit(text) }
+            if (refs != null) refs.submit(toSubmit, send) else send(toSubmit)
         },
         onResult = { recognized ->
             textFieldState.edit {
@@ -265,10 +275,8 @@ internal fun AgentChatInputBar(
             keyboard?.show()
         }
     }
-    val shortcuts = LocalChatHomeShortcuts.current
-    var composerFocused by remember { mutableStateOf(false) }
     val commands = shortcuts.commands.takeIf { remoteComposer == null && !isEditingMessage }
-    val commandMenu = rememberChatCommandMenu(textFieldState, commands, composerFocused)
+    val commandMenu = refs?.menu ?: rememberChatCommandMenu(textFieldState, commands, composerFocused)
     val speechState by dictation.state.collectAsState()
     var microphoneHold by remember { mutableStateOf(false) }
     var microphoneTapRequest by remember { mutableStateOf(false) }
@@ -306,10 +314,13 @@ internal fun AgentChatInputBar(
         if (canSend && !isCompacting) {
             dictation.cancel()
             val submittedText = textFieldState.text.toString()
-            textFieldState.clearText()
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-            if (anchor != null) anchor.origin = fileOrigin ?: anchor.bounds
-            if (interrupt) onInterruptAndSubmit(submittedText) else onSubmit(submittedText)
+            val send: (String) -> Unit = { text ->
+                textFieldState.clearText()
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                if (anchor != null) anchor.origin = fileOrigin ?: anchor.bounds
+                if (interrupt) onInterruptAndSubmit(text) else onSubmit(text)
+            }
+            if (refs != null) refs.submit(submittedText, send) else send(submittedText)
         }
     }
     val density = LocalDensity.current
@@ -326,6 +337,7 @@ internal fun AgentChatInputBar(
         val versionChanged = inputSyncVersion != syncedVersion
         if (isEditingMessage || wasEditingMessage || versionChanged) {
             textFieldState.setTextAndPlaceCursorAtEnd(input)
+            refs?.restore?.invoke(input)
         }
         if (isEditingMessage || (versionChanged && input.isNotEmpty() && focusInputOnSync)) {
             focusRequester.requestFocus()
@@ -341,7 +353,7 @@ internal fun AgentChatInputBar(
         return
     }
     Column(
-        modifier = modifier.fillMaxWidth().then(if (commands == null) Modifier else
+        modifier = modifier.fillMaxWidth().then(if (commands == null && refs == null) Modifier else
             Modifier.onFocusChanged { composerFocused = it.hasFocus }.focusGroup()),
     ) {
         ConversationLiveTasks(shortcuts.conversationId, shortcuts.onOpenTasks)
@@ -356,7 +368,10 @@ internal fun AgentChatInputBar(
                 queuedMessages = queuedMessages,
                 isStreaming = isStreaming,
                 onSteer = onSteerQueuedMessage,
-                onRecall = { id -> onRecallQueuedMessage(id, textFieldState.text.toString()) },
+                onRecall = { id ->
+                    val recall = { onRecallQueuedMessage(id, textFieldState.text.toString()) }
+                    if (refs != null) refs.recall(recall) else recall()
+                },
                 onRemove = onRemoveQueuedMessage,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
@@ -452,7 +467,9 @@ internal fun AgentChatInputBar(
                         .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }, inputMaxLines, draftHint) { submitCurrentDraft(false) }
                 } else BasicTextField(
                     state = textFieldState,
-                    modifier = Modifier.fillMaxWidth().animateContentSize(uiMotion.follow())
+                    inputTransformation = refs?.input,
+                    outputTransformation = refs?.output,
+                    modifier = (refs?.semantics ?: Modifier).fillMaxWidth().animateContentSize(uiMotion.follow())
                         .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }.then(keys),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                     textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),

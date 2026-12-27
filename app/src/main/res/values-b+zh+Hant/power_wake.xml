@@ -2,7 +2,6 @@
 <!-- 长按电源键唤起：设置面板（2026-12-21 重做，Root 或内置无线调试）。 -->
 <resources>
     <string name="power_wake_headline_off">還沒開啟</string>
-    <string name="power_wake_headline_pending">已設定，試一下</string>
     <string name="power_wake_headline_done">已生效</string>
     <string name="power_wake_headline_attention">需要處理</string>
     <string name="power_wake_headline_busy">正在處理…</string>

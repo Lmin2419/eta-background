@@ -28,6 +28,11 @@ internal fun allowedShare(scheme: String?, authority: String?, length: Int, gran
         !authority.equals(own, ignoreCase = true) && !authority.startsWith("$own.", ignoreCase = true)
 
 class AskActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     private var shared = arrayListOf<Uri>()
     private var unreadable = false
 

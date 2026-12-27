@@ -141,7 +141,7 @@
   <string name="repo_err_provider_catalog_size_limit">服务商模型目录超过大小限制</string>
   <string name="repo_err_gemini_catalog_duplicate_page_token">Gemini 模型目录返回重复分页令牌</string>
   <string name="repo_err_api_key_required">请先填写 API Key</string>
-  <string name="repo_err_vertex_model_required">请先保存连接并为当前地域添加或启用一个 Gemini 4 模型。</string>
+  <string name="repo_err_vertex_model_required">请先保存连接并为当前地域添加或启用一个 Vertex AI 模型。</string>
   <string name="repo_err_vertex_invalid_token_count">Vertex AI 返回了无效的 token 计数响应。</string>
   <string name="repo_err_codex_catalog_invalid_entry">Codex 模型目录包含无效模型项</string>
   <string name="repo_err_codex_catalog_invalid_visibility">Codex 模型目录缺少有效的可见性信息</string>

@@ -26,7 +26,7 @@ internal class AdbPairingClient(
     private val exporter: KeyingMaterialExporter = KeyingMaterialExporter.Android,
     private val random: SecureRandom = SecureRandom(),
 ) {
-    enum class Failure { WRONG_CODE, UNREACHABLE, PROTOCOL }
+    enum class Failure { WRONG_CODE, UNREACHABLE, PROTOCOL, PAIRING_UNAVAILABLE }
 
     sealed interface Outcome {
         data class Paired(val deviceGuid: String) : Outcome
@@ -57,6 +57,8 @@ internal class AdbPairingClient(
             Outcome.Failed(Failure.PROTOCOL, "tls: ${e.message}")
         } catch (e: IOException) {
             Outcome.Failed(Failure.PROTOCOL, e.javaClass.simpleName + ": " + e.message)
+        } catch (_: PairingUnavailable) {
+            Outcome.Failed(Failure.PAIRING_UNAVAILABLE, "TLS exporter unavailable")
         } catch (e: GeneralSecurityException) {
             Outcome.Failed(Failure.PROTOCOL, e.javaClass.simpleName)
         } finally {

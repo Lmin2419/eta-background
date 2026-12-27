@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.app.composer.ReferenceTokens
+import io.github.mangi.eta.ui.app.composer.ComposerInlineTokenTracker
 import io.github.mangi.eta.ui.model.AgentChatUiState
 import io.github.mangi.eta.ui.model.QueuedMessageUi
 
@@ -25,6 +27,7 @@ internal object AgentMessageQueueReducer {
         }
         return state.copy(
             input = "",
+            draftReferences = emptyList(),
             pendingImages = emptyList(),
             pendingFileReferences = emptyList(),
             messageEdit = null,
@@ -55,6 +58,7 @@ internal object AgentMessageQueueReducer {
         val rest = state.queuedMessages.map { it.copy(immediateInterrupt = false) }
         return state.copy(
             input = "",
+            draftReferences = emptyList(),
             pendingImages = emptyList(),
             pendingFileReferences = emptyList(),
             messageEdit = null,
@@ -103,6 +107,8 @@ internal object AgentMessageQueueReducer {
         val mergedFiles = (state.pendingFileReferences + target.pendingFileReferences).distinctBy { it.id }
         return state.copy(
             input = mergedInput,
+            draftReferences = ComposerInlineTokenTracker.reconcile(state.draftReferences, currentInputText) +
+                ReferenceTokens.shift(target.references, mergedInput.length - target.content.length),
             pendingImages = mergedImages,
             pendingFileReferences = mergedFiles,
             queuedMessages = rest,

@@ -162,7 +162,7 @@ internal object ColorDirectHooks {
         if (startInfoClass != null && Parcelable::class.java.isAssignableFrom(startInfoClass)) {
             @Suppress("UNCHECKED_CAST")
             val typedStartInfoClass = startInfoClass as Class<Parcelable>
-            intent.getParcelableExtra(
+            androidx.core.content.IntentCompat.getParcelableExtra(intent,
                 ModuleConfig.COLOR_DIRECT_EXTRA_START_INFO,
                 typedStartInfoClass
             )?.let { return it }

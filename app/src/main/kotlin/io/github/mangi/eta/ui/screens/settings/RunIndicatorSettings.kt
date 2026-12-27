@@ -1,7 +1,19 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
+import android.provider.Settings
+import android.view.WindowManager
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +31,8 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CameraHoles
+import io.github.mangi.eta.agent.overlay.CapsulePlacement
+import io.github.mangi.eta.agent.overlay.CapsulePlacement.Reason
 import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import io.github.mangi.eta.agent.remote.DesktopProgressSurface
 import io.github.mangi.eta.agent.remote.progressSurface
@@ -29,6 +43,10 @@ import io.github.mangi.eta.config.TaskProgressSurface
 import io.github.mangi.eta.data.model.AppearanceGlowShape
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.ui.components.EtaArrowPreference
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
+import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.Text
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaToastCenter
@@ -121,18 +139,19 @@ internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
 internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
     val context = LocalContext.current
     var around by remember { mutableStateOf(Prefs.capsuleAroundCamera()) }
-    var found by remember { mutableStateOf(CameraHoles.current(context) != null) }
-    var corrected by remember { mutableStateOf(CameraHoles.isCorrected(context)) }
-    // 鸿蒙容器里没有无障碍，悬浮窗也能围着摄像头。
-    val reachable = rememberOnResume { AgentAccessibilityService.current() != null || HarmonyContainer.active(context) }
-    rememberOnResume { found = CameraHoles.current(context) != null; corrected = CameraHoles.isCorrected(context) }
+    val phone = rememberPhoneSystem()
+    val draw = rememberCapsuleDrawable(context)
+    val screen = LocalConfiguration.current
+    val accessible = rememberOnResume { AgentAccessibilityService.current() != null }
+    val corrected = rememberOnResume { CameraHoles.corrected(CameraHoles.screen(context)) }
+    val place = remember(screen, around, phone.harmony, accessible, corrected) {
+        CapsulePlacement.resolve(context, context.getSystemService(WindowManager::class.java),
+            if (accessible) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+    }
+    val normal = HarmonyContainer.detection(context) == HarmonyContainer.Detection.NO
+    val found = CameraHoles.current(context) != null
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.island_place_title),
-        summary = when {
-            !around -> stringResource(R.string.island_place_below_summary)
-            !reachable -> stringResource(R.string.island_place_needs_accessibility)
-            else -> stringResource(R.string.island_place_camera_summary)
-        },
         items = listOf(stringResource(R.string.island_place_camera), stringResource(R.string.island_place_below)),
         selectedIndex = if (around) 0 else 1,
         onSelectedIndexChange = { index ->
@@ -142,12 +161,52 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
             } else EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
         },
     )
+    val misplaced = around && place.island == null
+    val reason = stringResource(when (place.reason) {
+        Reason.ACCESSIBILITY -> R.string.island42_access
+        Reason.HARMONY -> R.string.island42_host
+        Reason.UNRECOGNIZED -> if (normal) R.string.island42_no_access else R.string.island42_unknown
+        Reason.ANDROID_CHOSEN -> R.string.island42_android
+        Reason.BELOW -> R.string.island42_manual
+        Reason.NO_CAMERA -> R.string.island42_no_camera
+        Reason.TOO_NARROW -> R.string.island42_narrow
+    })
+    val position = stringResource(if (place.island == null) R.string.island42_below else R.string.island42_camera, reason)
+    val copyLabel = stringResource(R.string.island42_copy)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+        Text(position,
+            style = EtaTheme.type.footnote, color = if (misplaced) EtaTheme.colors.attentionText else EtaTheme.colors.textSecondary)
+        if (!draw) Text(stringResource(R.string.island42_allow),
+            style = EtaTheme.type.footnote, color = EtaTheme.colors.attentionText)
+        EtaButton(copyLabel, {
+            runCatching {
+                val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
+                clipboard.setPrimaryClip(ClipData.newPlainText(copyLabel, position))
+            }.onSuccess {
+                if (Build.VERSION.SDK_INT < 33) EtaToastCenter.show(context, R.string.copy_copied)
+            }.onFailure {
+                EtaToastCenter.show(context, R.string.island42_copy_failed)
+            }
+        }, Modifier.padding(top = 8.dp))
+        if (misplaced && place.reason in setOf(Reason.UNRECOGNIZED, Reason.ANDROID_CHOSEN)) {
+            val button = Modifier.fillMaxWidth().padding(top = 8.dp)
+            if (normal) {
+                EtaButton(stringResource(R.string.island42_enable), {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                        .onFailure { EtaToastCenter.show(context.applicationContext, R.string.island42_unavailable, Toast.LENGTH_SHORT) }
+                }, button)
+            }
+            if (!normal || place.reason == Reason.ANDROID_CHOSEN) {
+                EtaButton(stringResource(R.string.island42_fix), { phone.choose(true) }, button)
+            }
+        }
+    }
     if (around) {
         EtaPreferenceDivider(hasLeading = false)
         EtaArrowPreference(
             title = stringResource(R.string.island_calibrate_title),
             summary = stringResource(when {
-                corrected -> R.string.island_calibrate_done
+                corrected != null -> R.string.island_calibrate_done
                 found -> R.string.island_calibrate_auto
                 else -> R.string.island_calibrate_missing
             }),

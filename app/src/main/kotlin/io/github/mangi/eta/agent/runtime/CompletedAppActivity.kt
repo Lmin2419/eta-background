@@ -15,6 +15,11 @@ import org.json.JSONObject
 
 /** A user-initiated Activity keeps Android's foreground launch attribution during Root handoff. */
 internal class CompletedAppActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // This transparent bridge must never own the App's touch region or keyboard focus.

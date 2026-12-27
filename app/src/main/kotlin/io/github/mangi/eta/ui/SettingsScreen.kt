@@ -63,6 +63,7 @@ import io.github.mangi.eta.data.model.ImageGenSettings
 import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionClient
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.agent.voice.AssistantControlClient
 import io.github.mangi.eta.agent.voice.AssistantRoleHelper
 import io.github.mangi.eta.core.ModuleConfig
 import io.github.mangi.eta.agent.voice.DefaultAssistantOwner
@@ -347,38 +348,9 @@ internal fun SettingsPageContent(
             runCatching { resolver.unregisterContentObserver(observer) }
         }
     }
-    val syncPowerTargetAfterManualAssistantChange: (AssistantRoleStatus) -> Unit = { updated ->
-        val targetPrefs = prefs
-        val autoConfigDefault = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.ASSISTANT_AUTO_CONFIG)
-        if (targetPrefs != null &&
-            targetPrefs.getBoolean(Prefs.Keys.ASSISTANT_AUTO_CONFIG, autoConfigDefault)
-        ) {
-            val mappedTarget = when (updated.owner) {
-                DefaultAssistantOwner.ETA -> PowerAssistantTarget.ETA
-                DefaultAssistantOwner.GEMINI -> PowerAssistantTarget.GEMINI
-                DefaultAssistantOwner.OTHER,
-                DefaultAssistantOwner.NONE -> PowerAssistantTarget.OEM
-            }
-            if (powerAssistantTarget != mappedTarget &&
-                putStringSync(
-                    prefs = targetPrefs,
-                    key = Prefs.Keys.POWER_KEY_ASSISTANT_TARGET,
-                    value = mappedTarget.persistedValue,
-                )
-            ) {
-                powerAssistantTarget = mappedTarget
-                enhancementHistory.recordCommittedTarget(mappedTarget)
-            }
-        }
-    }
-    var ownerBeforeAssistantSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<DefaultAssistantOwner?>(null) }
-    // 默认助手不能弹窗申请（系统当场取消），直接开系统的默认助手设置页；回来时 ON_RESUME 重新读一次。
+    // 只在设置页用户明确提交电源键选项时推送。系统助理由用户在系统中选择，刷新时只读。
     val openAssistantSettings: () -> Unit = {
-        val current = AssistantRoleHelper.queryStatus(context)
-        assistantRoleStatus = current
-        ownerBeforeAssistantSettings = current.owner
         if (!AssistantRoleHelper.openSystemSettings(context)) {
-            ownerBeforeAssistantSettings = null
             io.github.mangi.eta.ui.components.EtaToastCenter.show(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT)
         }
     }
@@ -391,15 +363,7 @@ internal fun SettingsPageContent(
                 accessibilityGranted = isAgentAccessibilityEnabled(context)
                 accessibilityProtectionEnabled =
                     AccessibilityProtectionClient.isEnabled(context)
-                val updated = AssistantRoleHelper.queryStatus(context)
-                assistantRoleStatus = updated
-                val previousOwner = ownerBeforeAssistantSettings
-                if (previousOwner != null) {
-                    ownerBeforeAssistantSettings = null
-                    if (updated.owner != previousOwner) {
-                        syncPowerTargetAfterManualAssistantChange(updated)
-                    }
-                }
+                scheduleAssistantRoleRefresh()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -910,6 +874,10 @@ internal fun SettingsPageContent(
                                 ) {
                                     powerAssistantTarget = target
                                     enhancementHistory.recordCommittedTarget(target)
+                                    val autoKey = Prefs.Keys.ASSISTANT_AUTO_CONFIG
+                                    AssistantControlClient.syncSelection(
+                                        context, target, targetPrefs.getBoolean(autoKey, Prefs.Keys.BOOLEAN_DEFAULTS.getValue(autoKey)),
+                                    )
                                 } else {
                                     io.github.mangi.eta.ui.components.EtaToastCenter.show(
                                         context.applicationContext,
@@ -937,6 +905,9 @@ internal fun SettingsPageContent(
                             title = title,
                             summary = stringResource(R.string.eta_auto_assistant_summary),
                             key = Prefs.Keys.ASSISTANT_AUTO_CONFIG,
+                            onCommitted = { enabled ->
+                                AssistantControlClient.syncSelection(context, powerAssistantTarget, enabled)
+                            },
                             icon = EtaSymbols.Settings,
                             iconTint = EtaPreferenceColors.Orange,
                         )
@@ -1399,6 +1370,7 @@ internal fun SwitchPref(
     key: String,
     icon: ImageVector?,
     iconTint: Color = EtaPreferenceColors.Slate,
+    onCommitted: ((Boolean) -> Unit)? = null,
 ) {
     val enabled = prefs != null
     val history = remember(context.applicationContext) { EnhancementSettingsHistory(context) }
@@ -1427,6 +1399,7 @@ internal fun SwitchPref(
             if (putBooleanSync(targetPrefs, key, value)) {
                 checked = value
                 history.recordCommittedBoolean(key, value)
+                onCommitted?.invoke(value)
                 if (key in Prefs.Keys.LOCAL_AGENT_KEYS) {
                     Prefs.reconcileAgentPreferences(EtaApp.serviceInstance)
                 }

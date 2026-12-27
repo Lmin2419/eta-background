@@ -17,8 +17,8 @@ import top.yukonga.miuix.kmp.basic.Text
 
 /** Replaying the chat history never arms a new timer or a new attempt. */
 @Composable
-internal fun RetryCountdown37(id: String, modifier: Modifier = Modifier, archived: @Composable () -> Unit) {
-    val seconds by produceState(0, id) {
+internal fun RetryCountdown37(id: String, modifier: Modifier = Modifier, progress: String = "", archived: @Composable () -> Unit) {
+    val seconds by produceState(0, id, progress) {
         while (true) {
             val left = RetryWindows.live(id)?.remainingMs ?: 0L
             value = ((left + 999) / 1000).toInt()
@@ -30,7 +30,7 @@ internal fun RetryCountdown37(id: String, modifier: Modifier = Modifier, archive
         archived()
     } else {
         Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.refine37_countdown, seconds), Modifier.weight(1f),
+            Text(stringResource(R.string.refine37_countdown, seconds) + progress, Modifier.weight(1f),
                 style = EtaTheme.type.tabular(EtaTheme.type.footnote), color = EtaTheme.colors.textSecondary)
             EtaButton(stringResource(R.string.refine37_now), { RetryWindows.live(id)?.now() })
         }

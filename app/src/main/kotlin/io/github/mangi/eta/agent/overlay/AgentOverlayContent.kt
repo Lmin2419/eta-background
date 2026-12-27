@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.components.rememberSteppedPhase
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
 import io.github.mangi.eta.ui.theme.EtaShapes
@@ -11,13 +12,9 @@ import io.github.mangi.eta.ui.components.EtaSymbols
 
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -162,24 +159,7 @@ internal fun AgentOverlayGlow(
     val reveal by animateFloatAsState(if (shown) 1f else 0f, tween(motion.long, easing = motion.emphasizedDecelerate), label = "edge_reveal")
     val topBar = shape == io.github.mangi.eta.data.model.AppearanceGlowShape.TOP_BAR
     // 顶部光条：亮光从正中往两侧流，一次 2.4 秒；减弱动效时停住。
-    val flow = if (running && topBar && !motion.reduceMotion) {
-        val transition = rememberInfiniteTransition(label = "top_bar_light")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(TopBarGeometry.FLOW_MS, easing = LinearEasing), RepeatMode.Restart),
-            label = "top_bar_flow",
-        )
-    } else null
-    val rotation = if (running && !topBar && !motion.reduceMotion) {
-        val transition = rememberInfiniteTransition(label = "edge_light")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(motion.auroraMillis, easing = LinearEasing), RepeatMode.Restart),
-            label = "edge_rotation",
-        )
-    } else null
+    val lightPhase = if (running) rememberSteppedPhase(if (topBar) TopBarGeometry.FLOW_MS else motion.auroraMillis) else null
     val glowStops = io.github.mangi.eta.ui.theme.EtaGlow.stops
     val colors = remember(glowStops) { EdgeLightColors.map { it.toArgb() }.toIntArray() }
 
@@ -187,7 +167,7 @@ internal fun AgentOverlayGlow(
         modifier = Modifier.fillMaxSize().drawBehind {
             val density = this.density
             val edge = screenEdgePath(size.width, size.height, corners, density)
-            val angle = rotation?.value ?: 0f
+            val angle = (lightPhase?.value ?: 0f) * 360f
             // 开始流光跑的时候，常驻光效跟着它慢慢亮起来，不抢它的风头。
             val settle = reveal * (0.25f + 0.75f * sweep.value)
             drawIntoCanvas { canvas ->
@@ -195,7 +175,7 @@ internal fun AgentOverlayGlow(
                 if (topBar) {
                     // 顶部光条没有绕圈的开场：随窗口淡入，亮光从正中冒出来往两侧流。
                     if (running) {
-                        native.drawTopBar(edge, size.width, corners.radius, colors, flow?.value ?: TopBarGeometry.STILL_PHASE,
+                        native.drawTopBar(edge, size.width, corners.radius, colors, lightPhase?.value ?: TopBarGeometry.STILL_PHASE,
                             intensity, density, reveal)
                     } else {
                         native.drawTopBar(edge, size.width, corners.radius, colors, 0f, intensity, density, reveal,

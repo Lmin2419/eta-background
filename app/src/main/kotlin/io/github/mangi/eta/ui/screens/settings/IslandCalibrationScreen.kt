@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CameraHole
 import io.github.mangi.eta.agent.overlay.CameraHoles
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
@@ -92,7 +94,10 @@ internal fun IslandCalibrationScreen(onBack: () -> Unit) {
     val hole = corrected ?: automatic ?: remember(screen) { CameraHoles.automatic(context, screen) } ?: CameraHole.guess(screen.size, density)
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val statusBar = remember(configuration) { CapsulePlacement.statusBarHeight(context.getSystemService(WindowManager::class.java), density) }
-    val plan = remember(hole, screen, statusBar) { IslandPlan.of(hole, screen.size.width, density, statusBar) }
+    val covered = AgentAccessibilityService.current() == null && HarmonyContainer.active(context)
+    val plan = remember(hole, screen, statusBar, covered) {
+        IslandPlan.of(hole, screen.size.width, density, statusBar, covered)
+    }
     // 看过这一页就不在卡片里再提醒校正了；觉得自动识别的就挺准的人不必非动一下。
     LaunchedEffect(screen) { Prefs.setCameraHoleChecked(screen.key) }
 
@@ -143,7 +148,9 @@ internal fun IslandCalibrationScreen(onBack: () -> Unit) {
                 EtaPreferenceGroupFooter(stringResource(if (automatic == null) R.string.island_calibrate_note_manual else R.string.island_calibrate_note))
             }
         }
-        if (mode == 0 || plan == null) AimRing(hole, origin) else IslandPreview(plan, origin)
+        // 卓易通里连校正时也按真实坐标画岛。瞄准环盖在它上面，校正中不展开卡片。
+        if (plan != null && (mode != 0 || covered)) IslandPreview(plan, origin, interactive = mode != 0)
+        if (mode == 0 || plan == null) AimRing(hole, origin)
     }
 }
 
@@ -201,8 +208,8 @@ private fun AimRing(hole: CameraHole, origin: IntOffset) {
 
 /** 真的岛：点一下能展开，看看卡片里的字和按钮是不是都躲开了摄像头。 */
 @Composable
-private fun IslandPreview(plan: IslandPlan, origin: IntOffset) {
-    var expanded by remember { mutableStateOf(false) }
+private fun IslandPreview(plan: IslandPlan, origin: IntOffset, interactive: Boolean) {
+    var expanded by remember(interactive) { mutableStateOf(false) }
     val paw: Painter = painterResource(R.drawable.ic_notification)
     val title = stringResource(R.string.island_preview_title)
     val step = stringResource(R.string.island_preview_step)
@@ -212,7 +219,7 @@ private fun IslandPreview(plan: IslandPlan, origin: IntOffset) {
     }) {
         TaskIsland(plan, remember(title, step) { IslandCopy("2/5", step, title, step) }, expanded, attention = false,
             description = title, tag = ISLAND_PREVIEW_TAG, ring = { CapsuleRing(TaskVisualStatus.Running, 0.4f, paw) },
-            onToggleExpanded = { expanded = !expanded }, onLineShown = {}, onCollapsedSettled = {}, onExpandedHeight = {}) {
+            onToggleExpanded = { if (interactive) expanded = !expanded }, onLineShown = {}, onCollapsedSettled = {}, onExpandedHeight = {}) {
             Text(stringResource(R.string.island_preview_body), color = EtaTheme.colors.textSecondary, style = EtaTheme.type.footnote,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
         }

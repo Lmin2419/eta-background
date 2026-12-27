@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
+
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
@@ -48,7 +50,15 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <permission
+        android:name="${applicationId}.permission.CONTROL_ASSISTANT_SELECTION"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="${applicationId}.permission.CONTROL_ASSISTANT_SELECTION" />
+
     <queries>
+        <package android:name="com.vivo.agent" />
+        <package android:name="com.vivo.ai.copilot" />
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="moe.shizuku.privileged.api" />
         <intent>
@@ -63,9 +73,13 @@
         </intent>
     </queries>
 
+    <!-- 语言列表和预测返回从 Android 13 生效，旧系统忽略新属性。 -->
     <application
+        tools:targetApi="33"
         android:name=".EtaApp"
         android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:description="@string/xposed_description"
         android:enableOnBackInvokedCallback="true"
         android:hasCode="true"
@@ -75,9 +89,14 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round">
 
+        <activity android:name=".core.compat.UnlockActionActivity" android:exported="false"
+            android:excludeFromRecents="true" android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity android:name=".assistant.ReviewPowerActivity" android:exported="false" />
         <receiver android:name=".assistant.PowerBootReceiver" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
         </receiver>
 
         <!-- Use EtaApp's on-demand WorkManager configuration without touching other initializers. -->
@@ -179,6 +198,21 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <activity android:name=".agent.voice.WakeShortcutActivity"
+            android:label="@string/power_vol_activity" android:exported="true" android:process=":voice"
+            android:excludeFromRecents="true" android:noHistory="true" android:showWhenLocked="true"
+            android:theme="@style/Theme.EtaVoiceAssistBridge">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.ACCESSIBILITY_SHORTCUT_TARGET" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityshortcut.target" android:resource="@xml/wake_shortcut" />
+        </activity>
+
+        <activity android:name=".agent.voice.AssistantWakeHelpActivity"
+            android:excludeFromRecents="true" android:exported="false" android:noHistory="true"
+            android:theme="@android:style/Theme.Material.Dialog.Alert" />
 
         <activity
             android:name=".agent.voice.EtaVoiceAssistActivity"

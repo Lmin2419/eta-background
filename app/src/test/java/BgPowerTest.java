@@ -39,6 +39,17 @@ public class BgPowerTest {
         assertTrue(asleep.getString("message").contains("设置"));
     }
 
+    /** 按下没被接住也要补取消，否则系统一直以为手指按着，之后第一次滑动会被拒绝。 */
+    @Test public void aRejectedPressIsStillCancelled() throws Exception {
+        BgPower power = new BgPower(RuntimeEnvironment.getApplication(), (displayId, downTime, action, x, y) -> {
+            actions.add(action);
+            throw new IllegalStateException("INPUT_REJECTED: no window");
+        }, logs::add);
+        assertNotNull(power.ensureAwake(null, 77, false, "test", false));
+        assertEquals(List.of(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL), actions);
+        assertTrue(String.join("\n", logs), logs.stream().anyMatch(line -> line.contains("bg wake touchWake unavailable")));
+    }
+
     @Test public void mainScreenWakeIsOnlyTriedWhenAllowedAndIsLogged() throws Exception {
         BgPower power = power();
         JSONObject asleep = power.ensureAwake(null, 77, true, "test", false);

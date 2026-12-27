@@ -203,7 +203,7 @@ internal object ScheduledTaskEvents {
 class ScheduledTaskWifiReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
-        val network = intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK, Network::class.java) ?: return
+        val network = androidx.core.content.IntentCompat.getParcelableExtra(intent, ConnectivityManager.EXTRA_NETWORK, Network::class.java) ?: return
         val app = context.applicationContext
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

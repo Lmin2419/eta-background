@@ -886,7 +886,6 @@ private fun ModelEditDialog(
     val vertexGemini = effectiveModelProtocol.isVertexAi
     val nativeGemini = effectiveModelProtocol == ApiProtocol.GEMINI_INTERACTIONS || vertexGemini
     val initialCapabilities = when {
-        vertexGemini -> GeminiModelCapabilities.resolveVertexReasoning(model)
         nativeGemini -> GeminiModelCapabilities.resolveReasoning(model)
         effectiveModelProtocol == ApiProtocol.GEMINI_GENERATE_CONTENT ->
             GeminiModelCapabilities.resolveGenerateContentReasoning(model)
@@ -895,7 +894,6 @@ private fun ModelEditDialog(
     var displayName by remember(model.id, isNew) { mutableStateOf(model.displayName) }
     var modelId by remember(model.id, isNew) { mutableStateOf(model.modelId) }
     val availableEfforts = when {
-        vertexGemini -> GeminiModelCapabilities.requestReasoningCapabilities(modelId).supportedEfforts
         nativeGemini -> GeminiModelCapabilities.configurableEfforts
         else -> editableReasoningEfforts
     }
@@ -947,8 +945,8 @@ private fun ModelEditDialog(
             model = modelId.trim().ifEmpty { "{model}" },
         )
     } else null
-    val modelIdError = if (vertexGemini && modelId.isNotBlank() && !GeminiModelCapabilities.isGemini4(modelId)) {
-        stringResource(R.string.provider_i18n_vertex_gemini4_only)
+    val modelIdError = if (vertexGemini && modelId.isNotBlank() && !GeminiModelCapabilities.isValidModelId(modelId)) {
+        stringResource(R.string.provider_url_vertex_model_invalid)
     } else null
     // 上游 4.0.2（#358）：模型级自定义请求体，同名字段覆盖服务商的。
     var customBodyJson by remember(model.id, isNew) {
@@ -1173,7 +1171,6 @@ private fun ModelEditDialog(
                 }
                 Text(
                     text = when {
-                        vertexGemini -> stringResource(R.string.provider_i18n_vertex_effort_help)
                         nativeGemini -> stringResource(R.string.provider_i18n_gemini_effort_help)
                         else -> stringResource(R.string.ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d)
                     },

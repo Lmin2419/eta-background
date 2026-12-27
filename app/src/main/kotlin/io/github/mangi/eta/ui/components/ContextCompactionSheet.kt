@@ -26,8 +26,10 @@ import io.github.mangi.eta.agent.model.CriticalContext39
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.markdown.StaticMarkdown
+import io.github.mangi.eta.ui.model.CompactionStatus
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.model.compactionStatus
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -72,7 +74,7 @@ internal fun extractCompactionHistoryIndex(history: List<AgentModelClient.Conver
 }
 
 /** 完成的压缩才有归档号；进行中、失败的没有，胶囊不可点。 */
-internal fun SystemNoticeMessageUi.canInspectCompaction(): Boolean = !running && archiveId.isNotBlank()
+internal fun SystemNoticeMessageUi.canInspectCompaction(): Boolean = compactionStatus() == CompactionStatus.Succeeded && archiveId.isNotBlank()
 
 /** 胶囊上的短字：「上下文已压缩 · 覆盖 12 轮」，不知道轮数时带归档号。 */
 @Composable

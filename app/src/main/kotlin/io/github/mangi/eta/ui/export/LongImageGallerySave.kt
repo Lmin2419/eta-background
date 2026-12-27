@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.export
 
+import io.github.mangi.eta.core.compat.readAtMost
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -71,7 +72,7 @@ internal object LongImageGallerySave {
                 check()
                 val expected = file.length()
                 file.inputStream().buffered().use { input ->
-                    val prefix = input.readNBytes(8)
+                    val prefix = input.readAtMost(8)
                     if (!prefix.contentEquals(pngHeader)) throw IOException("Invalid PNG")
                     val target = destination.insertPending(index + 1)
                     pending.add(target)

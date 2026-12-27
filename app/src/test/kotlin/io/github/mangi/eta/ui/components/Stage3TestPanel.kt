@@ -84,6 +84,13 @@ internal class Stage3TestPanel(activity: ComponentActivity, dark: Boolean = fals
         clock.sendFrame(SystemClock.uptimeMillis() * 1_000_000L)
         root().measureAndLayoutForTest()
     }
+    /** 重画对比时锁定帧间距。Native 绘制本身也会推进 Robolectric 的系统时钟。 */
+    fun advanceAt(frameNanos: Long) {
+        Snapshot.sendApplyNotifications()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+        clock.sendFrame(frameNanos)
+        root().measureAndLayoutForTest()
+    }
     fun bitmap(): Bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
     fun draw(bitmap: Bitmap) = view.draw(Canvas(bitmap))
     /** 连同弹出的独立窗口一起画（整页表单在没有浮层宿主时是一个 Dialog 窗口）。 */

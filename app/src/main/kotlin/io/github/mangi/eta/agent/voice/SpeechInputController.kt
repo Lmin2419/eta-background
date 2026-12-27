@@ -241,7 +241,7 @@ internal class SpeechInputController(
                 val unusable = issue.kind == EtaSpeechIssueKind.NO_SERVICE ||
                     issue.kind == EtaSpeechIssueKind.SERVICE_TIMEOUT ||
                     issue.errorCode == android.speech.SpeechRecognizer.ERROR_CLIENT ||
-                    issue.errorCode == android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED
+                    (android.os.Build.VERSION.SDK_INT >= 31 && issue.errorCode == android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED)
                 update { SpeechInputState(error = context.getString(speechIssueMessage(issue)), systemIssue = issue,
                     downloadAvailable = issue.kind == EtaSpeechIssueKind.DOWNLOAD_AVAILABLE,
                     systemDialogAvailable = unusable && SystemSpeechRecognizer.dialogAvailable(context)) }

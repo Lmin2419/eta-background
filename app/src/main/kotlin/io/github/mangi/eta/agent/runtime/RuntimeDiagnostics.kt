@@ -2,6 +2,8 @@ package io.github.mangi.eta.agent.runtime
 
 import android.app.NotificationManager
 import android.content.Context
+import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.agent.device.VendorSettings
 import android.os.Build
 import android.os.SystemClock
 import com.eta.shadow.ShadowTools
@@ -18,6 +20,8 @@ internal object RuntimeDiagnostics {
 
     /** 悬浮胶囊的窗口上一次加上了没有：只有窗口类型或异常类名，不含任务内容。 */
     @Volatile var lastCapsule: String? = null
+    @Volatile var phonePlacement: String? = null
+    @Volatile var desktopPlacement: String? = null
     /** 手指按到胶囊上几次、点成了几次。按到了却点不成，是中途被打断；一次都没按到，是点击没送到这里。 */
     @Volatile var capsulePresses = 0
     @Volatile var capsuleTaps = 0
@@ -95,14 +99,23 @@ internal object RuntimeDiagnostics {
             .put("versionCode", BuildConfig.VERSION_CODE)
             .put("sdk", Build.VERSION.SDK_INT)
             .put("manufacturer", Build.MANUFACTURER)
+            .apply { if (VendorSettings.isVivo()) put("vivo", VendorSettings.diagnostics(context)) }
             .put("model", Build.MODEL)
+            .put("brand", Build.BRAND)
+            .put("release", Build.VERSION.RELEASE)
+            .apply {
+                val evidence = HarmonyContainer.evidence(context)
+                put("containerStore", evidence.store)
+                put("containerBrowser", evidence.browser)
+                put("vendorKeys", JSONArray(evidence.vendorKeys))
+            }
             .put("physicalDisplayOn", context.getSystemService(android.hardware.display.DisplayManager::class.java)
                 .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_ON)
-            .put("harmonyContainer", io.github.mangi.eta.agent.device.HarmonyContainer.active(context))
-            .put("harmonyLink", io.github.mangi.eta.agent.device.harmony.HarmonyLink.snapshot(context))
+            .put("harmonyContainer", HarmonyContainer.active(context))
             .put("overlayAllowed", android.provider.Settings.canDrawOverlays(context))
             .put("capsuleOwnsProgress", AgentExecutionService.capsuleOwnsTaskSurface(context))
-            .put("lastCapsule", lastCapsule ?: "never")
+            .put("lastCapsule", phonePlacement ?: lastCapsule ?: "never")
+            .put("desktopCapsule", desktopPlacement ?: "never")
             .put("capsulePresses", capsulePresses).put("capsuleTaps", capsuleTaps)
             .put("refreshRate", io.github.mangi.eta.ui.app.EtaRefreshRate.snapshot(context))
             .put("notificationsEnabled", AgentExecutionService.taskNotificationsEnabled(context))

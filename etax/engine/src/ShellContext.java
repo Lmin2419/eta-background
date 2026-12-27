@@ -11,7 +11,7 @@ import android.os.Looper;
  * 启动应用照旧先走 startActivity，被拒后由 VDriveWorker 退回 `am start --display`
  * （后台屏归 shell 所有，shell 自己的 am 可以往上放应用）。
  */
-final class ShellContext extends ContextWrapper {
+class ShellContext extends ContextWrapper {
     static final String PACKAGE = "com.android.shell";
     static final int SHELL_UID = 2000;
     private Object display;
@@ -20,7 +20,7 @@ final class ShellContext extends ContextWrapper {
     private ShellContext(Context base) { super(base); }
 
     static Context wrapIfShell(Context system) {
-        return android.os.Process.myUid() == SHELL_UID ? new ShellContext(system) : system;
+        return android.os.Process.myUid() == SHELL_UID ? create(system) : system;
     }
 
     /**
@@ -28,7 +28,7 @@ final class ShellContext extends ContextWrapper {
      * 而报 "android" 时系统会弹「已复制」浮窗。
      */
     static android.content.ClipboardManager clipboard(Context system) {
-        Context shell = system instanceof ShellContext ? system : new ShellContext(system);
+        Context shell = system instanceof ShellContext ? system : create(system);
         return (android.content.ClipboardManager) shell.getSystemService(Context.CLIPBOARD_SERVICE);
     }
 
@@ -40,8 +40,15 @@ final class ShellContext extends ContextWrapper {
     public String getBasePackageName() { return PACKAGE; }
     @Override public Context getApplicationContext() { return this; }
 
-    @Override public android.content.AttributionSource getAttributionSource() {
-        return new android.content.AttributionSource.Builder(SHELL_UID).setPackageName(PACKAGE).build();
+    private static ShellContext create(Context base) {
+        return android.os.Build.VERSION.SDK_INT >= 31 ? new Api31(base) : new ShellContext(base);
+    }
+
+    private static final class Api31 extends ShellContext {
+        Api31(Context base) { super(base); }
+        @Override public android.content.AttributionSource getAttributionSource() {
+            return new android.content.AttributionSource.Builder(SHELL_UID).setPackageName(PACKAGE).build();
+        }
     }
 
     @Override public synchronized Object getSystemService(String name) {

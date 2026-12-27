@@ -1,5 +1,8 @@
 package io.github.mangi.eta.hook.system
 
+import io.github.mangi.eta.core.compat.serviceInfoCompat
+import io.github.mangi.eta.core.compat.applicationInfoCompat
+
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -146,7 +149,7 @@ internal class AccessibilityServiceEnforcer(
                 controlReceiver = it
             }
             try {
-                context.registerReceiver(
+                androidx.core.content.ContextCompat.registerReceiver(context,
                     receiver,
                     IntentFilter().apply {
                         addAction(AccessibilityProtectionProtocol.ACTION_SET)
@@ -154,7 +157,7 @@ internal class AccessibilityServiceEnforcer(
                     },
                     AccessibilityProtectionProtocol.PERMISSION,
                     handler,
-                    Context.RECEIVER_EXPORTED,
+                    androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
                 )
                 controlReceiverRegistered = true
             } catch (failure: RuntimeException) {
@@ -194,7 +197,7 @@ internal class AccessibilityServiceEnforcer(
                 }
             }.also { packageReceiver = it }
             try {
-                context.registerReceiver(
+                androidx.core.content.ContextCompat.registerReceiver(context,
                     receiver,
                     IntentFilter().apply {
                         addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -204,7 +207,7 @@ internal class AccessibilityServiceEnforcer(
                     },
                     null,
                     handler,
-                    Context.RECEIVER_NOT_EXPORTED,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 packageReceiverRegistered = true
             } catch (failure: RuntimeException) {
@@ -228,7 +231,7 @@ internal class AccessibilityServiceEnforcer(
                 }
             }.also { lifecycleReceiver = it }
             try {
-                context.registerReceiver(
+                androidx.core.content.ContextCompat.registerReceiver(context,
                     receiver,
                     IntentFilter().apply {
                         addAction(Intent.ACTION_LOCKED_BOOT_COMPLETED)
@@ -239,7 +242,7 @@ internal class AccessibilityServiceEnforcer(
                     },
                     null,
                     handler,
-                    Context.RECEIVER_NOT_EXPORTED,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 lifecycleReceiverRegistered = true
             } catch (failure: RuntimeException) {
@@ -736,9 +739,9 @@ internal class AccessibilityServiceEnforcer(
     private fun isExpectedServiceValid(context: Context): Boolean {
         val directBootFlags = directBootFlags()
         val serviceInfo = try {
-            context.packageManager.getServiceInfo(
+            context.packageManager.serviceInfoCompat(
                 SERVICE_COMPONENT,
-                PackageManager.ComponentInfoFlags.of(directBootFlags.toLong()),
+                directBootFlags,
             )
         } catch (_: PackageManager.NameNotFoundException) {
             return false
@@ -763,9 +766,9 @@ internal class AccessibilityServiceEnforcer(
     ): Boolean {
         val directBootFlags = directBootFlags()
         val applicationInfo = try {
-            context.packageManager.getApplicationInfo(
+            context.packageManager.applicationInfoCompat(
                 APP_PACKAGE,
-                PackageManager.ApplicationInfoFlags.of(directBootFlags.toLong()),
+                directBootFlags,
             )
         } catch (_: PackageManager.NameNotFoundException) {
             return false

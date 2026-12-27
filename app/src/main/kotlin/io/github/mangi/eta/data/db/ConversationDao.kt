@@ -212,6 +212,7 @@ internal interface ConversationDao : ChunkedTextDao {
             "END AS content, " +
             "tool_name, " +
             "CASE WHEN type = 'system_notice' THEN result_summary ELSE NULL END AS result_summary, " +
+            "CASE WHEN type = 'system_notice' AND content = 'context_compaction' THEN arguments_summary ELSE NULL END AS compaction_payload, " +
             "context_tokens, input_tokens, output_tokens, reasoning_tokens, " +
             "cached_tokens, cache_write_tokens, compaction_archive_id, " +
             "step_count, llm_ms, tool_ms, ttft_ms, ttft_steps, decode_ms, decode_tokens " +
@@ -263,6 +264,22 @@ internal interface ConversationDao : ChunkedTextDao {
 
     @Insert
     suspend fun insertSearchEntry(entry: MessageSearchEntry)
+
+    /** 输入框的 @ 菜单需要窗口外的附件，但不应把整个会话及所有分块读进内存。 */
+    @Query("""
+        SELECT m.id, m.content
+        FROM conversation_messages m JOIN conversations c ON c.id = m.conversation_id
+        WHERE m.conversation_id = :conversationId AND c.deleted_at IS NULL AND m.type = 'user'
+          AND (substr(m.content, 1, length(:prefix)) = :prefix OR
+            (substr(m.content, 1, length(:chunks)) = :chunks AND EXISTS (
+                SELECT 1 FROM agent_text_chunks t
+                WHERE t.owner_table = 'conversation_messages' AND t.owner_id = m.id
+                  AND t.field = 'content' AND t.chunk_index = 0
+                  AND substr(t.content, 1, length(:prefix)) = :prefix
+            )))
+        ORDER BY m.sort_index DESC
+    """)
+    suspend fun filePromptRows(conversationId: String, prefix: String, chunks: String): List<ConversationMessageContent>
 
     @Query("SELECT id, content FROM conversation_messages WHERE conversation_id = :conversationId AND id IN (:messageIds)")
     suspend fun messageContents(conversationId: String, messageIds: List<String>): List<ConversationMessageContent>

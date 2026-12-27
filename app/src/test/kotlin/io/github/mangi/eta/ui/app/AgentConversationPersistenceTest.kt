@@ -23,7 +23,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "en-rUS")
+@Config(sdk = [30, 36], qualifiers = "en-rUS")
 class AgentConversationPersistenceTest {
     @get:org.junit.Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
 

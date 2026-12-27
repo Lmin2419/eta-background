@@ -2255,6 +2255,7 @@
   <string name="wireless_adb_problem_port">Wireless debugging is on but its port wasn\'t found. Check Wi‑Fi, then turn Wireless debugging off and on again</string>
   <string name="wireless_adb_problem_not_paired">The phone no longer recognises PANG (pairing was revoked or app data was cleared). Pair again</string>
   <string name="wireless_adb_problem_timeout">The phone didn\'t respond. Try again</string>
+  <string name="wireless_adb_problem_pairing_unavailable">This phone cannot pair with wireless debugging. Use Root or enable permissions manually.</string>
   <string name="wireless_adb_problem_failed">That didn\'t work. Try again, or use Shizuku instead</string>
   <string name="wireless_adb_channel">Wireless debugging pairing</string>
   <string name="wireless_adb_channel_progress">Wireless debugging progress</string>

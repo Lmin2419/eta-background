@@ -72,6 +72,14 @@ internal class NativeAssistantBackupFile(context: Context) : AssistantBackupStor
 /** Visible-window evidence only; it does not claim to identify a physical power-key press. */
 internal object NativeAssistantWakeEvidence {
     fun recordVisible(context: Context) {
+        if (PowerProbe.testing) {
+            PowerProbe.reached(WakeStage.VISIBLE)
+            return
+        }
+        recordActualWake(context)
+    }
+
+    fun recordActualWake(context: Context) {
         if (!File(context.filesDir, "native_assistant_backup.json").exists()) return
         runCatching { writeAtomic(file(context), tick(context).toJson()) }
     }
@@ -242,7 +250,7 @@ internal object NativeAssistantSettings {
     fun check(context: Context) = run(context, "check")
     fun enable(context: Context) = run(context, "enable")
     fun restore(context: Context) = run(context, "restore")
-    fun confirmWake(context: Context) = run(context, "confirm")
+    fun confirmWake(context: Context, requestRoot: Boolean = true) = run(context, "confirm", requestRoot)
     /** 系统把配置改回去了（HyperOS 重启后常见）：恢复原配置再重新配置一次。 */
     fun reapply(context: Context) = run(context, "reapply")
 
@@ -275,15 +283,20 @@ internal object NativeAssistantSettings {
         return cleared
     }
 
-    private fun run(context: Context, action: String) {
+    private fun run(context: Context, action: String, requestRoot: Boolean = true) {
         if (!working.compareAndSet(false, true)) return
         val app = context.applicationContext
         mutableState.value = mutableState.value.copy(busy = true, error = null)
         scope.launch {
             try {
                 // 自动检查（打开面板、回到页面）不去连 ADB：那可能要临时开关无线调试。只有 Root 时照旧核对。
+                if ((action == "restore" || action == "reapply") && PowerWatch.enabled(app) &&
+                    !PowerWatch.setEnabled(app, false)) {
+                    mutableState.value = mutableState.value.copy(busy = false, error = "COMMAND_RESULT_UNKNOWN")
+                    return@launch
+                }
                 val explicit = action != "refresh"
-                if (explicit) RootAccess.request(app).join()
+                if (explicit && requestRoot) RootAccess.request(app).join()
                 val adbPaired = Prefs.builtinAdbPaired()
                 // 有 su 但还没授权的手机也算 Root 这条（点「开启」时会申请）。
                 val route = when {
@@ -351,6 +364,7 @@ internal object NativeAssistantSettings {
             NativeAssistantWakeEvidence.tick(app)
         }
         fun restoreAll() {
+            PowerLearning.restore(app, via)
             if (HyperPowerBackupFile.exists(app)) hyper.restore()
             if (OplusPowerBackupFile.exists(app)) {
                 if (!oplusReachable) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")

@@ -7,6 +7,7 @@ import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.data.provider.SpeechModelCatalog
+import io.github.mangi.eta.data.provider.SpeechVoiceCatalog
 import io.github.mangi.eta.data.repository.SpeechCredentialsUnavailable
 import java.io.IOException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -73,11 +74,22 @@ internal fun validateSpeechSettings(
                 speechBaseUrl(settings.qwenTts.endpoint())
             }
             TtsProvider.DOUBAO -> {
+                val isV3 = SpeechModelCatalog.isDoubaoTtsV3(resolved.modelId)
                 required(secrets.doubaoTts, R.string.voice_i18n_field_doubao_tts_credentials, "豆包播报凭据")
-                required(resolved.modelId, R.string.voice_i18n_field_doubao_resource_id, "资源 ID")
-                required(settings.doubaoVoice, R.string.voice_i18n_field_voice, "音色")
-                speechBaseUrl(settings.doubaoTts.baseUrl)
-                if (settings.doubaoTts.legacyAuth) {
+                if (isV3) {
+                    if (SpeechVoiceCatalog.needsDoubaoVoiceSelection(settings.doubaoVoice, resolved.voiceGroup)) {
+                        throw SpeechFailure(
+                            SpeechErrorCode.CONFIGURATION,
+                            AppStrings.get(R.string.voice_i18n_doubao_tts_voice_not_found, "这个音色已不可用，请重新选择。"),
+                        )
+                    }
+                    required(resolved.modelId, R.string.voice_i18n_field_tts_model, "语音模型")
+                } else {
+                    required(resolved.modelId, R.string.voice_i18n_field_doubao_resource_id, "资源 ID")
+                }
+                required(SpeechModelCatalog.voiceFor(settings, TtsProvider.DOUBAO), R.string.voice_i18n_field_voice, "音色")
+                speechBaseUrl(settings.doubaoTts.resolvedTtsBaseUrl(isV3))
+                if (!isV3 && settings.doubaoTts.legacyAuth) {
                     required(settings.doubaoTts.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
                 }
             }

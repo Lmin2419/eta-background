@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.importer
 
+import io.github.mangi.eta.core.compat.readAtMost
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
@@ -54,7 +55,7 @@ internal object ExternalChatReader {
         }
         try {
             val source = PushbackInputStream(Bounded(input, limits.bytes, check), 4)
-            val signature = source.readNBytes(4)
+            val signature = source.readAtMost(4)
             source.unread(signature)
             var count = 0
             var recognized = false

@@ -71,8 +71,12 @@ internal object EtaToastCenter {
     private val visibleHosts = java.util.concurrent.atomic.AtomicInteger(0)
     private val ids = java.util.concurrent.atomic.AtomicLong(0)
 
-    fun show(context: android.content.Context, text: CharSequence, duration: Int = android.widget.Toast.LENGTH_SHORT) {
-        if (visibleHosts.get() > 0) state.value = Item(ids.incrementAndGet(), text.toString(), duration == android.widget.Toast.LENGTH_LONG)
+    // 刚打开系统设置时宿主还没收到 onStop，提示需要跟到新页面。
+    fun show(
+        context: android.content.Context, text: CharSequence,
+        duration: Int = android.widget.Toast.LENGTH_SHORT, leavingApp: Boolean = false,
+    ) {
+        if (!leavingApp && visibleHosts.get() > 0) state.value = Item(ids.incrementAndGet(), text.toString(), duration == android.widget.Toast.LENGTH_LONG)
         else android.widget.Toast.makeText(context, text, duration).show()
     }
 

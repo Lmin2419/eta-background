@@ -95,8 +95,7 @@ internal object EtaRefreshRate {
         "animation" to FrameMetrics.ANIMATION_DURATION, "layout" to FrameMetrics.LAYOUT_MEASURE_DURATION,
         "draw" to FrameMetrics.DRAW_DURATION, "sync" to FrameMetrics.SYNC_DURATION,
         "commands" to FrameMetrics.COMMAND_ISSUE_DURATION, "swap" to FrameMetrics.SWAP_BUFFERS_DURATION,
-        "gpu" to FrameMetrics.GPU_DURATION,
-    )
+    ) + if (android.os.Build.VERSION.SDK_INT >= 31) listOf("gpu" to FrameMetrics.GPU_DURATION) else emptyList()
 
     /** 赶不上 120 帧的那些帧，时间花在了哪一步：平均各多少毫秒。只留在诊断报告里。 */
     internal class SlowFrames(private val names: List<String>) {

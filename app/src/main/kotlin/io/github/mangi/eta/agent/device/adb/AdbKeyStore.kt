@@ -52,7 +52,7 @@ internal object AdbKeyStore {
         return key to true
     }
 
-    /** 用系统 KeyStore 里的密钥加密；[purpose] 写明是哪把钥匙，拿错了解不开。鸿蒙通道的钥匙也用它。 */
+    /** 用系统 KeyStore 里的密钥加密；[purpose] 写明是哪把钥匙，拿错了解不开。 */
     internal fun seal(plain: ByteArray, purpose: String): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, wrapKey(create = true))

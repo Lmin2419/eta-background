@@ -1,0 +1,24 @@
+<resources>
+    <string name="island42_question">這台是鴻蒙手機嗎？</string>
+    <string name="island42_yes">是，鴻蒙</string>
+    <string name="island42_no">不是</string>
+    <string name="island42_note">選擇會影響權限提示、進度顯示方式和膠囊位置。</string>
+    <string name="island42_switch">切換到安卓？</string>
+    <string name="island42_confirm">懸浮窗會挪到狀態列下方。</string>
+    <string name="island42_camera">圍著鏡頭 · %1$s</string>
+    <string name="island42_below">狀態列下方 · %1$s</string>
+    <string name="island42_copy">複製位置和原因</string>
+    <string name="island42_copy_failed">無法複製位置和原因</string>
+    <string name="island42_access">無障礙浮層</string>
+    <string name="island42_host">卓易通</string>
+    <string name="island42_unknown">沒認出卓易通</string>
+    <string name="island42_android">你選了安卓</string>
+    <string name="island42_manual">你選了放下面</string>
+    <string name="island42_no_camera">沒有鏡頭位置</string>
+    <string name="island42_narrow">鏡頭兩邊放不下</string>
+    <string name="island42_no_access">無障礙服務未開啟</string>
+    <string name="island42_fix">這是鴻蒙手機，放到鏡頭位置</string>
+    <string name="island42_enable">去開無障礙</string>
+    <string name="island42_unavailable">打不開無障礙設定</string>
+    <string name="island42_allow">還需要懸浮窗權限才能顯示膠囊。</string>
+</resources>

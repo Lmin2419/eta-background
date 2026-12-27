@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import androidx.core.content.edit
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -19,10 +20,22 @@ internal fun rememberExecutionNotificationRequest(): () -> Unit {
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     return {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+        if (android.os.Build.VERSION.SDK_INT < 33) {
+            if (!context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled() &&
+                !preferences.getBoolean("shown_system_notifications", false)) {
+                val opened = runCatching {
+                    context.startActivity(io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker.notificationSettingsIntent(context))
+                }.recoverCatching {
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", context.packageName, null))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                if (opened.isSuccess) preferences.edit { putBoolean("shown_system_notifications", true) }
+            }
+        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             !preferences.getBoolean("requested", false)
         ) {
-            preferences.edit().putBoolean("requested", true).apply()
+            preferences.edit { putBoolean("requested", true) }
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }

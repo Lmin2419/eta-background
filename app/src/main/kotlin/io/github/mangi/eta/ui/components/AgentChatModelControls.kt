@@ -1,11 +1,7 @@
 package io.github.mangi.eta.ui.components
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -75,10 +71,8 @@ internal fun AgentContextUsageButton(
     var anchor by remember { mutableStateOf(Rect.Zero) }
     val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(EtaTheme.motion.medium), label = "contextRing")
     val motion = EtaTheme.motion
-    val breath = if (backgroundCompacting && !motion.reduceMotion) {
-        rememberInfiniteTransition(label = "compactDot").animateFloat(0.35f, 1f,
-            infiniteRepeatable(tween(EtaTheme.motion.breathing, easing = LinearEasing), RepeatMode.Reverse), label = "breath")
-    } else null
+    val breath = rememberDrawPhasePulse(backgroundCompacting, minAlpha = 0.35f,
+        halfPeriodMs = motion.breathing, easing = LinearEasing)
     // 用量接近满时弧线转为提醒色；其余时候只用品牌色这一处。
     val arc = if (progress >= 0.95f) colors.danger else colors.brand
     val track = colors.outline

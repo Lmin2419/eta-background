@@ -81,7 +81,7 @@ internal fun Modifier.etaSheetFog(color: Color, scrolled: () -> Boolean) = drawW
 @Composable
 private fun FogBand(backdrop: LayerBackdrop?, color: Color, top: Boolean, modifier: Modifier = Modifier) {
     val brush = remember(color, top) { fogBrush(color, top) }
-    val blur = if (backdrop == null || !LocalBlurEnabled.current) Modifier else Modifier.progressiveTextureBlur(
+    val blur = if (backdrop == null || !LocalBlurEnabled.current || !isRuntimeShaderSupported()) Modifier else Modifier.progressiveTextureBlur(
         backdrop = backdrop, shape = RectangleShape, gradient = if (top) ProgressiveBlur.Top else ProgressiveBlur.Bottom,
         blurRadius = 12f, colors = BlurColors(blendColors = emptyList()),
     )

@@ -1,14 +1,12 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.components.rememberLoopViewport
+import io.github.mangi.eta.ui.components.rememberSteppedPhase
 import io.github.mangi.eta.ui.components.EtaRollingNumber
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,7 +65,6 @@ import androidx.compose.ui.util.lerp
 import io.github.mangi.eta.ui.components.EtaAnimatedContent as AnimatedContent
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.StatusRing
-import io.github.mangi.eta.ui.components.clockOffset
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -414,13 +411,15 @@ private fun StepRing(fraction: Float, moving: Boolean) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
     val swept = animateFloatAsState(fraction.coerceIn(0f, 1f), motion.morph(), label = "capsule_steps")
-    val glide = if (!moving || motion.reduceMotion || !overlayStarted()) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
-        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing), initialStartOffset = clockOffset(motion.ringBreathMillis)), label = "capsule_glide")
+    val viewport = rememberLoopViewport()
+    val glide = if (moving && viewport.visible && overlayStarted()) {
+        rememberSteppedPhase(motion.ringBreathMillis, fullRate = true, clocked = true)
+    } else null
     val track = colors.textPrimary.copy(alpha = 0.12f)
     val aurora = colors.aurora
     // 浅色底上用浅橘：纯白会和背景混在一起，看着像断了一截。
     val shine = if (colors.isDark) Color.White.copy(alpha = 0.85f) else aurora.honey
-    Box(Modifier.fillMaxSize().drawWithCache {
+    Box(Modifier.fillMaxSize().then(viewport.modifier).drawWithCache {
         val width = 2.dp.toPx()
         val round = Stroke(width, cap = StrokeCap.Round)
         val box = Size(size.width - width, size.height - width)

@@ -3,9 +3,6 @@ package io.github.mangi.eta.agent.accessibility
 import android.content.Context
 import android.os.SystemClock
 import io.github.mangi.eta.EtaApp
-import io.github.mangi.eta.agent.device.HarmonyContainer
-import io.github.mangi.eta.agent.device.RootShellDeviceController
-import io.github.mangi.eta.agent.device.harmony.HarmonyLink
 import io.github.mangi.eta.core.AndroidAgentLogger
 
 /**
@@ -16,11 +13,6 @@ import io.github.mangi.eta.core.AndroidAgentLogger
  */
 object AgentAccessibilityKeeper {
     internal fun ensureEnabledForGuiOperation(context: Context): AccessibilityEnableResult {
-        // 纯血鸿蒙里没有无障碍，操作屏幕走手机自己的调试通道；断了就在这里重连。
-        if (!AgentAccessibilityService.isAvailable() && HarmonyContainer.active(context)) {
-            return if (HarmonyLink.ensure(context)) AccessibilityEnableResult.available(recoveryRequested = false)
-            else AccessibilityEnableResult.failure("ACCESSIBILITY_UNAVAILABLE", RootShellDeviceController.HARMONY_LINK_LOST, recoveryRequested = false)
-        }
         val startedAt = SystemClock.elapsedRealtime()
         val result = ensureAvailable(
             serviceAvailable = AgentAccessibilityService::isAvailable,

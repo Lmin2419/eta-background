@@ -13,17 +13,47 @@ stage() { echo "::notice::$1"; echo "$1" >> "$report/phases.txt"; }
 stage boot
 : "${ANDROID_HOME:?}"
 : "${RUNNER_TEMP:?}"
+api=${API_LEVEL:-36}
 export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
+graphics=(-gpu swiftshader_indirect)
+isolated=false
+if [[ "$api" == 36 && ( "$SUITE" == pages || "$SUITE" == watch ) ]]; then
+  # The emulator process (not the instrumented app) exited with SIGSEGV
+  # under gfxstream in both suites. Keep GPU rendering through SwiftShader
+  # GLES; avoid restoring stale handles or starting a guest Vulkan context.
+  isolated=true
+  graphics=(-gpu swiftshader -feature -Vulkan)
+  ANDROID_AVD_HOME="$(mktemp -d "$RUNNER_TEMP/eta-$SUITE.XXXXXXXX")"
+  stage "$SUITE-fresh-avd"
+  stage swiftshader-gles
+fi
 mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
-image='system-images;android-36;google_apis;x86_64'
-sdkmanager "emulator" "$image"
+[[ "$api" == 30 || "$api" == 36 || "$api" == 37 ]] || exit 64
+image="system-images;android-$api;google_apis;x86_64"
+if [[ "$api" == 37 ]]; then
+  image="system-images;android-37.0;google_apis;x86_64"
+  sdkmanager "emulator"
+  sdkmanager --channel=3 "$image"
+else
+  sdkmanager "emulator" "$image"
+fi
 snap=(-snapshot pristine -no-snapshot-save)
-if [[ ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
+# Android 11 Quick Boot across runner CPUs can restore sys.boot_completed=1
+# while the window service is dead. Recreate this disposable AVD from its SDK
+# image only. No retry of the application or reuse of a failed guest.
+if [[ "$api" == 30 || ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
   echo no | avdmanager create avd -n eta_smoke -k "$image" --force
-  # WindowManager caps override height to 3x the physical panel (default 640).
+  # API 30 limits wm size overrides to twice the physical panel. Keep the
+  # 1768x2208 assertion and raise the test hardware width instead of cropping it.
   config="$ANDROID_AVD_HOME/eta_smoke.avd/config.ini"
   sed -i -E '/^(hw.lcd.(width|height)|skin.(name|path)) *=/d' "$config"
-  printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
+  if [[ "$api" == 30 ]]; then
+    printf 'hw.lcd.width=900\nhw.lcd.height=1600\nskin.name=900x1600\nskin.path=900x1600\n' >> "$config"
+  elif [[ "$api" == 37 && ( "$SUITE" == overlay || "$SUITE" == wake-ui ) ]]; then
+    printf 'hw.lcd.width=1100\nhw.lcd.height=1600\nskin.name=1100x1600\nskin.path=1100x1600\n' >> "$config"
+  else
+    printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
+  fi
   snap=(-no-snapshot-load -no-snapshot-save -wipe-data)
 fi
 cache="$ANDROID_AVD_HOME"
@@ -93,7 +123,7 @@ finish_host() {
   exit "$code"
 }
 "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
-  -no-boot-anim "${snap[@]}" -gpu swiftshader_indirect -accel on >"$emulator_log" 2>&1 &
+  -no-boot-anim "${snap[@]}" "${graphics[@]}" -accel on >"$emulator_log" 2>&1 &
 pid=$!
 trap finish_host EXIT
 if ! timeout 200 adb -s "$ANDROID_SERIAL" wait-for-device; then
@@ -107,9 +137,16 @@ for attempt in {1..100}; do
   sleep 2
 done
 [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] || { echo "AVD boot timed out"; exit 1; }
+sdk=$(adb -s "$ANDROID_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')
+abis=$(adb -s "$ANDROID_SERIAL" shell getprop ro.product.cpu.abilist | tr -d '\r')
+printf 'image=%s sdk=%s abi=%s\n' "$image" "$sdk" "$abis" | tee "$report/device.txt"
+[[ "$sdk" == "$api" ]] || { echo "::error::snapshot API mismatch"; exit 1; }
+[[ ",$abis," == *,arm64-v8a,* ]] || { echo "::error::image lacks arm64-v8a translation"; exit 1; }
+adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$report/power-button-long-press.txt"
+adb -s "$ANDROID_SERIAL" shell dumpsys window policy | grep -i LongPressOnPowerBehavior >> "$report/power-button-long-press.txt" || true
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
-if [[ ${snap[0]} == -no-snapshot-load ]]; then
+if [[ "$api" == 36 && "$isolated" == false && ${snap[0]} == -no-snapshot-load ]]; then
   adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
   test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
   # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.
@@ -125,6 +162,40 @@ host_diagnostics "$host_label-boot" || true
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
+  watch)
+    [[ "$api" == 36 || "$api" == 37 ]]
+    stage watch
+    adb install -t "$1"
+    python3 etax/engine/smoke/watch42.py "$1" ;;
+  power|power-boot|power-exceptions|power-audio)
+    [[ "$api" == 37 ]]
+    stage "$SUITE"
+    adb install -t "$1"
+    if [[ "$SUITE" == power-audio ]]; then adb install -t app/build/outputs/apk/androidTest/debug/*.apk; fi
+    python3 etax/engine/smoke/power42.py ;;
+  ops-root|ops-shell)
+    [[ "$sdk" == "$api" ]]
+    stage "$SUITE"
+    /usr/bin/python3 etax/engine/smoke/operations42.py --api "$api" --identity "${SUITE#ops-}" --serial "$ANDROID_SERIAL" \
+      --apk "$1" --fixture build/fixture.apk --out "$report/$SUITE" ;;
+  exam39)
+    [[ "$api" == 30 ]]
+    stage exam39
+    adb install -t "$1"
+    adb install -t build/fixture.apk
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell am instrument -w -e suite exam39 "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK'
+    grep -E 'exam39=passed=20/20 ' "$report/result.txt" ;;
+  accessops)
+    [[ "$sdk" == "$api" ]]
+    adb install -t "$1"
+    adb install -t build/fixture.apk
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage accessops
+    adb shell am instrument -w -e suite accessops "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK'
+    grep -E 'accessops=step=10 .*passed=10/10' "$report/result.txt"
+    adb exec-out run-as "$pkg" cat files/accessops.png > "$report/accessops.png"
+    test -s "$report/accessops.png" ;;
   root|shell)
     stage "six-$SUITE"
     /usr/bin/python3 etax/engine/smoke/run.py --identity "$SUITE" --serial "$ANDROID_SERIAL" \
@@ -170,6 +241,22 @@ case "$SUITE" in
         adb shell settings delete secure enabled_accessibility_services
         adb shell settings put secure accessibility_enabled 0
         adb shell settings get secure accessibility_enabled | tr -d '\r' | grep -Fx 0
+        if [[ "$api" -ge 36 && "$dim" == 832* ]]; then
+          # The secure settings write alone does not prove AccessibilityManager
+          # has finished detaching the preceding 1768x2208 fixture.
+          cleared=no
+          for attempt in {1..25}; do
+            if adb shell dumpsys accessibility | tr -d '\r' | awk '
+                $1 ~ /^(Bound|Enabled|Binding|Crashed)$/ && $2 == "services:{}" { seen[$1]=1 }
+                END { exit !(seen["Bound"] && seen["Enabled"] && seen["Binding"] && seen["Crashed"]) }'; then
+              cleared=yes
+              break
+            fi
+            sleep 0.2
+          done
+          [[ "$cleared" == yes ]] || { echo "::error::Previous overlay service not cleared"; exit 1; }
+          stage overlay-detached
+        fi
       fi
       adb shell wm size "$dim"
       hole=yes
@@ -178,6 +265,10 @@ case "$SUITE" in
       else
         stage "system-hole-$dim"
         cutout=com.android.internal.display.cutout.emulation.hole
+        if [[ "$api" == 30 ]] && ! adb shell cmd overlay list | grep -F "$cutout"; then
+          cutout=com.android.internal.display.cutout.emulation.tall
+        fi
+        echo "$cutout" >> "$report/cutouts.txt"
         adb shell cmd overlay enable-exclusive --category "$cutout"
         adb shell cmd overlay list | grep -F "[x] $cutout"
       fi
@@ -186,7 +277,13 @@ case "$SUITE" in
       grep -Fx "Override size: $dim" "$report/$dim-size.txt"
       dest="$report/$dim"
       mkdir -p "$dest"
-      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+      labels=(appear expanded collapsed fullscreen restored rotate1 rotate0 finished)
+      fold=no
+      if [[ "$api" == 37 && "$dim" == 832* ]]; then
+        fold=yes
+        labels+=(outer inner refolded)
+      fi
+      for label in "${labels[@]}"; do
         adb shell run-as "$pkg" rm -f "files/$label.png" "files/$label.txt"
       done
       adb shell rm -f /sdcard/clip.mp4
@@ -198,10 +295,13 @@ case "$SUITE" in
         832*) video=416x1134 ;;
       esac
       stage "overlay-$dim"
+      if [[ "$api" == 30 && "$hole" == yes ]]; then
+        adb shell run-as "$pkg" rm -f files/island-shade.png
+      fi
       overlay_anrs > "$dest/anr-before.txt"
       adb shell screenrecord --size "$video" --bit-rate 3000000 --time-limit 90 /sdcard/clip.mp4 &
       recorder=$!
-      adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
+      adb shell am instrument -w -e suite overlay -e cutout "$hole" -e fold "$fold" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
       if ! grep -q 'result=OK' "$dest/result.txt"; then
         echo "::error::overlay-$dim instrument did not finish normally"
         failures=1
@@ -209,6 +309,10 @@ case "$SUITE" in
         adb shell dumpsys activity exit-info "$pkg" | grep -Eo 'reason=[0-9]+ *\([a-zA-Z_ ]+\)' \
           | head -3 | tee "$dest/exit-reasons.txt" || true
         adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -8 || true
+      fi
+      if [[ "$api" == 30 && "$hole" == yes ]]; then
+        adb exec-out run-as "$pkg" cat files/island-shade.png > "$dest/island-shade.png"
+        grep 'islandShade42=systemui' "$dest/result.txt" && test -s "$dest/island-shade.png" || failures=1
       fi
       overlay_anrs > "$dest/anr-after.txt"
       if ! cmp -s "$dest/anr-before.txt" "$dest/anr-after.txt"; then
@@ -221,14 +325,14 @@ case "$SUITE" in
       wait "$recorder"
       adb pull /sdcard/clip.mp4 "$dest/"
       ffmpeg -loglevel error -i "$dest/clip.mp4" -vf "fps=6,scale=360:-2" "$dest/f-%03d.png"
-      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+      for label in "${labels[@]}"; do
         for ext in txt png; do
           if adb shell run-as "$pkg" test -f "files/$label.$ext"; then
             adb exec-out run-as "$pkg" cat "files/$label.$ext" > "$dest/$label.$ext"
           fi
         done
       done
-      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+      for label in "${labels[@]}"; do
         if [[ ! -s "$dest/$label.png" || ! -s "$dest/$label.txt" ]]; then
           echo "::error::overlay-$dim missing evidence for $label"
           failures=1
@@ -236,6 +340,77 @@ case "$SUITE" in
       done
     done
     exit "$failures" ;;
+  accessibility)
+    adb install -t "$1"
+    adb install -t build/fixture.apk
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage accessibility-only
+    ok=0
+    adb shell am instrument -w -e suite accessibility "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK' || ok=1
+    for file in access-0.png access-1.png; do
+      adb exec-out run-as "$pkg" cat "files/$file" > "$report/$file"
+      test -s "$report/$file" || ok=1
+    done
+    exit "$ok" ;;
+  wake-ui)
+    [[ "$api" == 37 ]]
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage wake-ui
+    # Match 391dp / 733dp on the two synthetic displays. At the AVD's
+    # 160dpi default both screens incorrectly select the tablet layout.
+    adb shell wm density 480
+    adb shell wm density | tr -d '\r' | grep -Fx 'Override density: 480'
+    adb shell settings put system font_scale 2.0
+    adb shell settings get system font_scale | tr -d '\r' | grep -Fx 2.0
+    adb shell wm user-rotation lock 0
+    sleep 2
+    ok=0
+    adb shell am instrument -w -e suite wake-ui "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK' || ok=1
+    for locale in en zh-Hans zh-Hant; do
+      for mode in LIGHT DARK; do
+        for size in outer inner; do
+          label="wake-$locale-$mode-$size"
+          grep -F "wakeUi42=$label " "$report/result.txt" | grep -F 'font=2.0' || ok=1
+          for variant in "$label" "$label-guide" "$label-primary"; do
+            if adb shell run-as "$pkg" test -s "files/$variant.png"; then
+              adb exec-out run-as "$pkg" cat "files/$variant.png" > "$report/$variant.png"
+              test -s "$report/$variant.png" || ok=1
+            else
+              echo "::error::Missing $variant"
+              ok=1
+            fi
+          done
+        done
+      done
+    done
+    exit "$ok" ;;
+  wireless)
+    [[ "$api" == 37 && "$(adb shell id -u | tr -d '\r')" == 2000 ]]
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage post-connection-grants
+    adb shell am instrument -w -e suite wireless "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK'
+    grep 'wireless42=post-connection-shell checked=' "$report/result.txt" ;;
+  vivo)
+    [[ "$api" == 30 || "$api" == 37 ]]
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage vivo-debug-only
+    ok=0
+    adb shell am instrument -w -e suite vivo "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK' || ok=1
+    labels=(locale-en locale-zh-Hans locale-zh-Hant ordinary-permissions vivo-initial vivo-permissions vivo-permissions-bottom vivo-wake vivo-guide)
+    if [[ "$api" == 37 ]]; then labels+=(vivo_start vivo_popup vivo_lock); fi
+    for label in "${labels[@]}"; do
+      if adb shell run-as "$pkg" test -s "files/$label.png"; then
+        adb exec-out run-as "$pkg" cat "files/$label.png" > "$report/$label.png"
+        test -s "$report/$label.png" || ok=1
+      else
+        echo "::error::Missing $label"
+        ok=1
+      fi
+    done
+    exit "$ok" ;;
   pages)
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
@@ -293,6 +468,35 @@ assert len(set(foreground_frames.values())) == len(ready), "duplicate or missing
 print("PNG frames:", len(names))
 PYTHON
     ;;
+  retirement)
+    [[ "$api" == 36 || "$api" == 37 ]]
+    collect_islands() {
+      local mark=$1 kind
+      grep -E '^INSTRUMENTATION_STATUS: island42=(phone|desktop) x=-?[0-9]+ y=-?[0-9]+ w=[0-9]+ h=[0-9]+' \
+        "$report/$mark.txt" | tr -d '\r' > "$report/$mark-geometry.txt"
+      for kind in phone desktop; do
+        grep -Fq "island42=$kind " "$report/$mark-geometry.txt"
+        adb exec-out run-as "$pkg" cat "files/upgrade-$kind.png" > "$report/$mark-$kind.png"
+        test -s "$report/$mark-$kind.png"
+        adb shell run-as "$pkg" rm "files/upgrade-$kind.png"
+      done
+    }
+    stage retirement-old
+    adb install -t prior/app/build/outputs/apk/debug/*.apk
+    adb install -t prior/app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
+    adb shell am instrument -w "$pkg.test/io.github.mangi.eta.BeforeRetirement42" | tee "$report/seed.txt" | grep 'seed42=OK'
+    collect_islands seed
+    stage retirement-upgrade
+    adb install -r -t "$1"
+    adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
+    for pass in first reopen; do
+      stage "retirement-$pass"
+      adb shell am instrument -w -e suite retirement42 "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/$pass.txt" | grep 'result=OK'
+      collect_islands "$pass"
+    done
+    diff -u "$report/seed-geometry.txt" "$report/first-geometry.txt"
+    diff -u "$report/seed-geometry.txt" "$report/reopen-geometry.txt" ;;
   recovery)
     stage upgrade-old
     adb install -t old/app/build/outputs/apk/debug/*.apk
@@ -306,37 +510,71 @@ PYTHON
     adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
     driver verify
     mv "$report/verify.txt" "$report/after-upgrade.txt"
+    # Only an explicit device-side "no match" is absence. A broken transport,
+    # missing pidof or empty reply must never satisfy the process-loss checks.
+    recovery_pid() {
+      local value
+      value=$(adb shell "pidof '$pkg' || { test \$? -eq 1 && echo absent; }" | tr -d '\r') || return 1
+      [[ "$value" == absent || "$value" =~ ^[1-9][0-9]*$ ]] || return 1
+      printf '%s' "$value"
+    }
+    interrupt_recovery_app() {
+      local target=$1 current name signal=9 masks mask n qemu
+      [[ "$target" =~ ^[1-9][0-9]*$ && "$target" != 1 ]]
+      [[ "$ANDROID_SERIAL" == emulator-5554 && "$pkg" == io.github.mangi.etax && "$sdk" == "$api" ]]
+      qemu=$(adb shell getprop ro.kernel.qemu | tr -d '\r')
+      [[ "$qemu" == 1 ]]
+      current=$(recovery_pid)
+      [[ "$current" == "$target" ]]
+      if [[ "$sdk" == 30 ]]; then
+        # Android 11 runas_app permits signal but lacks sigkill. Use the default
+        # terminating disposition only: no handler, ignored or blocked SIGTERM.
+        signal=15
+        masks=$(adb shell run-as "$pkg" cat "/proc/$target/status" | tr -d '\r' |
+          awk '$1 == "SigCgt:" || $1 == "SigIgn:" || $1 == "SigBlk:" { seen[$1] = $2 }
+            END { print seen["SigCgt:"], seen["SigIgn:"], seen["SigBlk:"] }')
+        [[ "$masks" =~ ^[[:xdigit:]]+[[:space:]][[:xdigit:]]+[[:space:]][[:xdigit:]]+$ ]]
+        for mask in $masks; do
+          [[ ${#mask} -ge 4 ]]
+          (( (16#${mask: -4} & 0x4000) == 0 )) || { stage recovery-term-not-default; return 1; }
+        done
+      fi
+      name=$(adb exec-out run-as "$pkg" cat "/proc/$target/cmdline" | tr '\000' '\n' | sed -n '1p')
+      current=$(recovery_pid)
+      [[ "$name" == "$pkg" && "$current" == "$target" ]]
+      stage "process-loss-signal-$target"
+      stage "recovery-signal-$signal"
+      adb shell run-as "$pkg" kill "-$signal" "$target"
+      for n in {1..25}; do
+        current=$(recovery_pid)
+        [[ "$current" == absent ]] && return 0
+        [[ "$current" == "$target" ]] || { stage unexpected-restart; return 1; }
+        sleep 0.2
+      done
+      stage recovery-process-still-alive
+      return 1
+    }
     # Instrumentation.finish reports OK before its MainActivity necessarily exits.
     # Do not deliver the launch to that dying activity or kill a replacement process.
     stage wait-for-verify-exit
     for n in {1..50}; do
-      # Handle pidof's "no match" on the device. Transport failures must still fail.
-      active=$(adb shell "pidof '$pkg' || test \$? -eq 1" | tr -d '\r')
-      [[ -z "$active" ]] && break
+      active=$(recovery_pid)
+      [[ "$active" == absent ]] && break
       sleep 0.2
     done
-    if [[ -n "$active" ]]; then stage verify-still-running; exit 1; fi
+    if [[ "$active" != absent ]]; then stage verify-still-running; exit 1; fi
     stage process-loss
     adb shell am start -W -n "$component" | tee "$report/loss-start.txt"
     grep -Eq '^LaunchState: COLD[[:space:]]*$' "$report/loss-start.txt"
-    previous=$(adb shell pidof "$pkg" | tr -d '\r')
+    previous=$(recovery_pid)
     [[ "$previous" =~ ^[1-9][0-9]*$ ]]
     sleep 2
     adb shell input keyevent HOME
-    [[ "$(adb shell pidof "$pkg" | tr -d '\r')" == "$previous" ]]
-    # Only the debug app on this disposable device. am kill skips foreground services.
-    name=$(adb exec-out run-as "$pkg" cat "/proc/$previous/cmdline" | tr '\000' '\n' | sed -n '1p')
-    [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
-    stage "process-loss-signal-$previous"
-    adb shell run-as "$pkg" kill -9 "$previous"
-    for n in {1..25}; do
-      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]] && break
-      sleep 0.2
-    done
-    [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]]
+    interrupt_recovery_app "$previous"
     stage process-loss-confirmed
     sleep 2
-    if adb shell pidof "$pkg"; then stage unexpected-restart; exit 1; fi
+    active=$(recovery_pid)
+    if [[ "$active" != absent ]]; then stage unexpected-restart; exit 1; fi
     stage relaunch-after-loss
     adb shell am start -W -n "$component"
     sleep 3
@@ -350,17 +588,15 @@ PYTHON
       adb shell am instrument -w -e suite "$kind" "$pkg.test/io.github.mangi.eta.SmokeDriver" > "$report/$kind.txt" &
       session=$!
       for n in {1..120}; do
-        owner=$(adb exec-out run-as "$pkg" cat "files/$kind.ready" 2>/dev/null || true)
-        [[ "$owner" =~ ^[1-9][0-9]*$ ]] && break
+        owner=$(adb shell "run-as '$pkg' sh -c 'if [ -s files/$kind.ready ]; then cat files/$kind.ready; fi'" | tr -d '\r')
         kill -0 "$session"
+        [[ "$owner" =~ ^[1-9][0-9]*$ ]] && break
         sleep 0.25
       done
-      [[ "$owner" =~ ^[1-9][0-9]*$ && "$(adb shell pidof "$pkg" | tr -d '\r')" == "$owner" ]]
-      name=$(adb exec-out run-as "$pkg" cat "/proc/$owner/cmdline" | tr '\000' '\n' | sed -n '1p')
-      [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
-      adb shell run-as "$pkg" kill -9 "$owner"
-      wait "$session" || true
-      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$owner" ]]
+      interrupt_recovery_app "$owner"
+      wait "$session"
+      active=$(recovery_pid)
+      [[ "$active" == absent ]]
       adb shell am start -W -n "$component"
       sleep 4
       adb exec-out screencap -p > "$report/$kind.png"

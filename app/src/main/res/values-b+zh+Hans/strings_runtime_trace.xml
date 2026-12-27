@@ -297,7 +297,6 @@
     <plurals name="trace_res_image_count">
         <item quantity="other">%1$d 张图片</item>
     </plurals>
-    <string name="trace_res_has_more">还有更多</string>
     <string name="trace_res_partial_scope">采集范围有限</string>
     <string name="trace_res_truncated">已截断</string>
     <string name="trace_res_launch_unconfirmed">已请求打开，待确认</string>
@@ -732,6 +731,7 @@
     <string name="runtime_err_finished_recover">任务已结束，请恢复完整结果</string>
     <string name="runtime_err_fgs_start_failed">无法启动后台执行服务，请返回 PANG 后重试</string>
     <string name="runtime_err_result_transfer_failed">完整结果传输失败，已保存的历史未删除。请重新打开会话恢复。</string>
+    <string name="runtime_lock_pause_android11">安卓 11 上锁屏后会暂停，打开手机后点继续。</string>
     <string name="runtime_detail_gui_paused">手机操作已暂停</string>
     <string name="runtime_err_rewrite_roleplay_only">只有角色会话可以改写角色回复</string>
     <string name="runtime_err_rewrite_target_missing">缺少有效的角色回复目标</string>

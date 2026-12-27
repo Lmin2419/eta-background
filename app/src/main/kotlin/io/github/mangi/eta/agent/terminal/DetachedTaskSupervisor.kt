@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.mangi.eta.agent.device.RootAccess
 
 /**
  * 守护任务（detached task）宿主：启动脱离任何命令会话进程组的长驻进程，并托管其生命周期。
@@ -486,7 +487,7 @@ internal class DetachedTaskSupervisor(
         }
         val process = runCatching {
             val builder = if (identity == "root") {
-                ProcessBuilder("su", "-c", payload)
+                RootAccess.processBuilder(payload)
             } else {
                 ProcessBuilder("sh", "-c", payload)
             }

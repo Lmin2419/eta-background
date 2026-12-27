@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.contextmenu.data.ProcessTextKey
+import androidx.compose.foundation.text.contextmenu.data.TextContextMenuComponent
+import androidx.compose.foundation.text.contextmenu.modifier.filterTextContextMenuComponents
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import io.github.mangi.eta.ui.voice.LocalSpeechPlayback
@@ -143,6 +146,9 @@ internal fun recentAssistantRounds(messages: List<AgentChatMessageUi>): List<Age
     val start = messages.indices.filter { messages[it] is UserMessageUi }.takeLast(3).firstOrNull() ?: 0
     return messages.subList(start, messages.size)
 }
+
+// Foundation 的外部选词操作直接从 Service 启动 Activity，缺少 NEW_TASK；保留复制、粘贴等本地菜单。
+internal fun allowPanelTextAction(item: TextContextMenuComponent) = item.key !is ProcessTextKey
 
 @Composable
 internal fun EtaVoicePanel(
@@ -256,6 +262,7 @@ internal fun EtaVoicePanel(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .filterTextContextMenuComponents(::allowPanelTextAction)
             .graphicsLayer {
                 alpha = if (handoffRunning && exitRequested) {
                     (exitProgress.value / motion.voiceInkThreshold).coerceIn(0f, 1f)
@@ -723,6 +730,9 @@ private fun BoxWithConstraintsScope.AssistantPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // 旧系统窗口先扣掉系统栏。长回复已占满时，先量会增高的听写栏，
+                // 消息区只取剩余高度，避免停止按钮被挤成零高。
+                .then(if (android.os.Build.VERSION.SDK_INT < 33) Modifier.weight(1f, fill = false) else Modifier)
                 .height(with(density) { visibleSheetHeightPx.toDp() })
                 .graphicsLayer { alpha = if (hasMessages) 1f else 0f }
                 .nestedScroll(nestedScrollConnection),

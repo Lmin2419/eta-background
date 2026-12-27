@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.device.DisplayOverlay
 import io.github.mangi.eta.agent.overlay.localizedText
 import io.github.mangi.eta.R
 
@@ -29,8 +30,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.View
-import android.window.OnBackInvokedDispatcher
-import android.window.OnBackInvokedCallback
+import io.github.mangi.eta.core.compat.installOverlayBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +71,7 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.overlay.AgentOverlayVisibilityPolicy
+import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.overlay.applyEvent
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunContext
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
@@ -106,6 +107,10 @@ import io.github.mangi.eta.ui.theme.toMiuixColors
  * Hook 入口只发送请求和接收结果；模型调用、工具执行、运行状态浮窗都在本服务中完成。
  */
 internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
@@ -147,7 +152,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private var glowParams: WindowManager.LayoutParams? = null
     private var capsuleParams: WindowManager.LayoutParams? = null
     private var resultCardParams: WindowManager.LayoutParams? = null
-    private var resultCardBack: Pair<OnBackInvokedDispatcher, OnBackInvokedCallback>? = null
+    private var resultCardBack: AutoCloseable? = null
 
     /** 窗口投影所选任务；各运行的流式状态保留在自己的记录中。 */
     private val state = mutableStateOf(AgentOverlayState.Initial)
@@ -155,7 +160,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val ambientState = mutableStateOf(AgentOverlayState.Initial)
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_USER_PRESENT && TaskPreviewRegistry.hasPausedForLock()) {
+                android.widget.Toast.makeText(this@AgentRuntimeService, R.string.runtime_lock_pause_android11,
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                if (Build.VERSION.SDK_INT == 30) TaskPreviewRegistry.onScreenOff()
                 if (finishingCapsule != null) dismissAndStop() else removeAmbientWindows()
             }
             publishExecutionState() // Screen-on never resumes work without the user's action.
@@ -205,6 +215,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
     private val hideToken = Any()
     private var finishingCapsule: ComposeView? = null
+    private val phoneQuestion = PhoneSystemQuestion()
 
     override fun onCreate() {
         super.onCreate()
@@ -219,19 +230,28 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        registerReceiver(screenReceiver, android.content.IntentFilter().apply {
+        androidx.core.content.ContextCompat.registerReceiver(this, screenReceiver, android.content.IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
-        }, Context.RECEIVER_NOT_EXPORTED)
+            if (Build.VERSION.SDK_INT == 30) addAction(Intent.ACTION_USER_PRESENT)
+        }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         AgentOverlayClearance.attach(clearanceHost)
         Prefs.localAgentPreferences()?.let { prefs ->
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                 if (key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED || key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_MODE) {
                     mainHandler.post(::updateKeepScreenOn)
                 }
-                if (key == Prefs.Keys.TASK_PROGRESS_SURFACE) mainHandler.post {
+                val reposition = CapsulePlacement.affectedBy(key, this)
+                if (reposition || key == Prefs.Keys.TASK_PROGRESS_SURFACE) mainHandler.post {
                     if (destroyed) return@post
+                    // 先拿走展开的卡片和旧窗口。只重新发布已有任务，不能换运行实例或中止任务。
+                    if (reposition) {
+                        phoneQuestion.dismiss()
+                        if (finishingCapsule == null) removeCapsuleWindow()
+                    }
                     publishExecutionState()
-                    AgentExecutionService.onProgressSurfaceChanged(this)
+                    if (key == Prefs.Keys.PHONE_SYSTEM || key == Prefs.Keys.TASK_PROGRESS_SURFACE) {
+                        AgentExecutionService.onProgressSurfaceChanged(this)
+                    }
                 }
             }
             localPrefsListener = listener
@@ -303,6 +323,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         resultIo.shutdownNow()
         mainHandler.removeCallbacksAndMessages(null)
         AgentOverlayClearance.detach(clearanceHost)
+        phoneQuestion.dismiss()
         unregisterResultCardBack()
         resultCardView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleCard.remove()
@@ -1409,6 +1430,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (selected != null) {
             if (displayedRun !== selected) bindDisplayedRun(selected)
             state.value = selected.overlayState.copy(status = taskStatus(selected),
+                detailText = if (TaskPreviewRegistry.pausedForLock(selected.runId))
+                    getString(R.string.runtime_lock_pause_android11) else selected.overlayState.detailText,
                 // The foreground permission pause outlives a cancelled owner. Keep its
                 // resume control visible; it is not a second terminal state for that task.
                 phase = if (guiControl.state.value.userPaused) AgentOverlayPhase.PAUSED else selected.presentationPhase())
@@ -1517,6 +1540,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (AgentAccessibilityService.current() == null && !Settings.canDrawOverlays(this)) return
         val wm = overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         windowManager = wm
+        phoneQuestion.showOnce(this, wm, overlayType(), ::createOverlayComposeView)
 
         // ── 氛围光窗口：全屏触摸穿透，彩虹光圈，截图时被 takeScreenshotOfWindow 过滤 ─
         // 2026121102：四周流光只表示「AI 正在动你眼前的屏幕」。后台屏幕、查网页、终端、思考和写回答不拿屏幕操作权，
@@ -1574,7 +1598,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // ── 状态胶囊窗口：围着摄像头（或状态栏下方居中），收起时一句状态，点击展开控制 ─────
         rotationWatcher.start()
         capsulePlace = CapsulePlacement.resolve(this, wm, overlayType())
-        capsuleSplit = HarmonyContainer.active(this)
+        capsuleSplit = HarmonyContainer.active(this) || capsulePlace.island?.compactWindow == true
         val capsule = createOverlayComposeView {
             val part = if (!capsuleSplit) CapsulePart.Whole
                 else if (capsuleExpanded.value && capsuleCard.ready) CapsulePart.Covered else CapsulePart.Rest
@@ -1591,9 +1615,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             AndroidAgentLogger.warnThrottled("runtime_capsule_add_view_failed") {
                 "Agent runtime capsule addView failed: type=${throwable.safeLogType()}"
             }
+            RuntimeDiagnostics.phonePlacement = null
             RuntimeDiagnostics.lastCapsule = "add_failed ${throwable.safeLogType()}"
             return
         }
+        RuntimeDiagnostics.phonePlacement = capsulePlace.diagnostic(capsuleLp.type)
         RuntimeDiagnostics.lastCapsule = "added type=${capsuleLp.type}"
         capsuleView = capsule
         capsuleParams = capsuleLp
@@ -1602,7 +1628,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     /** 胶囊的界面，两个窗口用同一份。[onCard]：画在另开的卡片窗口里。 */
     @Composable
     private fun Capsule(open: Boolean, onCard: Boolean) {
-        val island = capsulePlace.island
+        val island = capsulePlace.forWindow(onCard).island
         val controlRun = displayedRun
         val controlRunId = controlRun?.runId
         // 每次点开重看一遍：任务跑着的时候校正过，提示就不再出现。
@@ -1645,7 +1671,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     /** 卓易通里点开胶囊：在它正上方盖一个够大的窗口，在里面张开。[open]：已经是张开的样子。 */
     private fun showCapsuleCard(open: Boolean = false): Boolean {
         val wm = windowManager ?: return false
-        return capsuleCard.show(wm, open, capsuleLayoutParams(capsuleSize(CapsuleLevel.Card))) {
+        return capsuleCard.show(wm, open, capsuleLayoutParams(capsuleSize(CapsuleLevel.Card), onCard = true)) {
             createOverlayComposeView {
                 capsuleCard.Content(wanted = capsuleExpanded.value, onSettled = ::onCapsuleCollapsedSettled) { Capsule(capsuleExpanded.value && capsuleCard.ready, onCard = true) }
             }
@@ -1686,6 +1712,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         RuntimeDiagnostics.capsuleTaps++
         // 先把窗口扩到展开档再开始动画；收起由胶囊在动画结束后回调 onCollapsedSettled 缩窗。
         if (expand && !openCapsuleWindow()) return
+        if (expand) DisplayOverlay.touched()
         capsuleExpanded.value = expand
     }
 
@@ -1846,20 +1873,15 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun registerResultCardBack(view: View) {
         unregisterResultCardBack()
-        val dispatcher = view.findOnBackInvokedDispatcher() ?: run {
-            AndroidAgentLogger.warn("Agent runtime result card back dispatcher unavailable")
-            return
-        }
         val resultRun = displayedRun
-        val callback = OnBackInvokedCallback { dismissResult(resultRun) }
-        dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
-        resultCardBack = dispatcher to callback
+        resultCardBack = view.installOverlayBack { dismissResult(resultRun) }
+        if (resultCardBack == null) AndroidAgentLogger.warn("Agent runtime result card back dispatcher unavailable")
     }
 
     private fun unregisterResultCardBack() {
-        val (dispatcher, callback) = resultCardBack ?: return
+        val registration = resultCardBack ?: return
         resultCardBack = null
-        runCatching { dispatcher.unregisterOnBackInvokedCallback(callback) }
+        runCatching { registration.close() }
     }
 
     private fun createOverlayComposeView(content: @Composable () -> Unit): ComposeView =
@@ -1874,7 +1896,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         // 部分 ROM 会给 TYPE_ACCESSIBILITY_OVERLAY 分配软件 Canvas；Miuix 的
                         // RuntimeShader 只检查系统版本，因此系统浮层统一使用其普通圆角回退。
                         CompositionLocalProvider(LocalSquircleEnabled provides false) {
-                            content()
+                            DisplayOverlay.Watch(content)
                         }
                     }
                 }
@@ -1903,7 +1925,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             minOf(tallest, dpToPx(CapsuleMetrics.collapsedHeightDp(fontScale))))
     }
 
-    private fun capsuleLayoutParams(size: androidx.compose.ui.unit.IntSize): WindowManager.LayoutParams =
+    private fun capsuleLayoutParams(size: androidx.compose.ui.unit.IntSize, onCard: Boolean = false): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             size.width,
             size.height,
@@ -1915,7 +1937,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            capsulePlace.applyTo(this)
+            capsulePlace.forWindow(onCard).applyTo(this)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
 
@@ -2020,6 +2042,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val display = (overlayContext().getSystemService(Context.DISPLAY_SERVICE) as? android.hardware.display.DisplayManager)
             ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
         val fallback = dpToPx(FALLBACK_SCREEN_CORNER_DP).toFloat()
+        if (android.os.Build.VERSION.SDK_INT < 31) return ScreenCornerRadii(fallback, fallback, fallback, fallback)
         fun radius(position: Int): Float =
             display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
         return ScreenCornerRadii(
@@ -2115,6 +2138,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun removeAmbientWindows() {
+        phoneQuestion.dismiss()
         mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = false
         capsuleView?.keepScreenOn = false
@@ -2133,6 +2157,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun removeOverlayWindows() {
+        phoneQuestion.dismiss()
         removeEndPulse()
         mainHandler.removeCallbacksAndMessages(hideToken)
         mainHandler.removeCallbacks(restoreCapsule)
@@ -2178,6 +2203,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             Thread(runnable, "eta-entry-persistence").apply { isDaemon = true }
         }
         @Volatile private var notificationOwner: AgentRuntimeService? = null
+
+        internal fun displayOverlay(collapse: Boolean): DisplayOverlay? {
+            val owner = notificationOwner ?: return DisplayOverlay()
+            return with(owner) {
+                val flags = (capsuleCard.params ?: capsuleParams)?.flags ?: WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                DisplayOverlay.snapshot(capsuleView ?: finishingCapsule, capsuleCard.view, resultCardView,
+                    glowView != null && glowWindowVisual || endPulseView != null, capsuleExpanded.value,
+                    flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0,
+                    if (collapse) ({ capsuleExpanded.value = false }) else null)
+            }
+        }
 
         internal fun submitNotificationReply(sourceRunId: String, conversationId: String, text: String,
             pending: () -> Boolean, complete: (Boolean) -> Unit) {

@@ -1,0 +1,5 @@
+<resources>
+    <string name="tile_add_manually_42">下拉兩次通知欄，點「編輯」，把 PANG 語音拖到快速設定裡。</string>
+    <string name="open_reply_42">開啟回覆</string>
+    <string name="update_webview_42">系統網頁元件太舊，請更新 Android 系統 WebView 或 Chrome。</string>
+</resources>

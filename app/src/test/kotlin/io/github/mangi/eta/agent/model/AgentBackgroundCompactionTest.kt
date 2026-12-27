@@ -190,11 +190,14 @@ class AgentBackgroundCompactionTest {
     @Test fun forcedCompactionKeepsItsOriginalBehaviour() {
         val messages = history()
         val events = mutableListOf<AgentEvent>()
+        val lastTurn = messages.takeLast(2)
         val session = session(messages, events, provider { response("手动摘要") })
         session.compact(force = true)
         assertNull(BackgroundCompactionRegistry.state(key))
         assertTrue(events.any { it is AgentEvent.ContextCompaction && it.phase == AgentEvent.ContextCompaction.PHASE_STARTED })
         assertEquals(listOf("问题 8"), users(messages))
+        assertEquals("手动压缩应保留末轮问答，不能只留下已回答的问题", lastTurn, messages.takeLast(2))
+        assertEquals(7, session.snapshot()?.coveredUserTurns)
     }
 
     @Test fun cutNeverSplitsToolBatchesAndKeepsRecentTurns() {

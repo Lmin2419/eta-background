@@ -1,6 +1,8 @@
 package io.github.mangi.eta.agent.device.adb
 
 import android.net.ssl.SSLSockets
+import android.os.Build
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.net.Socket
 import java.security.Principal
 import java.security.PrivateKey
@@ -19,7 +21,25 @@ internal fun interface KeyingMaterialExporter {
 
     companion object {
         val Android = KeyingMaterialExporter { socket, label, length ->
-            checkNotNull(SSLSockets.exportKeyingMaterial(socket, label, null, length)) { "keying material export failed" }
+            pairingMaterial(Build.VERSION.SDK_INT, length, publicApi = {
+                if (Build.VERSION.SDK_INT >= 31) SSLSockets.exportKeyingMaterial(socket, label, null, length) else null
+            }, android11 = {
+                // 只在 Android 11 且框架确认是系统 TLS 套接字时查询相同的系统实现。
+                // 厂商替换了提供方或没有导出方法时停止配对，不回退到应用的类加载器。
+                if (Build.VERSION.SDK_INT != 30 || !SSLSockets.isSupportedSocket(socket)) {
+                    throw PairingUnavailable()
+                }
+                val platform = SSLSockets::class.java.classLoader ?: throw PairingUnavailable()
+                val implementation = socket.javaClass
+                val systemPackage = implementation.`package`?.name
+                if (implementation.classLoader !== platform || systemPackage != "com.android.org.conscrypt") {
+                    throw PairingUnavailable()
+                }
+                // Use only the exporter that belongs to the active, verified system socket.
+                val provider = platform.loadClass("$systemPackage.Conscrypt")
+                if (provider.classLoader !== platform) throw PairingUnavailable()
+                HiddenApiBypass.invoke(provider, null, "exportKeyingMaterial", socket, label, null, length) as? ByteArray
+            })
         }
     }
 }
@@ -72,4 +92,22 @@ internal object AdbTls {
         private fun refuse(): Nothing = throw CertificateException("client role only")
     }
 
+}
+
+internal class PairingUnavailable : java.security.GeneralSecurityException()
+
+internal fun pairingMaterial(
+    sdk: Int,
+    length: Int,
+    publicApi: () -> ByteArray?,
+    android11: () -> ByteArray?,
+): ByteArray {
+    val material = try {
+        if (sdk >= 31) publicApi() else android11()
+    } catch (_: Exception) {
+        null
+    } catch (_: LinkageError) {
+        null
+    }
+    return material?.takeIf { it.size == length } ?: throw PairingUnavailable()
 }

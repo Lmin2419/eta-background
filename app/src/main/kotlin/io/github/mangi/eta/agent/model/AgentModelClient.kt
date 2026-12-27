@@ -10,6 +10,7 @@ import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.AgentToolRequirements
+import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
 import io.github.mangi.eta.data.model.AnthropicProviderSetting
 import io.github.mangi.eta.data.model.CustomBody
 import io.github.mangi.eta.data.model.CustomHeader
@@ -248,9 +249,15 @@ internal object AgentModelClient {
             // 目录在运行内只增不减，可见不再等于可用：执行前用同一规则复核，
             // 中途失去的能力返回与目录过滤一致的错误码，而不是让底层接口给出含糊的失败。
             toolExecutor = AgentModelClient.ToolExecutor { call ->
-                val unavailable = AgentToolRequirements.find(call.name)?.let {
+                // operate_screen 是运行时追加的工具，也要在进入屏幕循环之前检查。
+                val local = AgentToolRequirements.find(call.name)
+                val screen = ContainerScreenPolicy.applies(call.name)
+                if (local == null && !screen) return@ToolExecutor toolExecutor.execute(call)
+                val capabilities = capabilitiesProvider()
+                if (screen && capabilities.harmonyContainer) return@ToolExecutor ContainerScreenPolicy.denied()
+                val unavailable = local?.let {
                     val args = runCatching { JSONObject(call.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
-                    capabilitiesProvider().unavailableCode(call.name, args)
+                    capabilities.unavailableCode(call.name, args)
                 }
                 if (unavailable == null) {
                     toolExecutor.execute(call)

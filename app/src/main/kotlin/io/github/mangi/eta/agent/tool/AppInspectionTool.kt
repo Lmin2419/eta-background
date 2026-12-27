@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import io.github.mangi.eta.core.compat.packageInfoCompat
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageInfo
@@ -24,9 +25,7 @@ internal class AppInspectionTool(private val context: Context) {
         }
         val manager = context.packageManager
         val info = try {
-            manager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(
-                (PackageManager.GET_PERMISSIONS or PackageManager.MATCH_DISABLED_COMPONENTS).toLong(),
-            ))
+            manager.packageInfoCompat(packageName, (PackageManager.GET_PERMISSIONS or PackageManager.MATCH_DISABLED_COMPONENTS))
         } catch (_: PackageManager.NameNotFoundException) {
             val allVisible = context.checkSelfPermission(Manifest.permission.QUERY_ALL_PACKAGES) == PackageManager.PERMISSION_GRANTED
             return DeviceToolContract.failure(

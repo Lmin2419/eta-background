@@ -5,6 +5,7 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.view.Display
 import android.view.WindowManager
 import androidx.compose.ui.unit.IntSize
@@ -70,7 +71,9 @@ internal object CameraHoles {
 
     fun detected(context: Context, screen: Screen? = screen(context)): CameraHole? {
         val cutout = runCatching { mainDisplay(context)?.cutout }.getOrNull() ?: return null
-        val shape = runCatching { cutout.cutoutPath }.getOrNull()?.let { path -> RectF().also { path.computeBounds(it, true) } }
+        val shape = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { cutout.cutoutPath?.let { path -> RectF().also { path.computeBounds(it, true) } } }.getOrNull()
+        } else null
         return CameraHole.detect(cutout.boundingRectTop, shape, screen?.size ?: return null, context.resources.displayMetrics.density)
     }
 

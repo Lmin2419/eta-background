@@ -3,6 +3,7 @@ package io.github.mangi.eta.config
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import android.os.SystemClock
 import io.github.libxposed.service.XposedService
 import io.github.mangi.eta.agent.context.PersonalSearchTools
 import io.github.mangi.eta.agent.model.AgentFileToolCatalog
@@ -10,6 +11,7 @@ import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
 import io.github.mangi.eta.agent.model.AgentTerminalToolCatalog
 import io.github.mangi.eta.agent.tool.AgentConsolidatedTools
 import io.github.mangi.eta.data.model.ReasoningEffort
+import kotlin.io.path.deleteRecursively
 import org.json.JSONArray
 
 /**
@@ -64,8 +66,6 @@ internal object Prefs {
         /** Shizuku 降级通道开关（31.1）：打开后可以用 Shizuku 一键补齐权限。 */
         const val SHIZUKU_CHANNEL_ENABLED = "shizuku_channel_enabled"
         const val BUILTIN_ADB_PAIRED = "builtin_adb_paired"
-        const val HARMONY_LINK_ENDPOINT = "harmony_link_endpoint"
-        const val HARMONY_LINK_VIA_DESKTOP = "harmony_link_via_desktop"
         /** 用户自己选的手机系统：android / harmony；没选过就由 PANG 认。 */
         const val PHONE_SYSTEM = "phone_system"
         /** 免 Root 后台屏（31.1d，实验）：没有 Root 时经内置无线调试以 shell 身份跑后台引擎。 */
@@ -106,6 +106,16 @@ internal object Prefs {
     @Volatile
     private var remote: SharedPreferences? = null
 
+    /** system_server 进程内经直连控制广播更新的实时助理配置覆写，用于兜底远端推送失步。 */
+    @Volatile
+    private var livePowerAssistantTarget: PowerAssistantTarget? = null
+
+    @Volatile
+    private var liveAssistantAutoConfig: Boolean? = null
+
+    @Volatile
+    private var lastLiveAssistantSyncUptimeMs: Long = 0L
+
     @Volatile
     private var localAgent: SharedPreferences? = null
 
@@ -129,6 +139,46 @@ internal object Prefs {
     /** Hook 进程调用：缓存框架提供的只读 SharedPreferences。 */
     fun attachRemote(prefs: SharedPreferences?) {
         remote = prefs
+        livePowerAssistantTarget = null
+        liveAssistantAutoConfig = null
+        lastLiveAssistantSyncUptimeMs = 0L
+    }
+
+    /**
+     * system_server 收到经认证的直连同步广播后即时生效，
+     * 避免热更新或框架推送异常导致电源键热路径与默认助理校正继续读到旧快照。
+     */
+    fun applyLiveAssistantSelection(
+        target: PowerAssistantTarget,
+        autoConfig: Boolean,
+        nowUptimeMs: Long = SystemClock.uptimeMillis(),
+    ) {
+        livePowerAssistantTarget = target
+        liveAssistantAutoConfig = autoConfig
+        lastLiveAssistantSyncUptimeMs = nowUptimeMs
+    }
+
+    /**
+     * 当 RemotePreferences 自身仍能正常回调时，在防乱序窗口之外放开对应键的实时覆写，
+     * 保持双通道长期一致，同时避免延迟到达的旧 oneway 推送覆盖较新的直连切换。
+     */
+    fun onRemoteAssistantPreferenceChanged(
+        key: String?,
+        nowUptimeMs: Long = SystemClock.uptimeMillis(),
+    ): Boolean {
+        val lastSync = lastLiveAssistantSyncUptimeMs
+        if (lastSync > 0L && nowUptimeMs - lastSync in 0L until LIVE_ASSISTANT_OVERRIDE_GRACE_MS) {
+            return false
+        }
+        when (key) {
+            Keys.POWER_KEY_ASSISTANT_TARGET -> livePowerAssistantTarget = null
+            Keys.ASSISTANT_AUTO_CONFIG -> liveAssistantAutoConfig = null
+            null -> {
+                livePowerAssistantTarget = null
+                liveAssistantAutoConfig = null
+            }
+        }
+        return true
     }
 
     /** Hook 进程监听框架下发的配置变化；listener 必须由调用方在进程生命周期内强引用。 */
@@ -143,6 +193,9 @@ internal object Prefs {
      * 默认值与设置页展示保持一致。
      */
     fun isEnabled(key: String): Boolean {
+        if (key == Keys.ASSISTANT_AUTO_CONFIG) {
+            liveAssistantAutoConfig?.let { return it }
+        }
         val default = Keys.BOOLEAN_DEFAULTS[key] ?: true
         val preferences = if (key in Keys.LOCAL_AGENT_KEYS) localAgent ?: remote else remote
         return preferences?.getBoolean(key, default) ?: default
@@ -239,16 +292,21 @@ internal object Prefs {
         return runCatching { target.edit().putBoolean(Keys.BUILTIN_ADB_PAIRED, paired).commit() }.getOrDefault(false)
     }
 
-    /** 鸿蒙调试通道上次连上的地址；空的就是没连过。每次重开无线调试端口都会变，只当线索用。 */
-    fun harmonyLinkEndpoint(preferences: SharedPreferences? = localAgent): String =
-        runCatching { preferences?.getString(Keys.HARMONY_LINK_ENDPOINT, null) }.getOrNull().orEmpty()
-
-    /** 上次是不是请电脑转接的：是的话下次直接走电脑，不再先碰一遍连不上的路。 */
-    fun harmonyLinkViaDesktop(preferences: SharedPreferences? = localAgent): Boolean =
-        runCatching { preferences?.getBoolean(Keys.HARMONY_LINK_VIA_DESKTOP, false) }.getOrNull() ?: false
-
-    fun setHarmonyLink(endpoint: String, viaDesktop: Boolean, preferences: SharedPreferences? = localAgent) {
-        runCatching { preferences?.edit { putString(Keys.HARMONY_LINK_ENDPOINT, endpoint).putBoolean(Keys.HARMONY_LINK_VIA_DESKTOP, viaDesktop) } }
+    /** 旧版卓易通调试数据，只在主进程的后台恢复时清一次。共用的系统密钥和 adb 目录不能动。 */
+    @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+    fun retireLegacyDebugData(context: Context) {
+        val prefs = localAgent ?: return
+        val marker = "legacy_debug_cleanup_v1"
+        runCatching {
+            if (prefs.contains(marker)) return
+            // Path.deleteRecursively 不跟随链接，即使旧目录里有指向无线调试目录的链接也只删链接。
+            runCatching { context.noBackupFilesDir.toPath().resolve("hdc").deleteRecursively() }
+            prefs.edit {
+                remove("harmony_link_endpoint")
+                remove("harmony_link_via_desktop")
+                putBoolean(marker, true)
+            }
+        }
     }
 
     fun phoneSystem(preferences: SharedPreferences? = localAgent): String =
@@ -266,7 +324,8 @@ internal object Prefs {
         return runCatching { target.edit().putBoolean(Keys.SHELL_ENGINE_ENABLED, enabled).commit() }.getOrDefault(false)
     }
 
-    fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)
+    fun powerAssistantTarget(): PowerAssistantTarget =
+        livePowerAssistantTarget ?: powerAssistantTarget(remote)
 
     fun powerAssistantTarget(preferences: SharedPreferences?): PowerAssistantTarget {
         val persistedValue = runCatching {
@@ -545,6 +604,7 @@ internal object Prefs {
     }
 
     internal const val LEGACY_AGENT_THINKING_ENABLED = "agent_thinking_enabled"
+    private const val LIVE_ASSISTANT_OVERRIDE_GRACE_MS = 2_000L
 
     private val LEGACY_TOOL_GROUP_KEYS = listOf(
         Keys.AGENT_TERMINAL_TOOLS,

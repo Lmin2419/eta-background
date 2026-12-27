@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.components.rememberSteppedPhase
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -8,12 +9,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -636,25 +633,12 @@ private fun BrowserStatusDot(
 ) {
     val uiMotion = EtaTheme.motion
     val color = if (active) StatusRunning else StatusSuccess
-    val haloProgress = if (active) {
-        val infinite = rememberInfiniteTransition(label = "browser_status_dot")
-        val progress by infinite.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(uiMotion.pawPeriod, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "browser_status_halo",
-        )
-        progress
-    } else {
-        0f
-    }
+    val phase = if (active) rememberSteppedPhase(uiMotion.pawPeriod) else null
 
     Canvas(modifier = modifier.size(12.dp)) {
         val coreR = 3.dp.toPx()
         if (active) {
+            val haloProgress = FastOutSlowInEasing.transform(phase?.value ?: 0f)
             val ringR = coreR + haloProgress * 3.dp.toPx()
             drawCircle(
                 color = color.copy(alpha = (1f - haloProgress) * 0.42f),

@@ -13,6 +13,30 @@ import io.github.mangi.eta.assistant.OplusPowerWake
 import io.github.mangi.eta.core.AssistantContextFlags
 
 class EtaVoiceInteractionService : VoiceInteractionService() {
+    // ActivityManager's DUMP-only inspection. Expose only consent and recent visibility,
+    // never the timestamp, arguments or screen content. Respect existing wake confirmation.
+    override fun dump(fd: java.io.FileDescriptor, writer: java.io.PrintWriter, args: Array<out String>?) {
+        if (args?.singleOrNull() != "pang-recent") {
+            super.dump(fd, writer, args)
+            return
+        }
+        if (!io.github.mangi.eta.assistant.PowerWatch.permitted(this)) {
+            writer.println("PANG_SHORTCUT=OFF")
+            return
+        }
+        writer.println("PANG_SHORTCUT=ON")
+        val evidence = io.github.mangi.eta.assistant.NativeAssistantWakeEvidence
+        val now = evidence.tick(this)
+        val visible = evidence.read(this)
+        val recent = visible != null && now.boot >= 0 && visible.boot == now.boot &&
+            now.elapsed - visible.elapsed in 0L..1_000L
+        writer.println(if (recent) "PANG_RECENT=1" else "PANG_RECENT=0")
+    }
+
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     override fun onReady() {
         super.onReady()
         activeService = this
@@ -36,6 +60,11 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
     }
 
     override fun onLaunchVoiceAssistFromKeyguard() {
+        if (Build.VERSION.SDK_INT >= 37 && getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
+            // Re-enter through the active assistant session, not a background Activity launch.
+            showSession(Bundle(), 0)
+            return
+        }
         startActivity(
             Intent(this, EtaVoiceAssistActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -82,7 +111,12 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
     }
 }
 
-class EtaVoiceAssistActivity : Activity() {
+open class EtaVoiceAssistActivity : Activity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!EtaVoiceInteractionService.requestSession()) {

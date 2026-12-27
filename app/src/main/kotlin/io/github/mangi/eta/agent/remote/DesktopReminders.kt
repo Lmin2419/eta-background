@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.core.compat.UnlockActionActivity
 import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
 import android.app.NotificationManager
@@ -130,7 +131,11 @@ internal class DesktopReminders(private val context: Context, private val scope:
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
-        if (reply) {
+        if (reply && android.os.Build.VERSION.SDK_INT < 31) {
+            builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
+                context.getString(R.string.open_reply_42), UnlockActionActivity.protect(context,
+                    "desktop-reply-$id", DesktopLinkNav.openIntent(context, sessionId, id))).build())
+        } else if (reply && android.os.Build.VERSION.SDK_INT >= 31) {
             val intent = receiverIntent(DesktopReminderReceiver.ACTION_REPLY, sessionId, id)
             val pending = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
@@ -165,7 +170,8 @@ internal class DesktopReminders(private val context: Context, private val scope:
     private fun action(label: Int, action: String, sessionId: String, notificationId: Int, extras: Intent.() -> Unit): Notification.Action {
         val intent = receiverIntent(action, sessionId, notificationId).apply(extras)
         val pending = PendingIntent.getBroadcast(context, notificationId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Action.Builder(null, context.getString(label), pending).build()
+        return Notification.Action.Builder(null, context.getString(label),
+            UnlockActionActivity.protect(context, intent.dataString!!, pending)).build()
     }
 
     companion object {

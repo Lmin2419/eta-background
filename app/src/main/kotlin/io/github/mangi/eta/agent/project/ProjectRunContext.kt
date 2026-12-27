@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.project
 
+import io.github.mangi.eta.core.compat.readAtMost
 import android.content.Context
 import io.github.mangi.eta.agent.device.RootAccess
 import io.github.mangi.eta.agent.terminal.ShellProcessSupervisor
@@ -187,7 +188,7 @@ internal object ProjectInstructionLoader {
         val sb = StringBuilder()
         var truncated = false
         file.inputStream().use { raw ->
-            val bounded = raw.readNBytes(MAX_GUIDE_BYTES + 1)
+            val bounded = raw.readAtMost(MAX_GUIDE_BYTES + 1)
             val bytesToDecode = if (bounded.size > MAX_GUIDE_BYTES) {
                 truncated = true
                 bounded.copyOf(MAX_GUIDE_BYTES)

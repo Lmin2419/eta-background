@@ -2138,6 +2138,7 @@
   <string name="wireless_adb_problem_port">無線偵錯開著，但沒找到連接埠。確認連著 Wi‑Fi，把無線偵錯關掉再打開試試</string>
   <string name="wireless_adb_problem_not_paired">手機不認 PANG 了（配對被撤銷或資料被清過），重新配對一次</string>
   <string name="wireless_adb_problem_timeout">手機沒回應，再試一次</string>
+  <string name="wireless_adb_problem_pairing_unavailable">這台手機無法配對無線偵錯，請用 Root 或手動開啟權限。</string>
   <string name="wireless_adb_problem_failed">沒能完成，再試一次；還不行可以改用 Shizuku</string>
   <string name="wireless_adb_channel">無線偵錯配對</string>
   <string name="wireless_adb_channel_progress">無線偵錯進度</string>

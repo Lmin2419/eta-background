@@ -36,6 +36,7 @@ internal object WirelessAdb {
         LOCAL_NETWORK_DENIED,
         WRONG_CODE,
         PAIRING_TIMEOUT,
+        PAIRING_UNAVAILABLE,
         WIRELESS_DEBUGGING_OFF,
         PORT_NOT_FOUND,
         NOT_PAIRED,
@@ -104,6 +105,7 @@ internal object WirelessAdb {
                         AdbPairingClient.Failure.WRONG_CODE -> Problem.WRONG_CODE
                         AdbPairingClient.Failure.UNREACHABLE -> Problem.PAIRING_TIMEOUT
                         AdbPairingClient.Failure.PROTOCOL -> Problem.FAILED
+                        AdbPairingClient.Failure.PAIRING_UNAVAILABLE -> Problem.PAIRING_UNAVAILABLE
                     }
                     mutableState.update { it.copy(phase = Phase.FAILED, problem = problem, pairingPort = null) }
                     problem
@@ -173,6 +175,14 @@ internal object WirelessAdb {
                 outcome
             }
         }
+
+    /** 仅复用已配对、已开启的本机调试通道。观察和打字均不主动打开无线调试。 */
+    fun <T> whenConnected(context: Context, block: (AdbConnection) -> T): T? {
+        if (!Prefs.builtinAdbPaired() || !WirelessDebuggingSwitch(context).isOn()) return null
+        val port = kotlinx.coroutines.runBlocking { AdbMdns.find(context, AdbMdns.CONNECT, 1_200L) } ?: return null
+        val key = AdbKeyStore.loadOrCreate(context.applicationContext).first
+        return AdbConnection.connect(LOOPBACK, port, key).use(block)
+    }
 
     private const val LOOPBACK = "127.0.0.1"
 

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.core.compat.AppLanguage
+
 import android.animation.ValueAnimator
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -54,6 +56,11 @@ import java.util.UUID
 
 /** Temporary task window opened by a notification, not a persistent overlay or a second card. */
 internal class TaskPreviewActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     private val owner = UUID.randomUUID().toString()
     private val io = Mutex()
     private val frameRequests = Channel<Unit>(Channel.CONFLATED)

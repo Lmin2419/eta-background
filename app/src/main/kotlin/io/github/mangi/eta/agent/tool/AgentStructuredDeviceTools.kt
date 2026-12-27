@@ -16,10 +16,12 @@ import android.os.SystemClock
 import android.provider.AlarmClock
 import android.provider.Settings
 import android.view.KeyEvent
+import io.github.mangi.eta.agent.context.FallbackDmpQueryTransport
 import io.github.mangi.eta.agent.context.IndexedPersonalSearch
 import io.github.mangi.eta.agent.context.PersonalContextQueryService
 import io.github.mangi.eta.agent.context.PersonalSearchTools
 import io.github.mangi.eta.agent.context.RootDmpQueryTransport
+import io.github.mangi.eta.agent.context.RootSqliteDmpQueryTransport
 import io.github.mangi.eta.agent.device.AgentNotificationHistoryService
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.device.DeviceToolContract
@@ -49,8 +51,12 @@ internal class AgentStructuredDeviceTools(
     private val colorOsMemoryTools = AgentColorOsMemoryTools(context, root)
     private val personalContextTools = AgentPersonalContextTools(context)
     private val indexedPersonalContext by lazy {
+        val userId = DeviceToolContract.appUserId(context)
         PersonalContextQueryService(
-            RootDmpQueryTransport(root, DeviceToolContract.appUserId(context))
+            FallbackDmpQueryTransport(
+                primary = RootDmpQueryTransport(root, userId),
+                fallback = RootSqliteDmpQueryTransport(context, root, userId),
+            )
         )
     }
     private val personalSearch by lazy { IndexedPersonalSearch(indexedPersonalContext) }
@@ -69,12 +75,34 @@ internal class AgentStructuredDeviceTools(
     fun execute(name: String, args: JSONObject): AgentModelClient.ToolResult? {
         val canonical = PersonalSearchTools.canonical(name)
         return try {
-            personalSearch.execute(canonical, args)?.let {
-                return sensitive(it.toString())
+            if (colorOs() && rootAvailable()) {
+                personalSearch.execute(canonical, args)?.let {
+                    return sensitive(it.toString())
+                }
+            } else {
+                if (canonical in PersonalSearchTools.names) {
+                    if (!rootAvailable()) return text(PhoneOperation.failure("ROOT_REQUIRED", "需要 Root 授权").toString())
+                    return text(
+                        PhoneOperation.failure("DEVICE_UNSUPPORTED", "当前设备不支持此 ColorOS 个人上下文索引")
+                            .toString()
+                    )
+                }
+                if (
+                    canonical in setOf("search_media", "search_files") &&
+                        args.optString("match", "name") == "content"
+                ) {
+                    return text(
+                        PhoneOperation.failure(
+                                "DEVICE_UNSUPPORTED",
+                                "当前设备不支持按内容索引检索，请改用 match=\"name\" 按文件名检索",
+                            )
+                            .toString()
+                    )
+                }
             }
             phoneApps.execute(canonical, args)?.let { native ->
                 if (
-                    canonical == "search_notes" &&
+                    colorOs() && rootAvailable() && canonical == "search_notes" &&
                         !native.optBoolean("ok") &&
                         native.optString("code") in
                             setOf("PERSONAL_DATA_UNAVAILABLE", "PHONE_PROVIDER_UNAVAILABLE") &&

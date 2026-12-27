@@ -1,39 +1,26 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 起部分系统单独处理换机。凭据、证据和本机电源键原值等均不自动迁移。 -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="file" path="evidence/" />
-        <exclude domain="sharedpref" path="eta_speech_secrets.xml" />
-        <exclude domain="sharedpref" path="eta_speech_oss_cleanup.xml" />
-        <!-- 电源键配置备份记的是这台手机的系统原值，换机或云恢复到别的手机上会写错，不随迁。 -->
-        <exclude domain="file" path="native_assistant_backup.json" />
-        <exclude domain="file" path="native_assistant_wake.json" />
-        <exclude domain="file" path="native_oplus_power_backup.json" />
-        <exclude domain="file" path="native_oplus_power_event.json" />
-        <exclude domain="file" path="native_hyper_power_backup.json" />
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="evidence/" />
-        <exclude domain="sharedpref" path="eta_speech_secrets.xml" />
-        <exclude domain="sharedpref" path="eta_speech_oss_cleanup.xml" />
-        <!-- 电源键配置备份记的是这台手机的系统原值，换机或云恢复到别的手机上会写错，不随迁。 -->
-        <exclude domain="file" path="native_assistant_backup.json" />
-        <exclude domain="file" path="native_assistant_wake.json" />
-        <exclude domain="file" path="native_oplus_power_backup.json" />
-        <exclude domain="file" path="native_oplus_power_event.json" />
-        <exclude domain="file" path="native_hyper_power_backup.json" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
-    <!--
-    <device-transfer>
-        <include .../>
-        <exclude .../>
-    </device-transfer>
-    -->
 </data-extraction-rules>

@@ -1,7 +1,10 @@
 package io.github.mangi.eta.agent.device
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
+import androidx.core.content.edit
 import io.github.mangi.eta.config.Prefs
 
 /**
@@ -9,32 +12,102 @@ import io.github.mangi.eta.config.Prefs
  *
  * 容器自报安卓 16，`canPostPromotedNotifications` 也可能说行，但鸿蒙不显示安卓的实况通知；安卓的无障碍、无线调试、
  * Root 都没有；应用自己的悬浮窗能盖到鸿蒙桌面和状态栏上（用户真机照片，2026-12-26）。
- * 所以在这里进度靠悬浮胶囊，操作屏幕靠 [io.github.mangi.eta.agent.device.harmony.HarmonyLink]。
+ * 所以在这里进度靠悬浮胶囊，状态栏下方留一句能点开的短话。
  */
 internal object HarmonyContainer {
     /** 卓易通自己的两个包，在容器里看得到。 */
     private val HOSTS = listOf("com.zhuoyi.appstore.lite", "com.zhuoyi.browser")
 
+    // 普通安卓手机也可以装上这两个包。只认有值的厂商系统属性，不按机型、品牌猜。
+    private val ANDROID_ROMS = listOf(
+        "ro.vivo.os.version", "ro.miui.ui.version.name", "ro.mi.os.version.name",
+        "ro.build.version.oplusrom", "ro.build.version.oneui",
+    )
+
     private const val ANDROID = "android"
     private const val HARMONY = "harmony"
 
-    @Volatile private var detected: Boolean? = null
+    enum class Detection { YES, NO, UNSURE }
+
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var detected: Detection? = null
 
     /** 用户自己选的手机系统；没选过是 null，按认出来的。 */
-    private val chosen: Boolean? get() = when (Prefs.phoneSystem()) { HARMONY -> true; ANDROID -> false; else -> null }
+    internal val chosen: Boolean? get() = when (Prefs.phoneSystem()) { HARMONY -> true; ANDROID -> false; else -> null }
 
     /** 手上没有 Context 时用：选过，或者以前查过、确实在容器里。 */
-    val known: Boolean get() = (forTest ?: chosen ?: detected) == true
+    val known: Boolean get() = forTest ?: chosen ?: (detected == Detection.YES)
 
     fun choose(harmony: Boolean) { Prefs.setPhoneSystem(if (harmony) HARMONY else ANDROID) }
 
-    fun active(context: Context): Boolean = forTest ?: chosen ?: detected ?: detect(Build.MANUFACTURER, Build.VERSION.SDK_INT) { name ->
-        runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess
-    }.also { detected = it }
+    /** 诊断只带两个包的在场与否、命中属性的名称，不记录属性值。 */
+    data class Evidence(val store: Boolean, val browser: Boolean, val vendorKeys: List<String>)
 
-    /** 华为自己的安卓系统停在安卓 12，报到 16 的只有容器；厂商名被改掉时看卓易通在不在。 */
-    internal fun detect(manufacturer: String?, sdk: Int, installed: (String) -> Boolean): Boolean =
-        manufacturer.equals("HUAWEI", ignoreCase = true) && sdk >= Build.VERSION_CODES.BAKLAVA || HOSTS.any(installed)
+    fun evidence(context: Context): Evidence {
+        fun installed(name: String) = runCatching { context.packageManager.getPackageInfo(name, 0) }.isSuccess
+        return Evidence(installed(HOSTS.first()), installed(HOSTS.last()),
+            ANDROID_ROMS.filter { VendorSettings.property(it).isNotBlank() })
+    }
+
+    fun active(context: Context): Boolean = forTest ?: chosen ?: (detection(context) == Detection.YES)
+
+    /** 只把确定的证据当成识别成功。厂商属性可能随着容器一起带进来。 */
+    fun detection(context: Context): Detection {
+        detected?.let { return it }
+        val signals = evidence(context)
+        val info = listOf(Build.DISPLAY, Build.FINGERPRINT, Build.VERSION.RELEASE).joinToString(" ")
+        return classify(Build.MANUFACTURER, Build.VERSION.SDK_INT, signals, Build.BRAND, info) {
+            runCatching {
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).resolveActivity(context.packageManager) != null
+            }.getOrDefault(false)
+        }.also { detected = it }
+    }
+
+    internal fun classify(
+        manufacturer: String?,
+        sdk: Int,
+        signals: Evidence,
+        brand: String = "",
+        system: String = "",
+        accessibilitySettings: () -> Boolean = { true },
+    ): Detection {
+        val maker = manufacturer.orEmpty().trim()
+        val huawei = maker.equals("Huawei", ignoreCase = true) || maker == "华为" || maker == "華為"
+        if (huawei && sdk >= Build.VERSION_CODES.TIRAMISU) return Detection.YES
+        if ((signals.store || signals.browser) && signals.vendorKeys.isEmpty()) return Detection.YES
+        if (signals.vendorKeys.isNotEmpty() && !huawei) return Detection.NO
+        if (listOf("huawei", "honor", "华为", "華為", "荣耀", "榮耀").any {
+                maker.contains(it, ignoreCase = true) || brand.contains(it, ignoreCase = true)
+            } || listOf("harmony", "ohos", "zhuoyi").any { system.contains(it, ignoreCase = true) } ||
+            !accessibilitySettings()) return Detection.UNSURE
+        return Detection.NO
+    }
+
+    /**
+     * 拿不准时问一次。确定是卓易通、存的却是「安卓」也问一次：旧版点错了不会提醒，胶囊就一直掉在状态栏下面
+     * （2026-12-27 用户反馈）。在设置里看过提醒仍选安卓的不再问，见 PhoneSystemPicker。
+     */
+    internal fun shouldAsk(context: Context): Boolean = forTest == null && when (chosen) {
+        null -> detection(context) == Detection.UNSURE
+        false -> detection(context) == Detection.YES
+        true -> false
+    } && Prefs.localAgentPreferences()?.getBoolean(ASKED, false) == false
+
+    /** 确实把问题显示出来才记。没回答就保留原来的选择，没选过的仍按普通安卓。 */
+    internal fun markAsked() {
+        Prefs.localAgentPreferences()?.edit { putBoolean(ASKED, true) }
+    }
+
+    private const val ASKED = "phone_system_asked"
+
+    @androidx.annotation.VisibleForTesting
+    internal fun detect(
+        manufacturer: String?,
+        sdk: Int,
+        property: (String) -> String = { "" },
+        installed: (String) -> Boolean,
+    ): Boolean = classify(manufacturer, sdk, Evidence(installed(HOSTS.first()), installed(HOSTS.last()),
+        ANDROID_ROMS.filter { property(it).isNotBlank() })) == Detection.YES
 
     @androidx.annotation.VisibleForTesting
     @Volatile internal var forTest: Boolean? = null

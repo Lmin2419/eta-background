@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.theme
 
+import io.github.mangi.eta.ui.components.LocalSteppedAnimationClock
+import io.github.mangi.eta.ui.components.rememberSteppedAnimationClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -26,5 +28,6 @@ fun EtaTheme(
     val selection = androidx.compose.foundation.text.selection.TextSelectionColors(
         handleColor = colors.accent, backgroundColor = colors.accent.copy(alpha = 0.26f))
     CompositionLocalProvider(LocalEtaColors provides colors, LocalEtaMotion provides motion,
+        LocalSteppedAnimationClock provides rememberSteppedAnimationClock(),
         androidx.compose.foundation.text.selection.LocalTextSelectionColors provides selection, content = content)
 }

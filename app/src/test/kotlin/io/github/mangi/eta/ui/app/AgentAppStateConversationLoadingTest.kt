@@ -10,6 +10,7 @@ import io.github.mangi.eta.agent.subagent.SubagentActivitySnapshot
 import io.github.mangi.eta.agent.subagent.SubagentUsageSnapshot
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.db.ConversationMessageEntity
+import io.github.mangi.eta.ui.app.composer.ReferenceTokens
 import io.github.mangi.eta.ui.model.AgentChatHomeUiState
 import io.github.mangi.eta.ui.model.ConversationHistoryLoadState
 import io.github.mangi.eta.ui.model.SystemNoticeCode
@@ -43,6 +44,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rUS")
@@ -959,6 +961,117 @@ class AgentAppStateConversationLoadingTest {
         assertEquals(1, reloadedUsage.sessionStats.turns)
         assertEquals(1, reloadedUsage.sessionStats.steps)
         assertEquals(500L, reloadedUsage.sessionStats.toolMs)
+    }
+
+    @Test fun deletionAfterQueueingLeavesTheMessageAvailableForEditingWithoutSending() {
+        seed("first" to conversation("first"), "conv-prev" to conversation("conv-prev"))
+        val app = AgentAppState(context, scope)
+        awaitLoaded(app, "first")
+        app.registerRunForTest("run-first", "first")
+        val text = "参考@conv-prev"
+        val tokens = ReferenceTokens.withTypedIds(text, emptyList(), emptyList(), "first")
+        app.withReferences(tokens) { app.sendCurrentMessage(text) }
+        val item = app.homeState.queuedMessages.single()
+        assertEquals(tokens, item.references)
+        app.deleteConversation("conv-prev")
+        awaitPersistence(app)
+        app.completeRunForTest("run-first", "完成上一轮")
+        awaitMissingReference()
+        assertEquals(item, app.homeState.queuedMessages.single())
+        assertFalse(app.homeState.isStreaming)
+        assertFalse(app.homeState.history.any { it.content == text })
+        assertFalse(app.homeState.messages.filterIsInstance<UserMessageUi>().any { it.content == text })
+
+        ShadowToast.reset()
+        app.steerQueuedMessage(item.id)
+        awaitMissingReference()
+        assertEquals(item, app.homeState.queuedMessages.single())
+        app.recallQueuedMessage(item.id, "当前草稿")
+        assertEquals("当前草稿\n$text", app.homeState.input)
+        assertEquals(tokens.single().payload, app.homeState.draftReferences.single().payload)
+        assertTrue(app.homeState.queuedMessages.isEmpty())
+    }
+
+    @Test fun queuedReferenceUsesItsOwnConversationEvenWhenTheTargetIsNowOnScreen() {
+        seed("first" to conversation("first"), "conv-prev" to conversation("conv-prev"))
+        val app = AgentAppState(context, scope)
+        awaitLoaded(app, "first")
+        app.registerRunForTest("run-first", "first")
+        val text = "参考@conv-prev"
+        val tokens = ReferenceTokens.withTypedIds(text, emptyList(), emptyList(), "first")
+        app.withReferences(tokens) { app.sendCurrentMessage(text) }
+        assertEquals(tokens.single(), app.homeState.queuedMessages.single().references.single())
+        app.selectConversation("conv-prev")
+        awaitLoaded(app, "conv-prev")
+        app.completeRunForTest("run-first", "完成上一轮")
+        awaitCondition {
+            runBlocking { AgentConversationStore.loadConversation(context, "first") }
+                ?.journal?.any { it.role == "user" && it.content == text } == true
+        }
+        awaitCondition { app.runStoreForTest().activeRunId("first") == null }
+        assertEquals("conv-prev", app.conversationPaneState.selectedConversationId)
+        assertFalse(app.homeState.history.any { it.content == text })
+        app.selectConversation("first")
+        awaitLoaded(app, "first")
+        val sent = app.homeState.messages.filterIsInstance<UserMessageUi>().single { it.content == text }
+        assertEquals(tokens.single().payload, sent.references.single().payload)
+        assertTrue(app.homeState.queuedMessages.isEmpty())
+    }
+
+    @Test fun deletedReferenceOnOfflineConfirmationKeepsAnEditableUnsentTurn() {
+        val chat = conversation("first")
+        val text = "参考@conv-prev"
+        val tokens = ReferenceTokens.withTypedIds(text, emptyList(), emptyList(), "first")
+        val user = UserMessageUi("offline-user", text, references = tokens)
+        val marker = OfflineTurn37.marker(user, "等待网络")
+        seed("first" to chat.copy(messages = chat.messages + user + marker), "conv-prev" to conversation("conv-prev"))
+        val app = AgentAppState(context, scope)
+        awaitLoaded(app, "first")
+        val waiting = checkNotNull(OfflineTurn37.pending(app.homeState.messages, marker.id))
+        assertEquals(tokens.single().payload, waiting.references.single().payload)
+        val before = app.homeState.history
+        assertFalse(OfflineTurn37.disconnected(context))
+        // 从数据库移到回收站，模拟侧栏仍有旧索引。
+        runBlocking { EtaDatabase.get(context).conversationDao().moveToTrash("conv-prev", System.currentTimeMillis()) }
+        app.confirmWaitingMessage37(marker.id)
+        awaitMissingReference()
+        assertEquals(waiting, OfflineTurn37.pending(app.homeState.messages, marker.id))
+        assertEquals(before, app.homeState.history)
+        assertFalse(app.homeState.isStreaming)
+        app.beginMessageEdit(user.id)
+        assertEquals(text, app.homeState.input)
+        assertEquals(waiting.references, app.homeState.draftReferences)
+    }
+
+    @Test fun retryWithDeletedReferenceDoesNotTrimTheAnswerOrStartAnotherRun() {
+        val chat = conversation("first", 1)
+        val text = "参考@conv-prev"
+        val tokens = ReferenceTokens.withTypedIds(text, emptyList(), emptyList(), "first")
+        val user = UserMessageUi("first-0", text, references = tokens)
+        val answer = AgentMessageUi("answer", "原回答")
+        val history = listOf(
+            AgentModelClient.ConversationMessage("user", text, messageId = user.id),
+            AgentModelClient.ConversationMessage("assistant", answer.content, messageId = answer.id),
+        )
+        seed("first" to chat.copy(messages = listOf(user, answer), history = history, journal = history),
+            "conv-prev" to conversation("conv-prev"))
+        val app = AgentAppState(context, scope)
+        awaitLoaded(app, "first")
+        app.deleteConversation("conv-prev")
+        awaitPersistence(app)
+        val before = app.homeState
+        app.regenerateMessage(answer.id)
+        awaitMissingReference()
+        assertFalse(app.homeState.isStreaming)
+        assertEquals(before.messages, app.homeState.messages)
+        assertEquals(before.history, app.homeState.history)
+        app.beginMessageEdit(user.id)
+        assertEquals(tokens.single().payload, app.homeState.draftReferences.single().payload)
+    }
+
+    private fun awaitMissingReference() {
+        val expected = context.getString(io.github.mangi.eta.R.string.ref42_missing)
+        awaitCondition { ShadowToast.getTextOfLatestToast() == expected }
     }
 
     private fun AgentAppState.applyRunEventForTest(runId: String, event: AgentEvent) {

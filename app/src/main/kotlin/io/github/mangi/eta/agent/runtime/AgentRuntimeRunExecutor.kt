@@ -5,7 +5,13 @@ import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityKeeper
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
+import io.github.mangi.eta.agent.model.AgentComposerDirectives
+import io.github.mangi.eta.agent.model.AgentComposerPromptExpander
+import io.github.mangi.eta.agent.model.AgentContextReference
 import io.github.mangi.eta.agent.model.AgentConversationCodec
+import io.github.mangi.eta.agent.model.AgentMessage
+import io.github.mangi.eta.agent.model.AgentMindVaultTarget
+import io.github.mangi.eta.agent.model.ComposerMemoryEntries
 import io.github.mangi.eta.agent.model.AgentConversationToolCatalog
 import io.github.mangi.eta.agent.tool.ConversationHistoryTool
 import io.github.mangi.eta.data.db.EtaDatabase
@@ -15,6 +21,7 @@ import io.github.mangi.eta.agent.model.AgentModelFailure
 import io.github.mangi.eta.agent.model.AgentHttpClient
 import io.github.mangi.eta.agent.operate.ScreenOperator
 import io.github.mangi.eta.agent.operate.ScreenOperatorRunner
+import io.github.mangi.eta.agent.imagegen.ImageGenModelCapability
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.imagegen.ImageGenToolExecutor
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
@@ -48,8 +55,10 @@ import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.core.safeLogType
+import io.github.mangi.eta.data.model.McpServerSetting
 import io.github.mangi.eta.data.repository.AgentMemoryRepository
 import io.github.mangi.eta.data.repository.ImageGenSettingsRepository
+import io.github.mangi.eta.data.repository.McpServerRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
@@ -133,10 +142,16 @@ internal class AgentRuntimeRunExecutor(
                 baseClient = AgentHttpClient.client,
                 sharedCache = PublicGitHubSkillSource.processCache,
             )
-            val skillContext = if (savings != null) SkillContext.EMPTY else SkillContext(
-                installedSkills = skillIndexService.listInstalledSkills()
-                    .filter { SkillCompatibilityChecker.evaluate(it).available },
-            )
+            val skillContext = if (savings != null) SkillContext.EMPTY else runCatching {
+                SkillContext(
+                    installedSkills = skillIndexService.listInstalledSkills()
+                        .filter { SkillCompatibilityChecker.evaluate(it).available },
+                )
+            }.getOrElse { error ->
+                if (error is java.util.concurrent.CancellationException || error is Error) throw error
+                AndroidAgentLogger.warn("Agent skill index load skipped: type=${error.safeLogType()}")
+                SkillContext.EMPTY
+            }
             val memoryEnabled = savings == null && runBlocking { AgentMemoryRepository.isEnabled() }
             val uiPayload = request.handoff
                 ?.takeIf { it.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
@@ -267,7 +282,9 @@ internal class AgentRuntimeRunExecutor(
                             AgentOverlayVisibilityPolicy.requiresEntrySurfaceDismissal(toolName)) &&
                         !TaskPreviewRegistry.mainDisplayAvailable(appContext)) {
                         return@before ToolExecutionDecision.Reject("SCREEN_LOCKED",
-                            if (io.github.mangi.eta.agent.device.RootAccess.isGranted) {
+                            if (android.os.Build.VERSION.SDK_INT == 30) {
+                                "安卓 11 上锁屏后会暂停，打开手机后点继续。本次前台操作未执行，不要重放输入。"
+                            } else if (io.github.mangi.eta.agent.device.RootAccess.isGranted) {
                                 "主屏已关闭或锁定，前台操作没有执行。要继续这件事，改用后台虚拟屏：launch_app 传 " +
                                     "execution_location=\"background\" 和精确 package_name 打开应用，再 observe_screen 重新观察，" +
                                     "之后的界面操作都在后台执行；不用等用户解锁，不要唤醒主屏，也不要重放已执行的输入。"
@@ -331,6 +348,7 @@ internal class AgentRuntimeRunExecutor(
                 // 31.1d：免 Root 后台屏（实验）打开时，后台屏的引擎经内置无线调试以 shell 身份部署。
                 rootAvailable = { executor.isRootAvailable() || io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.enabled() },
                 mainDisplayLocked = { !TaskPreviewRegistry.mainDisplayAvailable(appContext) },
+                pauseOnLock = android.os.Build.VERSION.SDK_INT == 30,
             )
             evidenceScreen = taskScreen
             TaskPreviewRegistry.register(request.runId, runController, taskScreen)
@@ -360,10 +378,21 @@ internal class AgentRuntimeRunExecutor(
             toolsBinding = runController.register(routingExecutor::close)
             timing.preparationFinished(skillContext.installedSkills.size)
             // 手动压缩复用主会话工具目录以保持 Provider 前缀缓存，必须暴露与 OP_CHAT 一致的 conversation_history。
+            val trustedDirectives = resolveTrustedComposerDirectives(request)
             val historyTool = if (supportsHistoryTool(request.operation)) {
+                val crossConversationLoader: (String) -> List<AgentModelClient.ConversationMessage>? = { targetId ->
+                    // 限制跨会话读取范围。模型不能凭空猜测其它会话 ID。
+                    val selected = trustedDirectives.contextReferences.any {
+                        it is AgentContextReference.ConversationSummary && it.conversationId == targetId
+                    }
+                    if (selected) loadStoredConversation(targetId)?.messages else null
+                }
                 val id = conversationId
                 if (id != null) {
-                    ConversationHistoryTool {
+                    ConversationHistoryTool(
+                        currentConversationId = id,
+                        conversationLoader = crossConversationLoader,
+                    ) {
                         val checkpoint = runBlocking { EtaDatabase.get(appContext).conversationDao().contextCheckpoint(id) }
                         val journal = AgentConversationCodec.decodeTranscript(checkpoint?.journalJson)
                             .ifEmpty { AgentConversationCodec.decodeTranscript(checkpoint?.historyJson) }
@@ -376,7 +405,10 @@ internal class AgentRuntimeRunExecutor(
                                 .copy(messageId = "user-${request.runId}")
                         },
                     )
-                    ConversationHistoryTool { baseHistory + session.transcript }
+                    ConversationHistoryTool(
+                        currentConversationId = null,
+                        conversationLoader = crossConversationLoader,
+                    ) { baseHistory + session.transcript }
                 }
             } else null
             val subagentAllowed = {
@@ -386,9 +418,10 @@ internal class AgentRuntimeRunExecutor(
                 context = appContext,
                 activeRunContext = scheduledRunContext,
             )
-            val imageGenEnabled = runBlocking {
-                runCatching { ImageGenSettingsRepository.settings().enabled }.getOrDefault(false)
-            } && Prefs.isToolEnabled(ImageGenToolCatalog.TOOL_NAME) &&
+            val imageGenSettings = runBlocking {
+                runCatching { ImageGenSettingsRepository.settings() }.getOrNull()
+            }
+            val imageGenEnabled = imageGenSettings?.enabled == true && Prefs.isToolEnabled(ImageGenToolCatalog.TOOL_NAME) &&
                 request.operation == AgentRuntimeWire.OP_CHAT
             val isVoiceOverlay = request.handoff?.source == AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE
             val imageGenToolExecutor = ImageGenToolExecutor(
@@ -436,6 +469,9 @@ internal class AgentRuntimeRunExecutor(
                     supportsHistoryTool(request.operation),
                 includeScheduledSelfRunTools = scheduledRunContext != null,
                 includeImageGenTool = imageGenEnabled,
+                imageGenCapability = imageGenSettings?.takeIf { imageGenEnabled }?.let {
+                    ImageGenModelCapability.resolve(it.backend, it.modelFor(it.backend))
+                },
                 includeScreenOperator = screenOperator != null,
             )
             val scheduledToolFilter: ((JSONArray) -> JSONArray)? =
@@ -622,6 +658,14 @@ internal class AgentRuntimeRunExecutor(
                     }
                 }
             }
+            val effectivePrompt = expandComposerDirectivesPrompt(
+                request = request,
+                directives = trustedDirectives,
+                currentConversationId = conversationId,
+                modelContextWindowTokens = contextWindow,
+                mcpSnapshot = mcpSnapshot,
+                isRoleplay = roleplayContext != null,
+            )
             modelStarted = true
             val completedResponse = AgentModelClient.complete(
                 config = request.config,
@@ -644,7 +688,7 @@ internal class AgentRuntimeRunExecutor(
                     session.updateTranscript(transcript)
                 },
                 capabilitiesProvider = { if (savings == null) AgentToolCapabilities.capture(appContext) else AgentToolCapabilities(rootAvailable = false) },
-                prompt = request.prompt,
+                prompt = effectivePrompt,
                 assistantScreenContext = request.assistantScreenContext,
                 // 边看边点的用法只告诉主会话（子智能体没有这个工具）。
                 extraSystemContext = if (screenOperator != null) listOf(extraSystemContext, ScreenOperator.GUIDE)
@@ -892,7 +936,219 @@ internal class AgentRuntimeRunExecutor(
         return synchronized(archivedEvents) { archivedEvents.toList() }
     }
 
+    private fun expandComposerDirectivesPrompt(
+        request: AgentRuntimeWire.RunRequest,
+        directives: AgentComposerDirectives,
+        currentConversationId: String?,
+        modelContextWindowTokens: Int?,
+        mcpSnapshot: McpRunSnapshot,
+        isRoleplay: Boolean,
+    ): String {
+        if (directives.isEmpty) return request.prompt
+        val enabledMcpServers: List<McpServerSetting> by lazy {
+            runBlocking {
+                runCatching { McpServerRepository.enabledServers() }
+                    .onFailure { throwable ->
+                        AndroidAgentLogger.warnThrottled("composer_mcp_servers_lookup_failed") {
+                            "Enabled MCP servers lookup failed: type=${throwable.safeLogType()}"
+                        }
+                    }
+                    .getOrDefault(emptyList())
+            }
+        }
+        return AgentComposerPromptExpander.expand(
+            basePrompt = request.prompt,
+            directives = directives,
+            // 当前输入栏仅启用 @ 引用。斜杠菜单仍由本地任务、技能、角色处理。
+            resolveSkill = { AgentComposerPromptExpander.ExplicitSkillResolution.Unavailable(it, "not_selected") },
+            readMindVault = { target ->
+                (target as? AgentMindVaultTarget.Brief)?.let { id ->
+                    ComposerMemoryEntries.from(AgentMemoryRepository.snapshot().content)[id.slug]
+                }
+            },
+            isRoleplay = isRoleplay,
+            resolveMcpHint = { hint ->
+                resolveMcpHintAgainstEnabledServers(
+                    hint = hint,
+                    enabledServers = enabledMcpServers,
+                    snapshot = mcpSnapshot,
+                )
+            },
+            resolveConversation = { targetId ->
+                val stored = loadStoredConversation(targetId)
+                if (stored == null) {
+                    AgentComposerPromptExpander.ConversationResolution.NotFound(targetId)
+                } else {
+                    buildConversationResolution(
+                        conversationId = stored.conversationId,
+                        title = stored.title,
+                        messages = stored.messages,
+                        isTargetRoleplay = stored.isRoleplay,
+                    ).let { resolved ->
+                        // 注入最近的摘要，完整历史按用户选中的 ID 再分页查阅。
+                        ComposerMemoryEntries.summary(resolved)
+                    }
+                }
+            },
+            modelContextWindowTokens = modelContextWindowTokens,
+            currentConversationId = currentConversationId,
+        )
+    }
+
+    private data class StoredConversationRecord(
+        val conversationId: String,
+        val title: String,
+        val messages: List<AgentModelClient.ConversationMessage>,
+        val isRoleplay: Boolean,
+    )
+
+    private fun loadStoredConversation(targetConversationId: String): StoredConversationRecord? {
+        val cleanId = targetConversationId.trim()
+        if (cleanId.isEmpty() || cleanId.length > 128) return null
+        return runBlocking {
+            runCatching {
+                val dao = EtaDatabase.get(appContext).conversationDao()
+                val metadata = dao.conversation(cleanId) ?: return@runCatching null
+                val checkpoint = dao.contextCheckpoint(cleanId)
+                val transcript = runCatching {
+                    AgentConversationCodec.decodeTranscript(checkpoint?.journalJson)
+                }.getOrDefault(emptyList())
+                    .ifEmpty {
+                        runCatching {
+                            AgentConversationCodec.decodeTranscript(checkpoint?.historyJson)
+                        }.getOrDefault(emptyList())
+                    }
+                    .ifEmpty {
+                        dao.messagesPage(cleanId, limit = 500, offset = 0).mapNotNull { row ->
+                            if (row.type != "user" && row.type != "assistant") return@mapNotNull null
+                            if (row.content.isBlank()) return@mapNotNull null
+                            AgentModelClient.ConversationMessage(
+                                role = row.type,
+                                content = row.content,
+                                messageId = row.id,
+                            )
+                        }
+                    }
+                StoredConversationRecord(
+                    conversationId = metadata.id,
+                    title = metadata.title,
+                    messages = transcript,
+                    isRoleplay = metadata.roleplayJson.isNotBlank(),
+                )
+            }.onFailure { throwable ->
+                AndroidAgentLogger.warnThrottled("runtime_cross_conversation_load_failed") {
+                    "Cross-conversation history load failed: type=${throwable.safeLogType()}"
+                }
+            }.getOrNull()
+        }
+    }
+
     companion object {
+        /**
+         * 仅信任来自 Eta UI（`AGENT_UI_HANDOFF_SOURCE`）的正常对话请求；
+         * 其他来源或非对话操作一律忽略结构化指令，防止伪造注入。
+         */
+        internal fun resolveTrustedComposerDirectives(
+            request: AgentRuntimeWire.RunRequest,
+        ): AgentComposerDirectives {
+            if (request.operation != AgentRuntimeWire.OP_CHAT) return AgentComposerDirectives.EMPTY
+            val handoff = request.handoff
+                ?.takeIf { it.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
+                ?: return AgentComposerDirectives.EMPTY
+            val uiPayload = AgentUiHandoffPayload.from(handoff.payload)
+            return AgentComposerDirectives.merge(
+                primary = AgentComposerDirectives(
+                    explicitSkillIds = request.explicitSkillIds,
+                    contextReferences = request.contextReferences,
+                ),
+                secondary = AgentComposerDirectives(
+                    explicitSkillIds = uiPayload.explicitSkillIds,
+                    contextReferences = uiPayload.contextReferences,
+                ),
+            )
+        }
+
+        /**
+         * 将前端传入的 [AgentContextReference.McpHint] 对照真实已启用的 MCP 服务器列表校验：
+         * 仅放行已启用服务器及其已启用工具，绝不信任未启用或伪造的 ID，且不透出 URL 或凭据。
+         */
+        internal fun resolveMcpHintAgainstEnabledServers(
+            hint: AgentContextReference.McpHint,
+            enabledServers: List<McpServerSetting>,
+            snapshot: McpRunSnapshot = McpRunSnapshot.EMPTY,
+        ): AgentComposerPromptExpander.McpHintResolution {
+            val server = enabledServers.firstOrNull { it.enabled && it.id == hint.serverId }
+                ?: return AgentComposerPromptExpander.McpHintResolution.Unavailable(
+                    serverId = hint.serverId,
+                    reasonCode = "server_not_enabled",
+                )
+            val activeToolNames = server.activeTools.map { it.name }
+            if (activeToolNames.isEmpty()) {
+                return AgentComposerPromptExpander.McpHintResolution.Unavailable(
+                    serverId = server.id,
+                    reasonCode = "no_enabled_tools",
+                )
+            }
+            val modelToolNamesByRaw = snapshot.tools
+                .asSequence()
+                .filter { it.server.id == server.id }
+                .associate { it.definition.name to it.modelName }
+            val requestedTool = hint.toolName?.trim()?.takeIf { it.isNotEmpty() }
+            if (requestedTool != null) {
+                if (requestedTool !in activeToolNames) {
+                    return AgentComposerPromptExpander.McpHintResolution.Unavailable(
+                        serverId = server.id,
+                        reasonCode = "tool_not_enabled",
+                    )
+                }
+                return AgentComposerPromptExpander.McpHintResolution.Resolved(
+                    serverId = server.id,
+                    serverName = server.name,
+                    targetToolName = requestedTool,
+                    targetModelToolName = modelToolNamesByRaw[requestedTool],
+                    usesCatalogMode = snapshot.usesCatalogMode,
+                )
+            }
+            return AgentComposerPromptExpander.McpHintResolution.Resolved(
+                serverId = server.id,
+                serverName = server.name,
+                enabledToolNames = activeToolNames,
+                enabledModelToolNames = modelToolNamesByRaw,
+                usesCatalogMode = snapshot.usesCatalogMode,
+            )
+        }
+
+        internal fun buildConversationResolution(
+            conversationId: String,
+            title: String,
+            messages: List<AgentModelClient.ConversationMessage>,
+            isTargetRoleplay: Boolean = false,
+        ): AgentComposerPromptExpander.ConversationResolution.Found {
+            val excerpts = messages.mapIndexedNotNull { index, item ->
+                if (item.role != "user" && item.role != "assistant") return@mapIndexedNotNull null
+                val plainText = when (val parsed = runCatching { AgentConversationCodec.toAgentMessage(item) }.getOrNull()) {
+                    is AgentMessage.User -> parsed.plainText("\n")
+                    is AgentMessage.Assistant -> parsed.textContent
+                    else -> item.content
+                }.trim()
+                if (plainText.isEmpty()) return@mapIndexedNotNull null
+                val isCheckpoint = item.contextSummary || item.compactionArchiveId.isNotBlank()
+                AgentComposerPromptExpander.ConversationTurnExcerpt(
+                    index = index,
+                    role = item.role,
+                    content = plainText,
+                    isCheckpoint = isCheckpoint,
+                )
+            }
+            return AgentComposerPromptExpander.ConversationResolution.Found(
+                conversationId = conversationId,
+                title = title,
+                messages = excerpts,
+                totalMessages = messages.size,
+                isTargetRoleplay = isTargetRoleplay,
+            )
+        }
+
         internal fun supportsHistoryTool(operation: String): Boolean =
             operation == AgentRuntimeWire.OP_CHAT || operation == AgentRuntimeWire.OP_COMPACT
 
@@ -906,13 +1162,14 @@ internal class AgentRuntimeRunExecutor(
             includeScheduledSelfRunTools: Boolean = false,
             includeImageGenTool: Boolean = false,
             includeScreenOperator: Boolean = false,
+            imageGenCapability: ImageGenModelCapability? = null,
         ): JSONArray = JSONArray(mcpTools.toString()).also { tools ->
             if (includeScreenOperator) tools.put(ScreenOperator.schema())
             if (subagentAllowed) AgentSubagentToolCatalog.appendSchemas(tools)
             if (includeHistoryTool) tools.put(AgentConversationToolCatalog.schema())
             if (includeScheduledManageTool) ScheduledTaskToolCatalog.appendManageTool(tools)
             if (includeScheduledSelfRunTools) ScheduledTaskToolCatalog.appendSelfRunTools(tools)
-            if (includeImageGenTool) ImageGenToolCatalog.appendTo(tools)
+            if (includeImageGenTool) ImageGenToolCatalog.appendTo(tools, imageGenCapability)
             if (includeCharacterMemoryTools) {
                 val temp = JSONArray().also(CharacterMemoryTools::appendSchemas)
                 for (index in 0 until temp.length()) {

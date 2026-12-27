@@ -33,7 +33,7 @@
     <!-- Model presets -->
     <string name="imagegen_preset_custom_model">Custom model ID</string>
     <string name="imagegen_preset_label_kolors">Kolors</string>
-    <string name="imagegen_preset_note_gemini_nano_banana_2_1">Recommended · 1K/2K/4K &amp; multi-image consistency</string>
+    <string name="imagegen_preset_note_gemini_nano_banana_2_1">1K/2K/4K &amp; multi-image consistency</string>
     <string name="imagegen_preset_note_gemini_3_1_flash_lite">Ultra-fast &amp; low-cost · 1K only</string>
     <string name="imagegen_preset_note_gemini_3_1_flash">1K–4K &amp; multiple reference images</string>
     <string name="imagegen_preset_note_gemini_3_pro">Pro typography &amp; complex instruction reasoning</string>

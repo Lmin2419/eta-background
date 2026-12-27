@@ -47,6 +47,8 @@ internal object AgentContinuationBuilder {
             images = emptyList(),
             history = baseHistory,
             handoff = handoff,
+            explicitSkillIds = emptyList(),
+            contextReferences = emptyList(),
         )
     }
 

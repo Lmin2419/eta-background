@@ -27,6 +27,7 @@ internal enum class EtaSpeechDownloadStatus { DOWNLOADING, SCHEDULED, READY, FAI
 
 internal enum class EtaSpeechSupportDecision { START, DOWNLOAD, PENDING }
 
+@androidx.annotation.RequiresApi(33)
 internal fun speechSupportDecision(support: RecognitionSupport, languageTag: String): EtaSpeechSupportDecision {
     val requested = Locale.forLanguageTag(languageTag)
     fun List<String>.containsLanguage() = any { offered ->
@@ -142,7 +143,11 @@ internal class EtaSpeechInput(
             }.also { handler.postDelayed(it, RECOGNITION_TIMEOUT_MS) }
             if (index + 1 < sources.size) {
                 readyTimeout = Runnable {
-                    if (!ready) fail(EtaSpeechIssue(SpeechRecognizer.ERROR_SERVER_DISCONNECTED, EtaSpeechIssueKind.SERVICE_TIMEOUT))
+                    if (!ready) {
+                        val error = if (Build.VERSION.SDK_INT >= 31) SpeechRecognizer.ERROR_SERVER_DISCONNECTED
+                            else SpeechRecognizer.ERROR_SERVER
+                        fail(EtaSpeechIssue(error, EtaSpeechIssueKind.SERVICE_TIMEOUT))
+                    }
                 }.also { handler.postDelayed(it, READY_TIMEOUT_MS) }
             }
             try {
@@ -192,6 +197,10 @@ internal class EtaSpeechInput(
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
             listenerSet = true
+            if (Build.VERSION.SDK_INT < 33) {
+                begin()
+                return
+            }
             preflightTimeout = Runnable {
                 if (current() && !listeningStarted) {
                     AndroidAgentLogger.info("Eta speech support timed out: source=${source.label}")
@@ -229,6 +238,7 @@ internal class EtaSpeechInput(
     }
 
     fun downloadModel() {
+        if (Build.VERSION.SDK_INT < 33) return
         val source = downloadSource ?: return
         releaseDownload()
         val delegate = try {
@@ -362,13 +372,15 @@ internal class EtaSpeechInput(
     }
 }
 
-private val SWITCHABLE_ERRORS = setOf(
-    SpeechRecognizer.ERROR_CLIENT,
-    SpeechRecognizer.ERROR_SERVER,
-    SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
-    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
-    SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
-    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
-    SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
-    SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT,
-)
+private val SWITCHABLE_ERRORS = buildSet {
+    add(SpeechRecognizer.ERROR_CLIENT)
+    add(SpeechRecognizer.ERROR_SERVER)
+    add(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
+    add(SpeechRecognizer.ERROR_RECOGNIZER_BUSY)
+    if (Build.VERSION.SDK_INT >= 31) {
+        add(SpeechRecognizer.ERROR_SERVER_DISCONNECTED)
+        add(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
+        add(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+    }
+    if (Build.VERSION.SDK_INT >= 33) add(SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT)
+}

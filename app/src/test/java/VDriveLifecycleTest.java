@@ -17,6 +17,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDisplayManager;
+import org.robolectric.shadows.ShadowProcess;
 import static org.junit.Assert.*;
 
 /** Resource rollback and handoff acknowledgement regressions. */
@@ -75,6 +76,16 @@ public class VDriveLifecycleTest {
         }
     }
 
+    @Implements(DisplayManager.class)
+    public static class RejectDisplayPackage extends ShadowDisplayManager {
+        String reason = "packageName must match the calling uid";
+        @Implementation
+        protected VirtualDisplay createVirtualDisplay(String name, int width, int height,
+                int density, Surface surface, int flags, VirtualDisplay.Callback callback, Handler handler) {
+            throw new SecurityException(reason);
+        }
+    }
+
     @After public void cleanUpFixture() {
         if (worker == null) return;
         for (VDriveWorker.Frame frame : worker.frames.values()) frame.close();
@@ -95,6 +106,37 @@ public class VDriveLifecycleTest {
             assertEquals("audit: virtual display creation rejected", expected.getMessage());
         }
         assertNull("Failed creation left an ImageReader attached to the worker", worker.reader);
+    }
+
+    @Test @Config(sdk = 30, shadows = RejectDisplayPackage.class)
+    public void android11RootPackageRejectionReportsWhyAndReleasesCapture() throws Exception {
+        worker = new Worker(RuntimeEnvironment.getApplication());
+        JSONObject request = new JSONObject().put("width", 32).put("height", 64).put("density", 160);
+        ShadowProcess.setUid(0);
+        JSONObject result = worker.create(request);
+        assertFalse(result.getBoolean("ok"));
+        assertEquals("ROOT_DISPLAY_PACKAGE_UNSUPPORTED", result.getString("code"));
+        assertTrue(result.getString("error").contains("Root"));
+        assertNull(worker.reader);
+        assertNull(worker.vd);
+        assertTrue(worker.frames.isEmpty());
+
+        ShadowProcess.setUid(2000);
+        assertThrows(SecurityException.class, () -> worker.create(request));
+        ShadowProcess.setUid(0);
+        RejectDisplayPackage manager = org.robolectric.shadow.api.Shadow.extract(worker.dm);
+        manager.reason = "Requires CAPTURE_VIDEO_OUTPUT permission";
+        assertThrows(SecurityException.class, () -> worker.create(request));
+        assertNull(worker.reader);
+    }
+
+    @Test @Config(shadows = RejectDisplayPackage.class)
+    public void newerRootDisplayDenialIsNotMappedToAndroid11() throws Exception {
+        worker = new Worker(RuntimeEnvironment.getApplication());
+        ShadowProcess.setUid(0);
+        assertThrows(SecurityException.class, () -> worker.create(
+                new JSONObject().put("width", 32).put("height", 64).put("density", 160)));
+        assertNull(worker.reader);
     }
 
     @Test public void unreadyFrontWindowMustNotBeReportedAsCompletedHandoff() throws Exception {

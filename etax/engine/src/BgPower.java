@@ -109,22 +109,14 @@ final class BgPower {
         if (attempt("requestDisplayPower", () -> requestDisplayPower(displayId)) && waitAwake(displayId, 800))
             return woke("requestDisplayPower", displayId, mainBefore);
         // 3. 在后台屏上按下再取消一次（不会点到东西）：支持「按屏唤醒」的系统会只唤醒这块屏的电源组。
-        if (toucher != null && attempt("touchWake", () -> {
-            long down = SystemClock.uptimeMillis();
-            toucher.touch(displayId, down, MotionEvent.ACTION_DOWN, 1, 1);
-            toucher.touch(displayId, down, MotionEvent.ACTION_CANCEL, 1, 1);
-        }) && waitAwake(displayId, 800)) return woke("touchWake", displayId, mainBefore);
+        if (toucher != null && attempt("touchWake", () -> pressAndCancel(displayId)) && waitAwake(displayId, 800)) return woke("touchWake", displayId, mainBefore);
         // 4. 兜底：点亮主屏（只有 App 允许时），任务期间保持亮着，结束后交还系统按时熄屏。
         if (allowMainWake) {
             if (attempt("wakeMain", this::wakeMain)) {
                 holdMainLock();
                 // 主屏醒了以后，后台屏的电源组可能要再推一下。
                 if (waitAwake(displayId, 1500)) return woke("wakeMain", displayId, mainBefore);
-                if (toucher != null && attempt("touchWakeAfterMain", () -> {
-                    long down = SystemClock.uptimeMillis();
-                    toucher.touch(displayId, down, MotionEvent.ACTION_DOWN, 1, 1);
-                    toucher.touch(displayId, down, MotionEvent.ACTION_CANCEL, 1, 1);
-                }) && waitAwake(displayId, 1000)) return woke("wakeMain+touch", displayId, mainBefore);
+                if (toucher != null && attempt("touchWakeAfterMain", () -> pressAndCancel(displayId)) && waitAwake(displayId, 1000)) return woke("wakeMain+touch", displayId, mainBefore);
             }
         }
         String after = snapshot(displayId);
@@ -136,6 +128,21 @@ final class BgPower {
                             ? "手机息屏，后台屏唤醒失败（点亮主屏后也没醒），见 vdrive.log"
                             : "手机息屏，后台屏没能唤醒；可以点亮屏幕后重试，或在设置里允许这类任务息屏时点亮屏幕");
         } catch (Exception error) { throw new IllegalStateException(error); }
+    }
+
+    /**
+     * 按下没被接住也要补上取消：安卓 15 起系统先记下「手指按着」再去找窗口，屏幕没醒时找不到窗口、返回失败，
+     * 记录却留着，这块屏之后的第一次滑动就会被当成重复按下拒绝（e64，安卓 16、17 模拟器上复现）。
+     */
+    private void pressAndCancel(int displayId) throws Exception {
+        long down = SystemClock.uptimeMillis();
+        try {
+            toucher.touch(displayId, down, MotionEvent.ACTION_DOWN, 1, 1);
+        } catch (Exception rejected) {
+            try { toucher.touch(displayId, down, MotionEvent.ACTION_CANCEL, 1, 1); } catch (Exception nothingHeld) { }
+            throw rejected;
+        }
+        toucher.touch(displayId, down, MotionEvent.ACTION_CANCEL, 1, 1);
     }
 
     private JSONObject woke(String method, int displayId, int mainBefore) {

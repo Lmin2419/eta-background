@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui.app
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.Model
 import io.github.mangi.eta.data.model.OpenAiCompatibleProviderSetting
 import io.github.mangi.eta.ui.app.hub.Onboarding
@@ -57,6 +58,7 @@ class OnboardingTest {
     @Test fun stepsFollowPermissionsAndEngine() {
         val none = Onboarding.steps(modelReady = false, permissions = permissions(), engineReady = null)
         assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.ENGINE, Onboarding.TRY), none.map { it.key })
+        assertEquals(R.string.onboarding_step_permissions_summary, none[1].summary)
         assertTrue(none.none { it.done })
         val some = Onboarding.steps(modelReady = true, permissions = permissions("accessibility", "root"), engineReady = false)
         // 无障碍和悬浮窗都开了，「开权限」才算完成。
@@ -65,17 +67,52 @@ class OnboardingTest {
         assertEquals(listOf(true, true, true, false), all.map { it.done })
     }
 
+    @Test
+    @Config(sdk = [30])
+    fun android11ExplainsManualSetupWithoutChangingTheHarmonySteps() {
+        val steps = Onboarding.steps(modelReady = true, permissions = permissions(), engineReady = false)
+        assertEquals(R.string.onboarding_permissions_legacy_42, steps[1].summary)
+        val manual = Onboarding.steps(true, permissions("accessibility", "overlay"), false)
+        assertTrue(manual[1].done)
+        assertFalse(manual[2].done)
+        val harmony = Onboarding.steps(true, permissions("overlay"), false, harmony = true)
+        assertEquals(R.string.onboarding_step_permissions_harmony_summary, harmony[1].summary)
+        assertTrue(harmony[1].done)
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val shot = DeviceModeScreens.capture("onboarding-manual-30", deviceMode = false, act = { panel ->
+            assertTrue(context.getString(R.string.onboarding_permissions_legacy_42) in panel.texts())
+        }) {
+            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps, onStep = {}, onFinish = {}, onBack = {}) }
+        }
+        assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+    }
+
     @Test fun harmonyPhonesGetTheirOwnSteps() {
-        fun steps(linked: Boolean) = Onboarding.steps(modelReady = true, permissions = permissions("overlay"), engineReady = null, harmony = true, harmonyLinked = linked)
-        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.HARMONY, Onboarding.TRY), steps(false).map { it.key })
+        fun steps(vararg ready: String) = Onboarding.steps(modelReady = true, permissions = permissions(*ready), engineReady = null, harmony = true)
+        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.TRY), steps().map { it.key })
         // 卓易通里没有安卓的无障碍，开了悬浮窗就算数。
-        assertEquals(listOf(true, true, false, false), steps(false).map { it.done })
-        assertTrue(steps(true)[2].done)
-        val shot = DeviceModeScreens.capture("onboarding-harmony", dark = false, fontScale = 1f, deviceMode = false) {
-            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps(false), onStep = {}, onFinish = {}, onBack = {},
+        assertEquals(listOf(true, true, false), steps("overlay").map { it.done })
+        assertEquals(listOf(true, false, false), steps("root", "accessibility").map { it.done })
+        assertEquals(R.string.eta_ready_overlay, steps()[1].title)
+        assertEquals(R.string.onboarding_step_try_harmony_title, steps().last().title)
+        var seen = emptyList<String>()
+        val shot = DeviceModeScreens.capture("onboarding-harmony", dark = false, fontScale = 1f, deviceMode = false,
+            act = { seen = it.texts() }) {
+            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps(), onStep = {}, onFinish = {}, onBack = {},
                 system = io.github.mangi.eta.ui.components.PhoneSystemChoice(true) {}) }
         }
         assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+        assertTrue(seen.toString(), seen.any { it.startsWith("Three steps") })
+        assertTrue(seen.toString(), seen.any { it == "Overlay" })
+        assertFalse(seen.any { it.contains("Four steps") || it.contains("system settings", ignoreCase = true) })
+    }
+
+    @Test fun sampleTaskOnlyUsesPhoneSettingsOnAndroid() {
+        for (root in listOf(false, true)) {
+            assertEquals(R.string.onboarding_sample_task_harmony, Onboarding.sampleTask(harmony = true, rootAvailable = root))
+        }
+        assertEquals(R.string.onboarding_sample_task, Onboarding.sampleTask(harmony = false, rootAvailable = false))
+        assertEquals(R.string.onboarding_sample_task_background, Onboarding.sampleTask(harmony = false, rootAvailable = true))
     }
 
     private fun Stage3TestPanel.texts(): List<String> = nodes().flatMap { node ->

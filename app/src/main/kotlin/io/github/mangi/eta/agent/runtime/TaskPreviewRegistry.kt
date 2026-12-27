@@ -16,6 +16,9 @@ internal object TaskPreviewRegistry {
     fun unregister(runId: String) { entries.remove(runId) }
     fun controller(runId: String): AgentRunController? = entries[runId]?.controller
     fun isBackground(runId: String): Boolean = entries[runId]?.screen?.currentLocation() == TaskExecutionLocation.BACKGROUND
+    fun onScreenOff() = entries.values.forEach { it.screen.onScreenOff() }
+    fun pausedForLock(runId: String): Boolean = entries[runId]?.screen?.pausedForLock() == true
+    fun hasPausedForLock(): Boolean = entries.values.any { it.screen.pausedForLock() }
     fun mainDisplayAvailable(context: Context): Boolean =
         context.getSystemService(DisplayManager::class.java)?.getDisplay(0)?.state == Display.STATE_ON &&
             context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false

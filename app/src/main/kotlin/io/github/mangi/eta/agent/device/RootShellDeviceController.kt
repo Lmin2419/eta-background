@@ -1,9 +1,6 @@
 package io.github.mangi.eta.agent.device
 
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
-import io.github.mangi.eta.agent.device.harmony.HarmonyLink
-import io.github.mangi.eta.agent.device.harmony.HarmonyScreen
-import io.github.mangi.eta.agent.device.harmony.HdcOutput
 import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.terminal.ShellProcessSupervisor
@@ -29,15 +26,8 @@ internal class RootShellDeviceController(
     private val logger: AgentLogger,
     private val screenshotExcludedPackages: () -> Set<String> = { emptySet() },
     private val rootAvailable: () -> Boolean = { RootAccess.isGranted },
-    /** 纯血鸿蒙上没有无障碍和 Root，改走手机自己的调试通道；没连上时是 null。 */
-    private val harmony: () -> HarmonyScreen? = HarmonyLink::screen,
+    private val context: Context? = null,
 ) : AutoCloseable {
-    /** 没有无障碍时，有没有别的办法操作屏幕。 */
-    private fun shellReady(): Boolean = rootAvailable() || harmony() != null
-
-    /** 该走鸿蒙通道时返回它：无障碍和 Root 都没有，才轮到它。 */
-    private fun phone(): HarmonyScreen? = if (rootAvailable() || AgentAccessibilityService.current() != null) null else harmony()
-
     private val processSupervisor = ShellProcessSupervisor(rootAvailable = rootAvailable)
 
     override fun close() {
@@ -123,28 +113,22 @@ internal class RootShellDeviceController(
 
     fun observe(includeScreenshot: Boolean, includeUiTree: Boolean, maxNodes: Int): Observation {
         val accessibility = AgentAccessibilityService.current()
-        if (accessibility == null && !shellReady()) {
+        if (accessibility == null && !rootAvailable()) {
             return Observation(accessibilityUnavailable(), null, null, null)
         }
-        val phone = phone()
         val nodeLimit = maxNodes.coerceIn(1, 120)
         val inputLayout = accessibility?.inputLayout()
-        // 鸿蒙通道要先读过界面或截过图才知道屏幕多大、前台是谁，不为此多跑一次命令。
-        val display by lazy(LazyThreadSafetyMode.NONE) { inputLayout?.let { it.width to it.height } ?: screenSize() }
-        if (phone == null) display
-        val focus by lazy(LazyThreadSafetyMode.NONE) {
-            accessibility
-                ?.currentPackageName()
-                ?.takeIf { it.isNotBlank() }
-                ?.let { packageName ->
-                    JSONObject()
-                        .put("package", packageName)
-                        .put("component", packageName)
-                        .put("source", "accessibility")
-                }
-                ?: if (phone != null && includeUiTree) harmonyFocus(phone.lastFront) else focusedWindow()
-        }
-        if (phone == null) focus
+        val display = inputLayout?.let { it.width to it.height } ?: screenSize()
+        val focus = accessibility
+            ?.currentPackageName()
+            ?.takeIf { it.isNotBlank() }
+            ?.let { packageName ->
+                JSONObject()
+                    .put("package", packageName)
+                    .put("component", packageName)
+                    .put("source", "accessibility")
+            }
+            ?: focusedWindow()
         val elementObservation = if (includeUiTree) {
             val accessibilitySnapshot = accessibility?.captureNodeSnapshot(nodeLimit)
             if (accessibilitySnapshot != null) {
@@ -158,7 +142,7 @@ internal class RootShellDeviceController(
                     truncated = accessibilitySnapshot.truncated,
                     accessibilitySnapshot = accessibilitySnapshot,
                 )
-            } else if (shellReady()) {
+            } else if (rootAvailable()) {
                 val rootNodes = dumpUiNodes(nodeLimit)
                 ElementObservation(
                     id = "u${ROOT_OBSERVATION_IDS.incrementAndGet()}",
@@ -209,8 +193,6 @@ internal class RootShellDeviceController(
                         "note",
                         if (accessibility != null) {
                             "节点来自无障碍服务，支持 tap_element、type_text、scroll_element 等稳定节点动作"
-                        } else if (phone != null) {
-                            "这是纯血鸿蒙手机，经调试通道操作前台屏幕：节点动作和坐标工具都能用；应用用鸿蒙包名（search_apps 查）打开；没有后台虚拟屏"
                         } else {
                             "无障碍服务未启用，节点来自 uiautomator；坐标工具会回退到 Root Shell"
                         }
@@ -286,66 +268,73 @@ internal class RootShellDeviceController(
     }
 
     fun tap(x: Int, y: Int): String {
-        if (AgentAccessibilityService.current() == null && !shellReady()) return accessibilityUnavailable()
+        if (AgentAccessibilityService.current() == null && !rootAvailable()) return accessibilityUnavailable()
         validatePoint(x, y)
-        AgentAccessibilityService.current()?.let { service ->
-            val settleAnchor = service.currentUiActivitySequence()
-            val result = service.gestureTap(x.toFloat(), y.toFloat())
-            if (result.ok) {
-                waitForUiSettle("tap", service, settleAnchor)
-                return nodeActionJson("tap", result)
-            }
-            if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
-                return nodeActionJson("tap", result)
-            }
-            if (!rootAvailable()) return nodeActionJson("tap", result)
-        }
-        return inputCommand("input tap $x $y", "tap") { it.tap(x, y) }
+        return gesture("tap", "input tap $x $y") { it.gestureTap(x.toFloat(), y.toFloat()) }
     }
 
     fun longPress(x: Int, y: Int, durationMs: Int): String {
-        if (AgentAccessibilityService.current() == null && !shellReady()) return accessibilityUnavailable()
+        if (AgentAccessibilityService.current() == null && !rootAvailable()) return accessibilityUnavailable()
         validatePoint(x, y)
         val duration = durationMs.coerceIn(300, 3_000)
-        AgentAccessibilityService.current()?.let { service ->
-            val settleAnchor = service.currentUiActivitySequence()
-            val result = service.gestureTap(x.toFloat(), y.toFloat(), duration.toLong())
-            if (result.ok) {
-                waitForUiSettle("long_press", service, settleAnchor)
-                return nodeActionJson("long_press", result.copy(method = "GESTURE_LONG_PRESS"))
-            }
-            if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
-                return nodeActionJson("long_press", result)
-            }
-            if (!rootAvailable()) return nodeActionJson("long_press", result)
+        return gesture("long_press", "input swipe $x $y $x $y $duration") {
+            val result = it.gestureTap(x.toFloat(), y.toFloat(), duration.toLong())
+            if (result.ok) result.copy(method = "GESTURE_LONG_PRESS") else result
         }
-        return inputCommand("input swipe $x $y $x $y $duration", "long_press") { it.longPress(x, y) }
     }
 
     fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int): String {
-        if (AgentAccessibilityService.current() == null && !shellReady()) return accessibilityUnavailable()
+        if (AgentAccessibilityService.current() == null && !rootAvailable()) return accessibilityUnavailable()
         validatePoint(x1, y1)
         validatePoint(x2, y2)
         val duration = durationMs.coerceIn(100, 2_000)
-        AgentAccessibilityService.current()?.let { service ->
-            val settleAnchor = service.currentUiActivitySequence()
-            val result = service.gestureSwipe(
-                x1.toFloat(),
-                y1.toFloat(),
-                x2.toFloat(),
-                y2.toFloat(),
-                duration.toLong(),
-            )
-            if (result.ok) {
-                waitForUiSettle("swipe", service, settleAnchor)
-                return nodeActionJson("swipe", result)
-            }
-            if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
-                return nodeActionJson("swipe", result)
-            }
-            if (!rootAvailable()) return nodeActionJson("swipe", result)
+        return gesture("swipe", "input swipe $x1 $y1 $x2 $y2 $duration") {
+            it.gestureSwipe(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), duration.toLong())
         }
-        return inputCommand("input swipe $x1 $y1 $x2 $y2 $duration", "swipe") { it.swipe(x1, y1, x2, y2, duration) }
+    }
+
+    private fun gesture(
+        tool: String,
+        command: String,
+        send: (AgentAccessibilityService) -> AgentAccessibilityService.NodeActionResult,
+    ): String {
+        val service = AgentAccessibilityService.current() ?: return inputCommand(command, tool)
+        fun perform(): AgentAccessibilityService.NodeActionResult {
+            val anchor = service.currentUiActivitySequence()
+            return send(service).also { if (it.ok) waitForUiSettle(tool, service, anchor) }
+        }
+        val first = perform()
+        if (first.ok || !GestureFallbackPolicy.mayFallbackToRoot(first.code)) return nodeActionJson(tool, first)
+        val rejected = nodeActionJson(tool, first)
+        if (Build.VERSION.SDK_INT >= 33) return if (rootAvailable()) inputCommand(command, tool) else rejected
+        val layout = service.inputLayout()
+        fun retry(hint: String): String {
+            if (layout == null || AgentAccessibilityService.current() !== service || processSupervisor.isClosing ||
+                Thread.currentThread().isInterrupted) return errorJson(InputPermission.CODE, hint)
+            coordinateLayoutError(layout)?.let { return it }
+            return JSONObject(nodeActionJson(tool, perform())).put("hint", hint).toString()
+        }
+        if (rootAvailable()) return inputCommand(command, tool, ::retry)
+        // 仅在无障碍明确没提交手势、无线调试已配对且开着时走一次 shell。不自动开调试。
+        if (layout == null || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return rejected
+        var sent = false
+        val anchor = service.currentUiActivitySequence()
+        val shell = try {
+            io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
+                if (processSupervisor.isClosing || Thread.currentThread().isInterrupted ||
+                    AgentAccessibilityService.current() !== service || service.inputLayout() != layout) return@whenConnected null
+                sent = true
+                connection.shell(command, timeoutMs = 8_000)
+            }
+        } catch (_: Exception) { null }
+        if (!sent) return rejected
+        if (shell == null || shell.exitCode < 0) return nodeActionJson(tool, AgentAccessibilityService.NodeActionResult.outcomeUnknown())
+        if (InputPermission.denied(shell.exitCode, shell.stdout + "\n" + shell.stderr)) {
+            return retry(InputPermission.explain(service))
+        }
+        if (shell.exitCode != 0) return errorJson("COMMAND_FAILED", "exit=${shell.exitCode}")
+        waitForUiSettle(tool, service, anchor)
+        return okJson(tool, "adb")
     }
 
     fun scroll(
@@ -365,7 +354,7 @@ internal class RootShellDeviceController(
         AgentAccessibilityService.current()?.let { service ->
             return scrollActionJson("scroll", service.scrollCurrent(parsed, parsedAmount, onScrollDispatch = onScrollDispatch))
         }
-        if (!shellReady()) return accessibilityUnavailable()
+        if (!rootAvailable()) return accessibilityUnavailable()
         val beforeNodes = dumpUiNodes(120)
         val targetBounds = beforeNodes
             .asSequence()
@@ -385,6 +374,23 @@ internal class RootShellDeviceController(
         )
     }
 
+    private fun finishWrite(
+        service: AgentAccessibilityService,
+        result: AgentAccessibilityService.NodeActionResult,
+    ): AgentAccessibilityService.NodeActionResult {
+        if (Build.VERSION.SDK_INT >= 33 || result.code != "ACTION_FAILED") return result
+        return service.finishLegacyWrite(result) { ready ->
+            val command = "input keyevent KEYCODE_PASTE"
+            if (rootAvailable()) {
+                ready() && runSuText(command, timeoutSeconds = 3).exitCode == 0
+            } else {
+                io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
+                    ready() && connection.shell(command, timeoutMs = 3_000).exitCode == 0
+                }
+            }
+        }
+    }
+
     fun inputText(text: String): String {
         if (text.isEmpty()) return errorJson("INVALID_ARGUMENT", "text 不能为空")
         if (text.length > MAX_INPUT_TEXT_CHARS) {
@@ -392,14 +398,13 @@ internal class RootShellDeviceController(
         }
         AgentAccessibilityService.current()?.let { service ->
             val settleAnchor = service.currentUiActivitySequence()
-            val result = service.inputTextFocused(text)
+            val result = finishWrite(service, service.inputTextFocused(text))
             if (result.ok) {
                 waitForUiSettle("input_text", service, settleAnchor)
                 return nodeActionJson("input_text", service.verifySettledText(result))
             }
             return nodeActionJson("input_text", result)
         }
-        phone()?.let { return harmonyType(it, "input_text", text, null, null, clear = false) }
         return errorJson(
             "ACCESSIBILITY_UNAVAILABLE",
             "input_text 需要无障碍服务确认真实输入焦点；本次未发送任何按键",
@@ -419,14 +424,13 @@ internal class RootShellDeviceController(
             val verificationSnapshot = snapshot ?: service.captureNodeSnapshot(120)
             val verificationIndex = index ?: verificationSnapshot?.nodes?.firstOrNull { it.focused && it.editable }?.index
             val settleAnchor = service.currentUiActivitySequence()
-            val result = service.setTextNode(snapshot, index, text)
+            val result = finishWrite(service, service.setTextNode(snapshot, index, text))
             if (result.ok) {
                 waitForUiSettle("replace_text", service, settleAnchor)
                 return nodeActionJson("replace_text", service.verifySettledText(verificationSnapshot, verificationIndex, text, result))
             }
             return nodeActionJson("replace_text", result)
         }
-        phone()?.let { return harmonyType(it, "replace_text", text, index, observation, clear = true) }
         return errorJson("ACCESSIBILITY_UNAVAILABLE", "replace_text 需要先启用 PANG Agent 无障碍服务")
     }
 
@@ -454,7 +458,7 @@ internal class RootShellDeviceController(
             }
             return nodeActionJson("tap_element", result)
         }
-        if (!shellReady()) return rootRequired()
+        if (!rootAvailable()) return rootRequired()
         val resolved = resolveUiAutomatorNode(observation, index)
             ?: return errorJson("STALE_NODE", "无法在当前界面唯一确认目标节点，请重新观察屏幕")
         val node = resolved.node
@@ -480,7 +484,7 @@ internal class RootShellDeviceController(
             }
             return nodeActionJson("long_press_element", result)
         }
-        if (!shellReady()) return rootRequired()
+        if (!rootAvailable()) return rootRequired()
         val resolved = resolveUiAutomatorNode(observation, index)
             ?: return errorJson("STALE_NODE", "无法在当前界面唯一确认目标节点，请重新观察屏幕")
         val node = resolved.node
@@ -519,7 +523,7 @@ internal class RootShellDeviceController(
                 result = service.scrollNode(snapshot, index, parsed, parsedAmount, onScrollDispatch = onScrollDispatch),
             )
         }
-        if (!shellReady()) return rootRequired()
+        if (!rootAvailable()) return rootRequired()
         val resolved = resolveUiAutomatorNode(observation, index)
             ?: return scrollErrorJson(
                 "scroll_element",
@@ -552,7 +556,7 @@ internal class RootShellDeviceController(
         val normalized = button.uppercase()
         // 上游 4f3f188b：先校验按键名，否则错的值会落到最后的 Root 检查，被误报成「无障碍未连接」。
         if (normalized !in PRESS_KEY_BUTTONS) return invalidPressKeyButton()
-        if (normalized == "PASTE" && !rootAvailable() && phone() == null) return rootRequired()
+        if (normalized == "PASTE" && !rootAvailable()) return rootRequired()
         AgentAccessibilityService.current()?.let { service ->
             when (normalized) {
                 "BACK", "HOME", "RECENTS", "NOTIFICATIONS", "QUICK_SETTINGS" -> {
@@ -586,7 +590,6 @@ internal class RootShellDeviceController(
                 }
             }
         }
-        phone()?.let { return harmonyKey(it, normalized) }
         if (!rootAvailable()) return accessibilityUnavailable()
         val keyCode = when (normalized) {
             "BACK" -> 4
@@ -627,11 +630,11 @@ internal class RootShellDeviceController(
             if (Thread.currentThread().isInterrupted) throw InterruptedException()
             attempts++
             val service = AgentAccessibilityService.current()
-            if (service == null && !shellReady()) return accessibilityUnavailable()
+            if (service == null && !rootAvailable()) return accessibilityUnavailable()
             // 上游：无障碍在线时只用它的结果，读到空也不退回慢的 uiautomator dump（等待文字、虚拟滚动会因此卡住）。
             val nodes = if (service != null) {
                 service.queryNodes(120).map { it.toUiNode() }
-            } else if (shellReady()) {
+            } else if (rootAvailable()) {
                 dumpUiNodes(120)
             } else {
                 emptyList()
@@ -676,7 +679,7 @@ internal class RootShellDeviceController(
             if (Thread.currentThread().isInterrupted) throw InterruptedException()
             attempts++
             val service = AgentAccessibilityService.current()
-            if (service == null && !shellReady()) return accessibilityUnavailable()
+            if (service == null && !rootAvailable()) return accessibilityUnavailable()
             lastPackage = service?.currentPackageName().orEmpty()
             if (lastPackage == target) {
                 return JSONObject()
@@ -768,14 +771,13 @@ internal class RootShellDeviceController(
         }
         AgentAccessibilityService.current()?.let { service ->
             val settleAnchor = service.currentUiActivitySequence()
-            val result = service.pasteText(text)
+            val result = finishWrite(service, service.pasteText(text))
             if (result.ok) {
                 waitForUiSettle("input_text", service, settleAnchor)
                 return nodeActionJson("paste_text", service.verifySettledText(result))
             }
             return nodeActionJson("paste_text", result)
         }
-        phone()?.let { return harmonyType(it, "paste_text", text, null, null, clear = false) }
         return errorJson(
             "ACCESSIBILITY_UNAVAILABLE",
             "paste_text 需要无障碍服务确认真实输入焦点；本次未修改剪贴板",
@@ -805,12 +807,12 @@ internal class RootShellDeviceController(
             }
             if (!rootAvailable()) return nodeActionJson("open_system_panel", actionResult)
         }
-        if (!shellReady()) return accessibilityUnavailable()
+        if (!rootAvailable()) return accessibilityUnavailable()
         val command = when (accessibilityAction) {
             "NOTIFICATIONS" -> "cmd statusbar expand-notifications"
             else -> "cmd statusbar expand-settings"
         }
-        return inputCommand(command, "open_system_panel") { it.openPanel(accessibilityAction == "QUICK_SETTINGS") }
+        return inputCommand(command, "open_system_panel")
     }
 
     /** Evidence image only: never publishes/replaces model coordinates or observation IDs. */
@@ -837,10 +839,26 @@ internal class RootShellDeviceController(
 
     private fun captureScreenshot(): ScreenCapture {
         val excludedPackages = screenshotExcludedPackages()
-        // Android 14 起优先逐窗口截图，排除 Eta 浮层；旧系统只保留满足排除合同的 Root 回退。
+        // Android 14 起优先逐窗口截图，排除 Eta 浮层；旧系统先检查排除窗口，整屏截取后遮盖浮层。
         val service = AgentAccessibilityService.current()
         val windowScreenshotSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-        if (service != null && windowScreenshotSupported) {
+        if (!windowScreenshotSupported) {
+            val captured = try {
+                DisplayCapture.capture(context ?: service, service, excludedPackages,
+                    root = if (rootAvailable()) ({
+                        runSuBytes("screencap -p", timeoutSeconds = 8).takeIf { it.exitCode == 0 }?.output
+                    }) else null)
+            } catch (interrupted: InterruptedException) {
+                throw interrupted
+            } catch (_: Exception) {
+                return ScreenCapture.failed("display", "SCREENSHOT_UNAVAILABLE")
+            }
+            val attached = captured.image != null
+            return ScreenCapture(captured.image, captured.source, complete = attached, partial = false,
+                expectedWindows = 1, capturedWindows = if (attached) 1 else 0,
+                code = captured.code, note = captured.note)
+        }
+        if (service != null) {
             val captureStartedAt = SystemClock.elapsedRealtime()
             val result = runCatching {
                 service.captureScreenshotExcludingOverlays(excludedPackages)
@@ -902,7 +920,6 @@ internal class RootShellDeviceController(
                 )
             }
         }
-        phone()?.let { return harmonyCapture(it) }
         if (
             !rootAvailable() ||
             !ScreenshotOutcomePolicy.mayFallbackToRoot(
@@ -910,11 +927,7 @@ internal class RootShellDeviceController(
                 criticalWindowMissing = false,
             )
         ) {
-            val code = if (!windowScreenshotSupported) {
-                "WINDOW_SCREENSHOT_UNSUPPORTED"
-            } else {
-                "SCREENSHOT_UNAVAILABLE"
-            }
+            val code = "SCREENSHOT_UNAVAILABLE"
             logger.debug {
                 "Agent device action=capture_screenshot outcome=unavailable " +
                     "code=$code excludedPackages=${excludedPackages.size}"
@@ -959,7 +972,6 @@ internal class RootShellDeviceController(
     }
 
     private fun dumpUiNodes(maxNodes: Int): List<UiNode> {
-        phone()?.let { return it.layout(maxNodes)?.nodes.orEmpty() }
         if (!rootAvailable()) return emptyList()
         val result = runSuText(
             "uiautomator dump --compressed /data/local/tmp/eta_window.xml >/dev/null && " +
@@ -1021,7 +1033,6 @@ internal class RootShellDeviceController(
     }
 
     private fun focusedWindow(): JSONObject {
-        phone()?.let { return harmonyFocus(it.layout(1)?.frontBundle.orEmpty()) }
         if (!rootAvailable()) return JSONObject().put("source", "unavailable")
         val result = runSuText("dumpsys window", timeoutSeconds = 8)
         val focused = FocusedWindowParser.parse(result.output)
@@ -1034,7 +1045,6 @@ internal class RootShellDeviceController(
 
     private fun screenSize(): Pair<Int, Int> {
         AgentAccessibilityService.current()?.displaySize()?.let { return it }
-        phone()?.let { return it.size() ?: error("读不到鸿蒙的屏幕尺寸") }
         if (!rootAvailable()) throw DeviceControlUnavailableException()
         val result = runSuText("wm size", timeoutSeconds = 5)
         return AndroidDisplaySizeParser.parse(result.output)
@@ -1079,15 +1089,17 @@ internal class RootShellDeviceController(
                 isNodeAction = false,
             ),
         )
-        val phone = phone()
-        val result = if (phone != null) {
-            phone.swipe(gesture.start.x, gesture.start.y, gesture.end.x, gesture.end.y, 300).asShellResult()
-        } else runSuText(
+        val result = runSuText(
             "input swipe ${gesture.start.x} ${gesture.start.y} " +
                 "${gesture.end.x} ${gesture.end.y} 300",
             timeoutSeconds = 8,
         )
         if (result.output == "ROOT_REQUIRED" && result.exitCode == -1) return rootRequired()
+        if (InputPermission.denied(result.exitCode, result.output)) {
+            val hint = InputPermission.explain(context)
+            // 没有最初的无障碍快照，不能把滚动指定节点改成滚动整个窗口。
+            return scrollErrorJson(tool, direction, InputPermission.CODE, hint)
+        }
         val commandOutcome = ShellActionOutcomePolicy.classify(result.exitCode)
         if (commandOutcome == ShellActionOutcomePolicy.Outcome.FAILED) {
             return scrollErrorJson(
@@ -1115,7 +1127,7 @@ internal class RootShellDeviceController(
             .put("direction", direction.name.lowercase())
             .put("moved", moved)
             .put("at_boundary", JSONObject.NULL)
-            .put("executor", if (phone != null) "harmony" else "root")
+            .put("executor", "root")
             .put("method", "INPUT_SWIPE")
             .put("verified_by", if (moved) "ui_node_motion" else "none")
             .put("elapsed_ms", SystemClock.elapsedRealtime() - startedAt)
@@ -1158,9 +1170,6 @@ internal class RootShellDeviceController(
         if (observation.source != ElementSource.UIAUTOMATOR) return null
         val original = observation.nodes.firstOrNull { node -> node.index == index } ?: return null
         val currentNodes = dumpUiNodes(observation.maxNodes)
-        // 鸿蒙的界面树连状态栏的网速、时间都在里面，整棵比对几乎每次都不一样：只认这一个控件还在不在原处。
-        if (phone() != null) return currentNodes.singleOrNull { it.copy(index = 0, focused = false) == original.copy(index = 0, focused = false) }
-            ?.let { ResolvedUiAutomatorNode(it, currentNodes) }
         if (uiTreeSignature(currentNodes) != observation.treeSignature) return null
         val current = currentNodes.firstOrNull { node -> node.index == index } ?: return null
         val matched = current.takeIf { candidate ->
@@ -1226,13 +1235,16 @@ internal class RootShellDeviceController(
                 "${node.desc}|${node.bounds.toShortString()}"
         }
 
-    private fun inputCommand(command: String, tool: String, onHarmony: ((HarmonyScreen) -> HdcOutput)? = null): String {
-        if (onHarmony != null) phone()?.let { return harmonyAction(tool, onHarmony(it)) }
+    private fun inputCommand(command: String, tool: String, onDenied: ((String) -> String)? = null): String {
         if (!rootAvailable()) return rootRequired()
         val service = AgentAccessibilityService.current()
         val settleAnchor = service?.currentUiActivitySequence()
         val result = runSuText(command, timeoutSeconds = 8)
         if (result.output == "ROOT_REQUIRED" && result.exitCode == -1) return rootRequired()
+        if (command.startsWith("input ") && InputPermission.denied(result.exitCode, result.output)) {
+            val hint = InputPermission.explain(context ?: service)
+            return onDenied?.invoke(hint) ?: errorJson(InputPermission.CODE, hint)
+        }
         return when (ShellActionOutcomePolicy.classify(result.exitCode)) {
             ShellActionOutcomePolicy.Outcome.SUCCEEDED -> {
                 waitForUiSettle(tool, service, settleAnchor)
@@ -1248,59 +1260,6 @@ internal class RootShellDeviceController(
             ShellActionOutcomePolicy.Outcome.FAILED ->
                 errorJson("COMMAND_FAILED", result.output.ifBlank { "exit=${result.exitCode}" })
         }
-    }
-
-    private fun HdcOutput.asShellResult() =
-        ShellTextResult(exitCode ?: ShellActionOutcomePolicy.PROCESS_TIMEOUT_EXIT_CODE, text)
-
-    private fun harmonyAction(tool: String, output: HdcOutput): String =
-        when (ShellActionOutcomePolicy.classify(output.asShellResult().exitCode)) {
-            ShellActionOutcomePolicy.Outcome.SUCCEEDED -> { waitForUiSettle(tool); okJson(tool, "harmony") }
-            ShellActionOutcomePolicy.Outcome.TIMED_OUT -> errorJson("ACTION_OUTCOME_UNKNOWN",
-                "鸿蒙通道没有回应，动作可能已经执行；请先重新观察，避免重复操作")
-            ShellActionOutcomePolicy.Outcome.FAILED -> errorJson("COMMAND_FAILED", output.text.ifBlank { "exit=${output.exitCode}" })
-        }
-
-    /** 打字要知道往哪个框里打：给了 [index] 用它，没给就用正在输入的那个；两个都没有时不乱打。 */
-    private fun harmonyType(
-        phone: HarmonyScreen, tool: String, text: String, index: Int?, observation: ElementObservation?, clear: Boolean,
-    ): String {
-        val target = if (index != null) {
-            observation?.nodes?.firstOrNull { it.index == index }
-                ?: return errorJson("STALE_NODE", "找不到这个输入框，请重新观察屏幕")
-        } else {
-            val editable = phone.layout(120)?.nodes.orEmpty().filter { it.editable }
-            editable.firstOrNull { it.focused } ?: editable.singleOrNull()
-                ?: return errorJson("NO_INPUT_FOCUS", "没有正在输入的文本框；请先点一下输入框，或带上它的 index；本次未输入")
-        }
-        return harmonyAction(tool, phone.type(target.centerX, target.centerY, text, clear))
-    }
-
-    private fun harmonyKey(phone: HarmonyScreen, button: String): String {
-        val output = when (button) {
-            "BACK" -> phone.key(HarmonyScreen.KEY_BACK)
-            "HOME" -> phone.key(HarmonyScreen.KEY_HOME)
-            "ENTER" -> phone.key(HarmonyScreen.KEY_ENTER)
-            "PASTE" -> phone.key(HarmonyScreen.KEY_PASTE)
-            "NOTIFICATIONS" -> phone.openPanel(quickSettings = false)
-            "QUICK_SETTINGS" -> phone.openPanel(quickSettings = true)
-            else -> return errorJson("DEVICE_UNSUPPORTED", "鸿蒙通道不能打开最近任务；要切换应用请用 launch_app")
-        }
-        return JSONObject(harmonyAction("press_key", output)).put("button", button).toString()
-    }
-
-    private fun harmonyFocus(bundle: String): JSONObject =
-        JSONObject().put("package", bundle).put("component", bundle).put("source", "harmony")
-
-    private fun harmonyCapture(phone: HarmonyScreen): ScreenCapture {
-        val image = phone.screenshot()?.let { jpeg ->
-            runCatching { AgentImageCodec.fromScreenBytes(jpeg, source = "screen") }.getOrNull()
-        }
-        if (image == null) {
-            logger.warn("Agent device action=capture_screenshot outcome=failed source=harmony")
-            return ScreenCapture.failed(source = "harmony")
-        }
-        return ScreenCapture(image, "harmony", complete = true, partial = false, expectedWindows = 1, capturedWindows = 1)
     }
 
     /**
@@ -1462,7 +1421,7 @@ internal class RootShellDeviceController(
 
     private fun accessibilityUnavailable(): String = errorJson(
         "ACCESSIBILITY_UNAVAILABLE",
-        if (HarmonyContainer.known) HARMONY_LINK_LOST else "PANG 无障碍服务未连接；请开启服务后重新观察屏幕",
+        "PANG 无障碍服务未连接；请开启服务后重新观察屏幕",
     )
 
     private fun rootRequired(): String = errorJson("ROOT_REQUIRED", "此操作需要设备 Root 权限")
@@ -1595,6 +1554,7 @@ internal class RootShellDeviceController(
         val criticalWindowMissing: Boolean = false,
         val requested: Boolean = true,
         val code: String? = null,
+        val note: String = "",
     ) {
         fun toJson(): JSONObject {
             val failures = JSONArray()
@@ -1607,6 +1567,8 @@ internal class RootShellDeviceController(
             }
             return JSONObject()
                 .put("requested", requested)
+                .also { if (note.isNotEmpty()) it.put("note", note) }
+                .also { if (source == "accessibility" && Build.VERSION.SDK_INT == 30) it.put("slow", true) }
                 .put("source", source)
                 .put(
                     "quality",
@@ -1675,9 +1637,6 @@ internal class RootShellDeviceController(
     }
 
     companion object {
-        /** 断了以后告诉模型（再由它告诉用户）该去哪里恢复。 */
-        internal const val HARMONY_LINK_LOST = "鸿蒙调试通道没有连上，本次没有操作屏幕。请用户在鸿蒙「设置 › 系统 › 开发者选项」里打开无线调试，" +
-            "再到 PANG「设置 › 权限」点「连接」；连好以后再继续"
         private const val MAX_INPUT_TEXT_CHARS = 1_000
         private const val MAX_REPLACE_TEXT_CHARS = 4_000
         private const val MAX_CLIPBOARD_TEXT_CHARS = 20_000

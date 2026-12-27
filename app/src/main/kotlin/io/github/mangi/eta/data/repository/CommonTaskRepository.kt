@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.core.compat.readAtMost
 import android.content.Context
 import android.util.AtomicFile
 import java.io.File
@@ -85,7 +86,7 @@ internal class CommonTaskRepository(private val file: File) {
         if (!file.exists() && !File(file.path + ".bak").exists()) return emptyList()
         // A malformed file must never silently turn into an empty list and be overwritten.
         return atomic.openRead().use { stream ->
-            val bytes = stream.readNBytes(MAX_FILE_BYTES + 1)
+            val bytes = stream.readAtMost(MAX_FILE_BYTES + 1)
             if (bytes.size > MAX_FILE_BYTES) throw IOException("COMMON_TASK_FILE_TOO_LARGE")
             val root = JSONObject(bytes.toString(Charsets.UTF_8))
             require(root.getInt("version") == 1) { "COMMON_TASK_VERSION_UNSUPPORTED" }

@@ -65,7 +65,7 @@ class SummaryRetry39Test {
             val e = assertThrows(AgentModelFailure::class.java) {
                 summarizer(listOf(AgentMessage.assistant(invalid)), requests).summarizeWithUsage(history)
             }
-            assertEquals("CONTEXT_SUMMARY_INVALID", e.code)
+            assertEquals(if (invalid.length > 12_000) "CONTEXT_SUMMARY_TOO_LONG" else "CONTEXT_SUMMARY_EMPTY", e.code)
             assertEquals(1, requests.size)
         }
     }
@@ -76,7 +76,7 @@ class SummaryRetry39Test {
             summarizer(listOf(AgentMessage.assistant("A fairly long summary.")), requests,
                 maxSummaryChars = 10).summarizeWithUsage(history)
         }
-        assertEquals("CONTEXT_SUMMARY_INVALID", e.code)
+        assertEquals("CONTEXT_SUMMARY_TOO_LONG", e.code)
         assertEquals(1, requests.size)
     }
 
@@ -94,7 +94,7 @@ class SummaryRetry39Test {
             summarizer(listOf(AgentMessage.assistant("Incomplete", stopReason = AssistantStopReason.OUTPUT_LIMIT)),
                 requests).summarizeWithUsage(history)
         }
-        assertEquals("CONTEXT_SUMMARY_INVALID", e.code)
+        assertEquals("CONTEXT_SUMMARY_TRUNCATED", e.code)
         assertEquals(1, requests.size)
     }
 }

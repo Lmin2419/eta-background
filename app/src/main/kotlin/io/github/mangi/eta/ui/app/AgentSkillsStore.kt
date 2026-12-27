@@ -68,6 +68,7 @@ internal class AgentSkillsStore(
                     enabled = entry.enabled,
                     installed = entry.installed,
                     capabilities = capabilities,
+                    readable = entry.readable,
                 )
             }
             withContext(Dispatchers.Main) {
@@ -78,6 +79,10 @@ internal class AgentSkillsStore(
 
     fun toggleSkill(skillId: String, enabled: Boolean) {
         if (skillsState.isImporting || skillsState.busySkillId != null) return
+        val current = skillsState.skills.firstOrNull {
+            it.id == skillId && it.installed && it.readable
+        } ?: return
+        if (current.enabled == enabled) return
         skillsState = skillsState.copy(busySkillId = skillId)
         scope.launch(Dispatchers.IO) {
             val succeeded = runCatching {

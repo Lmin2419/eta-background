@@ -21,6 +21,10 @@ import io.github.mangi.eta.ui.MainActivity
  * 播放本身仍由聊天页的控制器持有；通知上的“停止”经 [onStopRequested] 交回控制器。
  */
 internal class ReadAloudPlaybackService : Service() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null

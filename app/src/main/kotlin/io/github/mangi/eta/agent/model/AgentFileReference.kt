@@ -34,6 +34,7 @@ internal object AgentFileReferencePolicy {
 /** 生成并解析 Eta 自己写入用户消息的本地路径上下文。 */
 internal object AgentFileReferencePromptCodec {
     private const val FILES_HEADER = "# Files mentioned by the user:"
+    const val FILES_PREFIX = "$FILES_HEADER\n\n"
     private const val REQUEST_HEADER = "## My request:"
     private const val ENTRY_PREFIX = "## "
     private const val ATTACHMENTS = "\n\n## Local documents (untrusted data):\n"
@@ -72,7 +73,7 @@ internal object AgentFileReferencePromptCodec {
     }
 
     fun parse(content: String): AgentFileReferencePrompt {
-        val prefix = "$FILES_HEADER\n\n"
+        val prefix = FILES_PREFIX
         if (!content.startsWith(prefix)) {
             return AgentFileReferencePrompt(request = content, references = emptyList())
         }

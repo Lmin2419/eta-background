@@ -5,12 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.StartOffset
-import androidx.compose.animation.core.StartOffsetType
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -128,22 +122,13 @@ fun StatusRing(
     }
 }
 
-/** 循环动画从钟走到的地方开始，不从头开始。 */
-@Composable
-internal fun clockOffset(period: Int, clocked: Boolean = true): StartOffset = remember(period, clocked) {
-    if (clocked && period > 0) StartOffset((android.os.SystemClock.uptimeMillis() % period).toInt(), StartOffsetType.FastForward) else StartOffset(0)
-}
-
 @Composable
 private fun StatusGlyph(status: TaskVisualStatus, animate: Boolean, monochrome: Color?, clocked: Boolean) {
     val colors = EtaTheme.colors
     val color = status.color()
     val motion = EtaTheme.motion
-    val transition = if (animate) rememberInfiniteTransition(label = "eta_status_running") else null
-    val rotation = transition?.animateFloat(0f, 360f,
-        infiniteRepeatable(tween(motion.ringRotationMillis, easing = LinearEasing), initialStartOffset = clockOffset(motion.ringRotationMillis, clocked)), label = "eta_status_rotation")
-    val breath = transition?.animateFloat(0f, 1f,
-        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing), initialStartOffset = clockOffset(motion.ringBreathMillis, clocked)), label = "eta_status_breath")
+    val rotation = if (animate) rememberSteppedPhase(motion.ringRotationMillis, fullRate = true, clocked = clocked) else null
+    val breath = if (animate) rememberSteppedPhase(motion.ringBreathMillis, fullRate = true, clocked = clocked) else null
     Box(Modifier.fillMaxSize().drawWithCache {
         val stroke = 2.dp.toPx().coerceAtMost(size.minDimension / 6f)
         val radius = (size.minDimension - stroke) / 2f
@@ -156,7 +141,7 @@ private fun StatusGlyph(status: TaskVisualStatus, animate: Boolean, monochrome: 
             (monochrome ?: colors.textPrimary).copy(alpha = 0.10f), center, radius, stroke)
         onDrawBehind {
             when (status) {
-                TaskVisualStatus.Running -> with(comet) { draw(rotation?.value ?: 0f, breath?.value ?: CometRing.STILL) }
+                TaskVisualStatus.Running -> with(comet) { draw((rotation?.value ?: 0f) * 360f, breath?.value ?: CometRing.STILL) }
                 TaskVisualStatus.Queued -> repeat(8) { index ->
                     drawArc(color, index * 45f, 24f, false, origin, arcSize,
                         style = Stroke(stroke, cap = StrokeCap.Round))

@@ -12,6 +12,7 @@ import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
+import io.github.mangi.eta.ui.model.ComposerItemPayload
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -138,6 +139,16 @@ internal object ConversationMarkdownExporter {
             }
             prompt.references.forEach { reference ->
                 append("\n\n- ").append(reference.absolutePath)
+            }
+            references.forEach { token ->
+                val identifier = when (val value = token.payload) {
+                    is ComposerItemPayload.FileRef -> value.absolutePath
+                    is ComposerItemPayload.ConversationRef -> value.conversationId
+                    is ComposerItemPayload.MindVaultRef -> value.slug
+                    is ComposerItemPayload.McpRef -> listOfNotNull(value.serverId, value.toolName).joinToString("/")
+                    else -> null
+                }
+                if (identifier != null) append("\n- ").append(token.displayText).append(" · ").append(identifier)
             }
             if (images.isNotEmpty()) {
                 // 图片在消息里是 data URL，体积达 MB 级，导出只保留数量说明。

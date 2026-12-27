@@ -201,6 +201,10 @@ internal fun openSourceUrl(context: Context, url: String) {
     if (uri == null || uri.host.isNullOrBlank() || uri.userInfo != null || (!scheme.equals("https", ignoreCase = true) && !scheme.equals("http", ignoreCase = true))) {
         return
     }
+    if (context is io.github.mangi.eta.agent.voice.EtaAssistantOverlayService) {
+        context.overlayUriHandler.openUri(url)
+        return
+    }
     try {
         context.startActivity(
             Intent(Intent.ACTION_VIEW, uri).apply {

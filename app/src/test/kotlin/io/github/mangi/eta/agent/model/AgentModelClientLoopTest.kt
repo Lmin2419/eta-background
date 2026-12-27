@@ -168,6 +168,40 @@ class AgentModelClientLoopTest {
     }
 
     @Test
+    fun containerOnlyExplainsTheScreenLimitInToolResults() {
+        val message = "这里是鸿蒙上的卓易通，PANG 不能操作手机屏幕。聊天、看图、做文件、操作电脑都可以。"
+        val provider = ScriptedProvider(
+            assistant(finishReason = "tool_calls", toolCalls = listOf(
+                toolCall("operator", "operate_screen", """{"goal":"打开设置","execution_location":"background"}"""),
+                toolCall("open", "launch_app", """{"package_name":"com.example.notes"}"""),
+                toolCall("context", "get_current_context", "{}"),
+            )),
+            assistant(content = "可以继续聊天。", finishReason = "stop"),
+        )
+        val called = mutableListOf<String>()
+        AgentModelClient.complete(
+            config = modelConfig(), prompt = "打开设置", provider = provider,
+            additionalTools = JSONArray().put(io.github.mangi.eta.agent.operate.ScreenOperator.schema()),
+            capabilitiesProvider = { AgentToolCapabilities(rootAvailable = false, accessibilityAvailable = false, harmonyContainer = true) },
+            toolExecutor = AgentModelClient.ToolExecutor { call ->
+                called += call.id
+                AgentModelClient.ToolResult("""{"ok":true}""")
+            },
+        )
+        assertEquals(listOf("context"), called)
+        assertTrue(provider.requests.none { message in it.filterIsInstance<AgentMessage.System>().toString() })
+        assertFalse(message in provider.requests.first().toString())
+        val results = provider.requests.last().filterIsInstance<AgentMessage.ToolResult>().associateBy { it.toolCallId }
+        for (id in listOf("operator", "open")) {
+            val error = JSONObject(results.getValue(id).content)
+            assertFalse(error.getBoolean("ok"))
+            assertEquals("DEVICE_UNSUPPORTED", error.getString("code"))
+            assertEquals(message, error.getString("message"))
+            assertFalse(error.has("hint"))
+        }
+    }
+
+    @Test
     fun transientCapabilityLossDoesNotShrinkTheToolCatalogMidRun() {
         var accessibility = true
         val toolLists = mutableListOf<String>()

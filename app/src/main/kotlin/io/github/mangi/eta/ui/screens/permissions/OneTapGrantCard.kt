@@ -8,6 +8,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -131,12 +132,16 @@ internal fun OneTapGrantCard(
                     else -> R.string.wireless_adb_status_unpaired
                 }), good = channel != null && !working)
             }
-            Text(stringResource(when {
-                channel == null -> R.string.layout_one_tap_summary_pair
-                missing == 0 && wireless -> R.string.layout_one_tap_summary_all_on_adb
-                missing == 0 -> R.string.one_tap_summary_all_on
-                else -> R.string.one_tap_summary
-            }), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
+            val summary = when {
+                channel == null && precheck == WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF &&
+                    Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2 ->
+                    stringResource(R.string.pairing_return_legacy_42, stringResource(R.string.wireless_adb_action_pair))
+                channel == null -> stringResource(R.string.layout_one_tap_summary_pair)
+                missing == 0 && wireless -> stringResource(R.string.layout_one_tap_summary_all_on_adb)
+                missing == 0 -> stringResource(R.string.one_tap_summary_all_on)
+                else -> stringResource(R.string.one_tap_summary)
+            }
+            Text(summary, style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
 
             if (wireless) PairingNotes(adb, precheck, canAutoToggle, notificationsOn, missing)
             if (!working && results.isNotEmpty()) {
@@ -405,6 +410,7 @@ internal fun wirelessAdbProblemText(resources: Resources, problem: WirelessAdb.P
         WirelessAdb.Problem.LOCAL_NETWORK_DENIED -> R.string.wireless_adb_problem_local_network
         WirelessAdb.Problem.WRONG_CODE -> R.string.wireless_adb_problem_wrong_code
         WirelessAdb.Problem.PAIRING_TIMEOUT -> R.string.wireless_adb_problem_pairing_timeout
+        WirelessAdb.Problem.PAIRING_UNAVAILABLE -> R.string.wireless_adb_problem_pairing_unavailable
         WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF -> R.string.wireless_adb_problem_debugging_off
         WirelessAdb.Problem.PORT_NOT_FOUND -> R.string.wireless_adb_problem_port
         WirelessAdb.Problem.NOT_PAIRED -> R.string.wireless_adb_problem_not_paired

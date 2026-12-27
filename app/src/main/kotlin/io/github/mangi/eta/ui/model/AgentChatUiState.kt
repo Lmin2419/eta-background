@@ -26,6 +26,7 @@ internal data class AgentChatUiState(
     val pendingFileReferences: List<PendingFileReferenceUi> = emptyList(),
     val queuedMessages: List<QueuedMessageUi> = emptyList(),
     val inputSyncVersion: Int = 0,
+    val draftReferences: List<ComposerInlineToken> = emptyList(),
     val focusInputOnSync: Boolean = true,
     val appliedRuntimeRunIds: List<String> = emptyList(),
     val messageEdit: MessageEditUiState? = null,
@@ -66,6 +67,7 @@ data class UserMessageUi(
     val content: String,
     val images: List<String> = emptyList(),
     val isEdited: Boolean = false,
+    val references: List<ComposerInlineToken> = emptyList(),
 ) : AgentChatMessageUi
 
 @Immutable
@@ -110,6 +112,22 @@ enum class SystemNoticeCode(val wireValue: String) {
     }
 }
 
+/** 上下文压缩的持久化终态；与运行期 [SystemNoticeMessageUi.running] 正交。 */
+enum class CompactionOutcome(val wireValue: String) {
+    Succeeded("succeeded"),
+    Failed("failed");
+
+    companion object {
+        fun fromWireValue(value: String?): CompactionOutcome? = entries.firstOrNull {
+            it.wireValue == value
+        }
+    }
+}
+
+/** 同一重试行保持首轮的消息 ID。倒计时和续答需要最近一轮的编号。 */
+@Immutable
+data class RetryProgress(val round: Int, val attempt: Int, val maxAttempts: Int)
+
 /** Eta 自己生成的消息只保存稳定状态码，展示时再按当前语言解析。 */
 @Immutable
 data class SystemNoticeMessageUi(
@@ -127,6 +145,8 @@ data class SystemNoticeMessageUi(
     val coveredUserTurns: Int? = null,
     /** 一轮结束、过程收成一行时仍留在外面（电脑会话的工作流节点，和桌面一样一直看得见）。仅运行期，不持久化。 */
     val keepVisible: Boolean = false,
+    val compactionOutcome: CompactionOutcome? = null,
+    val retryProgress: RetryProgress? = null,
 ) : AgentChatMessageUi
 
 @Immutable
@@ -175,7 +195,11 @@ data class ThinkingMessageUi(
     val isStreaming: Boolean,
     val elapsedSeconds: Int? = null,
     val collapsed: Boolean = false,
-) : AgentChatMessageUi
+) : AgentChatMessageUi {
+    /** 仅在流式进行中或存在非空白内容时视为可见思考，统一过滤空壳历史记录。 */
+    val isVisible: Boolean
+        get() = isStreaming || content.isNotBlank()
+}
 
 /**
  * 首页的 Run trace 入口卡片：展示 Agent 当前可调用的能力分组。
@@ -301,6 +325,7 @@ internal data class QueuedMessageUi(
     val pendingImages: List<PendingImageUi> = emptyList(),
     val pendingFileReferences: List<PendingFileReferenceUi> = emptyList(),
     val immediateInterrupt: Boolean = false,
+    val references: List<ComposerInlineToken> = emptyList(),
 )
 
 @Immutable
@@ -311,6 +336,7 @@ data class MessageEditUiState(
     val previousFileReferences: List<PendingFileReferenceUi>,
     val hasLaterTurns: Boolean,
     val preserveFollowingMessages: Boolean = false,
+    val previousReferences: List<ComposerInlineToken> = emptyList(),
 )
 
 /** 角色对话在界面上的身份投影；普通对话返回 null。 */

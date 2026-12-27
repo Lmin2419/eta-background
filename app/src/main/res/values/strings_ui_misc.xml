@@ -169,10 +169,8 @@
     <item quantity="one">Synced %d remote model</item>
     <item quantity="other">Synced %d remote models</item>
   </plurals>
-  <string name="provider_i18n_vertex_gemini4_only">Vertex AI chat only supports Gemini 4 series models.</string>
   <string name="provider_i18n_gemini_thinking_levels">Configure reasoning levels</string>
   <string name="provider_i18n_gemini_thinking_summary">When off, only Default is used without sending a level parameter; does not disable the model’s own thinking.</string>
-  <string name="provider_i18n_vertex_effort_help">Levels are provided per Gemini 4 model; Default is always available.</string>
   <string name="provider_i18n_gemini_effort_help">Pick levels manually; support is verified by the server. Default is always available.</string>
   <string name="provider_i18n_vertex_test_ok">Connected (verified model: %1$s)</string>
   <string name="provider_i18n_vertex_config_invalid">Invalid Vertex AI connection configuration.</string>

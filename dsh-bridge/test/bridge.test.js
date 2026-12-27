@@ -179,6 +179,7 @@ test('list, create, prompt, cancel, models and older history', async () => {
   const c = await connect(url)
   const hello = await c.call('hello')
   assert.equal(hello.protocol, 1)
+  assert.ok(!hello.features.includes('hdc-relay'))
   assert.deepEqual(hello.approvals, [])
 
   const list = await c.call('sessions.list')

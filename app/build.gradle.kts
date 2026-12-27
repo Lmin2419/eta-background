@@ -43,6 +43,33 @@ require(buildMetadata == null || buildMetadata.matches(Regex("[0-9A-Za-z.-]+")))
 }
 val buildMetadataSuffix = buildMetadata?.let { "+$it" }.orEmpty()
 
+// Robolectric 跨 SDK 初始化时会再次把同一个字体 jar 挂为 zipfs。
+// 给测试进程提供原包中的同一份资源目录，避免重复挂载；不改 APK 的资源或依赖。
+val robolectricTestData = tasks.register<Sync>("unpackRobolectricTestData") {
+    val nativeData = configurations.named("debugUnitTestRuntimeClasspath").map { runtime ->
+        runtime.incoming.artifactView {
+            componentFilter { id ->
+                id is org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+                    id.group == "org.robolectric" && id.module == "nativeruntime-dist-compat"
+            }
+        }.files.singleFile
+    }
+    from(nativeData.map { zipTree(it) }) { include("fonts/**", "hyphen-data/**") }
+    into(layout.buildDirectory.dir("robolectricTestData"))
+}
+
+// Unit test classpath only. Do not add these test inputs to Android source sets or to APKs.
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest") {
+        val data = files(robolectricTestData)
+        dependsOn(robolectricTestData)
+        doFirst {
+            val test = this as Test
+            test.classpath = data + test.classpath
+        }
+    }
+}
+
 android {
     namespace = "io.github.mangi.eta"
     // Miuix 0.9.5（15 号方案）要求 compileSdk 37.2；targetSdk 仍是 37（与上游 4.0 一致）。
@@ -53,14 +80,17 @@ android {
     }
     ndkVersion = libs.versions.ndk.get()
 
+    // 旧系统通过进程内资源切换语言，离线时也需要全部三种翻译。
+    bundle.language.enableSplit = false
+
     defaultConfig {
         // etax: 独立包名，可与官方 Eta 共存；显示名统一为「PANG」（2026-12-17 起，原名胖小胖）
         applicationId = "io.github.mangi.etax"
         manifestPlaceholders["etaxLabel"] = "PANG"
-        minSdk = 33
+        minSdk = 30
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026122607
+        versionCode = 2026122701
         versionName = "3.3.5"
 
         ndk {
@@ -139,10 +169,15 @@ android {
             excludes += "META-INF/*.kotlin_module"
             excludes += "META-INF/INDEX.LIST"
             excludes += "META-INF/io.netty.versions.properties"
+            // 运行期不读取的库内资源：commons-codec 的人名语音规则、仅完整 kotlin-reflect 使用的内建元数据、协程调试探针
+            excludes += "org/apache/commons/codec/language/**"
+            excludes += "kotlin/**.kotlin_builtins"
+            excludes += "DebugProbesKt.bin"
         }
     }
 
     lint {
+        error += "NewApi"
         abortOnError = true
         checkReleaseBuilds = false
         // versionCode 采用日期编码，已发布值只能递增；上限 2100000000 足够覆盖到 2099 年。

@@ -14,7 +14,7 @@ internal object ImageGenToolCatalog {
 
     val names: Set<String> = setOf(TOOL_NAME)
 
-    fun appendTo(target: JSONArray) {
+    fun appendTo(target: JSONArray, capability: ImageGenModelCapability? = null) {
         val properties = JSONObject()
             .put(
                 "prompt",
@@ -36,7 +36,7 @@ internal object ImageGenToolCatalog {
                 "resolution",
                 JSONObject()
                     .put("type", "string")
-                    .put("enum", JSONArray(listOf("1K", "2K", "4K")))
+                    .put("enum", JSONArray(capability?.supportedResolutions?.map { it.wireValue } ?: listOf("1K", "2K", "4K")))
                     .put("description", "清晰度档位（可选）；未明确要求高分辨率时省略以遵循用户默认配置。"),
             )
             .put(

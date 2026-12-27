@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.permissions
 
+import io.github.mangi.eta.core.compat.readAtMost
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,7 +31,7 @@ internal fun EngineSmokeReportPreference() {
         states = withContext(Dispatchers.IO) {
             try {
                 context.contentResolver.openInputStream(Uri.parse(path))?.use { stream ->
-                    val bytes = stream.readNBytes(256 * 1024 + 1)
+                    val bytes = stream.readAtMost(256 * 1024 + 1)
                     if (bytes.size > 256 * 1024) null else EngineSmokeReport.parse(bytes.toString(Charsets.UTF_8))
                 }
             } catch (cancelled: CancellationException) { throw cancelled }

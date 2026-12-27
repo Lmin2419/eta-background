@@ -438,12 +438,15 @@ public final class Boot {
     private static final long EDITOR_WAIT_MS = 500;
 
     private static JSONObject typeIntoEditor(String text, String pkg) throws Exception {
+        if (android.os.Build.VERSION.SDK_INT < 33) return null;
         if (pkg.isEmpty() || !(service instanceof io.github.mangi.eta.agent.accessibility.AgentAccessibilityService)) return null;
         io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.NodeActionResult result;
         // 刚点过输入框，系统接通输入要一小会儿。
         long deadline = SystemClock.elapsedRealtime() + EDITOR_WAIT_MS;
         while (true) {
             result = ((io.github.mangi.eta.agent.accessibility.AgentAccessibilityService) service).writeToEditor(text, true, pkg);
+            if ("SENSITIVE_INPUT".equals(result.getCode())) return new JSONObject().put("ok", false)
+                    .put("code", result.getCode()).put("message", result.getMessage());
             if (result.getOk() || SystemClock.elapsedRealtime() >= deadline) break;
             Thread.sleep(100);
         }
@@ -535,6 +538,8 @@ public final class Boot {
         }
 
         AccessibilityNodeInfo target = fields.get(index >= 0 ? index : 0);
+        if (target.isPassword()) return new JSONObject().put("ok", false).put("code", "SENSITIVE_INPUT")
+                .put("message", "密码框不能由助手填写");
         // Deliberately no ACTION_FOCUS: SET_TEXT does not need it, and focusing a field
         // on the hidden display pulls the system input focus (and the user's keyboard)
         // over to that display, which shows up as "typing keeps getting interrupted".
@@ -543,8 +548,10 @@ public final class Boot {
         boolean ok = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
         if (!ok) {
             // 有节点但不接受直接写（部分网页和自绘输入框）：先让它拿到光标，改走输入连接；还不行由调用方粘贴。
-            boolean focused = target.isFocused() || target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-                    || target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            // 旧版没有输入连接。只在已有焦点的后台输入框粘贴，不从主屏抢键盘。
+            boolean focused = target.isFocused() || (android.os.Build.VERSION.SDK_INT >= 33 &&
+                    (target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                    || target.performAction(AccessibilityNodeInfo.ACTION_CLICK)));
             JSONObject typed = focused ? typeIntoEditor(text, req.optString("package")) : null;
             if (typed != null) return typed;
             return new JSONObject().put("ok", false).put("code", "SET_TEXT_REJECTED").put("focused", focused)

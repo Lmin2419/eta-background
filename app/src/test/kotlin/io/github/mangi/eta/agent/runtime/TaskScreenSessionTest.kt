@@ -195,6 +195,7 @@ class TaskScreenSessionTest {
         controller: AgentRunController = AgentRunController(),
         rootAvailable: Boolean = true,
         locked: () -> Boolean = { false },
+        pauseOnLock: Boolean = false,
     ): TaskScreenSession = TaskScreenSession(
         runId = "run-${System.nanoTime()}",
         controller = controller,
@@ -213,6 +214,7 @@ class TaskScreenSessionTest {
         },
         rootAvailable = { rootAvailable },
         mainDisplayLocked = locked,
+        pauseOnLock = pauseOnLock,
     )
 
     @Test
@@ -410,6 +412,43 @@ class TaskScreenSessionTest {
     }
 
     @Test
+    fun android11PausesOnScreenOffAndDoesNotReplayWhenUnlocked() {
+        val backend = FakeBackend()
+        val controller = AgentRunController()
+        var locked = false
+        val screen = session(backend, controller, locked = { locked }, pauseOnLock = true)
+        val launch = call("launch_app", """{"package_name":"app.one","execution_location":"background"}""")
+        screen.execute(launch)
+        val previous = backend.names()
+        locked = true
+        screen.onScreenOff()
+        assertTrue(controller.isPaused)
+        assertTrue(screen.pausedForLock())
+        locked = false
+        assertTrue(controller.isPaused)
+        assertTrue(controller.resume())
+        assertFalse(screen.pausedForLock())
+        assertEquals(previous, backend.names())
+        locked = true
+        val rejected = JSONObject(screen.execute(call("observe_screen", "{}"))!!.content)
+        assertEquals("SCREEN_LOCKED", rejected.getString("code"))
+        assertTrue(screen.pausedForLock())
+        assertEquals(previous, backend.names())
+    }
+
+    @Test
+    fun android11CannotStartAnInvisibleBackgroundRunWhileAlreadyLocked() {
+        val backend = FakeBackend()
+        val screen = session(backend, locked = { true }, pauseOnLock = true)
+        screen.onScreenOff()
+        assertFalse(screen.pausedForLock())
+        val result = screen.execute(call("launch_app", """{"package_name":"app.one"}"""))!!
+        assertEquals("SCREEN_LOCKED", JSONObject(result.content).getString("code"))
+        assertTrue(screen.pausedForLock())
+        assertTrue(backend.calls.isEmpty())
+    }
+
+    @Test
     fun lockedMainScreenMovesAForegroundLaunchToTheBackgroundScreen() {
         val backend = FakeBackend()
         var locked = true
@@ -604,6 +643,18 @@ class TaskScreenSessionTest {
         assertTrue(edit.getBoolean("editable"))
         assertTrue(edit.getBoolean("enabled"))
         assertEquals(16, edit.getJSONArray("actions").getInt(0))
+    }
+
+    @Test
+    fun backgroundPasswordFieldStopsBeforeEditorOrPaste() {
+        val backend = FakeBackend()
+        backend.dumpResult = dumpJson().replace("\"edit\": true", "\"edit\": true, \"password\": true")
+        val tools = session(backend)
+        tools.execute(call("launch_app", """{"package_name":"app.one","execution_location":"background"}"""))
+        val id = JSONObject(tools.execute(call("observe_screen", "{}"))!!.content).getString("observation_id")
+        val result = tools.execute(call("type_text", """{"index":1,"text":"示例","observation_id":"$id"}"""))!!
+        assertEquals("SENSITIVE_INPUT", JSONObject(result.content).getString("code"))
+        assertFalse("screen_text" in backend.names())
     }
 
     @Test

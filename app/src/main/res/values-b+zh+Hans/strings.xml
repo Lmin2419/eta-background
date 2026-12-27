@@ -2242,6 +2242,7 @@
   <string name="wireless_adb_problem_port">无线调试开着，但没找到端口。确认连着 Wi‑Fi，把无线调试关掉再打开试试</string>
   <string name="wireless_adb_problem_not_paired">手机不认 PANG 了（配对被撤销或数据被清过），重新配对一次</string>
   <string name="wireless_adb_problem_timeout">手机没响应，再试一次</string>
+  <string name="wireless_adb_problem_pairing_unavailable">这台手机无法配对无线调试，请用 Root 或手动开启权限。</string>
   <string name="wireless_adb_problem_failed">没能完成，再试一次；还不行可以改用 Shizuku</string>
   <string name="wireless_adb_channel">无线调试配对</string>
   <string name="wireless_adb_channel_progress">无线调试进度</string>

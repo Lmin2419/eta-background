@@ -1,11 +1,5 @@
 package io.github.mangi.eta.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,13 +32,11 @@ internal fun Modifier.etaShimmer(): Modifier = composed {
     val colors = EtaTheme.colors
     val base = colors.surfaceSunken
     val glow = colors.canvas.copy(alpha = 0.75f)
-    val reduce = EtaTheme.motion.reduceMotion
-    val sweep = if (reduce) null else rememberInfiniteTransition(label = "shimmer")
-        .animateFloat(-1f, 2f, infiniteRepeatable(tween(EtaTheme.motion.shimmerPeriod, easing = LinearEasing), RepeatMode.Restart), label = "sweep")
+    val sweep = rememberSteppedPhase(EtaTheme.motion.shimmerPeriod)
     background(base).drawWithCache {
         onDrawWithContent {
             drawContent()
-            val p = sweep?.value ?: return@onDrawWithContent
+            val p = 3f * (sweep.value ?: return@onDrawWithContent) - 1f
             val w = size.width
             val x = w * p
             drawRect(Brush.linearGradient(listOf(Color.Transparent, glow, Color.Transparent),

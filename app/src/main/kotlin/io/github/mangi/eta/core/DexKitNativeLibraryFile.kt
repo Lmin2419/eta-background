@@ -1,5 +1,6 @@
 package io.github.mangi.eta.core
 
+import io.github.mangi.eta.core.compat.readAtMost
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -16,7 +17,7 @@ internal object DexKitNativeLibraryFile {
                 .firstOrNull() ?: error("模块 APK 缺少当前架构的 DexKit 原生库")
             val entry = match.second
             check(entry.size in 1..MAX_LIBRARY_BYTES.toLong()) { "DexKit 原生库大小无效" }
-            val bytes = zip.getInputStream(entry).use { it.readNBytes(MAX_LIBRARY_BYTES + 1) }
+            val bytes = zip.getInputStream(entry).use { it.readAtMost(MAX_LIBRARY_BYTES + 1) }
             check(bytes.size.toLong() == entry.size) { "DexKit 原生库内容不完整" }
             match.first to bytes
         }
@@ -26,7 +27,7 @@ internal object DexKitNativeLibraryFile {
         check(directory.isDirectory || directory.mkdirs()) { "DexKit 原生库缓存目录不可用" }
         val library = File(directory, "libdexkit.so")
         if (!Files.isSymbolicLink(library.toPath()) && library.isFile && library.length() == bytes.size.toLong()) {
-            if (library.inputStream().use { it.readNBytes(bytes.size + 1) }.contentEquals(bytes)) {
+            if (library.inputStream().use { it.readAtMost(bytes.size + 1) }.contentEquals(bytes)) {
                 check(library.setReadOnly()) { "DexKit 原生库无法设为只读" }
                 return library
             }

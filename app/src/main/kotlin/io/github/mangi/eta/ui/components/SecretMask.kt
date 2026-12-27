@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.components
 
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.composer.referenceLinks
+import io.github.mangi.eta.ui.model.ComposerInlineToken
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,9 +92,12 @@ internal object SecretMask {
  * 没有密钥时就是普通的 [Text]。
  */
 @Composable
-internal fun MaskedUserText(text: String, style: TextStyle, color: Color, linkColor: Color) {
+internal fun MaskedUserText(
+    text: String, style: TextStyle, color: Color, linkColor: Color,
+    references: List<ComposerInlineToken> = emptyList(),
+) {
     val spans = remember(text) { SecretMask.find(text) }
-    if (spans.isEmpty()) {
+    if (spans.isEmpty() && references.isEmpty()) {
         Text(text, style = style, color = color)
         return
     }
@@ -113,5 +118,6 @@ internal fun MaskedUserText(text: String, style: TextStyle, color: Color, linkCo
             append(text.substring(at))
         }
     }
-    Text(annotated, style = style, color = color)
+    val body = if (references.isEmpty()) annotated else referenceLinks(annotated, spans, references)
+    Text(body, style = style, color = color)
 }

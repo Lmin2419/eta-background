@@ -1,5 +1,10 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.core.compat.parcelOrNull
+import io.github.mangi.eta.core.compat.parcelsOrNull
+
+import io.github.mangi.eta.agent.model.AgentComposerDirectivesCodec
+import io.github.mangi.eta.agent.model.AgentContextReference
 import io.github.mangi.eta.agent.model.AgentContextSnapshot
 import io.github.mangi.eta.agent.model.AgentModelRetry
 import io.github.mangi.eta.agent.model.AssistantScreenContextProjection
@@ -112,6 +117,8 @@ internal object AgentRuntimeWire {
     private const val KEY_RUN_ID = "run_id"
     private const val KEY_PROMPT = "prompt"
     private const val KEY_ASSISTANT_SCREEN_CONTEXT = "assistant_screen_context"
+    private const val KEY_EXPLICIT_SKILL_IDS_JSON = "explicit_skill_ids_json"
+    private const val KEY_CONTEXT_REFERENCES_JSON = "context_references_json"
     private const val KEY_MODEL_SESSION_ID = "model_session_id"
     private const val KEY_PROVIDER_ID = "provider_id"
     private const val KEY_PROVIDER_NAME = "provider_name"
@@ -183,7 +190,9 @@ internal object AgentRuntimeWire {
     private const val MAX_RESULT_REASONING_CHARS = 32_000
     private const val MAX_DRAIN_CONTENT_CHARS = 16_000
     private const val MAX_DRAIN_REASONING_CHARS = 4_000
+    // 跨进程事件只传展示用摘要。模型上下文和本地归档另有自己的容量预算。
     private const val MAX_COMPACTION_SUMMARY_WIRE_CHARS = 12_000
+    private const val MAX_COMPACTION_ERROR_WIRE_CHARS = 512
     private const val TRUNCATED_SUFFIX = "\n\n[跨进程结果过长，已截断]"
     private const val MAX_START_REQUEST_PARCEL_BYTES = 768 * 1024
 
@@ -199,6 +208,8 @@ internal object AgentRuntimeWire {
         val rewriteTargetMessageId: String? = null,
         val assistantScreenContext: String = "",
         val savingsTurn: SavingsTurn? = null,
+        val explicitSkillIds: List<String> = emptyList(),
+        val contextReferences: List<AgentContextReference> = emptyList(),
     ) {
         // 旧入口沿用会话 handoff；无持久会话的入口以首个 run 为会话起点。
         val effectiveModelSessionId: String
@@ -349,6 +360,20 @@ internal object AgentRuntimeWire {
         AgentWireText.put(this, KEY_PROMPT, request.prompt, payloadDirectory)
         putString(KEY_ASSISTANT_SCREEN_CONTEXT, request.assistantScreenContext)
         request.savingsTurn?.let { putString("savings_turn", json.encodeToString(it)) }
+        if (request.explicitSkillIds.isNotEmpty()) {
+            val encodedSkills = AgentComposerDirectivesCodec.encodeSkillIdsJson(request.explicitSkillIds)
+            require(encodedSkills.length <= AgentComposerDirectivesCodec.MAX_WIRE_JSON_CHARS) {
+                "显式 Skill 指令列表超过容量预算"
+            }
+            putString(KEY_EXPLICIT_SKILL_IDS_JSON, encodedSkills)
+        }
+        if (request.contextReferences.isNotEmpty()) {
+            val encodedReferences = AgentComposerDirectivesCodec.encodeContextReferencesJson(request.contextReferences)
+            require(encodedReferences.length <= AgentComposerDirectivesCodec.MAX_WIRE_JSON_CHARS) {
+                "显式上下文引用超过容量预算"
+            }
+            putString(KEY_CONTEXT_REFERENCES_JSON, encodedReferences)
+        }
         putString(KEY_MODEL_SESSION_ID, request.modelSessionId)
         putString(KEY_PROVIDER_ID, request.config.providerId)
         putString(KEY_PROVIDER_NAME, request.config.providerName)
@@ -416,8 +441,8 @@ internal object AgentRuntimeWire {
     fun incomingRunRequestFromBundle(bundle: Bundle): IncomingRunRequest {
         val images = mutableListOf<WireImage>()
         try {
-            bundle.getParcelableArrayList(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
-                val descriptor = image.getParcelable(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)
+            bundle.parcelsOrNull(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
+                val descriptor = image.parcelOrNull(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)
                 val reference = image.getString(KEY_IMAGE_URL)
                     ?: image.getString(KEY_DATA_URL) // 兼容升级前仍内联 data URL 的入口进程。
                 require((reference == null) xor (descriptor == null)) {
@@ -449,8 +474,8 @@ internal object AgentRuntimeWire {
     fun closeImageDescriptors(bundle: Bundle?) {
         bundle?.let(AgentWireText::close)
         runCatching {
-            bundle?.getParcelableArrayList(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
-                image.getParcelable(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)?.close()
+            bundle?.parcelsOrNull(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
+                image.parcelOrNull(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)?.close()
             }
         }
     }
@@ -487,6 +512,14 @@ internal object AgentRuntimeWire {
             assistantScreenContext = bundle.getString(KEY_ASSISTANT_SCREEN_CONTEXT).orEmpty().also {
                 require(it.length <= AssistantScreenContextProjection.MAX_CHARS) { "助理屏幕上下文超过容量预算" }
             },
+            explicitSkillIds = bundle.getString(KEY_EXPLICIT_SKILL_IDS_JSON)?.let { raw ->
+                require(raw.length <= AgentComposerDirectivesCodec.MAX_WIRE_JSON_CHARS) { "显式 Skill 指令列表超过容量预算" }
+                AgentComposerDirectivesCodec.decodeSkillIdsJson(raw)
+            }.orEmpty(),
+            contextReferences = bundle.getString(KEY_CONTEXT_REFERENCES_JSON)?.let { raw ->
+                require(raw.length <= AgentComposerDirectivesCodec.MAX_WIRE_JSON_CHARS) { "显式上下文引用超过容量预算" }
+                AgentComposerDirectivesCodec.decodeContextReferencesJson(raw)
+            }.orEmpty(),
             operation = bundle.getString("operation")?.also { require(it in setOf(OP_CHAT, OP_COMPACT, OP_REWRITE_REPLY)) } ?: OP_CHAT,
             rewriteTargetMessageId = bundle.getString("rewrite_target_message_id")?.also {
                 require(it.isNotBlank() && it.length <= 256) { "Invalid rewrite target" }
@@ -564,7 +597,7 @@ internal object AgentRuntimeWire {
                 customBody = decodeCustomBody(bundle.getString(KEY_CUSTOM_BODY_JSON))
             ),
             history = if (!readText) emptyList() else AgentWireText.read(bundle, "history_json")?.let(AgentConversationCodec::decodeTranscript)
-                ?: bundle.getParcelableArrayList(KEY_HISTORY, Bundle::class.java).orEmpty().map { message ->
+                ?: bundle.parcelsOrNull(KEY_HISTORY, Bundle::class.java).orEmpty().map { message ->
                 AgentModelClient.ConversationMessage(
                     role = message.getString(KEY_ROLE).orEmpty(),
                     content = message.getString(KEY_CONTENT).orEmpty(),
@@ -679,7 +712,7 @@ internal object AgentRuntimeWire {
     }
 
     fun completedRunsFromBundle(bundle: Bundle): List<CompletedRun> =
-        bundle.getParcelableArrayList(KEY_RESULTS, Bundle::class.java)
+        bundle.parcelsOrNull(KEY_RESULTS, Bundle::class.java)
             .orEmpty()
             .map(::completedRunFromBundle)
 
@@ -700,7 +733,7 @@ internal object AgentRuntimeWire {
     }
 
     fun activeRunsFromBundle(bundle: Bundle): List<ActiveRunSnapshot> =
-        bundle.getParcelableArrayList("active_runs", Bundle::class.java).orEmpty().mapNotNull { item ->
+        bundle.parcelsOrNull("active_runs", Bundle::class.java).orEmpty().mapNotNull { item ->
             val runId = runIdFromBundle(item).takeIf(String::isNotBlank) ?: return@mapNotNull null
             ActiveRunSnapshot(
                 runId = runId,
@@ -812,7 +845,12 @@ internal object AgentRuntimeWire {
                 if (event.summaryText.isNotBlank()) {
                     putString("compaction_summary", event.summaryText.take(MAX_COMPACTION_SUMMARY_WIRE_CHARS))
                 }
-                if (event.coveredUserTurns > 0) putInt("compaction_covered_turns", event.coveredUserTurns)
+                if (event.coveredUserTurns > 0) {
+                    putInt("compaction_covered_turns", event.coveredUserTurns)
+                }
+                if (event.errorDetail.isNotBlank()) {
+                    putString("compaction_error_detail", event.errorDetail.take(MAX_COMPACTION_ERROR_WIRE_CHARS))
+                }
                 event.usage?.takeUnless { it.isEmpty }?.let { putTokenUsage(it, prefix = "compaction_usage_") }
             }
 
@@ -1026,6 +1064,7 @@ internal object AgentRuntimeWire {
             archiveId = bundle.getString("compaction_archive_id").orEmpty(),
             summaryText = bundle.getString("compaction_summary").orEmpty(),
             coveredUserTurns = bundle.getInt("compaction_covered_turns", 0),
+            errorDetail = bundle.getString("compaction_error_detail").orEmpty(),
         )
         "completion_review" -> AgentEvent.CompletionReview(
             round = bundle.getInt("round"),

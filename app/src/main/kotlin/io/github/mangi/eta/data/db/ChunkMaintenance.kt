@@ -68,6 +68,10 @@ internal object ChunkMaintenance {
 }
 
 internal class OrphanChunkJob : JobService() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private var work: Job? = null
     override fun onStartJob(params: JobParameters): Boolean {
         if (StartupGuard.safeMode) return false
@@ -96,7 +100,7 @@ internal class OrphanChunkJob : JobService() {
     override fun onStopJob(params: JobParameters): Boolean {
         work?.cancel()
         work = null
-        return params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CHARGING ||
+        return android.os.Build.VERSION.SDK_INT < 31 || params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CHARGING ||
             params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_DEVICE_IDLE
     }
 }

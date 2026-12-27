@@ -66,8 +66,8 @@ internal class AppPhoneProviderAccess(
 /** app_process 不注册 App 的 ApplicationThread，必须持有显式的外部 Provider 引用。 */
 internal class RootPhoneProviderAccess(private val userId: Int) : PhoneProviderAccess {
     override val callerPackage = "root"
-    private val attribution =
-        AttributionSource.Builder(Process.myUid()).setPackageName(callerPackage).build()
+    private val attribution: Any? = if (android.os.Build.VERSION.SDK_INT >= 31)
+        AttributionSource.Builder(Process.myUid()).setPackageName(callerPackage).build() else null
     private val manager =
         Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null)
     private val managerType = Class.forName("android.app.IActivityManager")
@@ -99,10 +99,12 @@ internal class RootPhoneProviderAccess(private val userId: Int) : PhoneProviderA
                     ?: PhoneOperation.error("PHONE_PROVIDER_UNAVAILABLE", "应用接口尚不可用")
         }
 
-        fun operation(name: String, vararg args: Any?): Any? {
+        fun operation(name: String, vararg data: Any?): Any? {
+            // R takes caller package and optional feature ID. Ignore legacy default overloads.
+            val args = if (attribution != null) arrayOf(attribution, *data) else arrayOf(callerPackage, null, *data)
             val method =
                 providerType.methods.singleOrNull {
-                    it.name == name && it.parameterCount == args.size
+                    it.name == name && it.parameterCount == args.size && !it.isDefault
                 } ?: PhoneOperation.error("PHONE_PROTOCOL_UNSUPPORTED", "当前系统的原生接口协议不兼容")
             return invoke(method, provider, *args)
         }
@@ -148,7 +150,6 @@ internal class RootPhoneProviderAccess(private val userId: Int) : PhoneProviderA
             val cursor =
                 lease.operation(
                     "query",
-                    attribution,
                     withoutUser(uri),
                     columns,
                     queryArgs(selection, args, sort),
@@ -175,17 +176,17 @@ internal class RootPhoneProviderAccess(private val userId: Int) : PhoneProviderA
 
     override fun insert(uri: Uri, values: ContentValues): Uri? =
         Lease(authority(uri)).use {
-            it.operation("insert", attribution, withoutUser(uri), values, Bundle()) as? Uri
+            it.operation("insert", withoutUser(uri), values, Bundle()) as? Uri
         }
 
     override fun delete(uri: Uri, selection: String?, args: Array<String>?): Int =
         Lease(authority(uri)).use {
-            it.operation("delete", attribution, withoutUser(uri), queryArgs(selection, args)) as Int
+            it.operation("delete", withoutUser(uri), queryArgs(selection, args)) as Int
         }
 
     override fun call(uri: Uri, method: String, arg: String?, extras: Bundle): Bundle? =
         Lease(authority(uri)).use {
-            it.operation("call", attribution, it.authority, method, arg, extras) as? Bundle
+            it.operation("call", it.authority, method, arg, extras) as? Bundle
         }
 
     @Suppress("UNCHECKED_CAST")
@@ -194,7 +195,7 @@ internal class RootPhoneProviderAccess(private val userId: Int) : PhoneProviderA
         operations: ArrayList<ContentProviderOperation>,
     ): Array<ContentProviderResult> =
         Lease(authority.substringAfter('@')).use {
-            it.operation("applyBatch", attribution, it.authority, operations)
+            it.operation("applyBatch", it.authority, operations)
                 as Array<ContentProviderResult>
         }
 

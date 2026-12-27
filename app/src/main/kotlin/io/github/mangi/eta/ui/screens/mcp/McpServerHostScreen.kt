@@ -155,7 +155,10 @@ internal fun McpServerHostScreen(
         val clip = ClipData.newPlainText("Eta MCP", text)
         // 令牌标成敏感内容：系统剪贴板预览里打码，键盘的剪贴板记录不保存
         if (sensitive) {
-            clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+            // Android recommends the same wire key for keyboards on pre-33 devices.
+            val key = if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE
+                else "android.content.extra.IS_SENSITIVE"
+            clip.description.extras = PersistableBundle().apply { putBoolean(key, true) }
         }
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
         EtaToastCenter.show(context, copied)

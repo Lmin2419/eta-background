@@ -28,7 +28,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 36])
+@Config(sdk = [30, 33, 36])
 class AgentRuntimeWireTest {
     @Test
     fun legacySearchSuggestionsEventsAreIgnoredAndBlockSourcesRoundTrip() {
@@ -121,12 +121,22 @@ class AgentRuntimeWireTest {
                 summaryText = "## 目标\n- 整理周报\n- 已完成 3/5",
                 coveredUserTurns = 12,
             ),
+            AgentEvent.ContextCompaction(
+                operationId = "failed-detail",
+                phase = AgentEvent.ContextCompaction.PHASE_FAILED,
+                tokensBefore = 120_000,
+                reasonCode = "CONTEXT_SUMMARY_TRUNCATED",
+                errorDetail = "模型生成摘要时输出被截断，原始上下文已保留。",
+            ),
         )) {
             val bundle = AgentRuntimeWire.eventToBundle(event)
             assertEquals(event.tokensBefore != null, bundle.containsKey("tokens_before"))
             assertEquals(event.tokensAfter != null, bundle.containsKey("tokens_after"))
             assertEquals(event, AgentRuntimeWire.eventFromBundle(bundle))
             assertEquals(event, AgentEventJsonCodec.decode(AgentEventJsonCodec.encode(event)))
+            if (event.errorDetail.isNotBlank()) {
+                assertFalse(event.toLogLine().contains(event.errorDetail))
+            }
         }
     }
 
@@ -135,7 +145,11 @@ class AgentRuntimeWireTest {
         val event = AgentEvent.ContextCompaction("long", "completed", archiveId = "fold-1", summaryText = "摘".repeat(20_000), coveredUserTurns = 3)
         val decoded = AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(event)) as AgentEvent.ContextCompaction
         assertEquals(12_000, decoded.summaryText.length)
+        assertEquals(event.summaryText.take(12_000), decoded.summaryText)
+        assertEquals(20_000, event.summaryText.length)
         assertEquals(3, decoded.coveredUserTurns)
+        val boundary = event.copy(summaryText = "摘".repeat(11_999) + "末")
+        assertEquals(boundary, AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(boundary)))
     }
 
     @Test
@@ -180,7 +194,7 @@ class AgentRuntimeWireTest {
                 assertEquals(mime, restored.mimeType)
                 assertTrue(restored.preserveOriginal)
                 assertArrayEquals(original, Base64.decode(restored.reference.substringAfter("base64,"), Base64.DEFAULT))
-                inline.getParcelableArrayList("images", android.os.Bundle::class.java)!!.single().remove("preserve_original")
+                androidx.core.os.BundleCompat.getParcelableArrayList(inline, "images", android.os.Bundle::class.java)!!.single().remove("preserve_original")
                 assertFalse(AgentRuntimeWire.runRequestFromBundle(inline).images.single().preserveOriginal)
             }
         } finally { bitmap.recycle() }

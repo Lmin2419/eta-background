@@ -211,8 +211,23 @@ internal object ScheduledTaskRepository {
             val d = db.scheduledTaskDao()
             val task = d.getTask(run.taskId) ?: return@withTransaction false
             if (d.getRun(run.id) != null) return@withTransaction false
+            val nextRunAt = when (run.triggerSource) {
+                ScheduledTaskTriggerSource.SCHEDULE, ScheduledTaskTriggerSource.MISFIRE_CATCHUP -> {
+                    // 不同广播可能带来不同的运行编号，只有仍在等待的这个时间点能被认领。
+                    val due = run.scheduledForAt ?: return@withTransaction false
+                    if (!task.enabled || task.nextRunAt != due) return@withTransaction false
+                    val current = task.toDomain()
+                    ScheduledTaskScheduleCalculator.computeNextRunAt(
+                        schedule = current.schedule,
+                        afterMs = maxOf(due, run.startedAt),
+                        quietHours = current.quietHours,
+                    )
+                }
+                else -> task.nextRunAt
+            }
             d.upsertRun(run.toEntity())
-            d.upsertTask(task.copy(lastRunAt = run.startedAt, lastStatus = run.status.wireValue, updatedAt = run.startedAt))
+            d.upsertTask(task.copy(nextRunAt = nextRunAt, lastRunAt = run.startedAt,
+                lastStatus = run.status.wireValue, updatedAt = run.startedAt))
             true
         }
     }
@@ -239,6 +254,11 @@ internal object ScheduledTaskRepository {
             if (existing != null && (existing.taskId != run.taskId || existing.status != ScheduledTaskRunStatus.RUNNING.wireValue)) {
                 return@withTransaction null
             }
+            // 跳过的任务没有启动事务。过期的回调不能覆盖已认领的下一次排期。
+            val advanceNow = advanceSchedule && existing == null
+            if (advanceNow && run.status == ScheduledTaskRunStatus.SKIPPED &&
+                current.nextRunAt != run.scheduledForAt
+            ) return@withTransaction null
             d.upsertRun(run.toEntity())
             d.trimRuns(run.taskId, keepCount = 100)
 
@@ -264,9 +284,8 @@ internal object ScheduledTaskRepository {
                 current.autoDisabledReason
             }
 
-            val isOneShotFinished = advanceSchedule &&
-                current.schedule.kind == ScheduledTaskTriggerKind.ONCE &&
-                run.status != ScheduledTaskRunStatus.RUNNING
+            val isOneShotFinished = current.schedule.kind == ScheduledTaskTriggerKind.ONCE &&
+                (advanceNow || (existing != null && current.nextRunAt == null && run.scheduledForAt != null))
             val nextEnabled = when {
                 autoDisabled -> false
                 isOneShotFinished -> false
@@ -274,7 +293,7 @@ internal object ScheduledTaskRepository {
             }
             val nextRunAt = when {
                 !nextEnabled -> null
-                advanceSchedule -> ScheduledTaskScheduleCalculator.computeNextRunAt(
+                advanceNow -> ScheduledTaskScheduleCalculator.computeNextRunAt(
                     schedule = current.schedule,
                     afterMs = maxOf(nowMs, run.scheduledForAt ?: nowMs),
                     quietHours = current.quietHours,

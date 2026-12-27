@@ -232,7 +232,9 @@ internal class ScreenLoop(
     private fun question(goal: String, doneWhen: String, screen: Screen, hint: String): Answer {
         val sent = screen.images.firstOrNull()?.let(ScreenPicture::light)
         val system = ScreenAsk.system(sees, only = screen.visual)
-        val prompt = ScreenAsk.user(goal, doneWhen, history, notes, screen.app, screen.rows, sent != null, hint, only = screen.visual)
+        val note = screen.json.optJSONObject("screenshot")?.optString("note").orEmpty()
+        val prompt = ScreenAsk.user(goal, doneWhen, history, notes, screen.app, screen.rows, sent != null,
+            listOf(hint, note).filter(String::isNotBlank).joinToString("\n"), only = screen.visual)
         var failure = ""
         repeat(ASK_TRIES) { attempt ->
             checkpoint()
@@ -618,7 +620,13 @@ internal class ScreenLoop(
     }
 
     /** 动作之后再看一眼：上一屏是看截图的，这次也直接截图。 */
-    private fun again(before: Screen?): Screen? = look(screenshot = sees && before?.visual == true, recheck = true)
+    private fun again(before: Screen?): Screen? {
+        if (sees && before?.visual == true && before.json.optJSONObject("screenshot")?.optBoolean("slow") == true) {
+            val tree = look(recheck = true) ?: return null
+            if (!tree.sparse) return tree
+        }
+        return look(screenshot = sees && before?.visual == true, recheck = true)
+    }
 
     /** 两屏是不是一样：节点一样；只能看截图的，再比画面。 */
     private fun same(before: Screen, after: Screen): Boolean {

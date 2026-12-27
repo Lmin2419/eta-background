@@ -478,15 +478,6 @@ private fun Notice(text: String, color: androidx.compose.ui.graphics.Color, cont
     }
 }
 
-private fun ImageGenSettings.modelFor(backend: ImageGenBackend): String = when (backend) {
-    ImageGenBackend.GEMINI -> gemini.model
-    ImageGenBackend.OPENAI_COMPATIBLE -> openAi.model
-    ImageGenBackend.XAI -> xai.model
-    ImageGenBackend.DOUBAO -> doubao.model
-    ImageGenBackend.QWEN -> qwen.model
-    ImageGenBackend.SILICONFLOW -> siliconFlow.model
-}
-
 private fun ImageGenSettings.withModel(backend: ImageGenBackend, value: String): ImageGenSettings = when (backend) {
     ImageGenBackend.GEMINI -> copy(gemini = gemini.copy(model = value))
     ImageGenBackend.OPENAI_COMPATIBLE -> copy(openAi = openAi.copy(model = value))

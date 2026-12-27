@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.phone
 
+import io.github.mangi.eta.core.compat.readAtMost
 import android.content.Context
 import android.os.Looper
 import android.os.Process
@@ -16,7 +17,7 @@ internal object PhoneCommandMain {
         val result =
             try {
                 if (Process.myUid() != 0) PhoneOperation.error("ROOT_REQUIRED", "需要 Root 身份")
-                val input = System.`in`.readNBytes(128 * 1024 + 1)
+                val input = System.`in`.readAtMost(128 * 1024 + 1)
                 if (input.size > 128 * 1024) PhoneOperation.error("PHONE_INPUT_LIMIT", "请求超过大小限制")
                 val request = JSONObject(input.toString(Charsets.UTF_8))
                 if (request.optInt("version") != 1)

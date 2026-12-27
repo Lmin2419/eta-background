@@ -42,6 +42,22 @@ class HarmonyIslandTest {
         assertNull(place(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).island)
     }
 
+    @Test fun manualChoiceOverridesBothDetectionAndCachedResults() {
+        val original = Prefs.phoneSystem()
+        try {
+            HarmonyContainer.choose(true)
+            assertTrue(HarmonyContainer.active(context))
+            assertTrue(HarmonyContainer.known)
+            assertNotNull(place(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).island)
+            HarmonyContainer.choose(false)
+            assertTrue(!HarmonyContainer.active(context))
+            assertTrue(!HarmonyContainer.known)
+            assertNull(place(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).island)
+        } finally {
+            Prefs.setPhoneSystem(original)
+        }
+    }
+
     @Test fun choosingBelowTheStatusBarStillWins() {
         HarmonyContainer.forTest = true
         assertTrue(Prefs.setCapsuleAroundCamera(false))

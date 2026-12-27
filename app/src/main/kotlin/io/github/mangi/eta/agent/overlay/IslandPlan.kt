@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.os.Build
 import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -20,7 +21,7 @@ internal data class IslandSpan(val left: Int, val right: Int) {
 
 /**
  * 灵动岛的尺寸（2026122206）：状态栏里一颗围着摄像头的黑色小岛，左右两翼一样宽，左边圆环、右边步数；
- * 需要你处理或者点开时，从岛里滴下一滴，落在状态栏下面。状态栏里永远只有这颗小岛，时间和系统图标不会被盖住。
+ * 点开时卡片停在状态栏下面。状态栏里永远只有这颗小岛，时间和系统图标不会被盖住。
  *
  * 所有位置都从「窗口中线」量起。摄像头在正中时中线就是它；内屏的摄像头偏右时，中线往左让，卡片才放得下。
  * 中线从收起到展开都不变，窗口只改大小不改位置，内容在屏幕上就不会跳。
@@ -38,6 +39,8 @@ internal data class IslandSpan(val left: Int, val right: Int) {
 internal data class IslandPlan(
     val windowCenterX: Int, val top: Int, val holeX: Int, val holeY: Int,
     val gap: Int, val band: Int, val dropTop: Int, val cardWidth: Int, val density: Float, val covered: Boolean = false,
+    /** 旧系统拿不到局部触摸接口，收起的岛另用一扇窄窗口。与状态栏是否盖住它无关。 */
+    val compactWindow: Boolean = false,
 ) {
     private fun px(dp: Int): Int = (dp * density).roundToInt()
 
@@ -46,7 +49,10 @@ internal data class IslandPlan(
     val card: IslandSpan get() = IslandSpan(-cardWidth / 2, cardWidth - cardWidth / 2)
 
     /** 一翼多宽：放得下圆环，也放得下 [tail] 宽的字。两边取同一个数，岛才始终以摄像头为中心。 */
-    fun wing(tail: Int): Int = maxOf(px(RING_DP), minOf(tail, px(TAIL_MAX_DP))) + px(WING_INSET_DP)
+    fun wing(tail: Int, attention: Boolean = false): Int {
+        val extra = if (attention && !covered) px(WING_INSET_DP) else 0
+        return minOf(px(TAIL_MAX_DP), maxOf(px(RING_DP), tail) + extra) + px(WING_INSET_DP)
+    }
 
     fun small(wing: Int): IslandSpan = IslandSpan(holeX - gap / 2 - wing, holeX + gap / 2 + wing)
 
@@ -68,6 +74,8 @@ internal data class IslandPlan(
         /** 一句话左右、上下各留多少。 */
         const val LINE_SIDE_DP = 18
         const val LINE_PAD_DP = 8
+        /** 只给手指多留一点余地，短话的字和黑底仍按原大小画。 */
+        const val LINE_TOUCH_DP = 44
         /** 一直挂着的那句话最多多宽：十来个字。 */
         private const val HINT_MAX_DP = 144
         /** 弹簧到头会冲过一点点再回来，窗口比卡片四周多留这么多，不切到它。 */
@@ -110,7 +118,25 @@ internal data class IslandPlan(
  * 纯血鸿蒙的卓易通里没有无障碍，悬浮窗照样画得到鸿蒙的状态栏后面（2026-12-26 用户真机照片）：也做成围着摄像头的岛。
  * 状态栏抢走了点击，点岛没反应（同一天的真机反馈），所以下面一直挂着一句能点的话（[IslandPlan.covered]）。
  */
-internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y: Int) {
+internal data class CapsulePlacement(
+    val island: IslandPlan?,
+    val x: Int,
+    val y: Int,
+    val reason: Reason = Reason.BELOW,
+) {
+    enum class Reason {
+        ACCESSIBILITY, HARMONY, UNRECOGNIZED, ANDROID_CHOSEN, BELOW, NO_CAMERA, TOO_NARROW,
+    }
+
+    fun diagnostic(windowType: Int): String = "added type=$windowType reason=${reason.name}"
+
+    /** 窄窗口以摄像头为中心，展开的卡片仍以能放下整张卡片的中线为准。 */
+    fun forWindow(onCard: Boolean): CapsulePlacement {
+        val plan = island ?: return this
+        if (onCard || !plan.compactWindow || plan.holeX == 0) return this
+        return copy(island = plan.copy(windowCenterX = plan.windowCenterX + plan.holeX, holeX = 0), x = x + plan.holeX)
+    }
+
     fun applyTo(params: WindowManager.LayoutParams) = with(params) {
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         this.x = this@CapsulePlacement.x
@@ -126,17 +152,30 @@ internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y:
     }
 
     companion object {
+        /** 两个服务都观察同一组本地设置，校正过的那块屏幕按自己的键刷新。 */
+        fun affectedBy(key: String?, context: Context): Boolean = when (key) {
+            Prefs.Keys.PHONE_SYSTEM, Prefs.Keys.CAPSULE_AROUND_CAMERA -> true
+            else -> key?.startsWith(Prefs.Keys.CAMERA_HOLE_PREFIX) == true &&
+                key == Prefs.Keys.CAMERA_HOLE_PREFIX + CameraHoles.screen(context)?.key
+        }
+
         fun resolve(context: Context, windowManager: WindowManager?, windowType: Int): CapsulePlacement {
             val density = context.resources.displayMetrics.density
             val screen = CameraHoles.screen(context)
             val statusBar = statusBarHeight(windowManager, density)
             val covered = windowType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            if ((!covered || HarmonyContainer.active(context)) && Prefs.capsuleAroundCamera() && screen != null) {
-                CameraHoles.current(context)?.let { IslandPlan.of(it, screen.size.width, density, statusBar, covered) }?.let { plan ->
-                    return CapsulePlacement(plan, plan.windowCenterX - screen.size.width / 2, plan.top)
-                }
+            fun below(reason: Reason) = CapsulePlacement(null, 0, statusBar, reason)
+            if (!Prefs.capsuleAroundCamera()) return below(Reason.BELOW)
+            if (covered && !HarmonyContainer.active(context)) {
+                return below(if (HarmonyContainer.chosen == false) Reason.ANDROID_CHOSEN else Reason.UNRECOGNIZED)
             }
-            return CapsulePlacement(null, 0, statusBar)
+            val hole = screen?.let { CameraHoles.current(context) } ?: return below(Reason.NO_CAMERA)
+            val plan = IslandPlan.of(hole, screen.size.width, density, statusBar, covered)
+                ?: return below(Reason.TOO_NARROW)
+            val compact = !covered && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+                !LegacyIslandInsets.available(context)
+            return CapsulePlacement(plan.copy(compactWindow = compact), plan.windowCenterX - screen.size.width / 2,
+                plan.top, if (covered) Reason.HARMONY else Reason.ACCESSIBILITY)
         }
 
         fun statusBarHeight(windowManager: WindowManager?, density: Float): Int = runCatching {
@@ -158,14 +197,16 @@ internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHe
     fun px(dp: Int): Int = (dp * density).roundToInt()
     // 弹簧冲过一点点时不切到边。
     val slack = px(IslandPlan.SLACK_DP)
+    if (compactWindow && level != CapsuleLevel.Card)
+        return IntSize(small(wing(Int.MAX_VALUE)).width + 2 * slack, band + px(2))
     val widest = small(wing(Int.MAX_VALUE)).windowWidth
+    // 和 2026122607 一样，各段分别取整，升级后窗口的下沿不能变。
     val line = dropTop + (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
         2 * px(IslandPlan.LINE_PAD_DP) + slack
     if (covered && level != CapsuleLevel.Card)
         return IntSize(maxOf(under(lineRoom + 2 * px(IslandPlan.LINE_SIDE_DP)).windowWidth, widest) + 2 * slack, line)
     return IntSize(maxOf(cardWidth, widest) + 2 * slack, when (level) {
-        CapsuleLevel.Small -> band + px(2)
-        CapsuleLevel.Line -> line
+        CapsuleLevel.Small, CapsuleLevel.Line -> band + px(2)
         CapsuleLevel.Card -> cardHeight + slack
     })
 }

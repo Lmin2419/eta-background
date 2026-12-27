@@ -33,7 +33,7 @@
     <!-- Model presets -->
     <string name="imagegen_preset_custom_model">自訂模型 ID</string>
     <string name="imagegen_preset_label_kolors">可圖 Kolors</string>
-    <string name="imagegen_preset_note_gemini_nano_banana_2_1">主力推薦 · 1K/2K/4K 與多圖一致</string>
+    <string name="imagegen_preset_note_gemini_nano_banana_2_1">1K/2K/4K 與多圖一致</string>
     <string name="imagegen_preset_note_gemini_3_1_flash_lite">極速低價 · 僅 1K 解析度</string>
     <string name="imagegen_preset_note_gemini_3_1_flash">支援 1K~4K 與多參考圖</string>
     <string name="imagegen_preset_note_gemini_3_pro">專業排版與複雜指令推理</string>

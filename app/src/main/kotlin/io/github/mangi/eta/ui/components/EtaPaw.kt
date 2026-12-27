@@ -1,11 +1,6 @@
 package io.github.mangi.eta.ui.components
 
 import io.github.mangi.eta.ui.theme.EtaArtworkColors
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -185,20 +180,20 @@ internal fun EtaPawPair(
     val view = androidx.compose.ui.platform.LocalView.current.rootView
     val queue = remember(view) { walkers.getOrPut(view) { androidx.compose.runtime.mutableStateListOf() } }
     val token = remember { Any() }
-    val running = animate && !motion.reduceMotion &&
+    val viewport = rememberLoopViewport()
+    val running = animate && viewport.visible && !motion.reduceMotion &&
         (mood == PawMood.Thinking || mood == PawMood.Working || mood == PawMood.Listening)
     androidx.compose.runtime.DisposableEffect(queue, running) {
         if (running) queue.add(token)
         onDispose { queue.remove(token) }
     }
-    val phase = if (running && queue.firstOrNull() === token) rememberInfiniteTransition(label = "paw_pair")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(motion.pawPeriod, easing = LinearEasing)), label = "step") else null
+    val phase = if (running && queue.firstOrNull() === token) rememberSteppedPhase(motion.pawPeriod, fullRate = true) else null
     val near = androidx.compose.animation.core.animateValueAsState(mood.step(false), StepConverter,
         animationSpec = motion.calm(), label = "paw_near")
     val far = androidx.compose.animation.core.animateValueAsState(mood.step(true), StepConverter,
         animationSpec = motion.calm(), label = "paw_far")
     val paw = remember { PawPose() }
-    Canvas(modifier.size(size)) {
+    Canvas(modifier.size(size).then(viewport.modifier)) {
         val unit = this.size.minDimension / 420f
         val p = phase?.value ?: 0f
         translate(this.size.width / 2f - TwoPawsCenter.x * unit, this.size.height / 2f - TwoPawsCenter.y * unit) {

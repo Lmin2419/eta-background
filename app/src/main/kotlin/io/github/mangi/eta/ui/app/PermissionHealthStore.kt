@@ -63,7 +63,7 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
     val notificationHistoryEnabled = io.github.mangi.eta.agent.device.AgentNotificationHistoryService.isEnabled(context)
     val usageAccessEnabled = io.github.mangi.eta.agent.tool.AgentPersonalContextTools.hasUsageAccess(context)
     // 28.3（跟上游 a7586c9f）：原来散在定时任务、工作区、语音各自页面里的三项，这里统一看。
-    val exactAlarmEnabled = runCatching {
+    val exactAlarmEnabled = android.os.Build.VERSION.SDK_INT < 31 || runCatching {
         context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
     }.getOrDefault(false)
     val allFilesEnabled = runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
@@ -161,7 +161,7 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
                 status = if (notificationsEnabled) PermissionStatusUi.Available else PermissionStatusUi.Disabled,
                 primaryActionLabel = context.getString(R.string.state_ui_go_to_settings_1f2998),
             ),
-            PermissionHealthItemUi(
+            if (android.os.Build.VERSION.SDK_INT < 31) null else PermissionHealthItemUi(
                 id = "exact_alarm",
                 title = context.getString(R.string.permission_exact_alarm_title),
                 summary = context.getString(R.string.permission_exact_alarm_summary),

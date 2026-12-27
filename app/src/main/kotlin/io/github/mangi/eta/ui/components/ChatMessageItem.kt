@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import io.github.mangi.eta.ui.app.ContinueInterrupted37
 import io.github.mangi.eta.ui.app.ModelIssueCard37
 import io.github.mangi.eta.ui.app.RetryCountdown37
@@ -17,12 +21,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import android.graphics.BitmapFactory
 import android.util.Base64
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -122,6 +121,8 @@ import io.github.mangi.eta.ui.model.RunTraceMessageUi
 import io.github.mangi.eta.ui.model.SuggestionChipsMessageUi
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
+import io.github.mangi.eta.ui.model.CompactionStatus
+import io.github.mangi.eta.ui.model.compactionStatus
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
@@ -351,29 +352,6 @@ fun AITypingIndicator(modifier: Modifier = Modifier) {
     EtaPawPair(PawMood.Thinking, modifier.padding(vertical = 2.dp), size = 20.dp)
 }
 
-/**
- * 只有正在执行的状态才持有无限动画。历史思考和工具条目保持静态，避免长会话里
- * 每个已完成节点都持续产生帧时钟与状态更新。
- */
-@Composable
-internal fun rememberActivePulse(
-    active: Boolean,
-    label: String,
-): Float {
-    if (!active || io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion) return 1f
-    val transition = rememberInfiniteTransition(label = label)
-    val alpha by transition.animateFloat(
-        initialValue = 0.58f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(EtaTheme.motion.activityPulse, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "${label}_alpha",
-    )
-    return alpha
-}
-
 @Composable
 internal fun ChatMessageItem(
     message: AgentChatMessageUi,
@@ -445,8 +423,11 @@ internal fun ChatMessageItem(
         } else if (message.code == SystemNoticeCode.Marker && message.id.startsWith(OfflineTurn37.PREFIX)) {
             WaitingForNetwork37(message.id, modifier)
         } else if (message.code == SystemNoticeCode.ModelRetry) {
-            RetryCountdown37(message.id, modifier) {
-                Text(stringResource(R.string.system_notice_model_retry), modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            val retry = message.retryProgress
+            val progress = retry?.let { " · ${it.attempt}/${it.maxAttempts}" }.orEmpty()
+            val windowId = retry?.let { message.id.substringBeforeLast('-') + "-${it.round}" } ?: message.id
+            RetryCountdown37(windowId, modifier, progress) {
+                Text(stringResource(R.string.system_notice_model_retry) + progress, modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             }
         } else if (message.code == SystemNoticeCode.RuntimeFailed &&
             io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
@@ -595,7 +576,9 @@ private fun UserMessageBubble(
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
-                else if (visiblePrompt.request.isNotBlank()) MaskedUserText(visiblePrompt.request, style = when {
+                else if (visiblePrompt.request.isNotBlank()) MaskedUserText(visiblePrompt.request,
+                    references = if (selecting || assistantOverlay) emptyList() else message.references,
+                    style = when {
                     // 你发的话和回答同一个字号（16）；看板的简报、手记的引文只加粗，不再放大。
                     journal || board -> EtaTheme.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     else -> EtaTheme.type.body
@@ -620,18 +603,25 @@ private fun UserMessageBubble(
 
 @Composable
 private fun InlineUserMessageEditor(editor: ChatInlineEditor, hasAttachments: Boolean) {
-    var text by rememberSaveable(editor.messageId) { mutableStateOf(editor.initialText) }
+    val field = rememberSaveable(editor.messageId, saver = TextFieldState.Saver) { TextFieldState(editor.initialText) }
+    val refs = rememberReferenceEditor(field, true, enabled = !editor.preserveFollowing)
+    val text = field.text.toString()
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(editor.messageId) { focus.requestFocus(); keyboard?.show() }
     Column {
-        EtaTextField(text, { text = it }, modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            minLines = 2, maxLines = 8, textStyle = EtaTheme.type.body,
+        refs?.menu?.let { ChatCommandPanel(it) }
+        BasicTextField(state = field, modifier = (refs?.semantics ?: Modifier).fillMaxWidth().focusRequester(focus),
+            inputTransformation = refs?.input, outputTransformation = refs?.output,
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 8),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(EtaTheme.colors.accent),
+            textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaButton(stringResource(R.string.action_cancel), editor.onCancel, size = EtaButtonSize.Small, kind = EtaButtonKind.Tonal)
             EtaButton(stringResource(if (editor.preserveFollowing) R.string.chat_save_message else R.string.eta_edit_resend),
-                { editor.onSubmit(text) }, enabled = text.isNotBlank() || hasAttachments, size = EtaButtonSize.Small)
+                { if (refs != null) refs.submit(text, editor.onSubmit) else editor.onSubmit(text) },
+                enabled = text.isNotBlank() || hasAttachments, size = EtaButtonSize.Small)
         }
     }
 }
@@ -677,14 +667,17 @@ private fun ContextCompactionMarker(
 ) {
     val inspectable = message.canInspectCompaction()
     val historyIndex = LocalCompactionHistorySummaries.current
-    val fallback = remember(historyIndex, message.summaryText, message.archiveId) {
-        if (message.summaryText.isNullOrBlank()) historyIndex.resolve(message.archiveId) else null
+    val fallback = remember(inspectable, historyIndex, message.summaryText, message.archiveId) {
+        if (inspectable && message.summaryText.isNullOrBlank()) historyIndex.resolve(message.archiveId) else null
     }
     val summary = message.summaryText?.takeIf(String::isNotBlank) ?: fallback?.summaryText
     val coveredTurns = message.coveredUserTurns ?: fallback?.coveredUserTurns
     var showSheet by rememberSaveable(message.id) { mutableStateOf(false) }
-    val label = if (inspectable) compactionMarkerLabel(message, coveredTurns)
-        else message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.context_compaction)
+    val label = when (message.compactionStatus()) {
+        CompactionStatus.Succeeded -> compactionMarkerLabel(message, coveredTurns)
+        CompactionStatus.Failed -> message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.ui_misc_compaction_failed)
+        CompactionStatus.Running -> message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.context_compaction)
+    }
     val viewSummary = stringResource(R.string.compaction_view_summary_desc)
     Box(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
         Row(Modifier.clip(EtaTheme.shapes.radiusFull).background(EtaTheme.colors.surfaceSunken)
@@ -1188,10 +1181,7 @@ internal fun ThinkingRow(
     // 自动模式下高度上限覆盖到收起动画结束，退出过程不会先撑开再收拢。
     val tailWindow = manualExpanded == null
 
-    val pulseAlpha = rememberActivePulse(
-        active = message.isStreaming,
-        label = "thinking_pulse",
-    )
+    val pulseAlpha = rememberDrawPhasePulse(message.isStreaming && !compact, minAlpha = 0.58f)
 
     // compact 模式渲染在工作过程时间线内，节点徽章已承担图标，这里只保留文字与展开控制。
     val containerModifier = if (compact) {
@@ -1235,7 +1225,7 @@ internal fun ThinkingRow(
                     contentDescription = null,
                     modifier = Modifier
                         .size(15.dp)
-                        .graphicsLayer(alpha = if (message.isStreaming) pulseAlpha else 1f),
+                        .graphicsLayer { alpha = pulseAlpha?.value ?: 1f },
                     tint = if (message.isStreaming) {
                         MiuixTheme.colorScheme.primary
                     } else {

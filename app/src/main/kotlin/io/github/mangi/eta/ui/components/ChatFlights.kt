@@ -62,10 +62,9 @@ internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
             Box(Modifier.graphicsLayer { alpha = if (handoff) firstWordTextAlpha(fade.value) else 1f }) { content() }
         }
         if (mark && (waiting || handoff)) {
-            val beat = if (waiting && !motion.reduceMotion)
-                rememberInfiniteTransition(label = "steps").animateFloat(0f, 1f,
-                    infiniteRepeatable(tween(motion.pawPeriod, easing = LinearEasing)), label = "pulse") else null
-            ReplyMark(Modifier.padding(top = 2.dp).size(22.dp), { beat?.value ?: 0f },
+            val viewport = rememberLoopViewport()
+            val beat = if (waiting && viewport.visible) rememberSteppedPhase(motion.pawPeriod, fullRate = true) else null
+            ReplyMark(Modifier.padding(top = 2.dp).size(22.dp).then(viewport.modifier), { beat?.value ?: 0f },
                 { if (waiting) 0f else firstWordMarkFade(fade.value) })
         }
     }
@@ -151,8 +150,7 @@ internal fun StepFinish(tone: WorkNodeTone, tint: Color, modifier: Modifier) {
     val motion = EtaTheme.motion
     val running = tone == WorkNodeTone.Running
     val end = animateFloatAsState(if (running) 0f else 1f, motion.calm(), label = "step")
-    val turn = if (running && !motion.reduceMotion)
-        rememberInfiniteTransition(label = "work").animateFloat(0f,1f,
-            infiniteRepeatable(tween(motion.ringRotationMillis, easing = LinearEasing)), label = "step-spin") else null
-    StepTrack(modifier, tint, tone == WorkNodeTone.Failed, { turn?.value ?: 0f }, { end.value })
+    val viewport = rememberLoopViewport()
+    val turn = if (running && viewport.visible) rememberSteppedPhase(motion.ringRotationMillis, fullRate = true) else null
+    StepTrack(modifier.then(viewport.modifier), tint, tone == WorkNodeTone.Failed, { turn?.value ?: 0f }, { end.value })
 }

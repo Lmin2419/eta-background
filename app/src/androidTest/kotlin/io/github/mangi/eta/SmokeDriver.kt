@@ -2,6 +2,8 @@ package io.github.mangi.eta
 
 import android.app.*
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.device.ShellGrants
+import io.github.mangi.eta.agent.device.adb.AdbGrantRunner
 import io.github.mangi.eta.ui.navigation.*
 import io.github.mangi.eta.ui.app.hub.Onboarding
 import androidx.compose.runtime.key
@@ -107,6 +109,11 @@ class SmokeDriver : Instrumentation() {
         try {
             check(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.MODEL.contains("sdk"))
             val suite = checkNotNull(args.getString("suite"))
+            if (suite == "power-audio") {
+                powerAudio42()
+                finish(Activity.RESULT_OK, Bundle().apply { putString("result", "OK") })
+                return
+            }
             if (suite == "lossTool" || suite == "lossText") {
                 // The synthetic writer has no registered run. A parallel MainActivity startup
                 // would consume the checkpoint before the shell could interrupt this process.
@@ -115,7 +122,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("pages", "vivo", "wake-ui", "accessibility", "accessops", "exam39", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -127,8 +134,29 @@ class SmokeDriver : Instrumentation() {
             host = startActivitySync(Intent(targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
             when (suite) {
+                "retirement42" -> {
+                    check(BuildConfig.DEBUG)
+                    val prefs = targetContext.getSharedPreferences("eta_agent_preferences", 0)
+                    val until = SystemClock.uptimeMillis() + 15000L
+                    while (!prefs.getBoolean("legacy_debug_cleanup_v1", false) && SystemClock.uptimeMillis() < until) {
+                        SystemClock.sleep(100)
+                    }
+                    // Normal app startup has to perform the migration.
+                    check(prefs.getBoolean("legacy_debug_cleanup_v1", false))
+                    check(!prefs.contains("harmony_link_endpoint") && !prefs.contains("harmony_link_via_desktop"))
+                    check(!targetContext.noBackupFilesDir.resolve("hdc").exists())
+                    check(prefs.getBoolean("builtin_adb_paired", false))
+                    check(prefs.getString("phone_system", null) == "harmony")
+                    islandUpgrade42(host)
+                    check(targetContext.noBackupFilesDir.resolve("adb/adbkey.bin").readText() == "fixture-adb/adbkey.bin")
+                }
                 "overlay" -> overlay()
                 "pages" -> pages()
+                "vivo", "wake-ui" -> vivo42()
+                "wireless" -> wireless42()
+                "accessibility" -> accessibility42()
+                "accessops" -> accessibility42(operations = true)
+                "exam39" -> accessibility42(exam = true)
                 "stress" -> stress()
                 "leak39" -> stressMemory39()
                 "endurance39" -> endurance39()
@@ -140,7 +168,7 @@ class SmokeDriver : Instrumentation() {
                 val pdf = io.github.mangi.eta.agent.document.documentSmoke38(targetContext)
                 sendStatus(1, Bundle().apply { putString("document", pdf) })
                 resumePageHost()
-                artifactPageSmoke(driver, host, { command("wm user-rotation lock $it") }, ::snap)
+                artifactPageSmoke(driver, host, { rotateProbe(it) }, ::snap)
                 val returnedBy = SystemClock.uptimeMillis() + 10_000
                 while (!host.hasWindowFocus() && SystemClock.uptimeMillis() < returnedBy) SystemClock.sleep(80)
                 check(host.hasWindowFocus())
@@ -171,6 +199,19 @@ class SmokeDriver : Instrumentation() {
             }
         }
     }
+    private fun rotateProbe(rotation: Int) {
+        // Android 11 lacks the newer wm user-rotation spelling. Ask the framework
+        // directly and wait for the actual display, not just shell command exit.
+        if (android.os.Build.VERSION.SDK_INT == 30) {
+            check(driver.setRotation(rotation))
+            val end = SystemClock.uptimeMillis() + 10_000
+            while (host.display?.rotation != rotation && SystemClock.uptimeMillis() < end) {
+                SystemClock.sleep(80)
+            }
+            check(host.display?.rotation == rotation)
+        } else command("wm user-rotation lock $rotation")
+    }
+
     private fun command(cmd: String) {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(driver.executeShellCommand(cmd)).use { it.readBytes() }
     }
@@ -832,6 +873,557 @@ class SmokeDriver : Instrumentation() {
         error("Expected page content missing for " + route.javaClass.simpleName)
     }
 
+    /**
+     * Exercise the shipping post-connection grant runner on an actual Android 17 shell.
+     * The offline AVD supplies the authorised shell via UiAutomation, not Wi-Fi pairing.
+     * The shell output never enters instrumentation results, files or logs.
+     */
+    private fun wireless42() {
+        check(BuildConfig.DEBUG && android.os.Build.VERSION.SDK_INT == 37 &&
+            android.os.Build.MODEL.contains("sdk") && targetContext.packageName == "io.github.mangi.etax")
+        val shell = object : AdbGrantRunner.ShellSession {
+            override fun close() = Unit
+            override fun run(command: String, stdin: ByteArray?, timeoutMs: Int): ShellGrants.ShellOutput {
+                check(stdin == null)
+                // UiAutomation splits the executable on whitespace. Send the original
+                // quoted command on stdin and save its status before printing anything.
+                val pipes = driver.executeShellCommandRw("sh")
+                val text = android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[0]).bufferedReader().use { out ->
+                    android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]).bufferedWriter().use {
+                        it.write("$command 2>&1\nrc=\$?\necho\necho EXIT=\$rc\n")
+                    }
+                    out.readText().trim()
+                }
+                val exit = text.substringAfterLast("EXIT=", "").toIntOrNull() ?: -1
+                val body = text.substringBeforeLast("EXIT=").trim()
+                return ShellGrants.ShellOutput(exit, stdout = body, stderr = body)
+            }
+        }
+        check(shell.run("id -u").stdout == "2000")
+        val runner = AdbGrantRunner(findPort = { 1 }, open = { shell }, wirelessSwitch = null)
+        val steps = ShellGrants.stepsFor(targetContext)
+        check(steps.any { it.id == "local_network" })
+        val done = kotlinx.coroutines.runBlocking { runner.run(steps) }
+        check(done is AdbGrantRunner.Outcome.Done)
+        done.results.forEach { result ->
+            sendStatus(1, Bundle().apply { putString("shellGrant", result.id + " ok=" + result.ok) })
+        }
+        check(done.results.size == steps.size && done.results.all { it.ok })
+        for (permission in listOf("RECORD_AUDIO", "POST_NOTIFICATIONS", "ACCESS_LOCAL_NETWORK", "WRITE_SECURE_SETTINGS")) {
+            check(targetContext.checkSelfPermission("android.permission.$permission") ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED)
+        }
+        check(android.provider.Settings.canDrawOverlays(targetContext))
+        sendStatus(1, Bundle().apply { putString("wireless42", "post-connection-shell checked=" + steps.size) })
+    }
+
+    /** Blank debug AVD only. No property writes, installs or assistant changes. */
+    private fun vivo42() {
+        val sdk = android.os.Build.VERSION.SDK_INT
+        check((sdk == 30 || sdk == 37) && BuildConfig.DEBUG)
+        val repo = io.github.mangi.eta.data.repository.LanguageSettingsRepository(host)
+        val original = repo.selectedLocale()
+        // Block 9 also compiles before block 8 is merged. Missing probes must fail the job.
+        val vendor = Class.forName("io.github.mangi.eta.agent.device.VendorSettings")
+        val vendorInstance = vendor.getField("INSTANCE").get(null)
+        fun inject(value: String?) {
+            vendor.getMethod("setVivoVersionForTest", String::class.java).invoke(vendorInstance, value)
+            check(vendor.getMethod("property", String::class.java)
+                .invoke(vendorInstance, "ro.vivo.os.version") == value.orEmpty())
+        }
+        fun text(name: String): String {
+            val id = host.resources.getIdentifier(name, "string", targetContext.packageName)
+            check(id != 0) { "Missing string $name" }
+            return host.getString(id)
+        }
+        fun switchLanguage(locale: java.util.Locale?) {
+            val old = host
+            runOnMainSync {
+                repo.selectLocale(locale)
+                old.recreate()
+            }
+            val end = SystemClock.uptimeMillis() + 15_000
+            while (SystemClock.uptimeMillis() < end) {
+                waitForIdleSync()
+                val current = host
+                if (current !== old && !current.isDestroyed && current.hasWindowFocus() &&
+                    (locale == null || current.resources.configuration.locales[0] == locale)) {
+                    check(repo.selectedLocale() == locale)
+                    return
+                }
+                SystemClock.sleep(100)
+            }
+            error("Language did not apply on the next activity: $locale")
+        }
+        var pageId = 0
+        fun open(route: AppRoute) {
+            // setContent can reuse the composition. A remembered NavBackStack ignores
+            // later changes to initialRoute, and the group remembers the vendor probe.
+            val id = ++pageId
+            runOnMainSync {
+                host.setContent {
+                    key(id) {
+                        AgentAppTheme(AppearanceSettings(), true) { AgentAppRoot(initialRoute = route) }
+                    }
+                }
+            }
+            waitForIdleSync()
+            SystemClock.sleep(1500)
+            if (route == AppRoute.Permissions) {
+                val deadline = SystemClock.uptimeMillis() + 8000
+                var visible = false
+                do {
+                    runOnMainSync { visible = foregroundContains(text("ui_permission_health_3048bb")) }
+                    if (!visible) SystemClock.sleep(100)
+                } while (!visible && SystemClock.uptimeMillis() < deadline)
+                check(visible) { "Permissions route not visible" }
+            }
+        }
+        // Android 11's text search can miss Compose virtual descendants. Traverse the
+        // actual active accessibility tree as well. Never accept off-screen matches.
+        fun visibleBounds(label: String): android.graphics.Rect? {
+            val root = driver.rootInActiveWindow ?: return null
+            if (root.packageName?.toString() != targetContext.packageName) return null
+            fun bounds(node: android.view.accessibility.AccessibilityNodeInfo): android.graphics.Rect? {
+                if (!node.isVisibleToUser ||
+                    (node.text?.contains(label) != true && node.contentDescription?.contains(label) != true)) return null
+                return android.graphics.Rect().also(node::getBoundsInScreen).takeUnless { it.isEmpty }
+            }
+            root.findAccessibilityNodeInfosByText(label).forEach { bounds(it)?.let { rect -> return rect } }
+            fun visit(node: android.view.accessibility.AccessibilityNodeInfo): android.graphics.Rect? {
+                bounds(node)?.let { return it }
+                for (i in 0 until node.childCount) {
+                    visit(node.getChild(i) ?: continue)?.let { return it }
+                }
+                return null
+            }
+            return visit(root)
+        }
+        fun find(label: String, maxScrolls: Int): android.graphics.Rect? {
+            val dm = host.resources.displayMetrics
+            val x = dm.widthPixels / 2
+            for (step in 0..maxScrolls) {
+                visibleBounds(label)?.let { return it }
+                if (step < maxScrolls) {
+                    command("input swipe $x ${dm.heightPixels * 3 / 4} $x ${dm.heightPixels / 3} 510")
+                    SystemClock.sleep(750)
+                }
+            }
+            return null
+        }
+        fun wakeMatrix() {
+            check(sdk == 37 && host.resources.configuration.fontScale == 2f)
+            inject("OriginOS 7")
+            // A reconstructed window must not receive stale virtual IDs from
+            // the previous theme. Wait for the actual text before scrolling;
+            // swiping a visible guide away once is enough to miss it forever.
+            fun findFresh(label: String, maxScrolls: Int, centerLowerRows: Boolean = false): android.graphics.Rect {
+                val dm = host.resources.displayMetrics
+                for (step in 0..maxScrolls) {
+                    val deadline = SystemClock.uptimeMillis() + if (step == 0) 3500L else 1000L
+                    do {
+                        waitForIdleSync()
+                        if (android.os.Build.VERSION.SDK_INT >= 34) driver.clearCache()
+                        val bounds = visibleBounds(label)
+                        if (bounds != null) {
+                            // Compose exposes partially visible rows in its accessibility tree.
+                            // Keep the complete guide/action clear of the bottom of the sheet.
+                            if (!centerLowerRows || bounds.bottom <= dm.heightPixels * 9 / 10) return bounds
+                            break
+                        }
+                        SystemClock.sleep(120)
+                    } while (SystemClock.uptimeMillis() < deadline)
+                    if (step < maxScrolls) {
+                        val x = dm.widthPixels / 2
+                        command("input swipe $x ${dm.heightPixels * 3 / 4} $x ${dm.heightPixels / 2} 650")
+                        SystemClock.sleep(650)
+                    }
+                }
+                error("Visible wake content missing")
+            }
+            // Each real screen is entered again from the settings route. Do not
+            // substitute a screenshot fixture or compose an isolated row.
+            for ((tag, width, height) in listOf(Triple("outer", 1172, 2748), Triple("inner", 2200, 2480))) {
+                command("wm size ${width}x$height")
+                val until = SystemClock.uptimeMillis() + 12000
+                while (host.windowManager.currentWindowMetrics.bounds.width() != width &&
+                    SystemClock.uptimeMillis() < until) SystemClock.sleep(120)
+                check(host.windowManager.currentWindowMetrics.bounds.width() == width)
+                for (locale in repo.supportedLocales) {
+                    for (dark in listOf(false, true)) {
+                        switchLanguage(locale)
+                        val mode = if (dark) io.github.mangi.eta.data.model.AppearanceThemeMode.DARK
+                            else io.github.mangi.eta.data.model.AppearanceThemeMode.LIGHT
+                        val observed = java.util.concurrent.atomic.AtomicReference<Boolean>()
+                        val applied = java.util.concurrent.atomic.AtomicReference<androidx.compose.ui.unit.Density>()
+                        val id = ++pageId
+                        runOnMainSync {
+                            host.setContent {
+                                key(id) {
+                                    AgentAppTheme(AppearanceSettings(themeMode = mode), true,
+                                        onResolvedDarkModeChange = observed::set) {
+                                        val density = androidx.compose.ui.platform.LocalDensity.current
+                                        androidx.compose.runtime.SideEffect { applied.set(density) }
+                                        AgentAppRoot(initialRoute = AppRoute.SettingsCategory("Assistant"))
+                                    }
+                                }
+                            }
+                        }
+                        waitForIdleSync()
+                        SystemClock.sleep(1550)
+                        val label = "wake-" + locale.toLanguageTag() + "-" + mode.name + "-" + tag
+                        val wake = findFresh(text("native_assistant_title"), 9)
+                        command("input tap ${wake.centerX()} ${wake.centerY()}")
+                        SystemClock.sleep(1750)
+                        check(observed.get() == dark)
+                        val actual = checkNotNull(applied.get())
+                        check(host.resources.configuration.fontScale == 2f && actual.fontScale == 2f)
+                        check(host.resources.displayMetrics.density == actual.density && actual.density == 3f)
+                        check((width / actual.density >= 600f) == (tag == "inner"))
+                        check(host.windowManager.currentWindowMetrics.bounds.width() == width)
+                        check(host.resources.configuration.locales[0] == locale)
+                        snap(label)
+                        findFresh(text("vivo_assistant_guide"), 12, centerLowerRows = true)
+                        snap("$label-guide")
+                        findFresh(text("power_wake_action_pair"), 12, centerLowerRows = true)
+                        snap("$label-primary")
+                        sendStatus(1, Bundle().apply {
+                            putString("wakeUi42", "$label width=$width density=${actual.density} font=${actual.fontScale}")
+                        })
+                    }
+                }
+            }
+        }
+        try {
+            check(repo.supportedLocales.map { it.toLanguageTag() }.toSet() == setOf("en", "zh-Hans", "zh-Hant"))
+            if (args.getString("suite") == "wake-ui") return wakeMatrix()
+            for (locale in repo.supportedLocales) {
+                switchLanguage(locale)
+                open(AppRoute.Settings)
+                awaitPageContent(AppRoute.Settings)
+                if (sdk == 37) {
+                    // New Compose semantics can precede the compositor by a frame.
+                    // Require the visible, localized Settings label on both sides
+                    // of an accessibility idle period, without repeating navigation.
+                    val model = text("hub_me_default_model")
+                    val until = SystemClock.uptimeMillis() + 8000
+                    var visible: Boolean
+                    do {
+                        if (android.os.Build.VERSION.SDK_INT >= 34) driver.clearCache()
+                        visible = visibleBounds(model) != null
+                        if (!visible) SystemClock.sleep(100)
+                    } while (!visible && SystemClock.uptimeMillis() < until)
+                    check(visible)
+                    driver.waitForIdle(320, 5000)
+                    checkNotNull(visibleBounds(model))
+                    check(host.resources.configuration.locales[0] == locale)
+                }
+                snap("locale-" + locale.toLanguageTag())
+            }
+            inject(null)
+            open(AppRoute.Permissions)
+            val title = text("vivo_title")
+            snap("ordinary-permissions")
+            check(find(title, 7) == null)
+            open(AppRoute.Settings)
+            awaitPageContent(AppRoute.Settings)
+            inject(if (sdk == 37) "OriginOS 7" else "OriginOS 1.0")
+            open(AppRoute.Permissions)
+            snap("vivo-initial")
+            checkNotNull(find(title, 9)) { "vivo group missing" }
+            snap("vivo-permissions")
+            if (sdk == 37) {
+                for (name in listOf("vivo_start", "vivo_popup", "vivo_lock")) {
+                    checkNotNull(find(text(name), 4))
+                    snap(name)
+                }
+            }
+            checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
+            snap("vivo-permissions-bottom")
+            open(AppRoute.SettingsCategory("Assistant"))
+            val entry = text(if (sdk == 30) "wake_methods_42" else "native_assistant_title")
+            val wake = checkNotNull(find(entry, 6))
+            command("input tap ${wake.centerX()} ${wake.centerY()}")
+            SystemClock.sleep(1500)
+            checkNotNull(find(entry, 3)) { "Missing wake methods" }
+            snap("vivo-wake")
+            checkNotNull(find(text("vivo_assistant_guide"), 4)) { "Missing vivo wake guide" }
+            snap("vivo-guide")
+        } finally {
+            inject(null)
+            runOnMainSync { repo.selectLocale(original) }
+        }
+    }
+
+    /** Only the app's accessibility service interacts with the synthetic target. */
+    private fun accessibility42(operations: Boolean = false, exam: Boolean = false) {
+        check(BuildConfig.DEBUG)
+        val fixture = "io.github.mangi.etax.smoke"
+        val start = SystemClock.elapsedRealtime()
+        var last = start
+        var passed = 0
+        fun mark(stage: String) {
+            val now = SystemClock.elapsedRealtime()
+            sendStatus(1, Bundle().apply { putString("access42", "$stage ms=${now - last} total=${now - start} lookups=$passed/10") })
+            last = now
+        }
+        command("settings put secure enabled_accessibility_services " +
+            targetContext.packageName + "/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService")
+        command("settings put secure accessibility_enabled 1")
+        val until = SystemClock.uptimeMillis() + 12000
+        while (AgentAccessibilityService.current() == null && SystemClock.uptimeMillis() < until) {
+            SystemClock.sleep(100)
+        }
+        val service = checkNotNull(AgentAccessibilityService.current())
+        fun read(verify: (AgentAccessibilityService.NodeSnapshot) -> Boolean): AgentAccessibilityService.NodeSnapshot {
+            val end = SystemClock.uptimeMillis() + 6000
+            do {
+                val tree = service.captureNodeSnapshot(120)
+                if (tree != null && tree.packageName == fixture && verify(tree)) return tree
+                SystemClock.sleep(120)
+            } while (SystemClock.uptimeMillis() < end)
+            if (operations) error("TasksActivity readback timed out")
+            error("Fixture not ready after $passed successful lookups")
+        }
+        if (exam) return exam39(service, fixture, ::read)
+        if (operations) return accessOps42(service, fixture, ::read)
+        mark("connected")
+        command("am start -W -n $fixture/.SmokeActivity")
+        val first = stableFixtureNode(::read) { it.desc == "Arm smoke input" && it.clickable }
+        mark("launch")
+        val armed = service.clickNode(first, first.nodes.single { it.desc == "Arm smoke input" }.index)
+        if (!armed.ok) mark("arm-" + armed.code)
+        check(armed.ok)
+        val focus = stableFixtureNode(::read) { it.focused && it.editable && !it.password }
+        val field = focus.nodes.first { it.focused && it.editable && !it.password }
+        mark("focus")
+        check(service.setTextNode(focus, field.index, "测试中文").ok)
+        read { tree -> tree.nodes.any { it.editable && it.text == "测试中文" } }
+        mark("chinese")
+        val items = listOf("字号", "刷新率", "亮度", "休眠", "护眼", "小陈", "小陈同事", "接龙群", "家人", "项目组")
+        val answers = listOf("默认", "120 Hz", "64%", "一分钟", "已开启", "周五见", "下午开会", "还剩三名", "到了", "已归档")
+        for ((i, label) in items.withIndex()) {
+            // Arrival of the answer can precede the accessibility content event. Require
+            // a fresh, stable target before a single dispatch. Never replay a click.
+            var previous: android.graphics.Rect? = null
+            val tree = read { s ->
+                val node = s.nodes.singleOrNull { it.text == label && it.clickable && it.enabled }
+                val stable = node != null && !node.bounds.isEmpty && node.bounds == previous
+                previous = node?.bounds?.let { android.graphics.Rect(it) }
+                stable
+            }
+            val node = tree.nodes.single { it.text == label }
+            val outcome = service.clickNode(tree, node.index)
+            if (!outcome.ok) mark("click-$i-" + outcome.code)
+            check(outcome.ok)
+            read { s -> s.nodes.any { it.text == "$label · " + answers[i] } }
+            passed++
+            mark("lookup-$i")
+        }
+        // A text event can precede the corresponding surface swap. Wait for the same
+        // window, content generation and bounds twice before the first pixel check.
+        // This only polls the tree, never replays a lookup or an assertion.
+        stableFixtureNode(::read) { it.text == "项目组 · 已归档" }
+        driver.waitForIdle(250, 3000)
+        repeat(2) { i ->
+            // No root or adb screenshot fallback. Verify real pixels in the app path.
+            val shot = captureAccessDisplay(service)
+            try {
+                val sample = shot.getPixel(shot.width / 2, shot.height / 4)
+                check((sample and 0xffffff) == (("项目组 · 已归档").hashCode() and 0xffffff))
+                File(targetContext.filesDir, "access-$i.png").outputStream().use {
+                    check(shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally { shot.recycle() }
+            mark("capture-$i")
+        }
+        check(service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+        val back = SystemClock.uptimeMillis() + 6000
+        while (SystemClock.uptimeMillis() < back && !host.hasWindowFocus()) SystemClock.sleep(100)
+        check(host.hasWindowFocus())
+        mark("back")
+    }
+
+    /** Re-observe before dispatch, never retry input. A newly attached view may still be moving. */
+    private fun stableFixtureNode(
+        read: ((AgentAccessibilityService.NodeSnapshot) -> Boolean) -> AgentAccessibilityService.NodeSnapshot,
+        matches: (AgentAccessibilityService.UiNode) -> Boolean,
+    ): AgentAccessibilityService.NodeSnapshot {
+        var previous: AgentAccessibilityService.NodeSnapshot? = null
+        return read { current ->
+            val old = previous
+            previous = current
+            val node = current.nodes.singleOrNull(matches)
+            node != null && node.enabled && !node.bounds.isEmpty && !current.truncated &&
+                old != null && current.serviceToken == old.serviceToken &&
+                current.windowId == old.windowId && current.contentGeneration == old.contentGeneration &&
+                old.nodes.singleOrNull(matches) == node
+        }
+    }
+
+    /** First 20 normal OfflineExam39Test questions, reordered. Use only current visible node labels. */
+    private fun exam39(
+        service: AgentAccessibilityService,
+        fixture: String,
+        read: ((AgentAccessibilityService.NodeSnapshot) -> Boolean) -> AgentAccessibilityService.NodeSnapshot,
+    ) {
+        check(android.os.Build.VERSION.SDK_INT == 30)
+        val catalog = listOf(
+            listOf("路径样例", "样例书屋 · 三十分钟", "样例桥 · 十分钟", "样例车站 · 四十分钟", "样例公园 · 二十分钟"),
+            listOf("合成歌单", "音符三 · 四段", "音符二 · 三段", "音符四 · 五段", "音符一 · 两段"),
+            listOf("离线笔记", "样例乙 · 绿纸", "样例丁 · 白纸", "样例甲 · 黄纸", "样例丙 · 蓝纸"),
+            listOf("合成日程", "散步 · 十一时", "绘图 · 十时", "阅读 · 九时", "休息 · 十二时"),
+            listOf("离线文件", "文档四 · 4 KB", "文档三 · 3 KB", "文档一 · 1 KB", "文档二 · 2 KB"),
+        )
+        fun click(label: String) {
+            fun candidate(node: AgentAccessibilityService.UiNode) =
+                node.packageName == fixture && node.enabled && node.clickable && node.text == label && !node.bounds.isEmpty
+            val tree = stableFixtureNode(read, ::candidate)
+            val outcome = service.clickNode(tree, tree.nodes.single(::candidate).index)
+            if (!outcome.ok) sendStatus(1, Bundle().apply { putString("exam39Failure", outcome.code) })
+            check(outcome.ok)
+        }
+        command("am start -W -n $fixture/.ExamActivity")
+        var count = 0
+        for (section in catalog) {
+            for (expected in section.drop(1)) {
+                val start = SystemClock.elapsedRealtime()
+                click(section.first())
+                click(expected.substringBefore(" · "))
+                read { tree -> tree.nodes.singleOrNull { it.desc == "当前内容" }?.text == expected }
+                click("回到列表")
+                read { tree -> tree.nodes.any { it.text == "离线练习" } }
+                count++
+                sendStatus(1, Bundle().apply {
+                    putString("exam39", "passed=$count/20 ms=${SystemClock.elapsedRealtime() - start}")
+                })
+            }
+        }
+        check(count == 20)
+    }
+
+    private fun captureAccessDisplay(service: AgentAccessibilityService): android.graphics.Bitmap =
+        checkNotNull(service.javaClass.methods.first {
+            it.name.substringBefore('$') == "captureDisplayForMasking"
+        }.invoke(service) as? android.graphics.Bitmap)
+
+    /** One dispatch per task. Poll only fresh observations of our synthetic foreground app. */
+    private fun accessOps42(
+        service: AgentAccessibilityService,
+        fixture: String,
+        read: ((AgentAccessibilityService.NodeSnapshot) -> Boolean) -> AgentAccessibilityService.NodeSnapshot,
+    ) {
+        val start = SystemClock.elapsedRealtime()
+        var passed = 0
+        var failure = ""
+        fun step(name: String, perform: () -> Unit) {
+            val index = passed + 1
+            val before = SystemClock.elapsedRealtime()
+            failure = "readback"
+            try {
+                perform()
+                passed++
+            } finally {
+                val now = SystemClock.elapsedRealtime()
+                val reason = if (passed == index) "" else " failure=$failure"
+                sendStatus(1, Bundle().apply {
+                    putString("accessops", "step=$index name=$name ms=${now - before} total=${now - start} passed=$passed/10$reason")
+                })
+            }
+        }
+        fun dispatched(result: AgentAccessibilityService.NodeActionResult) {
+            if (!result.ok) failure = result.code
+            check(result.ok)
+        }
+        fun expect(text: String, verify: (AgentAccessibilityService.NodeSnapshot) -> Boolean = { true }) {
+            val tree = read { snapshot ->
+                snapshot.nodes.singleOrNull { it.desc == "操作结果" }?.text == text && verify(snapshot)
+            }
+            check(!tree.truncated)
+        }
+        fun target(matches: (AgentAccessibilityService.UiNode) -> Boolean):
+            Pair<AgentAccessibilityService.NodeSnapshot, AgentAccessibilityService.UiNode> {
+            var previous: AgentAccessibilityService.UiNode? = null
+            var window = -1
+            val snapshot = read { tree ->
+                val node = tree.nodes.singleOrNull {
+                    it.packageName == fixture && it.enabled && !it.bounds.isEmpty && matches(it)
+                }
+                val stable = node != null && node == previous && tree.windowId == window
+                previous = node
+                window = tree.windowId
+                stable
+            }
+            return snapshot to checkNotNull(previous)
+        }
+        fun click(label: String) {
+            val (tree, button) = target { it.clickable && it.text == label }
+            dispatched(service.clickNode(tree, button.index))
+        }
+        fun searchField(node: AgentAccessibilityService.UiNode) =
+            node.desc == "搜索框" && node.editable && !node.password
+
+        step("launch") {
+            command("am start -W -n $fixture/.TasksActivity")
+            expect("开始")
+        }
+        step("focus") {
+            val (tree, field) = target(::searchField)
+            check(!field.focused)
+            dispatched(service.clickNode(tree, field.index))
+            expect("已聚焦") { snapshot -> snapshot.nodes.any { searchField(it) && it.focused } }
+        }
+        step("chinese") {
+            val (tree, field) = target { searchField(it) && it.focused }
+            dispatched(service.setTextNode(tree, field.index, "测试中文"))
+            expect("已输入") { snapshot -> snapshot.nodes.any { searchField(it) && it.text == "测试中文" } }
+        }
+        step("search") {
+            click("搜索")
+            expect("搜索结果")
+        }
+        step("swipe") {
+            val (tree, list) = target { it.desc == "选项列表" && it.scrollable }
+            check(tree.nodes.none { it.text == "阅读设置" })
+            val box = list.bounds
+            val x = box.exactCenterX()
+            dispatched(service.gestureSwipe(x, box.top + box.height() * 0.85f, x, box.top + box.height() * 0.20f, 450L))
+            target { it.clickable && it.text == "阅读设置" && box.contains(it.bounds.centerX(), it.bounds.centerY()) }
+        }
+        step("settings") {
+            click("阅读设置")
+            expect("设置页")
+        }
+        step("enable") {
+            click("护眼模式")
+            expect("已开启")
+        }
+        step("disable") {
+            click("护眼模式")
+            expect("已关闭")
+        }
+        step("image") {
+            click("查看图片")
+            target { it.desc == "操作结果" && it.text == "图片" }
+            failure = "screenshot"
+            val shot = captureAccessDisplay(service)
+            try {
+                val sample = shot.getPixel(shot.width / 2, shot.height / 6)
+                File(targetContext.filesDir, "accessops.png").outputStream().use {
+                    check(shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+                failure = "pixel"
+                check((sample and 0xffffff) == 0x3c826b)
+            } finally { shot.recycle() }
+        }
+        step("back") {
+            expect("图片")
+            dispatched(service.globalActionResult("BACK"))
+            expect("已返回")
+        }
+        check(passed == 10)
+    }
+
     private fun pages() {
         val app = host.application
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
@@ -888,8 +1480,8 @@ class SmokeDriver : Instrumentation() {
                     command("settings put system font_scale 2.0")
                     awaitScaledHost(old)
                 }
-                28 -> command("wm user-rotation lock 1")
-                36 -> command("wm user-rotation lock 0")
+                28 -> rotateProbe(1)
+                36 -> rotateProbe(0)
                 44 -> command("wm size 1768x2208")
             }
             if (i == 10 || i == 20 || i == 28 || i == 36 || i == 44) awaitPageWindow(i)
@@ -917,6 +1509,41 @@ class SmokeDriver : Instrumentation() {
     }
     private fun relativeTiming39(event: Long, start: Long): Long =
         if (event < 0 || event < start) -1 else event - start
+
+    /** API 30–32 在中间挖孔岛显示时，通知栏必须能从时钟处拉下来。 */
+    private fun verifyIslandShade(top: Int, height: Int) {
+        val density = host.resources.displayMetrics.density
+        val metrics = host.windowManager.currentWindowMetrics
+        val statusHeight = CapsulePlacement.statusBarHeight(host.windowManager, density)
+        // Calibrating the app's island leaves the emulated display's physical corner hole intact.
+        // Start at the clock, just beyond that hole, still within the island's vertical touch band.
+        val holes = host.display?.cutout?.boundingRects.orEmpty()
+        val left = holes.filter { it.top < statusHeight && it.left < metrics.bounds.width() / 4 }
+            .maxOfOrNull { it.right } ?: 0
+        val x = maxOf((36 * density).toInt(), left + (22 * density).toInt())
+        val y = (top + (minOf(top + height, statusHeight) - top) / 2).coerceIn(1, statusHeight - 1)
+        check(x < metrics.bounds.width() / 3 && holes.none { it.contains(x, y) })
+        val bottom = metrics.bounds.height() * 3 / 4
+        fun awaitActive(packageName: String) {
+            val end = SystemClock.uptimeMillis() + 4000
+            while (SystemClock.uptimeMillis() < end) {
+                if (driver.rootInActiveWindow?.packageName?.toString() == packageName) return
+                SystemClock.sleep(80)
+            }
+            error("Notification shade focus did not change")
+        }
+        awaitActive(targetContext.packageName)
+        try {
+            sendStatus(1, Bundle().apply { putString("shadeStart42", "x=$x y=$y left=$left") })
+            command("input swipe $x $y $x $bottom 450")
+            awaitActive("com.android.systemui")
+            snap("island-shade")
+            sendStatus(1, Bundle().apply { putString("islandShade42", "systemui from clock x=$x y=$y") })
+        } finally {
+            command("cmd statusbar collapse")
+        }
+        awaitActive(targetContext.packageName)
+    }
 
     private fun overlay() {
         lateinit var view: ComposeView
@@ -1048,6 +1675,7 @@ class SmokeDriver : Instrumentation() {
         val start = at("appear")
         val point = IntArray(2)
         runOnMainSync { view.getLocationOnScreen(point) }
+        if (island && android.os.Build.VERSION.SDK_INT < 33) verifyIslandShade(point[1], start)
         fun tap() = command("input tap " + (point[0]+view.width/2+tapOffset) + " " + (point[1]+start/2))
         tap()
         check(at("expanded") > start)
@@ -1119,14 +1747,65 @@ class SmokeDriver : Instrumentation() {
         SystemClock.sleep(1000)
         check(at("restored") == start)
         for (rotation in listOf(1,0)) {
-            command("wm user-rotation lock $rotation")
+            rotateProbe(rotation)
             SystemClock.sleep(900)
             runOnMainSync { capsule.refit() }
             at("rotate$rotation")
+        }
+        if (island && args.getString("fold") == "yes") {
+            check(android.os.Build.VERSION.SDK_INT == 37)
+            // AOSP emulates a corner hole. Simulate two explicitly calibrated cameras
+            // on the same task, not two independent starts of the capsule.
+            runOnMainSync {
+                host.setContent {
+                    AgentAppTheme(AppearanceSettings(), true) {
+                        AgentOverlayGlow(AgentOverlayState.Initial, ScreenCornerRadii(42f, 42f, 42f, 42f))
+                    }
+                }
+            }
+            val centers = mutableListOf<Int>()
+            for ((width, height, tag) in listOf(Triple(1172, 2748, "outer"), Triple(2200, 2480, "inner"),
+                Triple(1172, 2748, "refolded"))) {
+                command("wm size ${width}x$height")
+                val deadline = SystemClock.uptimeMillis() + 10_000
+                while (SystemClock.uptimeMillis() < deadline) {
+                    val screen = CameraHoles.screen(windowHost)
+                    if (screen?.size?.width == width && screen.size.height == height &&
+                        wm.currentWindowMetrics.bounds.width() == width) break
+                    SystemClock.sleep(100)
+                }
+                val screen = checkNotNull(CameraHoles.screen(windowHost))
+                check(screen.size.width == width && screen.size.height == height && screen.rotation == 0)
+                val hole = CameraHole.guess(screen.size, windowHost.resources.displayMetrics.density)
+                check(CameraHoles.save(screen, hole))
+                runOnMainSync { capsule.refit() }
+                at(tag)
+                runOnMainSync {
+                    val xy = IntArray(2).also(view::getLocationOnScreen)
+                    val plan = checkNotNull(CapsulePlacement.resolve(windowHost, wm, type).island)
+                    val x = xy[0] + view.width / 2 + plan.holeX
+                    val y = xy[1] + plan.holeY
+                    check(kotlin.math.abs(x - hole.centerX) <= 1 && kotlin.math.abs(y - hole.centerY) <= 1)
+                    centers.add(x)
+                    sendStatus(1, Bundle().apply { putString("fold42", "$tag x=$x y=$y") })
+                }
+            }
+            check(centers[0] != centers[1] && centers[0] == centers[2])
         }
         runOnMainSync { capsule.update(emptyList()) }
         SystemClock.sleep(500)
         check(!view.isAttachedToWindow)
         snap("finished")
+        if (island && android.os.Build.VERSION.SDK_INT >= 36) {
+            // The next size launches a new instrumented process. Let this live service
+            // unbind normally before instrumentation exits and its binder dies.
+            checkNotNull(AgentAccessibilityService.current()).disableSelf()
+            val until = SystemClock.uptimeMillis() + 5000
+            while (AgentAccessibilityService.current() != null && SystemClock.uptimeMillis() < until) {
+                SystemClock.sleep(50)
+            }
+            check(AgentAccessibilityService.current() == null) { "Overlay service still bound after teardown" }
+            sendStatus(1, Bundle().apply { putString("overlayTeardown42", "unbound") })
+        }
     }
 }

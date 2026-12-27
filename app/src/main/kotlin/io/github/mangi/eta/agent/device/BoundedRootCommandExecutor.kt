@@ -17,6 +17,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class BoundedRootCommandExecutor(
     private val logger: AgentLogger,
     private val rootAvailable: () -> Boolean = { RootAccess.isGranted },
+    private val onRootDenied: () -> Unit = RootAccess::markDenied,
+    private val processStarter: (String) -> Process = { script ->
+        RootAccess.processBuilder(script)
+            .redirectErrorStream(false)
+            .start()
+    },
 ) : AutoCloseable {
     private val activeProcesses = ConcurrentHashMap.newKeySet<Process>()
     private val closed = AtomicBoolean(false)
@@ -32,9 +38,7 @@ internal class BoundedRootCommandExecutor(
         if (!rootAvailable()) return Result.failed("ROOT_REQUIRED")
         val envelope = RootCommandEnvelope(command)
         val process = runCatching {
-            ProcessBuilder("su", "-c", envelope.script)
-                .redirectErrorStream(false)
-                .start()
+            processStarter(envelope.script)
         }.getOrElse {
             return Result.failed("ROOT_UNAVAILABLE")
         }
@@ -71,7 +75,11 @@ internal class BoundedRootCommandExecutor(
             val rootOutput = envelope.inspect(stderr.text)
             val inputWritten = inputFuture == null || runCatching { inputFuture.get(IO_JOIN_TIMEOUT_MS, TimeUnit.MILLISECONDS) }.isSuccess
             if (stderrRead != null && rootOutput.denied(completed)) {
-                RootAccess.markDenied()
+                // 仅将 su 本身明确报告的 -m/-mm 参数错误与授权拒绝分开。
+                if (command == "id -u" && UNSUPPORTED_MOUNT_OPTION.containsMatchIn(rootOutput.stderr)) {
+                    return Result.failed("ROOT_OPTION_UNSUPPORTED")
+                }
+                onRootDenied()
                 logger.warn("Agent root access outcome=denied code=ROOT_REQUIRED")
                 return Result.failed("ROOT_REQUIRED")
             }
@@ -86,6 +94,7 @@ internal class BoundedRootCommandExecutor(
                     stdoutRead == null || stderrRead == null -> "ROOT_OUTPUT_FAILED"
                     else -> ""
                 },
+                rootGranted = rootOutput.granted,
             )
         } finally {
             activeProcesses.remove(process)
@@ -143,6 +152,7 @@ internal class BoundedRootCommandExecutor(
         val timedOut: Boolean,
         val truncated: Boolean,
         val errorCode: String = "",
+        val rootGranted: Boolean = false,
     ) {
         val ok: Boolean get() = exitCode == 0 && !timedOut && errorCode.isBlank()
 
@@ -168,6 +178,9 @@ internal class BoundedRootCommandExecutor(
     }
 
     private companion object {
+        val UNSUPPORTED_MOUNT_OPTION = Regex(
+            """(?im)^\s*(?:su:\s*)?(?:invalid|unknown|illegal|unrecognized|unsupported|bad)\s+(?:option|flag|argument)\s*(?:--|:|=)?\s*['"`]?\-?mm?['"`]?\s*$""",
+        )
         const val DEFAULT_TIMEOUT_MS = 8_000L
         const val MAX_TIMEOUT_MS = 30_000L
         const val DEFAULT_MAX_OUTPUT_BYTES = 256 * 1024

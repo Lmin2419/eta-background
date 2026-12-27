@@ -23,7 +23,11 @@ internal fun tabletopHinge(): android.graphics.Rect? {
     // The voice panel lives in a Service. Only an actual UI context can report its display features.
     val host = remember(activity, base, display) {
         activity ?: display?.let {
-            runCatching { base.createWindowContext(it, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) }.getOrNull()
+            runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 31)
+                    base.createWindowContext(it, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+                else base.createDisplayContext(it).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+            }.getOrNull()
         }
     } ?: return null
     val layout = remember(host) {

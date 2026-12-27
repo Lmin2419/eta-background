@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.assistant.PowerProbe
+import io.github.mangi.eta.assistant.WakeStage
+
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
@@ -8,7 +11,7 @@ import io.github.mangi.eta.ui.voice.SpeechPlaybackErrors
 import io.github.mangi.eta.ui.voice.LocalSpeechPlayback
 import io.github.mangi.eta.ui.voice.LocalSpeechPlaybackEnabled
 import android.os.PowerManager
-import android.animation.ValueAnimator
+import io.github.mangi.eta.core.compat.animationScale
 import android.Manifest
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -18,6 +21,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -28,8 +32,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
+import io.github.mangi.eta.core.compat.installOverlayBack
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.core.content.edit
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,6 +45,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -96,6 +102,10 @@ import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
  * 让输入法、动画和厂商助手式浮窗拥有同一个窗口生命周期。
  */
 internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -161,23 +171,34 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         )
     }
     private var conversationKey = "eta_assistant_${UUID.randomUUID()}"
-    private var conversationHistory = emptyList<AgentModelClient.ConversationMessage>()
+    private var conversationHistory = AssistantTurnHistory()
 
     private var windowManager: WindowManager? = null
     private var windowView: ComposeView? = null
     private var windowParams: WindowManager.LayoutParams? = null
     private var detachingWindowView: View? = null
     private val windowDetachCallbacks = mutableListOf<(Boolean) -> Unit>()
-    private var backInvokedDispatcher: OnBackInvokedDispatcher? = null
-    private var backInvokedCallback: OnBackInvokedCallback? = null
+    private var closeBack: AutoCloseable? = null
     private var runJob: Job? = null
     private var dismissalJob: Job? = null
+    private var afterDismiss: (() -> Unit)? = null
+    internal val overlayUriHandler: UriHandler = AssistantOverlayUriHandler(
+        dismiss = { launch ->
+            if (!handoffInProgress && !handoffExitRequested) {
+                afterDismiss = launch
+                dismissAndStop()
+            }
+        },
+        startActivity = ::startActivity,
+        onFailed = { Toast.makeText(this, R.string.chat_sources_open_failed, Toast.LENGTH_SHORT).show() },
+    )
     private var activeRunId: String? = null
     private var entryGeneration = 0L
     private var presentedEntryGeneration = -1L
     private var entryInputPending = false
     private var entryEntranceComplete by mutableStateOf(false)
     private var entryContentReady = false
+    private var entryDrawn = false
     private var entryScreenContext: EtaAssistantScreenContext? = null
     private var hiddenForForegroundOperation = false
     private var handoffInProgress by mutableStateOf(false)
@@ -262,7 +283,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            AssistantSpeechForeground.ACTION_STOP -> { cancelSpeech(); stopAutoReading(); playback.stop() }
+            AssistantSpeechForeground.ACTION_STOP -> { entryInputPending = false; cancelSpeech(); stopAutoReading(); playback.stop() }
             ACTION_SHOW -> showEntry(intent.getStringExtra(EXTRA_SCREEN_CONTEXT_ID))
             ACTION_HANDOFF_READY -> finishHandoff()
             else -> Unit
@@ -274,6 +295,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     override fun onDestroy() {
         entryGeneration++
+        afterDismiss = null
         EtaAssistantScreenContexts.release(entryScreenContext?.id)
         entryScreenContext = null
         detachCurrentRun()   // ⑤: 销毁时脱钩而非取消，任务留在后台继续跑
@@ -286,7 +308,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     private fun showEntry(screenContextId: String?) {
+        PowerProbe.reached(WakeStage.SERVICE)
         if (!Settings.canDrawOverlays(this)) {
+            if (!PowerProbe.testing) Toast.makeText(this, R.string.native_assistant_overlay_required, Toast.LENGTH_LONG).show()
             EtaAssistantScreenContexts.release(screenContextId)
             AndroidAgentLogger.warnThrottled("eta_assistant_overlay_permission_missing") {
                 "Eta assistant overlay permission is missing"
@@ -296,9 +320,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
         dismissalJob?.cancel()
         dismissalJob = null
+        afterDismiss = null
         detachCurrentRun()   // 独立唤醒不替换仍在后台执行的会话
         conversationKey = "eta_assistant_${UUID.randomUUID()}"
-        conversationHistory = emptyList()
         if (entryScreenContext?.id != screenContextId) {
             EtaAssistantScreenContexts.release(entryScreenContext?.id)
             entryScreenContext = EtaAssistantScreenContexts.find(screenContextId)
@@ -309,6 +333,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         entryInputPending = true
         entryEntranceComplete = false
         entryContentReady = false
+        entryDrawn = false
         inputFocusRequestKey = -1
         inputText = ""
         uiState = EtaVoiceUiState()
@@ -322,15 +347,34 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         if (generation != entryGeneration || presentedEntryGeneration == generation) return
         presentedEntryGeneration = generation
         showWindow()
-        if (windowView == null) {
+        val view = windowView
+        if (view == null) {
+            PowerProbe.reached(WakeStage.BLOCKED)
+            if (!PowerProbe.testing) Toast.makeText(this, R.string.power_wake_interrupted, Toast.LENGTH_LONG).show()
             stopSelf()
             return
         }
-        io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
-        presentEntryInput()
+        if (Build.VERSION.SDK_INT >= 37) {
+            // Android 17 can spend seconds between accepting an overlay and drawing it.
+            // A probe which timed out in the meantime must never turn into a live mic.
+            val diagnostic = PowerProbe.testing
+            view.afterAssistantDraw {
+                if (generation != entryGeneration || view !== windowView || handoffExitRequested ||
+                    handoffInProgress || hiddenForForegroundOperation || diagnostic != PowerProbe.testing
+                ) return@afterAssistantDraw
+                entryDrawn = true
+                io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
+                presentEntryInput()
+            }
+        } else {
+            io.github.mangi.eta.assistant.NativeAssistantWakeEvidence.recordVisible(this)
+            presentEntryInput()
+        }
     }
 
     private fun presentEntryInput() {
+        if (PowerProbe.testing) { entryInputPending = false; return }
+        if (Build.VERSION.SDK_INT >= 37 && !entryDrawn) return
         if (!entryInputPending || handoffExitRequested || windowView == null || activeRunId != null) return
         val settings = speechSettings ?: return
         val canRecord = settings.recognitionEnabled &&
@@ -349,10 +393,28 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     private val audio by lazy { getSystemService(android.media.AudioManager::class.java) }
-    private val modeListener = android.media.AudioManager.OnModeChangedListener { mode ->
-        if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) {
-            releaseVoice(busy = true)
+    private var modeListener: AutoCloseable? = null
+    private fun watchCalls(): AutoCloseable {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val listener = android.media.AudioManager.OnModeChangedListener { mode ->
+                if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION)
+                    releaseVoice(busy = true)
+            }
+            audio.addOnModeChangedListener(mainExecutor, listener)
+            return AutoCloseable { audio.removeOnModeChangedListener(listener) }
         }
+        // R also checks MODE_RINGTONE / MODE_IN_CALL in the existing capture watchdog.
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                if (intent.action == android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED &&
+                    intent.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE) !=
+                    android.telephony.TelephonyManager.EXTRA_STATE_IDLE) releaseVoice(busy = true)
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(this, receiver,
+            android.content.IntentFilter(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+        return AutoCloseable { unregisterReceiver(receiver) }
     }
     private val recordingListener = object : android.media.AudioManager.AudioRecordingCallback() {
         override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>) {
@@ -372,7 +434,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 windowView?.isShown == true && !hiddenForForegroundOperation,
             interactive = getSystemService(PowerManager::class.java).isInteractive,
             locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked,
-            calling = audio.mode == android.media.AudioManager.MODE_IN_CALL ||
+            calling = (android.os.Build.VERSION.SDK_INT < 31 && audio.mode == android.media.AudioManager.MODE_RINGTONE) ||
+                audio.mode == android.media.AudioManager.MODE_IN_CALL ||
                 audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION,
             busy = if (capturing) recordings.size > 1 || recordings.any { it.isClientSilenced }
                 else monitoringPlayback || recordings.isNotEmpty(),
@@ -504,6 +567,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 // ColorOS 在 Overlay 窗口切换期间可能短暂使用软件画布；RuntimeShader
                 // 无法在该画布绘制，因此浮窗统一使用 Miuix 的圆角回退路径。
                 CompositionLocalProvider(LocalSquircleEnabled provides false,
+                    LocalUriHandler provides overlayUriHandler,
                     LocalSpeechPlayback provides playback,
                     LocalSpeechPlaybackEnabled provides (speechSettings?.let { it.tts != TtsProvider.NONE } == true)) {
                     SpeechPlaybackErrors(playback)
@@ -532,7 +596,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                             pendingListen?.cancel()
                             if (speaking) interruptAndListen(manual = true) else startSpeech(hold, manual = true)
                         },
-                        onCancelSpeech = ::cancelSpeech,
+                        onCancelSpeech = { entryInputPending = false; cancelSpeech() },
                         onFinishSpeech = { speechInput.finish() },
                         onDownloadModel = { speechInput.downloadModel() },
                         onOpenSpeechSettings = {
@@ -592,7 +656,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         windowManager = wm
         windowView = view
         windowParams = params
-        audio.addOnModeChangedListener(mainExecutor, modeListener)
+        modeListener = watchCalls()
         audio.registerAudioRecordingCallback(recordingListener, mainHandler)
         voicePrefs.registerOnSharedPreferenceChangeListener(prefListener)
         privacyJob = scope.launch(Dispatchers.Main.immediate) {
@@ -621,28 +685,13 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     private fun registerSystemBackCallback(view: View) {
         unregisterSystemBackCallback()
-        val dispatcher = view.findOnBackInvokedDispatcher()
-        if (dispatcher == null) {
-            AndroidAgentLogger.warn("Eta assistant overlay back dispatcher unavailable")
-            return
-        }
-        val callback = OnBackInvokedCallback(::dismissAndStop)
-        dispatcher.registerOnBackInvokedCallback(
-            OnBackInvokedDispatcher.PRIORITY_OVERLAY,
-            callback,
-        )
-        backInvokedDispatcher = dispatcher
-        backInvokedCallback = callback
+        closeBack = view.installOverlayBack(::dismissAndStop)
+        if (closeBack == null) AndroidAgentLogger.warn("Eta assistant overlay back dispatcher unavailable")
     }
 
     private fun unregisterSystemBackCallback() {
-        val dispatcher = backInvokedDispatcher
-        val callback = backInvokedCallback
-        backInvokedDispatcher = null
-        backInvokedCallback = null
-        if (dispatcher != null && callback != null) {
-            dispatcher.unregisterOnBackInvokedCallback(callback)
-        }
+        closeBack?.close()
+        closeBack = null
     }
 
     private fun showKeyboard(status: EtaVoiceStatus = EtaVoiceStatus.InputRequest) {
@@ -675,7 +724,13 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         speechInput.cancel()
         speechState = EtaSpeechState()
         playback.stop()
-        val capture = entryScreenContext
+        val sessionKey = conversationKey
+        val priorHistory = conversationHistory
+        val capture = entryScreenContext?.also { entryScreenContext = null }?.takeIf {
+            val first = shouldAttachEntryScreenContext(uiState.messages.isNotEmpty(), priorHistory.messages.isNotEmpty())
+            if (!first) EtaAssistantScreenContexts.release(it.id)
+            first
+        }
         inputText = ""
         activeRunId = UUID.randomUUID().toString()
         val runId = activeRunId ?: return
@@ -692,12 +747,12 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         )
         updateSoftInput(visible = false)
         runJob = scope.launch {
-            val screen = capture?.snapshot() ?: EtaAssistantScreenContext.Snapshot()
+            val screen = consumeEntryScreenContext(capture)
             val runImages = listOfNotNull(screen.image)
             val config = AgentModelClient.loadConfig()
             val payload = AgentExternalArchivePayload(
                 userText = normalized,
-                conversationKey = conversationKey,
+                conversationKey = sessionKey,
                 title = normalized.take(40),
             )
             val result = runtimeClient.run(
@@ -707,10 +762,10 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     assistantScreenContext = screen.text,
                     config = config,
                     images = runImages,
-                    history = conversationHistory,
-                    modelSessionId = conversationKey,
+                    history = priorHistory.messages,
+                    modelSessionId = sessionKey,
                     handoff = AgentRuntimeWire.EntryHandoff(
-                        id = "$conversationKey:$runId",
+                        id = "$sessionKey:$runId",
                         source = AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE,
                         payload = payload.toJson(),
                         dismissEntrySurfaceOnForegroundOperation = true,
@@ -724,10 +779,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 activeRunId = null
                 runJob = null
                 if (result.contextSnapshot != null) {
-                    conversationHistory = result.contextSnapshot.messages
+                    conversationHistory = AssistantTurnHistory(result.contextSnapshot.messages, priorHistory.entryImage ?: screen.image)
                 } else if (result.ok) {
-                    conversationHistory = conversationHistory +
-                        AgentModelClient.buildUserHistoryMessage(normalized, runImages) + result.transcript
+                    conversationHistory = priorHistory.append(normalized, screen.image, result.transcript)
                 }
                 if (result.ok) {
                     uiState = uiState.copy(
@@ -757,6 +811,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     }
                 }
             }
+        }.also { job ->
+            // 协程尚未进入 snapshot 就被取消时，也要释放这一次唤醒的采集器。
+            if (capture != null) job.invokeOnCompletion { EtaAssistantScreenContexts.release(capture.id) }
         }
     }
 
@@ -932,6 +989,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
      * 进度/结果走通知；用户要停用通知里的「停止」。runJob 不 cancel，让它自然收尾并 ack。
      */
     private fun detachCurrentRun() {
+        conversationHistory = AssistantTurnHistory()
         endFollowUp()
         stopAutoReading()
         playback.stop()
@@ -969,7 +1027,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         if (privacyJob != null) {
             privacyJob?.cancel()
             privacyJob = null
-            audio.removeOnModeChangedListener(modeListener)
+            modeListener?.close()
+            modeListener = null
             audio.unregisterAudioRecordingCallback(recordingListener)
             voicePrefs.unregisterOnSharedPreferenceChangeListener(prefListener)
         }
@@ -1056,7 +1115,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         // Compose 在实际退出动画结束后关闭窗口。兜底只负责无帧/窗口丢失的情况，
         // 并遵守系统动画倍率；不能固定延时截断慢速动画。
         dismissalJob = scope.launch(Dispatchers.Main.immediate) {
-            delay((ASSISTANT_EXIT_DURATION_MS * ValueAnimator.getDurationScale()).toLong()
+            delay((ASSISTANT_EXIT_DURATION_MS * animationScale()).toLong()
                 .plus(250L).coerceIn(250L, 3_000L))
             finishDismissal(generation)
         }
@@ -1081,8 +1140,14 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         dismissalJob?.cancel()
         dismissalJob = null
         handoffInProgress = false
-        removeWindow()
-        stopSelf()
+        val launch = afterDismiss
+        afterDismiss = null
+        val dismissed = entryGeneration
+        removeWindow { removed ->
+            if (entryGeneration != dismissed) return@removeWindow
+            if (removed) launch?.invoke()
+            stopSelf()
+        }
     }
 
     private fun openConversation() {
@@ -1151,6 +1216,18 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     internal companion object {
+        internal fun shouldAttachEntryScreenContext(hasMessages: Boolean, hasHistory: Boolean) =
+            !hasMessages && !hasHistory
+
+        internal suspend fun consumeEntryScreenContext(capture: EtaAssistantScreenContext?): EtaAssistantScreenContext.Snapshot {
+            if (capture == null) return EtaAssistantScreenContext.Snapshot()
+            return try {
+                capture.snapshot()
+            } finally {
+                EtaAssistantScreenContexts.release(capture.id)
+            }
+        }
+
         const val ACTION_SHOW = "io.github.mangi.eta.agent.voice.SHOW"
         const val ACTION_OPEN_CONVERSATION = "io.github.mangi.eta.agent.voice.OPEN_CONVERSATION"
         const val EXTRA_CONVERSATION_KEY = "io.github.mangi.eta.agent.voice.extra.CONVERSATION_KEY"
@@ -1228,6 +1305,52 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 Intent(context.applicationContext, EtaAssistantOverlayService::class.java)
                     .setAction(ACTION_HANDOFF_READY),
             )
+        }
+    }
+}
+
+/** 首轮截图仅随当前浮窗历史留在内存；追问和持久会话沿用已脱敏的原话、图片占位与回答。 */
+internal class AssistantTurnHistory(
+    val messages: List<AgentModelClient.ConversationMessage> = emptyList(),
+    val entryImage: AgentModelClient.ModelImage? = null,
+) {
+    fun append(
+        prompt: String,
+        image: AgentModelClient.ModelImage?,
+        transcript: List<AgentModelClient.ConversationMessage>,
+    ) = AssistantTurnHistory(
+        messages + AgentModelClient.buildUserHistoryMessage(prompt, listOfNotNull(image)) + transcript,
+        entryImage ?: image,
+    )
+}
+
+/** 服务窗口内只跳到浏览器、邮件草稿或拨号盘，绝不直接发送或拨出。 */
+internal class AssistantOverlayUriHandler(
+    private val dismiss: (() -> Unit) -> Unit,
+    private val startActivity: (Intent) -> Unit,
+    private val onFailed: () -> Unit,
+) : UriHandler {
+    override fun openUri(uri: String) {
+        val raw = uri.trim()
+        if (raw.isEmpty() || raw.any { it.isWhitespace() || it.isISOControl() }) return
+        val target = raw.toUri().normalizeScheme()
+        val intent = when (target.scheme) {
+            "https", "http" -> {
+                if (target.host.isNullOrBlank() || target.userInfo != null) return
+                Intent(Intent.ACTION_VIEW, target).addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+            "mailto", "tel" -> {
+                if (!target.isOpaque || target.schemeSpecificPart.isNullOrBlank()) return
+                Intent(if (target.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, target)
+            }
+            else -> return
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        dismiss {
+            try {
+                startActivity(intent)
+            } catch (_: RuntimeException) {
+                onFailed()
+            }
         }
     }
 }
