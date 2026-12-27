@@ -4,6 +4,11 @@
   "steps":[
     {"waitFor":{"id":"eta-composer"},"timeout":20},
     {"tap":{"a11y":"切换模型，当前为 示例模型","enabled":true},"settle":2.5},
+    {"waitFor":{"id":"model-picker-close","enabled":true},"timeout":10},
+    {"tap":{"id":"model-picker-close"},"settle":1.8},
+    {"waitFor":{"id":"eta-composer"},"timeout":10},
+    {"expectMissing":{"id":"model-preset-picker-list"}},
+    {"tap":{"a11y":"切换模型，当前为 示例模型","enabled":true},"settle":2.5},
     {"waitFor":{"id":"model-picker-save-preset","enabled":true},"timeout":10},
     {"expect":{"id":"model-picker-option-示例推理模型"}},
     {"expectMissing":{"id":"effort-slider"}},

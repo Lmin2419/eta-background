@@ -40,6 +40,19 @@ export struct AgentChatInputBar {
   private canSend(): boolean { return this.text.trim().length>0||!!this.state.chat.attachments?.length; }
   private primaryStop(): boolean { return this.state.chat.active&&!this.canSend(); }
   private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
+  @Builder private pickerHeading(){
+    Row(){
+      Blank().width(S.Dp44)
+      Text($r('app.string.model_picker_title')).fontSize(F.Headline1).fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).layoutWeight(1)
+      Button({type:ButtonType.Normal}){
+        Stack(){
+          Image($r('app.media.ic_rounded_close')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary'))
+        }.width(S.Dp32).height(S.Dp32).borderRadius(S.Dp16).backgroundColor($r('app.color.pang_surface_sunken'))
+      }.width(S.Dp44).height(S.Dp44).padding(0).backgroundColor($r('app.color.eta_transparent'))
+        .accessibilityText($r('app.string.action_close')).id('model-picker-close').onClick(()=>this.dismissPicker())
+    }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
+  }
   @Builder private sheetModels(){AgentModelPicker({state:this.state,controller:this.controller})}
   @Builder private stop() {
     Button({type:ButtonType.Normal}) {
@@ -183,7 +196,7 @@ export struct AgentChatInputBar {
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
       .bindSheet($$this.modelSheetVisible,this.sheetModels,{height:(M.SheetHeightFraction*100)+'%',showClose:false,
-        title:{title:$r('app.string.model_picker_title')},backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.dismissPicker()})
+        title:()=>this.pickerHeading(),backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.dismissPicker()})
   }
   build(){Column(){
     if(this.state.chat.queuedMessages.length){AgentChatQueueStrip({items:this.state.chat.queuedMessages,streaming:this.state.chat.active,
