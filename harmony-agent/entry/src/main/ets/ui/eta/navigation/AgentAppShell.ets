@@ -216,8 +216,10 @@ export struct AgentAppShell {
           else if (name === AppRouteName.Memory) { AgentMemoryScreen({state:this.state,controller:this.controller,keyboardVisible:this.keyboardVisible}) }
           else if (name === AppRouteName.AppearanceSettings) { AppearanceSettingsScreen({state:this.state,controller:this.controller}) }
         }.layoutWeight(1).width('100%')
-      }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
-    }.hideTitleBar(true).onBackPressed(() => { if(name==='PangGallery'&&this.galleryFullOwner.back())return true;this.controller?.back(); return true; })
+      }.width('100%').height('100%')
+    // 底色画在 NavDestination 上，才会一直铺到状态栏和屏幕底边，跟着页面一起滑。
+    }.backgroundColor(name==='PangLocalHistory'||name==='PangLocalArchive'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
+      .hideTitleBar(true).onBackPressed(() => { if(name==='PangGallery'&&this.galleryFullOwner.back())return true;this.controller?.back(); return true; })
   }
   @Builder private modelSheet() { RemoteModelImportSheet({ state: this.state, controller: this.controller }) }
   private attachGalleryFullOwner(back:()=>boolean,sync:()=>void):GalleryFullAccess|null {

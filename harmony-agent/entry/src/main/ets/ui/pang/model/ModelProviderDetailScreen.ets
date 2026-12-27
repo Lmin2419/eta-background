@@ -112,7 +112,7 @@ export struct ModelProviderDetailScreen {
   }
   build(){
     Column(){
-      TopBarBackdrop({isEnabled:this.state.appearance.blurEnabled,content:()=>{this.bar();}})
+      TopBarBackdrop({pageKind:'grouped',isEnabled:this.state.appearance.blurEnabled,content:()=>{this.bar();}})
       Column(){this.body()}.width('100%').layoutWeight(1)
         .padding({left:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2),right:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2)})
     }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))

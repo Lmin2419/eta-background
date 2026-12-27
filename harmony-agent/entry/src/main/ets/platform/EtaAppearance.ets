@@ -31,6 +31,8 @@ export class EtaAppearance implements AppearancePlatform {
     const resources=this.context.resourceManager;
     const surface='#'+(resources.getColorSync($r('app.color.miuix_background').id)>>>0).toString(16).padStart(8,'0');
     const foreground='#'+(resources.getColorSync($r('app.color.miuix_on_background').id)>>>0).toString(16).padStart(8,'0');
-    await main.setWindowSystemBarProperties({statusBarColor:surface,navigationBarColor:surface,statusBarContentColor:foreground,navigationBarContentColor:foreground});
+    main.setWindowBackgroundColor(surface);
+    // 系统栏透明，露出各页自己的底色，和安卓一样没有接缝。
+    await main.setWindowSystemBarProperties({statusBarColor:'#00000000',navigationBarColor:'#00000000',statusBarContentColor:foreground,navigationBarContentColor:foreground});
   }
 }

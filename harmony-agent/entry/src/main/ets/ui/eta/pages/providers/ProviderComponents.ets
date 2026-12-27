@@ -34,7 +34,7 @@ export struct ProviderPage {
   @Builder private back(){MiuixBackButton({onAction:this.onBack})}
   @Builder private bar(){AdaptiveTopAppBar({title:this.title,wide:this.widthVp>=P.WideScreenMinWidth,navigationIcon:() => { this.back(); },actions:() => { this.actions(); }})}
   build(){Column(){
-    TopBarBackdrop({isEnabled:this.blurEnabled,content:() => { this.bar(); }})
+    TopBarBackdrop({pageKind:'grouped',isEnabled:this.blurEnabled,content:() => { this.bar(); }})
     Column(){this.content()}.width('100%').layoutWeight(1).padding({left:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2),right:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2)})
   }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background')).onAreaChange((_old,area)=>{this.widthVp=Number(area.width);})}
 }
