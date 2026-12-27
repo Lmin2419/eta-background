@@ -28,7 +28,18 @@ internal suspend fun <T> powerChannel(app: Context, wirelessOnly: Boolean = fals
 }
 
 internal enum class WakeStage { SESSION, SERVICE, BLOCKED, VISIBLE }
-internal enum class VoiceCheck { READY, NOT_DEFAULT, DENIED, TIMEOUT, COMMAND, NO_SESSION, NO_SERVICE, NO_OVERLAY, BLOCKED }
+internal enum class VoiceCheck { READY, NOT_DEFAULT, DENIED, TIMEOUT, COMMAND, NO_SESSION, NO_SERVICE, NO_OVERLAY, BLOCKED, NO_FRAME }
+internal fun checkOverlayStage(overlayGranted: Boolean, stage: WakeStage?): VoiceCheck {
+    if (!overlayGranted) return VoiceCheck.NO_OVERLAY
+    return when (stage) {
+        WakeStage.VISIBLE -> VoiceCheck.READY
+        WakeStage.BLOCKED -> VoiceCheck.BLOCKED
+        WakeStage.SERVICE -> VoiceCheck.NO_FRAME
+        WakeStage.SESSION -> VoiceCheck.NO_SERVICE
+        null -> VoiceCheck.NO_SESSION
+    }
+}
+
 internal enum class PowerFinding { APP, OTHER, MENU, NOTHING, OK, LOST, UNREADABLE, NO_PRESS, MULTIPLE, SHORT, CALL }
 internal data class PowerReadback(val assistant: Boolean, val voice: Boolean, val longPress: String, val overlay: Boolean) {
     companion object {
@@ -163,13 +174,7 @@ internal object PowerProbe {
         while (stage != WakeStage.VISIBLE && stage != WakeStage.BLOCKED && SystemClock.elapsedRealtime() < deadline) {
             Thread.sleep(40)
         }
-        return when {
-            !Settings.canDrawOverlays(app) -> VoiceCheck.NO_OVERLAY
-            stage == WakeStage.VISIBLE -> VoiceCheck.READY
-            stage == WakeStage.BLOCKED || stage == WakeStage.SERVICE -> VoiceCheck.BLOCKED
-            stage == WakeStage.SESSION -> VoiceCheck.NO_SERVICE
-            else -> VoiceCheck.NO_SESSION
-        }
+        return checkOverlayStage(Settings.canDrawOverlays(app), stage)
     }
 
     private fun closeProbe(app: Context) {

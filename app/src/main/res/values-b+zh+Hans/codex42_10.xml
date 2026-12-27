@@ -15,9 +15,10 @@
     <string name="power_probe_command">唤醒命令执行出错</string>
     <string name="power_probe_session">系统没有建立助理会话</string>
     <string name="power_probe_service">悬浮窗服务没启动</string>
+    <string name="power_probe_no_frame">服务已启动，3 秒内没等到画面</string>
     <string name="power_probe_blocked">系统拦住了窗口</string>
-    <string name="power_probe_app">PANG 自己没出来，请看第 2 步。</string>
-    <string name="power_probe_other">系统叫出了其他应用</string>
+    <string name="power_probe_app">没看到 PANG，请看第 2 步。</string>
+    <string name="power_probe_other">长按期间看到其他应用打开</string>
     <string name="power_probe_menu">出来的是电源菜单</string>
     <string name="power_probe_nothing">没看到系统响应长按</string>
     <string name="power_probe_ok">按过，成功</string>

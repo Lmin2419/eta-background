@@ -37,6 +37,22 @@ final class PowerKeyWake {
         return reply != null && reply.status == 0 ? reply.text : null;
     }
 
+    // Only launch-time, read-only lookups. A busy system can fail to answer a
+    // query; never retry a different value or an operation with side effects.
+    private String initialQuery(String... command) {
+        String first = query(command);
+        return first == null ? query(command) : first;
+    }
+
+    String startupFailure() {
+        if (!user.equals(initialQuery("am", "get-current-user"))) return "USER";
+        if (!SERVICE.equals(initialQuery("settings", "--user", user, "get", "secure",
+                "voice_interaction_service"))) return "VOICE";
+        if (!SERVICE.equals(initialQuery("settings", "--user", user, "get", "secure",
+                "assistant"))) return "ASSISTANT";
+        return null;
+    }
+
     private boolean activeUser() {
         return user.equals(query("am", "get-current-user"));
     }

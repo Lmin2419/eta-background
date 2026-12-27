@@ -44,3 +44,9 @@
 - 10.8 合成 321594c1 的安卓 16 pages 在 AppearanceSettings 已就绪后断开，工件 17942836051 中 instrument=255，模拟器宿主随后确认 exit=139，宿主可用内存约 13 GB。恢复跨机器的 pristine 快照时出现 8 次创建图形进程资源失败，尚不能断定直接原因。仅本组用全新的模拟器目录冷开、不加载或保存快照。保持原本一次性遍历、返回、就绪与每页图片核查。脚本语法、五组离线路径对照和三项矩阵自测通过，待云端。
 
 - 10.2 a64b4131 的 52025175341。真按键前台、后台、终止主进程各 10/10，均无重复，首帧中位数分别 957.5、1141、4117ms。锁屏 6486ms，系统确认仅一个指定说明窗口，仍在锁屏且截图按安全规则遮挡。未授权麦克风 3953ms、禁用悬浮 1199ms，图中可见原因与入口。后台录到 3 帧并播放完 4800 帧静音，不代表外放和联网识别。开机只在第 5 次 8558ms 合格，另 8 次超时，均见系统助理会话。3、4 次在延后图才见面板，第 9 次迟到窗口让第 10 次准备失败。现对开机失败单独再记迟到读数，无论多晚出现都不改失败。清理失败仍判整组失败，但继续独立重启，并在重启后复查无旧窗。保留十次重启、单次真按键、790–900ms、十秒、唯一窗口全部判据。19 项脚本自测通过。
+
+- 10.2 复核安卓 17 的 [VoiceInteractionSessionConnection.dump](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/services/voiceinteraction/java/com/android/server/voiceinteraction/VoiceInteractionSessionConnection.java#976)。Active session 和外层 mService 都不能证明已经向应用交付会话。开机按键前另记主进程是否存在，失败后只从 Active session 内提取 mService 和 mSession 是否非空，未识别留空，不存原文。仅供定位，不参与通过判定，不打开应用。脚本自测 20 项通过。
+
+[安卓 16 ops-root](https://github.com/Lmin2419/eta-background/actions/runs/52029515732/job/160879713033) 也在安装前报 adb root 连接关闭。安卓 16、17 都在此时等原模拟器恢复，重新查名字、镜像、系统和 UID。仅恢复成 shell 时再请求一次。最终身份不符仍失败。三个主机测试通过，包括换镜像、不明用户和未取得指定身份时中止。安卓 11 不加巡检。
+
+[安卓 17 异常准备](https://github.com/Lmin2419/eta-background/actions/runs/52029515732/job/160879712974) 第一次短按后没有观测到灭屏，未进入锁屏长按。增加按前检查，需桌面已画出、广播屏障通过且屏幕完全可交互。保留原来的唯一一次短按及 5 秒限时，另记录按住时长，超过短按上限直接失败。20 项脚本自测通过。

@@ -22,17 +22,38 @@ public final class PowerKeyWatch {
         PowerKeyWatch watcher = new PowerKeyWatch(args[0]);
         try (RandomAccessFile guard = new RandomAccessFile(new File(watcher.home, "instance"), "rw");
              FileLock lock = guard.getChannel().tryLock()) {
-            if (lock != null) watcher.run();
+            if (lock != null) {
+                try {
+                    watcher.run();
+                } catch (Exception failed) {
+                    watcher.failed("INIT");
+                }
+            }
         } catch (Exception denied) {
             // No diagnostics may contain a key, device description or app state.
         }
         System.exit(1);
     }
 
+    // Reuse the private, unpublished PID temp file on startup failure only.
+    // Neither exception text, command responses nor input values may leave this process.
+    private void failed(String stage) throws IOException {
+        try (FileWriter out = new FileWriter(new File(home, "watch.new"))) {
+            out.write(stage + "\n");
+        }
+    }
+
     private void run() throws Exception {
-        if (!wake.selectedForCurrentUser()) return;
+        String refusal = wake.startupFailure();
+        if (refusal != null) {
+            failed(refusal);
+            return;
+        }
         PowerKeyWake.Reply capabilities = command("getevent", "-p");
-        if (capabilities == null || capabilities.status != 0) return;
+        if (capabilities == null || capabilities.status != 0) {
+            failed("CAPABILITIES");
+            return;
+        }
         String description = capabilities.text;
         List<FileInputStream> inputs = new ArrayList<>();
         List<Boolean> power = new ArrayList<>();
@@ -43,7 +64,10 @@ public final class PowerKeyWatch {
                 if (device.getValue()) powerSources.incrementAndGet();
             } catch (IOException | SecurityException denied) { /* Try the next device. */ }
         }
-        if (powerSources.get() == 0) return;
+        if (powerSources.get() == 0) {
+            failed("UNREADABLE");
+            return;
+        }
         ScheduledThreadPoolExecutor timer = new ScheduledThreadPoolExecutor(1);
         PowerKeyGesture gesture = new PowerKeyGesture(
             r -> timer.schedule(r, PowerKeyGesture.HOLD_MS, TimeUnit.MILLISECONDS),

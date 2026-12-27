@@ -59,6 +59,15 @@ class PowerTest(unittest.TestCase):
         self.assertTrue(lab.shown(block, fallback=True))
         self.assertFalse(lab.shown(block.replace("AssistantExplanation", "Main"), fallback=True))
 
+    def test_watcher_start_fails_without_copying_raw_output(self):
+        import watch42
+        with patch.object(watch42, "shell", return_value="private\nfailed 83") as sh, \
+             patch.object(watch42, "record") as event:
+            with self.assertRaisesRegex(RuntimeError, "^watch-start-failed-83$"):
+                watch42.watch("start")
+            sh.assert_called_once()
+            event.assert_called_once_with(stage="controller-failure", operation="start", exitCode=83)
+
     def test_watcher_birth_and_cpu_ticks(self):
         from watch42 import times
         fields = list(range(3, 40))
@@ -91,6 +100,9 @@ class PowerTest(unittest.TestCase):
         policy = ("  showing=true\n  screenState=SCREEN_STATE_ON\n"
                   "  interactiveState=INTERACTIVE_STATE_AWAKE\n")
         self.assertTrue(lab.lock_ready(policy))
+        self.assertFalse(lab.lock_ready(policy, showing=False))
+        self.assertTrue(lab.lock_ready(policy.replace("true", "false"), showing=False))
+        self.assertFalse(lab.lock_ready(policy.replace("true", "false").replace("STATE_ON", "STATE_OFF"), showing=False))
         self.assertFalse(lab.lock_ready(policy.replace("true", "false")))
         self.assertFalse(lab.lock_ready(policy.replace("STATE_ON", "STATE_TURNING_ON")))
         self.assertFalse(lab.lock_ready(policy.replace("AWAKE", "WAKING")))
@@ -184,3 +196,11 @@ class PowerTest(unittest.TestCase):
             self.assertEqual(prepare.call_count, 10)
             self.assertEqual(trial.call_count, 10)
             note.assert_any_call(stage="cleanup-failed", n=10, previousVisible=True)
+
+    def test_bound_role_and_session_delivery_are_different(self):
+        role = "  mBound=true mService=private\n"
+        self.assertEqual(lab.session_binding(role), dict(sessionServiceBound=None, sessionDelivered=None))
+        pending = role + "  Active session:\n    mShown=true\n    mService=object@1234\n    mSession=null\n"
+        self.assertEqual(lab.session_binding(pending), dict(sessionServiceBound=True, sessionDelivered=False))
+        actual = pending.replace("mSession=null", "mSession=binder@abcd") + "  Other:\n    mSession=null"
+        self.assertEqual(lab.session_binding(actual), dict(sessionServiceBound=True, sessionDelivered=True))

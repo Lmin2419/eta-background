@@ -15,9 +15,10 @@
     <string name="power_probe_command">The wake command failed</string>
     <string name="power_probe_session">No assistant session started</string>
     <string name="power_probe_service">The overlay service did not start</string>
+    <string name="power_probe_no_frame">The service started, but no window was drawn in 3 seconds</string>
     <string name="power_probe_blocked">The system blocked the window</string>
-    <string name="power_probe_app">PANG did not open. Check step 2.</string>
-    <string name="power_probe_other">Another app opened</string>
+    <string name="power_probe_app">PANG did not appear. Check step 2.</string>
+    <string name="power_probe_other">Another app appeared during the press</string>
     <string name="power_probe_menu">The power menu opened</string>
     <string name="power_probe_nothing">No system response detected</string>
     <string name="power_probe_ok">Tested. PANG opened.</string>

@@ -221,11 +221,24 @@ def awake():
     return found[1] == "Awake"
 
 
-def lock_ready(policy):
+def lock_ready(policy, showing=True):
     # AWAKE alone is too early during a wake transition; Android 17 can
     # classify a following press as part of the previous power gesture.
     return all(re.search(r"(?m)^\s*" + field + r"\s*$", policy) for field in (
-        "showing=true", "screenState=SCREEN_STATE_ON", "interactiveState=INTERACTIVE_STATE_AWAKE"))
+        "showing=" + str(showing).lower(), "screenState=SCREEN_STATE_ON", "interactiveState=INTERACTIVE_STATE_AWAKE"))
+
+
+def session_binding(raw):
+    # VoiceInteractionManagerServiceImpl also prints a separate mService for
+    # the default voice role. Only the indented Active session block is relevant.
+    fields = {}
+    block = re.search(r"(?m)^  Active session:[ \t]*\r?\n((?:    [^\n]*(?:\n|$))+)", raw)
+    if block:
+        for line in block[1].splitlines():
+            item = re.fullmatch(r"    (mService|mSession)=(\S+)", line)
+            if item:
+                fields[item[1]] = item[2] != "null"
+    return dict(sessionServiceBound=fields.get("mService"), sessionDelivered=fields.get("mSession"))
 
 
 def diagnostic_state():
@@ -296,6 +309,8 @@ def trial(group, number, short=False):
         len(ids) == 1 and initial and final and 790 <= held <= 900 and
         first is not None and 0 <= first - start <= limit)
     evidence = diagnostic_state() if group == "locked" or not ok else {}
+    if group == "boot" and not ok:
+        evidence.update(session_binding(shell("dumpsys", "voiceinteraction")))
     if fallback:
         evidence["explanationCount"] = len(explanation)
         ok = ok and ids == explanation
@@ -390,7 +405,7 @@ def prepare(group):
         boot_ready(launcher_package())
         require(not windows(True), "previous-window-still-visible")
         record(stage="unopened-boot", boot=int(setting("global", "boot_count")),
-               launcherVisible=True, bootBarrier=True)
+               launcherVisible=True, bootBarrier=True, mainProcessPresent=bool(pid()))
     elif group in ("foreground", "background", "killed"):
         require("Status: ok" in shell("am", "start", "-W", "-n", MAIN, timeout=45), "start-failed")
         wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(APP),
@@ -408,7 +423,15 @@ def prepare(group):
                 wait(lambda: not pid(), 5, "main-still-alive")
     elif group == "locked":
         shell("locksettings", "set-disabled", "false")
-        press(POWER, .09)
+        # Avoid treating a press during launcher/keyguard start-up as a real lock.
+        # No additional key events, no retry, and no change to the 5s off check.
+        home()
+        boot_ready(launcher_package())
+        wait(lambda: lock_ready(shell("dumpsys", "window", "policy"), showing=False),
+             5, "initial-screen-not-interactive")
+        _, held = press(POWER, .09)
+        record(stage="initial-sleep", heldMs=held)
+        require(held < 300, "initial-key-held-too-long")
         wait(lambda: not awake(), 5, "screen-not-off")
         time.sleep(1)
         press(POWER, .09)

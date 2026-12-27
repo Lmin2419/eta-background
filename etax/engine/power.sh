@@ -76,6 +76,17 @@ control() {
     sleep 0.1
   done
   stop_owned
+  if [ -s "$D/watch.new" ] && read -r reason < "$D/watch.new"; then
+    rm -f "$D/watch.new"
+    case "$reason" in
+      USER) return 81;;
+      VOICE) return 82;;
+      ASSISTANT) return 83;;
+      CAPABILITIES) return 84;;
+      UNREADABLE) return 85;;
+      INIT) return 86;;
+    esac
+  fi
   return 1
 }
 : >> "$D/control"
