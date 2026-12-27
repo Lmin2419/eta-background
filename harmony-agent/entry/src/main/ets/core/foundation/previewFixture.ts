@@ -5,6 +5,7 @@ import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearan
 import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
+import { WEB_TOOLS } from '../webTools';
 import { HttpTransport } from '../model';
 import { array, object } from '../eta/protocol/providerTypes';
 import { previewOrdinaryHttpFailure, previewOrdinaryIncompleteChunk } from '../pang/model/modelFailurePreviewFixture';
@@ -65,6 +66,13 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
       get: async () => JSON.stringify({ data: ['示例模型', '示例推理模型', '新增模型 A', '新增模型 B', '新增模型 C'].map(id => ({ id })) }),
       stream: async (_url, _headers, _body, chunk) => {
+        const messages=array(object(JSON.parse(_body))?.messages);
+        const last=object(messages[messages.length-1]);
+        if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
+          const call={index:0,id:'fixture-45',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'Fixture weather'})}};
+          chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
+          return;
+        }
         const failure=previewOrdinaryHttpFailure(_body);
         if(failure)throw failure;
         const incomplete=previewOrdinaryIncompleteChunk(_body);
@@ -78,6 +86,15 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     };
   };
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
-  controller = new FoundationController({ chats, profiles, drafts, transport, appearance, language:configuredLanguage?()=>configuredLanguage:undefined, localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); } });
+  controller = new FoundationController({ chats, profiles, drafts, transport, appearance,
+    chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'),device:{
+      invalidate(){},
+      execute:async(_name,_args,control)=>{
+        await new Promise(resolve=>setTimeout(resolve,2200));
+        control.check();
+        return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
+      }
+    }}),
+    language:configuredLanguage?()=>configuredLanguage:undefined, localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); } });
   return controller;
 }

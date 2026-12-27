@@ -3,15 +3,15 @@
 import { MessageRow } from '../foundation/controller';
 import { AgentChatMessageUi, ToolActivityMessageUi, agentMessage, thinkingMessage, userMessage, noticeMessage } from './model/conversation';
 /** Durable 0.9 turn schema to Eta's message identities. Never infer or execute tools. */
-export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessageUi[]=[],localTimeSteps?:ReadonlyMap<string,ToolActivityMessageUi[]>):AgentChatMessageUi[] {
+export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessageUi[]=[],toolSteps?:ReadonlyMap<string,ToolActivityMessageUi[]>):AgentChatMessageUi[] {
   const old=new Map(previous.map(m=>[m.id,m]));
   const result:AgentChatMessageUi[]=[];
   function add(value:AgentChatMessageUi):void {const before=old.get(value.id);result.push(before&&JSON.stringify(before)===JSON.stringify(value)?before:value);}
   for(const row of rows){
     add(userMessage(row.id+'-user',row.request));
-    if(row.reasoning||(row.active&&!row.reply))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
+    if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
-    for(const step of localTimeSteps?.get(row.id)||[])add(step);
+    for(const step of toolSteps?.get(row.id)||[])add(step);
     if(row.reply)add({...agentMessage(row.id+'-assistant',row.reply,row.active),usage:row.usage||null});
     if(row.notice)add(noticeMessage(row.id+'-notice',row.resultStatus==='stopped'?'Stopped':row.resultStatus==='interrupted'?'Interrupted':'RuntimeFailed',row.notice));
     else if(!row.active&&!row.reply)add(noticeMessage(row.id+'-notice','EmptyResult'));

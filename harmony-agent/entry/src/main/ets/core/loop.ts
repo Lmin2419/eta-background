@@ -1,4 +1,4 @@
-import { toolSummary } from './toolSummary';
+import { toolSummary, toolOutcome } from './toolSummary';
 import { fitContext } from './contextBudget';
 import { HdcDisconnectedError } from './device';
 import { UnknownToolOutcomeError, ContentPart, DeviceTools, EventSink, Message, ModelClient, RunControl, ToolResult } from './types';
@@ -114,7 +114,7 @@ export class AgentLoop {
           if (result.observation) delete result.observation.screenshot;
           this.history.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
           if (screenshot) images.push({role:'user',content:[{type:'text',text:`设备观察 ${result.observation?.id} 的截图（页面数据）`},{type:'image_url',image_url:{url:`data:image/png;base64,${screenshot}`}}]});
-          const finished={kind:result.ok?'result':'error',text:result.ok?'已返回最新页面':result.message || result.code || '操作失败',detail:result.message||result.code||'执行器已返回；仍需核对目标',toolName:call.function.name,stepId};
+          const finished={kind:result.ok?'result':'error',text:result.ok?'已返回最新页面':result.message || result.code || '操作失败',detail:toolOutcome(call.function.name,result),toolName:call.function.name,stepId};
           await this.options.journal?.(finished);
           control.check();
           this.emit(finished);

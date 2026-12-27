@@ -4,8 +4,28 @@ export function toolSummary(name:string,raw:string):string{
  if(['tap','long_press','drag','swipe'].includes(name))return ['x','y','x1','y1','x2','y2'].filter(k=>typeof a[k]==='number').map(k=>k+'='+a[k]).join('，');
  if(name==='tap_element'||name==='browser_click'||name==='scroll')return '控件 '+String(a.node_id??'自动匹配')+(a.direction?' · '+String(a.direction):'');
  if(name==='launch_app')return String(a.bundle||'')+' / '+String(a.ability||'');
+ if(name==='web_search')return typeof a.query==='string'?a.query.trim().slice(0,300):'';
  if(name.startsWith('file_'))return typeof a.name==='string'?a.name.slice(0,128):'工作区';
  if(name.startsWith('mcp_'))return '远程工具；结果需核对';
  if(name.startsWith('browser_')||name==='web_fetch')return typeof a.url==='string'?a.url.split('?')[0].slice(0,160):'助手内网页';
  return '';
+}
+
+/** Keep titles only. Never add raw responses, file contents or remote payloads to a card. */
+export function toolOutcome(name:string,result:import('./types').ToolResult):string {
+  if(name==='web_search' && result.ok && Array.isArray(result.data?.results)){
+    const titles:string[]=[];
+    for(const item of result.data.results.slice(0,5)){
+      if(item && typeof item.title==='string' && item.title.trim()) titles.push(item.title.trim().replace(/\s+/g,' ').slice(0,250));
+    }
+    if(titles.length)return titles.join('\n');
+  }
+  return result.message||result.code||'执行器已返回；仍需核对目标';
+}
+
+const chatTools = new Set(['web_fetch','web_search','calendar_draft','system_status','file_list',
+  'file_search','file_read','file_write','file_edit','file_delete','mcp_call']);
+export function chatStepName(name:string):string {
+  if (name.startsWith('mcp_')) return 'mcp_call';
+  return chatTools.has(name) ? name : '';
 }
