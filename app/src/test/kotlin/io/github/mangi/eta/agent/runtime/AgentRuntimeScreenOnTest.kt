@@ -168,6 +168,22 @@ class AgentRuntimeScreenOnTest {
             assertEquals(AgentOverlayPhase.PAUSED, service.field<MutableState<AgentOverlayState>>("ambientState").value.phase)
             assertNull(service.field<ComposeView?>("glowView"))
             assertFalse(AgentRuntimeService.keepScreenOn.value)
+            val guard = service.getSystemService(android.app.KeyguardManager::class.java)
+            val lockedBefore = guard.isKeyguardLocked
+            try {
+                shadowOf(display).setState(android.view.Display.STATE_OFF)
+                receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF))
+                shadowOf(guard).setKeyguardLocked(true)
+                shadowOf(display).setState(android.view.Display.STATE_ON)
+                receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_ON))
+                assertNull(service.field<ComposeView?>("capsuleView"))
+                assertTrue(run.session.controller.isPaused)
+            } finally {
+                shadowOf(guard).setKeyguardLocked(lockedBefore)
+            }
+            receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_USER_PRESENT))
+            org.junit.Assert.assertNotNull(service.field<ComposeView?>("capsuleView"))
+            assertTrue(run.session.controller.isPaused)
         } finally {
             shadowOf(display).setState(android.view.Display.STATE_ON)
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)

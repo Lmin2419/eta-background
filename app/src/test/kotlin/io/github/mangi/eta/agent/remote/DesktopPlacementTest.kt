@@ -5,6 +5,7 @@ import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import android.app.KeyguardManager
 import android.app.Application
 import android.app.NotificationManager
 import android.os.Looper
@@ -173,11 +174,27 @@ class DesktopPlacementTest {
             val onAgain = checkNotNull(await(CapsulePlacement.Reason.ANDROID_CHOSEN))
             assertFalse(expanded(onAgain))
             open(onAgain)
+            val guard = service.getSystemService(KeyguardManager::class.java)
+            val lockedBefore = guard.isKeyguardLocked
+            try {
+                receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF))
+                await(null)
+                shadowOf(guard).setKeyguardLocked(true)
+                receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_ON))
+                await(null)
+                assertFalse(onAgain.showing || expanded(onAgain))
+            } finally {
+                shadowOf(guard).setKeyguardLocked(lockedBefore)
+            }
+            receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_USER_PRESENT))
+            val unlocked = checkNotNull(await(CapsulePlacement.Reason.ANDROID_CHOSEN))
+            open(unlocked)
             HarmonyContainer.choose(true)
             val island = checkNotNull(await(CapsulePlacement.Reason.HARMONY))
             assertFalse(pill.showing)
             assertFalse(expanded(pill))
             assertFalse(onAgain.showing || expanded(onAgain))
+            assertFalse(unlocked.showing || expanded(unlocked))
             open(island)
             val card = getField<CapsuleCardWindow>(island, "card")
             assertTrue(card.showing)

@@ -1,6 +1,5 @@
 package io.github.mangi.eta.agent.runtime
 
-import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.graphics.Point
@@ -86,6 +85,7 @@ import io.github.mangi.eta.agent.overlay.CapsulePlacement
 import io.github.mangi.eta.agent.overlay.CapsuleSeat
 import io.github.mangi.eta.agent.overlay.HiddenCapsules
 import io.github.mangi.eta.agent.overlay.OverlayOrientation
+import io.github.mangi.eta.agent.overlay.canShowTaskOverlay
 import io.github.mangi.eta.agent.overlay.LocalRestoredCapsule
 import io.github.mangi.eta.agent.overlay.OverlaySignalHistory
 import io.github.mangi.eta.agent.overlay.LocalCapsulePart
@@ -193,15 +193,19 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val state = mutableStateOf(AgentOverlayState.Initial)
     private val taskItems = mutableStateOf(emptyList<OverlayTaskItem>())
     private val ambientState = mutableStateOf(AgentOverlayState.Initial)
+    private var screenOff = false
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_USER_PRESENT && TaskPreviewRegistry.hasPausedForLock()) {
+            screenOff = intent?.action == Intent.ACTION_SCREEN_OFF
+            if (Build.VERSION.SDK_INT == 30 && intent?.action == Intent.ACTION_USER_PRESENT &&
+                TaskPreviewRegistry.hasPausedForLock()) {
                 Toast.makeText(this@AgentRuntimeService, R.string.runtime_lock_pause_android11,
                     Toast.LENGTH_LONG).show()
             }
-            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+            if (screenOff) {
                 if (Build.VERSION.SDK_INT == 30) TaskPreviewRegistry.onScreenOff()
-                if (finishingCapsule != null) dismissAndStop() else removeAmbientWindows()
+                removeEndPulse()
+                if (finishingCapsule != null || resultCardView != null) dismissAndStop() else removeAmbientWindows()
             }
             publishExecutionState() // Screen-on never resumes work without the user's action.
         }
@@ -267,7 +271,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         ContextCompat.registerReceiver(this, screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
-            if (Build.VERSION.SDK_INT == 30) addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_USER_PRESENT)
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
         AgentOverlayClearance.attach(clearanceHost)
         Prefs.localAgentPreferences()?.let { prefs ->
@@ -965,7 +969,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun resume(run: RuntimeRunRegistry.Run?) {
-        if (!isMainDisplayOn() || getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
+        if (!canShowTaskOverlay()) return
         if (run == null || run.session.controller.isCancelled || guiControl.state.value.ownerRunId == run.runId) guiControl.resumeForUser()
         // A preview pauses the run directly. Retaining a GUI lease does not imply
         // GuiControlCoordinator owns that pause, so both authorities must be resumed.
@@ -1171,7 +1175,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 phase = if (guiControl.state.value.userPaused) AgentOverlayPhase.PAUSED else selected.presentationPhase())
             val working = active.any { !it.queued && !it.session.controller.isPaused && !it.session.controller.isCancelled }
             ambientState.value = state.value.copy(phase = if (working) AgentOverlayPhase.RUNNING else AgentOverlayPhase.PAUSED)
-            if (!isMainDisplayOn() || AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(
+            if (!overlayAllowed() || AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(
                     selected.request.handoff?.source, MainActivity.isInForeground)) removeAmbientWindows()
             else if (working) syncActiveRunOverlayVisibility(selected)
             else {
@@ -1186,7 +1190,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             // glow. Background tools can also share names with foreground tools.
             ambientState.value = ambientState.value.copy(phase = AgentOverlayPhase.FINISHED)
             // 流光正亮着时任务全部结束：四周细光亮起再暗下去一次，作为「结束」提示。
-            if (glowView != null && glowWindowVisual && runtimeGlowEnabled && isMainDisplayOn() &&
+            if (glowView != null && glowWindowVisual && runtimeGlowEnabled && overlayAllowed() &&
                 !MainActivity.isInForeground) showEndPulse()
             glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
             glowView = null
@@ -1262,14 +1266,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         return !session.isTerminal && !session.controller.isPaused && !session.controller.isCancelled
     }
 
-    private fun isMainDisplayOn(): Boolean = getSystemService(DisplayManager::class.java)
-        .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state.let {
-            // 容器里的屏幕可能报「未知」，那不是熄屏。
-            it == android.view.Display.STATE_ON || it == android.view.Display.STATE_UNKNOWN
-        }
+    private fun overlayAllowed(): Boolean = !screenOff && canShowTaskOverlay()
 
     private fun showOverlay() {
-        if (!isMainDisplayOn()) return
+        if (!overlayAllowed()) return
         // TYPE_ACCESSIBILITY_OVERLAY 免 SYSTEM_ALERT_WINDOW 权限；仅回退态（无障碍未启用）才需检查
         if (AgentAccessibilityService.current() == null && !Settings.canDrawOverlays(this)) return
         val wm = overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
@@ -1842,7 +1842,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val view = capsuleView ?: return false
         if (!taskCompletionAlertsEnabled || run.session.result?.ok != true ||
             capsuleExpanded.value || capsuleYielded.value || guiControl.state.value.userPaused ||
-            !isMainDisplayOn() || runs.all().any { it !== run } ||
+            !overlayAllowed() || runs.all().any { it !== run } ||
             AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(run.request.handoff?.source, MainActivity.isInForeground)
         ) return false
         if (finishingCapsule === view) return true
@@ -1877,7 +1877,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
 
         val run = displayedRun
-        if (AgentOverlayVisibilityPolicy.shouldShowResultCard(
+        if (overlayAllowed() && AgentOverlayVisibilityPolicy.shouldShowResultCard(
                 hasExecutedForegroundTool = run?.hasExecutedForegroundTool == true,
                 handoffSource = run?.request?.handoff?.source,
                 etaUiInForeground = MainActivity.isInForeground,

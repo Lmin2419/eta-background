@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import android.app.KeyguardManager
 import android.view.ViewTreeObserver
 import android.view.WindowInsetsController
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal val LocalRestoredCapsule = staticCompositionLocalOf { false }
+
+/** 亮屏时锁屏可能仍盖在最前面。容器有时只报 UNKNOWN，仍要单独核对锁屏。 */
+internal fun Context.canShowTaskOverlay(): Boolean {
+    val state = getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.state
+    return (state == Display.STATE_ON || state == Display.STATE_UNKNOWN) &&
+        getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+}
 
 internal data class DisplaySignals(
     val width: Int, val height: Int, val rotation: Int, val orientation: Int,
