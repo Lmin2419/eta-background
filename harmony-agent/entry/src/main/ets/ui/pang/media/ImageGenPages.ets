@@ -7,19 +7,14 @@ import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 
 @Component
 export struct ImageGenPages{
-  private labelText(label:Resource,arg:string=''):string{
-    const manager=this.getUIContext().getHostContext()?.resourceManager;
-    if(!manager)return '';
-    return arg?manager.getStringSync(label.id,arg):manager.getStringSync(label.id);
-  }
   controller?:FoundationController;
   name:string='';
   @State private data:StudioState=emptyStudio();
   @State private draft:ImageDraft=preset(0);
   @State private prompt:string='';
   @State private selected:string='';
-  @State private hint:string='';
-  @State private error:string='';
+  @State private hint:ResourceStr='';
+  @State private error:ResourceStr='';
   @State private dirty:boolean=false;
   @State private clearKey:boolean=false;
   @State private zoom:string='';
@@ -52,7 +47,7 @@ export struct ImageGenPages{
     this.error='';this.hint='';
     try{
       await service.save(this.draft,this.clearKey);
-      this.draft=service.snapshot().settings;this.dirty=false;this.clearKey=false;this.hint=this.labelText($r('app.string.port_saved'));
+      this.draft=service.snapshot().settings;this.dirty=false;this.clearKey=false;this.hint=$r('app.string.port_saved');
     }catch(e){this.error=(e as Error).message;}
   }
   private async generate():Promise<void>{
@@ -60,29 +55,29 @@ export struct ImageGenPages{
     this.error='';this.hint='';
     try{
       const made=await service.generate({prompt:this.prompt});
-      this.selected=made[0].uri;this.hint=this.labelText($r('app.string.port_gallery_saved'));
-    }catch(e){this.error=(e as Error).message==='CANCELLED'?this.labelText($r('app.string.port_cancelled')):(e as Error).message;}
+      this.selected=made[0].uri;this.hint=$r('app.string.port_gallery_saved');
+    }catch(e){this.error=(e as Error).message==='CANCELLED'?$r('app.string.port_cancelled'):(e as Error).message;}
   }
   private confirmTest():void{
     if(this.data.busy||this.dirty||!this.draft.hasKey)return;
     this.getUIContext().showAlertDialog({title:$r('app.string.imagegen_action_test'),
-      message:this.draft.model+' · '+this.draft.baseUrl+'\n'+this.labelText($r('app.string.port_image_cost')),
+      message:$r('app.string.port_image_cost',this.draft.model,this.draft.baseUrl),
       primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_confirm'),action:()=>{void this.generate();}}});
   }
   private async exportEntry(entry:ImageEntry):Promise<void>{
     this.error='';this.hint='';
-    try{if(await this.controller?.ports.images?.export(entry.id))this.hint=this.labelText($r('app.string.port_image_saved'));}
-    catch(_){this.error=this.labelText($r('app.string.port_image_export_failed'));}
+    try{if(await this.controller?.ports.images?.export(entry.id))this.hint=$r('app.string.port_image_saved');}
+    catch(_){this.error=$r('app.string.port_image_export_failed');}
   }
   private async remove(ids:string[]):Promise<void>{
     this.error='';this.hint='';
-    try{await this.controller?.ports.images?.remove(ids);this.hint=this.labelText($r('app.string.port_deleted'));}
-    catch(_){this.error=this.labelText($r('app.string.port_delete_failed'));}
+    try{await this.controller?.ports.images?.remove(ids);this.hint=$r('app.string.port_deleted');}
+    catch(_){this.error=$r('app.string.port_delete_failed');}
   }
   private confirmRemove(ids:string[]):void{
-    this.getUIContext().showAlertDialog({title:ids.length===1?$r('app.string.imagegen_gallery_delete_title'):this.labelText($r('app.string.port_gallery_clear')),
-      message:this.labelText($r('app.string.port_image_delete'),String(ids.length)),
+    this.getUIContext().showAlertDialog({title:ids.length===1?$r('app.string.imagegen_gallery_delete_title'):$r('app.string.port_gallery_clear'),
+      message:$r('app.string.port_image_delete',String(ids.length)),
       primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_delete'),action:()=>{void this.remove(ids);}}});
   }
@@ -106,7 +101,7 @@ export struct ImageGenPages{
         Text($r('app.string.imagegen_enable_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
         Toggle({type:ToggleType.Switch,isOn:this.draft.enabled}).id('image-enable').onChange((v:boolean)=>{this.draft.enabled=v;this.changed();})
       }.width('100%')
-      Text(this.labelText($r('app.string.port_image_help'))).fontSize(T.Footnote)
+      Text($r('app.string.port_image_help')).fontSize(T.Footnote)
         .fontColor($r('app.color.pang_text_secondary')).width('100%')
       Button($r('app.string.image_gen_gallery_title')).height(44).width('100%').fontColor($r('app.color.miuix_primary'))
         .backgroundColor($r('app.color.pang_surface_sunken')).id('image-gallery').onClick(()=>this.controller?.openLinePage('ImageGenGallery'))
@@ -121,11 +116,11 @@ export struct ImageGenPages{
       this.label($r('app.string.eta_provider_base_url'))
       TextInput({text:this.draft.baseUrl}).id('image-base').onChange((v:string)=>this.address(v))
       this.label($r('app.string.imagegen_field_api_key_local'))
-      TextInput({text:this.draft.key,placeholder:this.draft.hasKey&&!this.clearKey?this.labelText($r('app.string.port_key_saved')):'API Key'})
+      TextInput({text:this.draft.key,placeholder:this.draft.hasKey&&!this.clearKey?$r('app.string.port_key_saved'):'API Key'})
         .type(InputType.Password).id('image-key').onChange((v:string)=>{this.draft.key=v;this.changed();})
       if(this.draft.hasKey){
         Row(){
-          Text(this.labelText($r('app.string.port_key_remove'))).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+          Text($r('app.string.port_key_remove')).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
           Toggle({type:ToggleType.Switch,isOn:this.clearKey}).onChange((v:boolean)=>{this.clearKey=v;this.changed();})
         }.width('100%')
       }
@@ -138,9 +133,9 @@ export struct ImageGenPages{
         Select(RESOLUTIONS.map((v:string):SelectOption=>{return {value:v};})).layoutWeight(1).selected(RESOLUTIONS.indexOf(this.draft.resolution))
           .value(this.draft.resolution).onSelect((i:number)=>{this.draft.resolution=RESOLUTIONS[i];this.changed();})
       }.width('100%')
-      Text(this.labelText($r('app.string.port_image_sizes'))).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      Text($r('app.string.port_image_sizes')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
       this.label($r('app.string.imagegen_card_prompt_label'))
-      TextArea({text:this.prompt,placeholder:this.labelText($r('app.string.port_image_prompt'))}).height(100).maxLength(4000).id('image-prompt').onChange((v:string)=>{this.prompt=v;})
+      TextArea({text:this.prompt,placeholder:$r('app.string.port_image_prompt')}).height(100).maxLength(4000).id('image-prompt').onChange((v:string)=>{this.prompt=v;})
       if(this.data.busy){
         Button($r('app.string.action_cancel')).width('100%').onClick(()=>this.controller?.ports.images?.cancel())
       }else{
@@ -159,7 +154,7 @@ export struct ImageGenPages{
       Text(item.model+' · '+String(item.width)+' × '+String(item.height)+' · '+new Date(item.at).toLocaleString())
         .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
       Row({space:8}){
-        Button(this.labelText($r('app.string.port_image_export'))).layoutWeight(1).onClick(()=>{void this.exportEntry(item);})
+        Button($r('app.string.port_image_export')).layoutWeight(1).onClick(()=>{void this.exportEntry(item);})
         Button($r('app.string.action_delete')).layoutWeight(1).enabled(!this.data.busy).fontColor($r('app.color.miuix_error'))
           .backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.confirmRemove([item.id]))
       }.width('100%')
@@ -185,7 +180,7 @@ export struct ImageGenPages{
       MiuixScaffoldPage({title:this.name==='ImageGenGallery'?$r('app.string.image_gen_gallery_title'):$r('app.string.image_gen_settings_title'),
         pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
       if(this.zoom){Image(this.zoom).width('100%').height('100%').backgroundColor(Color.Black).objectFit(ImageFit.Contain)
-        .accessibilityText(this.labelText($r('app.string.port_image_close'))).onClick(()=>{this.zoom='';})}
+        .accessibilityText($r('app.string.port_image_close')).onClick(()=>{this.zoom='';})}
     }.width('100%').height('100%')
   }
 }

@@ -11,11 +11,6 @@ import { renderKey } from '../../../core/eta/renderKey';
 interface ModelOption {id:string;model:string;label:string;}
 @Component
 export struct ScheduledPages{
-  private labelText(label:Resource,arg:string=''):string{
-    const manager=this.getUIContext().getHostContext()?.resourceManager;
-    if(!manager)return '';
-    return arg?manager.getStringSync(label.id,arg):manager.getStringSync(label.id);
-  }
   controller?:FoundationController;
   name:string='';
   argument:string='';
@@ -29,13 +24,13 @@ export struct ScheduledPages{
   @State private start:string='23:00';
   @State private end:string='07:30';
   @State private windowMinutes:string='180';
-  @State private error:string='';
+  @State private error:ResourceStr='';
   @State private busy:boolean=false;
   @State private models:ModelOption[]=[];
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     const service=this.controller?.ports.scheduled;
-    if(!service){this.error=this.labelText($r('app.string.port_task_missing'));return;}
+    if(!service){this.error=$r('app.string.port_task_missing');return;}
     this.unsubscribe=service.observe(()=>{this.data=service.snapshot();});
     if(this.name!=='ScheduledTaskEditor')return;
     const profiles=this.controller?.ports.profiles.document;
@@ -50,7 +45,7 @@ export struct ScheduledPages{
     this.models=options;
     const row=this.current();
     if(row)this.task=row;
-    else if(this.argument)this.error=this.labelText($r('app.string.port_task_removed'));
+    else if(this.argument)this.error=$r('app.string.port_task_removed');
     else{
       const first=options.find(m=>m.id===profiles?.selectedId)||options[0];
       if(first){this.task.profileId=first.id;this.task.model=first.model;}
@@ -62,18 +57,19 @@ export struct ScheduledPages{
   }
   aboutToDisappear():void{this.unsubscribe?.();this.unsubscribe=undefined;}
   private current():ScheduledTask|undefined{return this.data.tasks.find(t=>t.id===this.argument);}
-  private next(task:ScheduledTask):string{
-    if(task.failures>=5)return this.labelText($r('app.string.port_task_failed_paused'));
-    if(!task.enabled)return this.labelText($r('app.string.port_task_paused'));
-    return task.next?this.labelText($r('app.string.port_task_next'))+dateLabel(task.next)+(task.alarm!==undefined?this.labelText($r('app.string.port_task_alarm')):''):this.labelText($r('app.string.port_task_ended'));
+  private next(task:ScheduledTask):ResourceStr{
+    if(task.failures>=5)return $r('app.string.port_task_failed_paused');
+    if(!task.enabled)return $r('app.string.port_task_paused');
+    if(!task.next)return $r('app.string.port_task_ended');
+    return task.alarm!==undefined?$r('app.string.port_task_alarm',dateLabel(task.next)):$r('app.string.port_task_next',dateLabel(task.next));
   }
-  private status(record:TaskRecord):string{
+  private status(record:TaskRecord):ResourceStr{
     switch(record.status){
-      case 'completed':return this.labelText($r('app.string.port_task_complete'));
-      case 'running':return this.labelText($r('app.string.port_task_running'));
-      case 'stopped':return this.labelText($r('app.string.port_task_stopped'));
-      case 'skipped':return this.labelText($r('app.string.port_task_skipped'));
-      default:return this.labelText($r('app.string.port_task_failed'));
+      case 'completed':return $r('app.string.port_task_complete',dateLabel(record.at));
+      case 'running':return $r('app.string.port_task_running',dateLabel(record.at));
+      case 'stopped':return $r('app.string.port_task_stopped',dateLabel(record.at));
+      case 'skipped':return $r('app.string.port_task_skipped',dateLabel(record.at));
+      default:return $r('app.string.port_task_failed',dateLabel(record.at));
     }
   }
   private modelIndex():number{return this.models.findIndex(m=>m.id===this.task.profileId&&m.model===this.task.model);}
@@ -87,8 +83,8 @@ export struct ScheduledPages{
     if(this.busy||!this.controller?.ports.scheduled)return;
     this.busy=true;this.error='';
     try{
-      if(this.argument&&!this.current())throw Error(this.labelText($r('app.string.port_task_removed')));
-      if(this.modelIndex()<0)throw Error(this.labelText($r('app.string.port_task_add_model')));
+      if(this.argument&&!this.current()){this.error=$r('app.string.port_task_removed');return;}
+      if(this.modelIndex()<0){this.error=$r('app.string.port_task_add_model');return;}
       if(this.plan.kind==='once')this.plan.once=parseDateTime(this.once);
       else if(this.plan.kind==='interval')this.plan.interval=Number(this.interval);
       else if(this.plan.kind!=='cron'){
@@ -110,10 +106,10 @@ export struct ScheduledPages{
   private async remove():Promise<void>{
     this.busy=true;
     try{await this.controller?.ports.scheduled?.remove(this.argument);if(this.unsubscribe)this.controller?.back();}
-    catch(_){this.error=this.labelText($r('app.string.port_task_stop_first'));}finally{this.busy=false;}
+    catch(_){this.error=$r('app.string.port_task_stop_first');}finally{this.busy=false;}
   }
   private confirmRemove(task:ScheduledTask):void{
-    this.getUIContext().showAlertDialog({title:$r('app.string.scheduled_action_delete_task'),message:this.labelText($r('app.string.port_schedule_delete'),task.name),
+    this.getUIContext().showAlertDialog({title:$r('app.string.scheduled_action_delete_task'),message:$r('app.string.port_schedule_delete',task.name),
       primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_delete'),action:()=>{void this.remove();}}});
   }
@@ -129,7 +125,7 @@ export struct ScheduledPages{
     }
   }
   @Builder private limitations(){
-    this.note(this.labelText($r('app.string.port_task_help')))
+    this.note($r('app.string.port_task_help'))
   }
   @Builder private row(task:ScheduledTask){
     Row({space:12}){
@@ -155,7 +151,7 @@ export struct ScheduledPages{
   }
   @Builder private record(r:TaskRecord){
     Column({space:8}){
-      this.note(dateLabel(r.at)+' · '+this.status(r))
+      this.note(this.status(r))
       if(r.summary){Text(r.summary).fontSize(T.Callout).width('100%').copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_primary'))}
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
   }
@@ -165,13 +161,13 @@ export struct ScheduledPages{
       this.note($r('app.string.scheduled_field_prompt'))
       this.label(t.prompt)
       this.note(t.model)
-      if(t.then){this.note(this.labelText($r('app.string.port_task_then'))+(this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||''))}
+      if(t.then){this.note($r('app.string.port_task_then',this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||''))}
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     Button(this.data.active===t.id?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now'))
       .enabled(!this.busy&&(!this.data.active||this.data.active===t.id)).id('scheduled-run').height(48).width('100%')
       .onClick(()=>{
         if(this.data.active===t.id)this.controller?.ports.scheduled?.stop();
-        else this.controller?.ports.scheduled?.run(t.id).catch(()=>{this.error=this.labelText($r('app.string.port_task_log_failed'));});
+        else this.controller?.ports.scheduled?.run(t.id).catch(()=>{this.error=$r('app.string.port_task_log_failed');});
       })
     this.label($r('app.string.scheduled_detail_section_timeline'))
     if(!t.history.length){this.note($r('app.string.scheduled_detail_timeline_empty'))}
@@ -196,33 +192,33 @@ export struct ScheduledPages{
       this.label($r('app.string.scheduled_field_model'))
       if(this.models.length){
         Select(this.models.map((m:ModelOption):SelectOption=>{return {value:m.label};}))
-          .selected(this.modelIndex()).value(this.models[this.modelIndex()]?.label||this.labelText($r('app.string.port_model_choose'))).width('100%')
+          .selected(this.modelIndex()).value(this.models[this.modelIndex()]?.label||$r('app.string.port_model_choose')).width('100%')
           .onSelect((i:number)=>{this.task.profileId=this.models[i].id;this.task.model=this.models[i].model;})
-      }else{this.note(this.labelText($r('app.string.port_model_enable')))}
+      }else{this.note($r('app.string.port_model_enable'))}
     }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     Column({space:10}){
       this.toggleField($r('app.string.scheduled_detail_enable_schedule_title'),this.task.enabled,(v:boolean)=>{this.task.enabled=v;})
       Select([{value:$r('app.string.scheduled_trigger_once')},{value:$r('app.string.scheduled_trigger_daily')},
         {value:$r('app.string.scheduled_trigger_weekdays')},{value:$r('app.string.scheduled_trigger_weekly')},
         {value:$r('app.string.scheduled_trigger_interval')},{value:$r('app.string.scheduled_trigger_cron')}])
-        .width('100%').selected(triggers.indexOf(this.plan.kind)).id('scheduled-kind').value([this.labelText($r('app.string.port_once')),this.labelText($r('app.string.port_daily')),this.labelText($r('app.string.port_weekdays')),this.labelText($r('app.string.port_weekly')),this.labelText($r('app.string.port_interval')),'Cron'][triggers.indexOf(this.plan.kind)])
+        .width('100%').selected(triggers.indexOf(this.plan.kind)).id('scheduled-kind').value([$r('app.string.port_once'),$r('app.string.port_daily'),$r('app.string.port_weekdays'),$r('app.string.port_weekly'),$r('app.string.port_interval'),'Cron'][triggers.indexOf(this.plan.kind)])
         .onSelect((i:number)=>{this.plan.kind=triggers[i];})
       if(this.plan.kind==='once'){
-        this.note(this.labelText($r('app.string.port_datetime')))
+        this.note($r('app.string.port_datetime'))
         TextInput({text:this.once}).onChange((v:string)=>{this.once=v;})
       }else if(this.plan.kind==='interval'){
-        this.note(this.labelText($r('app.string.port_interval_range')))
+        this.note($r('app.string.port_interval_range'))
         TextInput({text:this.interval}).type(InputType.Number).onChange((v:string)=>{this.interval=v;})
       }else if(this.plan.kind==='cron'){
         this.note($r('app.string.scheduled_ed_cron_label'))
         TextInput({text:this.plan.cron}).onChange((v:string)=>{this.plan.cron=v;})
       }else{
-        this.note(this.labelText($r('app.string.port_time')))
+        this.note($r('app.string.port_time'))
         TextInput({text:this.time}).onChange((v:string)=>{this.time=v;})
         if(this.plan.kind==='weekly'){
           Row({space:4}){
             ForEach([1,2,3,4,5,6,7],(day:number)=>{
-              Button(this.labelText($r('app.string.port_days')).charAt(day-1)).fontSize(T.Subhead).layoutWeight(1).height(40)
+              Button([$r('app.string.port_day_0'),$r('app.string.port_day_1'),$r('app.string.port_day_2'),$r('app.string.port_day_3'),$r('app.string.port_day_4'),$r('app.string.port_day_5'),$r('app.string.port_day_6')][day-1]).fontSize(T.Subhead).layoutWeight(1).height(40)
                 .fontColor(this.plan.days.includes(day)?$r('app.color.miuix_primary'):$r('app.color.pang_text_secondary'))
                 .backgroundColor(this.plan.days.includes(day)?$r('app.color.pang_surface_sunken'):Color.Transparent)
                 .onClick(()=>{this.plan.days=this.plan.days.includes(day)?this.plan.days.filter((v:number)=>v!==day):this.plan.days.concat(day).sort();})
@@ -230,8 +226,8 @@ export struct ScheduledPages{
           }.width('100%')
         }
       }
-      this.toggleField(this.labelText($r('app.string.port_remind_next')),this.task.remind,(v:boolean)=>{this.task.remind=v;})
-      this.note(this.labelText($r('app.string.port_remind_note')))
+      this.toggleField($r('app.string.port_remind_next'),this.task.remind,(v:boolean)=>{this.task.remind=v;})
+      this.note($r('app.string.port_remind_note'))
       this.toggleField($r('app.string.scheduled_ed_quiet_hours'),this.plan.quiet,(v:boolean)=>{this.plan.quiet=v;})
       if(this.plan.quiet){
         Row({space:8}){
@@ -240,20 +236,20 @@ export struct ScheduledPages{
           TextInput({text:this.end}).layoutWeight(1).onChange((v:string)=>{this.end=v;})
         }
       }
-      this.toggleField(this.labelText($r('app.string.port_catchup')),this.plan.catchUp,(v:boolean)=>{this.plan.catchUp=v;})
+      this.toggleField($r('app.string.port_catchup'),this.plan.catchUp,(v:boolean)=>{this.plan.catchUp=v;})
       if(this.plan.catchUp){
-        this.note(this.labelText($r('app.string.port_catchup_range')))
+        this.note($r('app.string.port_catchup_range'))
         TextInput({text:this.windowMinutes}).type(InputType.Number).onChange((v:string)=>{this.windowMinutes=v;})
       }
       this.label($r('app.string.scheduled_ed_timeout'))
-      this.note(this.labelText($r('app.string.port_task_timeout')))
+      this.note($r('app.string.port_task_timeout'))
       TextInput({text:this.timeout}).type(InputType.Number).onChange((v:string)=>{this.timeout=v;})
       if(this.successors().length){
         this.label($r('app.string.scheduled_chain_then'))
         Select(this.successorLabels()).width('100%').selected(this.successors().findIndex((t:ScheduledTask)=>t.id===this.task.then)+1)
           .value(this.successors().find((t:ScheduledTask)=>t.id===this.task.then)?.name||$r('app.string.scheduled_chain_none'))
           .onSelect((i:number)=>{this.task.then=this.successors()[i-1]?.id||'';})
-        this.note(this.labelText($r('app.string.port_task_chain')))
+        this.note($r('app.string.port_task_chain'))
       }
     }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     this.limitations()

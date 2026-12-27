@@ -18,11 +18,11 @@
     },
     {
       "name": "port_task_next",
-      "value": "下次 "
+      "value": "下次 %1$s"
     },
     {
       "name": "port_task_alarm",
-      "value": " · 已设系统提醒"
+      "value": "下次 %1$s · 已设系统提醒"
     },
     {
       "name": "port_task_ended",
@@ -30,23 +30,23 @@
     },
     {
       "name": "port_task_complete",
-      "value": "已完成"
+      "value": "%1$s · 已完成"
     },
     {
       "name": "port_task_running",
-      "value": "运行中"
+      "value": "%1$s · 运行中"
     },
     {
       "name": "port_task_stopped",
-      "value": "已停止"
+      "value": "%1$s · 已停止"
     },
     {
       "name": "port_task_skipped",
-      "value": "已跳过"
+      "value": "%1$s · 已跳过"
     },
     {
       "name": "port_task_failed",
-      "value": "失败"
+      "value": "%1$s · 失败"
     },
     {
       "name": "port_task_add_model",
@@ -62,7 +62,7 @@
     },
     {
       "name": "port_task_then",
-      "value": "完成后接着做 · "
+      "value": "完成后接着做 · %1$s"
     },
     {
       "name": "port_task_log_failed",
@@ -107,10 +107,6 @@
     {
       "name": "port_time",
       "value": "本地时间 HH:mm"
-    },
-    {
-      "name": "port_days",
-      "value": "一二三四五六日"
     },
     {
       "name": "port_remind_next",
@@ -194,7 +190,7 @@
     },
     {
       "name": "port_image_cost",
-      "value": "将发送提示词并生成 1 张图片，服务方可能计费。"
+      "value": "%1$s · %2$s\n将发送提示词并生成 1 张图片，服务方可能计费。"
     },
     {
       "name": "port_image_saved",
@@ -259,6 +255,34 @@
     {
       "name": "port_image_delete",
       "value": "将删除 %1$s 张图片，对话记录里也将不再显示。"
+    },
+    {
+      "name": "port_day_0",
+      "value": "一"
+    },
+    {
+      "name": "port_day_1",
+      "value": "二"
+    },
+    {
+      "name": "port_day_2",
+      "value": "三"
+    },
+    {
+      "name": "port_day_3",
+      "value": "四"
+    },
+    {
+      "name": "port_day_4",
+      "value": "五"
+    },
+    {
+      "name": "port_day_5",
+      "value": "六"
+    },
+    {
+      "name": "port_day_6",
+      "value": "日"
     }
   ]
 }

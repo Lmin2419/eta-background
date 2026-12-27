@@ -18,11 +18,11 @@
     },
     {
       "name": "port_task_next",
-      "value": "Next "
+      "value": "Next %1$s"
     },
     {
       "name": "port_task_alarm",
-      "value": " · Reminder set"
+      "value": "Next %1$s · Reminder set"
     },
     {
       "name": "port_task_ended",
@@ -30,23 +30,23 @@
     },
     {
       "name": "port_task_complete",
-      "value": "Completed"
+      "value": "%1$s · Completed"
     },
     {
       "name": "port_task_running",
-      "value": "Running"
+      "value": "%1$s · Running"
     },
     {
       "name": "port_task_stopped",
-      "value": "Stopped"
+      "value": "%1$s · Stopped"
     },
     {
       "name": "port_task_skipped",
-      "value": "Skipped"
+      "value": "%1$s · Skipped"
     },
     {
       "name": "port_task_failed",
-      "value": "Failed"
+      "value": "%1$s · Failed"
     },
     {
       "name": "port_task_add_model",
@@ -62,7 +62,7 @@
     },
     {
       "name": "port_task_then",
-      "value": "Then run · "
+      "value": "Then run · %1$s"
     },
     {
       "name": "port_task_log_failed",
@@ -107,10 +107,6 @@
     {
       "name": "port_time",
       "value": "Local time HH:mm"
-    },
-    {
-      "name": "port_days",
-      "value": "MTWTFSS"
     },
     {
       "name": "port_remind_next",
@@ -194,7 +190,7 @@
     },
     {
       "name": "port_image_cost",
-      "value": "Send the prompt to generate one image. The provider may charge a fee."
+      "value": "%1$s · %2$s\nSend the prompt to generate one image. The provider may charge a fee."
     },
     {
       "name": "port_image_saved",
@@ -259,6 +255,34 @@
     {
       "name": "port_image_delete",
       "value": "Delete %1$s image(s) from the gallery and chat history?"
+    },
+    {
+      "name": "port_day_0",
+      "value": "M"
+    },
+    {
+      "name": "port_day_1",
+      "value": "T"
+    },
+    {
+      "name": "port_day_2",
+      "value": "W"
+    },
+    {
+      "name": "port_day_3",
+      "value": "T"
+    },
+    {
+      "name": "port_day_4",
+      "value": "F"
+    },
+    {
+      "name": "port_day_5",
+      "value": "S"
+    },
+    {
+      "name": "port_day_6",
+      "value": "S"
     }
   ]
 }
