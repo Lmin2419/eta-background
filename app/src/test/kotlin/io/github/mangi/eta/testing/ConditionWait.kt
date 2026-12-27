@@ -3,8 +3,8 @@
 package io.github.mangi.eta.testing
 
 import java.util.concurrent.TimeUnit
-import java.util.function.BooleanSupplier
 import java.util.concurrent.locks.LockSupport
+import java.util.function.BooleanSupplier
 
 /** 只在后台工作还没完成时让出处理器。pump 可推进 Robolectric 的虚拟时钟，超时用真实单调时钟。 */
 internal inline fun awaitUntil(deadlineNanos: Long, ready: () -> Boolean, pump: () -> Unit = {}): Boolean {
