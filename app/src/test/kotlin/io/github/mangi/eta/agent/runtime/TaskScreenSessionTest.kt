@@ -602,16 +602,17 @@ class TaskScreenSessionTest {
         val entered = CountDownLatch(1)
         val busy = FakeBackend().apply {
             waitResult = """{"ok":false,"code":"UI_NOT_QUIET"}"""
-            onExecute = { name ->
-                if (name == "screen_wait") {
-                    entered.countDown()
-                    check(awaitFor(2_000, { firstController.isCancelled }))
-                }
-            }
         }
         val first = session(busy, firstController)
         val second = session(FakeBackend(), secondController)
         first.execute(call("launch_app", """{"package_name":"app.one","execution_location":"background"}"""))
+        // 启动后的页面核对也会请求 screen_wait，计时从真正的 wait 开始。
+        busy.onExecute = { name ->
+            if (name == "screen_wait") {
+                entered.countDown()
+                check(awaitFor(2_000, { firstController.isCancelled }))
+            }
+        }
         var error: Throwable? = null
         val worker = Thread {
             try {
