@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "eta_auto_read",
+      "value": "自動朗讀"
+    },
+    {
+      "name": "model_presets_save",
+      "value": "存為預設…"
+    },
+    {
       "name": "provider_i18n_custom_body",
       "value": "自訂請求本文"
     },

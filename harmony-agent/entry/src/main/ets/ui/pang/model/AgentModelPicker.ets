@@ -3,7 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { AgentModelOptionUi, AgentModelProviderGroupUi } from '../../../core/eta/modelPicker';
+import { AgentModelOptionUi } from '../../../core/eta/modelPicker';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { pickerShowsSearch, pickerCapabilities, pickerEffortLevels, commitPickerEffort, SliderChoice, EffortSnapshot } from '../../../core/pang/model/modelPickerPresentation';
 import { modelBrandResource } from '../../eta/components/ModelBrandResources';
@@ -11,6 +11,16 @@ import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { renderKey } from '../../../core/eta/renderKey';
 
+import { ModelPreset, PresetTarget } from '../../../core/pang/model/modelPresets';
+import { PresetNameDialog } from './ModelPresetsScreen';
+import { EtaListDataSource } from '../../eta/components/EtaListDataSource';
+
+class PickerEntry {
+  key: string;
+  title: string;
+  model: AgentModelOptionUi | null;
+  constructor(key:string,title:string,model:AgentModelOptionUi|null=null) {this.key=key;this.title=title;this.model=model;}
+}
 @Component
 export struct AgentModelPicker {
   private typedQuery:TypedText=new TypedText();
@@ -24,15 +34,126 @@ export struct AgentModelPicker {
   @State private saving:boolean=false;
   @State private locked:boolean=true;
   private opened:EffortSnapshot|undefined=undefined;
+  private scroller: Scroller = new Scroller();
+  private queryKey: string = '';
+  private dataSource: EtaListDataSource<PickerEntry> = new EtaListDataSource<PickerEntry>();
+  private entriesKey: string = '';
+  private dialog?:CustomDialogController;
+  @State private presets:ModelPreset[]=[];
+  private presetSession=false;
+  private presetGeneration=0;
+  private syncPresets():void{
+    if(this.state.sheet!=='models'){
+      if(this.presetSession){this.presetGeneration++;this.presetSession=false;this.presets=[];}
+      return;
+    }
+    if(this.presetSession)return;
+    this.presetSession=true;const token=++this.presetGeneration;
+    void this.loadPresets(token);
+  }
+  private async loadPresets(token:number):Promise<void>{
+    try{
+      const result=await this.controller?.ports.modelPresets?.list()||[];
+      if(token!==this.presetGeneration||this.state.sheet!=='models')return;
+      this.presets=result;
+      if(result.length>0)try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
+    }catch(_){if(token===this.presetGeneration)this.presets=[];}
+  }
+  private refreshEntries(): void {
+    const entries: PickerEntry[]=[];
+    for(const group of this.state.pickerGroups) {
+      if(this.state.pickerGroups.length>1)entries.push(new PickerEntry('header:'+group.providerId,group.providerName));
+      for(const model of group.models)entries.push(new PickerEntry('model:'+model.id,'',model));
+    }
+    const key=JSON.stringify(entries);
+    if(key!==this.entriesKey) {this.entriesKey=key;this.dataSource.replace(entries);}
+    if(this.queryKey!==this.state.modelQuery){
+      this.queryKey=this.state.modelQuery;try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
+    }
+  }
+  private presetOption(preset:ModelPreset):AgentModelOptionUi|null{return this.controller?.localPresetModel(preset,this.state.picker)||null;}
+  private presetSelected(preset:ModelPreset):boolean{
+    return this.presetOption(preset)!==null&&this.state.chat.profileId===preset.profileId&&this.state.chat.model===preset.modelId&&
+      this.controller?.reasoningChoices(this.state.chat.id).override===preset.effort;
+  }
+  private presetEnabled(preset:ModelPreset):boolean{
+    return !!this.controller&&!this.state.busy&&!this.saving&&!this.state.pickerPending&&!this.state.chat.active&&!this.state.chat.messageEdit&&
+      this.state.chat.queuedMessages.length===0&&this.presetOption(preset)!==null;
+  }
+  private presetKey(preset:ModelPreset,index:number):string{
+    return renderKey(preset.id,[this.state.chat.id,index,preset.name,preset.effort,this.presetOption(preset)?.displayName||'',this.presetEnabled(preset),this.presetSelected(preset)]);
+  }
+  @Builder private presetRow(preset:ModelPreset,index:number,conversationId:string){
+    Row({space:S.Dp8}){
+      Column({space:S.Dp2}){
+        Text(preset.name).fontSize(F.Headline1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+          .fontColor(this.presetSelected(preset)?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
+        Row({space:S.Dp4}){
+          Text(this.presetOption(preset)?.displayName||$r('app.string.model_presets_unavailable')).fontSize(F.Footnote1)
+            .fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+          Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+          Text(this.label(preset.effort)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+        }.width('100%')
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      if(this.presetSelected(preset)){
+        Image($r('app.media.ic_rounded_check')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_primary'))
+          .accessibilityText($r('app.string.ui_current_model_a0af8f'))
+      }
+    }.width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp11,bottom:S.Dp11}).constraintSize({minHeight:S.Dp44})
+      .enabled(this.presetEnabled(preset)).accessibilitySelected(this.presetSelected(preset)).id('model-preset-picker-row-'+index)
+      .onClick(()=>{void this.controller?.applyLocalModelPreset(conversationId,preset);})
+  }
+
+  private currentTarget():PresetTarget|null{
+    const owner=this.controller;if(!owner?.ports.modelPresets)return null;
+    const s=owner.snapshot(),chat=s.chat;
+    if(!s.ready||s.busy||s.pickerPending||chat.active||chat.queuedMessages.length||chat.messageEdit||s.sheet!=='models')return null;
+    const choice=owner.reasoningChoices(chat.id);if(choice.locked)return null;
+    const target:PresetTarget={profileId:chat.profileId,modelId:chat.model,effort:choice.override};
+    return owner.localPresetModel(target,s.picker)?target:null;
+  }
+  private async addPreset(name:string,target:PresetTarget,chatId:string,token:number):Promise<boolean>{
+    const owner=this.controller,store=owner?.ports.modelPresets;
+    if(!owner||!store||this.saving)return false;
+    const matches=():boolean=>{
+      const next=this.currentTarget();
+      return token===this.presetGeneration&&owner.snapshot().chat.id===chatId&&!!next&&
+        next.profileId===target.profileId&&next.modelId===target.modelId&&next.effort===target.effort;
+    };
+    if(!matches())return false;
+    this.saving=true;
+    try{
+      const result=await store.add(name,target,matches);
+      if(token!==this.presetGeneration)return false;
+      this.presets=result;try{this.scroller.scrollEdge(Edge.Top);}catch(_){}return true;
+    }finally{this.saving=false;}
+  }
+  private openName():void{
+    const target=this.currentTarget();if(!target||this.saving)return;
+    const chatId=this.state.chat.id,token=this.presetGeneration;
+    this.dialog=new CustomDialogController({builder:PresetNameDialog({title:$r('app.string.model_presets_save_title'),
+      initial:this.state.picker.selectedModel?.displayName||target.modelId,
+      onSave:(name:string)=>this.addPreset(name,target,chatId,token)}),customStyle:true});
+    this.dialog.open();
+  }
+  private async toggleAutoRead():Promise<void>{
+    const owner=this.controller;if(!owner||this.saving)return;
+    const state=owner.snapshot();
+    if(state.sheet!=='models'||!state.voice.ready||!state.voice.preferences.synthesis)return;
+    this.saving=true;
+    try{await owner.saveVoiceSettings({autoSpeak:!state.voice.preferences.autoSpeak});}
+    finally{this.saving=false;}
+  }
   aboutToAppear():void{this.sync();}
-  aboutToDisappear():void{this.opened=undefined;this.dragging=false;}
+  aboutToDisappear():void{this.dialog?.close();this.presetGeneration++;this.presetSession=false;this.opened=undefined;this.dragging=false;}
   private effortSnapshot():EffortSnapshot {
     const s=this.controller?.snapshot()||this.state;
     const choices=this.controller?.reasoningChoices(s.chat.id);
     return {chatId:s.chat.id,profileId:s.chat.profileId,modelId:s.chat.model,
-      locked:!choices||choices.locked||s.busy||s.chat.active||s.sheet!=='models',efforts:choices?.efforts||[]};
+      locked:!choices||choices.locked||s.busy||s.chat.active||!!s.pickerPending||s.sheet!=='models',efforts:choices?.efforts||[]};
   }
   private sync():void {
+    this.refreshEntries();this.syncPresets();
     const current=this.effortSnapshot();
     const choices=this.controller?.reasoningChoices(current.chatId);
     this.levels=pickerEffortLevels(current.efforts);
@@ -174,27 +295,59 @@ export struct AgentModelPicker {
           .fontSize(F.Body1).onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
           .margin({bottom:S.Dp8})
       }
-      Scroll(){
-        Column(){
-          if(!this.state.modelQuery.trim()){this.slider()}
-          ForEach(this.state.pickerGroups,(group:AgentModelProviderGroupUi)=>{
-            if(this.state.pickerGroups.length>1){
-              Text(group.providerName).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).width('100%')
+      List({scroller:this.scroller}){
+        if(!this.state.modelQuery.trim()){
+          if(this.levels.length>1){ListItem(){this.slider()}}
+          ForEach(this.presets,(preset:ModelPreset,index:number)=>{
+            ListItem(){this.presetRow(preset,index,this.state.chat.id)}
+          },(preset:ModelPreset,index:number)=>this.presetKey(preset,index))
+          if(this.controller?.ports.modelPresets){
+            ListItem(){
+              Row(){
+                Text($r('app.string.model_presets_save')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary'))
+              }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
+                .enabled(!this.saving&&!this.state.busy&&!this.state.pickerPending&&!this.state.chat.active&&
+                  !this.state.chat.messageEdit&&this.state.chat.queuedMessages.length===0&&!!this.state.picker.selectedModel)
+                .id('model-picker-save-preset').onClick(()=>this.openName())
+            }
+            ListItem(){Divider().color($r('app.color.eta_preference_divider')).margin({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})}
+          }
+        }
+        if(!this.state.pickerGroups.length){
+          ListItem(){Text($r('app.string.page_no_matching_model_found_ae7e96')).fontSize(F.Body2)
+            .fontColor($r('app.color.pang_text_tertiary')).width('100%').textAlign(TextAlign.Center).padding(S.Dp20)}
+        }
+        LazyForEach(this.dataSource,(entry:PickerEntry)=>{
+          ListItem(){
+            if(entry.model!==null){this.model(entry.model)}
+            else{
+              Text(entry.title).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).width('100%')
                 .padding({left:S.Dp12,top:S.Dp12,bottom:S.Dp4}).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
             }
-            ForEach(group.models,(model:AgentModelOptionUi)=>{
-              this.model(model)
-            },(model:AgentModelOptionUi)=>renderKey(model.id,model.displayName+':'+this.featureKey(model)+':'+this.selected(model)))
-          },(group:AgentModelProviderGroupUi)=>renderKey(group.providerId,group))
-          Divider().color($r('app.color.eta_preference_divider')).margin({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
+          }
+        },(entry:PickerEntry)=>renderKey(entry.key,entry))
+        ListItem(){Divider().color($r('app.color.eta_preference_divider')).margin({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})}
+        if(this.state.voice.ready&&this.state.voice.preferences.synthesis){
+          ListItem(){
+            Row(){
+              Text($r('app.string.eta_auto_read')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+              if(this.state.voice.preferences.autoSpeak){
+                Image($r('app.media.ic_rounded_check')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_primary'))
+              }
+            }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
+              .accessibilitySelected(this.state.voice.preferences.autoSpeak).enabled(!this.saving)
+              .id('model-picker-auto-read').onClick(()=>{void this.toggleAutoRead();})
+          }
+        }
+        ListItem(){
           Row(){
             Text($r('app.string.eta_manage_models_ellipsis')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
             Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_primary'))
           }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
             .id('manage-models').enabled(!this.state.busy&&!this.state.chat.active&&!this.saving)
             .onClick(()=>this.manage())
-        }.width('100%')
-      }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Auto)
+        }
+      }.id('model-preset-picker-list').width('100%').layoutWeight(1).scrollBar(BarState.Auto)
     }.width('100%').height('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16})
   }
 }

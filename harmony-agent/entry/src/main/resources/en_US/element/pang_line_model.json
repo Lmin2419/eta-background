@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "eta_auto_read",
+      "value": "Read replies aloud automatically"
+    },
+    {
+      "name": "model_presets_save",
+      "value": "Save as preset…"
+    },
+    {
       "name": "provider_i18n_custom_body",
       "value": "Custom request body"
     },

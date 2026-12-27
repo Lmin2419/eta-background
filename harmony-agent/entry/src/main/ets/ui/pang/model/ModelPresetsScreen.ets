@@ -1,7 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/ModelPresetsScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-// Built only with actual host-supplied persistent repository. Preset apply is intentionally not exposed
-// until there is one atomic local conversation preference operation.
+// The picker and settings screen share the validated preset name form.
 import { FoundationController,ShellState,emptyShellState } from '../../../core/foundation/controller';
 import { ModelPresetRepository,ModelPreset,PresetTarget,validPresetName,availablePresetModel,presetGroupRenderKey } from '../../../core/pang/model/modelPresets';
 import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
@@ -13,7 +12,7 @@ import { EtaDialogContent,MiuixDialogActions } from '../../eta/components/EtaDia
 import { EtaTextButton } from '../../eta/components/EtaControls';
 interface CapturedPresetTarget extends PresetTarget {chatId:string;currentEffort:ReasoningEffort|null}
 @CustomDialog
-struct PresetNameDialog{
+export struct PresetNameDialog{
   controller?:CustomDialogController;
   @Prop title:ResourceStr='';
   @Prop initial:string='';
@@ -122,7 +121,7 @@ export struct ModelPresetsScreen{
     const choice=owner.reasoningChoices(chat.id);
     if(!live.ready||live.busy||chat.active||chat.messageEdit||chat.queuedMessages.length||choice.locked||!chat.id||!chat.profileId||!chat.model)return null;
     // Settings empty-state saves the existing inherited/default policy, as on Android;
-    // picker-save of a specific effort is a separate future entry point.
+    // The model picker can save a specific effort independently.
     const target:CapturedPresetTarget={chatId:chat.id,profileId:chat.profileId,modelId:chat.model,effort:null,currentEffort:choice.override};
     return availablePresetModel(live.providers,live.picker,target)?target:null;
   }

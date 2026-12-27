@@ -74,5 +74,9 @@
   {
     "file": "model43-preset-picker-fit-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model45-picker-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
