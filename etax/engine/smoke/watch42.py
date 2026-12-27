@@ -7,7 +7,8 @@ import tempfile
 import time
 import zipfile
 
-from power42 import APP, VOICE, adb, clear_ui, guard, home, record, require, setup, shell, trial, wait
+from power42 import (APP, VOICE, adb, boot_ready, clear_ui, guard, home, launcher_package, record,
+                     require, setup, shell, trial, wait)
 
 NAME = "eta-key-0"
 DIR = "/data/local/tmp/" + NAME
@@ -125,6 +126,9 @@ def enable_fixture():
 def exercise(apk):
     setup("1")  # keep the OS power menu; the only assistant trigger here is the watcher
     home()
+    # A visible launcher and an unlocked user are prerequisites for all
+    # 30 presses. Do not start PANG or prime the alternative assistant route.
+    boot_ready(launcher_package(), mode="1")
     current = wait(shortcut_state, 15, "missing-consent-readback")
     require(current[1] == "OFF", "watch-not-opt-in")
     stage(apk)
