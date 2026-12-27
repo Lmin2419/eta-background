@@ -9,6 +9,21 @@ export interface DesktopReferenceWorkspace { id:string; title:string }
 export interface DesktopReferenceGroup { key:string; title:string; rows:DesktopReferenceRow[]; kind:string; expanded:boolean }
 export interface DesktopReferenceProjection { groups:DesktopReferenceGroup[]; results:DesktopReferenceRow[]; searching:boolean; showRecent:boolean }
 export const DESKTOP_RECENT_LIMIT=5;
+export type DesktopReferenceStatus = 'attention' | 'running' | 'none';
+// The original row gives attention precedence and shows unread only after the active status clears.
+export function referenceRowStatus(row:DesktopReferenceRow):DesktopReferenceStatus {
+  return row.attention?'attention':row.busy?'running':'none';
+}
+export function referenceRowShowsUnread(row:DesktopReferenceRow):boolean {
+  return row.unread&&referenceRowStatus(row)==='none';
+}
+// The fixed Android group hides the summary ring when expanded and never draws it on the archive header.
+export function referenceGroupStatus(group:DesktopReferenceGroup):DesktopReferenceStatus {
+  if(group.expanded||group.kind==='archived')return 'none';
+  if(group.rows.some(row=>row.attention))return 'attention';
+  return group.rows.some(row=>row.busy)?'running':'none';
+}
+
 export function referenceListed(row:DesktopReferenceRow):boolean { return !row.archived&&!row.blank&&!row.subagent; }
 export function referenceArchived(row:DesktopReferenceRow):boolean { return row.archived&&!row.blank&&!row.subagent; }
 function updatedOrder(a:DesktopReferenceRow,b:DesktopReferenceRow):number{return b.updatedAt-a.updatedAt;}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {desktopReferenceRows,desktopReferenceWorkspaces,projectDesktopReference,toggleDesktopReferenceGroup,DesktopReferenceRow,referenceListed} from '../../../entry/src/main/ets/core/pang/desktop/desktopReference';
+import {desktopReferenceRows,desktopReferenceWorkspaces,projectDesktopReference,toggleDesktopReferenceGroup,DesktopReferenceRow,referenceListed,referenceRowStatus,referenceRowShowsUnread,referenceGroupStatus} from '../../../entry/src/main/ets/core/pang/desktop/desktopReference';
 const ids=(rows:DesktopReferenceRow[])=>rows.map(r=>r.id);
 test('Android recent attention, busy, activity ordering and workspace pinned order; blank and archive excluded',()=>{
  const rows=desktopReferenceRows(), before=JSON.stringify(rows),p=projectDesktopReference(rows,desktopReferenceWorkspaces(),'',[]);
@@ -29,4 +29,30 @@ test('recent limit five, unknown workspace becomes other, group sorting does not
  const copy=JSON.stringify(rows),p=projectDesktopReference(rows,desktopReferenceWorkspaces(),'',[]);
  assert.equal(p.groups[0].rows.length,5);assert.deepEqual(ids(p.groups[0].rows).slice(0,2),['s1','s4']);
  assert.equal(p.groups.find(g=>g.kind==='other')?.rows.length,6);assert.equal(JSON.stringify(rows),copy);
+});
+
+test('Android display priority: attention before running, no unread dot alongside active status',()=>{
+ const sample=desktopReferenceRows()[0];
+ const both={...sample,attention:true,busy:true,unread:true};
+ assert.equal(referenceRowStatus(both),'attention');
+ assert.equal(referenceRowShowsUnread(both),false);
+ const running={...both,attention:false};
+ assert.equal(referenceRowStatus(running),'running');
+ assert.equal(referenceRowShowsUnread(running),false);
+ const idle={...running,busy:false};
+ assert.equal(referenceRowStatus(idle),'none');
+ assert.equal(referenceRowShowsUnread(idle),true);
+ assert.equal(referenceRowShowsUnread({...idle,unread:false}),false);
+});
+test('Android collapsed group summarizes attention or running in the fixed status slot, archive never does',()=>{
+ const rows=desktopReferenceRows();
+ const group=projectDesktopReference(rows,desktopReferenceWorkspaces(),'',[]).groups[1];
+ assert.equal(group.expanded,false);
+ assert.equal(referenceGroupStatus(group),'attention');
+ assert.equal(referenceGroupStatus({...group,expanded:true}),'none');
+ assert.equal(referenceGroupStatus({...group,kind:'archived'}),'none');
+ const running=group.rows.map(row=>({...row,attention:false}));
+ assert.equal(referenceGroupStatus({...group,rows:running}),'running');
+ assert.equal(referenceGroupStatus({...group,rows:running.map(row=>({...row,busy:false}))}),'none');
+ assert.equal(referenceGroupStatus({...group,rows:[]}),'none');
 });
