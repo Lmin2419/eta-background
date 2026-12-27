@@ -9,8 +9,8 @@ import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
-import { AgentModelPickerContent, ModelBrandMark } from './AgentModelPicker';
-import { AgentReasoningPicker } from './AgentReasoningPicker';
+import { AgentModelPicker } from '../../pang/model/AgentModelPicker';
+import { ModelBrandMark } from './ModelBrandMark';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { SelectedTextAttachmentButton } from '../../pang/media/SelectedTextAttachmentButton';
 
@@ -19,9 +19,7 @@ export struct AgentChatInputBar {
   @Prop @Watch('syncInput') state: ShellState = emptyShellState();
   controller: FoundationController | undefined = undefined;
   @State private text: string = '';
-  @State private quickVisible: boolean = false;
   @State private modelSheetVisible: boolean = false;
-  @State private inputTop: number = S.Dp0;
   private identity: string = '';
   private revision: number = -1;
   private selectionStart:number=-1;
@@ -35,25 +33,13 @@ export struct AgentChatInputBar {
     }
     // 回复真的开始了才收键盘；没发出去就留着让人改。
     if(this.sentFromKeyboard&&this.state.chat.active){this.sentFromKeyboard=false;hideKeyboard(this.getUIContext());}
-    const open=this.state.sheet==='models'&&!this.state.chat.active;
-    this.quickVisible=open&&modelCount(this.state.picker)<=M.ModelPopupLimit;
-    this.modelSheetVisible=open&&modelCount(this.state.picker)>M.ModelPopupLimit;
+    this.modelSheetVisible=this.state.sheet==='models'&&!this.state.chat.active;
   }
   private dismissPicker(): void { if(this.state.sheet==='models')this.controller?.back(); }
   private canSend(): boolean { return this.text.trim().length>0||!!this.state.chat.attachments?.length; }
   private primaryStop(): boolean { return this.state.chat.active&&!this.canSend(); }
   private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
-  private quickBaseHeight(): number {
-    const lineVp=this.getUIContext().px2vp(this.getUIContext().fp2px(F.Body2));
-    return modelCount(this.state.picker)*(lineVp+S.Dp26)+this.state.pickerGroups.length*S.Dp32+S.Dp12;
-  }
-  @Builder private quickModels() {
-    // The popup's own picker holds the actually loaded preset rows. Let that
-    // child determine its height instead of clipping it to the model-only estimate.
-    Column(){AgentModelPickerContent({state:this.state,controller:this.controller,
-      quickBaseVp:this.quickBaseHeight(),quickAvailableVp:this.inputTop-S.Dp24})}.width(M.ModelPopupWidth)
-  }
-  @Builder private sheetModels() { AgentModelPickerContent({state:this.state,isSheet:true,controller:this.controller}) }
+  @Builder private sheetModels(){AgentModelPicker({state:this.state,controller:this.controller})}
   @Builder private stop() {
     Button({type:ButtonType.Normal}) {
       Stack(){Image($r('app.media.pang_native_stop')).width(C.StopIconSize).height(C.StopIconSize).fillColor($r('app.color.miuix_on_surface'))}
@@ -166,7 +152,6 @@ export struct AgentChatInputBar {
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
         else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
-        AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
         if(this.canConverse()){this.converse()}
         if(this.state.voice.available&&this.state.voice.ready&&this.state.voice.preferences.recognition&&!this.state.chat.messageEdit){this.microphone()}
@@ -174,7 +159,8 @@ export struct AgentChatInputBar {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
-          .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model)).onClick(()=>this.controller?.chooseModel())
+          .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model))
+          .onClick(()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();})
         if(this.state.chat.active&&this.canSend()) { this.stop() }
         Button({type:ButtonType.Normal}) {
           Stack() {
@@ -195,9 +181,6 @@ export struct AgentChatInputBar {
     }.width('100%').padding({left:S.Dp10,right:S.Dp10,top:S.Dp8,bottom:S.Dp8})
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
-      .onAreaChange((_old,area)=>{const top=Number(area.globalPosition.y);if(this.inputTop!==top)this.inputTop=top;})
-      .bindPopup(this.quickVisible,{builder:this.quickModels,placement:Placement.TopRight,enableArrow:false,
-        popupColor:$r('app.color.miuix_surface'),onStateChange:(event)=>{if(!event.isVisible)this.dismissPicker();}})
       .bindSheet($$this.modelSheetVisible,this.sheetModels,{height:(M.SheetHeightFraction*100)+'%',showClose:false,
         title:{title:$r('app.string.model_picker_title')},backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.dismissPicker()})
   }

@@ -1,0 +1,30 @@
+{
+  "name":"model45-picker-in-app",
+  "page":"pages/FoundationPreview",
+  "steps":[
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"a11y":"切换模型，当前为 示例模型","enabled":true},"settle":2.5},
+    {"waitFor":{"id":"model-picker-save-preset","enabled":true},"timeout":10},
+    {"expect":{"id":"model-picker-option-示例推理模型"}},
+    {"expectMissing":{"id":"effort-slider"}},
+    {"tap":{"id":"model-picker-save-preset"},"settle":2.5},
+    {"waitFor":{"id":"model-preset-name","text":"示例模型"},"timeout":10},
+    {"tap":{"id":"model-preset-save","enabled":true},"settle":2.5},
+    {"waitFor":{"id":"model-preset-picker-row-0","enabled":true},"timeout":10},
+    {"expect":{"text":"沿用设置","within":{"id":"model-preset-picker-row-0"}}},
+    {"screenshot":"preset-saved-in-picker"},
+    {"tap":{"id":"model-picker-option-示例推理模型"},"settle":2.5},
+    {"waitFor":{"a11y":"切换模型，当前为 示例推理模型","enabled":true},"timeout":10},
+    {"expectMissing":{"id":"model-preset-picker-list"}},
+    {"tap":{"a11y":"切换模型，当前为 示例推理模型","enabled":true},"settle":2.5},
+    {"waitFor":{"id":"model-preset-picker-row-0","enabled":true},"timeout":10},
+    {"tap":{"id":"model-preset-picker-row-0"},"settle":2.5},
+    {"waitFor":{"a11y":"切换模型，当前为 示例模型","enabled":true},"timeout":10},
+    {"expectMissing":{"id":"model-preset-picker-list"}},
+    {"tap":{"a11y":"切换模型，当前为 示例模型","enabled":true},"settle":2.5},
+    {"waitFor":{"id":"manage-models","enabled":true},"timeout":10},
+    {"tap":{"id":"manage-models"},"settle":2.5},
+    {"waitFor":{"id":"provider-row-preview"},"timeout":10},
+    {"screenshot":"manage-real-providers"}
+  ]
+}
