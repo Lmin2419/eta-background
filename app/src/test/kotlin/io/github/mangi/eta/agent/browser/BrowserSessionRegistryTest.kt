@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.browser
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Looper
 import android.view.View
@@ -316,10 +317,7 @@ class BrowserSessionRegistryTest {
 
     private fun pumpUntil(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L)
-        while (!condition() && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5L)
-        }
+        awaitUntil(deadline, { condition() }) { shadowOf(Looper.getMainLooper()).idle() }
         assertTrue("异步浏览器操作未在期限内完成", condition())
     }
 

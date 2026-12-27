@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.content.Context
 import io.github.mangi.eta.agent.model.AgentMessage
 import io.github.mangi.eta.agent.model.ConversationTitleGenerator
@@ -339,10 +340,7 @@ class AgentAppStateConversationTitleTest {
 
     private fun awaitCondition(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!condition() && System.nanoTime() < deadline) {
-            ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS)
-            Thread.sleep(1)
-        }
+        awaitUntil(deadline, { condition() }) { ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS) }
         assertTrue("条件未在限定时间内满足", condition())
     }
 }

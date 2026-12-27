@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -31,7 +32,7 @@ class TaskEmpty38Test {
         val store = CommonTasksStore(app, scope)
         try {
             DeviceModeScreens.capture("task-empty38-editor", deviceMode = false, act = { panel ->
-                repeat(120) { if (store.busy) { Thread.sleep(5); panel.advance() } }
+                check(awaitFor(600, { !store.busy }) { panel.advance() })
                 panel.advance(12)
                 fun texts(id: Int) = panel.nodes().filter { node ->
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == app.getString(id) }

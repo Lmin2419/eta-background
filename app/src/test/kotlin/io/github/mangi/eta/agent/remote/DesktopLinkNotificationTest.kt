@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import android.app.NotificationManager
 import org.junit.Assert.assertEquals
@@ -87,7 +88,9 @@ class DesktopLinkNotificationTest {
             val service = controller.get()
             fun shown() = org.robolectric.util.ReflectionHelpers.getField<Any?>(service, "capsule") != null
             fun settle(expected: Boolean) {
-                repeat(200) { if (shown() != expected) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(10) } }
+                awaitFor(2_000, { shown() == expected }) {
+                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                }
                 assertEquals(expected, shown())
             }
             foreground.value = false

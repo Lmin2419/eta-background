@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.ask
 
+import io.github.mangi.eta.testing.awaitUntil
 import io.github.mangi.eta.agent.runtime.AgentConversationIdentity
 import io.github.mangi.eta.agent.runtime.AgentRunArchiveStore
 import io.github.mangi.eta.agent.runtime.AgentRuntimeWire
@@ -35,10 +36,7 @@ class AskHistory38Test {
         val scope = CoroutineScope(job + Dispatchers.Main.immediate)
         fun await(done: () -> Boolean) {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12)
-            while (!done() && System.nanoTime() < deadline) {
-                ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS)
-                Thread.sleep(1)
-            }
+            awaitUntil(deadline, { done() }) { ShadowLooper.idleMainLooper(10, TimeUnit.MILLISECONDS) }
             assertTrue(done())
         }
         try {

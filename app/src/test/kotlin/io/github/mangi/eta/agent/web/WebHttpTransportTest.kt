@@ -41,14 +41,19 @@ class WebHttpTransportTest {
     }
 
     @Test fun searchBudgetAlsoBoundsAStalledResponse() {
+        val requestFinished = java.util.concurrent.CountDownLatch(1)
         WebFixtureServer {
-            Thread.sleep(400)
+            requestFinished.await(1, java.util.concurrent.TimeUnit.SECONDS)
             WebFixtureResponse(body = "late response".toByteArray())
         }.use { server ->
             WebHttpTransport(OkHttpClient()).use { transport ->
-                assertEquals("WEB_TIMEOUT", assertThrows(WebRequestException::class.java) {
-                    transport.get(server.url(), timeoutMillis = 100)
-                }.code)
+                try {
+                    assertEquals("WEB_TIMEOUT", assertThrows(WebRequestException::class.java) {
+                        transport.get(server.url(), timeoutMillis = 100)
+                    }.code)
+                } finally {
+                    requestFinished.countDown()
+                }
             }
         }
     }

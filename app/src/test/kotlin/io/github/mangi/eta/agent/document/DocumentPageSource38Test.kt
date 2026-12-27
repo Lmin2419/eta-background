@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.document
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
@@ -37,14 +38,11 @@ class DocumentPageSource38Test {
             DocumentPreview(source.value, owner = null, draft = true, onClose = {})
         }
         fun awaitText(expected: String) {
-            repeat(120) {
-                panel.advance(2)
-                if (panel.nodes().any { node ->
-                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == expected }
-                    }) return
-                Thread.sleep(5)
-            }
-            error("Missing " + expected.take(32))
+            check(awaitFor(600, {
+                panel.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == expected }
+                }
+            }) { panel.advance(2) }) { "Missing " + expected.take(32) }
         }
         fun controls(label: Int) = panel.nodes().filter {
             activity.getString(label) in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()

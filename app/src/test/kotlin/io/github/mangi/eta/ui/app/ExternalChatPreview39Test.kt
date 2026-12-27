@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
@@ -42,10 +43,7 @@ class ExternalChatPreview39Test {
 
     private fun Stage3TestPanel.waitFor(label: String) {
         val deadline = System.nanoTime() + 8_000_000_000L
-        while (find(label) == null && System.nanoTime() < deadline) {
-            advance(2)
-            Thread.sleep(10)
-        }
+        awaitUntil(deadline, { find(label) != null }) { advance(2) }
         assertNotNull("Missing $label", find(label))
     }
 
@@ -95,7 +93,7 @@ class ExternalChatPreview39Test {
                 panel.tap("搬 1 段对话")
                 panel.waitFor("从 ChatGPT 或 Claude 搬对话")
                 val deadline = System.nanoTime() + 8_000_000_000L
-                while (staged() != initialStaging && System.nanoTime() < deadline) { panel.advance(2); Thread.sleep(10) }
+                awaitUntil(deadline, { staged() == initialStaging }) { panel.advance(2) }
                 assertEquals(listOf("fixture"), imported)
                 assertEquals("写完就删", initialStaging, staged())
                 panel.advance(25)

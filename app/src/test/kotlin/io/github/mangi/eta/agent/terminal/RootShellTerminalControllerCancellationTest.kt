@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
+import io.github.mangi.eta.testing.awaitUntil
 import io.github.mangi.eta.core.AgentLogger
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -129,23 +130,18 @@ class RootShellTerminalControllerCancellationTest {
 
     private fun waitForChildPid(pidFile: File, worker: Thread): Long {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-        while (System.nanoTime() < deadline) {
+        awaitUntil(deadline, {
             runCatching { pidFile.readText().trim().toLongOrNull() }
                 .getOrNull()
                 ?.let { pid -> return pid }
-            if (!worker.isAlive) break
-            Thread.sleep(10)
-        }
+            !worker.isAlive
+        })
         error("未观察到 sleep 子进程")
     }
 
     private fun waitUntilProcessExits(pid: Long): Boolean {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-        while (System.nanoTime() < deadline) {
-            if (!isProcessRunning(pid)) return true
-            Thread.sleep(10)
-        }
-        return !isProcessRunning(pid)
+        return awaitUntil(deadline, { !isProcessRunning(pid) })
     }
 
     private fun waitForAsyncResult(
@@ -153,7 +149,7 @@ class RootShellTerminalControllerCancellationTest {
         jobId: String,
     ): JSONObject {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
-        do {
+        awaitUntil(deadline, {
             val result = JSONObject(
                 controller.executeTool("terminal_job", JSONObject().put("action", "read")
                     .put("job_id", jobId)
@@ -163,8 +159,8 @@ class RootShellTerminalControllerCancellationTest {
                 )
             )
             if (!result.getBoolean("running")) return result
-            Thread.sleep(10)
-        } while (System.nanoTime() < deadline)
+            false
+        })
         error("async job 未在预期时间内结束")
     }
 

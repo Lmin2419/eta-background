@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.testing.awaitFor
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -99,7 +100,7 @@ class DesktopPlacement42Test {
                 live: Boolean = false,
                 expectedLink: DesktopBridgeClient.State = connected,
             ): DesktopCapsuleWindow? {
-                repeat(200) {
+                awaitFor(2_000, {
                     shadowOf(Looper.getMainLooper()).idle()
                     val window = getField<DesktopCapsuleWindow?>(controller.get(), "capsule")
                     val placed = window?.let { getField<CapsulePlacement>(it, "place") }
@@ -111,8 +112,8 @@ class DesktopPlacement42Test {
                         assertSame(expectedLink, link.value)
                         return window
                     }
-                    Thread.sleep(10)
-                }
+                    false
+                })
                 error("电脑胶囊未切换至 $reason，实况预期 $live")
             }
             fun expanded(window: DesktopCapsuleWindow) = getField<State<Boolean>>(window, "expanded").value
@@ -163,6 +164,7 @@ class DesktopPlacement42Test {
             }
             val pill = checkNotNull(await(CapsulePlacement.Reason.ANDROID_CHOSEN))
             open(pill)
+            val service = controller.get()
             val receiver = getField<android.content.BroadcastReceiver>(service, "screenReceiver")
             receiver.onReceive(service, android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF))
             await(null)

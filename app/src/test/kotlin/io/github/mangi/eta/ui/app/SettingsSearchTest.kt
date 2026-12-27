@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.view.PixelCopy
 import androidx.compose.foundation.clickable
@@ -273,11 +274,7 @@ class SettingsSearchTest {
         try {
             val future = executor.submit<T> { runBlocking { block() } }
             val end = System.nanoTime() + 30_000_000_000L
-            while (!future.isDone) {
-                check(System.nanoTime() < end) { "DataStore did not settle" }
-                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                Thread.sleep(5)
-            }
+            check(awaitUntil(end, { future.isDone }) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }) { "DataStore did not settle" }
             return future.get()
         } finally {
             executor.shutdownNow()

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -124,10 +125,7 @@ class SettingsPages36Test {
                 }
                 if (ready != null) {
                     val deadline = System.nanoTime() + 8_000_000_000L
-                    while (!ready() && System.nanoTime() < deadline) {
-                        Thread.sleep(25)
-                        panel.advance(4)
-                    }
+                    awaitUntil(deadline, { ready() }) { panel.advance(4) }
                     check(ready()) { "$name data not loaded on $mode" }
                     panel.advance(4)
                 }

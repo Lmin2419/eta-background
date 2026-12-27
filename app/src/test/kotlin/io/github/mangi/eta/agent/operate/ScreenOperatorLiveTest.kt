@@ -59,10 +59,10 @@ class ScreenOperatorLiveTest {
 
     private fun run(task: Task, new: Boolean, options: JSONObject): JSONObject {
         // 真机上量到的量级：点一下等界面稳定再读树约 0.7 秒，单独看一次屏约 0.3 秒，开应用约 1.5 秒。
-        val phone = FakePhone(actionMs = 700, lookMs = 300, launchMs = 1_500, blind = options.optString("blind").let { chosen ->
+        val controller = AgentRunController()
+        val phone = FakePhone(controller = controller, actionMs = 700, lookMs = 300, launchMs = 1_500, blind = options.optString("blind").let { chosen ->
             if (chosen == "all") FakePhone.ALL_APPS else chosen.split(',').filter { it.isNotBlank() }.toSet() })
         val config = config(options)
-        val controller = AgentRunController()
         val usage = RunUsageAccumulator()
         val small = RunUsageAccumulator()
         var smallMs = 0L

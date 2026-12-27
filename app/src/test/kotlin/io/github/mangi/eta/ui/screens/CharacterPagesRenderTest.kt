@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens
 
+import io.github.mangi.eta.testing.awaitFor
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -101,11 +102,7 @@ class CharacterPagesRenderTest {
         }
         try {
             panel.advance(60)
-            repeat(80) {
-                if (panel.texts().any { expect in it }) return@repeat
-                Thread.sleep(25)
-                panel.advance(4)
-            }
+            awaitFor(2_000, { panel.texts().any { expect in it } }) { panel.advance(4) }
             val texts = panel.texts()
             assertTrue("$name 缺少「$expect」：$texts", texts.any { expect in it })
             panel.capture(name)

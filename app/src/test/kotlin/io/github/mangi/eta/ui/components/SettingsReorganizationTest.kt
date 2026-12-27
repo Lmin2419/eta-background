@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
@@ -232,10 +233,7 @@ class SettingsReorganizationTest {
                 // Keep the UI write coroutine and its frame/looper callbacks moving while DataStore persists.
                 // Elapsed time never makes this pass; the deadline only diagnoses a missing write.
                 val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
-                while (!written.isCompleted && System.nanoTime() < deadline) {
-                    panel.advance()
-                    Thread.sleep(1)
-                }
+                awaitUntil(deadline, { written.isCompleted }) { panel.advance() }
                 assertTrue("The tapped completion preference was not persisted: expected=$expected", written.isCompleted)
                 val after = kotlinx.coroutines.runBlocking { written.await() }
                 assertEquals(expected, after)

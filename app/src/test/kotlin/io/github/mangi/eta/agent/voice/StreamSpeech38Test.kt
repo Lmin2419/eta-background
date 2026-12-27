@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Looper
 import io.github.mangi.eta.core.AppStrings
@@ -77,10 +78,7 @@ class StreamSpeech38Test {
         )
         fun waitFor(predicate: () -> Boolean) {
             val until = System.nanoTime() + 5_000_000_000L
-            while (!predicate() && System.nanoTime() < until) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(1)
-            }
+            awaitUntil(until, { predicate() }) { shadowOf(Looper.getMainLooper()).idle() }
             assertTrue(player.state.value.toString(), predicate())
         }
         try {
@@ -122,10 +120,11 @@ class StreamSpeech38Test {
             first.set(0L)
             val start = System.nanoTime()
             fun advanceTo(ms: Long) {
-                while ((System.nanoTime() - start) / 1_000_000 < ms) {
+                // 只在预设的语音事件点推进输入，等待期间继续处理播放更新。
+                val eventAt = start + ms * 1_000_000L
+                check(awaitUntil(start + 6_000_000_000L, { System.nanoTime() >= eventAt }) {
                     shadowOf(Looper.getMainLooper()).idle()
-                    Thread.sleep(2)
-                }
+                })
             }
             // 识别结果 100 ms，首句 300 ms，完整回答 1200 ms。只量假输出首次写入。
             advanceTo(100)
@@ -135,9 +134,8 @@ class StreamSpeech38Test {
             advanceTo(1200)
             if (reading != null) reading.update("上午。下午。", true)
             else controller.speak("answer", "上午。下午。", config, credentials)
-            while (first.get() == 0L && System.nanoTime() - start < 6_000_000_000L) {
+            awaitUntil(start + 6_000_000_000L, { first.get() != 0L }) {
                 shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(1)
             }
             assertTrue(first.get() >= start)
             return (first.get() - start) / 1_000_000

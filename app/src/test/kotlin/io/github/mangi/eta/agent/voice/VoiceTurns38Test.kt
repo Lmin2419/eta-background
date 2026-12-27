@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.testing.awaitUntil
 import android.app.Application
 import android.os.Looper
 import io.github.mangi.eta.data.model.SpeechCredentials
@@ -42,10 +43,7 @@ class VoiceTurns38Test {
         )
         fun waitFor(predicate: () -> Boolean) {
             val until = System.nanoTime() + 5_000_000_000L
-            while (!predicate() && System.nanoTime() < until) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(1)
-            }
+            awaitUntil(until, { predicate() }) { shadowOf(Looper.getMainLooper()).idle() }
             assertTrue(player.state.value.toString(), predicate())
         }
         try {

@@ -3,6 +3,7 @@ import android.content.Context;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.MotionEvent;
+import io.github.mangi.eta.testing.ConditionWait;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -35,7 +36,11 @@ public class VDriveInputReadinessTest {
         }
         @Override DisplayGeometry geometry(int did) { return new DisplayGeometry(1080, 2376, 0, did, 420); }
         @Override boolean hasTaskOnDisplay() { return true; }
-        @Override void sleepCancellable(long ms) throws Exception { checkCanceled(); Thread.sleep(Math.min(ms, 10)); }
+        @Override void sleepCancellable(long ms) throws Exception {
+            checkCanceled();
+            if (probes < readyAfter) ConditionWait.waitFor(Math.min(ms, 10), this::isTakenOver);
+            checkCanceled();
+        }
         @Override JSONObject proxyA11y(JSONObject request, int timeout) {
             try {
                 if ("input_state".equals(request.optString("cmd"))) return new JSONObject().put("ok", true).put("ready", ++probes >= readyAfter);
