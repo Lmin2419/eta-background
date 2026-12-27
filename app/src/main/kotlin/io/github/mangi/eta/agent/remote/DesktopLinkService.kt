@@ -85,12 +85,27 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private var glowWindowParams: WindowManager.LayoutParams? = null
     private var endPulseParams: WindowManager.LayoutParams? = null
     private val hiddenCapsules = HiddenCapsules()
+    private var displayOff = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    displayOff = true
+                    updateCapsule(emptyList())
+                    removeEndPulse()
+                }
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> displayOff = false
+                else -> return
+            }
+            placementRevision.value++
+        }
+    }
     private val orientation by lazy { OverlayOrientation(this) { placementRevision.value++ } }
     private var overlaySuppressed = false
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (capsule != null || glowView != null || endPulseView != null || started) placementRevision.value++
+        if (capsule != null || glowView != null || endPulseView != null || overlaySuppressed) placementRevision.value++
     }
 
     private val rotationWatcher by lazy {
@@ -136,6 +151,13 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         DesktopLinkSettings.init(this)
         Prefs.localAgentPreferences()?.registerOnSharedPreferenceChangeListener(placementListener)
+        displayOff = getSystemService(android.hardware.display.DisplayManager::class.java)
+            .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_OFF
+        androidx.core.content.ContextCompat.registerReceiver(this, screenReceiver, android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         ensureChannels(this)
         startInForeground(buildOngoing(LinkSummary()))
         DesktopBridge.acquire(this)
@@ -155,7 +177,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 val yield = phoneLive != null || phoneOpen || otherLiveShowing()
                 // 你正看着 PANG 时悬浮胶囊也收起：App 里已经列着同一条任务，再叠一个会挡住标题（2026122206）。
                 val current = summarize(state, sessions, prefs)
-                hiddenCapsules.update(current.runningIds, inApp)
+                // 重连时 runningIds 只是暂时为空，不能把断线误当成任务已结束。
+                if (inApp || current.phase == Phase.Connected) hiddenCapsules.update(current.runningIds, inApp)
                 current.let { if (yield) it.copy(fluidCloud = false, capsule = false) else it }
                     .let { if (inApp) it.copy(capsule = false) else it } to revision
             }.distinctUntilChanged().collect { (summary, _) ->
@@ -168,7 +191,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 if (summary.runningIds.isEmpty()) orientation.clear() else rotationWatcher.start()
                 val visible = summary.runningIds.zip(summary.running) { id, title -> DesktopCapsuleTask(id, title) }
                     .filterNot { it.id in hiddenCapsules }
-                overlaySuppressed = orientation.check(capsule?.covered == true) ||
+                overlaySuppressed = displayOff || orientation.check(capsule?.covered == true) ||
                     (summary.runningIds.isNotEmpty() && visible.isEmpty())
                 if (overlaySuppressed) removeEndPulse()
                 glowWanted.value = summary.glow && !overlaySuppressed
@@ -216,6 +239,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     override fun onDestroy() {
         Prefs.localAgentPreferences()?.unregisterOnSharedPreferenceChangeListener(placementListener)
+        unregisterReceiver(screenReceiver)
         rotationWatcher.stop()
         orientation.clear()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
