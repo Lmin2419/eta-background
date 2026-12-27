@@ -82,13 +82,13 @@ export class ProviderEditor {
   toggleModelSelection(id:string):void{if(this.state.busy)return;this.state.modelSelection=this.state.modelSelection.includes(id)?this.state.modelSelection.filter(x=>x!==id):this.state.modelSelection.concat(id);this.publish();}
   toggleAllModels():void{const ids=this.models().map(m=>m.id);const all=ids.length>0&&ids.every(id=>this.state.modelSelection.includes(id));this.state.modelSelection=all?this.state.modelSelection.filter(id=>!ids.includes(id)):[...new Set([...this.state.modelSelection,...ids])];this.publish();}
   deleteSelectedModels():void{if(this.state.busy)return;for(const id of this.state.modelSelection)this.removeModel(id);this.state.selectionMode=false;this.publish();}
-  editModel(previous:string,id:string,name:string,context:string,vision:boolean,capabilities?:ModelCapabilityEdit):boolean{
+  editModel(previous:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities?:ModelCapabilityEdit):boolean{
     if(this.state.busy)return false;id=id.trim();if(!id||id.length>256){this.state.error='模型 ID 无效';this.publish();return false;}
     if(contextWindowInputError(context)){this.state.error='上下文窗口必须是正整数';this.publish();return false;}
     if(id!==previous&&this.state.draft.models.includes(id)){this.state.error='模型 ID 已存在';this.publish();return false;}
     const prior=this.state.draft.metadata?.find(m=>m.id===previous);this.state.draft.models=this.state.draft.models.map(m=>m===previous?id:m);
     if(!previous)this.addModel(id);if(this.state.draft.model===previous)this.state.draft.model=id;
-    this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==previous&&m.id!==id).concat([{...prior,...capabilities,id,name:name.trim()||id,contextWindow:Number(context.trim()),vision,source:prior?.source||'custom'}]);this.cache();this.publish();return true;
+    this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==previous&&m.id!==id).concat([{...prior,...capabilities,id,name:name.trim()||id,contextWindow:Number(context.trim()),...(vision!==undefined?{vision}:{}),source:prior?.source||'custom'}]);this.cache();this.publish();return true;
   }
   enableModel(id:string,enabled:boolean):void{if(this.state.busy)return;const prior=this.state.draft.metadata?.find(m=>m.id===id);this.state.draft.metadata=(this.state.draft.metadata||[]).filter(m=>m.id!==id).concat([{...prior,id,name:prior?.name||id,source:prior?.source||'custom',enabled}]);this.cache();this.publish();}
   flag(field: ProviderFlag, value: boolean): void {
