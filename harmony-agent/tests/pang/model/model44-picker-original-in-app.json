@@ -157,12 +157,19 @@
       "dump": "preset-picker-all-rows-before-direct-selection"
     },
     {
+      "expect": {
+        "id": "model-picker-option-preview:示例推理模型",
+        "within": {
+          "id": "model-preset-picker-list"
+        }
+      }
+    },
+    {
       "waitFor": {
         "text": "示例推理模型",
         "within": {
-          "id": "model-preset-picker-list"
-        },
-        "id": "model-picker-option-preview:示例推理模型"
+          "id": "model-picker-option-preview:示例推理模型"
+        }
       },
       "timeout": 10
     },
@@ -170,9 +177,8 @@
       "tap": {
         "text": "示例推理模型",
         "within": {
-          "id": "model-preset-picker-list"
-        },
-        "id": "model-picker-option-preview:示例推理模型"
+          "id": "model-picker-option-preview:示例推理模型"
+        }
       }
     },
     {

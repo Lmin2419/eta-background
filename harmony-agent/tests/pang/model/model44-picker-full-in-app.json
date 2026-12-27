@@ -29,7 +29,8 @@
     },
     {
       "tap": {
-        "id": "eta-model-switch"
+        "a11y": "切换模型，当前为 fixture-reasoning",
+        "enabled": true
       }
     },
     {
@@ -127,7 +128,8 @@
     },
     {
       "tap": {
-        "id": "eta-model-switch"
+        "a11y": "切换模型，当前为 fixture-extra",
+        "enabled": true
       }
     },
     {
@@ -161,7 +163,8 @@
     },
     {
       "tap": {
-        "id": "eta-model-switch"
+        "a11y": "切换模型，当前为 fixture-reasoning",
+        "enabled": true
       }
     },
     {
