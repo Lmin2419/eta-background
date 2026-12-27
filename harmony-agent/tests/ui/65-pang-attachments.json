@@ -1,0 +1,23 @@
+{
+  "name": "65-pang-attachments",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {"waitFor":{"id":"pang-attachment-preview-add"},"timeout":20},
+    {"tap":{"id":"pang-attachment-preview-add"}},
+    {"expect":{"id":"pang-attachment-pick-image","enabled":true}},
+    {"expect":{"id":"pang-attachment-pick-camera","enabled":true}},
+    {"tap":{"id":"pang-attachment-pick-file"}},
+    {"waitFor":{"text":"demo.txt"}},
+    {"screenshot":"draft-attachment"},
+    {"tap":{"id":"eta-composer"},"expectChange":false},
+    {"type":"read"},
+    {"tap":{"id":"eta-send","enabled":true}},
+    {"waitFor":{"contains":"这是预览数据"},"timeout":15},
+    {"waitFor":{"a11y":"复制"},"timeout":15},
+    {"tap":{"text":"demo.txt"}},
+    {"expect":{"id":"pang-attachment-page","text":"Synthetic attachment text."}},
+    {"screenshot":"history-attachment"},
+    {"tap":{"id":"pang-attachment-close"}},
+    {"expectMissing":{"id":"pang-attachment-page"}}
+  ]
+}

@@ -11,6 +11,7 @@ import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
 import { AgentModelPickerContent, ModelBrandMark } from './AgentModelPicker';
 import { AgentReasoningPicker } from './AgentReasoningPicker';
+import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { SelectedTextAttachmentButton } from '../../pang/media/SelectedTextAttachmentButton';
 
 @Component
@@ -36,7 +37,7 @@ export struct AgentChatInputBar {
     this.modelSheetVisible=open&&modelCount(this.state.picker)>M.ModelPopupLimit;
   }
   private dismissPicker(): void { if(this.state.sheet==='models')this.controller?.back(); }
-  private canSend(): boolean { return this.text.trim().length>0; }
+  private canSend(): boolean { return this.text.trim().length>0||!!this.state.chat.attachments?.length; }
   private primaryStop(): boolean { return this.state.chat.active&&!this.canSend(); }
   private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
   private quickBaseHeight(): number {
@@ -59,6 +60,7 @@ export struct AgentChatInputBar {
   }
   @Builder private composer() {
     Column() {
+      if(this.state.chat.attachments?.length){ChatAttachmentStrip({controller:this.controller,refs:this.state.chat.attachments||[],draft:true})}
       TextArea({text:this.text,placeholder:this.state.chat.active?$r('app.string.chat_eta_working'):$r('app.string.chat_input_hint')})
         .id('eta-composer').fontSize(F.Body1).lineHeight(C.InputLineHeight).fontColor($r('app.color.miuix_on_surface'))
         .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
@@ -72,7 +74,7 @@ export struct AgentChatInputBar {
           }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
-        else { SelectedTextAttachmentButton({owner:this.state.chat.id}) }
+        else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
         AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
         Button({type:ButtonType.Normal}) {

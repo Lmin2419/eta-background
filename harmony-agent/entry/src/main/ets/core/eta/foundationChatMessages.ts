@@ -8,7 +8,9 @@ export function foundationChatMessages(rows:MessageRow[],previous:AgentChatMessa
   const result:AgentChatMessageUi[]=[];
   function add(value:AgentChatMessageUi):void {const before=old.get(value.id);result.push(before&&JSON.stringify(before)===JSON.stringify(value)?before:value);}
   for(const row of rows){
-    add(userMessage(row.id+'-user',row.request));
+    const user=userMessage(row.id+'-user',row.request);
+    if(row.attachments?.length)user.attachments=row.attachments;
+    add(user);
     if(row.reasoning||(row.active&&!row.reply&&!toolSteps?.has(row.id)))add(thinkingMessage(row.id+'-thinking',row.reasoning,row.active&&!row.reply));
     // Optional display-only metadata; all execution/queue projections continue using the default empty map.
     for(const step of toolSteps?.get(row.id)||[])add(step);
