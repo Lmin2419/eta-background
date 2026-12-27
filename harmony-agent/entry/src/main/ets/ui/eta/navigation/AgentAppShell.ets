@@ -32,9 +32,15 @@ import { ConversationDocument } from '../../../core/conversations';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
 import { ConversationSidePaneScaffold } from '../components/ConversationSidePaneScaffold';
 import { AgentTopBar } from './AgentTopBar';
+import { PangLinePage, linePageIdentity, linePageFromIdentity } from '../../../core/pang/base/linePages';
+import { PangLinePages } from '../../pang/base/PangLinePages';
 import { PangLocalSearch } from '../../pang/shell/PangLocalSearch';
 import { PangSettingsCategoryKey, PangSettingsAvailability, availableShellSettingRows, availableSettingsCategories } from '../../../core/pang/shell/settingsCategories';
 import { productChatProcessWitness } from '../../../platform/ChatProduct';
+
+/** 还没搬进各条线的老页面。新页面走 linePages，不再加到这里。 */
+const SPECIAL_SCREENS:Record<string,string>={'diagnostics':'HarmonyDiagnostics','phoneOps':'HarmonyPhoneOps','probe':'PangProbe','tasks':'PangTasks','gallery':'PangGallery',
+  'localImport':'LocalConversationImport','localUsage':'PangUsage','backupInventory':'PangBackupInventory','localRoles':'PangLocalRoles','localDiagnostics':'PangLocalDiagnostics','projects':'PangProjects'};
 
 @Component
 export struct AgentAppShell {
@@ -76,7 +82,7 @@ export struct AgentAppShell {
   }
   private settingAvailability():PangSettingsAvailability{
     return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,
-      localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true};
+      localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true,linePages:this.localPanelsReady()};
   }
   private localCategory():PangSettingsCategoryKey|''{const panel=this.state.localPanel;return panel?.kind==='settingsCategory'?panel.category:'';}
   private localPanelDestination():string{
@@ -109,28 +115,20 @@ export struct AgentAppShell {
     this.sheetVisible = this.state.sheet === 'catalog';
     const routes = this.state.routes.slice(1);
     const localIdentity=this.localPanelIdentity();
-    const key = routes.map(encodeRoute).join('\n') + (this.state.screen === 'diagnostics' ? '\nHarmonyDiagnostics' : '') + (this.state.screen === 'phoneOps' ? '\nHarmonyPhoneOps' : '') + (this.state.screen === 'probe' ? '\nPangProbe' : '') + (this.state.screen === 'tasks' ? '\nPangTasks' : '') + (this.state.screen === 'gallery' ? '\nPangGallery' : '') + (this.state.screen === 'localImport' ? '\nLocalConversationImport' : '') + (this.state.screen === 'projects' ? '\nPangProjects' : '') + (this.state.screen === 'localUsage' ? '\nPangUsage' : '') + (this.state.screen === 'localDiagnostics' ? '\nPangLocalDiagnostics' : '') + (this.state.screen === 'localRoles' ? '\nPangLocalRoles' : '') + (this.state.screen === 'backupInventory' ? '\nPangBackupInventory' : '')+(localIdentity?'\n'+localIdentity:'');
+    const special=SPECIAL_SCREENS[this.state.screen]||'';
+    const pages=this.state.linePages.map((page:PangLinePage,depth:number)=>linePageIdentity(page,depth));
+    const key=[...routes.map(encodeRoute),special,localIdentity,...pages].join('\n');
     if (key === this.pathKey) return;
     this.pathKey = key;
     this.syncing = true;
     const existing = this.pathStack.getPathStack();
-    const paths: NavPathInfo[] = routes.map(route => {
-      const identity = encodeRoute(route);
-      const retained = existing.find(path => path.name === route.name && path.param === identity);
-      return retained || new NavPathInfo(route.name, identity, () => { this.nativePop(identity); });
-    });
-    if (this.state.screen === 'diagnostics') paths.push(new NavPathInfo('HarmonyDiagnostics', '', () => { this.nativePop('HarmonyDiagnostics'); }));
-    if (this.state.screen === 'phoneOps') paths.push(new NavPathInfo('HarmonyPhoneOps', '', () => { this.nativePop('HarmonyPhoneOps'); }));
-    if (this.state.screen === 'probe') paths.push(new NavPathInfo('PangProbe', '', () => { this.nativePop('PangProbe'); }));
-    if (this.state.screen === 'tasks') paths.push(new NavPathInfo('PangTasks', '', () => { this.nativePop('PangTasks'); }));
-    if (this.state.screen === 'gallery') paths.push(new NavPathInfo('PangGallery', '', () => { this.nativePop('PangGallery'); }));
-    if (this.state.screen === 'localImport') paths.push(new NavPathInfo('LocalConversationImport', '', () => { this.nativePop('LocalConversationImport'); }));
-    if (this.state.screen === 'localUsage') paths.push(new NavPathInfo('PangUsage', '', () => { this.nativePop('PangUsage'); }));
-    if (this.state.screen === 'backupInventory') paths.push(new NavPathInfo('PangBackupInventory', '', () => { this.nativePop('PangBackupInventory'); }));
-    if (this.state.screen === 'localRoles') paths.push(new NavPathInfo('PangLocalRoles', '', () => { this.nativePop('PangLocalRoles'); }));
-    if (this.state.screen === 'localDiagnostics') paths.push(new NavPathInfo('PangLocalDiagnostics', '', () => { this.nativePop('PangLocalDiagnostics'); }));
-    if (this.state.screen === 'projects') paths.push(new NavPathInfo('PangProjects', '', () => { this.nativePop('PangProjects'); }));
-    if(localIdentity)paths.push(new NavPathInfo(this.localPanelDestination(),localIdentity,()=>{this.nativePop(localIdentity);}));
+    // 没变的那几层沿用原来的，返回时下面的页还停在离开的位置。
+    const path=(name:string,identity:string):NavPathInfo=>
+      existing.find(item=>item.name===name&&item.param===identity)||new NavPathInfo(name,identity,()=>{this.nativePop(identity);});
+    const paths:NavPathInfo[]=routes.map(route=>path(route.name,encodeRoute(route)));
+    if(special)paths.push(path(special,special));
+    if(localIdentity)paths.push(path(this.localPanelDestination(),localIdentity));
+    for(const identity of pages)paths.push(path(identity,identity));
     this.pathStack.setPathStack(paths);
     this.syncing = false;
   }
@@ -138,8 +136,11 @@ export struct AgentAppShell {
     if (this.syncing) return;
     this.pathKey = '';
     if(identity.startsWith('PangLocalPanel:')){if(identity===this.localPanelIdentity())this.controller?.back();return;}
+    const pages=this.state.linePages;
+    if(linePageFromIdentity(identity)){if(pages.length&&linePageIdentity(pages[pages.length-1],pages.length-1)===identity)this.controller?.back();return;}
     const route = this.state.routes[this.state.routes.length - 1];
-    if (identity === 'PangBackupInventory' ? this.state.screen === 'backupInventory' : identity === 'PangLocalRoles' ? this.state.screen === 'localRoles' : identity === 'PangUsage' ? this.state.screen === 'localUsage' : identity === 'PangLocalDiagnostics' ? this.state.screen === 'localDiagnostics' : identity === 'PangProjects' ? this.state.screen === 'projects' : identity === 'LocalConversationImport' ? this.state.screen === 'localImport' : identity === 'PangGallery' ? this.state.screen === 'gallery' : identity === 'PangTasks' ? this.state.screen === 'tasks' : identity === 'PangProbe' ? this.state.screen === 'probe' : identity === 'HarmonyPhoneOps' ? this.state.screen === 'phoneOps' : identity === 'HarmonyDiagnostics' ? this.state.screen === 'diagnostics' : route !== undefined && encodeRoute(route) === identity) this.controller?.back();
+    const special=SPECIAL_SCREENS[this.state.screen]||'';
+    if(special?identity===special:route!==undefined&&encodeRoute(route)===identity)this.controller?.back();
   }
   @Builder private error() {
     if (this.state.error) {
@@ -188,7 +189,8 @@ export struct AgentAppShell {
       Column() {
         this.error()
         Column() {
-          if (name === AppRouteName.ModelProviders) { ModelProviderListScreen({ state: this.state, controller: this.controller }) }
+          if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, controller:this.controller, page:linePageFromIdentity(name) }) }
+          else if (name === AppRouteName.ModelProviders) { ModelProviderListScreen({ state: this.state, controller: this.controller }) }
           else if (name === AppRouteName.ModelProviderDetail || name === AppRouteName.ModelProviderNew) { ModelProviderDetailScreen({ state: this.state, controller: this.controller }) }
           else if (name === AppRouteName.CommunityCatalog) { CommunityCatalogScreen({state:this.state,controller:this.controller}) }
           else if (name === AppRouteName.CommunityCatalogProvider) { CommunityCatalogProviderScreen({state:this.state,controller:this.controller}) }
@@ -261,7 +263,7 @@ export struct AgentAppShell {
     return 'chat';
   }
   private showHub(): boolean {
-    return this.state.ready && !this.state.localPanel && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
+    return this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {
@@ -269,7 +271,7 @@ export struct AgentAppShell {
   }
   @Builder private navigationBody() {
     Navigation(this.pathStack) {
-      ConversationSidePaneScaffold({ isOpen: this.state.drawer, isCurrent: this.state.screen === 'chat' && !this.state.localPanel,
+      ConversationSidePaneScaffold({ isOpen: this.state.drawer, isCurrent: this.state.screen === 'chat' && !this.state.localPanel && !this.state.linePages.length,
         pane: () => { this.pane(); }, content: () => { this.homeContent(); }, onOpenChange: (open: boolean) => this.controller?.drawer(open) })
     }.mode(NavigationMode.Stack).hideTitleBar(true).navDestination(this.destination)
       .width('100%').layoutWeight(1).backgroundColor($r('app.color.miuix_background'))

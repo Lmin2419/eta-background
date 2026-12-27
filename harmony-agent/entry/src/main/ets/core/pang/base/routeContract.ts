@@ -1,6 +1,6 @@
 // PANG 41 local navigation metadata. Android reference AppRoute.kt:
 // bc97071646536047e93e2c1f2ca8a19f68e89816; read-only names/presentation contract.
-// No route execution, dynamic provider, external target or capability integration.
+// 每条线的页面从这里登记，照 docs/43 第 3 节接进应用。
 export const PANG_SETTINGS_CATEGORY_KEYS = [
   'Models','Conversation','Tools','PhoneTasks','Computer','Assistant',
   'Permissions','General','About'
@@ -41,6 +41,10 @@ export interface PangRouteDeclaration {
   readonly argument: 'none'|'local-id'|'category'|'local-id-optional'|'reserved-typed';
   readonly available: boolean;
   readonly existingLocalCallback: PangExistingLocalCallback|null;
+  /** 页面已经写在自己那条线的 <线>Pages.ets 里，可以打开。 */
+  readonly linePage?: true;
+  /** 这一页在设置里对应哪一行（安卓 SettingsCategory.kt 的字符串名）；页面能打开了，那一行才出现。 */
+  readonly settingsRow?: string;
 }
 export function isPangSettingsCategoryKey(value:unknown):value is PangSettingsCategoryKey{
   return typeof value==='string' && PANG_SETTINGS_CATEGORY_KEYS.some(key=>key===value);

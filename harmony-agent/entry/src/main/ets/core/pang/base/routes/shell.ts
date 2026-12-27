@@ -5,7 +5,7 @@ export const SHELL_ROUTES:readonly PangRouteDeclaration[] = [
   {name:'AppearanceSettings',line:'shell',presentation:'window',argument:'none',available:true,existingLocalCallback:'appearance'},
   {name:'SettingsCategory',line:'shell',presentation:'window',argument:'category',available:false,existingLocalCallback:null},
   {name:'SettingsSearch',line:'shell',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
-  {name:'Permissions',line:'shell',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
+  {name:'Permissions',line:'shell',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'ui_permission_health_3048bb'},
   {name:'Onboarding',line:'shell',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
   {name:'AssistantSettings',line:'shell',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
 ];

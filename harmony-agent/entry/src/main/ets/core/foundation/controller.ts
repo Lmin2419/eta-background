@@ -28,7 +28,10 @@ import { FoundationChatRuntime } from './chatRuntime';
 import { ProviderEditor, ProviderEditorState } from './providerEditor';
 import { EtaShellNavigation, Screen, Sheet, PangLocalPanel } from '../eta/etaShellNavigation';
 import { AppRoute, AppRouteName } from '../eta/routes';
-import { PangSettingsCategoryKey } from '../pang/base/routeContract';
+import { PangAndroidRouteName, PangSettingsCategoryKey } from '../pang/base/routeContract';
+import { PangLinePage } from '../pang/base/linePages';
+import { ModelPresetRepository } from '../pang/model/modelPresets';
+import { ChatTools } from './chatTools';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
@@ -64,7 +67,7 @@ export interface ShellState {
   mcp:McpUiState;
   memory:MemoryUiState;
   runtimePreferences:RuntimePreferences;
-  catalog:CommunityCatalogState;selectedProviderId:string;language:string; appearance:AppearanceSettings; paneMutation:PaneMutation|null; paneGroups:ConversationDrawerGroup[]; mutation:MessageMutation|null; routes: AppRoute[]; ready: boolean; busy: boolean; error: string; screen: Screen; drawer: boolean; sheet: Sheet; localPanel:PangLocalPanel|null;
+  catalog:CommunityCatalogState;selectedProviderId:string;language:string; appearance:AppearanceSettings; paneMutation:PaneMutation|null; paneGroups:ConversationDrawerGroup[]; mutation:MessageMutation|null; routes: AppRoute[]; ready: boolean; busy: boolean; error: string; screen: Screen; drawer: boolean; sheet: Sheet; localPanel:PangLocalPanel|null; linePages:PangLinePage[];
   conversations: ConversationSummary[]; search: string; providers: ModelProfile[]; providerSearch: string;
   chat: ChatView; editor: ProviderEditorState; choices: ModelChoice[]; modelQuery: string;
   picker: AgentModelPickerUiState; pickerGroups: AgentModelProviderGroupUi[]; pickerFilter: string | null; pickerPending: string | null; contextUsage: AgentContextUsageUi;
@@ -74,6 +77,9 @@ export interface FoundationDependencies {
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; uuid(): string;
   /** Optional so tests and the preview can run without a persistent log. */
+  modelPresets?:ModelPresetRepository;
+  /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
+  chatTools?:(conversationId:string)=>ChatTools|undefined;
   mcp?:McpServerRepository;mcpTransport?:()=>McpTransport;
   memory?:AgentMemoryRepository;localRoles?:PangLocalRoleRepository;runtimePreferences?:RuntimePreferencesRepository;communityCatalog?:CommunityCatalogRepository;language?:()=>string; setLanguage?:(language:string)=>void; appearance?:AppearanceSettingsRepository;
   paneDate?:()=>PaneDateContext; exportLabels?:()=>ExportLabels; exportName?:(title:string)=>string; exportMarkdown?:(fileName:string,markdown:string)=>Promise<boolean>; noticeSearch?:(query:string)=>import('../eta/model/conversation').SystemNoticeCode[];
@@ -82,7 +88,7 @@ export interface FoundationDependencies {
   continueCurrentTextInBackground?: boolean;
 }
 export function emptyShellState(): ShellState {
-  return {mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
+  return {mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, linePages:[], conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
     chat: { queuedMessages:[],messageEdit:null,id: '', title: '新对话', input: '', inputVersion: 0, rows: [], messages: [], failedRetryNoticeIds:[], model: '', provider: '', profileId: '', active: false, phase: '', error: '', followBottom: true, scroll: 0 },
     editor: { headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[],draft: { id: '', name: '我的模型', baseUrl: '', apiKey: '', model: '', models: [], rememberKey: false, screenshots: false, allowInsecureHttp: false, streaming: true, protocol: 'chat_completions' }, busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' } };
 }
@@ -120,7 +126,7 @@ export class FoundationController {
     this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
     this.editor = new ProviderEditor(ports.profiles, ports.drafts, () => ports.transport(), () => this.changed());
     this.community=ports.communityCatalog?new CommunityCatalogStore(ports.communityCatalog,async draft=>(await ports.profiles.save(draft,'',false)).id,()=>this.changed()):undefined;
-    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences());
+    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id));
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   changed(): void { const isMcp=this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
@@ -167,7 +173,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel,
+      mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { queuedMessages:this.queueStates.get(id)||[],messageEdit,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:Revision.visibleMessagesForEdit(messages,messageEdit?.targetMessageId||null), failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
@@ -259,6 +265,11 @@ export class FoundationController {
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
   openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
+  /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
+  openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
+    if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
+    this.error='';this.changed();return true;
+  }
   // Explicit local Settings leaf navigation only. These do not invoke a picker,
   // copy, import, restore, role mutation or any remote/platform service.
   private localSettingsEntryAllowed(category:PangSettingsCategoryKey):boolean{
@@ -292,6 +303,7 @@ export class FoundationController {
   }
   back(): boolean {
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
+    if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){this.navigation.back();this.changed();return true;}
     // Back closes the existing local confirmation before it can pop its owning panel.
     if(this.navigation.localPanel&&this.paneMutation){this.dismissPaneMutation();return true;}
     if(this.navigation.localPanel&&this.mutation){this.dismissMessageMutation();return true;}
@@ -490,7 +502,7 @@ export class FoundationController {
     if(!expectedConversationId||expectedConversationId!==selectedId||!noticeId)return false;
     const allowed=failedNoticeRetryAllowed({ready:this.ready,busy:this.busy,active:this.runtime.active(selectedId),
       editing:this.edits.has(selectedId),mutationPending:!!(this.mutation||this.paneMutation),
-      visible:this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&this.navigation.sheet==='none',actionsEnabled:true});
+      visible:this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&this.navigation.linePages.size===0&&this.navigation.sheet==='none',actionsEnabled:true});
     if(!allowed)return false;
     const selected=this.ports.chats.get(selectedId);
     if(!selected||!ordinaryFailedRetryHistory(selected,selectedId))return false;

@@ -95,6 +95,19 @@ SHELL_KEYS = {'eta_good_morning','eta_good_afternoon','eta_good_evening','eta_ne
               'appearance_title','route_settings','route_skills','focus_send','eta_clear_search','hig_settings_search','history_recent','eta_turn_process','context_usage_ring'}
 
 
+LINES = ('shell','chat','model','library','data','media','tasks','tools','desktop')
+def line_keys():
+    # 各条线要用的安卓文案：scripts/eta-port/pang-keys/<线>.txt，一行一个字符串名，# 开头是注释。
+    # 各自生成 pang_line_<线>.json，几条线同时加不会改到同一个文件。
+    result={}
+    for line in LINES:
+        path=PROJECT/'scripts/eta-port/pang-keys'/(line+'.txt')
+        rows=[row.strip() for row in path.read_text().splitlines()] if path.exists() else []
+        result[line]=[row for row in rows if row and not row.startswith('#')]
+        if len(set(result[line]))!=len(result[line]): raise ValueError('重复的文案名：'+path.name)
+    return result
+
+
 def legacy_json(relative):
     # Compatibility resources are pinned to the pre-port Harmony baseline, not
     # whatever previous generated values happen to be on disk.
@@ -133,6 +146,11 @@ def current_strings(root, output, check):
     # Add only the shell surface's new resources, with an explicit three-language match.
     common = set.intersection(*(set(v[0]) for v in maps.values()))
     desired = {key for key in common if key.startswith(SHELL_PREFIXES) or key in SHELL_KEYS}
+    lines=line_keys(); common_plurals=set.intersection(*(set(v[1]) for v in maps.values()))
+    for line,keys in lines.items():
+        unknown=[key for key in keys if key not in common and key not in common_plurals]
+        if unknown: raise ValueError(line+'.txt 里这些名字安卓没有，或者三种语言不齐：'+'、'.join(unknown))
+    wanted_by_lines={key for keys in lines.values() for key in keys}
     for locale,_ in LOCALES:
         strings, plurals, excluded, inputs=maps[locale]
         rootPath=f'entry/src/main/resources/{locale}/element/'
@@ -162,7 +180,7 @@ def current_strings(root, output, check):
         for item in old:
             key=item['name']
             oldValue=item['value']
-            if key in desired: item['value']=strings[key]
+            if key in desired or key in wanted_by_lines: item['value']=strings[key]
             else: item['value']=brand(oldValue)
             if locale=='zh_Hant' and key=='eta_language_restart':
                 if oldValue!='切换为跟随系统后，重新打开应用生效':
@@ -183,6 +201,18 @@ def current_strings(root, output, check):
         emit_json(output/(rootPath+'string.json'),{'string':old},check)
         emit_json(output/(rootPath+'plural.json'),{'plural':oldPlurals},check)
         emit_json(output/(rootPath+'pang_string.json'),{'string':[{'name':k,'value':strings[k]} for k in additional]},check)
+        # 别的资源文件里已经有的名字不再写一遍，重复声明编不过。
+        folder=output/rootPath; mine={f'pang_line_{line}.json' for line in LINES}|{'string.json','plural.json','pang_string.json'}
+        taken=existing|set(additional)|{item['name'] for item in oldPlurals}
+        for path in sorted(folder.glob('*.json')) if folder.exists() else []:
+            if path.name not in mine:
+                data=json.loads(path.read_text()); taken|={row['name'] for kind in ('string','plural') for row in data.get(kind,[])}
+        for line,keys in lines.items():
+            fresh=[key for key in sorted(keys) if key not in taken]; taken|=set(fresh)
+            if not keys: continue
+            table={'string':[{'name':k,'value':strings[k]} for k in fresh if k in strings],
+                'plural':[{'name':k,'value':[{'quantity':q,'value':v} for q,v in plurals[k].items()]} for k in fresh if k in plurals]}
+            emit_json(folder/f'pang_line_{line}.json',{kind:rows for kind,rows in table.items() if rows or kind=='string'},check)
         report[locale]={'sourceStrings':len(strings),'sourcePlurals':len(plurals),'updatedExisting':sorted(changed),
                         'newShellKeys':additional,'omittedUnsupported':excluded,'sourceInputs':inputs}
         if locale=='zh_Hant':

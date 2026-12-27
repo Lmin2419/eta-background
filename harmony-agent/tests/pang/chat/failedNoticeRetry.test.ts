@@ -50,7 +50,7 @@ test('fresh controller guard reads only the exact selected synthetic turn/projec
   let turns=[turn],projected=[message],active=false,activityReply='',readCount=0,dispatchCount=0;
   const stub={
     ready:true,busy:false,mutation:null,paneMutation:null,edits:new Map(),
-    navigation:{screen:'chat',drawer:false,localPanel:null,sheet:'none'},
+    navigation:{screen:'chat',drawer:false,localPanel:null,linePages:{size:0},sheet:'none'},
     ports:{chats:{selectedId:'chat1',get:(id:string)=>{assert.equal(id,'chat1');readCount++;return{id,mode,turns};}}},
     runtime:{active:(id:string)=>{assert.equal(id,'chat1');return active;},
       activity:(id:string)=>{assert.equal(id,'chat1');return{id:'turn1',reply:activityReply};},

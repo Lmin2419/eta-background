@@ -3,6 +3,7 @@
 import {createEtaMcpRepository,HarmonyMcpTransport} from './EtaMcp';
 import {createEtaMemoryRepository} from './EtaMemory';
 import {createPangLocalRoleRepository} from './PangLocalRoles';
+import {createModelPresetRepository} from './pang/model/ModelPresetStore';
 import { RuntimePreferencesRepository } from '../core/eta/runtimePreferences';
 import { CommunityCatalogRepository } from '../core/eta/communityCatalog';
 import { EtaCommunityCatalog } from './EtaCommunityCatalog';
@@ -57,7 +58,7 @@ export class FoundationHost {
     const etaConversations=new EtaConversations(context);
     const dependencies: FoundationDependencies = {
       mcp:createEtaMcpRepository(db),mcpTransport:()=>new HarmonyMcpTransport(),
-      memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),
+      memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
       communityCatalog:new CommunityCatalogRepository(new EtaCommunityCatalog(context,db)),
       language:():string=>i18n.System.getAppPreferredLanguage(),
       setLanguage:(language:string):void=>{i18n.System.setAppPreferredLanguage(language);if(language!=='default')context.getApplicationContext().setLanguage(language);},

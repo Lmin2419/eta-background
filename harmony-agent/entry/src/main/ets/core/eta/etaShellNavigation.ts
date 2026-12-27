@@ -3,6 +3,7 @@
 // Compatibility intents for unported 0.9 pages; EtaNavigation owns the only page stack.
 import { EtaNavigation } from './etaNavigation';
 import { AppRoute, AppRouteName, NewProviderType, decodeRoutes, encodeRoutes } from './routes';
+import { PangLinePageStack } from '../pang/base/linePages';
 import { PangSettingsCategoryKey, isPangSettingsCategoryKey } from '../pang/base/routeContract';
 
 // This closed local state is never serialized or accepted through AppRoute decoding.
@@ -11,6 +12,7 @@ export type Screen = 'chat' | 'providers' | 'provider' | 'settings' | 'diagnosti
 export type Sheet = 'none' | 'models' | 'catalog';
 export class EtaShellNavigation {
   readonly eta = new EtaNavigation();
+  readonly linePages = new PangLinePageStack();
   sheet: Sheet = 'none';
   private panel:PangLocalPanel|null=null;
   private panelOriginDrawer=false;
@@ -19,9 +21,10 @@ export class EtaShellNavigation {
     const panel=this.panel;
     return panel?.kind==='settingsCategory'?{kind:'settingsCategory',category:panel.category}:panel?{kind:panel.kind}:null;
   }
-  clearLocalPanel():void {this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
+  clearLocalPanel():void {this.linePages.clear();this.panel=null;this.panelOriginDrawer=false;this.suspendedSettingsCategory=null;}
   // Only the reviewed, existing local settings descendants may retain a category.
   private leavePanelForSettingsChild():void {
+    this.linePages.clear();
     if(this.panel?.kind==='settingsCategory')this.suspendedSettingsCategory=this.panel.category;
     else if(this.panel)this.suspendedSettingsCategory=null;
     this.panel=null;this.panelOriginDrawer=false;
@@ -122,6 +125,7 @@ export class EtaShellNavigation {
   }
   back(): boolean {
     if(this.sheet !== 'none') { this.sheet = 'none'; return true; }
+    if(this.linePages.back())return true;
     if(this.backLocalPanel())return true;
     if(this.backupInventoryOpen) { this.backupInventoryOpen = false; this.restoreSettingsCategory(); return true; }
     if(this.localRolesOpen) { this.localRolesOpen = false; this.restoreSettingsCategory(); return true; }

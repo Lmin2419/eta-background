@@ -1,6 +1,7 @@
 // SettingsCategory.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { PangSettingsCategoryKey } from '../base/routeContract';
+import { linePageForSettingRow, linePageSettingRows } from '../base/linePages';
 export type { PangSettingsCategoryKey } from '../base/routeContract';
 export interface PangSettingsSection {
   readonly titleKey: string;
@@ -80,6 +81,8 @@ export interface PangSettingsAvailability {
   /** 手机操作、试一试、导出运行诊断：本应用自己的页面，都接好了才显示。 */
   readonly harmonyEntries?: boolean;
   readonly sourceLink?: boolean;
+  /** 各条线已经能打开的页面，对应的行自动出现。 */
+  readonly linePages?: boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
   const rows=['ui_model_provider_e8c7f5','ui_about_version_title'];
@@ -92,6 +95,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.localRoles)rows.push('pang_role_title');
   if(value.harmonyEntries)rows.push('phone_ops_title','pang_probe_title','background_diagnostics_title');
   if(value.sourceLink)rows.push('ui_about_github_star_title');
+  if(value.linePages)rows.push(...linePageSettingRows());
   return rows;
 }
 
@@ -103,7 +107,7 @@ export function localSettingEntryCategory(row:string):PangSettingsCategoryKey|nu
     case 'pang_backup_inventory_title': case 'pang_import_title': case 'pang_local_diag_title': case 'background_diagnostics_title': case 'ui_about_github_star_title':return 'About';
     case 'pang_role_title':return 'Tools';
     case 'phone_ops_title': case 'pang_probe_title':return 'PhoneTasks';
-    default:return null;
+    default:return linePageForSettingRow(row)?PANG_SETTINGS_CATEGORIES.find(category=>category.sections.some(group=>group.rows.includes(row)))?.key||null:null;
   }
 }
 export type LocalSettingEntryIntent='none'|'openCategory'|'openEntry';

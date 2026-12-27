@@ -13,6 +13,10 @@ test('fixed Android metadata covers each eligible route once, with explicit excl
   assert.equal(validPangRouteDeclarations([...PANG_ROUTE_DECLARATIONS,PANG_ROUTE_DECLARATIONS[0]]),false);
   assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>
     item.name==='CommunityCatalog'?{...item,available:true,existingLocalCallback:'home'}:item)),false);
+  // 说能打开却没有页面，或者一页登记两种打开办法，都不算数。
+  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>item.name==='DesktopSessions'?{...item,available:true}:item)),false);
+  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>item.name==='Home'?{...item,linePage:true as const}:item)),false);
+  assert.equal(validPangRouteDeclarations(PANG_ROUTE_DECLARATIONS.map(item=>item.name==='DesktopSessions'?{...item,available:true,linePage:true as const}:item)),true);
 });
 test('fixed nine settings category keys reject unknown or untyped data',()=>{
   assert.equal(PANG_SETTINGS_CATEGORY_KEYS.length,9);
@@ -20,7 +24,7 @@ test('fixed nine settings category keys reject unknown or untyped data',()=>{
   for(const bad of ['','General/other','Devices',null,1,{}])assert.equal(isPangSettingsCategoryKey(bad),false);
 });
 test('existing local metadata maps only implemented native local screen callbacks',()=>{
-  assert.deepEqual(PANG_ROUTE_DECLARATIONS.filter(x=>x.available).map(x=>x.name).sort(),
+  assert.deepEqual(PANG_ROUTE_DECLARATIONS.filter(x=>x.available&&!x.linePage).map(x=>x.name).sort(),
     ['Home','Settings','AppearanceSettings','Memory','ModelProviders','ModelProviderDetail','Usage','LocalDiagnostics'].sort());
   assert.equal(existingPangLocalRoute('Home')?.existingLocalCallback,'home');
   assert.equal(existingPangLocalRoute('ModelProviderDetail')?.argument,'local-id');

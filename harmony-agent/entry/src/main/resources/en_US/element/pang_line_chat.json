@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "compaction_settings_title",
+      "value": "Context Compaction"
+    },
+    {
+      "name": "conversation_title_settings_title",
+      "value": "Auto-Generate Titles"
+    }
+  ]
+}

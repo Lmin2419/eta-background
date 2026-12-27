@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "compaction_settings_title",
+      "value": "上下文压缩"
+    },
+    {
+      "name": "conversation_title_settings_title",
+      "value": "自动生成对话标题"
+    }
+  ]
+}

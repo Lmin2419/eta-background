@@ -12,6 +12,7 @@ import { ProfileRepository, modelCatalog } from '../profiles';
 import { HttpTransport, OpenAIClient } from '../model';
 import { AgentLoop } from '../loop';
 import { ChatDevice, RunEvent } from '../types';
+import { ChatTools, chatToolNames } from './chatTools';
 import { DiagnosticLog } from '../diagnostics';
 import { implementedProtocol } from '../eta/protocol/foundationProviderBridge';
 
@@ -47,14 +48,15 @@ class LifecycleTextTransport implements HttpTransport {
   }
 }
 
-/** The rebuilt shell intentionally has a text-only runtime. No legacy extension is initialized. */
+/** 默认是纯文字聊天；给了 tools 才带工具，工具由各条线自己提供。 */
 export class FoundationChatRuntime {
   private executions = new Map<string, Execution>();
   private foreground = true;
   constructor(private chats: ConversationRepository, private profiles: ProfileRepository,
     private transport: () => HttpTransport, private uuid: () => string, private changed: () => void,
     private diagnostics?: DiagnosticLog, private clock:()=>number=()=>0,
-    private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences) {}
+    private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
+    private tools:(conversationId:string)=>ChatTools|undefined=()=>undefined) {}
   activity(id: string): ChatActivity | undefined {
     const a = this.executions.get(id)?.activity; return a ? { ...a } : undefined;
   }
@@ -91,15 +93,16 @@ export class FoundationChatRuntime {
         if (stopped) throw new Error('CANCELLED');
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
         execution.transport = transport;
-        loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, []),
-          new ChatDevice(), (event: RunEvent) => {
+        const tools = this.tools(conversationId);
+        loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
+          tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
             const clean = redactSecrets(event.text, secrets);
             if (event.kind === 'stream') { activity.reply = clean; run.capture(clean); projection.update('TEXT',clean); }
             else if (event.kind === 'reasoning') { activity.reasoning = clean; run.capture(clean, true); projection.update('THINKING',clean); }
             else activity.phase = clean;
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
-          }, { allowDevice: false, allowedTools: [], history: context.messages, omittedTurns: context.omittedTurns, journal });
+          }, { allowDevice: false, allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);
       }
     }));

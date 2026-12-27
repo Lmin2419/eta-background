@@ -50,5 +50,9 @@
   {
     "file": "model41-provider-detail-tabs.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model41-presets-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
