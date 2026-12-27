@@ -1,5 +1,14 @@
 const ATTACH_FAILED = 'session/workspace-attach-failed'
 
+/** Use the same directory as sessionController.create. DSH 0.4 separates workspace membership
+ * from the default environment, whose main directory can change while the plugin is running. */
+export function workspaceMainDirectory(registry, workspace) {
+  if (workspace?.defaultEnvironmentId !== undefined) {
+    return registry.environments.mainDirectory(workspace.defaultEnvironmentId)
+  }
+  return workspace?.path
+}
+
 /** Only an explicit ID in this particular host error proves that creation succeeded. */
 function recoveredId(value) {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(value) &&
@@ -26,17 +35,18 @@ export async function recoverWorkspaceAttach(error, registry, requestedWorkspace
     try {
       const rows = registry?.list()
       const old = Array.isArray(rows) ? rows.find(row => String(row.id) === originalId) : undefined
-      if (typeof old?.path === 'string') moved.from = old.path
+      const from = workspaceMainDirectory(registry, old)
+      if (typeof from === 'string') moved.from = from
       // Attach only when the selected workspace is consistent with the error and the destination is unique.
       if (originalId !== prefix[2] || (structuredWorkspaceId !== undefined && structuredWorkspaceId !== originalId)) {
         return { sessionId, workspaceMoved: moved }
       }
       const matches = Array.isArray(rows) ? rows.filter(row =>
-        String(row.id) !== originalId && typeof row.path === 'string' && row.path === to) : []
+        String(row.id) !== originalId && workspaceMainDirectory(registry, row) === to) : []
       if (matches.length === 1 && typeof registry?.get === 'function') {
         const id = String(matches[0].id)
         const current = registry.get(id)
-        if (current?.path === to && typeof current.attachSession === 'function') {
+        if (workspaceMainDirectory(registry, current) === to && typeof current.attachSession === 'function') {
           await current.attachSession(sessionId)
           moved.attachedWorkspaceId = id
         }

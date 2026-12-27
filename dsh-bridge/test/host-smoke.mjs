@@ -103,7 +103,7 @@ try {
     return res.data
   }
   const { features } = await call('hello')
-  // Actual host 0.2/0.3 workspace registry and controller, not a fake service.
+  // Actual host 0.2/0.3/0.4 workspace registry and controller, not a fake service.
   let moveFixture
   await until(async () => {
     try {
@@ -114,9 +114,14 @@ try {
   assert.equal(moveFixture.ok, true, 'workspace fixture: ' + JSON.stringify(moveFixture))
   const beforeRecovery = await call('sessions.list')
   const baseline = moveFixture.baseline
-  assert.equal(baseline.code, 'session/workspace-attach-failed')
-  assert.ok(beforeRecovery.sessions.some(row => row.id === baseline.sessionId && !row.workspaceId))
-  console.log('ok raw host rejected workspace attach but left exactly one created session')
+  if (moveFixture.usesEnvironments) {
+    assert.ok(beforeRecovery.sessions.some(row => row.id === baseline.sessionId && row.workspaceId === baseline.oldId))
+    console.log('ok raw host preserved workspace ownership after the directory moved')
+  } else {
+    assert.equal(baseline.code, 'session/workspace-attach-failed')
+    assert.ok(beforeRecovery.sessions.some(row => row.id === baseline.sessionId && !row.workspaceId))
+    console.log('ok raw host rejected workspace attach but left exactly one created session')
+  }
   assert.equal(modelRequests, 0, 'raw creation and fixture setup must not prompt a model')
   const modelRequestsBefore = modelRequests
   for (const fixture of [moveFixture.unmatched, moveFixture.matched]) {
@@ -125,20 +130,25 @@ try {
     assert.ok(before.workspaces.some(row => row.id === fixture.oldId && row.path === fixture.oldPath))
     const recovered = await call('sessions.create', { workspaceId: fixture.oldId })
     assert.ok(typeof recovered.sessionId === 'string' && recovered.sessionId)
-    assert.deepEqual(recovered.workspaceMoved, {
-      from: fixture.oldPath, to: fixture.newPath,
-      ...(fixture.destinationId ? { attachedWorkspaceId: fixture.destinationId } : {}),
-    })
+    if (moveFixture.usesEnvironments) {
+      assert.equal(recovered.workspaceMoved, undefined)
+    } else {
+      assert.deepEqual(recovered.workspaceMoved, {
+        from: fixture.oldPath, to: fixture.newPath,
+        ...(fixture.destinationId ? { attachedWorkspaceId: fixture.destinationId } : {}),
+      })
+    }
     const after = await call('sessions.list')
     assert.deepEqual(after.sessions.filter(row => !beforeIds.has(row.id)).map(row => row.id), [recovered.sessionId])
     const row = after.sessions.find(row => row.id === recovered.sessionId)
     assert.ok(row)
-    assert.equal(row.workspaceId, fixture.destinationId)
+    assert.equal(row.workspaceId, moveFixture.usesEnvironments ? fixture.oldId : fixture.destinationId)
     assert.equal(after.workspaces.length, before.workspaces.length)
     await call('sessions.follow', { sessionId: recovered.sessionId })
     await until(() => events.some(e => e.sessionId === recovered.sessionId && e.t === 'snapshot'),
       'open recovered conversation without prompting')
-    console.log(fixture.destinationId ? 'ok moved workspace attaches to exact existing destination' :
+    if (moveFixture.usesEnvironments) console.log('ok default environment retained the selected workspace')
+    else console.log(fixture.destinationId ? 'ok moved workspace attaches to exact existing destination' :
       'ok moved workspace opens ungrouped without creating another session')
   }
   assert.equal(modelRequests, modelRequestsBefore, 'workspace recovery must not send a model request')
@@ -150,6 +160,7 @@ try {
   await until(() => event(e => e.t === 'snapshot'), 'initial history')
   assert.ok((await run('workspace.list', { path: '' })).entries.some(f => f.name === 'example.txt'))
   assert.equal((await run('workspace.read', { path: 'example.txt' })).text.trim(), 'bridge smoke')
+  assert.equal((await run('workspace.bytes', { path: 'example.txt' })).data, Buffer.from('bridge smoke').toString('base64'))
   const { options } = await call('permissions.catalog')
   assert.ok(options.some(o => o.value === 'read-only'))
   assert.equal((await run('permissions.set', { preset: 'read-only' })).currentValue, 'read-only')
