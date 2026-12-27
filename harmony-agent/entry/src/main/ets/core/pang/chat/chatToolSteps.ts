@@ -12,8 +12,8 @@ const statuses:Record<StepStatus,ToolActivityStatusUi> = {
 
 /** Old journals have opaque detail, often with no way to separate inputs and results.
  * Only show the split summaries written by the ordinary chat runtime. */
-export function chatToolSteps(chat:Conversation|undefined):Map<string,ToolActivityMessageUi[]> {
-  const result=recordedLocalTimeSteps(chat);
+export function chatToolSteps(chat:Conversation|undefined,history:Conversation|undefined=chat):Map<string,ToolActivityMessageUi[]> {
+  const result=recordedLocalTimeSteps(history);
   if (chat?.mode!=='chat') return result;
   for (const turn of chat.turns) {
     if (turn.mode!=='chat') continue;

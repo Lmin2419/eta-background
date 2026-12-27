@@ -49,7 +49,7 @@ export interface ConversationContext { messages: Message[]; omittedTurns: number
 // Retain the 0.9 text-import contract for legacy callers with a whole-document
 // writer. The Eta-backed repository has no conversation, turn or body limits.
 /** @deprecated Compatibility settings for the whole-document 0.9 text adapter only. */
-export const CHAT_LIMITS = { conversations:50, turns:200, request:8000, reply:32000, document:2_000_000, context:48000 };
+export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
 export const ETA_TEXT_IMPORT = { conversations:Infinity, turns:Infinity, request:Infinity, reply:Infinity };
 export const TOOL_LABELS: Record<string,string> = {
   open_known_app:'打开已知应用',browser_snapshot:'网页截图',apps_list:'已知应用',system_status:'系统状态',contact_pick:'选择联系人',calendar_draft:'日历草稿',location_once:'获取位置',browser_open:'浏览器导航',browser_read:'读取网页',browser_click:'网页点击',browser_input:'网页输入',delegate_analysis:'次模型分析',skill_read_resource:'技能资源',
@@ -168,6 +168,7 @@ export class ConversationRepository {
   useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
   snapshot():ConversationDocument{return {...this.state,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(copyChat)};}
+  get textImportLimits():typeof ETA_TEXT_IMPORT{return this.storage.writeChanges?ETA_TEXT_IMPORT:CHAT_LIMITS;}
   get canSearchStorage():boolean{return !!this.storage.searchMessages;}
   searchMessages(query:string,codes:SystemNoticeCode[],check:()=>void):Promise<Set<string>|null>{
     return this.storage.searchMessages?.(query,codes,check)??Promise.resolve(null);
@@ -234,13 +235,13 @@ export class ConversationRepository {
     const release=this.gate?.enter();
     const result=this.tail.then(fn);this.tail=result.then(()=>{},()=>{});return result.finally(()=>release?.());
   }
-  private async commit(next:ConversationDocument,previousDurable?:ConversationDocument):Promise<void> {
+  private async commit(next:ConversationDocument,previousDurable:ConversationDocument=this.durable):Promise<void> {
     // Import preserves even previously persisted empty records, while the normal
     // new-chat policy still excludes never-saved empty drafts.
-    const previousIds=new Set(previousDurable?.conversations.map(c=>c.id)||[]);
+    const previousIds=new Set(previousDurable.conversations.filter(c=>!c.turns.length).map(c=>c.id));
     const durable=this.skipEmpty?{...next,conversations:next.conversations.filter(c=>c.turns.length>0||this.hasAttachments(c.id)||previousIds.has(c.id))}:next;
-    if(this.skipEmpty&&!durable.conversations.some(c=>c.id===durable.selectedId))durable.selectedId=
-      durable.conversations.some(c=>c.id===previousDurable?.selectedId)?previousDurable!.selectedId:durable.conversations[0]?.id||'';
+    if(!durable.conversations.some(c=>c.id===durable.selectedId))durable.selectedId=
+      durable.conversations.some(c=>c.id===previousDurable.selectedId)?previousDurable.selectedId:durable.conversations[0]?.id||'';
     if(this.storage.writeChanges)await this.storage.writeChanges(this.durable,durable);
     else await this.storage.write(JSON.stringify(durable));
     this.durable=durable;this.state=next;this.committedRevision++;
@@ -330,7 +331,7 @@ export class ConversationRepository {
     return this.queue(async()=>{
       this.requireLoaded();
       if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止正在运行的任务');
-      const plan=planLocalTextImport(preview,this.storage.writeChanges?ETA_TEXT_IMPORT:CHAT_LIMITS);
+      const plan=planLocalTextImport(preview,this.textImportLimits);
 
       const next=this.edit(),used=new Set<string>();
       for(const c of next.conversations){used.add(c.id);for(const t of c.turns)used.add(t.id);}

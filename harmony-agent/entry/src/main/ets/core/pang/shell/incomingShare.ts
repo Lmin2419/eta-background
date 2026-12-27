@@ -17,7 +17,7 @@ function validExternalUri(uri:string,selfBundle:string):boolean{
   const path=decodeURIComponent(match[2]);
   return !/[\\\u0000-\u001f\u007f]/.test(path)&&!path.split('/').some(part=>part==='..'||part==='.');
 }
-export function normalizeSharedContent(records:ShareRecord[],selfBundle:string):IncomingShare {
+export function normalizeSharedContent(records:ShareRecord[],selfBundle:string,maxText=8000):IncomingShare {
   if(!Array.isArray(records)||records.length>101)throw Error('分享项目过多');
   const files:ShareFile[]=[],seen=new Set<string>(),labels:string[]=[];
   for(const record of records){
@@ -32,6 +32,6 @@ export function normalizeSharedContent(records:ShareRecord[],selfBundle:string):
     if(text)labels.push(text);
   }
   const text=labels.filter(value=>!seen.has(value)).join('\n');
-  if(!text&&!files.length||text.length>8000||files.length>100||files.filter(f=>f.image).length>MAX_IMAGES)throw Error('分享内容无效或过大');
+  if(!text&&!files.length||text.length>maxText||files.length>100||files.filter(f=>f.image).length>MAX_IMAGES)throw Error('分享内容无效或过大');
   return {text,files};
 }
