@@ -96,7 +96,20 @@ export class FoundationHost {
     const images=new ImageStudio(new DatabaseDocumentStorage(db,'pang_image_studio'),new AssetSecretStorage(),new ImageStudioPort(context),uuid);
     const alarms=new ScheduledReminder(context);
     const reminders=new PersonalReminders(alarms);
+    const approveFor=async(id:string,label:string,args:Object):Promise<boolean>=>{
+      const visible=():boolean=>this.controller.canConfirmTool(id);
+      if(!visible())return false;
+      try {
+        const prompt=(await window.getLastWindow(context)).getUIContext().getPromptAction();
+        if(!visible())return false;
+        const result=await prompt.showDialog({title:label,message:JSON.stringify(args,null,2),
+          buttons:[{text:$r('app.string.action_cancel'),color:$r('app.color.miuix_on_surface')},
+            {text:$r('app.string.action_confirm'),color:$r('app.color.miuix_primary')}]});
+        return result.index===1 && visible();
+      } catch (_) {return false;}
+    };
     const dependencies: FoundationDependencies = {
+      approveMemory:approveFor,
       reminders,
       voice:new HarmonyVoiceDevice(context),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
@@ -117,17 +130,7 @@ export class FoundationHost {
       attachments,images,
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
-        const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>{
-          if(!visible())return false;
-          try {
-            const prompt=(await window.getLastWindow(context)).getUIContext().getPromptAction();
-            if(!visible())return false;
-            const result=await prompt.showDialog({title:label,message:JSON.stringify(args,null,2),
-              buttons:[{text:$r('app.string.action_cancel'),color:$r('app.color.miuix_on_surface')},
-                {text:$r('app.string.action_confirm'),color:$r('app.color.miuix_primary')}]});
-            return result.index===1 && visible();
-          } catch (_) {return false;}
-        };
+        const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>approveFor(id,label,args);
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
         const extra:ChatTools[]=[remote];
         extra.push(images.tools(id,():string=>{

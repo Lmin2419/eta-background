@@ -159,6 +159,14 @@
     {
       "name": "project_instructions_placeholder",
       "value": "背景、约定、口吻……"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_get",
+      "value": "读取剧情记忆"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_write",
+      "value": "整理剧情记忆"
     }
   ]
 }

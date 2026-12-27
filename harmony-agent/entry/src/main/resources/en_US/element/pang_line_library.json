@@ -159,6 +159,14 @@
     {
       "name": "project_instructions_placeholder",
       "value": "Background, conventions, tone…"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_get",
+      "value": "Read story memory"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_write",
+      "value": "Update story memory"
     }
   ]
 }

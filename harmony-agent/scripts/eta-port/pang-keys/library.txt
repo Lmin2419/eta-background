@@ -40,3 +40,5 @@ character_error_save_memory
 character_notice_memory_saved
 character_notice_memory_conflict
 character_default_user_name
+ui_misc_tool_character_memory_get
+ui_misc_tool_character_memory_write

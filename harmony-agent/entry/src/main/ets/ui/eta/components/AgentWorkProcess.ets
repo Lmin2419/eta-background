@@ -27,6 +27,8 @@ function androidToolName(name:string):string {
 }
 function workToolLabel(name:string):ResourceStr {
   switch(name){
+    case 'character_memory_get':return $r('app.string.ui_misc_tool_character_memory_get');
+    case 'character_memory_write':return $r('app.string.ui_misc_tool_character_memory_write');
     case 'time_now':return $r('app.string.time_now');
     case 'file_delete':return $r('app.string.action_delete');
     case 'calendar_draft':return $r('app.string.tool_ui_calendar_events_970349');
