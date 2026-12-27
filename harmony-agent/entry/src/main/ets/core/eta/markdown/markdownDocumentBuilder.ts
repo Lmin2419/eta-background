@@ -14,6 +14,7 @@ import {
   revealKeys,
 } from "./markdownModel";
 import { inlineText, normalizeLinkLabel } from "./markdownInline";
+import { ExplicitMathRange, explicitMathRanges } from "./explicitMathFallback";
 import {
   containsUnescapedPipe,
   fenceMarker,
@@ -24,6 +25,7 @@ import {
 interface CachedBlock {
   source: string;
   block: MarkdownBlock;
+  rawSource?: string;
 }
 function definition(line: string): RegExpExecArray | null {
   return /^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))(?:\s+.*)?$/.exec(line);
@@ -75,6 +77,7 @@ function tableCells(
 function parseBlocks(
   lines: SourceLine[],
   links: Map<string, string> | null,
+  explicit?: Map<number, ExplicitMathRange>,
 ): MarkdownBlock[] {
   const blocks: MarkdownBlock[] = [];
   let index = 0;
@@ -82,6 +85,12 @@ function parseBlocks(
     const line = lines[index];
     const raw = line.text;
     const offset = line.start;
+    const math = explicit?.get(offset);
+    if (math) {
+      blocks.push({ kind: "code", offset, language: "LaTeX", text: plainText(math.innerText), isMath: true, rawSource: math.rawSource });
+      while (index < lines.length && lines[index].start < math.end) index++;
+      continue;
+    }
     if (!raw.trim() || definition(raw)) {
       index++;
       continue;
@@ -276,6 +285,7 @@ function parseBlocks(
       while (
         index < lines.length &&
         lines[index].text.trim() &&
+        !explicit?.has(lines[index].start) &&
         containsUnescapedPipe(lines[index].text)
       ) {
         const row = lines[index++];
@@ -298,6 +308,7 @@ function parseBlocks(
     while (
       index < lines.length &&
       lines[index].text.trim() &&
+      !explicit?.has(lines[index].start) &&
       !startsBlock(lines[index].text)
     ) {
       if (/^ {0,3}(?:=+|-+)\s*$/.test(lines[index].text)) break;
@@ -346,11 +357,17 @@ export class MarkdownDocumentBuilder {
     source: string,
     complete: boolean,
     style: MarkdownInlineStyle = defaultInlineStyle,
+    originalSource: string = source,
   ): MarkdownDocument {
     const lines = sourceLines(source);
+    const explicit = explicitMathRanges(originalSource, source);
     const links = complete ? new Map<string, string>() : null;
+    let mathEnd = -1;
     if (links)
       for (const line of lines) {
+        const math = explicit.get(line.start);
+        if (math) mathEnd = math.end;
+        if (line.start < mathEnd) continue;
         const value = definition(line.text);
         if (value && !links.has(normalizeLinkLabel(value[1])))
           links.set(normalizeLinkLabel(value[1]), value[2] ?? value[3]);
@@ -360,15 +377,16 @@ export class MarkdownDocumentBuilder {
       this.cache.clear();
     this.cacheStyle = signature;
     this.cacheLinks = links;
-    const parsed = parseBlocks(lines, links);
+    const parsed = parseBlocks(lines, links, explicit);
     const next = new Map<number, CachedBlock>();
     const blocks = parsed.map((block, index) => {
       const slice = source
         .slice(block.offset, parsed[index + 1]?.offset ?? source.length)
         .trimEnd();
       const old = this.cache.get(block.offset);
-      const result = old?.source === slice ? old.block : block;
-      next.set(block.offset, { source: slice, block: result });
+      const rawSource = block.kind === "code" ? block.rawSource : undefined;
+      const result = old?.source === slice && old.rawSource === rawSource ? old.block : block;
+      next.set(block.offset, { source: slice, block: result, rawSource });
       return result;
     });
     this.cache = next;

@@ -27,12 +27,9 @@ export interface Conversation {
 }
 export interface ConversationSummary { id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
 export interface ConversationDocument { version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
-/** Retained local ordinary chat history, not proof of an original execution (a
- * restored backup may contain older records). End time is only a recorded wall
- * timestamp, not measured elapsed duration. */
 export interface CompletedLocalChatMetadata {
-  conversationId:string;runId:string;title:string;mode:'chat';
-  status:Exclude<TurnStatus,'running'>;endedAt:number|null;
+  conversationId:string;runId:string;title:string;mode:'chat';status:Exclude<TurnStatus,'running'>;
+  startedAt:number|null;endedAt:number|null;
 }
 export interface ConversationStorage { read(): Promise<string>; write(value: string): Promise<void> }
 export interface ConversationContext { messages: Message[]; omittedTurns: number }
@@ -143,28 +140,27 @@ export class ConversationRepository {
       .map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:(c.turns[c.turns.length-1]?.request||'还没有消息').slice(0,100),...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
       .sort((a,b)=>Number(Boolean(a.archived))-Number(Boolean(b.archived)) || (!a.archived&&!b.archived?Number(Boolean(b.pinned))-Number(Boolean(a.pinned)):0) || b.updatedAt-a.updatedAt);
   }
-  /** Only already-loaded terminal ordinary chat metadata. Never return message
-   * bodies, model/provider identity, notices, steps or device history. Explicit
-   * selected-text imports have no model label and are not retained run records;
-   * a backup restore remains indistinguishable from local retained history. */
+  /** Retained local-model-marked terminal chat metadata, not proof of an
+   * original execution (a user-selected own backup may restore old records).
+   * Explicit text imports are not tasks. Never project prompt/reply/notice,
+   * operation steps or model/provider identity; inspect only the local loaded state. */
   completedLocalChatMetadata():CompletedLocalChatMetadata[]|null {
     if(!this.loaded)return null;
     const rows:CompletedLocalChatMetadata[]=[];
     const known=(value:number|undefined):number|null=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000?value:null;
     for(const c of this.state.conversations){
-      if(c.mode!=='chat')continue;
       for(const turn of c.turns){
-        const status=turn.status;
-        // A non-empty label is an existing local admission marker only. It is
-        // never copied to the returned records, nor proof of any new execution.
-        if(turn.mode!=='chat'||!turn.modelLabel.trim()||(status!=='completed'&&status!=='stopped'&&status!=='failed'&&status!=='interrupted'))continue;
-        const start=known(turn.startedAt),end=status==='interrupted'?null:known(turn.endedAt);
-        // Recovery's interrupted end is detection, not termination; invalid or
-        // inconsistent wall clocks cannot establish a reliable displayed end.
-        const endedAt=start!==null&&end!==null&&end>=start?end:null;
-        rows.push({conversationId:c.id,runId:turn.id,title:c.title,mode:'chat',status,endedAt});
-        // Bounded latest twenty; unknown times last, stable stored order for ties.
-        rows.sort((a,b)=>(b.endedAt??-1)-(a.endedAt??-1));if(rows.length>20)rows.pop();
+        // Local model admission requires a non-empty label; text imports
+        // deliberately lack one and use the import timestamp, not a run time.
+        if(turn.mode!=='chat'||turn.status==='running'||!turn.modelLabel.trim())continue;
+        const startedAt=known(turn.startedAt);
+        const end=turn.status==='interrupted'?null:known(turn.endedAt);
+        const endedAt=end!==null&&startedAt!==null&&end<startedAt?null:end;
+        rows.push({conversationId:c.id,runId:turn.id,title:c.title,mode:'chat',status:turn.status,startedAt,endedAt});
+        // Maintain a bounded window, newest known completion first; unknown
+        // times remain unknown and order ties keep stored traversal order.
+        rows.sort((a,b)=>(b.endedAt??-1)-(a.endedAt??-1));
+        if(rows.length>20)rows.pop();
       }
     }
     return rows;
@@ -209,6 +205,29 @@ export class ConversationRepository {
       const next=clone(this.state),id=this.id(),now=this.now();
       next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[]});next.selectedId=id;
       await this.commit(next);return id;
+    });
+  }
+  /** Explicit local project compose, with the same empty-history policy as
+   * normal PANG chat. No project file access, instructions or model execution. */
+  async createInLocalProject(projectId:string,profileId='',preferredModel=''):Promise<string> {
+    return this.queue(async()=>{
+      this.requireLoaded();
+      if(!this.skipEmpty)throw Error('空对话仅可在当前聊天流程中新建');
+      if(typeof projectId!=='string'||!projectId||!this.state.projects?.some(project=>project.id===projectId))throw Error('项目不存在');
+      if(typeof profileId!=='string'||profileId.length>128||typeof preferredModel!=='string'||preferredModel.length>256||(preferredModel.length>0&&!profileId))throw Error('会话模型标记无效');
+      if(this.state.conversations.length>=CHAT_LIMITS.conversations)throw Error('最多保留 50 个会话，请先导出或删除旧会话');
+      const id=this.id(),now=time(this.now());
+      if(typeof id!=='string'||!id||id.length>128||this.state.projects?.some(project=>project.id===id)||
+        this.state.conversations.some(c=>c.id===id||c.turns.some(turn=>turn.id===id)))throw Error('无法分配会话标记');
+      const next=clone(this.state);
+      next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,preferredModel,mode:'chat',turns:[],projectId});
+      next.selectedId=id;
+      // Preserve any previously persisted empty imports. The new draft remains
+      // memory-only until the user explicitly submits the first turn.
+      const previousRaw=await this.storage.read();
+      const previousDurable=previousRaw?parseConversationDocument(previousRaw):undefined;
+      await this.commit(next,previousDurable);
+      return id;
     });
   }
   /** Explicitly confirmed local text import. One normal serialized durable
