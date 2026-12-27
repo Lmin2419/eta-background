@@ -9,6 +9,10 @@
       "value": "Lists supported charts, CSV/TSV tables, HTML and SVG from completed chats. Charts and tables have local previews; pages and vector graphics open the original chat only and do not run pages or scripts."
     },
     {
+      "name": "pang_gallery_static_scope",
+      "value": "Lists supported artifacts from completed chats. Charts, tables, and simple static vector graphics have local previews; other pages and vector graphics only open the original chat. No pages or scripts run."
+    },
+    {
       "name": "pang_gallery_unavailable",
       "value": "Local chats are not loaded yet."
     },

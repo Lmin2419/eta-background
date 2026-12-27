@@ -1,0 +1,227 @@
+{
+  "name": "62-pang-language-regional-selection",
+  "page": "pages/PangLanguagePreferencePreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-language-fixture-receipt",
+        "contains": "Fixture language: zh-Hant-TW; requested: ; writes: 0; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "繁體中文",
+        "within": {
+          "id": "pang-settings-category-General"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "繁體中文"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "regional-traditional-language-selected"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-en",
+        "text": "English"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language-en"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "English"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-language-fixture-receipt",
+        "contains": "Fixture language: en-US; requested: en; writes: 1; transport: 0"
+      }
+    },
+    {
+      "screenshot": "english-selected-despite-regional-readback"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "English",
+        "within": {
+          "id": "pang-settings-category-General"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "English"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-zh-Hans",
+        "text": "简体中文"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language-zh-Hans"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "简体中文"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-language-fixture-receipt",
+        "contains": "Fixture language: zh-Hans-CN; requested: zh-Hans; writes: 2; transport: 0"
+      }
+    },
+    {
+      "screenshot": "simplified-language-selected"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-default",
+        "text": "跟随系统"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language-default"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "跟随系统"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-language-fixture-receipt",
+        "contains": "Fixture language: default; requested: default; writes: 3; transport: 0"
+      }
+    },
+    {
+      "screenshot": "system-language-selected"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "跟随系统",
+        "within": {
+          "id": "pang-settings-category-General"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "跟随系统"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-language-fixture-receipt",
+        "contains": "Fixture language: default; requested: default; writes: 3; transport: 0"
+      }
+    }
+  ]
+}

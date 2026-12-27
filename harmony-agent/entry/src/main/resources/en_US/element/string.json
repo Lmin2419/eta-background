@@ -1138,7 +1138,7 @@
     },
     {
       "name": "data_backup_title",
-      "value": "Data backup"
+      "value": "Data Backup"
     },
     {
       "name": "data_backup_warning_summary",
@@ -5730,7 +5730,7 @@
     },
     {
       "name": "ui_about_bed172",
-      "value": "about"
+      "value": "About"
     },
     {
       "name": "ui_about_feedback_title",
@@ -6042,7 +6042,7 @@
     },
     {
       "name": "ui_model_provider_e8c7f5",
-      "value": "Model providers"
+      "value": "Model Providers"
     },
     {
       "name": "ui_name_1be7ae",

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { previewSelectedConversationJson } from '../entry/src/main/ets/core/import/conversationPreview';
+import { exceedsLocalJsonByteLimit, parseBoundedLocalJson } from '../entry/src/main/ets/core/import/boundedLocalJson';
 const preview = (value: unknown, source: 'chatgpt' | 'claude' | 'pang') => previewSelectedConversationJson(JSON.stringify(value), source);
 const node = (id:string,parent:string|null,role:string,parts:unknown[]) => ({id,parent,message:{author:{role},content:{content_type:'text',parts}}});
 test('ChatGPT follows selected ancestry, ignores sibling, system and non-text content',()=>{
@@ -47,4 +48,23 @@ test('PANG configuration, hidden state and tool side effects cannot enter previe
 test('malformed, oversized and unsupported inputs fail closed without echoing content',()=>{
   for(const raw of ['{INVALID_PRIVATE_TEXT',' '.repeat(8_000_001)])assert.throws(()=>previewSelectedConversationJson(raw,'pang'),e=>e instanceof Error&&!e.message.includes('INVALID_PRIVATE_TEXT'));
   const x=pang();x.messages[1].content='x'.repeat(200_001);assert.throws(()=>preview(x,'pang'));
+});
+test('selected JSON cannot silently shadow escaped duplicate keys or hide excessive nesting',()=>{
+ const sample=JSON.stringify(pang());
+ const duplicate=sample.replace('"schemaVersion":6','"schemaVersion":7,"\\u0073chemaVersion":6');
+ const nested=sample.slice(0,-1)+',"unknown":'+'['.repeat(50)+'0'+']'.repeat(50)+'}';
+ for(const raw of [duplicate,nested])assert.throws(()=>previewSelectedConversationJson(raw,'pang'),/没有修改/);
+ // Whitespace and an ordinary UTF-8 BOM keep valid local exports readable.
+ assert.deepEqual(previewSelectedConversationJson('\ufeff'+sample,'pang'),preview(pang(),'pang'));
+ assert.throws(()=>parseBoundedLocalJson('[0,1,2]',3),/Invalid local JSON preview/);
+});
+test('selected document limit uses UTF-8 bytes, not UTF-16 code units',()=>{
+ for(const value of ['a','中','😀','a中😀','\ud800','\udc00','\ufeff']){
+   const size=new TextEncoder().encode(value).length;
+   assert.equal(exceedsLocalJsonByteLimit(value,size),false);
+   assert.equal(exceedsLocalJsonByteLimit(value,size-1),true);
+ }
+ const tooLarge=JSON.stringify({...pang(),unknown:'中'.repeat(2_666_667)});
+ assert.ok(tooLarge.length<8_000_000);
+ assert.throws(()=>previewSelectedConversationJson(tooLarge,'pang'),/没有修改/);
 });

@@ -1,0 +1,178 @@
+{
+  "name": "60-pang-recorded-local-time",
+  "page": "pages/PangThinkingPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-local-history-open"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-thinking-fixture-request-count",
+        "text": "Fixture requests: 0"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-local-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Recorded local clock answer."
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-local-history-transport-count",
+        "text": "Fixture transport attempts: 0"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "调用 1 个工具",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "思考",
+        "within": {
+          "id": "pang-work-process-header"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "现在"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE DETAIL MUST NOT DISPLAY"
+      }
+    },
+    {
+      "screenshot": "recorded-clock-collapsed"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "现在"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "已完成"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE DETAIL MUST NOT DISPLAY"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "synthetic-local-time-private-step-id"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-local-history-transport-count",
+        "text": "Fixture transport attempts: 0"
+      }
+    },
+    {
+      "screenshot": "recorded-clock-expanded"
+    },
+    {
+      "tap": {
+        "text": "现在"
+      },
+      "expectChange": false
+    },
+    {
+      "expect": {
+        "text": "现在"
+      }
+    },
+    {
+      "expect": {
+        "text": "已完成"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE DETAIL MUST NOT DISPLAY"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-local-history-transport-count",
+        "text": "Fixture transport attempts: 0"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "现在"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "SYNTHETIC PRIVATE DETAIL MUST NOT DISPLAY"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-local-history-transport-count",
+        "text": "Fixture transport attempts: 0"
+      }
+    },
+    {
+      "expect": {
+        "contains": "Recorded local clock answer."
+      }
+    },
+    {
+      "screenshot": "recorded-clock-collapsed-again"
+    }
+  ]
+}

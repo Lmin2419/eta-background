@@ -1,7 +1,9 @@
 // Native, inert text and geometry from a validated local snapshot. No WebView,
 // links, input interpretation, file access or requests.
-import { PreviewChartView, PreviewChartMark } from '../../core/eta/presentation/localArtifactPreview';
+import { PreviewChartView, PreviewChartMark, previewChartMarkKey, previewTableRowKey, previewTableCellKey } from '../../core/eta/presentation/localArtifactPreview';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../core/eta/pangTokens';
+
+interface PreviewMarkRow { mark: PreviewChartMark; bar: boolean; numberKind: boolean; }
 
 @Component
 export struct PangLocalArtifactPreview {
@@ -9,22 +11,33 @@ export struct PangLocalArtifactPreview {
   @Prop table: string[][] = [];
   @Prop kind: string = '';
 
-  @Builder private mark(mark: PreviewChartMark) {
+  @Builder private mark(row: PreviewMarkRow) {
     Column({space:S.Xs}) {
-      Text(mark.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%')
-      Text(mark.value).fontSize(this.chart.kind==='number'?T.Title1:T.Headline).fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.pang_text_primary')).width('100%')
-      if (this.chart.bar) {
+      // Android ChartPreview.kt @ bc970716: NUMBER shows its full scrollable
+      // display value first, then the smaller secondary caption. Keep the
+      // unformatted exact local value; no newly enabled chart type or action.
+      if (row.numberKind) {
+        Scroll() {
+          Text(row.mark.value).id('pang-artifact-number-value').fontSize(T.Display).maxLines(1).fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.pang_text_primary'))
+        }.id('pang-artifact-number-scroll').width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
+        Text(row.mark.label).id('pang-artifact-number-label').fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
+      } else {
+        Text(row.mark.label).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%')
+        Text(row.mark.value).fontSize(T.Headline).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).width('100%')
+      }
+      if (row.bar) {
         Row() {
           Row() {
-            if (mark.negative) {
-              Row().height(12).width(String(mark.magnitudePercent)+'%').backgroundColor($r('app.color.pang_text_primary')).borderRadius(R.Xs)
+            if (row.mark.negative) {
+              Row().height(12).width(String(row.mark.magnitudePercent)+'%').backgroundColor($r('app.color.pang_text_primary')).borderRadius(R.Xs)
             }
           }.layoutWeight(1).height(16).justifyContent(FlexAlign.End)
           Row().width(1).height(16).backgroundColor($r('app.color.pang_text_secondary'))
           Row() {
-            if (!mark.negative && mark.magnitudePercent>0) {
-              Row().height(12).width(String(mark.magnitudePercent)+'%').backgroundColor($r('app.color.pang_text_primary')).borderRadius(R.Xs)
+            if (!row.mark.negative && row.mark.magnitudePercent>0) {
+              Row().height(12).width(String(row.mark.magnitudePercent)+'%').backgroundColor($r('app.color.pang_text_primary')).borderRadius(R.Xs)
             }
           }.layoutWeight(1).height(16).justifyContent(FlexAlign.Start)
         }.width('100%').backgroundColor($r('app.color.pang_surface_raised')).borderRadius(R.Sm)
@@ -43,7 +56,9 @@ export struct PangLocalArtifactPreview {
           Text($r('app.string.pang_artifact_zero_axis')).fontSize(T.Subhead)
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
         }
-        ForEach(this.chart.marks,(mark:PreviewChartMark)=>{this.mark(mark)},(_mark:PreviewChartMark,index:number)=>String(index))
+        ForEach(this.chart.marks,(mark:PreviewChartMark)=>{
+          this.mark({mark:mark,bar:this.chart.bar,numberKind:this.chart.kind==='number'})
+        },(mark:PreviewChartMark,index:number)=>previewChartMarkKey(this.chart,mark,index))
         if (this.chart.omitted>0) {
           Text($r('app.string.pang_artifact_chart_sample')).fontSize(T.Subhead)
             .fontColor($r('app.color.pang_text_secondary')).width('100%')
@@ -59,9 +74,9 @@ export struct PangLocalArtifactPreview {
                   Text(cell).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary'))
                     .width(144).padding(S.Sm).alignSelf(ItemAlign.Stretch)
                     .border({width:0.5,color:$r('app.color.eta_markdown_divider')})
-                },(_cell:string,column:number)=>String(column))
+                },(cell:string,column:number)=>previewTableCellKey(cell,column))
               }.alignItems(VerticalAlign.Top)
-            },(_row:string[],index:number)=>String(index))
+            },(row:string[],index:number)=>previewTableRowKey(row,index))
           }
         }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
       }

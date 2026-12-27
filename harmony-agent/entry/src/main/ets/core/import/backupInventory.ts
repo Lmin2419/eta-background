@@ -4,8 +4,9 @@
 // No restore, runtime, credential extraction, archive expansion, paths, or password handling.
 import { crc32, decodeBase64 } from '../backup';
 import { safeWorkspaceName } from '../workspace';
+import { exceedsLocalJsonByteLimit, parseBoundedLocalJson } from './boundedLocalJson';
 export const BACKUP_PREVIEW_MAX_BYTES=8_000_000;
-const MAX_DEPTH=48,MAX_VALUES=250_000,MAX_RECORDS=20_000;
+const MAX_VALUES=250_000,MAX_RECORDS=20_000;
 type RecordValue=Record<string,unknown>;
 export type BackupContainer='encrypted'|'archive'|'json';
 export type BackupFailure='encrypted'|'archive'|'too-large'|'invalid'|'unsupported';
@@ -52,55 +53,15 @@ function unique(ids:Set<string>,value:unknown):string {
 }
 function count(rows:unknown[]|null):number|null{return rows===null?null:rows.length;}
 
-/** JSON.parse silently accepts duplicate keys. The bounded scanner checks nesting,
- * token count, normalized keys (including escaped aliases), and grammar first. */
-function strictBackupJson(raw:string):unknown {
-  let i=raw.charCodeAt(0)===0xfeff?1:0;const start=i;let nodes=0;
-  function ws():void{while(i<raw.length&&/[ \r\n\t]/.test(raw[i]))i++;}
-  function stringToken():string {
-    if(raw[i]!=='"')return invalid();const begin=i++;
-    while(i<raw.length){
-      const code=raw.charCodeAt(i++);
-      if(code===34)return raw.slice(begin,i);
-      if(code<32)return invalid();
-      if(code===92){if(i>=raw.length)return invalid();i++;}
-    }
-    return invalid();
-  }
-  function value(depth:number):void{
-    ws();if(++nodes>MAX_VALUES||depth>MAX_DEPTH||i>=raw.length)return invalid();
-    const c=raw[i];
-    if(c==='{'){
-      i++;ws();if(raw[i]==='}'){i++;return;}
-      const keys=new Set<string>();
-      while(i<raw.length){
-        ws();const key:unknown=JSON.parse(stringToken());
-        if(typeof key!=='string'||keys.has(key))return invalid();keys.add(key);
-        ws();if(raw[i++]!==':')return invalid();value(depth+1);ws();
-        if(raw[i]==='}'){i++;return;}if(raw[i++]!==',')return invalid();
-      }
-      return invalid();
-    }
-    if(c==='['){
-      i++;ws();if(raw[i]===']'){i++;return;}
-      while(i<raw.length){value(depth+1);ws();if(raw[i]===']'){i++;return;}if(raw[i++]!==',')return invalid();}
-      return invalid();
-    }
-    if(c==='"'){stringToken();return;}
-    for(const literal of ['true','false','null'])if(raw.startsWith(literal,i)){i+=literal.length;return;}
-    const begin=i;while(i<raw.length&&/[0-9eE+.\-]/.test(raw[i]))i++;
-    if(i===begin)return invalid();
-  }
-  value(0);ws();if(i!==raw.length)return invalid();
-  return JSON.parse(raw.slice(start));
-}
-
 function emptyCounts():BackupInventoryCounts {
   return {conversations:null,records:null,projects:null,providers:null,models:null,checkpoints:null,
     characters:null,assets:null,workspaceFiles:null,verifiedWorkspaceBytes:null};
 }
 function pang(doc:RecordValue,schema:number):BackupInventoryCounts{
   number(doc.exportedAt);const result=emptyCounts();
+  // EtaBackupValidation.validateHeader: the optional legacy catalog revision
+  // defaults to zero, but a supplied revision must be a nonnegative Int.
+  if(doc.catalogRevision!==undefined&&number(doc.catalogRevision)>2147483647)return invalid();
   const conversations=array(doc.conversations,1000),messages=array(doc.messages),groups=array(doc.conversationGroups,1000);
   const ids=new Set<string>(),messageIds=new Set<string>(),groupIds=new Set<string>(),orders=new Set<string>();
   if(groups!==null)for(const row of groups){const g=object(row);unique(groupIds,g.id);if(typeof g.name!=='string')return invalid();}
@@ -108,18 +69,28 @@ function pang(doc:RecordValue,schema:number):BackupInventoryCounts{
     const c=object(row);unique(ids,c.id);if(typeof c.title!=='string')return invalid();
     if(schema>=6&&c.group_id!==undefined&&c.group_id!==null&&!groupIds.has(id(c.group_id)))return invalid();
   }
+  if(doc.conversationState!==undefined&&doc.conversationState!==null){
+    const state=object(doc.conversationState);
+    // The Android serializer defaults the singleton ID to "main". The
+    // selectedConversationId is required and must belong to the staged backup.
+    if((state.id!==undefined&&state.id!=='main')||!ids.has(id(state.selectedConversationId)))return invalid();
+  }
   if(messages!==null)for(const row of messages){
     const m=object(row);unique(messageIds,m.id);const owner=id(m.conversationId),order=number(m.sortIndex);
     const key=JSON.stringify([owner,order]);if(!ids.has(owner)||orders.has(key)||typeof m.type!=='string'||typeof m.content!=='string')return invalid();orders.add(key);
   }
   result.conversations=count(conversations);result.records=count(messages);result.projects=count(groups);
-  const providers=array(doc.providers,1000),providerIds=new Set<string>(),modelIds=new Set<string>();
+  const providers=array(doc.providers,1000),providerIds=new Set<string>(),modelIds=new Set<string>(),modelOwners=new Map<string,string>();
   let modelCount=0,modelsKnown=providers!==null;
   if(providers!==null)for(const value of providers){
     const p=object(value),owner=unique(providerIds,object(p.provider).id),models=array(p.models,1000);
     if(models===null){modelsKnown=false;continue;}
-    for(const row of models){const m=object(row);unique(modelIds,m.id);if(id(m.providerId)!==owner)return invalid();if(++modelCount>MAX_RECORDS)return invalid();}
+    for(const row of models){const m=object(row),model=unique(modelIds,m.id);if(id(m.providerId)!==owner)return invalid();modelOwners.set(model,owner);if(++modelCount>MAX_RECORDS)return invalid();}
   }
+  const selectedProvider=doc.selectedProviderId===undefined||doc.selectedProviderId===null?null:id(doc.selectedProviderId);
+  const selectedModel=doc.selectedModelId===undefined||doc.selectedModelId===null?null:id(doc.selectedModelId);
+  if(selectedProvider!==null&&!providerIds.has(selectedProvider))return invalid();
+  if(selectedModel!==null&&(!modelOwners.has(selectedModel)||modelOwners.get(selectedModel)!==selectedProvider))return invalid();
   result.providers=count(providers);result.models=modelsKnown?modelCount:null;
   const checkpoints=array(doc.contextCheckpoints,1000),checkpointIds=new Set<string>();
   if(checkpoints!==null)for(const row of checkpoints){const k=unique(checkpointIds,object(row).conversationId);if(!ids.has(k))return invalid();}
@@ -177,9 +148,9 @@ function harmony(doc:RecordValue):BackupInventoryCounts {
  * No input fields, credential values, identifiers, paths, or titles in the returned result. */
 export function inspectBackupJson(raw:string):BackupInventoryResult {
   if(typeof raw!=='string'||raw.length===0)return {status:'invalid'};
-  if(raw.length>BACKUP_PREVIEW_MAX_BYTES)return {status:'too-large'};
+  if(exceedsLocalJsonByteLimit(raw,BACKUP_PREVIEW_MAX_BYTES))return {status:'too-large'};
   try{
-    const doc=object(strictBackupJson(raw));
+    const doc=object(parseBoundedLocalJson(raw,MAX_VALUES));
     if(doc.format==='eta-backup'){
       if(typeof doc.schemaVersion!=='number'||!Number.isSafeInteger(doc.schemaVersion)||doc.schemaVersion<1||doc.schemaVersion>6)return {status:'unsupported'};
       return {status:'metadata',source:'pang',schema:doc.schemaVersion,counts:pang(doc,doc.schemaVersion)};

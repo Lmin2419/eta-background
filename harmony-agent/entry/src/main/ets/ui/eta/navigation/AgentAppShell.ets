@@ -5,33 +5,33 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { AppRouteName, encodeRoute } from '../../../core/eta/routes';
 import { EtaPageDefaults as P, EtaProviderDefaults as ProviderMetrics, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { AgentHomeScreen } from '../screens/AgentHomeScreen';
-import { ModelProviderListScreen } from '../pages/providers/ModelProviderListScreen';
-import { ModelProviderDetailScreen } from '../pages/providers/ModelProviderDetailScreen';
 import { RemoteModelImportSheet } from '../pages/providers/RemoteModelImportSheet';
 import { CommunityCatalogScreen, CommunityCatalogProviderScreen } from '../pages/providers/CommunityCatalogScreens';
 import { DiagnosticsPage } from '../screens/DiagnosticsPage';
 import {McpServersScreen} from '../screens/McpServersScreen';
-import {AgentMemoryScreen} from '../screens/AgentMemoryScreen';
+import { PangMemoryScreen } from '../../pang/library/PangMemoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AppearanceSettingsScreen } from '../screens/AppearanceSettingsScreen';
 import { localTasksFor } from '../../../core/tasks/localTaskView';
 import { PangTaskCapsule } from '../../harmony/PangTaskCapsule';
 import { PangLocalChatNotice } from '../../harmony/PangLocalChatNotice';
-import { PangTaskCenter } from '../../harmony/PangTaskCenter';
+import { TasksPages } from '../../pang/tasks/TasksPages';
 import { PangTrialScreen } from '../../harmony/PangTrialScreen';
 import { LocalConversationImportScreen } from '../pages/import/LocalConversationImportScreen';
-import { PangProjectsScreen } from '../../harmony/PangProjectsScreen';
-import { PangUsageScreen } from '../../harmony/PangUsageScreen';
-import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
-import { PangLocalRoleScreen } from '../../harmony/PangLocalRoleScreen';
+import { LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, projectOrderAfterMove } from '../../../core/eta/presentation/localProjects';
+import { PangProjectsHubTab } from '../../pang/library/PangProjectsHubTab';
+import { ModelPages } from '../../pang/model/ModelPages';
+import { DataPages } from '../../pang/data/DataPages';
+import { PangCharacterScreen } from '../../pang/library/PangCharacterScreen';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { canReadGalleryFull, GalleryFullOwner, GalleryFullAccess } from '../../../core/pang/data/galleryFullOwner';
-import { PangGalleryScreen } from '../../harmony/PangGalleryScreen';
 import { PangHomeTabs, PangHubTab, PangHomeTabMetrics } from '../components/PangHomeTabs';
 import { ConversationDocument } from '../../../core/conversations';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
 import { ConversationSidePaneScaffold } from '../components/ConversationSidePaneScaffold';
 import { AgentTopBar } from './AgentTopBar';
+import { ChatLongImagePreviewPage } from '../../pang/data/ChatLongImagePreviewPage';
+import { LongImagePaletteInput } from '../../pang/data/PangLongImageMemoryPreview';
 import { PangLinePage, linePageIdentity, linePageFromIdentity } from '../../../core/pang/base/linePages';
 import { PangLinePages } from '../../pang/base/PangLinePages';
 import { PangLocalSearch } from '../../pang/shell/PangLocalSearch';
@@ -48,10 +48,17 @@ export struct AgentAppShell {
   controller: FoundationController | undefined = undefined;
   @Prop keyboardVisible: boolean = false;
   @Prop preview: boolean = false;
+  // Only FoundationPreview may supply the explicit synthetic native palette.
+  readLongImagePreviewFixturePalette:()=>LongImagePaletteInput|null=()=>null;
+  // The candidate outer workspace owns the rail when explicitly supplied.
+  // The normal product and all existing entry points keep the default false.
+  @Prop externalWorkspaceRail:boolean=false;
   private pathStack: NavPathStack = new NavPathStack();
   private pathKey: string = '';
   private syncing: boolean = false;
   private galleryFullOwner:GalleryFullOwner=new GalleryFullOwner();
+  private legacyCharacterBack:(()=>boolean)|null=null;
+  private attachLegacyCharacterBack(handler:()=>boolean):()=>void{this.legacyCharacterBack=handler;return ()=>{if(this.legacyCharacterBack===handler)this.legacyCharacterBack=null;};}
   @State private widthVp: number = S.Dp0;
   @State private sheetVisible: boolean = false;
   aboutToAppear(): void { this.sync(); }
@@ -70,7 +77,7 @@ export struct AgentAppShell {
   }
   private localDiagnosticsEntryAction():(()=>void)|undefined{
     const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
-    return ():void=>{c.openLocalDiagnosticsFromSettings();};
+    return ():void=>{c.openLocalDiagnosticsLinePageFromSettings();};
   }
   private harmonyEntryAction():((row:string)=>void)|undefined{
     const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
@@ -81,7 +88,7 @@ export struct AgentAppShell {
     return ():void=>{c.openLocalRolesFromSettings();};
   }
   private settingAvailability():PangSettingsAvailability{
-    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,
+    return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
       localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true,linePages:this.localPanelsReady()};
   }
   private localCategory():PangSettingsCategoryKey|''{const panel=this.state.localPanel;return panel?.kind==='settingsCategory'?panel.category:'';}
@@ -151,16 +158,25 @@ export struct AgentAppShell {
     }
   }
   @Builder private homeContent() {
-    Column() {
-      AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy,
-        onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
-      this.error()
-      PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
-      PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
+    Stack(){
       Column() {
-        AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
-      }.width('100%').layoutWeight(1)
-    }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
+        AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
+          canSelectMessages:this.state.chat.messageSelection.eligibleIds.length>0&&!this.state.chat.messageSelection.active,
+          selectionPageToken:this.state.chat.messageSelection.pageToken,selectionConversationId:this.state.chat.messageSelection.conversationId,
+          onSelectMessages:(token:number,conversationId:string)=>{this.controller?.startMessageSelection(token,conversationId);},
+          onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
+        this.error()
+        PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
+        PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
+        Column() {
+          AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
+        }.width('100%').layoutWeight(1)
+      }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background')).enabled(!this.state.chat.messageSelection.previewOpen)
+      if(this.state.chat.messageSelection.previewOpen){
+        ChatLongImagePreviewPage({conversationId:this.state.chat.messageSelection.conversationId,session:this.state.chat.messageSelection.session,controller:this.controller,
+          readPreviewFixturePalette:()=>this.preview?this.readLongImagePreviewFixturePalette():null}).width('100%').height('100%')
+      }
+    }.width('100%').height('100%')
   }
   @Builder private pane() {
     // The navigation body stays mounted behind a native destination. Only one
@@ -189,20 +205,22 @@ export struct AgentAppShell {
       Column() {
         this.error()
         Column() {
-          if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, controller:this.controller, page:linePageFromIdentity(name) }) }
-          else if (name === AppRouteName.ModelProviders) { ModelProviderListScreen({ state: this.state, controller: this.controller }) }
-          else if (name === AppRouteName.ModelProviderDetail || name === AppRouteName.ModelProviderNew) { ModelProviderDetailScreen({ state: this.state, controller: this.controller }) }
+          if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, pickerEnabled:!this.preview&&this.state.ready, controller:this.controller, page:linePageFromIdentity(name),readArtifactSnapshot:()=>this.gallerySnapshot(),onOpenArtifactSource:(id:string)=>this.openGallerySource(id),attachArtifactFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
+          // Retain the existing typed provider navigation and editor lifecycle; all three
+          // product destinations render the model line's real Android-port pages.
+          else if (name === AppRouteName.ModelProviders || name === AppRouteName.ModelProviderDetail || name === AppRouteName.ModelProviderNew) { ModelPages({state:this.state,controller:this.controller,name:name}) }
           else if (name === AppRouteName.CommunityCatalog) { CommunityCatalogScreen({state:this.state,controller:this.controller}) }
           else if (name === AppRouteName.CommunityCatalogProvider) { CommunityCatalogProviderScreen({state:this.state,controller:this.controller}) }
           else if (name === 'HarmonyDiagnostics') { DiagnosticsPage({ state: this.state, controller: this.controller }) }
           else if (name === 'LocalConversationImport') { LocalConversationImportScreen({ state: this.state, controller: this.controller, onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangBackupInventory') { PangBackupInventoryScreen({ pickerEnabled: !this.preview && this.state.ready, onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangLocalRoles') { PangLocalRoleScreen({ repository: this.controller?.ports.localRoles??null, onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangUsage') { PangUsageScreen({ readSnapshot: () => this.gallerySnapshot(), onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangLocalDiagnostics') { PangLocalDiagnosticsScreen({ appReady: this.state.ready, appBusy: this.state.busy, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangProjects') { PangProjectsScreen({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); } }) }
-          else if (name === 'PangGallery') { PangGalleryScreen({ readSnapshot: () => this.gallerySnapshot(), onOpenSource: (id: string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); },attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
-          else if (name === 'PangTasks') { PangTaskCenter({ view: localTasksFor(this.controller, this.state), controller: this.controller, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
+          else if (name === 'PangLocalRoles') { PangCharacterScreen({ repository: this.controller?.ports.localRoles??null,language:this.state.language, onBack: (): void => { this.controller?.back(); },registerBack:(handler:()=>boolean)=>this.attachLegacyCharacterBack(handler) }) }
+          // Legacy navigation identity can still be restored, but renders the same model-line page.
+          else if (name === 'PangUsage') { ModelPages({state:this.state,controller:this.controller,name:'Usage'}) }
+          else if (name === 'PangLocalDiagnostics') { DataPages({state:this.state,controller:this.controller,name:'LocalDiagnostics'}) }
+          else if (name === 'PangProjects') { PangProjectsHubTab({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), deletionAvailable:this.state.ready&&!!this.controller,onDelete:(target:LocalProjectDeletionTarget)=>this.deleteProject(target),reorderAvailable:this.state.ready&&!!this.controller,onReorder:(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection)=>this.reorderProject(target,direction),onOpenSource: (id:string) => this.openGallerySource(id),newChatAvailable:this.state.ready&&!!this.controller,onNewConversationInProject:async (id:string):Promise<boolean>=>await (this.controller?.newConversationInLocalProject(id)??Promise.resolve(false)) }) }
+          else if (name === 'PangGallery') { DataPages({state:this.state,controller:this.controller,name:'ArtifactLibrary',readSnapshot:()=>this.gallerySnapshot(),onOpenSource:(id:string)=>this.openGallerySource(id),attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync)}) }
+          else if (name === 'PangTasks') { TasksPages({state:this.state,controller:this.controller,name:'Tasks'}) }
           else if (name === 'PangProbe') { PangTrialScreen({ preview: this.preview, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
           else if (name === 'HarmonyPhoneOps') { PhoneOpsScreen({ shell: this.controller }) }
           else if (name === AppRouteName.Settings) { this.settingsContent('') }
@@ -215,13 +233,13 @@ export struct AgentAppShell {
           }
           else if ((name === 'PangLocalHistory'&&this.state.localPanel?.kind==='history')||(name === 'PangLocalArchive'&&this.state.localPanel?.kind==='archive')) { this.localHistory() }
           else if (name === AppRouteName.McpServers || name === AppRouteName.McpServerDetail) { McpServersScreen({state:this.state,controller:this.controller,isDetail:name===AppRouteName.McpServerDetail}) }
-          else if (name === AppRouteName.Memory) { AgentMemoryScreen({state:this.state,controller:this.controller,keyboardVisible:this.keyboardVisible}) }
+          else if (name === AppRouteName.Memory) { PangMemoryScreen({state:this.state,controller:this.controller,keyboardVisible:this.keyboardVisible}) }
           else if (name === AppRouteName.AppearanceSettings) { AppearanceSettingsScreen({state:this.state,controller:this.controller}) }
         }.layoutWeight(1).width('100%')
       }.width('100%').height('100%')
     // 底色画在 NavDestination 上，才会一直铺到状态栏和屏幕底边，跟着页面一起滑。
     }.backgroundColor(name==='PangLocalHistory'||name==='PangLocalArchive'?$r('app.color.pang_canvas'):$r('app.color.pang_grouped_canvas'))
-      .hideTitleBar(true).onBackPressed(() => { if(name==='PangGallery'&&this.galleryFullOwner.back())return true;this.controller?.back(); return true; })
+      .hideTitleBar(true).onBackPressed(() => { if((name==='PangGallery'||linePageFromIdentity(name)?.name==='ArtifactLibrary')&&this.galleryFullOwner.back())return true;if(name==='PangLocalRoles'&&this.legacyCharacterBack?.())return true;this.controller?.back(); return true; })
   }
   @Builder private modelSheet() { RemoteModelImportSheet({ state: this.state, controller: this.controller }) }
   private attachGalleryFullOwner(back:()=>boolean,sync:()=>void):GalleryFullAccess|null {
@@ -251,6 +269,18 @@ export struct AgentAppShell {
     await c.ports.chats.renameLocalProject(id,name);
     return c.ports.chats.snapshot().projects?.some(p=>p.id===id)===true;
   }
+  private async reorderProject(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection):Promise<boolean> {
+    const c=this.controller,order=projectOrderAfterMove(target,direction);
+    if(!c||!this.state.ready||this.state.busy||!order)return false;
+    await c.ports.chats.reorderLocalProject(target,direction);
+    const actual=c.ports.chats.snapshot().projects||[];
+    return actual.length===order.length&&actual.every((project,index)=>project.id===order[index]);
+  }
+  private async deleteProject(target:LocalProjectDeletionTarget):Promise<boolean> {
+    const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
+    await c.ports.chats.deleteLocalProject(target,true);
+    return !c.ports.chats.snapshot().projects?.some(p=>p.id===target.id);
+  }
   private async moveProjectConversation(id:string,projectId:string|null):Promise<boolean> {
     const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
     await c.ports.chats.moveLocalConversation(id,projectId);
@@ -263,7 +293,7 @@ export struct AgentAppShell {
     return 'chat';
   }
   private showHub(): boolean {
-    return this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
+    return !this.externalWorkspaceRail && !this.state.chat.messageSelection.active && this.state.ready && !this.state.localPanel && !this.state.linePages.length && !this.keyboardVisible && !(this.state.screen === 'chat' && this.state.drawer) &&
       (this.state.screen === 'chat' || this.state.screen === 'projects' || this.state.screen === 'gallery' || this.state.screen === 'tasks');
   }
   @Builder private tabs(vertical: boolean) {
@@ -271,7 +301,7 @@ export struct AgentAppShell {
   }
   @Builder private navigationBody() {
     Navigation(this.pathStack) {
-      ConversationSidePaneScaffold({ isOpen: this.state.drawer, isCurrent: this.state.screen === 'chat' && !this.state.localPanel && !this.state.linePages.length,
+      ConversationSidePaneScaffold({ isOpen: this.state.drawer, isCurrent: this.state.screen === 'chat' && !this.state.chat.messageSelection.active && !this.state.localPanel && !this.state.linePages.length,
         pane: () => { this.pane(); }, content: () => { this.homeContent(); }, onOpenChange: (open: boolean) => this.controller?.drawer(open) })
     }.mode(NavigationMode.Stack).hideTitleBar(true).navDestination(this.destination)
       .width('100%').layoutWeight(1).backgroundColor($r('app.color.miuix_background'))

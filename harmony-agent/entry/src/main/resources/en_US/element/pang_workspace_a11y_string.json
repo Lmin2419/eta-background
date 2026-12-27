@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "pang_workspace_a11y_chat_new",
+      "value": "Recent conversations · New conversation"
+    },
+    {
+      "name": "pang_workspace_a11y_chat_search",
+      "value": "Recent conversations · Search"
+    },
+    {
+      "name": "pang_workspace_a11y_chat_settings",
+      "value": "Recent conversations · Settings"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_models",
+      "value": "Settings · Models & Thinking"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_conversation",
+      "value": "Settings · Conversations & Memory"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_general",
+      "value": "Settings · Appearance & General"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_about",
+      "value": "Settings · Data & About"
+    },
+    {
+      "name": "pang_workspace_a11y_chat_thread",
+      "value": "Recent conversations · %1$s"
+    }
+  ]
+}

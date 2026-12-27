@@ -1,0 +1,108 @@
+{
+  "name": "44-chat-compaction-settings-in-app",
+  "page": "pages/PangCompactionSettingsInAppPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=true;writes=0;requests=0"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Conversation"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-compaction_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-compaction_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "自动压缩上下文"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "鸿蒙版尚未接入"
+      }
+    },
+    {
+      "tap": {
+        "text": "自动压缩上下文"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=false;writes=1;requests=0"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-compaction_settings_title"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-compaction_settings_title"
+      }
+    },
+    {
+      "expect": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=false;writes=1;requests=0"
+      }
+    },
+    {
+      "tap": {
+        "text": "自动压缩上下文"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "compaction-pref-receipt",
+        "text": "auto=true;writes=2;requests=0"
+      },
+      "timeout": 10
+    }
+  ]
+}

@@ -1,8 +1,60 @@
 {
   "string": [
     {
+      "name": "character_action_duplicate",
+      "value": "Duplicate Character"
+    },
+    {
+      "name": "character_action_favorite",
+      "value": "Favorite"
+    },
+    {
+      "name": "character_action_unfavorite",
+      "value": "Remove from Favorites"
+    },
+    {
+      "name": "character_duplicate_name",
+      "value": "%1$s Copy"
+    },
+    {
+      "name": "character_error_duplicate",
+      "value": "Failed to duplicate character. Please try again"
+    },
+    {
+      "name": "character_error_favorite",
+      "value": "Failed to update favorite status. Please try again"
+    },
+    {
       "name": "eta_characters",
       "value": "Characters"
+    },
+    {
+      "name": "eta_delete_group",
+      "value": "Delete group"
+    },
+    {
+      "name": "eta_delete_group_body",
+      "value": "The %1$d conversations in this group will return to the list. They will not be deleted."
+    },
+    {
+      "name": "eta_move_group_down",
+      "value": "Move down"
+    },
+    {
+      "name": "eta_move_group_up",
+      "value": "Move up"
+    },
+    {
+      "name": "project_delete_confirm_message",
+      "value": "Conversations in this project will return to chat history. No files or folders on your device will be deleted."
+    },
+    {
+      "name": "project_delete_confirm_title",
+      "value": "Delete %1$s?"
+    },
+    {
+      "name": "project_delete_failed",
+      "value": "Could not delete project"
     }
   ]
 }

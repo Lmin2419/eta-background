@@ -4,6 +4,7 @@ import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 import { registerEtaFonts } from '../platform/EtaFonts';
+import { LongImagePaletteInput } from '../ui/pang/data/PangLongImageMemoryPreview';
 
 /** DevEco preview and headless UI tests (tests/ui): the production Eta shell with in-memory data and a fake model. Not in main_pages.json. */
 @Entry
@@ -20,5 +21,7 @@ struct FoundationPreview {
   }
   aboutToDisappear(): void { this.unsubscribe?.(); }
   onBackPress(): boolean { return this.controller.back(); }
-  build() { Column() { AgentAppShell({ state: this.state, keyboardVisible: false, preview: true, controller: this.controller }) }.width('100%').height('100%') }
+  // Dedicated Previewer synthetic input, exact light tokens from existing bitmap fixture.
+  private longImagePalette():LongImagePaletteInput{return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我'};}
+  build() { Column() { AgentAppShell({ state: this.state, keyboardVisible: false, preview: true, controller: this.controller,readLongImagePreviewFixturePalette:()=>this.longImagePalette() }) }.width('100%').height('100%') }
 }

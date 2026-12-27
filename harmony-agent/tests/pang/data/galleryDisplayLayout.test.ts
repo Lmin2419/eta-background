@@ -5,6 +5,7 @@ import { CatalogEntry,localArtifactCatalog } from '../../../entry/src/main/ets/c
 import { localGallerySourceId } from '../../../entry/src/main/ets/core/eta/presentation/localGalleryView';
 import { openSelectedCsvArtifact } from '../../../entry/src/main/ets/core/pang/data/selectedCsvArtifact';
 import { galleryConversationDates,galleryDisplayLayout,galleryDisplayDayKey,galleryDisplayRowKey } from '../../../entry/src/main/ets/core/pang/data/galleryDisplayLayout';
+import { currentGallerySample, gallerySampleMatches } from '../../../entry/src/main/ets/core/pang/data/gallerySamplePreview';
 const jan=(day:number)=>new Date(2026,0,day,12).getTime();
 const csv='A,B,C,D\n1,2,3,4\n2,3,4,5\n3,4,5,6\n4,5,6,7\n5,6,7,8\n6,7,8,9\n7,8,9,10\n8,9,10,11\n';
 const chart=(title:string)=>'```chart\n'+JSON.stringify({kind:'bar',title,data:[['A',2]]})+'\n```';
@@ -36,4 +37,28 @@ test('unknown and ambiguous current dates show no invented date and sort after k
  const one=galleryDisplayLayout(catalog,dates,'',null,1,632,'');assert.equal(one.total,82);assert.equal(flat(one).length,40);assert.ok(flat(one).every(e=>e.reference.conversationId==='newer'));assert.equal(one.more,true);assert.equal(one.complete,false);
  const all=galleryDisplayLayout(catalog,dates,'',null,3,632,'');assert.equal(all.more,false);assert.deepEqual(all.days.map(d=>d.key),['2026-1-3','2026-1-1','unknown']);assert.equal(all.days.at(-1)?.time,null);assert.equal(flat(all).length,82);assert.equal(new Set(flat(all).map(e=>e.id)).size,82);
  const missing=galleryDisplayLayout(catalog,[],'',null,3,632,'');assert.equal(missing.days.length,1);assert.equal(missing.days[0].time,null);
+});
+test('retained chart and CSV sample closes on missing, ambiguous, incomplete, or changed local source',async()=>{
+ const f=await fixture(),before=f.writes(),doc=f.repo.snapshot(),entries=localArtifactCatalog(doc).entries;
+ const table=entries.find(e=>e.reference.turnId==='old-table')!,chartEntry=entries.find(e=>e.title==='New chart')!;
+ for(const entry of [table,chartEntry]){
+   const sample=currentGallerySample(doc,entry);
+   assert.ok(sample);
+   assert.equal(sample.kind,entry.reference.kind);
+   assert.equal(gallerySampleMatches(doc,entry,sample),true);
+   assert.equal(gallerySampleMatches(null,entry,sample),false);
+   assert.equal(gallerySampleMatches({...doc,conversations:doc.conversations.filter(c=>c.id!==entry.reference.conversationId)},entry,sample),false);
+   const duplicate=structuredClone(doc);duplicate.conversations.push(duplicate.conversations.find(c=>c.id===entry.reference.conversationId)!);
+   assert.equal(gallerySampleMatches(duplicate,entry,sample),false);
+   const changed=structuredClone(doc),turn=changed.conversations.find(c=>c.id===entry.reference.conversationId)!.turns.find(t=>t.id===entry.reference.turnId)!;
+   turn.reply=entry===table?turn.reply.replace('1,2,3,4','9,2,3,4'):turn.reply.replace('[["A",2]]','[["A",3]]');
+   assert.equal(gallerySampleMatches(changed,entry,sample),false);
+   turn.status='interrupted';
+   assert.equal(gallerySampleMatches(changed,entry,sample),false);
+   assert.equal(currentGallerySample(doc,{...entry,title:'forged label'}),null);
+   assert.equal(currentGallerySample(doc,{...entry,id:'forged-id'}),null);
+   const unrelated=structuredClone(doc);unrelated.conversations.find(c=>c.id===f.b)!.title='Unrelated title changed';
+   assert.equal(gallerySampleMatches(unrelated,entry,sample),true);
+ }
+ assert.equal(f.writes(),before);
 });

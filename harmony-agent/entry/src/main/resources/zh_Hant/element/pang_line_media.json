@@ -1,6 +1,22 @@
 {
   "string": [
     {
+      "name": "doc_line_number",
+      "value": "第 %1$d 行，共 %2$d 行"
+    },
+    {
+      "name": "doc_next",
+      "value": "下一頁"
+    },
+    {
+      "name": "doc_previous",
+      "value": "上一頁"
+    },
+    {
+      "name": "doc_unavailable",
+      "value": "檔案無法使用，請重新選擇"
+    },
+    {
       "name": "image_gen_settings_title",
       "value": "AI 生圖"
     }

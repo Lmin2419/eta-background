@@ -105,7 +105,7 @@ export struct ModelProviderDetailScreen {
   }
   @Builder private backButton(){MiuixBackButton({onAction:()=>this.controller?.back()})}
   @Builder private bar(){
-    AdaptiveTopAppBar({title:this.state.editor.draft.id?this.state.editor.draft.name:$r('app.string.page_create_new_provider_36cab9'),
+    AdaptiveTopAppBar({title:this.state.editor.draft.id?(this.state.editor.persistedName??$r('app.string.route_provider_details')):$r('app.string.page_create_new_provider_36cab9'),
       compact:true,wide:this.widthVp>=P.WideScreenMinWidth,
       navigationIcon:()=>{this.backButton();},
       actions:()=>{this.saveNew();}})
@@ -116,6 +116,6 @@ export struct ModelProviderDetailScreen {
       Column(){this.body()}.width('100%').layoutWeight(1)
         .padding({left:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2),right:Math.max(S.Dp0,(this.widthVp-P.MaxPageContentWidth)/2)})
     }.width('100%').height('100%').backgroundColor($r('app.color.eta_settings_background'))
-      .onAreaChange((_old,area)=>{this.widthVp=Number(area.width);})
+      .onAreaChange((_old,area)=>{const width=Number(area.width);if(Number.isFinite(width)&&this.widthVp!==width)this.widthVp=width;})
   }
 }

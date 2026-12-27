@@ -1,0 +1,1534 @@
+{
+  "name": "63-pang-adaptive-workspace-candidate",
+  "page": "pages/PangAdaptiveWorkspacePreview",
+  "screen": {
+    "width": 1100,
+    "height": 820,
+    "density": 160
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "contains": "Saved workspace answer",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "resize fixture",
+      "delay": 0.15
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "viewport-411-before-resize"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-600"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 600vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "280.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "screenshot": "viewport-600-same-draft"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "screenshot": "viewport-750-same-draft"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-840"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 840vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-rail",
+        "attrs": {
+          "width": "80.00vp"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-rail"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "screenshot": "viewport-840-same-draft"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-1100"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 1100vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-rail",
+        "attrs": {
+          "width": "80.00vp"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-rail"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "screenshot": "viewport-1100-same-draft"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-411"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 411vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "screenshot": "viewport-411-after-repeat"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "最近对话",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-thread-workspace-selected",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-thread-workspace-other"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-rail"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-hub-tab-chat",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "screenshot": "viewport-750-after-repeat"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-settings",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "actual-settings-route-in-detail"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "resize fixture",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: resize fixture; transport: 0"
+      }
+    },
+    {
+      "screenshot": "actual-route-return-retained-draft"
+    }
+  ]
+}

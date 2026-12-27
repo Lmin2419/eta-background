@@ -1,4 +1,5 @@
 import { LocalChart, LocalPreview } from './localArtifactCatalog';
+import { renderKey } from '../renderKey';
 
 export const PREVIEW_MARK_LIMIT = 16;
 export interface PreviewChartMark { label: string; value: string; negative: boolean; magnitudePercent: number }
@@ -17,3 +18,11 @@ export function localChartView(chart: LocalChart): PreviewChartView {
 export function canPreviewLocalArtifact(preview: LocalPreview): boolean {
   return preview.kind === 'chart' || preview.kind === 'table';
 }
+
+// Stateless mark and table projections must rebuild on value changes, even when
+// their position is unchanged. Include every dynamic value used by the ArkUI row.
+export function previewChartMarkKey(view:PreviewChartView,mark:PreviewChartMark,index:number):string {
+  return renderKey(index,{kind:view.kind,bar:view.bar,mark});
+}
+export function previewTableRowKey(row:string[],index:number):string { return renderKey(index,row); }
+export function previewTableCellKey(cell:string,index:number):string { return renderKey(index,cell); }

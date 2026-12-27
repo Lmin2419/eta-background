@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "longimage39_failed",
+      "value": "未能產生或顯示完整預覽，請關閉後減少選取訊息重試。"
+    },
+    {
+      "name": "longimage39_limit",
+      "value": "圖片和圖表不會出現在長圖裡。"
+    },
+    {
+      "name": "longimage39_loading",
+      "value": "正在本機準備預覽…"
+    },
+    {
+      "name": "longimage39_preview",
+      "value": "產生長圖"
+    },
+    {
+      "name": "longimage39_selection_changed",
+      "value": "部分選取訊息無法預覽，請重新選取已完成的問答。"
+    },
+    {
+      "name": "message_selection_menu",
+      "value": "多選"
+    },
+    {
+      "name": "message_selection_start",
+      "value": "多選訊息"
+    },
+    {
+      "name": "message_selection_user",
+      "value": "我"
+    }
+  ]
+}

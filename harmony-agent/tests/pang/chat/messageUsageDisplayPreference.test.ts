@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AppearanceSettingsRepository,defaultAppearance,normalizeAppearance } from '../../../entry/src/main/ets/core/eta/appearanceSettings';
+import { displayedMessageUsageCounts } from '../../../entry/src/main/ets/core/eta/presentation/messageUsageLine';
+import type { TokenUsageUi } from '../../../entry/src/main/ets/core/eta/model/conversation';
+import { availableShellSettingRows,availableSettingsCategories,searchSettings } from '../../../entry/src/main/ets/core/pang/shell/settingsCategories';
+const usage:TokenUsageUi={contextTokens:null,inputTokens:12,outputTokens:3,reasoningTokens:null,cachedTokens:null};
+test('turn-stat visibility defaults true, old and malformed preferences cannot silently hide recorded usage',async()=>{
+  assert.equal(defaultAppearance().showTurnStats,true);
+  assert.equal(normalizeAppearance({}).showTurnStats,true);
+  for(const invalid of [null,0,1,'false',{},undefined])assert.equal(normalizeAppearance({showTurnStats:invalid as unknown as boolean}).showTurnStats,true);
+  assert.equal(normalizeAppearance({showTurnStats:false}).showTurnStats,false);
+  let raw='{"themeMode":"dark"}',writes=0;
+  const store={read:async()=>raw,write:async(value:string)=>{raw=value;writes++;}};
+  const repository=new AppearanceSettingsRepository(store,{async apply(){}});
+  await repository.load();assert.equal(repository.snapshot().showTurnStats,true);assert.equal(writes,0);
+  assert.deepEqual(displayedMessageUsageCounts(usage,repository.snapshot().showTurnStats),{input:12,output:3});
+});
+test('actual local preference hides, persists across repository reopening, restores the exact counters without mutating usage',async()=>{
+  let raw='',writes=0,fail=false;
+  const store={read:async()=>raw,write:async(value:string)=>{if(fail)throw Error('disk');raw=value;writes++;}};
+  const make=()=>new AppearanceSettingsRepository(store,{async apply(){}});
+  const repository=make();await repository.load();await repository.update({showTurnStats:false});
+  assert.equal(writes,1);assert.equal(JSON.parse(raw).showTurnStats,false);
+  assert.deepEqual(displayedMessageUsageCounts(usage,repository.snapshot().showTurnStats),{input:null,output:null});
+  const reopened=make();await reopened.load();assert.equal(reopened.snapshot().showTurnStats,false);assert.equal(writes,1);
+  fail=true;await assert.rejects(reopened.update({showTurnStats:true}),/disk/);assert.equal(reopened.snapshot().showTurnStats,false);assert.equal(writes,1);
+  fail=false;await reopened.update({showTurnStats:true});const restored=make();await restored.load();
+  assert.equal(restored.snapshot().showTurnStats,true);assert.equal(writes,2);
+  assert.deepEqual(displayedMessageUsageCounts(usage,restored.snapshot().showTurnStats),{input:12,output:3});
+  assert.deepEqual(usage,{contextTokens:null,inputTokens:12,outputTokens:3,reasoningTokens:null,cachedTokens:null});
+  for(const visible of [true,false])assert.deepEqual(displayedMessageUsageCounts(null,visible),{input:null,output:null});
+  assert.deepEqual(displayedMessageUsageCounts({...usage,inputTokens:null,outputTokens:-1},true),{input:null,output:null});
+  assert.deepEqual(displayedMessageUsageCounts({...usage,inputTokens:0,outputTokens:null},true),{input:0,output:null});
+});
+test('Conversation reply display preference appears only with the actual local appearance repository',()=>{
+  const base={memory:false,appearance:false,language:false};
+  assert.ok(!availableShellSettingRows(base).includes('appearance_turn_stats'));
+  const rows=availableShellSettingRows({...base,appearance:true});
+  const category=availableSettingsCategories(rows).find(item=>item.key==='Conversation');
+  assert.deepEqual(category?.sections,[{titleKey:'settings_sec_replies',rows:['appearance_turn_stats']}]);
+  const labels:Record<string,string>={appearance_turn_stats:'回复下方显示速度与用量'};
+  const found=searchSettings(rows,'用量',key=>labels[key]||'');
+  assert.deepEqual(found.map(item=>item.key),['Conversation']);
+  assert.deepEqual(found[0].sections[0].rows,['appearance_turn_stats']);
+});

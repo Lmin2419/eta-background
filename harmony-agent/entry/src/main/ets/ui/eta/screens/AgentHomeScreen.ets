@@ -10,12 +10,16 @@ import { failedNoticeRetryAllowed } from '../../../core/pang/chat/failedNoticeRe
 import { AgentChatInputBar } from '../components/AgentChatInputBar';
 import { AgentChatBody } from '../components/AgentChatBody';
 import { AgentConversationLoading } from '../components/AgentConversationLoading';
+import { ChatMessageSelectionBar } from '../../pang/data/ChatMessageSelectionBar';
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 @Component
 export struct AgentHomeScreen {
-  @Prop @Watch('showMutation') state: ShellState = emptyShellState();
+  @Prop @Watch('syncChat') state: ShellState = emptyShellState();
   @Prop keyboardVisible: boolean = false;
   controller: FoundationController | undefined = undefined;
   private shownMutation:string='';
+  private selecting:boolean=false;
+  private syncChat():void{this.showMutation();const active=this.state.chat.messageSelection.active;if(active&&!this.selecting)hideKeyboard(this.getUIContext());this.selecting=active;}
   private showMutation():void{
     const target=this.state.mutation;if(!target){this.shownMutation='';return;}
     const key=target.conversationId+target.messageId+target.kind;if(key===this.shownMutation)return;this.shownMutation=key;
@@ -40,7 +44,7 @@ export struct AgentHomeScreen {
     return failedNoticeRetryAllowed({ready:this.state.ready,busy:this.state.busy,active:this.state.chat.active,
       editing:!!this.state.chat.messageEdit,mutationPending:!!(this.state.mutation||this.state.paneMutation),
       visible:this.state.screen==='chat'&&!this.state.drawer&&!this.state.localPanel&&this.state.sheet==='none',
-      actionsEnabled:!this.state.chat.active&&!this.state.chat.messageEdit});
+      actionsEnabled:!this.state.chat.active&&!this.state.chat.messageEdit&&!this.state.chat.messageSelection.active});
   }
   private idleHome(): boolean {
     return this.state.ready&&!this.state.chat.active&&this.state.chat.rows.length===0&&!this.keyboardVisible;
@@ -64,10 +68,11 @@ export struct AgentHomeScreen {
         Column() {
           if(!this.state.ready){AgentConversationLoading({failed:!!this.state.error,onRetry:()=>{void this.controller?.initialize();}})}
           else if(this.state.chat.rows.length===0&&!this.state.chat.active){Blank().layoutWeight(1)}
-          else {AgentChatBody({chat:this.state.chat,controller:this.controller,failedRetryAllowed:this.failedRetryAllowed()})}
+          else {AgentChatBody({chat:this.state.chat,controller:this.controller,failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})}
         }.width('100%').layoutWeight(1)
       }
-      if(this.state.ready){
+      if(this.state.ready&&this.state.chat.messageSelection.active){ChatMessageSelectionBar({selection:this.state.chat.messageSelection,controller:this.controller})}
+      else if(this.state.ready){
         // One live editor for empty and populated conversations; only the surrounding layout changes.
         Column(){AgentChatInputBar({state:this.state,controller:this.controller})}.width('100%')
           .padding({left:S.Dp16,right:S.Dp16,top:this.idleHome()?S.Dp8:S.Dp0,bottom:this.idleHome()?S.Dp8:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-home-composer-shell')

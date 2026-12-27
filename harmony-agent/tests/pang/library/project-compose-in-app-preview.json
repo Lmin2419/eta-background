@@ -1,0 +1,332 @@
+{
+  "name": "41-library-project-compose-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-empty-create"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-empty-create"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "fixture project"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-save",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "fixture project"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "0 条对话"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "在「fixture project」中新建对话",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "project-compose-action"
+    },
+    {
+      "tap": {
+        "a11y": "在「fixture project」中新建对话",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "project fixture hello"
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "1 条对话"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "contains": "project fixture hello"
+      }
+    },
+    {
+      "screenshot": "project-compose-member"
+    },
+    {
+      "tap": {
+        "contains": "project fixture hello"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "project-compose-reopen"
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "1 条对话"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "fixture project 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-delete",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-delete"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-delete-title",
+        "text": "删除项目「fixture project」？"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "里面的 1 个会话会回到列表，不会被删除"
+      }
+    },
+    {
+      "expect": {
+        "contains": "不会删除任何消息"
+      }
+    },
+    {
+      "screenshot": "project-delete-confirm-named-one-member"
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "1 条对话"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "project fixture hello"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "project-hub-delete-confirm"
+      }
+    },
+    {
+      "screenshot": "project-delete-cancel-keeps-member"
+    },
+    {
+      "tap": {
+        "a11y": "fixture project 的更多操作"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-delete"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-delete"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-delete-title",
+        "text": "删除项目「fixture project」？"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "project-hub-delete-confirm",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-empty-create"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "fixture project"
+      }
+    },
+    {
+      "screenshot": "project-only-removed"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "contains": "project fixture hello",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "project-member-still-in-history"
+    },
+    {
+      "tap": {
+        "contains": "project fixture hello",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "project fixture hello"
+      }
+    },
+    {
+      "screenshot": "project-member-original-chat-reopened"
+    }
+  ]
+}

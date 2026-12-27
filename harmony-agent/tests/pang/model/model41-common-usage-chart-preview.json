@@ -46,7 +46,7 @@
     },
     {
       "waitFor": {
-        "text": "最近 7 天没有保留的用量记录。"
+        "text": "聊一次或做完一个任务，这里就有数字了"
       },
       "timeout": 15
     },
@@ -76,7 +76,7 @@
     },
     {
       "waitFor": {
-        "text": "最近 7 天没有保留的用量记录。"
+        "text": "聊一次或做完一个任务，这里就有数字了"
       },
       "timeout": 15
     },
@@ -188,17 +188,33 @@
     },
     {
       "waitFor": {
-        "id": "pang-usage-existing-table-day-2026-12-19"
+        "id": "pang-usage-chart"
       },
       "timeout": 15
     },
     {
       "expectMissing": {
-        "id": "pang-usage-existing-chart"
+        "id": "pang-usage-table-day-0"
       }
     },
     {
-      "screenshot": "existing-default-table"
+      "tap": {
+        "id": "pang-usage-table-toggle"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-usage-table-day-0"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "pang-usage-chart"
+      }
+    },
+    {
+      "screenshot": "android-default-chart-then-explicit-table"
     },
     {
       "tap": {
@@ -207,13 +223,13 @@
     },
     {
       "waitFor": {
-        "id": "pang-usage-existing-chart"
+        "id": "pang-usage-chart"
       },
       "timeout": 15
     },
     {
       "expectMissing": {
-        "id": "pang-usage-existing-table-day-2026-12-19"
+        "id": "pang-usage-table-day-0"
       }
     },
     {
@@ -397,68 +413,68 @@
     },
     {
       "waitFor": {
-        "id": "pang-usage-existing-table-day-2026-12-19"
+        "id": "pang-usage-table-day-0"
       },
       "timeout": 15
     },
     {
       "expectMissing": {
-        "id": "pang-usage-existing-chart"
+        "id": "pang-usage-chart"
       }
     },
     {
       "expect": {
-        "text": "—",
+        "text": "12/19：— tokens",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-19"
+          "id": "pang-usage-table-day-0"
         }
       }
     },
     {
       "expect": {
-        "text": "—",
+        "text": "12/20：— tokens",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-20"
+          "id": "pang-usage-table-day-1"
         }
       }
     },
     {
       "expect": {
-        "text": "—",
+        "text": "12/21：— tokens",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-21"
+          "id": "pang-usage-table-day-2"
         }
       }
     },
     {
       "expect": {
-        "text": "60",
+        "text": "12/22：60 tokens",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-22"
+          "id": "pang-usage-table-day-3"
         }
       }
     },
     {
       "expect": {
-        "text": "—",
+        "text": "12/23：— tokens",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-23"
+          "id": "pang-usage-table-day-4"
         }
       }
     },
     {
       "expect": {
-        "text": "0",
+        "text": "12/24：0 tokens",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-24"
+          "id": "pang-usage-table-day-5"
         }
       }
     },
     {
       "expect": {
-        "text": "30",
+        "text": "12/25：30 tokens",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-25"
+          "id": "pang-usage-table-day-6"
         }
       }
     },
@@ -466,7 +482,7 @@
       "expect": {
         "text": "另有 1 轮用量未知",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-23"
+          "id": "pang-usage-table-day-4"
         }
       }
     },
@@ -474,7 +490,7 @@
       "expect": {
         "text": "已记录 1 轮",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-24"
+          "id": "pang-usage-table-day-5"
         }
       }
     },
@@ -482,7 +498,7 @@
       "expect": {
         "text": "已记录 2 轮",
         "within": {
-          "id": "pang-usage-existing-table-day-2026-12-25"
+          "id": "pang-usage-table-day-6"
         }
       }
     },

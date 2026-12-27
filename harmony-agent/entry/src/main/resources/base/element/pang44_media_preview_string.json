@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_attachment_preview_limit",
+      "value": "仅预览一个 UTF-8 TXT 或 MD 文件（最多 16000 字节），不会作为附件发送。"
+    }
+  ]
+}

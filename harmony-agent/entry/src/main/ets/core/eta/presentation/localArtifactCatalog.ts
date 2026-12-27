@@ -5,17 +5,19 @@
 // No storage discovery, URL/file reads, HTML/SVG execution, model calls, or publication.
 import type { ConversationDocument, Conversation, ChatTurn } from '../../conversations';
 import { fenceMarker, sourceLines } from '../markdown/sourceLines';
+import { parseStaticGraphic, StaticGraphic } from '../../pang/data/staticGraphic';
 
 export type ArtifactKind = 'page' | 'graphic' | 'chart' | 'table';
 export type ChartKind = 'bar' | 'line' | 'area' | 'share' | 'number';
 export interface ChartMark { label: string; value: number }
 export interface LocalChart { kind: ChartKind; title: string; points: ChartMark[] }
 export interface ArtifactReference { conversationId: string; turnId: string; offset: number; kind: ArtifactKind }
-export interface CatalogEntry { id: string; reference: ArtifactReference; title: string; time: number }
+export interface CatalogEntry { id: string; reference: ArtifactReference; title: string; time: number; graphicPreview?:boolean }
 export interface CatalogResult { entries: CatalogEntry[]; complete: boolean }
 export type LocalPreview =
   | { kind: 'chart'; chart: LocalChart }
   | { kind: 'table'; rows: string[][]; hasMore: boolean }
+  | { kind: 'graphic'; graphic: StaticGraphic }
   | { kind: 'openOriginal' }
   | { kind: 'missing' };
 
@@ -27,7 +29,7 @@ const MAX_ROWS = 1_000;
 const MAX_COLUMNS = 128;
 
 interface ClosedFence { offset: number; language: string; body: string }
-interface Candidate { offset: number; kind: ArtifactKind; title: string; preview: LocalPreview }
+interface Candidate { offset: number; kind: ArtifactKind; title: string; preview: LocalPreview; graphicPreview?:boolean }
 
 function safeTitle(value: string): string {
   return value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 64);
@@ -143,7 +145,7 @@ function tableSample(body: string, separator: string): TableSample | null {
   return { title: safeTitle(rows[0].join(' · ')), rows, hasMore: count > rows.length };
 }
 
-function candidates(reply: string): Candidate[] {
+function candidates(reply: string,selectedGraphicOffset?:number): Candidate[] {
   if (!reply || reply.length > MAX_MESSAGE) return [];
   const result: Candidate[] = [];
   for (const fence of closedFences(reply)) {
@@ -158,7 +160,13 @@ function candidates(reply: string): Candidate[] {
       }
       case 'svg': {
         if (!/^<svg(?:\s|>)/i.test(body) || !/<\/svg>$/i.test(body)) break;
-        result.push({ offset:fence.offset, kind:'graphic', title:'', preview:{kind:'openOriginal'} });
+        // The catalog retains just an eligibility flag. Numeric geometry is
+        // released only when the caller explicitly resolves this current offset.
+        const graphic=parseStaticGraphic(fence.body.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g,''));
+        const row:Candidate={offset:fence.offset,kind:'graphic',title:'',preview:
+          graphic&&selectedGraphicOffset===fence.offset?{kind:'graphic',graphic}:{kind:'openOriginal'}};
+        if(graphic)row.graphicPreview=true;
+        result.push(row);
         break;
       }
       case 'chart': {
@@ -183,7 +191,9 @@ function idFor(reference: ArtifactReference): string {
 function entriesFor(conversation: Conversation, turn: ChatTurn): CatalogEntry[] {
   return candidates(turn.reply).map(candidate => {
     const reference: ArtifactReference = { conversationId:conversation.id,turnId:turn.id,offset:candidate.offset,kind:candidate.kind };
-    return { id:idFor(reference), reference, title:candidate.title, time:turn.endedAt??turn.startedAt };
+    const entry:CatalogEntry={id:idFor(reference),reference,title:candidate.title,time:turn.endedAt??turn.startedAt};
+    if(candidate.graphicPreview)entry.graphicPreview=true;
+    return entry;
   });
 }
 /** Pure, transient metadata projection. Caller owns the already-loaded snapshot;
@@ -216,11 +226,11 @@ export function filterLocalArtifacts(entries: readonly CatalogEntry[], query: st
   return entries.filter(entry=>(kind===null||entry.reference.kind===kind)&&(!term||entry.title.toLocaleLowerCase().includes(term)));
 }
 /** Resolves an explicit reference against a current snapshot; removed/stopped sources vanish.
- * Local text data only. Web/graphic references return an honest "open original" state. */
+ * Local text and bounded numeric geometry only. Other web/graphic references remain open original. */
 export function previewLocalArtifact(document: ConversationDocument, reference: ArtifactReference): LocalPreview {
   const conversation=document.conversations.find(item=>item.id===reference.conversationId);
   const turn=conversation?.turns.find(item=>item.id===reference.turnId);
   if (!turn||!completed(turn)) return {kind:'missing'};
-  const candidate=candidates(turn.reply).find(item=>item.offset===reference.offset && item.kind===reference.kind);
+  const candidate=candidates(turn.reply,reference.kind==='graphic'?reference.offset:undefined).find(item=>item.offset===reference.offset && item.kind===reference.kind);
   return candidate?.preview??{kind:'missing'};
 }

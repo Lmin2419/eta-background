@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "eta_tasks_running",
+      "value": "In progress"
+    },
+    {
       "name": "route_scheduled_tasks",
       "value": "Scheduled Tasks"
     }

@@ -3,7 +3,7 @@ export const TOOL_ROUTES:readonly PangRouteDeclaration[] = [
   {name:'Browser',line:'tools',presentation:'page',argument:'reserved-typed',available:false,existingLocalCallback:null},
   {name:'Tools',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'settings_tools_list'},
   {name:'WebToolsSettings',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'web_tools_settings_title'},
-  {name:'Skills',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'route_skills'},
+  {name:'Skills',line:'tools',presentation:'window',argument:'none',available:true,linePage:true,existingLocalCallback:null,settingsRow:'route_skills'},
   {name:'Subagents',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'ui_misc_route_subagents'},
   {name:'McpServers',line:'tools',presentation:'window',argument:'none',available:false,existingLocalCallback:null,settingsRow:'route_mcp_servers'},
   {name:'McpServerDetail',line:'tools',presentation:'window',argument:'reserved-typed',available:false,existingLocalCallback:null},

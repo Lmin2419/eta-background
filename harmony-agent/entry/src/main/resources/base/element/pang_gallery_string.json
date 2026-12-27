@@ -9,6 +9,10 @@
       "value": "仅列出已完成对话中的受支持图表、CSV/TSV 表格、HTML 和 SVG。图表和表格可本地预览；网页和矢量图只打开原对话，不执行网页或脚本。"
     },
     {
+      "name": "pang_gallery_static_scope",
+      "value": "仅列出已完成对话中的受支持成品。图表、表格和简单静态矢量图可本地预览；其他网页与矢量图只打开原对话，不执行网页或脚本。"
+    },
+    {
       "name": "pang_gallery_unavailable",
       "value": "本地对话尚未加载。"
     },

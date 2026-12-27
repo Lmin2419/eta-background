@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "appearance_turn_stats",
+      "value": "回覆下方顯示速度與用量"
+    },
+    {
+      "name": "compaction_settings_background",
+      "value": "背景壓縮"
+    },
+    {
+      "name": "compaction_settings_group",
+      "value": "壓縮"
+    },
+    {
       "name": "compaction_settings_title",
       "value": "上下文壓縮"
     },

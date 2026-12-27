@@ -15,6 +15,8 @@ import {
 } from "./markdownModel";
 import { inlineText, normalizeLinkLabel } from "./markdownInline";
 import { ExplicitMathRange, explicitMathRanges } from "./explicitMathFallback";
+import { InlineMathSourceProbe } from "./inlineMathSource";
+import { normalizeTexMath } from "./texMathDelimiters";
 import {
   containsUnescapedPipe,
   fenceMarker,
@@ -26,6 +28,7 @@ interface CachedBlock {
   source: string;
   block: MarkdownBlock;
   rawSource?: string;
+  inlineMathSignature?: string;
 }
 function definition(line: string): RegExpExecArray | null {
   return /^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))(?:\s+.*)?$/.exec(line);
@@ -78,6 +81,7 @@ function parseBlocks(
   lines: SourceLine[],
   links: Map<string, string> | null,
   explicit?: Map<number, ExplicitMathRange>,
+  originalSource?:string,
 ): MarkdownBlock[] {
   const blocks: MarkdownBlock[] = [];
   let index = 0;
@@ -343,8 +347,21 @@ function parseBlocks(
         isMath: true,
       });
     } else {
-      const text = inlineText(joined, links);
-      if (text.text) blocks.push({ kind: "paragraph", offset, text });
+      // Admit source evidence only for an exact, top-level single line in the
+      // original input. No guessed mapping across trimmed/nested/joined lines
+      // or synthetic streaming closures. The literal output stays unchanged.
+      let probe:InlineMathSourceProbe|undefined;
+      if(originalSource!==undefined&&paragraph.length===1&&joined.includes("$")){
+        const original=originalSource.slice(offset,offset+joined.length);
+        if(original.length===joined.length&&normalizeTexMath(original)===joined){
+          probe={original,sourceOffset:offset,ranges:[]};
+        }
+      }
+      const text = inlineText(joined, links,probe);
+      if (text.text) {
+        if(probe&&probe.ranges.length)blocks.push({kind:"paragraph",offset,text,inlineMathSources:probe.ranges});
+        else blocks.push({ kind: "paragraph", offset, text });
+      }
     }
   }
   return blocks;
@@ -377,7 +394,7 @@ export class MarkdownDocumentBuilder {
       this.cache.clear();
     this.cacheStyle = signature;
     this.cacheLinks = links;
-    const parsed = parseBlocks(lines, links, explicit);
+    const parsed = parseBlocks(lines, links, explicit,originalSource);
     const next = new Map<number, CachedBlock>();
     const blocks = parsed.map((block, index) => {
       const slice = source
@@ -385,8 +402,11 @@ export class MarkdownDocumentBuilder {
         .trimEnd();
       const old = this.cache.get(block.offset);
       const rawSource = block.kind === "code" ? block.rawSource : undefined;
-      const result = old?.source === slice && old.rawSource === rawSource ? old.block : block;
-      next.set(block.offset, { source: slice, block: result, rawSource });
+      const inlineMathSignature=block.kind==="paragraph"&&block.inlineMathSources
+        ?JSON.stringify(block.inlineMathSources):undefined;
+      const result = old?.source === slice && old.rawSource === rawSource &&
+        old.inlineMathSignature===inlineMathSignature ? old.block : block;
+      next.set(block.offset, { source: slice, block: result, rawSource,inlineMathSignature });
       return result;
     });
     this.cache = next;

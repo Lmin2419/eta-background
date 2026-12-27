@@ -103,3 +103,135 @@ test('separate actual preview fixture exposes archived management and real A to 
  assert.equal(projectHubChats(removed).some(r=>r.id===b),false);
  assert.deepEqual(projectHubManagementChats(removed).find(r=>r.id===b),{id:b,title:selectedB.title,projectId:null,updatedAt:selectedB.updatedAt,running:false,archived:true});
 });
+
+test('confirmed project-only deletion preserves active, archived, selected draft and all other conversation fields across reopen',async()=>{
+ const {localProjectDeletionTarget}=await import('../../../entry/src/main/ets/core/eta/presentation/localProjects');
+ const f=await fixture(),p=await f.repo.createLocalProject('Work'),q=await f.repo.createLocalProject('Reading');
+ const a=await f.chat('active original'),b=await f.chat('archived original'),other=await f.chat('other original');
+ await f.repo.moveLocalConversation(a,p);await f.repo.moveLocalConversation(b,p);await f.repo.setListFlag(b,'archived',true);await f.repo.moveLocalConversation(other,q);
+ const draft=await f.repo.createInLocalProject(p);
+ const before=f.repo.snapshot(),raw=await f.storage.read(),target=localProjectDeletionTarget(before,p)!;
+ assert.deepEqual(target.memberIds,[a,b,draft].sort());assert.equal(target.count,2);
+ await assert.rejects(f.repo.deleteLocalProject(target,false));assert.equal(await f.storage.read(),raw);
+ const expected=before.conversations.map(c=>{
+   if(c.projectId!==p)return c;
+   const {projectId,...rest}=c;assert.equal(projectId,p);return rest;
+ });
+ await f.repo.deleteLocalProject(target,true);
+ assert.deepEqual(f.repo.snapshot().conversations,expected);
+ assert.equal(f.repo.selectedId,draft);assert.equal(f.repo.get(b)?.archived,true);
+ assert.deepEqual(f.repo.snapshot().projects,before.projects?.filter(project=>project.id!==p));
+ const reopened=new ConversationRepository(f.storage,()=> 'restart');reopened.useEtaEmptyConversationPolicy();await reopened.load();
+ const expectedDurable=parseConversationDocument(raw).conversations.map(c=>{
+   if(c.projectId!==p)return c;
+   const {projectId,...rest}=c;assert.equal(projectId,p);return rest;
+ });
+ assert.deepEqual(parseConversationDocument(await f.storage.read()).conversations,expectedDurable);
+ assert.deepEqual(reopened.snapshot().conversations,JSON.parse(JSON.stringify(expectedDurable)));
+ assert.equal(reopened.get(other)?.projectId,q);assert.equal(reopened.get(b)?.archived,true);
+ assert.deepEqual(reopened.snapshot().projects,before.projects?.filter(project=>project.id!==p));
+});
+
+test('a project deletion confirmation cannot be reused after name/member change, while running or on failed persistence',async()=>{
+ const {localProjectDeletionTarget}=await import('../../../entry/src/main/ets/core/eta/presentation/localProjects');
+ const f=await fixture(),p=await f.repo.createLocalProject('Work'),a=await f.chat('first original'),b=await f.chat('second original');
+ await f.repo.moveLocalConversation(a,p);
+ const named=localProjectDeletionTarget(f.repo.snapshot(),p)!;
+ await f.repo.renameLocalProject(p,'Revised');
+ const renamed=localProjectDeletionTarget(f.repo.snapshot(),p)!;
+ await f.repo.moveLocalConversation(a,null);await f.repo.moveLocalConversation(b,p);
+ // Same number, different identity: must require a fresh explicit confirmation.
+ const replaced=localProjectDeletionTarget(f.repo.snapshot(),p)!;
+ assert.equal(renamed.count,replaced.count);assert.notDeepEqual(renamed.memberIds,replaced.memberIds);
+ const raw=await f.storage.read(),before=f.repo.snapshot();
+ await assert.rejects(f.repo.deleteLocalProject(named,true));
+ await assert.rejects(f.repo.deleteLocalProject(renamed,true));
+ f.fail(true);await assert.rejects(f.repo.deleteLocalProject(replaced,true));
+ assert.deepEqual(f.repo.snapshot(),before);assert.equal(await f.storage.read(),raw);
+ f.fail(false);await f.repo.begin(b,'ongoing','fixture','','chat');
+ const running=localProjectDeletionTarget(f.repo.snapshot(),p)!;
+ const rawRunning=await f.storage.read();
+ await assert.rejects(f.repo.deleteLocalProject(running,true));
+ assert.equal(await f.storage.read(),rawRunning);
+});
+
+test('confirmed project deletion keeps even previously persisted empty members and their selected identity',async()=>{
+ const {localProjectDeletionTarget}=await import('../../../entry/src/main/ets/core/eta/presentation/localProjects');
+ const f=await fixture(),p=await f.repo.createLocalProject('Work'),a=await f.chat('original');
+ await f.repo.moveLocalConversation(a,p);
+ const doc=parseConversationDocument(await f.storage.read()),old=doc.conversations[0];
+ doc.conversations.push({...old,id:'retained-empty',title:'Retained empty',turns:[],projectId:p});doc.selectedId='retained-empty';
+ await f.storage.write(JSON.stringify(doc));
+ const reopened=new ConversationRepository(f.storage,()=> 'unused');reopened.useEtaEmptyConversationPolicy();await reopened.load();
+ const target=localProjectDeletionTarget(reopened.snapshot(),p)!;assert.equal(target.count,1);assert.equal(target.memberIds.length,2);
+ await reopened.deleteLocalProject(target,true);
+ const after=parseConversationDocument(await f.storage.read());
+ assert.equal(after.selectedId,'retained-empty');assert.deepEqual(after.conversations.map(c=>c.id),doc.conversations.map(c=>c.id));
+ for(const oldConversation of doc.conversations){
+   const {projectId,...expected}=oldConversation;assert.equal(projectId,p);
+   assert.deepEqual(after.conversations.find(c=>c.id===expected.id),expected);
+ }
+});
+
+test('explicit project up/down swaps adjacent persisted array order only and keeps complete local documents',async()=>{
+ const {localProjectOrderTarget,projectOrderAfterMove}=await import('../../../entry/src/main/ets/core/eta/presentation/localProjects');
+ const f=await fixture(),p=await f.repo.createLocalProject('First'),q=await f.repo.createLocalProject('Second'),r=await f.repo.createLocalProject('Third');
+ const a=await f.chat('first project chat'),b=await f.chat('archived project chat');
+ await f.repo.moveLocalConversation(a,p);await f.repo.moveLocalConversation(b,q);await f.repo.setListFlag(b,'archived',true);
+ const draft=await f.repo.createInLocalProject(r);
+ const before=f.repo.snapshot(),rawBefore=parseConversationDocument(await f.storage.read());
+ const first=localProjectOrderTarget(before,p)!;
+ assert.equal(projectOrderAfterMove(first,-1),null);
+ assert.deepEqual(projectOrderAfterMove(first,1),[q,p,r]);
+ await f.repo.reorderLocalProject(first,1);
+ const after=f.repo.snapshot();
+ assert.deepEqual(projectHubCards(after).map(card=>card.id),[q,p,r]);
+ assert.deepEqual(after.conversations,before.conversations);
+ assert.deepEqual(after.projects,[before.projects![1],before.projects![0],before.projects![2]]);
+ assert.equal(f.repo.selectedId,draft);
+ const middle=localProjectOrderTarget(after,p)!;assert.deepEqual(projectOrderAfterMove(middle,-1),[p,q,r]);
+ await f.repo.reorderLocalProject(middle,-1);
+ assert.deepEqual(f.repo.snapshot(),before);
+ const next=localProjectOrderTarget(f.repo.snapshot(),p)!;
+ await f.repo.reorderLocalProject(next,1);
+ const reopened=new ConversationRepository(f.storage,()=> 'unused');reopened.useEtaEmptyConversationPolicy();await reopened.load();
+ assert.deepEqual(projectHubCards(reopened.snapshot()).map(card=>card.id),[q,p,r]);
+ const durable=parseConversationDocument(await f.storage.read());
+ assert.deepEqual(durable.conversations,rawBefore.conversations);
+ assert.equal(durable.selectedId,rawBefore.selectedId);
+ assert.deepEqual(durable.projects,[rawBefore.projects![1],rawBefore.projects![0],rawBefore.projects![2]]);
+});
+
+test('project order rejects stale identity or neighbour order, invalid boundaries and write failure without changing old project fields',async()=>{
+ const {localProjectOrderTarget}=await import('../../../entry/src/main/ets/core/eta/presentation/localProjects');
+ const f=await fixture(),p=await f.repo.createLocalProject('First'),q=await f.repo.createLocalProject('Second'),r=await f.repo.createLocalProject('Third');
+ const first=localProjectOrderTarget(f.repo.snapshot(),p)!;
+ await f.repo.reorderLocalProject(localProjectOrderTarget(f.repo.snapshot(),q)!,1); // q and r change positions while p stays first.
+ const changed=f.repo.snapshot(),raw=await f.storage.read();
+ await assert.rejects(f.repo.reorderLocalProject(first,1)); // stale neighbour, same count and p index
+ const next=localProjectOrderTarget(changed,p)!;
+ await assert.rejects(f.repo.reorderLocalProject(next,-1));
+ await assert.rejects(f.repo.reorderLocalProject(next,2 as 1));
+ await assert.rejects(f.repo.reorderLocalProject(localProjectOrderTarget(changed,q)!,1));
+ f.fail(true);await assert.rejects(f.repo.reorderLocalProject(next,1));f.fail(false);
+ assert.deepEqual(f.repo.snapshot(),changed);assert.equal(await f.storage.read(),raw);
+ await f.repo.renameLocalProject(p,'First renamed');
+ const renamed=f.repo.snapshot(),renamedRaw=await f.storage.read();
+ await assert.rejects(f.repo.reorderLocalProject(next,1));
+ assert.deepEqual(f.repo.snapshot(),renamed);assert.equal(await f.storage.read(),renamedRaw);
+ assert.deepEqual(projectHubCards(renamed).map(card=>card.id),[p,r,q]);
+});
+
+test('project reorder preserves a previously durable empty import and selected ID as well as archived members',async()=>{
+ const {localProjectOrderTarget}=await import('../../../entry/src/main/ets/core/eta/presentation/localProjects');
+ const f=await fixture(),p=await f.repo.createLocalProject('First'),q=await f.repo.createLocalProject('Second'),a=await f.chat('Retained chat');
+ await f.repo.moveLocalConversation(a,p);await f.repo.setListFlag(a,'archived',true);
+ const doc=parseConversationDocument(await f.storage.read()),source=doc.conversations[0];
+ doc.conversations.push({...source,id:'retained-empty',title:'Retained empty',turns:[],projectId:q});doc.selectedId='retained-empty';
+ await f.storage.write(JSON.stringify(doc));
+ const reopened=new ConversationRepository(f.storage,()=> 'unused');reopened.useEtaEmptyConversationPolicy();await reopened.load();
+ await reopened.reorderLocalProject(localProjectOrderTarget(reopened.snapshot(),q)!,-1);
+ const durable=parseConversationDocument(await f.storage.read());
+ assert.deepEqual(durable.conversations,doc.conversations);assert.equal(durable.selectedId,'retained-empty');
+ assert.deepEqual(durable.projects,[doc.projects![1],doc.projects![0]]);
+});

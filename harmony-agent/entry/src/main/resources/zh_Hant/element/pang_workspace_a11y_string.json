@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "pang_workspace_a11y_chat_new",
+      "value": "最近對話 · 新增對話"
+    },
+    {
+      "name": "pang_workspace_a11y_chat_search",
+      "value": "最近對話 · 搜尋"
+    },
+    {
+      "name": "pang_workspace_a11y_chat_settings",
+      "value": "最近對話 · 設定"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_models",
+      "value": "設定 · 模型與思考"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_conversation",
+      "value": "設定 · 對話與記憶"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_general",
+      "value": "設定 · 外觀與一般"
+    },
+    {
+      "name": "pang_workspace_a11y_settings_about",
+      "value": "設定 · 資料與關於"
+    },
+    {
+      "name": "pang_workspace_a11y_chat_thread",
+      "value": "最近對話 · %1$s"
+    }
+  ]
+}

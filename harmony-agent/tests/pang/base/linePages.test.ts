@@ -44,3 +44,34 @@ test('every settings row a line claims is a real Android row, has text, and appe
   assert.ok(shown.find(category=>category.key==='Models')?.sections[0].rows.includes('model_presets_title'));
   assert.ok(linePageSettingRows().includes('model_presets_title'));assert.equal(localSettingEntryCategory('model_presets_title'),'Models');
 });
+
+test('local character entry appears only when a local role repository is available',()=>{
+  const base={memory:false,appearance:false,language:false,linePages:true};
+  assert.ok(!availableShellSettingRows(base).includes('eta_characters'));
+  const rows=availableShellSettingRows({...base,localRoles:true});
+  assert.ok(rows.includes('eta_characters'));assert.ok(!rows.includes('pang_role_title'));
+  assert.equal(linePageForSettingRow('eta_characters'),'Characters');
+  assert.equal(localSettingEntryCategory('eta_characters'),'Tools');
+});
+test('line page back registration belongs to its actual owner',()=>{
+  const stack=new PangLinePageStack();assert.equal(stack.open('Characters'),true);
+  let calls=0;const releaseFirst=stack.attachBack(()=>true);
+  const releaseSecond=stack.attachBack(()=>{calls++;return true;});
+  releaseFirst();assert.equal(stack.back(),true);assert.equal(calls,1);assert.equal(stack.size,1);
+  releaseSecond();assert.equal(stack.back(),true);assert.equal(stack.size,0);
+});
+test('read-only Usage opens as a model-line page, rejects arguments and duplicate pushes, returns to exact settings root',()=>{
+  const navigation=new EtaShellNavigation();
+  navigation.push('settings');
+  const previous=navigation.eta.saveStack();
+  assert.equal(navigation.linePages.open('Usage','unexpected'),false);
+  assert.equal(navigation.linePages.open('Usage'),true);
+  assert.equal(navigation.linePages.open('Usage'),false);
+  assert.deepEqual(navigation.linePages.snapshot(),[{name:'Usage',argument:''}]);
+  assert.equal(navigation.eta.saveStack(),previous);
+  assert.equal(navigation.back(),true);
+  assert.equal(navigation.linePages.size,0);
+  assert.equal(navigation.screen,'settings');
+  assert.equal(navigation.localPanel,null);
+  assert.equal(navigation.eta.saveStack(),previous);
+});

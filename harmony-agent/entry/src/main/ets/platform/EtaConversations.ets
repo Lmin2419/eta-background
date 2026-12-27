@@ -9,7 +9,7 @@ import { CalendarDate, ConversationDateFormat } from '../core/eta/conversationTi
 import { PaneDateContext, conversationCaseFold } from '../core/eta/conversationDrawer';
 import { ExportLabels, ConversationMarkdownExporter } from '../core/eta/conversationMarkdownExporter';
 import { SystemNoticeCode } from '../core/eta/model/conversation';
-import { MARKDOWN_EXPORT_MAX_BYTES, selectedMarkdownDocument, writeVerifiedMarkdown, MarkdownDestinationState } from '../core/eta/markdownExportWriter';
+import { prepareMarkdownExportBytes, selectedMarkdownDocument, writeVerifiedMarkdown, MarkdownDestinationState } from '../core/eta/markdownExportWriter';
 class HarmonyConversationDates implements ConversationDateFormat {
   calendarDate(timestamp:number,timeZone:string):CalendarDate {
     const calendar=i18n.getCalendar(timeZone,'gregory');calendar.setTime(timestamp);
@@ -48,8 +48,7 @@ export class EtaConversations {
   async exportMarkdown(fileName:string,markdown:string):Promise<boolean>{
     const message=this.string($r('app.string.pang_markdown_export_failed'));
     // Stage only in memory before opening a destination; no hidden temporary file.
-    const bytes=new util.TextEncoder().encodeInto(markdown);
-    if(bytes.byteLength===0||bytes.byteLength>MARKDOWN_EXPORT_MAX_BYTES)throw Error(message);
+    const bytes=prepareMarkdownExportBytes(markdown,(text:string)=>new util.TextEncoder().encodeInto(text),message);
     try{
       const uris=await new picker.DocumentViewPicker(this.context).save({newFileNames:[fileName],fileSuffixChoices:['Markdown|.md']});
       const uri=selectedMarkdownDocument(uris);if(uri===null)return false;

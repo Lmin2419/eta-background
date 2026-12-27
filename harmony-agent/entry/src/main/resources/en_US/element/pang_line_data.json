@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "longimage39_failed",
+      "value": "Could not create or display the complete preview. Close and try again with fewer messages."
+    },
+    {
+      "name": "longimage39_limit",
+      "value": "Images and charts do not appear in the long image."
+    },
+    {
+      "name": "longimage39_loading",
+      "value": "Preparing preview on this device…"
+    },
+    {
+      "name": "longimage39_preview",
+      "value": "Make a long image"
+    },
+    {
+      "name": "longimage39_selection_changed",
+      "value": "Some selected messages are unavailable for preview. Select completed questions and answers again."
+    },
+    {
+      "name": "message_selection_menu",
+      "value": "Select"
+    },
+    {
+      "name": "message_selection_start",
+      "value": "Select messages"
+    },
+    {
+      "name": "message_selection_user",
+      "value": "Me"
+    }
+  ]
+}

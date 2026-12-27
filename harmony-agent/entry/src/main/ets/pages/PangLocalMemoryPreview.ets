@@ -1,7 +1,7 @@
 // Dedicated local-only synthetic preview. Excluded from production main_pages.
 import { localMemoryPreviewController } from '../core/foundation/localMemoryPreviewFixture';
 import { ShellState,emptyShellState } from '../core/foundation/controller';
-import { AgentMemoryScreen } from '../ui/eta/screens/AgentMemoryScreen';
+import { PangMemoryScreen } from '../ui/pang/library/PangMemoryScreen';
 import { registerEtaFonts } from '../platform/EtaFonts';
 @Entry
 @Component
@@ -18,7 +18,7 @@ struct PangLocalMemoryPreview {
   build(){
     Column(){
       if(this.state.screen==='memory'){
-        AgentMemoryScreen({state:this.state,controller:this.controller,keyboardVisible:false})
+        PangMemoryScreen({state:this.state,controller:this.controller,keyboardVisible:false})
       }else{
         Button($r('app.string.ui_memory_b55ff5')).id('pang-memory-preview-open').enabled(this.state.ready&&!this.state.busy)
           .onClick(()=>{this.controller.openMemory();})

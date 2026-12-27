@@ -1,0 +1,120 @@
+{
+  "name": "63-pang-math-operator-spacing",
+  "page": "pages/PangMathOperatorPreview",
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-math-operator-fixture-preview"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-math-rendered-0",
+        "a11y": "$$n \\ge 10$$"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-0",
+        "text": "n",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-1",
+        "text": "≥",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-2",
+        "text": "1",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-0-3",
+        "text": "0",
+        "within": {
+          "id": "pang-math-rendered-0"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-math-rendered-14",
+        "a11y": "$$-x+1$$"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-14-0",
+        "text": "−",
+        "within": {
+          "id": "pang-math-rendered-14"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-14-1",
+        "text": "x",
+        "within": {
+          "id": "pang-math-rendered-14"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-14-2",
+        "text": "+",
+        "within": {
+          "id": "pang-math-rendered-14"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-math-glyph-14-3",
+        "text": "1",
+        "within": {
+          "id": "pang-math-rendered-14"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-math-rendered-24"
+      }
+    },
+    {
+      "expect": {
+        "contains": "$$\\sqrt{w}$$",
+        "within": {
+          "id": "pang-math-operator-fixture-preview"
+        }
+      }
+    },
+    {
+      "dump": "relation-binary-unary-glyph-boxes-and-literal-fallback"
+    }
+  ]
+}

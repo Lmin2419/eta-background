@@ -18,5 +18,25 @@
   {
     "file": "project-hub-archive-preview.json",
     "page": "pages/PangProjectHubArchivePreview"
+  },
+  {
+    "file": "character-in-app-preview.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "project-compose-in-app-preview.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "project-order-in-app-preview.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "character-favorite-in-app-preview.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "memory-in-app-preview.json",
+    "page": "pages/PangMemoryInAppPreview"
   }
 ]

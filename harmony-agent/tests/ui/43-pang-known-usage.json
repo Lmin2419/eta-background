@@ -25,7 +25,7 @@
   {"expectMissing": {"contains": "用量未知", "within": {"id": "pang-usage-today-card"}}},
   {"screenshot": "known-usage-today"},
   {"swipe": {"direction": "up", "distance": 0.6, "on": {"type": "Scroll"}, "duration": 0.45}},
-  {"waitFor": {"text": "30", "within": {"id": "pang-usage-week-card"}}, "timeout": 10},
+  {"waitFor": {"id": "pang-usage-selected-day", "contains": "：30 tokens", "within": {"id": "pang-usage-week-card"}}, "timeout": 10},
   {"expect": {"text": "已记录 2 轮", "within": {"id": "pang-usage-week-card"}}},
   {"screenshot": "known-usage-week"},
   {"swipe": {"direction": "up", "distance": 0.6, "on": {"type": "Scroll"}, "duration": 0.45}, "expectChange": false},

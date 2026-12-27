@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "eta_tasks_running",
+      "value": "进行中"
+    },
+    {
       "name": "route_scheduled_tasks",
       "value": "定时任务"
     }

@@ -1,0 +1,150 @@
+{
+  "name": "62-pang-markdown-link-confirm",
+  "page": "pages/PangMarkdownLinkPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-link-fixture-content"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-link-fixture-count",
+        "text": "Fixture opens: 0"
+      }
+    },
+    {
+      "expect": {
+        "type": "Span",
+        "text": "Synthetic web link"
+      }
+    },
+    {
+      "expect": {
+        "type": "Span",
+        "text": "Unsupported mail link"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-markdown-link-destination"
+      }
+    },
+    {
+      "screenshot": "links-before-action"
+    },
+    {
+      "tap": {
+        "type": "Span",
+        "text": "Unsupported mail link"
+      },
+      "expectChange": false
+    },
+    {
+      "expectMissing": {
+        "id": "pang-markdown-link-destination"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-link-fixture-count",
+        "text": "Fixture opens: 0"
+      }
+    },
+    {
+      "tap": {
+        "type": "Span",
+        "text": "Synthetic web link"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-markdown-link-destination",
+        "text": "https://example.invalid/guide?q=1#part"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-markdown-link-cancel",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-markdown-link-open",
+        "enabled": true
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-link-fixture-count",
+        "text": "Fixture opens: 0"
+      }
+    },
+    {
+      "screenshot": "explicit-destination-before-cancel"
+    },
+    {
+      "tap": {
+        "id": "pang-markdown-link-cancel",
+        "enabled": true
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-markdown-link-destination"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-link-fixture-count",
+        "text": "Fixture opens: 0"
+      }
+    },
+    {
+      "screenshot": "cancel-no-handoff"
+    },
+    {
+      "tap": {
+        "type": "Span",
+        "text": "Synthetic web link"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-markdown-link-destination",
+        "text": "https://example.invalid/guide?q=1#part"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-markdown-link-open",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-link-fixture-count",
+        "text": "Fixture opens: 1"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-link-fixture-target",
+        "text": "https://example.invalid/guide?q=1#part"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-markdown-link-destination"
+      }
+    },
+    {
+      "screenshot": "explicit-confirmation-fixture-only"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "longimage39_failed",
+      "value": "未能生成或显示完整预览，请关闭后减少选中消息重试。"
+    },
+    {
+      "name": "longimage39_limit",
+      "value": "图片和图表不会出现在长图里。"
+    },
+    {
+      "name": "longimage39_loading",
+      "value": "正在本机准备预览…"
+    },
+    {
+      "name": "longimage39_preview",
+      "value": "生成长图"
+    },
+    {
+      "name": "longimage39_selection_changed",
+      "value": "部分选中消息无法预览，请重新选择已完成的问答。"
+    },
+    {
+      "name": "message_selection_menu",
+      "value": "多选"
+    },
+    {
+      "name": "message_selection_start",
+      "value": "多选消息"
+    },
+    {
+      "name": "message_selection_user",
+      "value": "我"
+    }
+  ]
+}

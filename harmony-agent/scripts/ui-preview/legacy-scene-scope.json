@@ -70,7 +70,7 @@
     "09-provider-edit.json": {
       "name": "09-provider-edit",
       "original_sha256": "b1875d588d3cb1806920386a83a5299f9ea4f915a2be1fd30ff75445d545f282",
-      "accepted_sha256": "f23a125ee42fdac4b656c1d15446def16129a650bbdab82b3cc4afc2e5216ba6",
+      "accepted_sha256": "989190353c256d9408a63776ebc3ed20aadf9d867deb198a2d22b3844cdd6e06",
       "lines": [
         "model"
       ]
@@ -227,7 +227,7 @@
     "29-provider-order.json": {
       "name": "29-provider-order",
       "original_sha256": "de20dded95e4d6c3dbb772a641aa15354c558d127fb1d10886613e8adf451ea7",
-      "accepted_sha256": "89bb1d05375a8944f878c0d85aedbb4b0c626aca866339a3ad1ad27626aa5d42",
+      "accepted_sha256": "0e920ccb9128e0f88b0f99a84b64e88a3433c23c3eea44e7e334eece55479e32",
       "lines": [
         "model"
       ]
@@ -235,7 +235,7 @@
     "30-pang-local-hub-tabs.json": {
       "name": "30-pang-local-hub-tabs",
       "original_sha256": "4c51215b5c9fc991526cdffc44df6c5088d3c99aacc52fb626b59fea73119737",
-      "accepted_sha256": "7c057f0ef881140b457abb083f1ddeb5ea85a3c2402aca58095fd1dc49434eac",
+      "accepted_sha256": "a4607bf915d8bc7b965bb7eb53ee580a9766b1d3ed5d9ee5da217740fec8e206",
       "lines": [
         "library",
         "shell",
@@ -245,7 +245,7 @@
     "31-local-import-entry.json": {
       "name": "31-local-import-entry",
       "original_sha256": "7733ff5ffc71df54f05faccaa89d8a1ffe5d586d66a3952094e46b0e63fd5c75",
-      "accepted_sha256": "00652a2353b240012389b26648abdb3d5fee130a8d5dfbbf855bdc1a94efce18",
+      "accepted_sha256": "7057413a602fa33aeedb6f6d61813e3f0e71296327678e1a2b1a2b96d5001bc1",
       "lines": [
         "data"
       ]
@@ -253,7 +253,7 @@
     "32-local-projects.json": {
       "name": "32-local-projects",
       "original_sha256": "884233a6eb7cb56483f225eef9a6e8a79d92dfbc2ee0d195bffd49d5490e73ee",
-      "accepted_sha256": "884233a6eb7cb56483f225eef9a6e8a79d92dfbc2ee0d195bffd49d5490e73ee",
+      "accepted_sha256": "60359af49cf6e20889b8f73a5e6ca2be316de272e9d9eb11dd3f9b13f68d3a2b",
       "lines": [
         "library"
       ]
@@ -272,7 +272,8 @@
       "original_sha256": "38332e498eff0a2358d7ddb4df4dd0fd5850d69b8723e69b2713731ac5478da5",
       "accepted_sha256": "d2f6e6e6cb83bc004e8582764aa855a76e904c12614b54a7c9d39b06d4444572",
       "lines": [
-        "shell"
+        "shell",
+        "data"
       ]
     },
     "35-pang-interface-scale-state.json": {
@@ -286,7 +287,7 @@
     "36-pang-local-usage.json": {
       "name": "36-pang-local-usage",
       "original_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
-      "accepted_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
+      "accepted_sha256": "092b40a8603e185677de15e27f7d1e24c9229617f77e64c3c507c9284fe83d9f",
       "lines": [
         "data",
         "model"
@@ -322,7 +323,7 @@
     "40-pang-local-role-library.json": {
       "name": "40-pang-local-role-library",
       "original_sha256": "529e75881254defb5e8bafab4f14a15edd682cbd1e82cb6cf90cb486e53e2fa3",
-      "accepted_sha256": "529e75881254defb5e8bafab4f14a15edd682cbd1e82cb6cf90cb486e53e2fa3",
+      "accepted_sha256": "732b8fe42ff5f13f04907bc0327cabf3d2bd8a799c941112008362752eead314",
       "lines": [
         "library"
       ]
@@ -330,7 +331,7 @@
     "41-pang-backup-inventory-entry.json": {
       "name": "41-pang-backup-inventory-entry",
       "original_sha256": "d13e50e1e3be5d6b045dfceb8ce4ad688d4cc4074e9e12139ee7346e9d08575d",
-      "accepted_sha256": "085ae0134ce5aeaf47765b903bbccefec7dc79b50dff8f4510fb494d3b709586",
+      "accepted_sha256": "c0f12fb984050348f5052da94da2abc863b61c74066c8524caef975247db0a94",
       "lines": [
         "data"
       ]
@@ -346,7 +347,7 @@
     "43-pang-known-usage.json": {
       "name": "43-pang-known-usage",
       "original_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
-      "accepted_sha256": "3346c6b2bd6ecf48c15afea738256ac4231e2c9ce5d1f27f862cc12a61a60a31",
+      "accepted_sha256": "07d2ddea892bc26c6f3e85fc69d35d8e998bf29671ed5a26be62d295c9425bae",
       "lines": [
         "data",
         "model"
@@ -355,7 +356,7 @@
     "44-pang-message-usage.json": {
       "name": "44-pang-message-usage",
       "original_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
-      "accepted_sha256": "b2bf20c70e64b3f107870e7992fe8e3372ab74e9b41a159cdc5290babf7ebf9b",
+      "accepted_sha256": "77d4c0599d005051592e72ff6bad605e2bb1d4c654a658fca5c6068294e50ce7",
       "lines": [
         "chat",
         "model"
@@ -363,6 +364,13 @@
     }
   },
   "approved_new_root": {
+    "44-media-selected-text-in-app.json": {
+      "name": "44-media-selected-text-in-app",
+      "lines": [
+        "media"
+      ],
+      "accepted_sha256": "0ca75c7c12dfc616bc1a6e322476a4ba7b62f865a0c4b75c49ea8e783881ba70"
+    },
     "48-pang-home-center.json": {
       "name": "48-pang-home-center",
       "lines": [
@@ -397,9 +405,10 @@
     "53-pang41-local-settings-entries.json": {
       "name": "53-pang41-local-settings-entries",
       "lines": [
-        "base"
+        "base",
+        "data"
       ],
-      "accepted_sha256": "d61554d450739e19c550ce490b5d6393c9a6a7d96f6c884f260e464619ed3531"
+      "accepted_sha256": "419737a3ff87d6332a26b37450d6ada4e10c6dea37da936c5371d9988459d4f7"
     },
     "58-pang41-existing-gallery-full.json": {
       "name": "58-pang41-existing-gallery-full",

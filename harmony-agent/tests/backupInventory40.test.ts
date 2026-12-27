@@ -22,12 +22,37 @@ test('duplicate normalized keys, excessive depth/bytes, wrong ownership or dupli
  assert.deepEqual(inspectBackupJson('{"format":"eta-backup","\\u0066ormat":"eta-backup","schemaVersion":6,"exportedAt":1}'),{status:'invalid'});
  assert.deepEqual(inspectBackupJson('{"format":"eta-backup","schemaVersion":6,"exportedAt":1,"other":'+'['.repeat(50)+'0'+']'.repeat(50)+'}'),{status:'invalid'});
  assert.deepEqual(inspectBackupJson(' '.repeat(BACKUP_PREVIEW_MAX_BYTES+1)),{status:'too-large'});
+ const multibyte=JSON.stringify({...fixture(),unknown:'中'.repeat(2_666_667)});
+ assert.ok(multibyte.length<BACKUP_PREVIEW_MAX_BYTES);
+ assert.deepEqual(inspectBackupJson(multibyte),{status:'too-large'});
  const orphan=fixture();orphan.messages[0].conversationId='missing';
  assert.deepEqual(inspectBackupJson(JSON.stringify(orphan)),{status:'invalid'});
  const duplicated=fixture();duplicated.messages.push({...duplicated.messages[0],id:'another'});
  assert.deepEqual(inspectBackupJson(JSON.stringify(duplicated)),{status:'invalid'});
  const model=fixture();model.providers[0].models[0].providerId='other';
  assert.deepEqual(inspectBackupJson(JSON.stringify(model)),{status:'invalid'});
+});
+test('Android selection references and optional catalog revision must agree with staged metadata',()=>{
+ const referenced={...fixture(),catalogRevision:0,selectedProviderId:'p',selectedModelId:'m',
+   conversationState:{id:'main',selectedConversationId:'c'}};
+ const valid=inspectBackupJson(JSON.stringify(referenced));
+ assert.equal(valid.status,'metadata');
+ // Old serializers may omit the default singleton ID or optional selections.
+ assert.deepEqual(inspectBackupJson(JSON.stringify({...referenced,conversationState:{selectedConversationId:'c'}})),valid);
+ assert.deepEqual(inspectBackupJson(JSON.stringify({...referenced,conversationState:null,selectedProviderId:null,selectedModelId:null})),valid);
+ const foreign={...referenced,providers:[...referenced.providers,
+   {provider:{id:'q',apiKey:'synthetic-not-for-output'},models:[{id:'n',providerId:'q',modelId:'other-fixture'}]}]};
+ assert.equal(inspectBackupJson(JSON.stringify(foreign)).status,'metadata');
+ for(const patch of [
+   {catalogRevision:-1},{catalogRevision:2147483648},{catalogRevision:1.5},{catalogRevision:null},
+   {selectedProviderId:'missing'},{selectedModelId:'missing'},{selectedModelId:'n'},{selectedProviderId:null},
+   {conversationState:{id:'other',selectedConversationId:'c'}},
+   {conversationState:{id:'main',selectedConversationId:'missing'}},
+   {conversationState:{id:'main'}}
+ ]){
+   assert.deepEqual(inspectBackupJson(JSON.stringify({...foreign,...patch})),{status:'invalid'});
+ }
+ assert.ok(!JSON.stringify(valid).includes('synthetic'));
 });
 test('encrypted and archive signatures are classified, never decrypted or decompressed',()=>{
  const encoded=(s:string)=>new TextEncoder().encode(s);

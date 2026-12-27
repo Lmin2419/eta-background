@@ -11,6 +11,11 @@ import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { ThinkingRow } from './ChatMessageItem';
 import { syncSlots } from '../../../core/eta/renderKey';
 import { recordedThinkingCount } from '../../../core/pang/chat/recordedThinking';
+function workToolLabel(name:string):ResourceStr{return name==='time_now'?$r('app.string.time_now'):toolLabel(name);}
+function localTimeStatus(tool:ToolActivityMessageUi):ResourceStr{
+  if(tool.toolName!=='time_now'||tool.argumentsSummary||tool.command||tool.resultSummary)return '';
+  return tool.status==='Running'?$r('app.string.tool_status_running'):tool.status==='Success'?$r('app.string.tool_status_success'):tool.status==='Failed'?$r('app.string.tool_status_failed'):$r('app.string.tool_status_unknown');
+}
 // Steps and grouped calls keep their views (and each row's expanded state) while a run updates them:
 // ForEach does not rebuild a child whose key is unchanged, so content is replaced inside observed slots.
 @Observed
@@ -29,7 +34,7 @@ struct ToolActivityRow {
   @Prop tool:ToolActivityMessageUi={kind:'tool',id:'',toolName:'',status:'Unknown',argumentsSummary:'',command:null,resultSummary:null,imageCount:0};
   @State private expanded:boolean=false;
   private details():boolean {return !!this.tool.command||!!this.tool.resultSummary&&this.tool.resultSummary.trim()!==outcomeLine(this.tool);}
-  build(){Column(){Row(){Column(){Text(this.tool.argumentsSummary||toolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
+  build(){Column(){Row(){Column(){Text(this.tool.argumentsSummary||workToolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}else if(localTimeStatus(this.tool)){Text(localTimeStatus(this.tool)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
     if(this.details()){Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))}
   }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({top:S.Dp6,bottom:S.Dp6,right:S.Dp8}).onClick(()=>{if(this.details())this.expanded=!this.expanded;})
     if(this.expanded){Column({space:S.Dp8}){if(this.tool.command){Column(){Row(){Text(this.tool.argumentsSummary||$r('app.string.shell_command')).fontSize(F.Footnote2).layoutWeight(1);MarkdownCopyButton({text:this.tool.command})};Scroll(){Text(this.tool.command).fontFamily(EtaFontFamilies.Normal).fontSize(F.Footnote2).copyOption(CopyOptions.LocalDevice)}.scrollable(ScrollDirection.Horizontal)}.padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}if(this.tool.resultSummary){Text(this.tool.resultSummary).fontColor($r('app.color.miuix_on_surface_variant_summary')).fontSize(F.Footnote2).maxLines(S.Dp12).textOverflow({overflow:TextOverflow.Ellipsis}).copyOption(CopyOptions.LocalDevice).width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp10,bottom:S.Dp10}).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}}.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp2,bottom:S.Dp8,right:S.Dp4})}
@@ -43,7 +48,7 @@ struct ToolGroupRow {
   aboutToAppear():void {this.syncCalls();}
   private syncCalls():void {this.calls=syncSlots<ToolActivityMessageUi,ToolCallSlot>(this.calls,this.group.calls,(tool:ToolActivityMessageUi)=>tool.id,(tool:ToolActivityMessageUi)=>new ToolCallSlot(tool));}
   private count():string{return this.getUIContext().getHostContext()?.resourceManager.getIntPluralStringValueSync($r('app.plural.tool_group_calls').id,this.group.calls.length,this.group.calls.length)||'';}
-  build(){Column(){Row(){Column(){Row(){Text(toolLabel(this.group.toolName)).fontSize(F.Body2);Text(' · '+this.count()).fontSize(F.Body2)}
+  build(){Column(){Row(){Column(){Row(){Text(workToolLabel(this.group.toolName)).fontSize(F.Body2);Text(' · '+this.count()).fontSize(F.Body2)}
     if(this.group.running){Text(this.group.calls[this.group.calls.length-1]?.argumentsSummary||'').fontSize(F.Footnote2).maxLines(1)}
     else if(this.group.failedCount>0){Text($r('app.plural.work_summary_failed',this.group.failedCount,this.group.failedCount)).fontSize(F.Footnote2).fontColor($r('app.color.miuix_error'))}
   }.layoutWeight(1).alignItems(HorizontalAlign.Start)

@@ -30,7 +30,10 @@ export struct EtaPreferenceRow {
       Row() {
         if (this.hasLeading) {
           Row() { this.startAction() }.margin({ right: P.IconTextGap })
-            .onAreaChange((_old, area) => { this.leadingWidth = Number(area.width); })
+            .onAreaChange((_old, area) => {
+              const width = Number(area.width);
+              if (Number.isFinite(width) && width !== this.leadingWidth) this.leadingWidth = width;
+            })
         }
         Column() {
           if (this.hasCustomTitle) { this.titleAction() }
@@ -49,7 +52,10 @@ export struct EtaPreferenceRow {
         }
       }.width('100%').constraintSize({ minHeight: P.RowMinHeight })
         .padding({ left: P.SidePadding, right: P.SidePadding, top: S.Dp12, bottom: S.Dp12 })
-        .onAreaChange((_old, area) => { this.availableWidth = Number(area.width) - P.SidePadding - P.SidePadding; })
+        .onAreaChange((_old, area) => {
+          const width = Number(area.width) - P.SidePadding - P.SidePadding;
+          if (Number.isFinite(width) && width !== this.availableWidth) this.availableWidth = width;
+        })
       if (this.hasBottom) {
         Column() { this.bottomAction() }.width('100%')
           .padding({ left: P.SidePadding, right: P.SidePadding, bottom: S.Dp12 })

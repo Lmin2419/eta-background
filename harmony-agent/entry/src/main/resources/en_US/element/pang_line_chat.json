@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "appearance_turn_stats",
+      "value": "Speed Under Replies"
+    },
+    {
+      "name": "compaction_settings_background",
+      "value": "Compact in the background"
+    },
+    {
+      "name": "compaction_settings_group",
+      "value": "Compaction"
+    },
+    {
       "name": "compaction_settings_title",
       "value": "Context Compaction"
     },

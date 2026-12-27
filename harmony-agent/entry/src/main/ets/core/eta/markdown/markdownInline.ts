@@ -2,6 +2,7 @@
 // Copyright © 2026 蛮吉 (Mangi-11). PolyForm Noncommercial 1.0.0.
 import { InlineSpan, MarkdownText } from "./markdownModel";
 import { runLength } from "./sourceLines";
+import { InlineMathSourceProbe,recordDoubleDollarSource,openSingleDollarSource,finishSingleDollarSource } from "./inlineMathSource";
 export function safeLinkUrl(url: string): string | null {
   const trimmed = url.trim();
   const colon = trimmed.indexOf(":");
@@ -62,6 +63,7 @@ function closeBracket(
 export function inlineText(
   source: string,
   links: Map<string, string> | null = null,
+  mathProbe?: InlineMathSourceProbe,
 ): MarkdownText {
   let text = "";
   const spans: InlineSpan[] = [];
@@ -80,7 +82,11 @@ export function inlineText(
   const code = (content: string, padding = "\u2009"): void =>
     appendStyled({ text: padding + content + padding, spans: [] }, "code");
   let index = 0;
+  let pendingSingle:ReturnType<typeof openSingleDollarSource>=null;
   while (index < source.length) {
+    if(mathProbe&&pendingSingle&&index>=pendingSingle.localEnd){
+      finishSingleDollarSource(mathProbe,pendingSingle,index,text,spans);pendingSingle=null;
+    }
     const rest = source.slice(index);
     const char = source[index];
     if (char === "\\" && index + 1 < source.length) {
@@ -127,11 +133,16 @@ export function inlineText(
     if (rest.startsWith("$$")) {
       const end = source.indexOf("$$", index + 2);
       if (end >= 0 && source.slice(index + 2, end).trim()) {
+        const startText=text.length;
         code(source.slice(index + 2, end).trim());
+        if(mathProbe)recordDoubleDollarSource(mathProbe,source,index,end+2,startText,text.length);
         index = end + 2;
         continue;
       }
     }
+    // Merely track an eligible raw single-dollar source. The existing scanner
+    // below still constructs exactly the same literal text and spans.
+    if(mathProbe&&!pendingSingle&&char==="$")pendingSingle=openSingleDollarSource(mathProbe,source,index,text.length);
     const kbd = /^<kbd\s*>/i.exec(rest);
     if (kbd) {
       const close = /<\/kbd\s*>/i.exec(rest.slice(kbd[0].length));
@@ -290,7 +301,13 @@ export function inlineText(
     } else text += char;
     index++;
   }
+  if(mathProbe&&pendingSingle)finishSingleDollarSource(mathProbe,pendingSingle,index,text,spans);
   text = text.trimEnd();
+  if(mathProbe){
+    // At a trailing code span the old trim may remove its last thinspace.
+    mathProbe.ranges=mathProbe.ranges.filter(range=>range.textStart<text.length)
+      .map(range=>({...range,textEnd:Math.min(range.textEnd,text.length)}));
+  }
   return {
     text,
     spans: spans

@@ -20,3 +20,24 @@ test('actual local CRUD and stale delete guard without altering existing record 
  await assert.rejects(repo.remove(added.record,true));await assert.rejects(repo.remove(edited.record,false));assert.equal(JSON.parse(raw).roles[0].description,'literal {{user}} text revised');
  const opened=new PangLocalRoleRepository(storage,()=> 'unused');assert.deepEqual(await opened.list(),edited.records);await opened.remove(edited.record,true);assert.deepEqual(await opened.list(),[]);
 });
+
+test('copy display name uses exact pinned Android formatting when the native formatting API is unavailable',async()=>{
+ const {characterDuplicateCopyName}=await import('../../../entry/src/main/ets/core/pang/library/characterPresentation');
+ const {readFileSync}=await import('node:fs');
+ const name='Literal $& %1$s';
+ for(const [resourceLocale,locale] of [['base','zh-Hans'],['en_US','en'],['zh_Hant','zh-Hant']]){
+   const data=JSON.parse(readFileSync(new URL(`../../../entry/src/main/resources/${resourceLocale}/element/pang_line_library.json`,import.meta.url),'utf8'));
+   const template=data.string.find((item:{name:string,value:string})=>item.name==='character_duplicate_name').value as string;
+   const expected=template.replace('%1$s',()=>name);
+   assert.equal(characterDuplicateCopyName(name,locale,''),expected);
+   assert.equal(characterDuplicateCopyName(name,locale,template),expected);
+   assert.equal(characterDuplicateCopyName(name,locale,expected),expected);
+   assert.equal(characterDuplicateCopyName(name,locale,'unsupported mock'),expected);
+   // A native resource result is authoritative even when the configured locale is absent.
+   assert.equal(characterDuplicateCopyName(name,'',expected),expected);
+ }
+ assert.equal(characterDuplicateCopyName(name,'default',''),null);
+ assert.equal(characterDuplicateCopyName(name,'ja','unsupported mock'),null);
+ assert.equal(characterDuplicateCopyName(name,'en-US',''),name+' Copy');
+ assert.equal(characterDuplicateCopyName(name,'zh-TW',''),name+' 副本');
+});

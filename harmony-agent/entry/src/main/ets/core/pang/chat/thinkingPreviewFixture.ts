@@ -60,3 +60,32 @@ export function createThinkingPreviewFixture():ThinkingPreviewFixture{
     load:async()=>{await profiles.load();await chats.load();await drafts.load();}});
   return {controller,requestCount:()=>calls};
 }
+
+// Separate read-only fixture: the ordinary local history is already durable.
+// The controller projects it as normal; every transport attempt fails before any request.
+export const RECORDED_LOCAL_TIME_REPLY='Recorded local clock answer.';
+export const RECORDED_LOCAL_TIME_PRIVATE_DETAIL='SYNTHETIC PRIVATE DETAIL MUST NOT DISPLAY';
+export function createRecordedLocalTimePreviewFixture():ThinkingPreviewFixture{
+  let sequence=0,attempts=0;
+  const id=()=> 'recorded-local-time-preview-'+String(++sequence);
+  const profiles=new ProfileRepository(new ThinkingFixtureMemory(),{get:async()=>'',put:async()=>{},remove:async()=>{}},id);
+  const fixtureDocument={
+    version:1,selectedId:'local-time-preview-chat',conversations:[{
+      id:'local-time-preview-chat',title:'Recorded local chat',createdAt:1,updatedAt:3,
+      profileId:'',mode:'chat',turns:[{
+        id:'local-time-preview-turn',request:'Recorded local question.',reply:RECORDED_LOCAL_TIME_REPLY,
+        mode:'chat',modelLabel:'',startedAt:1,endedAt:3,status:'completed',notice:'',steps:[{
+          id:'synthetic-local-time-private-step-id',tool:'time_now',status:'completed',startedAt:1,endedAt:2,
+          detail:RECORDED_LOCAL_TIME_PRIVATE_DETAIL
+        }]
+      }]
+    }]
+  };
+  let controller:FoundationController;
+  const chats=new ConversationRepository(new ThinkingFixtureMemory(JSON.stringify(fixtureDocument)),id,Date.now,()=>controller?.changed(),2);
+  const drafts=new DraftRepository(new ThinkingFixtureMemory());
+  const transport=():HttpTransport=>{attempts++;throw Error('Read-only local history fixture rejects all transport');};
+  controller=new FoundationController({chats,profiles,drafts,uuid:id,transport,
+    load:async()=>{await profiles.load();await chats.load();await drafts.load();}});
+  return {controller,requestCount:()=>attempts};
+}

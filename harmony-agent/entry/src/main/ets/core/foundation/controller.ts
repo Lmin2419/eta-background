@@ -16,9 +16,10 @@ import { ConversationMarkdownExporter, ExportLabels } from '../eta/conversationM
 import { AgentMessageQueueReducer as Queue } from '../eta/agentMessageQueueReducer';
 import { AgentConversationRevisionReducer as Revision } from '../eta/agentConversationRevisionReducer';
 import { foundationChatMessages } from '../eta/foundationChatMessages';
+import { recordedLocalTimeSteps } from '../pang/chat/recordedLocalTimeSteps';
 import { failedNoticeRetryAllowed, failedNoticeRetryEligible, ordinaryFailedRetryHistory, ordinaryFailedRetryNoticeIds } from '../pang/chat/failedNoticeRetry';
 import { AgentChatMessageUi, AgentChatUiState, TokenUsageUi, QueuedMessageUi, MessageEditUiState, emptyChatState, queuedMessage, conversationMessage } from '../eta/model/conversation';
-import { ConversationRepository, ConversationSummary, ChatTurn, TurnStatus, statusLabel } from '../conversations';
+import { ConversationRepository, ConversationSummary, Conversation, ChatTurn, TurnStatus, statusLabel } from '../conversations';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
 import { HttpTransport } from '../model';
@@ -30,8 +31,11 @@ import { EtaShellNavigation, Screen, Sheet, PangLocalPanel } from '../eta/etaShe
 import { AppRoute, AppRouteName } from '../eta/routes';
 import { PangAndroidRouteName, PangSettingsCategoryKey } from '../pang/base/routeContract';
 import { PangLinePage } from '../pang/base/linePages';
-import { ModelPresetRepository } from '../pang/model/modelPresets';
+import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel } from '../pang/model/modelPresets';
 import { ChatTools } from './chatTools';
+import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
+import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
+import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
 import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
@@ -57,7 +61,7 @@ export interface ModelChoice { key: string; profileId: string; provider: string;
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
 export interface ChatView {
-  queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null;
+  queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null; messageSelection:ChatMessageSelectionView;
   id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
   model: string; provider: string; profileId: string; active: boolean; phase: string; error: string;
   followBottom: boolean; scroll: number;
@@ -76,6 +80,9 @@ export interface ShellState {
 export interface FoundationDependencies {
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; uuid(): string;
+  /** Dedicated Previewer fixture only. Production uses the system-selected
+   * document; the default FoundationPreview does not install this input. */
+  testOnlyLocalImportInput?:(source:import('../import/conversationPreview').ConversationImportSource,stillCurrent:()=>boolean)=>Promise<string|null>;
   /** Optional so tests and the preview can run without a persistent log. */
   modelPresets?:ModelPresetRepository;
   /** 这一轮聊天能用的工具；没有就是纯文字聊天。每轮开始时问一次。 */
@@ -89,7 +96,7 @@ export interface FoundationDependencies {
 }
 export function emptyShellState(): ShellState {
   return {mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, linePages:[], conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
-    chat: { queuedMessages:[],messageEdit:null,id: '', title: '新对话', input: '', inputVersion: 0, rows: [], messages: [], failedRetryNoticeIds:[], model: '', provider: '', profileId: '', active: false, phase: '', error: '', followBottom: true, scroll: 0 },
+    chat: { queuedMessages:[],messageEdit:null,messageSelection:emptyChatMessageSelection(),id: '', title: '新对话', input: '', inputVersion: 0, rows: [], messages: [], failedRetryNoticeIds:[], model: '', provider: '', profileId: '', active: false, phase: '', error: '', followBottom: true, scroll: 0 },
     editor: { headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[],draft: { id: '', name: '我的模型', baseUrl: '', apiKey: '', model: '', models: [], rememberKey: false, screenshots: false, allowInsecureHttp: false, streaming: true, protocol: 'chat_completions' }, busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' } };
 }
 
@@ -117,6 +124,7 @@ export class FoundationController {
   private paneMutation:PaneMutation|null=null;
   private isForeground=true;
   private messageCache = new Map<string,AgentChatMessageUi[]>();
+  private readonly localSelection=new PresentedChatSelection();
   private listeners = new Set<() => void>();
   private draftTimer: ReturnType<typeof setTimeout> | undefined;
   private environment: DiagnosticEnvironment = emptyEnvironment();
@@ -149,7 +157,7 @@ export class FoundationController {
       usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn)
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
-    let messages = foundationChatMessages(rows,this.messageCache.get(id));
+    let messages = foundationChatMessages(rows,this.messageCache.get(id),recordedLocalTimeSteps(selected));
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       const live=byId.get(m.id);
       // The live text projection does not carry the durable turn journal counters.
@@ -158,6 +166,8 @@ export class FoundationController {
     const messageEdit=this.edits.get(id)||null;
     this.messageCache.set(id,messages);
     for(const key of this.messageCache.keys()) if(key!==id&&!chats.get(key))this.messageCache.delete(key);
+    const visibleMessages=Revision.visibleMessagesForEdit(messages,messageEdit?.targetMessageId||null);
+    const messageSelection=this.localSelection.view(this.messageSelectionContext(selected??null,visibleMessages,projected.length===0));
     const choices: ModelChoice[] = [];
     for (const p of this.ports.profiles.document.profiles.filter(p=>p.isEnabled!==false)) for (const model of modelCatalog(p.models, p.model)) {
       if ((p.name + ' ' + model).toLowerCase().includes(this.modelQuery.trim().toLowerCase())) choices.push({ key: p.id + ':' + model, profileId: p.id, provider: p.name, model });
@@ -176,11 +186,51 @@ export class FoundationController {
       mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations: this.ready ? this.searchedConversations() : [], search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
-      chat: { queuedMessages:this.queueStates.get(id)||[],messageEdit,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:Revision.visibleMessagesForEdit(messages,messageEdit?.targetMessageId||null), failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
+      chat: { queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,
       appVersion: this.environment.appVersion+(this.environment.versionCode?' ('+this.environment.versionCode+')':''), diagnostics: this.diagnosticView()
     };
+  }
+  private messageSelectionContext(conversation:Conversation|null,messages:readonly AgentChatMessageUi[],durableProjection=false):LocalMessageSelectionContext {
+    const id=this.ports.chats.selectedId;
+    return {conversation,selectedConversationId:id,visibleMessages:messages,sourceRevision:durableProjection?this.ports.chats.contentRevision:undefined,ready:this.ready,busy:this.busy,
+      active:this.runtime.active(id),editing:this.edits.has(id),mutationPending:!!(this.mutation||this.paneMutation),
+      visible:this.isForeground&&this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&this.navigation.linePages.size===0&&this.navigation.sheet==='none',
+      actionsEnabled:!this.queuedHandoffs.has(id)&&(this.queueStates.get(id)?.length??0)===0};
+  }
+  private freshMessageSelectionContext():LocalMessageSelectionContext {
+    const chat=this.snapshot().chat;
+    return this.messageSelectionContext(this.ports.chats.get(chat.id)??null,chat.messages);
+  }
+  /** The mounted AgentChatBody owns the presented history page, not the full stored chat. */
+  claimMessageSelectionPage():number{return this.localSelection.claim();}
+  presentMessageSelectionPage(owner:number,conversationId:string,start:number,ids:readonly string[]):void{
+    if(conversationId!==this.ports.chats.selectedId)return;
+    if(this.localSelection.present(owner,conversationId,start,ids))this.changed();
+  }
+  releaseMessageSelectionPage(owner:number):void{if(this.localSelection.release(owner))this.changed();}
+  startMessageSelection(pageToken:number,conversationId:string,firstId?:string):boolean{
+    if(!this.localSelection.start(this.freshMessageSelectionContext(),pageToken,conversationId,firstId))return false;this.changed();return true;
+  }
+  toggleMessageSelection(pageToken:number,conversationId:string,session:number,id:string):boolean{
+    if(!this.localSelection.toggle(this.freshMessageSelectionContext(),pageToken,conversationId,session,id))return false;this.changed();return true;
+  }
+  openSelectedLongImage(pageToken:number,conversationId:string,session:number):boolean{
+    if(!this.localSelection.openPreview(this.freshMessageSelectionContext(),pageToken,conversationId,session))return false;this.changed();return true;
+  }
+  readSelectedLongImage(conversationId:string,session:number):ExplicitLongImageSelection|null{
+    return this.localSelection.readPreview(this.freshMessageSelectionContext(),conversationId,session);
+  }
+  readSelectedLongImageConversation(conversationId:string,session:number):Conversation|null{
+    if(!this.readSelectedLongImage(conversationId,session))return null;
+    return this.ports.chats.get(conversationId)??null;
+  }
+  cancelMessageSelection(conversationId:string,session:number):void{
+    if(this.localSelection.cancel(this.freshMessageSelectionContext(),conversationId,session))this.changed();
+  }
+  closeSelectedLongImage(conversationId:string,session:number):void{
+    if(this.localSelection.closePreview(this.freshMessageSelectionContext(),conversationId,session))this.changed();
   }
   private searchedConversations():ConversationSummary[]{
     const query=this.search.trim(),folded=conversationCaseFold(query),notices=this.ports.noticeSearch?.(query)||[];
@@ -265,8 +315,15 @@ export class FoundationController {
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
   openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
+  /** Explicit own-app workspace settings list intent, not the root/search API. */
+  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey):boolean{
+    if(!this.localPanelAllowed()||!this.navigation.selectWorkspaceSettingsCategory(key))return false;
+    this.changed();return true;
+  }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
+    if(name==='Characters'&&!this.ports.localRoles)return false;
+    if(name==='ContextCompactionSettings'&&!this.ports.runtimePreferences)return false;
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
     this.error='';this.changed();return true;
   }
@@ -288,6 +345,10 @@ export class FoundationController {
     if(!this.localSettingsEntryAllowed('About'))return false;
     this.navigate('localDiagnostics');return this.navigation.screen==='localDiagnostics';
   }
+  openLocalDiagnosticsLinePageFromSettings():boolean{
+    if(!this.localSettingsEntryAllowed('About'))return false;
+    return this.openLinePage('LocalDiagnostics');
+  }
   openHarmonyEntryFromSettings(row:string):boolean{
     if(row==='background_diagnostics_title'){
       if(!this.localSettingsEntryAllowed('About'))return false;
@@ -307,6 +368,7 @@ export class FoundationController {
     // Back closes the existing local confirmation before it can pop its owning panel.
     if(this.navigation.localPanel&&this.paneMutation){this.dismissPaneMutation();return true;}
     if(this.navigation.localPanel&&this.mutation){this.dismissMessageMutation();return true;}
+    if(this.localSelection.active()&&!this.mutation&&!this.paneMutation&&this.navigation.screen==='chat'&&!this.navigation.drawer&&!this.navigation.localPanel&&this.navigation.sheet==='none'){this.localSelection.back(this.freshMessageSelectionContext());this.changed();return true;}
     const wasMcpDetail=this.navigation.screen==='mcpDetail';
     if((this.navigation.screen==='mcp'||wasMcpDetail)&&this.mcp?.snapshot().modal){this.mcp.dismiss();return true;}
     if (this.navigation.sheet === 'models') this.pickerSession.cancel();
@@ -333,7 +395,7 @@ export class FoundationController {
   searchProviders(value: string): void { this.providerSearch = value; this.changed(); }
   searchModels(value: string): void { this.modelQuery = value; this.changed(); }
   draft(text: string): void {
-    if (!this.ready) return;
+    if (!this.ready||this.localSelection.active()) return;
     this.ports.drafts.setMessage(this.ports.chats.selectedId, text);
     clearTimeout(this.draftTimer); this.draftTimer = setTimeout(() => { void this.flush(); }, 500);
     // Typing stays local to the composer. Streaming and the message list are not rebuilt per keystroke.
@@ -369,11 +431,25 @@ export class FoundationController {
     await this.action(async () => {
       const choice = this.selection();
       const existing=this.ports.chats.get(this.ports.chats.selectedId);
-      if(existing?.turns.length===0&&!this.ports.drafts.message(existing.id).text){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
+      if(existing?.turns.length===0&&!existing.projectId&&!this.ports.drafts.message(existing.id).text){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
       const conversation = await this.ports.chats.create(choice?.profileId || '', 'chat');
       if (choice) await this.ports.chats.preferences(conversation, choice.profileId, 'chat', choice.model);
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');
     });
+  }
+  /** User tapped the compose icon on one local project. Only create a blank local draft; never send. */
+  async newConversationInLocalProject(projectId:string):Promise<boolean>{
+    if(!this.localPanelAllowed()||this.navigation.screen!=='projects'||this.navigation.localPanel||this.navigation.sheet!=='none'||this.navigation.linePages.size)return false;
+    if(!this.ports.chats.snapshot().projects?.some(project=>project.id===projectId))return false;
+    let selected='';
+    const ok=await this.action(async()=>{
+      const choice=this.selection(),existing=this.ports.chats.get(this.ports.chats.selectedId);
+      const draft=existing?this.ports.drafts.message(existing.id):null;
+      if(existing?.projectId===projectId&&existing.mode==='chat'&&!existing.archived&&existing.turns.length===0&&draft&&!draft.text&&!draft.attachments?.length)selected=existing.id;
+      else selected=await this.ports.chats.createInLocalProject(projectId,choice?.profileId||'',choice?.model||'');
+      this.inputVersion++;this.navigation.push('chat');
+    });
+    return ok&&this.snapshot().screen==='chat'&&this.ports.chats.selectedId===selected&&this.ports.chats.get(selected)?.projectId===projectId;
   }
   async rename(id: string, title: string): Promise<void> { await this.action(() => this.ports.chats.rename(id, title)); }
   async removeConversation(id: string): Promise<void> {
@@ -385,7 +461,7 @@ export class FoundationController {
       this.inputVersion++;
     });
   }
-  chooseModel(): void { if(!this.ready||this.busy||this.runtime.active(this.ports.chats.selectedId)||modelCount(this.snapshot().picker)===0)return; this.pickerSession.open(); this.modelQuery = ''; this.navigation.sheet = 'models'; this.changed(); }
+  chooseModel(): void { if(this.localSelection.active()||!this.ready||this.busy||this.runtime.active(this.ports.chats.selectedId)||modelCount(this.snapshot().picker)===0)return; this.pickerSession.open(); this.modelQuery = ''; this.navigation.sheet = 'models'; this.changed(); }
   filterPickerProvider(id: string | null): void { this.pickerSession.provider=id; this.changed(); }
   confirmPickerModel(model: AgentModelOptionUi): void {
     if(this.navigation.sheet!=='models'||this.runtime.active(this.ports.chats.selectedId))return;
@@ -398,6 +474,7 @@ export class FoundationController {
     return this.action(()=>this.ports.profiles.reorder(ids,expectedIds));
   }
   async useModel(choice: ModelChoice): Promise<void> {
+    if(this.localSelection.active())return;
     const saved = await this.action(async () => {
       const id = this.ports.chats.selectedId;
       const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
@@ -407,6 +484,33 @@ export class FoundationController {
       this.navigation.sheet = 'none'; this.pickerSession.cancel();
     });
     if(!saved) {this.pickerSession.cancel();this.changed();}
+  }
+  /** Local preset list/pair resolution uses the full picker, not filtered provider search. */
+  localPresetModel(target:PresetTarget,renderedPicker?:AgentModelPickerUiState):AgentModelOptionUi|null{
+    const profiles=this.ports.profiles.document.profiles;
+    // Rendering may reuse its existing snapshot. Mutation below always rebuilds the full picker.
+    return availablePresetModel(profiles,renderedPicker||projectModelPicker(foundationPickerProviders(profiles),null,null),target);
+  }
+  private canApplyLocalPreset(id:string):boolean{
+    const c=this.ports.chats.get(id);
+    return this.ready&&this.isForeground&&this.navigation.screen==='chat'&&this.navigation.sheet==='models'&&
+      !!c&&c.mode==='chat'&&this.ports.chats.selectedId===id&&!this.runtime.active(id)&&
+      !this.pickerSession.pendingId&&!this.edits.has(id)&&!(this.queueStates.get(id)?.length)&&!this.queuedHandoffs.has(id)&&!this.mutation&&!this.paneMutation;
+  }
+  /** A tap only commits local preferences. Never send, queue, reconfigure profiles, or change the default. */
+  async applyLocalModelPreset(id:string,expected:ModelPreset):Promise<boolean>{
+    const presets=this.ports.modelPresets;
+    if(!presets||this.busy||!this.canApplyLocalPreset(id))return false;
+    return this.action(async()=>{
+      try{
+        await presets.selectStored(expected,async target=>{
+          const stillCurrent=()=>this.canApplyLocalPreset(id)&&this.localPresetModel(target)!==null;
+          if(!stillCurrent())throw Error('模型不可用，请重新选择');
+          await this.ports.chats.applyLocalModelPreset(id,target.profileId,target.modelId,target.effort,stillCurrent);
+        });
+      }catch(_){throw Error('模型不可用，请重新选择');}
+      this.navigation.sheet='none';this.pickerSession.cancel();
+    });
   }
   reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{
     const c=this.ports.chats.get(id),choice=this.selection(id),profile=this.ports.profiles.document.profiles.find(p=>p.id===choice?.profileId);
@@ -442,6 +546,7 @@ export class FoundationController {
     this.ports.drafts.setViewport(id,0,true);
   }
   async send(immediateInterrupt=false):Promise<void> {
+    if(this.localSelection.active())return;
     await this.action(async()=>{
       const id=this.ports.chats.selectedId,text=this.ports.drafts.message(id).text;
       if(!text.trim()||text.length>8000)throw new Error('请输入消息，最多 8000 字符');
@@ -471,25 +576,26 @@ export class FoundationController {
     catch(e){this.queueStates.set(id,[{...item,immediateInterrupt:false},...(this.queueStates.get(id)||[])]);this.error=e instanceof Error?e.message:'排队消息未发送';this.changed();}
     finally{if(this.queuedHandoffs.get(id)===handoff)this.queuedHandoffs.delete(id);}
   }
-  async steerQueued(id:string):Promise<void>{await this.action(async()=>{
+  async steerQueued(id:string):Promise<void>{if(this.localSelection.active())return;await this.action(async()=>{
     const conversationId=this.ports.chats.selectedId,state=this.etaState(conversationId);
     if(this.queuedHandoffs.has(conversationId)&&!state.isStreaming)throw Error('排队消息正在准备，请先停止或等待');
     const next=Queue.promoteToInterrupt(state,id);
     if(!next.item)return;if(state.isStreaming){this.queueState(conversationId,next.state);this.runtime.stop(conversationId,undefined,false);}else await this.submitQueued(conversationId,next.state,next.item);
   });}
   recallQueued(id:string,currentDraft:string):void{
-    if(this.busy)return;const conversationId=this.ports.chats.selectedId;
+    if(this.busy||this.localSelection.active())return;const conversationId=this.ports.chats.selectedId;
     const next=Queue.recallToDraft(this.etaState(conversationId),currentDraft,id);if(!next)return;
     if(next.input.length>8000){this.error='合并后的草稿超过 8000 字符，请先缩短输入内容';this.changed();return;}
     this.ports.drafts.setMessage(conversationId,next.input);this.queueState(conversationId,next);this.inputVersion++;this.changed();void this.flush();
   }
-  removeQueued(id:string):void{if(this.busy)return;const conversationId=this.ports.chats.selectedId;this.queueState(conversationId,Queue.remove(this.etaState(conversationId),id));}
+  removeQueued(id:string):void{if(this.busy||this.localSelection.active())return;const conversationId=this.ports.chats.selectedId;this.queueState(conversationId,Queue.remove(this.etaState(conversationId),id));}
   private revisionTarget(id:string,messageId:string,kind:'delete'|'regenerate'):MessageMutation|null{
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return null;
     const turn=this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
     return {conversationId:id,messageId,turnId:turn.id,laterTurns:boundary.laterTurnCount,kind};
   }
   editMessage(messageId:string):void {
+    if(this.localSelection.active())return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return;
     this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
@@ -498,6 +604,7 @@ export class FoundationController {
   cancelMessageEdit():void{if(this.busy)return;const id=this.ports.chats.selectedId,edit=this.edits.get(id);if(!edit)return;this.ports.drafts.setMessage(id,edit.previousInput);this.edits.delete(id);this.inputVersion++;this.changed();void this.flush();}
   /** Fresh read-only guard for a manually tapped failed notice. Inspect only the selected turn and its existing projection. */
   canRetryFailedNotice(expectedConversationId:string,noticeId:string):boolean{
+    if(this.localSelection.active())return false;
     const selectedId=this.ports.chats.selectedId;
     if(!expectedConversationId||expectedConversationId!==selectedId||!noticeId)return false;
     const allowed=failedNoticeRetryAllowed({ready:this.ready,busy:this.busy,active:this.runtime.active(selectedId),
@@ -519,6 +626,7 @@ export class FoundationController {
     return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
   }
   async requestMessageMutation(messageId:string,kind:'delete'|'regenerate'):Promise<void>{
+    if(this.localSelection.active())return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
     this.mutation=this.revisionTarget(id,messageId,kind);this.changed();
     if(this.mutation?.kind==='regenerate'&&this.mutation.laterTurns===0)await this.confirmMessageMutation();
@@ -543,7 +651,7 @@ export class FoundationController {
     });
   }
   stop(): void { const id=this.ports.chats.selectedId;const handoff=this.queuedHandoffs.get(id);if(handoff)handoff.cancelled=true;this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));this.runtime.stop(id); }
-  reuse(text: string): void { this.draft(text); this.inputVersion++; this.changed(); }
+  reuse(text: string): void { if(this.localSelection.active())return;this.draft(text); this.inputVersion++; this.changed(); }
   async openProvider(id = '',protocol?:import('../protocols').ModelProtocol): Promise<void> {
     if (this.busy) return;
     this.navigation.provider(id); await this.editor.open(id,protocol); this.changed();
@@ -563,6 +671,7 @@ export class FoundationController {
   /** Lifecycle from EntryAbility. Only the explicit text policy may preserve an in-flight reply. */
   foreground(value: boolean): void {
     this.isForeground=value;
+    if(!value&&this.localSelection.clear())this.changed();
     if(!value)for(const handoff of this.queuedHandoffs.values())handoff.cancelled=true;
     if(!value)for(const id of this.queueStates.keys())this.queueState(id,Queue.clearInterruptFlags(this.etaState(id)));
     this.runtime.setForeground(value, this.ports.continueCurrentTextInBackground === true);

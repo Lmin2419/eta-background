@@ -1,0 +1,343 @@
+{
+  "name": "64-pang-adaptive-workspace-settings-route",
+  "page": "pages/PangAdaptiveWorkspacePreview",
+  "screen": {
+    "width": 1100,
+    "height": 820,
+    "density": 160
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "route draft",
+      "delay": 0.15
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "route draft"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture draft: route draft; transport: 0"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-fixture-width-750"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-list",
+        "attrs": {
+          "width": "312.00vp"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-settings",
+        "a11y": "最近对话 · 设置",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "a11y": "设置",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-settings",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-category-Models",
+        "a11y": "设置 · 模型与思考",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-category-About",
+        "a11y": "设置 · 数据与关于",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "a11y": "模型与思考",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-settings",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "screenshot": "settings-root-distinct-workspace-categories"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-category-Models",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-category-About",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "screenshot": "workspace-models-category-detail"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-category-About",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-row-provider",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-category-Models",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "screenshot": "workspace-replaced-about-category"
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-category-Models",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "示例模型服务",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-workspace-list"
+      }
+    },
+    {
+      "screenshot": "nested-provider-expands-detail"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-category-Models",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-workspace-category-About",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-row-provider",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-category-Models",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      }
+    },
+    {
+      "screenshot": "one-back-returns-settings-root-not-prior-category"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-workspace-settings",
+        "a11y": "最近对话 · 设置",
+        "within": {
+          "id": "pang-workspace-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "route draft",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-detail-mount",
+        "text": "Detail mount: 1"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-workspace-fixture-receipt",
+        "contains": "Fixture viewport: 750vp; Fixture draft: route draft; transport: 0"
+      }
+    },
+    {
+      "screenshot": "back-to-same-chat-draft"
+    }
+  ]
+}

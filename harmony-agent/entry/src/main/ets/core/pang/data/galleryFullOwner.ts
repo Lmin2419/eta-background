@@ -4,7 +4,9 @@ import type { ShellState } from '../../foundation/controller';
 import type { CatalogEntry } from '../../eta/presentation/localArtifactCatalog';
 import { openSelectedCsvArtifact, SelectedCsvArtifact } from './selectedCsvArtifact';
 export function canReadGalleryFull(state:ShellState,sameOwner:boolean,running:boolean):boolean {
-  return sameOwner===true&&running===false&&state.ready===true&&state.screen==='gallery'&&state.busy===false&&state.drawer===false&&state.sheet==='none'&&state.localPanel===null&&state.paneMutation===null&&state.mutation===null;
+  const top=state.linePages[state.linePages.length-1];
+  const gallery=top?top.name==='ArtifactLibrary':state.screen==='gallery';
+  return sameOwner===true&&running===false&&state.ready===true&&gallery&&state.busy===false&&state.drawer===false&&state.sheet==='none'&&state.localPanel===null&&state.paneMutation===null&&state.mutation===null;
 }
 export interface GalleryFullAccess {
   allowed:()=>boolean;

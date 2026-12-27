@@ -1,0 +1,6 @@
+# 44 · A7/F7：单文件文字预览真实入口（部分）
+基线 `1f8eaf3abd127b8c6c5958daf1e77de9fdd03da8`，安卓固定参考 `bc97071646536047e93e2c1f2ca8a19f68e89816` 的 `AgentChatFileAttachments.kt`、`AgentChatInputBar.kt`、`DocumentPreview.kt`。复用本线已经渲染过的 `SelectedTextDocumentViewer` 和原预检/分页解析器；聊天输入栏新增原版左侧加号，弹窗只显示现有的“添加 / 文件”，不显示尚未做好的相机、相册、路径、文件夹、不假装能发附件。附注明确一次只预览完整 UTF-8 TXT/MD，完整文件上限 16000 字节（固定安卓 DocumentPreview 的 16000 字符预算之内的保守字节界限；旧 512 字节预览接口和测试不变），不加入聊天、不随消息发送、不持久保存。关闭、聊天拥有者切换、离开页面废弃迟到结果。用户选错、文件为空/超限/读取不完整/变动或系统读取失败，显示原有文档不可用提示。其他聊天能力不改。
+
+系统 API 依据：[选择用户文件](https://github.com/openharmony/docs/blob/master/en/application-dev/file-management/select-user-file.md)、[FileUri](https://github.com/openharmony/docs/blob/master/en/application-dev/reference/apis-core-file-kit/js-apis-file-fileuri.md)。选择器产生临时只读 URI 授权，使用原样 URI（不转换路径）和文件名；不要求证明文件物理存储位置。不做网络调用、目录枚举、持久授权、文件写入、外发、模型工具或新增权限。公开 DocumentViewPicker 回执没有 MIME 字段，不申请系统文件管理权限；由返回的真实文件名扩展名限定 text/plain、text/markdown，再要求完整有效 UTF-8、控制字符和 PDF 签名拒绝、同句柄读取前后的文件元数据保持一致。不是提供者 MIME 认证。读取失败后关闭描述符；如果关闭本身失败，禁止本进程继续打开文件。仅使用内存预览，关闭后释放页面引用。
+
+验证：新增独立的 `44-media-selected-text-in-app` 真实 FoundationPreview 页面入口及关闭场景，旧选图/选文场景与旧断言保持原样。它不执行系统文件选择器。新增纯内存选择句柄测试覆盖成功、取消、迟到、所有者切换、类型、大小、非普通文件、二进制或非法 UTF-8、文件变化、短读、关闭失败。不使用真实文件。安装包需用户验证系统选择器、实文件打开和取消。A7/F7 仍部分，普通图片、拍照、完整附件发送/历史、PDF/Office/表格未验证，80 条数字不变，不算新工具组。

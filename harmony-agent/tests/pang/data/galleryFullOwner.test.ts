@@ -28,3 +28,11 @@ test('old mount cannot read or consume back, stale release cannot clear new moun
  allowed=false;assert.equal(owner.back(),false);assert.deepEqual(backSteps,[]);assert.equal(current.read(f.entry),null);assert.equal(reads,0);allowed=true;
  assert.equal(owner.back(),true);assert.equal(owner.back(),true);assert.equal(owner.back(),false);assert.deepEqual(backSteps,['full','sample','gallery']);current.release();assert.equal(current.read(f.entry),null);assert.equal(owner.back(),false);
 });
+
+test('only actual top registered ArtifactLibrary can own a nested route full preview',()=>{
+  const state=ready(),gallery={name:'ArtifactLibrary',argument:''} as const,other={name:'ModelPresets',argument:''} as const;
+  assert.equal(canReadGalleryFull({...state,screen:'chat',linePages:[gallery]},true,false),true);
+  assert.equal(canReadGalleryFull({...state,linePages:[gallery,other]},true,false),false);
+  assert.equal(canReadGalleryFull({...state,linePages:[other]},true,false),false);
+  assert.equal(canReadGalleryFull({...state,screen:'chat',linePages:[gallery],localPanel:{kind:'history'}},true,false),false);
+});

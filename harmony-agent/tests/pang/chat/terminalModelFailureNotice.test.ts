@@ -40,7 +40,7 @@ test('only a genuine typed failure, or one known context wrapper, is allowed to 
   assert.equal(terminalModelFailureNotice(bogus()),'');
   assert.equal(terminalModelFailureNotice({code:'HTTP_429',retryable:true}), '');
 });
-for(const scenario of ['rate','quota','ordinaryPartial','typedPartial'] as const){
+for(const scenario of ['rate','quota','ordinaryPartial','typedPartial','balance','outage','incomplete'] as const){
   test('current chat '+scenario+' notice remains safe and durable after cold reload with no extra request', {timeout:10000},async()=>{
     let ids=0,requests=0;
     const chatStorage=new Storage(),draftStorage=new Storage(),profileStorage=new Storage();
@@ -58,7 +58,10 @@ for(const scenario of ['rate','quota','ordinaryPartial','typedPartial'] as const
         assert.equal(requests,2);
         if(scenario==='rate')throw AgentModelFailure.http(429,'{}');
         if(scenario==='quota')throw AgentModelFailure.http(429,'{"error":{"code":"insufficient_quota"}}');
+        if(scenario==='balance')throw AgentModelFailure.http(402,'{}');
+        if(scenario==='outage')throw AgentModelFailure.http(503,'{}');
         onChunk(delta('received fixture partial'));
+        if(scenario==='incomplete')return;
         if(scenario==='ordinaryPartial')throw bogus();
         // This is a legitimate typed provider SSE error following accepted text.
         onChunk('data: {"error":{"status":"UNAUTHENTICATED","message":"fixture arbitrary text"}}\n\n');
@@ -75,8 +78,8 @@ for(const scenario of ['rate','quota','ordinaryPartial','typedPartial'] as const
     assert.equal(chat.id,id);assert.equal(chat.active,false);assert.equal(chat.rows.length,2);
     assert.equal(row.resultStatus,'failed');assert.deepEqual(chat.rows[0],prior);
     assert.equal(requests,2);assert.equal(chat.input,'unsent fixture');assert.equal(chat.queuedMessages.length,0);
-    const partial=scenario==='ordinaryPartial'||scenario==='typedPartial';
-    const expected=generic+(scenario==='rate'?' '+rate:scenario==='typedPartial'?' 模型接口认证失败，请检查 API Key。':'')+(partial?partialNotice:'');
+    const partial=scenario==='ordinaryPartial'||scenario==='typedPartial'||scenario==='incomplete';
+    const expected=generic+(scenario==='rate'?' '+rate:scenario==='typedPartial'?' 模型接口认证失败，请检查 API Key。':scenario==='balance'?' 服务商额度不足，请检查余额或换模型。':scenario==='outage'?' 服务商暂时不可用，请稍后重试。':scenario==='incomplete'?' 服务返回的数据不完整，请检查模型接口再重试。':'')+(partial?partialNotice:'');
     assert.equal(row.notice,expected);assert.equal(row.reply,partial?'received fixture partial':'');
     assert.ok(chat.error.length>0);
     assert.equal(chatStorage.raw.includes('fixture arbitrary text'),false);
@@ -87,3 +90,25 @@ for(const scenario of ['rate','quota','ordinaryPartial','typedPartial'] as const
     assert.equal(recovered.get(id)?.turns[1].reply,row.reply);assert.equal(draft.message(id).text,'unsent fixture');assert.equal(requests,2);
   });
 }
+
+test('known typed payment, payload, transient outage and frame reasons use fixed Android copy only',()=>{
+  const cases:[AgentModelFailure,string][]=[
+    [AgentModelFailure.http(402,'{}'),'服务商额度不足，请检查余额或换模型。'],
+    [AgentModelFailure.http(413,'{}'),'请求过大，请缩小图片或减少附件。'],
+    [AgentModelFailure.incompleteStream('private incomplete frame'),'服务返回的数据不完整，请检查模型接口再重试。'],
+    [new AgentModelFailure('INVALID_PROVIDER_FRAME',false,'private frame'),'服务返回的数据不完整，请检查模型接口再重试。']
+  ];
+  for(const status of [408,500,502,503,504,524,529]){
+    cases.push([AgentModelFailure.http(status,'{}'),'服务商暂时不可用，请稍后重试。']);
+  }
+  for(const [failure,expected] of cases){
+    assert.equal(terminalModelFailureNotice(failure),expected);
+    assert.equal(terminalModelFailureNotice(new ContextExecutionFailure(failure,[])),expected);
+    assert.equal(terminalModelFailureNotice({code:failure.code,retryable:failure.retryable,message:failure.message}), '');
+    assert.equal(terminalModelFailureNotice(Object.assign(new Error(failure.message),{code:failure.code,retryable:failure.retryable})), '');
+    assert.equal(terminalModelFailureNotice(new AgentModelFailure(failure.code,!failure.retryable,'forged mismatch')), '');
+  }
+  assert.equal(terminalModelFailureNotice(AgentModelFailure.http(503,'{"error":{"code":"insufficient_quota"}}')),'');
+  assert.equal(terminalModelFailureNotice(AgentModelFailure.http(501,'{}')),'');
+  assert.equal(terminalModelFailureNotice(new AgentModelFailure('HTTP_5999',true,'private arbitrary code')),'');
+});

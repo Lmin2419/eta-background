@@ -13,7 +13,7 @@ export function libraryColumns(width: number): number { return !Number.isFinite(
  * entry IDs remain stable; renderer keys change only when visible row metadata
  * or column membership changes, so a filter cannot keep an old captured row. */
 export function libraryRowRenderKey(row:readonly CatalogEntry[]):string {
-  return JSON.stringify(row.map(e=>[e.id,e.title,e.time]));
+  return JSON.stringify(row.map(e=>e.graphicPreview===true?[e.id,e.title,e.time,true]:[e.id,e.title,e.time]));
 }
 export function libraryDayRenderKey(day:LibraryDay):string {
   return JSON.stringify([day.key,day.rows.map(row=>libraryRowRenderKey(row))]);

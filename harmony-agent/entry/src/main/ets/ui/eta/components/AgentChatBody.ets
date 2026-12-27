@@ -4,6 +4,7 @@
 import { messagePage } from '../../../core/eta/conversationDrawer';
 import { FoundationController, ChatView, emptyShellState } from '../../../core/foundation/controller';
 import { AgentTimelineEntry, toTimelineEntries } from '../../../core/eta/agentChatTimelineEntries';
+import { AgentChatMessageUi } from '../../../core/eta/model/conversation';
 import { LengthMetrics } from '@kit.ArkUI';
 import { ChatHistoryPagingController, VisibleHistoryItem, PagingConfiguration, HistoryViewport, ChatHistoryBoundaryKey, ChatBottomSentinelKey } from '../../../core/eta/chatHistoryPaging';
 import { resolveBottomFollowDecision, resolveKeepBottomAnchored, smoothBottomFollowStep } from '../../../core/eta/agentChatScrollPolicy';
@@ -14,20 +15,36 @@ import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { ChatMessageItem } from './ChatMessageItem';
 import { AgentWorkProcess } from './AgentWorkProcess';
 import { failedNoticeRetryEligible } from '../../../core/pang/chat/failedNoticeRetry';
+import { ChatMessageSelectionView, ChatSelectionRow, emptyChatMessageSelection } from '../../../core/pang/data/presentedChatSelection';
 @Observed
 class TimelineItem {
   data:AgentTimelineEntry;
-  constructor(data:AgentTimelineEntry){this.data=data;}
+  showTurnStats:boolean;
+  selection:ChatSelectionRow;
+  constructor(data:AgentTimelineEntry,showTurnStats:boolean,selection:ChatSelectionRow){this.data=data;this.showTurnStats=showTurnStats;this.selection=selection;}
 }
 class ChatDataSource implements IDataSource {
   items:TimelineItem[]=[];
   private listeners:DataChangeListener[]=[];
+  private showTurnStats:boolean=true;
+  private selection:ChatMessageSelectionView=emptyChatMessageSelection();
+  private eligible=new Set<string>();private selected=new Set<string>();
+  private rowSelection(key:string):ChatSelectionRow{return {active:this.selection.active,selectable:this.eligible.has(key),selected:this.selected.has(key),pageToken:this.selection.pageToken,session:this.selection.session,conversationId:this.selection.conversationId};}
+  setSelection(view:ChatMessageSelectionView):void{
+    this.selection=view;this.eligible=new Set(view.eligibleIds);this.selected=new Set(view.selectedIds);
+    for(const item of this.items){const value=this.rowSelection(item.data.key),old=item.selection;
+      if(old.active!==value.active||old.selectable!==value.selectable||old.selected!==value.selected||old.pageToken!==value.pageToken||old.session!==value.session||old.conversationId!==value.conversationId)item.selection=value;}
+  }
+  setTurnStatsVisibility(visible:boolean):void{
+    if(this.showTurnStats===visible)return;this.showTurnStats=visible;
+    for(const item of this.items){if(item.showTurnStats!==visible)item.showTurnStats=visible;}
+  }
   totalCount():number{return this.items.length;}
   getData(index:number):TimelineItem{return this.items[index];}
   update(entries:AgentTimelineEntry[]):void {
     const old=new Map<string,TimelineItem>();for(const item of this.items)old.set(item.data.key,item);
     const keysChanged=this.items.length!==entries.length||entries.some((entry,index)=>this.items[index]?.data.key!==entry.key);
-    this.items=entries.map(entry=>{const item=old.get(entry.key);if(item){if(JSON.stringify(item.data)!==JSON.stringify(entry))item.data=entry;return item;}return new TimelineItem(entry);});
+    this.items=entries.map(entry=>{const item=old.get(entry.key);if(item){if(JSON.stringify(item.data)!==JSON.stringify(entry))item.data=entry;return item;}return new TimelineItem(entry,this.showTurnStats,this.rowSelection(entry.key));});
     if(keysChanged)this.listeners.forEach(listener=>listener.onDataReloaded());
   }
   registerDataChangeListener(listener:DataChangeListener):void{if(!this.listeners.includes(listener))this.listeners.push(listener);}
@@ -41,12 +58,13 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store})}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
 }
 @Component
 export struct AgentChatBody {
   @Prop @Watch('refresh') chat:ChatView=emptyShellState().chat;
   @Prop failedRetryAllowed:boolean=false;
+  @Prop @Watch('updateTurnStats') showTurnStats:boolean=true;
   controller:FoundationController|undefined=undefined;
   @State private anchored:boolean=true;
   @State private earlier:boolean=false;
@@ -68,12 +86,28 @@ export struct AgentChatBody {
   private mounted:boolean=false;
   private lastFollow:boolean=true;
   private lastMessageCount:number=0;
+  private pageOwner:number=0;
+  private pageReceiptTimer:number=-1;
   aboutToAppear():void {
     this.mounted=true;
+    this.pageOwner=this.controller?.claimMessageSelectionPage()??0;
+    this.updateTurnStats();
     this.frames=new EtaFrameLoop(this.getUIContext(),(seconds:number)=>this.follow(seconds));
     this.refresh();
   }
-  aboutToDisappear():void {this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();}
+  aboutToDisappear():void {
+    this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();clearTimeout(this.pageReceiptTimer);
+    const controller=this.controller,owner=this.pageOwner;this.pageOwner=0;
+    if(controller&&owner)setTimeout(()=>controller.releaseMessageSelectionPage(owner),0);
+  }
+  private reportPage(start:number,messages:AgentChatMessageUi[]):void {
+    clearTimeout(this.pageReceiptTimer);const controller=this.controller,owner=this.pageOwner,id=this.identity,ids=messages.map(m=>m.id);
+    if(!controller||!owner||!id)return;
+    // Defer publication until ArkUI has finished this real layout update. A
+    // late refresh from the old mounted conversation may never publish its IDs.
+    this.pageReceiptTimer=setTimeout(()=>{if(this.mounted&&this.pageOwner===owner&&this.identity===id)controller.presentMessageSelectionPage(owner,id,start,ids);},0);
+  }
+  private updateTurnStats():void{this.source.setTurnStatsVisibility(this.showTurnStats);}
   private viewport():HistoryViewport {
     const visible:VisibleHistoryItem[]=[];
     for(let index=this.firstIndex;index<=this.lastIndex;index++){
@@ -81,7 +115,7 @@ export struct AgentChatBody {
     }
     return {measured:this.viewportHeight>0,firstVisibleItemIndex:this.firstIndex,visibleItems:visible,isScrollInProgress:this.dragging,canScrollForward:!this.atBottom};
   }
-  private configuration():PagingConfiguration {return {entryKeys:this.entries.map(e=>e.key),messageStartIndex:this.start,messageCount:this.chat.messages.length-this.start,hasEarlier:this.earlier,loadState:'Idle',enabled:!this.chat.active,canReleasePages:!this.chat.active,keepBottomAnchored:this.anchored};}
+  private configuration():PagingConfiguration {return {entryKeys:this.entries.map(e=>e.key),messageStartIndex:this.start,messageCount:this.chat.messages.length-this.start,hasEarlier:this.earlier,loadState:'Idle',enabled:!this.chat.active,canReleasePages:!this.chat.active&&!this.chat.messageSelection.active,keepBottomAnchored:this.anchored};}
   private refresh():void {
     if(!this.mounted)return;
     const switched=this.identity!==this.chat.id;
@@ -93,12 +127,12 @@ export struct AgentChatBody {
     const page=messagePage(this.chat.messages,this.chat.messages.length,this.limit);this.start=page.startIndex;this.earlier=page.hasEarlierMessages;
     this.entries=toTimelineEntries(page.messages,this.entries);
     const last=this.entries[this.entries.length-1];this.activeWork=last?.kind==='work'&&this.chat.active?last.key:'';
-    this.source.update(this.entries);
+    this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries);this.reportPage(page.startIndex,page.messages);
     const retained=new Set<string>(this.chat.messages.slice(this.start).map(m=>m.id));for(const entry of this.entries)retained.add(entry.key);this.store.retain(retained);
     if(!this.paging)this.paging=new ChatHistoryPagingController(this.configuration(),{
       loadEarlier:()=>{this.limit+=C.PageSize;this.refresh();},
       bottomAnchorChanged:(value:boolean)=>{this.anchored=value;},
-      viewportChanged:(latest:boolean)=>{if(latest&&this.limit>C.PageSize*3){this.limit=C.PageSize;this.refresh();}},
+      viewportChanged:(latest:boolean)=>{if(latest&&!this.chat.messageSelection.active&&this.limit>C.PageSize*3){this.limit=C.PageSize;this.refresh();}},
       requestScrollToItem:(index:number,offset:number)=>{const id=this.identity;new EtaFrameLoop(this.getUIContext(),()=>{if(this.mounted&&this.identity===id)try{this.scroller.scrollToIndex(index,false,ScrollAlign.START,{extraOffset:LengthMetrics.vp(offset)});}catch(_){}return false;}).start();}
     });
     else this.paging.configure(this.configuration(),this.viewport());
@@ -117,7 +151,7 @@ export struct AgentChatBody {
   }
   private rememberViewport():void {try{this.controller?.viewport(this.identity,this.scroller.currentOffset().yOffset,this.anchored);}catch(_){}}
   private retryConversationFor(item:TimelineItem):string{
-    if(!this.failedRetryAllowed||!this.controller||this.chat.active||this.chat.messageEdit||item.data.kind!=='message')return '';
+    if(!this.failedRetryAllowed||!this.controller||this.chat.messageSelection.active||this.chat.active||this.chat.messageEdit||item.data.kind!=='message')return '';
     const message=item.data.message;
     if(message.kind!=='notice'||message.code!=='RuntimeFailed'||!this.chat.failedRetryNoticeIds.includes(message.id))return '';
     const rows=this.chat.rows.filter(row=>row.id+'-notice'===message.id);
@@ -127,7 +161,7 @@ export struct AgentChatBody {
   build(){Stack({alignContent:Alignment.Bottom}){
     List({scroller:this.scroller}){
       if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).height(S.Dp48).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
-      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.chat.active&&!this.chat.messageEdit,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
+      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
       ListItem(){Row(){}.width('100%').height(S.Dp1)}
     }.width('100%').height('100%').padding({top:S.Dp16,bottom:S.Dp16}).scrollBar(BarState.Auto).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);if(this.anchored)this.frames?.start();})

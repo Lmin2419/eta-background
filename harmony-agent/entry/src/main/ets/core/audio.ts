@@ -11,3 +11,10 @@ export function wavPcm(bytes:Uint8Array):Uint8Array{
  if(!format||!pcm?.length||pcm.length%2||pcm.length>1_920_000)throw new Error('WAV 格式或时长无效');return pcm;
 }
 export function speechChunks(text:string):string[]{const cleaned=text.replace(/```[\s\S]*?```/g,'代码块已略过。').replace(/[*#`]/g,'').slice(0,12000),chunks:string[]=[];for(let at=0;at<cleaned.length;at+=300)chunks.push(cleaned.slice(at,at+300));return chunks;}
+
+// Core Speech Kit calls onComplete separately for synthesis (0) and playback
+// (1), potentially out of order. Only a matching playback receipt advances
+// the current chunk. The active request is cleared before stop/restart.
+export function speechPlaybackCompleted(activeRequest:string, receivedRequest:string, type:number):boolean{
+ return !!activeRequest && activeRequest===receivedRequest && type===1;
+}

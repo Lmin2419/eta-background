@@ -1,6 +1,7 @@
 // Local, inert text preview only. The caller must supply a user-selected JSON document.
 // Android PANG schema reference: bc97071646536047e93e2c1f2ca8a19f68e89816,
 // EtaBackupRepository.kt / ConversationEntities.kt. No runtime or storage imports.
+import { exceedsLocalJsonByteLimit, parseBoundedLocalJson } from './boundedLocalJson';
 export type ConversationImportSource = 'chatgpt' | 'claude' | 'pang';
 export type ImportedTextRole = 'user' | 'assistant';
 export interface ImportTextMessage { readonly role: ImportedTextRole; readonly text: string; readonly sourceOrder: number }
@@ -13,6 +14,7 @@ export interface ImportTextPreview {
 }
 const MAX_DOCUMENT = 8_000_000;
 const MAX_CONVERSATIONS = 1000;
+const MAX_JSON_VALUES = 1_000_000;
 const MAX_MESSAGES = 20000;
 const MAX_TEXT = 200_000;
 const MAX_TOTAL_TEXT = 6_000_000;
@@ -164,9 +166,9 @@ function pang(raw: unknown, b: PreviewBuilder): void {
   }
 }
 export function previewSelectedConversationJson(raw: string, source: ConversationImportSource): ImportTextPreview {
-  if (typeof raw !== 'string' || !raw.trim() || raw.length > MAX_DOCUMENT) return fail();
+  if (typeof raw !== 'string' || !raw.trim() || exceedsLocalJsonByteLimit(raw,MAX_DOCUMENT)) return fail();
   let value: unknown;
-  try { value = JSON.parse(raw); } catch (_) { return fail(); }
+  try { value = parseBoundedLocalJson(raw,MAX_JSON_VALUES); } catch (_) { return fail(); }
   const b = new PreviewBuilder(source);
   if (source === 'chatgpt') chatgpt(value, b);
   else if (source === 'claude') claude(value, b);

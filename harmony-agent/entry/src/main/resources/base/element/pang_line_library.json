@@ -1,8 +1,60 @@
 {
   "string": [
     {
+      "name": "character_action_duplicate",
+      "value": "复制角色"
+    },
+    {
+      "name": "character_action_favorite",
+      "value": "收藏"
+    },
+    {
+      "name": "character_action_unfavorite",
+      "value": "取消收藏"
+    },
+    {
+      "name": "character_duplicate_name",
+      "value": "%1$s 副本"
+    },
+    {
+      "name": "character_error_duplicate",
+      "value": "角色复制失败，请重试"
+    },
+    {
+      "name": "character_error_favorite",
+      "value": "收藏状态保存失败，请重试"
+    },
+    {
       "name": "eta_characters",
       "value": "角色"
+    },
+    {
+      "name": "eta_delete_group",
+      "value": "删除分组"
+    },
+    {
+      "name": "eta_delete_group_body",
+      "value": "删除分组后，里面的 %1$d 个会话会回到列表，不会被删除"
+    },
+    {
+      "name": "eta_move_group_down",
+      "value": "下移"
+    },
+    {
+      "name": "eta_move_group_up",
+      "value": "上移"
+    },
+    {
+      "name": "project_delete_confirm_message",
+      "value": "项目内的对话将移回历史对话，不会删除任何消息，也不会删除设备上的本地文件夹。"
+    },
+    {
+      "name": "project_delete_confirm_title",
+      "value": "删除项目「%1$s」？"
+    },
+    {
+      "name": "project_delete_failed",
+      "value": "删除项目失败"
     }
   ]
 }

@@ -12,6 +12,18 @@ export async function writeMarkdownBytes(bytes:Uint8Array,write:(chunk:Uint8Arra
 }
 
 export const MARKDOWN_EXPORT_MAX_BYTES=8*1024*1024;
+/** Prepare a snapshot before opening any picker. UTF-16 units are a safe
+ * lower bound for UTF-8 bytes, so reject obviously oversized text before
+ * encoding, require the exact byte limit afterward, and keep platform
+ * encoding error details out of the caller's diagnostic message. */
+export function prepareMarkdownExportBytes(markdown:string,encode:(text:string)=>Uint8Array,failureMessage:string):Uint8Array{
+  if(markdown.length===0||markdown.length>MARKDOWN_EXPORT_MAX_BYTES)throw Error(failureMessage);
+  try{
+    const bytes=encode(markdown);
+    if(bytes.byteLength===0||bytes.byteLength>MARKDOWN_EXPORT_MAX_BYTES)throw Error(failureMessage);
+    return bytes;
+  }catch(_){throw Error(failureMessage);}
+}
 export interface MarkdownDestinationState { size:number; regular:boolean }
 export interface MarkdownDestination {
   stat:()=>Promise<MarkdownDestinationState>;
