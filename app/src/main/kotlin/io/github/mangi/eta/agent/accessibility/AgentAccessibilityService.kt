@@ -6,13 +6,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Path
-import android.graphics.Paint
 import android.graphics.Point
 import android.graphics.Rect
-import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,12 +17,14 @@ import android.os.Looper
 import android.os.PersistableBundle
 import android.os.SystemClock
 import android.text.InputType
-import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
+import io.github.mangi.eta.agent.accessibility.ScrollTargetPolicy.chooseScrollMethod
+import io.github.mangi.eta.agent.accessibility.ScrollTargetPolicy.exposesOnlyOppositeAxis
+import io.github.mangi.eta.agent.accessibility.ScrollTargetPolicy.hasScrollCapability
 import io.github.mangi.eta.agent.device.ScrollAxis
 import io.github.mangi.eta.agent.device.ScrollAxisContract
 import io.github.mangi.eta.agent.device.ScrollAmount
@@ -44,7 +42,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -56,15 +53,6 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
     }
 
 
-    private data class ScreenshotWindow(
-        val id: Int,
-        val layer: Int,
-        val type: Int,
-        val bounds: Rect,
-        val active: Boolean,
-        val focused: Boolean,
-    )
-
     private data class NodeTraversalState(
         val maxVisitedNodes: Int,
         val activePath: MutableSet<AccessibilityNodeInfo> = hashSetOf(),
@@ -73,7 +61,7 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
     )
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val screenshotExecutor: ExecutorService = SCREENSHOT_EXECUTOR
+    internal val screenshots = AccessibilityScreenshotCapture(this, SCREENSHOT_EXECUTOR)
     private val windowChangeLock = ReentrantLock()
     private val windowChanged = windowChangeLock.newCondition()
     private val scrollEventLock = ReentrantLock()
@@ -641,7 +629,9 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
         onScrollDispatch: ((ScrollVisualHint) -> Unit)? = null,
     ): ScrollActionResult {
         val target = readNodes {
-            rootInActiveWindow?.let { root -> findBestScrollableNode(root, direction) }
+            rootInActiveWindow?.let { root ->
+                ScrollTargetPolicy.findBestScrollableNode(root, direction, MAX_UI_TREE_DEPTH, ::clippedNodeBounds)
+            }
         } ?: return ScrollActionResult.failure(
             direction = direction,
             code = "NO_ACTIVE_WINDOW",
@@ -1162,335 +1152,10 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
         )
     } ?: ClipboardReadResult.failure(code = "SERVICE_TIMEOUT")
 
-    /**
-     * 截取当前屏幕，排除 TYPE_ACCESSIBILITY_OVERLAY 浮层（glow/orb/bubble/resultCard/GestureIndicator）。
-     * 从 agent-runtime 子线程调用；takeScreenshotOfWindow 内部 post 到主线程，
-     * callback 在有界后台线程执行位图复制，latch 只阻塞 agent-runtime 工作线程。
-     */
     fun captureScreenshotExcludingOverlays(
         excludedPackages: Set<String> = emptySet(),
         onWindowsSubmitted: (() -> Unit)? = null,
-    ): ScreenshotCaptureResult {
-        val windowsSubmitted = AtomicBoolean(false)
-        fun signalWindowsSubmitted() {
-            if (windowsSubmitted.compareAndSet(false, true)) {
-                runCatching { onWindowsSubmitted?.invoke() }
-            }
-        }
-        // 旧系统没有逐窗口截图，不能用全屏截图绕过入口包与 Eta 浮层排除合同。
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
-        }
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            return ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
-        }
-        val startedAt = SystemClock.elapsedRealtime()
-        val allWindows = windows
-            ?: return ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
-        val wm = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-            ?: return ScreenshotCaptureResult.unavailable().also {
-                allWindows.forEach { window -> runCatching { window.recycle() } }
-                signalWindowsSubmitted()
-            }
-        val point = Point()
-        @Suppress("DEPRECATION")
-        wm.defaultDisplay.getRealSize(point)
-        val screenW = point.x
-        val screenH = point.y
-        if (screenW <= 0 || screenH <= 0) {
-            allWindows.forEach { window -> runCatching { window.recycle() } }
-            return ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
-        }
-        val screenBounds = Rect(0, 0, screenW, screenH)
-
-        // 只过滤能确认属于 Eta 的无障碍 overlay；第三方 overlay 必须保留，
-        // 否则截图与实际接收坐标手势的窗口会不一致。
-        val windowPackages = allWindows.associate { window ->
-            window.id to window.root?.packageName?.toString()
-        }
-        val windowDecisions = allWindows.associate { window ->
-            window.id to ScreenshotWindowPolicy.decide(
-                isAccessibilityOverlay =
-                    window.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY,
-                isApplicationWindow = window.type == AccessibilityWindowInfo.TYPE_APPLICATION,
-                active = window.isActive,
-                focused = window.isFocused,
-                resolvedPackage = windowPackages[window.id],
-                ownPackage = packageName,
-                excludedPackages = excludedPackages,
-            )
-        }
-        val unknownRelevantWindowIds = windowDecisions
-            .filterValues { decision ->
-                decision == ScreenshotWindowPolicy.Decision.BLOCK_UNKNOWN
-            }
-            .keys
-            .toList()
-        if (unknownRelevantWindowIds.isNotEmpty()) {
-            val expectedWindows = allWindows.size
-            allWindows.forEach { window -> runCatching { window.recycle() } }
-            AndroidAgentLogger.warn(
-                "Agent accessibility action=capture_screenshot outcome=failed " +
-                    "reason=unknown_relevant_window_during_exclusion " +
-                    "windows=${unknownRelevantWindowIds.size}"
-            )
-            return ScreenshotCaptureResult.blockedByUnknownWindow(
-                expectedWindows = expectedWindows,
-                windowIds = unknownRelevantWindowIds,
-            ).also { signalWindowsSubmitted() }
-        }
-        val captureWindows = allWindows.mapNotNull { window ->
-            if (windowDecisions[window.id] == ScreenshotWindowPolicy.Decision.EXCLUDE) {
-                return@mapNotNull null
-            }
-            val bounds = Rect().also(window::getBoundsInScreen)
-            if (
-                bounds.width() <= 0 ||
-                bounds.height() <= 0 ||
-                !Rect.intersects(bounds, screenBounds)
-            ) {
-                return@mapNotNull null
-            }
-            ScreenshotWindow(
-                id = window.id,
-                layer = window.layer,
-                type = window.type,
-                bounds = bounds,
-                active = window.isActive,
-                focused = window.isFocused,
-            )
-        }.distinctBy { window -> window.id }.sortedBy { window -> window.layer }
-        if (captureWindows.isEmpty()) {
-            allWindows.forEach { window -> runCatching { window.recycle() } }
-            return ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
-        }
-        val topApplicationWindowId = captureWindows
-            .filter { window -> window.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .maxByOrNull(ScreenshotWindow::layer)
-            ?.id
-            ?: captureWindows.maxByOrNull(ScreenshotWindow::layer)?.id
-        val criticalWindowIds = captureWindows
-            .asSequence()
-            .filter { window ->
-                window.id == topApplicationWindowId || window.active || window.focused
-            }
-            .map(ScreenshotWindow::id)
-            .toSet()
-
-        val latch = CountDownLatch(captureWindows.size)
-        val screenshots = mutableMapOf<Int, Pair<Bitmap, Rect>>()
-        val failures = mutableMapOf<Int, Int>()
-        val lock = Any()
-        val acceptingResults = AtomicBoolean(true)
-
-        for (window in captureWindows) {
-            runCatching {
-                takeScreenshotOfWindow(window.id, screenshotExecutor, object : TakeScreenshotCallback {
-                    override fun onSuccess(screenshot: ScreenshotResult) {
-                        try {
-                            val sw = convertToSoftwareBitmap(screenshot)
-                                ?: throw IllegalStateException("screenshot bitmap unavailable")
-                            var retained = false
-                            synchronized(lock) {
-                                if (acceptingResults.get()) {
-                                    screenshots[window.id] = sw to Rect(window.bounds)
-                                    retained = true
-                                }
-                            }
-                            if (!retained && !sw.isRecycled) sw.recycle()
-                        } catch (_: Exception) {
-                            synchronized(lock) {
-                                if (acceptingResults.get()) {
-                                    failures[window.id] = ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR
-                                }
-                            }
-                        } finally {
-                            latch.countDown()
-                        }
-                    }
-
-                    override fun onFailure(errorCode: Int) {
-                        synchronized(lock) {
-                            if (acceptingResults.get()) failures[window.id] = errorCode
-                        }
-                        latch.countDown()
-                    }
-                })
-            }.onFailure {
-                synchronized(lock) {
-                    if (acceptingResults.get()) {
-                        failures[window.id] = ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR
-                    }
-                }
-                latch.countDown()
-            }
-        }
-        // 窗口 ID 已固定并全部提交后即可显示 Eta；后续合并和编码不会再把入口浮层拍进去。
-        signalWindowsSubmitted()
-        val completed = try {
-            latch.await(2, TimeUnit.SECONDS)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-            false
-        }
-        acceptingResults.set(false)
-        val captured = synchronized(lock) {
-            screenshots.toMap().also { screenshots.clear() }
-        }
-        val capturedIds = captured.keys
-        val missingIds = captureWindows.map(ScreenshotWindow::id).filterNot(capturedIds::contains)
-        val criticalWindowMissing = missingIds.any(criticalWindowIds::contains)
-        val merged = if (captured.isEmpty() || criticalWindowMissing) {
-            null
-        } else {
-            mergeScreenshots(captured, captureWindows, screenW, screenH)
-        }
-        val failureCodes = synchronized(lock) { failures.toMap() }
-        val complete = completed && missingIds.isEmpty() && merged != null
-        AndroidAgentLogger.debug {
-            "Agent accessibility action=capture_screenshot outcome=merged " +
-                "allWindows=${allWindows.size} validWindows=${captureWindows.size} " +
-                "excludedPackages=${excludedPackages.size} " +
-                "completed=$completed screenshots=${captured.size} " +
-                "complete=$complete criticalMissing=$criticalWindowMissing " +
-                "screen=${screenW}x${screenH} merged=${merged?.width}x${merged?.height} " +
-                "elapsed_ms=${SystemClock.elapsedRealtime() - startedAt}"
-        }
-        captured.values.forEach { (bitmap, _) ->
-            if (!bitmap.isRecycled) bitmap.recycle()
-        }
-        allWindows.forEach { window -> runCatching { window.recycle() } }
-        return ScreenshotCaptureResult(
-            bitmap = merged,
-            complete = complete,
-            expectedWindows = captureWindows.size,
-            capturedWindows = captured.size,
-            missingWindowIds = missingIds,
-            failureCodes = failureCodes,
-            timedOut = !completed,
-            criticalWindowMissing = criticalWindowMissing,
-        )
-    }
-
-    /** Android supplies only the requested non-secure task window. Called on the runtime worker. */
-    internal fun finalTaskWindow(displayId: Int, expectedPackage: String): Bitmap? {
-        if (android.os.Build.VERSION.SDK_INT < 34 || displayId <= 0 || expectedPackage.isBlank() ||
-            expectedPackage == packageName || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return null
-
-        fun windowId(): Int? {
-            if (!io.github.mangi.eta.agent.runtime.TaskPreviewRegistry.mainDisplayAvailable(this) ||
-                io.github.mangi.eta.agent.safety.ActionSafetySettings.snapshot().isProtected(expectedPackage)) return null
-            val apps = windowsOnAllDisplays[displayId].orEmpty().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            val front = apps.maxByOrNull { it.layer } ?: return null
-            return front.id.takeIf { front.displayId == displayId && front.root?.packageName?.toString() == expectedPackage }
-        }
-
-        val id = windowId() ?: return null
-        val pending = java.util.concurrent.CompletableFuture<Bitmap?>()
-        takeScreenshotOfWindow(id, screenshotExecutor, object : TakeScreenshotCallback {
-            override fun onSuccess(screenshot: ScreenshotResult) {
-                if (pending.isDone) { screenshot.hardwareBuffer.close(); return }
-                val bitmap = runCatching { convertToSoftwareBitmap(screenshot) }.getOrNull()
-                if (!pending.complete(bitmap)) bitmap?.recycle()
-            }
-            override fun onFailure(errorCode: Int) { pending.complete(null) }
-        })
-        val bitmap = try { pending.get(900, java.util.concurrent.TimeUnit.MILLISECONDS) }
-        catch (_: java.util.concurrent.TimeoutException) {
-            if (pending.complete(null)) return null
-            pending.getNow(null)
-        } catch (interrupted: InterruptedException) {
-            if (!pending.complete(null)) pending.getNow(null)?.recycle()
-            Thread.currentThread().interrupt()
-            return null
-        } ?: return null
-        if (runCatching { windowId() }.getOrNull() == id) return bitmap
-        bitmap.recycle()
-        return null
-    }
-
-    private val displayCaptureDelay = DisplayCaptureDelay(Build.VERSION.SDK_INT)
-
-    /** 仅供 DisplayCapture 在检查排除窗口之后使用；原图不能直接交给模型。 */
-    internal fun captureDisplayForMasking(): Bitmap? {
-        if (Looper.myLooper() == Looper.getMainLooper()) return null
-        var bitmap: Bitmap? = null
-        displayCaptureDelay.capture {
-            val pending = java.util.concurrent.CompletableFuture<Pair<Bitmap?, Int>>()
-            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, screenshotExecutor, object : TakeScreenshotCallback {
-                override fun onSuccess(screenshot: ScreenshotResult) {
-                    val frame = runCatching { convertToSoftwareBitmap(screenshot) }.getOrNull()
-                    if (!pending.complete(frame to 0)) frame?.recycle()
-                }
-                override fun onFailure(errorCode: Int) {
-                    pending.complete(null to errorCode)
-                }
-            })
-            try {
-                val (frame, code) = pending.get(3, TimeUnit.SECONDS)
-                bitmap = frame
-                code == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT
-            } catch (e: Exception) {
-                if (!pending.cancel(false)) pending.getNow(null)?.first?.recycle()
-                throw e
-            }
-        }
-        return bitmap
-    }
-
-    private fun convertToSoftwareBitmap(screenshot: ScreenshotResult): Bitmap? =
-        screenshot.hardwareBuffer.use { hardwareBuffer ->
-            val wrapped = Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshot.colorSpace)
-                ?: return@use null
-            try {
-                if (wrapped.config == Bitmap.Config.HARDWARE) {
-                    wrapped.copy(Bitmap.Config.ARGB_8888, false)
-                } else {
-                    wrapped
-                }
-            } finally {
-                if (wrapped.config == Bitmap.Config.HARDWARE && !wrapped.isRecycled) {
-                    wrapped.recycle()
-                }
-            }
-        }
-
-    private fun mergeScreenshots(
-        screenshots: Map<Int, Pair<Bitmap, Rect>>,
-        sortedWindows: List<ScreenshotWindow>,
-        screenWidth: Int,
-        screenHeight: Int
-    ): Bitmap? {
-        var merged: Bitmap? = null
-        return try {
-            val output = Bitmap.createBitmap(screenWidth, screenHeight, Bitmap.Config.ARGB_8888)
-            merged = output
-            val canvas = Canvas(output)
-            canvas.drawColor(Color.BLACK)
-            val occlusionPaint = Paint().apply {
-                color = Color.BLACK
-                style = Paint.Style.FILL
-            }
-            for (window in sortedWindows) {
-                val pair = screenshots[window.id]
-                if (pair == null) {
-                    // 上层窗口抓取失败时必须遮住其区域，不能向模型暴露实际已被遮挡的底层界面。
-                    canvas.drawRect(RectF(window.bounds), occlusionPaint)
-                } else {
-                    val (bmp, bounds) = pair
-                    if (bmp.isRecycled) continue
-                    // 把窗口 bitmap 缩放到其 bounds 尺寸绘制，处理 takeScreenshotOfWindow
-                    // 返回尺寸与 bounds 不一致（逻辑像素 vs 物理像素）的情况。
-                    val src = Rect(0, 0, bmp.width, bmp.height)
-                    canvas.drawBitmap(bmp, src, RectF(bounds), null)
-                }
-            }
-            output
-        } catch (_: Exception) {
-            merged?.takeUnless(Bitmap::isRecycled)?.recycle()
-            null
-        }
-    }
+    ): ScreenshotCaptureResult = screenshots.captureExcludingOverlays(excludedPackages, onWindowsSubmitted)
 
     /**
      * 输入框的真实内容。空框显示提示文字时 text 返回的是提示语，若当作已有内容，
@@ -1630,169 +1295,6 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
         return null
     }
 
-    private fun findBestScrollableNode(
-        root: AccessibilityNodeInfo,
-        direction: ScrollDirection,
-    ): AccessibilityNodeInfo {
-        val candidates = mutableListOf<ScrollCandidate>()
-        val activePath = hashSetOf<AccessibilityNodeInfo>()
-        var visitedNodes = 0
-
-        fun visit(node: AccessibilityNodeInfo, depth: Int) {
-            if (
-                depth > MAX_UI_TREE_DEPTH ||
-                visitedNodes >= MAX_SCROLL_SEARCH_NODES ||
-                !activePath.add(node)
-            ) return
-            visitedNodes++
-            try {
-                if (!node.isVisibleToUser) return
-                if (node.isEnabled && node.hasScrollCapability()) {
-                    val bounds = clippedNodeBounds(node)
-                    val supportRank = node.directionSupportRank(direction)
-                    if (
-                        !node.exposesOnlyOppositeAxis(direction) &&
-                        !bounds.isEmpty &&
-                        direction.gestureWithin(bounds) != null
-                    ) {
-                        candidates += ScrollCandidate(
-                            node = node,
-                            supportRank = supportRank,
-                            depth = depth,
-                            area = bounds.width().toLong() * bounds.height().toLong(),
-                        )
-                    }
-                }
-                for (childIndex in 0 until node.childCount) {
-                    val child = runCatching { node.getChild(childIndex) }.getOrNull() ?: continue
-                    visit(child, depth + 1)
-                }
-            } finally {
-                activePath.remove(node)
-            }
-        }
-
-        visit(root, 0)
-        // 上游 43df5196：面积够大的候选里优先明确支持该方向的，免得略大的外层壳抢走里面真正的列表。
-        val bestIndex = ScrollAxisContract.selectBestCandidateIndex(
-            candidates.map { candidate ->
-                ScrollAxisContract.CandidateMetric(
-                    area = candidate.area,
-                    supportRank = candidate.supportRank,
-                    depth = candidate.depth,
-                )
-            },
-        )
-        return bestIndex?.let { candidates[it].node } ?: root
-    }
-
-    private fun AccessibilityNodeInfo.directionSupportRank(direction: ScrollDirection): Int {
-        val actions = supportedActionIds()
-        val hasVertical = VERTICAL_DIRECTION_ACTION_IDS.any(actions::contains)
-        val hasHorizontal = HORIZONTAL_DIRECTION_ACTION_IDS.any(actions::contains)
-        return when {
-            direction.exactScrollActionId() in actions -> 4
-            direction.pageActionId() in actions -> 3
-            ScrollAxisContract.mayTreatLegacyActionsAsVertical(
-                requestedAxis = direction.axis,
-                hasVerticalActions = hasVertical,
-                hasHorizontalActions = hasHorizontal,
-            ) && (
-                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD in actions ||
-                    AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD in actions
-                ) -> 2
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id in actions -> 1
-            else -> 0
-        }
-    }
-
-    private fun AccessibilityNodeInfo.exposesOnlyOppositeAxis(
-        direction: ScrollDirection,
-    ): Boolean {
-        val actions = supportedActionIds()
-        val hasVertical = VERTICAL_DIRECTION_ACTION_IDS.any(actions::contains)
-        val hasHorizontal = HORIZONTAL_DIRECTION_ACTION_IDS.any(actions::contains)
-        if (
-            ScrollAxisContract.exposesOnlyOppositeAxis(
-                requestedAxis = direction.axis,
-                hasVerticalActions = hasVertical,
-                hasHorizontalActions = hasHorizontal,
-            )
-        ) {
-            return true
-        }
-        val hasMatchingAxis = if (direction.axis == ScrollAxis.VERTICAL) hasVertical else hasHorizontal
-        return ScrollAxisContract.isOppositeAxisContainerClass(
-            requestedAxis = direction.axis,
-            className = className?.toString().orEmpty(),
-            hasMatchingAxisActions = hasMatchingAxis,
-        )
-    }
-
-    private fun AccessibilityNodeInfo.hasScrollCapability(): Boolean {
-        if (isScrollable) return true
-        val actions = supportedActionIds()
-        return SCROLL_ACTION_IDS.any(actions::contains)
-    }
-
-    private fun AccessibilityNodeInfo.supportedActionIds(): Set<Int> =
-        actionList.mapTo(hashSetOf()) { action -> action.id }
-
-    private fun chooseScrollMethod(
-        node: AccessibilityNodeInfo,
-        direction: ScrollDirection,
-    ): ScrollMethod? {
-        if (node.exposesOnlyOppositeAxis(direction)) return null
-        val actionIds = node.supportedActionIds()
-        val hasVertical = VERTICAL_DIRECTION_ACTION_IDS.any(actionIds::contains)
-        val hasHorizontal = HORIZONTAL_DIRECTION_ACTION_IDS.any(actionIds::contains)
-        val exactAction = direction.exactScrollActionId()
-        if (exactAction in actionIds) {
-            return ScrollMethod(exactAction, "ACTION_SCROLL_${direction.name}")
-        }
-        val pageAction = direction.pageActionId()
-        if (pageAction in actionIds) {
-            return ScrollMethod(pageAction, "ACTION_PAGE_${direction.name}")
-        }
-        if (
-            ScrollAxisContract.mayTreatLegacyActionsAsVertical(
-                requestedAxis = direction.axis,
-                hasVerticalActions = hasVertical,
-                hasHorizontalActions = hasHorizontal,
-            )
-        ) {
-            val fallback = if (direction == ScrollDirection.DOWN) {
-                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-            } else {
-                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-            }
-            if (fallback in actionIds) {
-                return ScrollMethod(
-                    actionId = fallback,
-                    name = if (direction == ScrollDirection.DOWN) {
-                        "ACTION_SCROLL_FORWARD"
-                    } else {
-                        "ACTION_SCROLL_BACKWARD"
-                    },
-                )
-            }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val inDirection = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id
-            if (inDirection in actionIds) {
-                val args = Bundle().apply {
-                    putInt(
-                        AccessibilityNodeInfo.ACTION_ARGUMENT_DIRECTION_INT,
-                        direction.focusDirection(),
-                    )
-                }
-                return ScrollMethod(inDirection, "ACTION_SCROLL_IN_DIRECTION", args)
-            }
-        }
-        return null
-    }
-
     private fun isAtScrollBoundary(
         node: AccessibilityNodeInfo,
         direction: ScrollDirection,
@@ -1897,27 +1399,6 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
             }
         }
         return RootScrollMotionContract.inferScrollDelta(contentDeltas)
-    }
-
-    private fun ScrollDirection.exactScrollActionId(): Int = when (this) {
-        ScrollDirection.UP -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id
-        ScrollDirection.DOWN -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id
-        ScrollDirection.LEFT -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id
-        ScrollDirection.RIGHT -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id
-    }
-
-    private fun ScrollDirection.pageActionId(): Int = when (this) {
-        ScrollDirection.UP -> AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id
-        ScrollDirection.DOWN -> AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id
-        ScrollDirection.LEFT -> AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_LEFT.id
-        ScrollDirection.RIGHT -> AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_RIGHT.id
-    }
-
-    private fun ScrollDirection.focusDirection(): Int = when (this) {
-        ScrollDirection.UP -> View.FOCUS_UP
-        ScrollDirection.DOWN -> View.FOCUS_DOWN
-        ScrollDirection.LEFT -> View.FOCUS_LEFT
-        ScrollDirection.RIGHT -> View.FOCUS_RIGHT
     }
 
     private fun ScrollDirection.opposite(): ScrollDirection = when (this) {
@@ -2652,23 +2133,10 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
         }
     }
 
-    private data class ScrollCandidate(
-        val node: AccessibilityNodeInfo,
-        val supportRank: Int,
-        val depth: Int,
-        val area: Long,
-    )
-
     private data class ScrollAnchor(
         val key: String,
         val centerX: Int,
         val centerY: Int,
-    )
-
-    private data class ScrollMethod(
-        val actionId: Int,
-        val name: String,
-        val args: Bundle? = null,
     )
 
     private data class ScrollSignal(
@@ -2748,7 +2216,6 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
         private const val MIN_UI_TREE_VISITED_NODES = 128
         private const val MAX_UI_TREE_VISITED_NODES = 960
         private const val MAX_FOCUS_SEARCH_NODES = 512
-        private const val MAX_SCROLL_SEARCH_NODES = 512
         private const val SCROLL_ANCHOR_NODE_LIMIT = 48
         private const val SCROLL_GESTURE_DURATION_MS = 300L
         private const val NODE_LONG_PRESS_VISUAL_MS = 240
@@ -2783,37 +2250,6 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
             Executors.newFixedThreadPool(2) { runnable ->
                 Thread(runnable, "agent-screenshot-callback").apply { isDaemon = true }
             }
-
-        private val SCROLL_ACTION_IDS = setOf(
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_LEFT.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_RIGHT.id,
-        ).let { actions ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                actions + AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id
-            } else {
-                actions
-            }
-        }
-        private val VERTICAL_DIRECTION_ACTION_IDS = setOf(
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id,
-        )
-        private val HORIZONTAL_DIRECTION_ACTION_IDS = setOf(
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_LEFT.id,
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_RIGHT.id,
-        )
 
         private val SERVICE_TOKENS = AtomicLong(0)
         private val SNAPSHOT_IDS = AtomicLong(0)

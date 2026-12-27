@@ -79,7 +79,7 @@ internal object DisplayCapture {
         }
         val frame = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: run {
             source = "accessibility"
-            service?.captureDisplayForMasking() ?: return unavailable
+            service?.screenshots?.captureDisplayForMasking() ?: return unavailable
         }
         try {
             if (blocked(service, excluded)) return denied
