@@ -35,6 +35,8 @@ import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow
+import io.github.mangi.eta.agent.overlay.HiddenCapsules
+import io.github.mangi.eta.agent.overlay.OverlayOrientation
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
@@ -82,10 +84,25 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private var endPulseView: ComposeView? = null
     private var glowWindowParams: WindowManager.LayoutParams? = null
     private var endPulseParams: WindowManager.LayoutParams? = null
+    private val hiddenCapsules = HiddenCapsules()
+    private val orientation by lazy { OverlayOrientation(this) { placementRevision.value++ } }
+    private var overlaySuppressed = false
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (capsule != null || glowView != null || endPulseView != null || started) placementRevision.value++
+    }
+
     private val rotationWatcher by lazy {
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher(this) {
             val context = AgentAccessibilityService.current() ?: this
             val wm = context.getSystemService(WindowManager::class.java) ?: return@DisplayRotationWatcher
+            if (orientation.check(capsule?.covered == true)) {
+                removeEndPulse()
+                updateCapsule(emptyList())
+                placementRevision.value++
+                return@DisplayRotationWatcher
+            }
 
             io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, glowView, glowWindowParams)
             io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)
@@ -137,7 +154,9 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 // 电脑胶囊同样让给手机任务（手机任务自己有胶囊或实况）。
                 val yield = phoneLive != null || phoneOpen || otherLiveShowing()
                 // 你正看着 PANG 时悬浮胶囊也收起：App 里已经列着同一条任务，再叠一个会挡住标题（2026122206）。
-                summarize(state, sessions, prefs).let { if (yield) it.copy(fluidCloud = false, capsule = false) else it }
+                val current = summarize(state, sessions, prefs)
+                hiddenCapsules.update(current.runningIds, inApp)
+                current.let { if (yield) it.copy(fluidCloud = false, capsule = false) else it }
                     .let { if (inApp) it.copy(capsule = false) else it } to revision
             }.distinctUntilChanged().collect { (summary, _) ->
                 // 常驻通知本身从不提升为流体云；流体云是单独一条只在运行时存在的通知，
@@ -146,9 +165,15 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 notificationManager().notify(ONGOING_ID, buildOngoing(summary.copy(fluidCloud = false)))
                 if (summary.fluidCloud) notificationManager().notify(LIVE_ID, buildLive(summary))
                 else notificationManager().cancel(LIVE_ID)
-                glowWanted.value = summary.glow
+                if (summary.runningIds.isEmpty()) orientation.clear() else rotationWatcher.start()
+                val visible = summary.runningIds.zip(summary.running) { id, title -> DesktopCapsuleTask(id, title) }
+                    .filterNot { it.id in hiddenCapsules }
+                overlaySuppressed = orientation.check(capsule?.covered == true) ||
+                    (summary.runningIds.isNotEmpty() && visible.isEmpty())
+                if (overlaySuppressed) removeEndPulse()
+                glowWanted.value = summary.glow && !overlaySuppressed
                 glowShapeWanted.value = summary.glowShape
-                updateCapsule(if (summary.capsule) summary.runningIds.zip(summary.running) { id, title -> DesktopCapsuleTask(id, title) } else emptyList())
+                updateCapsule(if (summary.capsule && !overlaySuppressed) visible else emptyList())
             }
         }
         scope.launch {
@@ -170,7 +195,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 }
                 if (show != visible) {
                     // 任务跑完（不是被手机流光顶掉、也不是关了开关）时亮一下「结束」提示。
-                    if (!show && !wanted && !phone && glowView != null) showEndPulse()
+                    if (!overlaySuppressed && !show && !wanted && !phone && glowView != null) showEndPulse()
                     updateGlow(show)
                     visible = show
                 }
@@ -192,6 +217,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     override fun onDestroy() {
         Prefs.localAgentPreferences()?.unregisterOnSharedPreferenceChangeListener(placementListener)
         rotationWatcher.stop()
+        orientation.clear()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         reminders?.stop()
         updateGlow(false)
@@ -420,7 +446,10 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         phoneQuestion.showOnce(context, wm, type) { overlayView(context, it) }
         val calibrate = { runCatching { startActivity(MainActivity.islandCalibrationIntent(this)) }; Unit }
         capsule = DesktopCapsuleWindow(context, wm, type, ::overlayView, onOpen = ::openFromCapsule,
-            onCalibrate = calibrate).also { it.update(tasks) }
+            restored = orientation.takeRestored(), onHide = { ids ->
+                hiddenCapsules.hide(ids)
+                placementRevision.value++
+            }, onCalibrate = calibrate).also { it.update(tasks) }
     }
 
     /** 打开某个电脑会话；[sessionId] 为空时打开电脑会话列表。 */

@@ -1752,6 +1752,88 @@ class SmokeDriver : Instrumentation() {
             runOnMainSync { capsule.refit() }
             at("rotate$rotation")
         }
+        if (!island && android.os.Build.VERSION.SDK_INT >= 36) {
+            // Real Activity, WindowManager and status bar. Only container identity
+            // and the desktop task are simulated on the Actions emulator.
+            val container = io.github.mangi.eta.agent.device.HarmonyContainer
+            val previous = container.forTest
+            val task = listOf(DesktopCapsuleTask("demo", "Offline task"))
+            lateinit var gate: OverlayOrientation
+            val restored = java.util.concurrent.atomic.AtomicBoolean()
+            fun rotate(wide: Boolean) {
+                rotateProbe(if (wide) 1 else 0)
+                val deadline = SystemClock.uptimeMillis() + 5000
+                while (SystemClock.uptimeMillis() < deadline) {
+                    val bounds = host.windowManager.currentWindowMetrics.bounds
+                    if ((bounds.width() > bounds.height()) == wide) return
+                    SystemClock.sleep(100)
+                }
+                error("Requested orientation not reached")
+            }
+            fun bars(show: Boolean) = runOnMainSync {
+                val types = WindowInsets.Type.systemBars()
+                if (show) host.window.insetsController?.show(types) else host.window.insetsController?.hide(types)
+            }
+            try {
+                container.forTest = false
+                rotate(true)
+                runOnMainSync { capsule.refit() }
+                bars(false)
+                SystemClock.sleep(2500)
+                snap("android-landscape-full")
+                check(!host.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.statusBars()))
+                check(view.height <= 1)
+                bars(true)
+                rotate(false)
+                SystemClock.sleep(1200)
+                runOnMainSync {
+                    capsule.update(emptyList())
+                    container.forTest = true
+                    gate = OverlayOrientation(host) {
+                        capsule.update(task)
+                        restored.set(true)
+                    }
+                    check(!gate.check())
+                    capsule.update(task)
+                }
+                at("container-portrait")
+                rotate(true)
+                runOnMainSync {
+                    check(gate.check(capsule.covered))
+                    capsule.update(emptyList())
+                }
+                SystemClock.sleep(700)
+                check(!view.isAttachedToWindow && !capsule.showing)
+                snap("container-landscape")
+                val beforeTap = taps.get()
+                command("input tap " + host.windowManager.currentWindowMetrics.bounds.centerX() + " 160")
+                waitForIdleSync()
+                check(taps.get() == beforeTap + 1)
+                bars(false)
+                SystemClock.sleep(900)
+                snap("container-landscape-full")
+                check(!host.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.statusBars()))
+                check(!view.isAttachedToWindow && !capsule.showing)
+                bars(true)
+                rotate(false)
+                val end = SystemClock.uptimeMillis() + 6000
+                while (!restored.get() && SystemClock.uptimeMillis() < end) {
+                    runOnMainSync { gate.check() }
+                    SystemClock.sleep(150)
+                }
+                check(restored.get())
+                at("container-restored")
+                bars(false)
+                SystemClock.sleep(2200)
+                snap("container-portrait-full")
+                check(!host.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.statusBars()))
+                check(view.height <= 1)
+            } finally {
+                container.forTest = previous
+                bars(true)
+                rotate(false)
+            }
+        }
         if (island && args.getString("fold") == "yes") {
             check(android.os.Build.VERSION.SDK_INT == 37)
             // AOSP emulates a corner hole. Simulate two explicitly calibrated cameras

@@ -34,6 +34,8 @@ internal class DesktopCapsuleWindow(
     private val createView: (Context, @Composable () -> Unit) -> View,
     private val placement: () -> CapsulePlacement = { CapsulePlacement.resolve(context, windowManager, windowType) },
     private val onCalibrate: (() -> Unit)? = null,
+    private val restored: Boolean = false,
+    private val onHide: ((List<String>) -> Unit)? = null,
     private val onOpen: (sessionId: String?) -> Unit,
 ) {
     private val tasks = mutableStateOf<List<DesktopCapsuleTask>>(emptyList())
@@ -47,6 +49,7 @@ internal class DesktopCapsuleWindow(
     /** 灵动岛的卡片展开后实际多高；没量到之前先给够。 */
     private var cardHeight = 0
 
+    val covered: Boolean get() = showing && place.island?.covered == true
     val showing: Boolean get() = view != null
 
     /** 有任务就显示（或更新列表），没有就收掉。 */
@@ -59,8 +62,9 @@ internal class DesktopCapsuleWindow(
         val initial = frame.start(expanded.value && !split)
         val created = createView(context) {
             val part = if (!split) CapsulePart.Whole else if (expanded.value && card.ready) CapsulePart.Covered else CapsulePart.Rest
-            CompositionLocalProvider(LocalCapsulePart provides part) { Capsule(expanded.value && !split, onCard = false) }
+            CompositionLocalProvider(LocalCapsulePart provides part, LocalRestoredCapsule provides restored) { Capsule(expanded.value && !split, onCard = false) }
         }
+        OverlaySignalHistory.local.attach(created)
         created.setOnTouchListener { _, event ->
             // 点胶囊外面：收起列表（触摸照常交给下面的应用）。卡片另开窗口时由那个窗口管：点在卡片上，对这里来说也是外面。
             if (event.actionMasked == MotionEvent.ACTION_OUTSIDE && !split) collapse()
@@ -101,6 +105,7 @@ internal class DesktopCapsuleWindow(
             onExpandedHeight = { px -> cardHeight = px; if (split) card.fit(sizeFor(CapsuleLevel.Card)) else if (expanded.value) frame.fit() },
             onTucked = { hidden -> if (hidden) collapse(); if (!onCard) frame.tuck(hidden) },
             onIslandTouchable = { if (onCard) card.areas = it },
+            onHide = onHide?.let { hide -> { collapse(); hide(tasks.value.map { it.id }) } },
             onCalibrate = calibrate?.let { open -> { collapse(); open() } },
         )
     }
@@ -132,11 +137,11 @@ internal class DesktopCapsuleWindow(
     }
 
     private fun remove() {
+        collapse()
         card.remove()
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
         params = null
-        expanded.value = false
         frame.stop()
     }
 

@@ -12,13 +12,15 @@ POWER = ("power", "power-boot", "power-exceptions", "power-audio", "wake-ui")
 
 
 def jobs(branch, suites):
+    if branch in ("codex43/1", "codex43/3") and suites == ["overlay"]:
+        return [{"api": api, "suite": "overlay"} for api in (36, 37)]
     if branch == "codex42/10" and suites == ["power"]:
         probes = [{"api": 37, "suite": suite} for suite in POWER]
         if Path("etax/engine/power.sh").is_file():
             probes.extend({"api": api, "suite": "watch"} for api in (36, 37))
         return probes
     result = [{"api": 36, "suite": suite} for suite in suites]
-    if branch.startswith("codex42/"):
+    if branch.startswith("codex42/") or branch == "codex43/all":
         result += [{"api": 30, "suite": suite} for suite in ANDROID_11 if suite in suites]
         if "recovery" in suites:
             # The last pre-retirement app has minSdk 33. Keep the two other upgrade fixtures as well.
@@ -31,7 +33,7 @@ def jobs(branch, suites):
             # Run independently: a known Recents or stress failure must not swallow these checks.
             result.extend({"api": api, "suite": suite} for api in (30, 36)
                           for suite in ("ops-root", "ops-shell", "accessops"))
-    if branch == "codex42/all" and "launch" in suites:
+    if branch in ("codex42/all", "codex43/all") and "launch" in suites:
         result.extend({"api": 37, "suite": suite} for suite in POWER + ANDROID_17)
         result.extend({"api": api, "suite": "watch"} for api in (36, 37))
         if "recovery" in suites:

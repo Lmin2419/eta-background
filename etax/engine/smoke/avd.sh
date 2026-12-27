@@ -278,6 +278,9 @@ case "$SUITE" in
       dest="$report/$dim"
       mkdir -p "$dest"
       labels=(appear expanded collapsed fullscreen restored rotate1 rotate0 finished)
+      if [[ "$api" -ge 36 && "$hole" == no ]]; then
+        labels+=(android-landscape-full container-portrait container-landscape container-landscape-full container-restored container-portrait-full)
+      fi
       fold=no
       if [[ "$api" == 37 && "$dim" == 832* ]]; then
         fold=yes

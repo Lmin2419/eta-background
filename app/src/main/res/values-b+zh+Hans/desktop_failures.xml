@@ -1,0 +1,6 @@
+<resources>
+    <string name="desktop_model_not_configured">电脑上没有配置这个模型</string>
+    <string name="desktop_model_no_images">这个模型看不了图片。请换个模型或只发文字。</string>
+    <string name="desktop_model_no_effort">这个模型不支持当前思考强度。请调整强度或换个模型。</string>
+    <string name="desktop_model_empty_catalog">没有可选模型。请在电脑的 DSH 中检查服务商设置。</string>
+</resources>

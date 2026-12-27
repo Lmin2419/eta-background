@@ -22,6 +22,12 @@ class DeviceMatrix(unittest.TestCase):
         self.assertEqual(checks, ["power", "power-boot", "power-exceptions", "power-audio", "wake-ui", "launch", "pages", "overlay",
                                   "accessibility", "wireless", "vivo", "root", "shell", "ops-root", "ops-shell", "accessops", "watch", "retirement"])
 
+    def test_checkup_overlays_and_final(self):
+        for name in ("codex43/1", "codex43/3"):
+            self.assertEqual([{"api": api, "suite": "overlay"} for api in (36, 37)],
+                             jobs(name, ["overlay"]))
+        self.assertEqual({30, 36, 37}, {j["api"] for j in jobs("codex43/all", list(ANDROID_11))})
+
     def test_selection(self):
         self.assertEqual([], jobs("codex42/9", []))
         self.assertEqual([{"api":36, "suite":"pages"}], jobs("codex39/all", ["pages"]))
