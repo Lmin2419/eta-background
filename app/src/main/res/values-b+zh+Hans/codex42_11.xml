@@ -1,8 +1,4 @@
 <resources>
-    <string name="island42_question">这台是鸿蒙手机吗？</string>
-    <string name="island42_yes">是，鸿蒙</string>
-    <string name="island42_no">不是</string>
-    <string name="island42_note">选择会影响权限提示、进度显示方式和胶囊位置。</string>
     <string name="island42_switch">切换到安卓？</string>
     <string name="island42_confirm">悬浮窗会挪到状态栏下面。</string>
     <string name="island42_camera">围着摄像头 · %1$s</string>

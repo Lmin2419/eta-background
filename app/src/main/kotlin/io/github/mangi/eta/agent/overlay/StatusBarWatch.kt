@@ -50,8 +50,9 @@ internal object StatusBarWatch {
             !insets.isVisible(WindowInsets.Type.statusBars())
 
     fun hidden(context: Context): Boolean = runCatching {
-        val insets = insetsForTest?.invoke()
-            ?: context.getSystemService(WindowManager::class.java).maximumWindowMetrics.windowInsets
+        val metrics = if (insetsForTest == null) context.getSystemService(WindowManager::class.java).maximumWindowMetrics else null
+        val insets = insetsForTest?.invoke() ?: checkNotNull(metrics).windowInsets
+        runCatching { OverlaySignalHistory.local.maximum(insets, metrics?.bounds) }
         if (insets.isVisible(WindowInsets.Type.statusBars())) trusted = true
         trusted && hiddenIn(insets)
     }.getOrDefault(false)

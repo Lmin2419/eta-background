@@ -1,8 +1,4 @@
 <resources>
-    <string name="island42_question">這台是鴻蒙手機嗎？</string>
-    <string name="island42_yes">是，鴻蒙</string>
-    <string name="island42_no">不是</string>
-    <string name="island42_note">選擇會影響權限提示、進度顯示方式和膠囊位置。</string>
     <string name="island42_switch">切換到安卓？</string>
     <string name="island42_confirm">懸浮窗會挪到狀態列下方。</string>
     <string name="island42_camera">圍著鏡頭 · %1$s</string>

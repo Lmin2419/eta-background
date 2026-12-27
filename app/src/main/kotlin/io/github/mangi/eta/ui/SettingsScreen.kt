@@ -57,6 +57,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
+import io.github.mangi.eta.ui.components.PhoneSystemPicker
 import io.github.mangi.eta.ui.screens.settings.ThemePresetPreference
 import io.github.mangi.eta.data.repository.ImageGenSettingsRepository
 import io.github.mangi.eta.data.model.ImageGenSettings
@@ -629,6 +631,9 @@ internal fun SettingsPageContent(
                         startAction = { EtaPreferenceIcon(icon = EtaSymbols.Image, tint = EtaPreferenceColors.Orange) },
                         onClick = { onNavigate(AppRoute.ImageGenSettings) },
                     )
+                }
+                put(R.string.phone_system_title) {
+                    PhoneSystemPicker(rememberPhoneSystem())
                 }
                 put(R.string.ui_enable_device_direct_tools_e2d595) { title ->
                     SwitchPref(

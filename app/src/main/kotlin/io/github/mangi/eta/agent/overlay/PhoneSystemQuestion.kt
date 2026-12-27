@@ -10,11 +10,19 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.annotation.MainThread
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,11 +33,12 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.ui.components.EtaCard
-import io.github.mangi.eta.ui.components.MiuixDialogActions
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.PhoneSystemOptions
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
 
-/** 两个服务共用同一份「问过没」。只在原本有权限显示进度时问，不能盖锁屏或抢输入焦点。 */
+/** 应用内和两个服务共用同一份选择。服务弹出时不能盖锁屏或抢输入焦点。 */
 internal class PhoneSystemQuestion {
     private var close: (() -> Unit)? = null
 
@@ -42,11 +51,12 @@ internal class PhoneSystemQuestion {
     ) {
         if (close != null || !HarmonyContainer.shouldAsk(context)) return
         if (context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) return
+        val previous = HarmonyContainer.chosen
         val view = create {
             Question { harmony ->
                 dismiss()
-                // 用户可能已在设置里选了鸿蒙。
-                if (HarmonyContainer.chosen != true) HarmonyContainer.choose(harmony)
+                // 弹出后如果用户在设置里改过，保留新的选择。
+                if (HarmonyContainer.chosen == previous) HarmonyContainer.choose(harmony)
             }
         }
         val layout = WindowManager.LayoutParams(
@@ -83,15 +93,35 @@ internal class PhoneSystemQuestion {
     @Composable
     private fun Question(answer: (Boolean) -> Unit) {
         EtaCard(Modifier.widthIn(max = 372.dp).padding(12.dp)) {
-            Column {
-                Text(stringResource(R.string.island42_question), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.island42_note), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-                Spacer(Modifier.height(16.dp))
-                MiuixDialogActions(
-                    confirmText = stringResource(R.string.island42_yes), onConfirm = { answer(true) },
-                    cancelText = stringResource(R.string.island42_no), onCancel = { answer(false) },
-                )
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.phone_system_question), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+                PhoneSystemOptions(HarmonyContainer.active(LocalContext.current), answer)
+            }
+        }
+    }
+
+    companion object {
+        /** 在应用里问不需要悬浮窗权限。转屏时继续显示，关掉不覆盖自动识别。 */
+        @Composable
+        fun AtLaunch() {
+            val context = LocalContext.current
+            val owner = LocalLifecycleOwner.current
+            var shown by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(owner, context) {
+                owner.lifecycle.withResumed {
+                    if (HarmonyContainer.shouldAsk(context, atLaunch = true)) {
+                        shown = true
+                        HarmonyContainer.markAsked()
+                    }
+                }
+            }
+            if (!shown) return
+            EtaSheet(show = true, title = stringResource(R.string.phone_system_question), scrollContent = true,
+                onDismissRequest = { shown = false }) {
+                PhoneSystemOptions(HarmonyContainer.active(context)) { harmony ->
+                    if (HarmonyContainer.chosen == null) HarmonyContainer.choose(harmony)
+                    shown = false
+                }
             }
         }
     }
