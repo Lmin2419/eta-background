@@ -265,6 +265,11 @@ export class FoundationController {
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
   openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
+  /** Explicit own-app workspace settings list intent, not the root/search API. */
+  selectWorkspaceSettingsCategory(key:PangSettingsCategoryKey):boolean{
+    if(!this.localPanelAllowed()||!this.navigation.selectWorkspaceSettingsCategory(key))return false;
+    this.changed();return true;
+  }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;

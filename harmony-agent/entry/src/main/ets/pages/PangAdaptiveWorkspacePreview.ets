@@ -5,6 +5,9 @@ import { createWorkspacePreviewFixture, WorkspacePreviewFixture } from '../core/
 import { workspacePaneSizes } from '../core/pang/shell/workspaceSizing';
 import { PangAdaptiveWorkspace } from '../ui/pang/shell/PangAdaptiveWorkspace';
 import { PangWorkspaceConversationList } from '../ui/pang/shell/PangWorkspaceConversationList';
+import { PangWorkspaceSettingsList } from '../ui/pang/shell/PangWorkspaceSettingsList';
+import { PangSettingsCategory, PangSettingsCategoryKey, availableSettingsCategories, availableShellSettingRows } from '../core/pang/shell/settingsCategories';
+import { WorkspaceListPage, workspaceListPage, workspaceSettingsCategoryAllowed } from '../core/pang/shell/workspaceRouting';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 import { PangHomeTabs, PangHubTab } from '../ui/eta/components/PangHomeTabs';
@@ -58,19 +61,41 @@ struct PangAdaptiveWorkspacePreview {
     if(this.state.screen==='tasks')return 'tasks';
     return 'chat';
   }
+  private workspacePage():WorkspaceListPage{
+    return workspaceListPage(this.state.screen,this.state.localPanel,this.state.linePages.length);
+  }
+  private settingsCategory():PangSettingsCategoryKey|''{
+    return this.state.localPanel?.kind==='settingsCategory'?this.state.localPanel.category:'';
+  }
+  private settingsCategories():PangSettingsCategory[]{
+    const c=this.fixture.controller,ready=this.state.ready&&c.snapshot().ready;
+    // Same concrete availability gates as the current AgentAppShell, for this
+    // own-app fixture. Do not invent empty/direct pages.
+    const rows=availableShellSettingRows({memory:!!c.memory,appearance:!!c.ports.appearance,language:!!c.ports.setLanguage,
+      localImport:ready&&!!c.ports.chats.selectedId,localBackup:ready,localDiagnostics:ready,localRoles:ready&&!!c.ports.localRoles,
+      harmonyEntries:false,sourceLink:true,linePages:ready});
+    return availableSettingsCategories(rows).filter(category=>!category.direct&&workspaceSettingsCategoryAllowed(category.key));
+  }
+  private selectCategory(key:PangSettingsCategoryKey):void{
+    if(this.settingsCategories().some(category=>category.key===key))this.fixture.controller.selectWorkspaceSettingsCategory(key);
+  }
   @Builder private list(){
-    PangWorkspaceConversationList({items:this.state.conversations,selectedId:this.state.chat.id,interactive:!this.state.busy,
+    if(this.workspacePage()==='settings'){
+      PangWorkspaceSettingsList({categories:this.settingsCategories(),selected:this.settingsCategory(),interactive:!this.state.busy,onSelect:(key:PangSettingsCategoryKey)=>this.selectCategory(key)})
+    }else if(this.workspacePage()==='chat'){
+      PangWorkspaceConversationList({items:this.state.conversations,selectedId:this.state.chat.id,interactive:!this.state.busy,
       onNew:()=>{void this.fixture.controller.newConversation();},
       onSearch:()=>{this.fixture.controller.openLocalSearch();},
       onSettings:()=>this.fixture.controller.navigate('settings'),
       onSelect:(id:string)=>{void this.fixture.controller.selectConversation(id);}})
+    }
   }
   @Builder private rail(){
     PangHomeTabs({active:this.active(),vertical:true,interactive:!this.state.busy,onSelect:(tab:PangHubTab)=>this.fixture.controller.navigateHub(tab)})
   }
   @Builder private detail(){
     WorkspacePreviewDetail({state:this.state,fixture:this.fixture,
-      externalRail:workspacePaneSizes(this.widthVp,312).railVp>0})
+      externalRail:workspacePaneSizes(this.widthVp,312,this.workspacePage()!=='none').railVp>0})
   }
   build(){
     Column(){
@@ -81,7 +106,7 @@ struct PangAdaptiveWorkspacePreview {
       }.width('100%').justifyContent(FlexAlign.Center)
       Text('Fixture viewport: '+String(this.widthVp)+'vp; '+this.receipt).id('pang-workspace-fixture-receipt').fontSize(12).width('100%').height(24)
       Column(){
-        PangAdaptiveWorkspace({preferredListVp:312,listContent:()=>{this.list();},railContent:()=>{this.rail();},detailContent:()=>{this.detail();}})
+        PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:312,listContent:()=>{this.list();},railContent:()=>{this.rail();},detailContent:()=>{this.detail();}})
       }.width(this.widthVp).layoutWeight(1)
     }.width('100%').height('100%').alignItems(HorizontalAlign.Center).backgroundColor($r('app.color.pang_canvas'))
   }

@@ -14,5 +14,9 @@
   {
     "file": "63-pang-adaptive-workspace-candidate.json",
     "page": "pages/PangAdaptiveWorkspacePreview"
+  },
+  {
+    "file": "64-pang-adaptive-workspace-settings-route.json",
+    "page": "pages/PangAdaptiveWorkspacePreview"
   }
 ]

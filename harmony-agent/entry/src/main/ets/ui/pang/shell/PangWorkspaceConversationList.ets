@@ -5,6 +5,7 @@
 import { ConversationSummary } from '../../../core/conversations';
 import { PangSpacing as G, PangTypography as T, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
+import { workspaceAccessibleLabel } from '../../../core/pang/shell/workspaceRouting';
 
 interface WorkspaceRow {
   title:ResourceStr;
@@ -22,6 +23,13 @@ export struct PangWorkspaceConversationList {
   onSearch:()=>void=()=>{};
   onSettings:()=>void=()=>{};
   onSelect:(id:string)=>void=()=>{};
+  private localized(title:ResourceStr):string{
+    if(typeof title==='string')return title;
+    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(title.id)||'';}catch(_){return '';}
+  }
+  private label(title:ResourceStr):string{
+    return workspaceAccessibleLabel(this.localized($r('app.string.fold37_recent')),this.localized(title));
+  }
   @Builder private link(row:WorkspaceRow){
     Button({type:ButtonType.Normal}){
       Row({space:G.Md}){
@@ -30,7 +38,7 @@ export struct PangWorkspaceConversationList {
           .layoutWeight(1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
       }.width('100%').constraintSize({minHeight:50}).padding({left:G.Md,right:G.Md,top:10,bottom:10})
     }.width('100%').padding(0).backgroundColor(row.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent')).borderRadius(SH.Md)
-      .id(row.id).accessibilityText(row.title).accessibilitySelected(row.selected).enabled(this.interactive).onClick(row.action)
+      .id(row.id).accessibilityText(this.label(row.title)).accessibilitySelected(row.selected).enabled(this.interactive).onClick(row.action)
   }
   @Builder private thread(item:ConversationSummary){
     this.link({title:item.title.trim()||item.preview||$r('app.string.action_new_conversation'),icon:$r('app.media.pang_symbol_chat'),
