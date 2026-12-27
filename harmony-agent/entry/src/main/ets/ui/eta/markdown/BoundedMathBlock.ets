@@ -1,4 +1,4 @@
-// Native bounded display-math fallback port, based on Android MarkdownMathContent.kt @ bc970716.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownMathContent.kt @ bc970716 (bounded native layout fallback).
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // No WebView or expression execution: measured native text and geometric rules only.
 import { NativeMathItem,NativeMathLayout,NativeMathMeasure,layoutBoundedDisplayMath } from '../../../core/pang/chat/boundedDisplayMath';
@@ -15,10 +15,10 @@ export struct BoundedMathBlock {
   @State private formula:NativeMathLayout|null=null;
   private lastScale:number=0;
   aboutToAppear():void{this.refresh();}
-  private scale():number{const ui=this.getUIContext();return ui.px2vp(ui.fp2px(1));}
+  private measureFontScale():number{const ui=this.getUIContext();return ui.px2vp(ui.fp2px(1));}
   private refresh():void{
     try{
-      this.lastScale=this.scale();
+      this.lastScale=this.measureFontScale();
       const ui=this.getUIContext();
       this.formula=layoutBoundedDisplayMath(this.source,this.fontSizeValue,this.lastScale,(text:string,font:number):NativeMathMeasure=>{
         const size=ui.getMeasureUtils().measureTextSize({textContent:text,fontSize:font+'fp'});
@@ -27,7 +27,7 @@ export struct BoundedMathBlock {
     }catch(_){this.lastScale=0;this.formula=null;}
   }
   private checkScale():void{
-    try{const scale=this.scale();if(!Number.isFinite(scale)||scale<=0||Math.abs(scale-this.lastScale)>0.001)this.refresh();}
+    try{const scale=this.measureFontScale();if(!Number.isFinite(scale)||scale<=0||Math.abs(scale-this.lastScale)>0.001)this.refresh();}
     catch(_){this.lastScale=0;if(this.formula!==null)this.formula=null;}
   }
   build(){
