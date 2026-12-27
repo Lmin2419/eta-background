@@ -1,0 +1,33 @@
+{
+  "name": "tools44-bundled-skills-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"a11y":"会话历史"}},
+    {"tap":{"a11y":"设置"}},
+    {"waitFor":{"id":"pang-settings-category-Tools"},"timeout":10},
+    {"tap":{"id":"pang-settings-category-Tools"}},
+    {"waitFor":{"id":"pang-settings-row-route_skills"},"timeout":10},
+    {"tap":{"id":"pang-settings-row-route_skills"}},
+    {"waitFor":{"id":"pang-bundled-skills-note"},"timeout":10},
+    {"expect":{"text":"仅显示随应用附带的内置 Skill 说明。安装、启用及运行尚未接入。"}},
+    {"expect":{"id":"pang-skill-row-self-improving-agent"}},
+    {"expect":{"id":"pang-skill-row-skill-creator"}},
+    {"expect":{"id":"pang-skill-row-skill-installer"}},
+    {"expectMissing":{"text":"从 ZIP 导入"}},
+    {"expectMissing":{"type":"Toggle"}},
+    {"screenshot":"real-bundled-directory"},
+    {"tap":{"id":"pang-skill-more-self-improving-agent"}},
+    {"waitFor":{"id":"pang-skill-description-self-improving-agent"},"timeout":10},
+    {"tap":{"id":"pang-skill-description-self-improving-agent"}},
+    {"waitFor":{"text":"关闭"},"timeout":10},
+    {"screenshot":"bundled-description-dialog"},
+    {"tap":{"text":"关闭"}},
+    {"waitFor":{"id":"pang-skill-more-self-improving-agent"},"timeout":10},
+    {"expectMissing":{"text":"关闭"}},
+    {"back":true},
+    {"waitFor":{"id":"pang-settings-row-route_skills"},"timeout":10},
+    {"tap":{"id":"pang-settings-row-route_skills"}},
+    {"waitFor":{"id":"pang-skill-row-self-improving-agent"},"timeout":10}
+  ]
+}

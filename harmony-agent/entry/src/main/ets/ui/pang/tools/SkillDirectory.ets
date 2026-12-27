@@ -33,28 +33,54 @@ struct SkillDescriptionRow {
   }
 }
 
+// A named ArkUI component, like the description row, ensures the native
+// Text constructor is compiled as UI rather than left inside a nested callback.
+@Component
+struct RemovedSkillRow {
+  @Prop item:SkillDirectoryItem={id:'',name:'',description:''};
+  build(){
+    Text(this.item.name).width('100%').fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_background'))
+      .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({minHeight:P.RowMinHeight}).padding({left:P.SidePadding,right:P.SidePadding,top:S.Dp12,bottom:S.Dp12}).id('pang-skill-removed-'+this.item.id)
+  }
+}
+
 interface SkillGroupView {title:ResourceStr;items:SkillDirectoryItem[];}
 
 @Component
 export struct SkillDirectory {
   @Prop groups:SkillDirectoryGroups|null=null;
-  @Builder private installed(group:SkillGroupView){
-    EtaPreferenceGroupTitle({title:group.title})
-    EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
+  /** Bundled metadata only; no installed/user/removal status is inferred. */
+  @Prop bundled:SkillDirectoryItem[]|null=null;
+  @Builder private installedRows(items:SkillDirectoryItem[]){
+    ForEach(items,(item:SkillDirectoryItem,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
       SkillDescriptionRow({item:item})
-    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item)+String(index>0))}})
+    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item)+String(index>0))
+  }
+  @Builder private removedRows(items:SkillDirectoryItem[]){
+    ForEach(items,(item:SkillDirectoryItem,index:number)=>{
+      if(index>0){EtaPreferenceDivider({hasLeading:false})}
+      RemovedSkillRow({item:item})
+    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item.name)+String(index>0))
+  }
+  @Builder private installed(group:SkillGroupView){
+    EtaPreferenceGroupTitle({title:group.title})
+    // Match the working ModelPresetsScreen named row builder: do not place
+    // a captured ForEach inside an inline BuilderParam callback.
+    ForEach([group.items],(items:SkillDirectoryItem[])=>{
+      EtaPreferenceGroup({content:()=>{this.installedRows(items);}})
+    },(items:SkillDirectoryItem[])=>renderKey('skill-installed-group',items))
   }
   @Builder private removed(group:SkillGroupView){
     EtaPreferenceGroupTitle({title:group.title})
-    EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
-      if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      Text(item.name).width('100%').fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_background'))
-        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({minHeight:P.RowMinHeight}).padding({left:P.SidePadding,right:P.SidePadding,top:S.Dp12,bottom:S.Dp12}).id('pang-skill-removed-'+item.id)
-    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item.name)+String(index>0))}})
+    ForEach([group.items],(items:SkillDirectoryItem[])=>{
+      EtaPreferenceGroup({content:()=>{this.removedRows(items);}})
+    },(items:SkillDirectoryItem[])=>renderKey('skill-removed-group',items))
   }
   build(){Column(){
-    if(this.groups){
+    if(this.bundled!==null){
+      if(this.bundled.length){this.installed({title:$r('app.string.ui_built_in_skills_1ceedf'),items:this.bundled})}
+    }else if(this.groups){
       if(this.groups.builtin.length){this.installed({title:$r('app.string.ui_built_in_skills_1ceedf'),items:this.groups.builtin})}
       if(this.groups.user.length){this.installed({title:$r('app.string.ui_user_skills_748e7f'),items:this.groups.user})}
       if(this.groups.removed.length){this.removed({title:$r('app.string.ui_removed_4e5c49'),items:this.groups.removed})}
