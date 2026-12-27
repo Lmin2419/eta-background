@@ -43,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1164,6 +1166,10 @@ fun AgentAppRoot(
                 val backShowsHub = HomeBackRules.previewsHub(returnToSearch, selectedId, workbenchReturnId) { id ->
                     agentState.conversationPaneState.conversations.any { it.id == id }
                 }
+                // 保留返回手势的首页预览。新页面在前面时，读屏焦点不能退回预览里的输入框和标签。
+                val preview = if (navigator.current() == AppRoute.Home) Modifier
+                    else Modifier.clearAndSetSemantics { hideFromAccessibility() }
+                Box(Modifier.fillMaxSize().then(preview)) {
                 io.github.mangi.eta.ui.components.HomeDraftHost(
                     draftRelay, showHub,
                     if (showHub) hubTab == HubTab.Chat && !hubDrawerOpen && !hubManage.value
@@ -1333,6 +1339,7 @@ fun AgentAppRoot(
                             ?.let { stringResource(R.string.project_hub_input_placeholder, it.name) },
                     )
                     }
+                }
                 }
                 }
                 }
