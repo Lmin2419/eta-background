@@ -9,6 +9,14 @@
       "value": "已附上 · 无预览"
     },
     {
+      "name": "doc_invalid",
+      "value": "文件损坏或格式不符，请重新导出"
+    },
+    {
+      "name": "doc_legacy",
+      "value": "请另存为 DOCX、XLSX、PPTX 或 PDF"
+    },
+    {
       "name": "doc_line_number",
       "value": "第 %1$d 行，共 %2$d 行"
     },
@@ -17,8 +25,20 @@
       "value": "下一页"
     },
     {
+      "name": "doc_page_number",
+      "value": "第 %1$d 页，共 %2$d 页"
+    },
+    {
+      "name": "doc_paragraph_number",
+      "value": "第 %1$d 段，共 %2$d 段"
+    },
+    {
       "name": "doc_previous",
       "value": "上一页"
+    },
+    {
+      "name": "doc_range",
+      "value": "请确认页码、工作表名和单元格范围"
     },
     {
       "name": "doc_reading",
@@ -31,6 +51,14 @@
     {
       "name": "doc_unavailable",
       "value": "文件不可用，请重新选择"
+    },
+    {
+      "name": "doc_unsafe",
+      "value": "这个文件无法安全打开，请重新导出"
+    },
+    {
+      "name": "doc_vision",
+      "value": "这页没有文字层。可以粘贴识别出的文字、切换看图模型，或只发文件。"
     },
     {
       "name": "image_gen_settings_title",

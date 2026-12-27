@@ -10,3 +10,10 @@ attachment_camera
 doc_attached
 doc_reading
 doc_source
+doc_page_number
+doc_paragraph_number
+doc_invalid
+doc_legacy
+doc_vision
+doc_range
+doc_unsafe

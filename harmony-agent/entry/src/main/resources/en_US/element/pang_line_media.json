@@ -9,6 +9,14 @@
       "value": "Attached · no preview"
     },
     {
+      "name": "doc_invalid",
+      "value": "Could not read this file. Export a new copy."
+    },
+    {
+      "name": "doc_legacy",
+      "value": "Save as DOCX, XLSX, PPTX or PDF"
+    },
+    {
       "name": "doc_line_number",
       "value": "Line %1$d of %2$d"
     },
@@ -17,8 +25,20 @@
       "value": "Next"
     },
     {
+      "name": "doc_page_number",
+      "value": "Page %1$d of %2$d"
+    },
+    {
+      "name": "doc_paragraph_number",
+      "value": "Paragraph %1$d of %2$d"
+    },
+    {
       "name": "doc_previous",
       "value": "Previous"
+    },
+    {
+      "name": "doc_range",
+      "value": "Choose an existing page, sheet or cell"
     },
     {
       "name": "doc_reading",
@@ -31,6 +51,14 @@
     {
       "name": "doc_unavailable",
       "value": "Select this file again to restore access"
+    },
+    {
+      "name": "doc_unsafe",
+      "value": "This file cannot be opened safely. Export a new copy."
+    },
+    {
+      "name": "doc_vision",
+      "value": "No text on this page. Paste recognized text, switch to a vision model, or send the file without an image."
     },
     {
       "name": "image_gen_settings_title",

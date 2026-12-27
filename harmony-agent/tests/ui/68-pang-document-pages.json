@@ -1,0 +1,23 @@
+{
+  "name": "68-pang-document-pages",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {"waitFor":{"id":"pang-attachment-preview-add"},"timeout":20},
+    {"tap":{"id":"pang-attachment-preview-add"}},
+    {"tap":{"id":"pang-attachment-pick-file"}},
+    {"waitFor":{"text":"demo.txt"}},
+    {"tap":{"id":"pang-attachment-preview-add"}},
+    {"tap":{"id":"pang-attachment-pick-file"}},
+    {"waitFor":{"text":"data.csv"}},
+    {"tap":{"text":"data.csv"},"settle":2},
+    {"waitFor":{"id":"pang-attachment-page","contains":"B1=Count"}},
+    {"tap":{"id":"attachment-advance","enabled":true},"settle":2},
+    {"waitFor":{"id":"pang-attachment-page","contains":"A9=Last"}},
+    {"expect":{"id":"attachment-advance","enabled":false}},
+    {"tap":{"text":"上一页"},"settle":2},
+    {"waitFor":{"id":"pang-attachment-page","contains":"A2=Alpha"}},
+    {"screenshot":"table-page"},
+    {"tap":{"id":"pang-attachment-close"}},
+    {"expectMissing":{"id":"pang-attachment-page"}}
+  ]
+}
