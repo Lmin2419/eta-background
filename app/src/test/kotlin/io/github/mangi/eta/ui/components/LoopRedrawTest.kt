@@ -4,14 +4,18 @@ import android.app.Application
 import android.os.SystemClock
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
+import io.github.mangi.eta.data.repository.SpeechSettingsRepository
+import io.github.mangi.eta.testing.awaitFor
 import io.github.mangi.eta.ui.app.DeviceModeScreens
 import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +34,18 @@ class LoopRedrawTest {
         DeviceModeScreens.initEnvironment()
         val page = mutableStateOf("idle")
         val text = mutableStateOf("第一行")
+        // 顶栏、朗读和输入框各自从存储里读语音设置，每处读完会重画一次，慢机器上可能晚到。
+        // 页面开好后再读一次，排在它们后面：这次读到了，前面的也都到了。
+        val readSettings = mutableStateOf(false)
+        val settingsRead = mutableStateOf(false)
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(controller.get(), reduceMotion = false, blur = false) {
+            LaunchedEffect(readSettings.value) {
+                if (readSettings.value) {
+                    SpeechSettingsRepository.settingsFlow().first()
+                    settingsRead.value = true
+                }
+            }
             when (page.value) {
                 "glow" -> AgentOverlayGlow(AgentOverlayState(), ScreenCornerRadii(30f, 30f, 30f, 30f))
                 "skeleton" -> EtaSkeletonChat()
@@ -48,6 +62,8 @@ class LoopRedrawTest {
         }
         try {
             panel.advance(30)
+            readSettings.value = true
+            assertTrue("voice settings never loaded", awaitFor(30_000, { settingsRead.value }) { panel.advance() })
             val window = shadowOf(panel.root() as View)
             var before = panel.bitmap()
             var after = panel.bitmap()
