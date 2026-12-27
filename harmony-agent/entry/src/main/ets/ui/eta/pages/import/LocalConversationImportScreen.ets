@@ -1,15 +1,17 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/backup/ExternalChatPreviewSheet.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
-// Local ArkUI adaptation of picker, preview and confirmation; text-only batch append, not Android ZIP import.
+// Local ArkUI adaptation of picker, preview and confirmation; text-only selected conversation append, not Android ZIP import.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { CHAT_LIMITS } from '../../../../core/conversations';
 import { ConversationImportSource, ImportTextPreview, ImportTextConversation, previewSelectedConversationJson } from '../../../../core/import/conversationPreview';
-import { planLocalTextImport } from '../../../../core/import/localConversationImport';
+import { planLocalTextImport, selectLocalTextImport } from '../../../../core/import/localConversationImport';
 import { chooseLocalConversationJson } from '../../../../platform/LocalConversationJsonPicker';
 import { EtaComponentSizes as S } from '../../../../core/eta/tokens';
 import { PangSpacing as P, PangShapes as R, PangTypography as T } from '../../../../core/eta/pangTokens';
 import { MiuixScaffoldPage } from '../../components/MiuixScaffoldPage';
+import { EtaCheckboxPreference } from '../../components/EtaSelectionPreferences';
+import { EtaTextButton } from '../../components/EtaControls';
 
 @Component
 export struct LocalConversationImportScreen {
@@ -23,17 +25,21 @@ export struct LocalConversationImportScreen {
   @State private selecting:boolean=false;
   @State private saving:boolean=false;
   @State private eligible:boolean=false;
+  @State private selectedIds:string[]=[];
   @State private status:ResourceStr='';
   @State private problem:ResourceStr='';
   private generation:number=0;
+  private selectionRevision:number=0;
+  private confirmedRevision:number=-1;
+  private confirmedPreview:ImportTextPreview|undefined=undefined;
   private disposed:boolean=false;
   aboutToAppear():void{this.disposed=false;this.releaseCanLeave=this.attachCanLeave(()=>!this.saving);}
   aboutToDisappear():void{
-    this.disposed=true;this.releaseCanLeave();this.releaseCanLeave=()=>{};this.generation++;this.preview=undefined;this.eligible=false;
+    this.disposed=true;this.releaseCanLeave();this.releaseCanLeave=()=>{};this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.preview=undefined;this.selectedIds=[];this.eligible=false;
   }
   private current(token:number):boolean{return !this.disposed&&this.generation===token;}
   private invalidate():void{
-    this.generation++;this.preview=undefined;this.eligible=false;this.selecting=false;this.status='';this.problem='';
+    this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.preview=undefined;this.selectedIds=[];this.eligible=false;this.selecting=false;this.status='';this.problem='';
   }
   private selectSource(source:ConversationImportSource):void{
     if(this.selecting||this.saving||this.source===source)return;
@@ -51,19 +57,29 @@ export struct LocalConversationImportScreen {
       if(raw===null){this.status=$r('app.string.pang_import_cancelled');return;}
       const preview=previewSelectedConversationJson(raw,format);
       this.preview=preview;
-      try{planLocalTextImport(preview,CHAT_LIMITS);this.eligible=true;}
+      try{planLocalTextImport(preview,CHAT_LIMITS);this.selectedIds=preview.conversations.map(c=>c.candidateId);this.eligible=true;}
       catch(_){this.problem=$r('app.string.pang_import_incompatible');}
     }catch(_){
       if(this.current(token))this.problem=$r('app.string.pang_import_read_failed');
     }finally{if(this.current(token))this.selecting=false;}
   }
+  private setSelected(id:string,checked:boolean):void{
+    if(!this.preview||!this.eligible||this.selecting||this.saving||!this.preview.conversations.some(c=>c.candidateId===id))return;
+    if(checked===this.selectedIds.includes(id))return;
+    this.selectedIds=checked?[...this.selectedIds,id]:this.selectedIds.filter(x=>x!==id);this.selectionRevision++;
+  }
+  private toggleAll():void{
+    if(!this.preview||!this.eligible||this.selecting||this.saving)return;
+    this.selectedIds=this.selectedIds.length===this.preview.conversations.length?[]:this.preview.conversations.map(c=>c.candidateId);
+    this.selectionRevision++;
+  }
   private async save(token:number,preview:ImportTextPreview):Promise<void>{
-    if(!this.current(token)||this.saving||!this.eligible||!this.controller||!this.state.ready||this.state.busy)return;
-    this.saving=true;this.problem='';this.status='';
+    if(!this.current(token)||this.selectionRevision!==this.confirmedRevision||this.confirmedPreview!==preview||this.saving||!this.eligible||!this.controller||!this.state.ready||this.state.busy)return;
+    this.confirmedPreview=undefined;this.saving=true;this.problem='';this.status='';
     try{
       const count=await this.controller.ports.chats.appendImportedText(preview,true);
       if(this.current(token)){
-        this.preview=undefined;this.eligible=false;
+        this.preview=undefined;this.selectedIds=[];this.selectionRevision++;this.eligible=false;
         this.status=$r('app.string.pang_import_saved',count);
       }
     }catch(_){
@@ -72,8 +88,12 @@ export struct LocalConversationImportScreen {
     }finally{if(this.current(token))this.saving=false;}
   }
   private confirm():void{
-    const preview=this.preview,token=this.generation;
-    if(!preview||!this.eligible||this.selecting||this.saving||!this.controller||!this.state.ready||this.state.busy)return;
+    const sourcePreview=this.preview,token=this.generation;
+    if(!sourcePreview||!this.selectedIds.length||!this.eligible||this.selecting||this.saving||!this.controller||!this.state.ready||this.state.busy)return;
+    let preview:ImportTextPreview;
+    try{preview=selectLocalTextImport(sourcePreview,this.selectedIds,CHAT_LIMITS);}
+    catch(_){this.problem=$r('app.string.pang_import_incompatible');return;}
+    this.confirmedPreview=preview;this.confirmedRevision=this.selectionRevision;
     this.getUIContext().showAlertDialog({title:$r('app.string.pang_import_confirm_title'),
       message:$r('app.string.pang_import_confirm_message',preview.counts.conversations),
       primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
@@ -96,7 +116,12 @@ export struct LocalConversationImportScreen {
   }
   @Builder private card(c:ImportTextConversation){
     Column({space:P.Sm}){
-      Text(c.title).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+      if(this.eligible){
+        EtaCheckboxPreference({title:c.title,checkboxAtStart:true,checked:this.selectedIds.includes(c.candidateId),
+          isEnabled:!this.selecting&&!this.saving,onCheckedChange:(checked:boolean)=>this.setSelected(c.candidateId,checked)})
+      }else{
+        Text(c.title).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+      }
       Text($r('app.string.pang_import_message_count',c.messages.length)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
       if(c.messages.length){Text(c.messages[0].text.slice(0,180)).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).width('100%').maxLines(4).textOverflow({overflow:TextOverflow.Ellipsis})}
     }.width('100%').padding(P.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))
@@ -120,14 +145,18 @@ export struct LocalConversationImportScreen {
         Text($r('app.string.pang_import_summary',this.preview.counts.conversations,this.preview.counts.messages,this.preview.counts.omitted))
           .fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).width('100%')
         Text($r('app.string.pang_import_preview_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
+        if(this.eligible){
+          EtaTextButton({controlId:'pang-import-select-all-none',text:this.selectedIds.length===this.preview.conversations.length?$r('app.string.page_select_none_ba20eb'):$r('app.string.page_select_all_3e44b2'),
+            isEnabled:!this.selecting&&!this.saving,onAction:()=>this.toggleAll()})
+        }
         ForEach(this.preview.conversations.slice(0,50),(c:ImportTextConversation)=>{this.card(c)},(c:ImportTextConversation)=>c.candidateId+'-'+this.generation)
         Button({type:ButtonType.Normal}){
           Text($r('app.string.pang_import_append')).fontSize(T.Body).textAlign(TextAlign.Center)
-            .fontColor(this.eligible&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_tertiary'))
+            .fontColor(this.eligible&&this.selectedIds.length>0&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_tertiary'))
         }.width('100%').constraintSize({minHeight:P.MinTouchTarget}).borderRadius(R.Xl)
           .padding({left:P.Lg,right:P.Lg,top:P.Sm,bottom:P.Sm})
-          .backgroundColor(this.eligible&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_sunken'))
-          .enabled(this.eligible&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy).onClick(()=>this.confirm())
+          .backgroundColor(this.eligible&&this.selectedIds.length>0&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_sunken'))
+          .enabled(this.eligible&&this.selectedIds.length>0&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy).onClick(()=>this.confirm())
         Button({type:ButtonType.Normal}){
           Text($r('app.string.action_cancel')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
         }.width('100%').constraintSize({minHeight:P.MinTouchTarget}).borderRadius(R.Xl)

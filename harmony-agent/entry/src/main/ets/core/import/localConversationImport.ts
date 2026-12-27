@@ -37,3 +37,24 @@ export function planLocalTextImport(preview: ImportTextPreview, limits: ImportLi
   }
   return result;
 }
+
+// The original import sheet defaults to all conversations selected. Narrow
+// the already validated text-only document without allowing an invalid or
+// over-limit batch to become eligible through selection.
+export function selectLocalTextImport(preview: ImportTextPreview, candidateIds: readonly string[], limits: ImportLimits): ImportTextPreview {
+  planLocalTextImport(preview,limits);
+  const available=new Set<string>();
+  for(const conversation of preview.conversations){
+    if(!conversation.candidateId||available.has(conversation.candidateId))throw new Error('会话选择无效；没有修改历史。');
+    available.add(conversation.candidateId);
+  }
+  const chosen=new Set(candidateIds);
+  if(!chosen.size||chosen.size!==candidateIds.length)throw new Error('会话选择无效；没有修改历史。');
+  const conversations=preview.conversations.filter(c=>chosen.has(c.candidateId));
+  if(conversations.length!==chosen.size)throw new Error('会话选择无效；没有修改历史。');
+  const selected:ImportTextPreview={source:preview.source,conversations,
+    counts:{conversations:conversations.length,messages:conversations.reduce((n,c)=>n+c.messages.length,0),omitted:preview.counts.omitted},
+    limitations:preview.limitations};
+  planLocalTextImport(selected,limits);
+  return selected;
+}

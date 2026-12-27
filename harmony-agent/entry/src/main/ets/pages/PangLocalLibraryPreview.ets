@@ -50,9 +50,9 @@ struct PangLocalLibraryPreview {
   }
   private snapshot():ConversationDocument|null{return this.fixture?.repository.snapshot()??null;}
   private async openSource(id:string):Promise<boolean>{const f=this.fixture,generation=this.generation;if(!f||!this.shown)return false;try{if(!await selectFixtureSource(f,id)||generation!==this.generation||!this.shown)return false;this.receipt=f.repository.selectedId;this.shown=false;return true;}catch(_){return false;}}
-  private openImportFlow():void{
+  private openImportFlow(subset:boolean=false):void{
     if(this.shown||this.importShown||!this.ready)return;
-    const fixture=createLocalImportFlowFixture();this.importFixture=fixture;
+    const fixture=createLocalImportFlowFixture(subset);this.importFixture=fixture;
     this.importState=fixture.controller.snapshot();
     this.importUnsubscribe=fixture.controller.subscribe(()=>{this.importState=fixture.controller.snapshot();});
     this.importShown=true;void fixture.controller.initialize();
@@ -106,6 +106,7 @@ struct PangLocalLibraryPreview {
       Button('Test-only actual gallery route').id('pang-library-fixture-product-gallery').enabled(!this.productGalleryStarting).onClick(()=>{void this.openProductGalleryFlow();})
       Button('Test-only static graphic route').id('pang-library-fixture-static-graphic').enabled(!this.productGalleryStarting).onClick(()=>{void this.openProductGalleryFlow(true);})
       Button('Test-only native memory long image').id('pang-library-fixture-long-image').onClick(()=>{this.longImageShown=true;})
+      Button('Test-only selected import subset').id('pang-library-fixture-import-subset').onClick(()=>this.openImportFlow(true))
     }else if(this.failed){Text($r('app.string.library39_failed')).id('pang-library-fixture-failed')}
   }.width('100%').height('100%')}
 }

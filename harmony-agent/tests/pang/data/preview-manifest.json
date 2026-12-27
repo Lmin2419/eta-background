@@ -34,5 +34,9 @@
   {
     "file": "message-selection-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "local-import-subset-preview.json",
+    "page": "pages/PangLocalLibraryPreview"
   }
 ]
