@@ -172,6 +172,61 @@
       "timeout": 10
     },
     {
+      "waitFor": {
+        "id": "pang-settings-row-data_backup_title",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-data_backup_title",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-data-backup-import",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "备份体检",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-data_backup_title",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
       "expectMissing": {
         "id": "pang-settings-row-provider",
         "within": {
@@ -264,6 +319,61 @@
     {
       "waitFor": {
         "text": "导入聊天记录",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-data_backup_title",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-data_backup_title",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-data-backup-import",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "导入聊天记录",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "备份体检",
+        "within": {
+          "id": "pang-workspace-detail"
+        }
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-data_backup_title",
         "within": {
           "id": "pang-workspace-detail"
         }
