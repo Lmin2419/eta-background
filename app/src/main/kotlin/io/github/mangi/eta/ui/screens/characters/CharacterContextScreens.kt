@@ -3,8 +3,6 @@ package io.github.mangi.eta.ui.screens.characters
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -13,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.app.CharacterLibraryStore
 import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonPair
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 
 @Composable
@@ -39,9 +38,10 @@ internal fun CharacterMemoryScreen(id: String, store: CharacterLibraryStore, onB
             }
         }
         item(key = "actions") {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                EtaButton(stringResource(R.string.character_memory_reload), onClick = { store.loadMemory(id, force = true) }, enabled = !store.busy, modifier = Modifier.weight(1f))
-                EtaButton(stringResource(R.string.character_memory_save), onClick = { store.saveMemory(id) }, enabled = !store.busy, modifier = Modifier.weight(1f), kind = EtaButtonKind.Primary)
+            EtaButtonPair(Modifier.padding(16.dp), first = {
+                EtaButton(stringResource(R.string.character_memory_reload), onClick = { store.loadMemory(id, force = true) }, enabled = !store.busy)
+            }) {
+                EtaButton(stringResource(R.string.character_memory_save), onClick = { store.saveMemory(id) }, enabled = !store.busy, kind = EtaButtonKind.Primary)
             }
         }
     }

@@ -9,7 +9,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -37,6 +36,7 @@ import io.github.mangi.eta.agent.remote.DesktopBridgeConfig
 import io.github.mangi.eta.agent.remote.DesktopBridgeDefaults
 import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonPair
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
@@ -140,17 +140,16 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    EtaButtonPair(first = {
                         EtaButton(
                             text = stringResource(R.string.desktop_pair),
-                            modifier = Modifier.weight(1f),
                             kind = EtaButtonKind.Tonal,
                             enabled = pairing.isNotBlank(),
                             onClick = { pair(pairing) },
                         )
+                    }) {
                         EtaButton(
                             text = stringResource(R.string.desktop_paste_pair),
-                            modifier = Modifier.weight(1f),
                             kind = EtaButtonKind.Primary,
                             onClick = { pair(context.clipboardText().orEmpty()) },
                         )

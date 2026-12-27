@@ -119,7 +119,8 @@ fun AgentAppTheme(
                 // Miuix 0.9.5 的圆角遮罩要着色器；本机测试里关掉（见 EtaCouiSupport.liquidControls）。
                 top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls,
             ) {
-                run {
+                // 外屏为了排下正文会缩放布局密度。开关、搜索和颜色选项仍保留系统坐标里的 44dp 热区。
+                io.github.mangi.eta.ui.app.hub.HomeTouchTargets {
                     EtaTheme(colors = etaColors, motion = motion) { io.github.mangi.eta.ui.components.ProvideEtaHapticFeedback {
                         if (couiOverlayHost) {
                             // 整窗内容按需记录，供玻璃对话框、菜单取样（不含这些弹层自己；没有弹层时不录）。
