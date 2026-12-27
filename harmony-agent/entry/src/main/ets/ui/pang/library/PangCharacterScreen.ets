@@ -1,6 +1,7 @@
 // Android CharacterLibraryScreen/CharacterPortraitCard/CharacterHero/CharacterEditorScreen @ bc970716.
 import { FoundationController } from '../../../core/foundation/controller';
 import { common } from '@kit.AbilityKit';
+import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { i18n } from '@kit.LocalizationKit';
 import { LocalRole,PangLocalRoleRepository,validLocalRoleDraft,copyLocalRole } from '../../../core/role/localRoleLibrary';
 import { CharacterTile,CharacterTileRow,characterColumns,characterMonogram,characterMonogramColor,characterMonogramFont,characterTileRows,filteredLocalCharacters,characterDuplicateCopyName } from '../../../core/pang/library/characterPresentation';
@@ -21,10 +22,16 @@ export struct PangCharacterScreen {
  }
  private async startChat():Promise<void>{
    if(this.busy||!this.selected||!this.controller)return;
-   const token=this.generation;
-   this.busy=true;
+   const token=this.generation,role=copyLocalRole(this.selected),persona=this.usePersona;
+   this.busy=true;this.notice=null;
    try{
-     const ok=await this.controller.startCharacterChat(this.selected,this.usePersona);
+     // Render the busy button before replacing the stacked library pages with chat.
+     await new Promise<void>(resolve=>{
+       const frame=new EtaFrameLoop(this.getUIContext(),()=>{resolve();return false;});
+       frame.start();
+     });
+     if(token!==this.generation||!this.activeRoute)return;
+     const ok=await this.controller.startCharacterChat(role,persona);
      if(!ok&&token===this.generation)this.notice=$r('app.string.character_error_start_conversation');
    }finally{if(token===this.generation)this.busy=false;}
  }
@@ -146,12 +153,15 @@ export struct PangCharacterScreen {
  }.width('100%').padding({top:12,bottom:20})}}
  @Builder private detail(){if(this.selected){this.hero();
  if(this.controller){
-   Button($r('app.string.character_action_start_chat')).width('100%').height(S.MinTouchTarget)
-     .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
+   Button(){
+     if(this.busy){LoadingProgress().width(22).height(22).color($r('app.color.pang_on_primary_button'))}
+     else{Text($r('app.string.character_action_start_chat')).fontSize(T.Body).fontColor($r('app.color.pang_on_primary_button'))}
+   }.width('100%').height(S.MinTouchTarget).accessibilityText($r('app.string.character_action_start_chat'))
+     .backgroundColor($r('app.color.pang_primary_button'))
      .id('character-start-chat').enabled(!this.busy).onClick(()=>{void this.startChat();})
    Row(){
      Text($r('app.string.character_detail_use_persona')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-     Toggle({type:ToggleType.Switch,isOn:this.usePersona}).onChange((value:boolean)=>{this.usePersona=value;})
+     Toggle({type:ToggleType.Switch,isOn:this.usePersona}).enabled(!this.busy).onChange((value:boolean)=>{this.usePersona=value;})
    }.width('100%').padding({left:S.Lg,right:S.Lg})
  }
  Column(){this.profileRow($r('app.string.character_section_description'),()=>{this.reading=true;});if(this.selected.description){Text(this.selected.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(3).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%').padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
