@@ -170,6 +170,18 @@ export class FoundationController {
   private paneMutation:PaneMutation|null=null;
   private isForeground=true;
   private messageCache = new Map<string,AgentChatMessageUi[]>();
+  // Snapshotting on every token, scroll and draft change must not clone the
+  // complete conversation each time. This copy never backs an edit or retry.
+  private projectedChat?:{id:string;revision:number;value:Conversation|undefined;ordinary:boolean};
+  private projectedSteps?:{revision:number;id:string;start:number;value:ReturnType<typeof chatToolSteps>};
+  private currentChat(){
+    const chats=this.ports.chats,id=chats.selectedId,revision=chats.contentRevision;
+    const cached=this.projectedChat;
+    if(cached&&cached.id===id&&cached.revision===revision)return cached;
+    const value=chats.get(id);
+    this.projectedChat={id,revision,value,ordinary:ordinaryFailedRetryHistory(value,id)};
+    return this.projectedChat;
+  }
   private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
   pageHistory(id:string,earlier:boolean):void{
     if(!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
@@ -230,7 +242,7 @@ export class FoundationController {
     this.changed();
   }
   snapshot(): ShellState {
-    const chats = this.ports.chats, selected = chats.get(chats.selectedId), id = selected?.id || '';
+    const current=this.currentChat(),selected=current.value,id=selected?.id||'';
     const draft = this.ports.drafts.message(id), activity = this.runtime.activity(id), choice = this.selection(id,selected);
     if(this.renderedHistory.id!==id)this.renderedHistory={id,count:EtaMessageDefaults.PageSize};
     // Editing, retry, selection and export still validate the complete source.
@@ -238,14 +250,17 @@ export class FoundationController {
     const earlierTurns=this.edits.has(id)?0:Math.max(0,(selected?.turns.length||0)-this.renderedHistory.count);
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
     const rows: MessageRow[] = (presented?.turns || []).map((turn: ChatTurn): MessageRow => ({
-      id: turn.id, request: turn.request, supplements:turn.supplements, attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
+      id: turn.id, request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
       usage:turnUsage(turn),elapsedMs:turnElapsedMs(turn),decodeMs:turn.usage?.decodeMs,decodeTokens:turn.usage?.decodeTokens
     }));
     if (activity?.active && !rows.some(row => row.id === activity.id)) rows.push({ id: activity.id, request: activity.text, reply: activity.reply, reasoning: activity.reasoning, model: activity.model, status: activity.phase, notice: activity.error, active: activity.active });
-    let messages = foundationChatMessages(rows,this.messageCache.get(id),chatToolSteps(presented,selected));
+    if(!this.projectedSteps||this.projectedSteps.revision!==current.revision||this.projectedSteps.id!==id||this.projectedSteps.start!==earlierTurns){
+      this.projectedSteps={revision:current.revision,id,start:earlierTurns,value:chatToolSteps(presented,selected)};
+    }
+    let messages = foundationChatMessages(rows,this.messageCache.get(id),this.projectedSteps.value);
     const projected=this.runtime.projection(id);if(projected.length){const byId=new Map(projected.map(m=>[m.id,m]));messages=messages.map(m=>{
       const live=byId.get(m.id);
       // A completed step can reach the journal before its matching UI event.
@@ -279,7 +294,7 @@ export class FoundationController {
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
-        attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:ordinaryFailedRetryNoticeIds(selected,id,rows,messages), model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
+        attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
       editor: this.editor.snapshot(), choices, modelQuery: this.modelQuery,
       appVersion: this.environment.appVersion+(this.environment.versionCode?' ('+this.environment.versionCode+')':''), diagnostics: this.diagnosticView()
