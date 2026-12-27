@@ -27,7 +27,7 @@ class AgentContextPersistenceTest {
     }
 
     @After fun close() {
-        AgentRunArchiveStore.remove(context, "context-persist")
+        kotlinx.coroutines.runBlocking { AgentRunArchiveStore.remove(context, "context-persist") }
         EtaDatabase.closeForTests()
         context.deleteDatabase("eta.db")
     }
