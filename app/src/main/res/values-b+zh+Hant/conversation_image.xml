@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="external_chat_preview_title">從 ChatGPT 或 Claude 搬對話</string>
   <string name="external_chat_preview_entry_summary">選它們匯出的 ZIP 或 JSON 檔案</string>
@@ -37,4 +36,13 @@
   <plurals name="external_chat_import_done">
     <item quantity="other">搬來了 %1$d 段對話</item>
   </plurals>
+  <string name="longimage39_gallery_action">儲存到相簿</string>
+  <string name="longimage39_gallery_saving">正在儲存…</string>
+  <plurals name="longimage39_gallery_saved">
+    <item quantity="other">已儲存 %1$d 張到相簿</item>
+  </plurals>
+  <string name="longimage39_gallery_failed">儲存失敗，未確認已成功儲存。</string>
+  <string name="longimage39_gallery_cancelled">已取消儲存。</string>
+  <string name="longimage39_gallery_cleanup_incomplete">本次新建的部分相簿項目未能清理，請檢查相簿。</string>
+  <string name="longimage39_gallery_cancel">取消儲存</string>
 </resources>

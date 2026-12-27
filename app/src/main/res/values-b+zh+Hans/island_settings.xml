@@ -17,4 +17,8 @@
     <string name="island42_enable">去开无障碍</string>
     <string name="island42_unavailable">打不开无障碍设置</string>
     <string name="island42_allow">还需要悬浮窗权限才能显示胶囊。</string>
+    <string name="island_open_chat_to_continue">请打开对话补充内容</string>
+    <string name="island_review_action">请确认是否允许这项操作</string>
+    <string name="island_review_plan">请查看并确认计划</string>
+    <string name="island_answer_question">请打开会话回答问题</string>
 </resources>

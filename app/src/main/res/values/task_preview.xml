@@ -1,5 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="preview_page_released">Page released</string>
     <string name="preview_hint_connecting">Connecting…</string>
     <string name="preview_hint_waiting_frame">Waiting for a frame…</string>
     <string name="preview_hint_command_pending">Last step is still running…</string>
