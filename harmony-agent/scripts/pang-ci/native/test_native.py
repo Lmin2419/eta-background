@@ -17,12 +17,19 @@ class Native(unittest.TestCase):
             node('Button', '[0,0],[50,50]', id='below'), node('NavDestination', '[0,0],[400,800]', [
                 node('Row', '[0,100],[400,200]', [node('Button', '[300,120],[360,180]', id='go', label='走', accessibilityText='去', enabled=True)], id='row'),
                 node('Column', '[0,0],[9,9]', [node('Text', '[0,0],[9,9]', content='藏起来')], visibility='Visibility.None')])])])
-        nodes = drive.flatten(tree)
+        nodes = drive.flatten(tree, (400, 800))
         self.assertIsNone(drive.find(nodes, {'id': 'below'})); self.assertIsNone(drive.find(nodes, {'text': '藏起来'}))
         hit = drive.find(nodes, {'a11y': '去', 'enabled': True, 'within': {'id': 'row'}}); self.assertEqual(drive.center(hit), (330, 150))
         self.assertIsNone(drive.find(nodes, {'text': '走', 'type': 'Text'}))
+    def test_closed_sidebar_and_long_lines(self):
+        tree = node('root', '[0,0],[600,900]', [node('Button', '[-340,800],[-292,848]', accessibilityText='设置'), node('Column', '[0,0],[600,900]', [
+            node('Text', '[30,100],[1500,500]', content='很宽的代码')], id='box')])
+        nodes = drive.flatten(tree, (600, 900)); closed = {'a11y': '设置'}
+        self.assertTrue(drive.find(nodes, closed)); self.assertIsNone(drive.find(nodes, closed, True)); self.assertTrue(drive.find(nodes, {'text': '很宽的代码', 'within': {'id': 'box'}}))
+        phone = drive.Phone(600, 900); phone.nodes = nodes
+        with self.assertRaisesRegex(drive.Stop, '屏幕外'): drive.act(phone, {'tap': closed}, 1)
     def test_actions_stay_on_screen(self):
-        phone = drive.Phone(360, 720); phone.nodes = drive.flatten(node('List', '[0,0],[360,720]', id='list'))
+        phone = drive.Phone(360, 720); phone.nodes = drive.flatten(node('List', '[0,0],[360,720]', id='list'), (360, 720))
         self.assertEqual(drive.act(phone, {'swipe': {'direction': 'up', 'distance': 1.5}}, .5), 'uitest uiInput swipe 180 717 180 2 3600')
         self.assertEqual(drive.act(phone, {'tap': {'id': 'list'}, 'offset': [20, -40]}, .5), 'uitest uiInput click 190 340')
         with self.assertRaises(drive.Stop): drive.act(phone, {'tap': {'id': 'nothing'}}, .5)
@@ -41,7 +48,7 @@ class Native(unittest.TestCase):
         self.assertIn('[DONE]', ask('hi')); self.assertNotIn('usage', ask('hi')); self.assertIn('"total_tokens": 15', ask('usage-fixture-40'))
     def test_overlay_fits_the_current_source(self):
         with tempfile.TemporaryDirectory() as folder:
-            import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay')
+            import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay'); self.assertIn('示例模型服务', (app / 'entry/src/main/ets/platform/ChatProduct.ets').read_text())
             pages = json.loads((app / 'entry/src/main/resources/base/profile/main_pages.json').read_text())['src']
             self.assertEqual(pages[0], 'pages/Index'); self.assertIn('pages/FoundationPreview', pages)
             self.assertIn('NativeBridge.start', (app / 'entry/src/main/ets/entryability/EntryAbility.ets').read_text())

@@ -20,6 +20,7 @@ cd "$PROJECT"
 failed=0
 while IFS=$'\t' read -r size scenes; do
   echo "== 屏幕 $size"
+  sudo setfacl -m "u:$runner:rw" /dev/kvm  # 上一台关掉后系统会把权限收回去
   (cd "$(dirname "$launcher")" && inside bash "$launcher" --headless --audio none -a kvm -r "$size") > "$ROOT/report/emulator-$size.log" 2>&1 < /dev/null &
   emulator=$!
   # shellcheck disable=SC2086 场景路径由清单脚本给出，没有空格

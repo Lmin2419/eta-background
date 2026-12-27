@@ -20,7 +20,7 @@ def rect(value):
     if len(found) != 4: return [0, 0, 0, 0]
     return [found[0], found[1], found[2] - found[0], found[3] - found[1]] if '[' in value else found
 
-def flatten(tree):
+def flatten(tree, screen):
     found = []
     def walk(node):
         if not isinstance(node, dict): return
@@ -37,7 +37,9 @@ def flatten(tree):
             pages = [c for c in children if isinstance(c, dict) and c.get('$type') == 'NavDestination' and (c.get('$attrs') or {}).get('visibility') not in HIDDEN]
             if pages: children = pages[-1:]
         for child in children: walk(child)
-    walk(tree); return found
+    walk(tree)
+    for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
+    return found
 
 def matches(node, want):
     if node['rect'][2] <= 0 or node['rect'][3] <= 0: return False
@@ -47,13 +49,22 @@ def matches(node, want):
               'attrs': all(str(node['attrs'].get(k)) == str(v) for k, v in (want.get('attrs') or {}).items())}
     return all(checks[k] for k in want if k in checks)
 
-def find(nodes, want):
+def overlap(a, b):
+    left, top, right, bottom = max(a[0], b[0]), max(a[1], b[1]), min(a[0] + a[2], b[0] + b[2]), min(a[1] + a[3], b[1] + b[3])
+    return [left, top, max(0, right - left), max(0, bottom - top)]
+def visible(node): return node['seen'][2] > 1 and node['seen'][3] > 1
+
+def find(nodes, want, on_screen=False):
+    """先找屏幕上看得见的；on_screen=False 时也认已经画好、但要滑过去才看得见的（和预览脚本一致）。"""
+    pool = [n for n in nodes if matches(n, want)]
     if 'within' in want:
-        box = find(nodes, want['within'])
+        box = find(nodes, want['within'], on_screen)
         if not box: return None
-        inner = {k: v for k, v in want.items() if k != 'within'}; x, y, w, h = box['rect']
-        return next((n for n in nodes if matches(n, inner) and x <= n['rect'][0] + n['rect'][2] / 2 <= x + w and y <= n['rect'][1] + n['rect'][3] / 2 <= y + h), None)
-    return next((n for n in nodes if matches(n, want)), None)
+        # 横向能滚的长内容比框还宽，按落在框里的那部分算。
+        def inside(n):
+            part = overlap(n['rect'], box['rect']); return part[2] > 0 and part[3] > 0 and part[2] * part[3] * 2 >= min(n['rect'][2] * n['rect'][3], box['rect'][2] * n['rect'][3])
+        pool = [n for n in pool if inside(n)]
+    return next((n for n in pool if visible(n)), None) or (None if on_screen else next(iter(pool), None))
 
 def listing(nodes):
     lines = []
@@ -64,7 +75,7 @@ def listing(nodes):
         if row not in lines: lines.append(row)
     return lines
 
-def center(node, offset=(0, 0)): x, y, w, h = node['rect']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
+def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
 class Phone:
     """一次性模拟器里的 PANG。"""
@@ -114,11 +125,11 @@ class Phone:
         if not first and pid != self.pid: raise Stop('PANG 闪退了')
         try: self.tree = json.loads(body)
         except ValueError: raise Stop('PANG 没有回应（界面卡住或还没画出来）：' + out[-300:]) from None
-        self.nodes = flatten(self.tree)
-        if first and len(self.nodes) < 5: raise Stop('还没画出界面')
+        self.nodes = flatten(self.tree, (self.width, self.height))
+        if first and not any((n['id'] or n['text']) and visible(n) for n in self.nodes): raise Stop('还没画出界面')
     def shot(self, target):
         self.sh('rm -f /data/local/tmp/pang.jpeg; snapshot_display -f /data/local/tmp/pang.jpeg'); self.hdc('-t', KEY, 'file', 'recv', '/data/local/tmp/pang.jpeg', str(target))
-    def errors(self): return [line[:400] for line in self.sh(f'hilog -x -P {self.pid} | grep -E "FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:" | head -5').splitlines() if CRASH.search(line)]
+    def errors(self): return [line[:400] for line in self.sh(f'hilog -x -P {self.pid} > /data/local/tmp/pang.log; grep -aE "FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:" /data/local/tmp/pang.log | head -5').splitlines() if CRASH.search(line)]
     def faults(self): return self.sh(f'ls -t /data/log/faultlog/faultlogger 2>/dev/null | grep {APP} | head -3')
 
 def act(phone, step, scale):
@@ -132,16 +143,17 @@ def act(phone, step, scale):
     if 'swipe' in step:
         sw = step['swipe']
         if 'on' in sw:
-            node = find(phone.nodes, sw['on'])
+            node = find(phone.nodes, sw['on'], True)
             if not node: raise Stop('找不到要滑的地方：' + json.dumps(sw['on'], ensure_ascii=False))
-            (x, y), (w, h) = center(node), node['rect'][2:]
+            (x, y), (w, h) = center(node), node['seen'][2:]
         else: x, y, w, h = phone.width / 2, phone.height / 2, phone.width, phone.height
         dx, dy = {'up': (0, -1), 'down': (0, 1), 'left': (-1, 0), 'right': (1, 0)}[sw['direction']]; dist = sw.get('distance', 0.6) / 2
         a, b, c, d = x - dx * w * dist, y - dy * h * dist, x + dx * w * dist, y + dy * h * dist
         speed = max(200, min(40000, (abs(c - a) + abs(d - b)) / max(0.05, sw.get('duration', 0.3))))
         edge = lambda v, top: max(2, min(top - 3, v))
         return 'uitest uiInput swipe %d %d %d %d %d' % (edge(a, phone.width), edge(b, phone.height), edge(c, phone.width), edge(d, phone.height), speed)
-    kind = 'tap' if 'tap' in step else 'longPress'; node = find(phone.nodes, step[kind])
+    kind = 'tap' if 'tap' in step else 'longPress'; node = find(phone.nodes, step[kind], True)
+    if not node and find(phone.nodes, step[kind]): raise Stop('要点的东西在屏幕外，先滑过去：' + json.dumps(step[kind], ensure_ascii=False))
     if not node: raise Stop(('要点的' if kind == 'tap' else '要长按的') + '东西找不到：' + json.dumps(step[kind], ensure_ascii=False))
     phone.spot = center(node, tuple(v * scale for v in step.get('offset', (0, 0))))
     return 'uitest uiInput %s %d %d' % ('click' if kind == 'tap' else 'longClick', *phone.spot)
@@ -154,14 +166,19 @@ def do(phone, scene, step, report):
         target = step.get('waitFor') or step.get('expect'); end = time.time() + step.get('timeout', 8) + 4
         while True:
             phone.look()
-            if find(phone.nodes, target): break
+            hit = find(phone.nodes, target)
+            if hit: return '' if visible(hit) else '在屏幕外'
             if time.time() > end: raise Stop('没等到：' + json.dumps(target, ensure_ascii=False))
             time.sleep(0.2)
     elif 'expectMissing' in step:
         time.sleep(0.4); phone.look()
-        if find(phone.nodes, step['expectMissing']): raise Stop('不该还在：' + json.dumps(step['expectMissing'], ensure_ascii=False))
+        if find(phone.nodes, step['expectMissing'], True): raise Stop('不该还在：' + json.dumps(step['expectMissing'], ensure_ascii=False))
     elif any(k in step for k in ACTIONS):
-        phone.look(); before = json.dumps(phone.tree, sort_keys=True); command = act(phone, step, scale)
+        phone.look(); target = step.get('tap') or step.get('longPress')
+        for _ in range(8):  # 侧栏、面板还在滑进来时等一等，最多两秒
+            if not target or find(phone.nodes, target, True) or not find(phone.nodes, target): break
+            time.sleep(0.25); phone.look()
+        before = json.dumps(phone.tree, sort_keys=True); command = act(phone, step, scale)
         phone.look(f'{command} >/dev/null; sleep {step.get("settle", 0.8)}; ')
         if step.get('expectChange', True) and json.dumps(phone.tree, sort_keys=True) == before: raise Stop('做完这一步，界面没有任何变化')
     elif 'type' in step:
@@ -185,10 +202,11 @@ def play(phone, path, out):
     except Stop as error: failure = str(error); steps.append({'step': 0, 'action': '打开', 'ok': False, 'error': failure})
     if not failure:
         for index, step in enumerate(scene['steps'], 1):
-            error = ''
-            try: do(phone, scene, step, report)
+            if step.get('only') == 'preview': continue
+            error = note = ''
+            try: note = do(phone, scene, step, report) or ''
             except Stop as stop: error = str(stop)
-            steps.append({'step': index, 'action': json.dumps(step, ensure_ascii=False), 'ok': not error, 'error': error})
+            steps.append({'step': index, 'action': json.dumps(step, ensure_ascii=False), 'ok': not error, 'error': error, 'note': note})
             if error and not step.get('continueOnFailure'): failure = f'第 {index} 步 {steps[-1]["action"]}：{error}'; break
             if error: failure = failure or f'第 {index} 步：{error}'
     seen = phone.errors() if phone.pid else []
@@ -196,9 +214,9 @@ def play(phone, path, out):
     phone.shot(report / ('结尾.jpeg' if not failure else '没走通.jpeg'))
     if failure:
         (report / '没走通-界面.txt').write_text('\n'.join(listing(phone.nodes)) + '\n')
-        (report / '没走通-日志.txt').write_text('\n'.join(seen) + '\n' + phone.faults() + '\n' + phone.sh(f'hilog -x -P {phone.pid or 0} | tail -150'))
+        (report / '没走通-日志.txt').write_text('\n'.join(seen) + '\n' + phone.faults() + '\n' + phone.sh('tail -n 200 /data/local/tmp/pang.log'))
     whole = scene['page'] == 'pages/FoundationPreview'
-    result = {'name': scene['name'], 'page': scene['page'], 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': len(scene['steps']), 'seconds': round(time.time() - began, 1)}
+    result = {'name': scene['name'], 'page': scene['page'], 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': sum(s.get('only') != 'preview' for s in scene['steps']), 'offscreen': sum(s.get('note') == '在屏幕外' for s in steps), 'seconds': round(time.time() - began, 1)}
     (report / 'result.json').write_text(json.dumps({**result, 'detail': steps}, ensure_ascii=False, indent=1))
     print(('PASS ' if result['ok'] else 'FAIL ') + f"{result['kind']} {result['name']} {result['done']}/{result['steps']} {result['seconds']}s  {failure}", flush=True)
     return result

@@ -261,7 +261,7 @@
     "33-pang-local-notice-preview.json": {
       "name": "33-pang-local-notice-preview",
       "original_sha256": "307ea40e71154d4c79d61a5d6f7303f3dbaff9d2aba7f236a61a14cb13970e0e",
-      "accepted_sha256": "307ea40e71154d4c79d61a5d6f7303f3dbaff9d2aba7f236a61a14cb13970e0e",
+      "accepted_sha256": "61e58f77d01197506e4e78a48343e488ec34ef70cb99e0b939cee6f2cd2ba119",
       "lines": [
         "chat",
         "tasks"
@@ -330,7 +330,7 @@
     "41-pang-backup-inventory-entry.json": {
       "name": "41-pang-backup-inventory-entry",
       "original_sha256": "d13e50e1e3be5d6b045dfceb8ce4ad688d4cc4074e9e12139ee7346e9d08575d",
-      "accepted_sha256": "4205e32d176db727fcd5923ee13e6e4e559939a49a3e5afb7ee8a21320a4a36d",
+      "accepted_sha256": "085ae0134ce5aeaf47765b903bbccefec7dc79b50dff8f4510fb494d3b709586",
       "lines": [
         "data"
       ]
@@ -399,7 +399,7 @@
       "lines": [
         "base"
       ],
-      "accepted_sha256": "b034eaeeb41342319cd3402a63a219400221bd401be0b5625b5dcc5296682c36"
+      "accepted_sha256": "d61554d450739e19c550ce490b5d6393c9a6a7d96f6c884f260e464619ed3531"
     },
     "58-pang41-existing-gallery-full.json": {
       "name": "58-pang41-existing-gallery-full",

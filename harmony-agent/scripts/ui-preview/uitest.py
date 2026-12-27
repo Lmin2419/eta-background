@@ -240,6 +240,7 @@ async def run(build, scenario_file, report):
     await p.start()
     try:
         for i, step in enumerate(scenario['steps'], 1):
+            if step.get('only') == 'device': continue  # 只在模拟器里成立的断言，见 scripts/pang-ci/native/README.md
             label, error, before = json.dumps(step, ensure_ascii=False), None, len(p.errors)
             try:
                 timeout = step.get('timeout', 8)

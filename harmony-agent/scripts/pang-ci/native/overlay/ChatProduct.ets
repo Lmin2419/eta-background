@@ -1,9 +1,9 @@
 // 原生验收专用（只进一次性目录里的安装包）：走产品真的 HTTP，只在空白安装时放一个指向本机假服务的示例模型。
-import { HarmonyHttpTransport } from '../../../main/ets/platform/ModelHttp';
-import { HttpTransport } from '../../../main/ets/core/model';
-import { ProfileRepository } from '../../../main/ets/core/profiles';
-import { ConversationRepository } from '../../../main/ets/core/conversations';
-import { ShellState } from '../../../main/ets/core/foundation/controller';
+import { HarmonyHttpTransport } from './ModelHttp';
+import { HttpTransport } from '../core/model';
+import { ProfileRepository } from '../core/profiles';
+import { ConversationRepository } from '../core/conversations';
+import { ShellState } from '../core/foundation/controller';
 import { NativeBridge } from './NativeBridge';
 export function createProductChatTransport():HttpTransport {return new HarmonyHttpTransport();}
 export async function prepareProductChat(profiles:ProfileRepository,_chats:ConversationRepository):Promise<void>{
