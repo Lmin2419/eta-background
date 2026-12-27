@@ -104,6 +104,9 @@ class GlobalSearchEmptyTest {
                     val field = panel.nodes().single { it.config.contains(SemanticsActions.SetText) }
                     assertTrue(field.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(expected))
                     assertTrue(expected in panel.texts())
+                    val spoken = auditScreen(panel.root(), dark = false, systemAreas = emptyList())
+                    assertEquals(spoken.readingOrder.toString(), 1, spoken.readingOrder.count { it == expected })
+                    assertFalse(spoken.issues.any { it.fault == ScreenFault.DuplicateName && it.label == expected })
                 }) {
                 DeviceModeScreens.SettingsProviders { SettingsSearchScreen({}, {}, provider) }
             }
