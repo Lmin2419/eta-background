@@ -17,6 +17,12 @@ class ProfilePackageTest(TestCase):
         with self.assertRaisesRegex(ValueError, "exact"):
             recorded_rules(source + "\n" + APP + "ui/**;")
 
+    def test_island_reference_does_not_replace_a_missing_island_capture(self):
+        rules = [APP + "ui/MainActivity;", "HS" + APP + "ui/screens/desktop/DesktopChatScreenKt;->Chat()V",
+                 "H" + APP + "other/Helper;->accept(" + APP + "agent/overlay/TaskIslandKt;)V"]
+        with self.assertRaisesRegex(ValueError, "TaskIsland"):
+            recorded_rules("\n".join(rules))
+
     def test_package_and_initializer_are_independently_required(self):
         with TemporaryDirectory() as root:
             path = Path(root)

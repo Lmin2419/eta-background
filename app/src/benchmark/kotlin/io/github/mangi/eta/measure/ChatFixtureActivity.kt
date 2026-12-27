@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import kotlinx.coroutines.flow.MutableStateFlow
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.overlay.CameraHole
@@ -85,16 +87,21 @@ class ChatFixtureActivity : ComponentActivity() {
 
     // A deterministic camera cutout in the benchmark Activity lets the same real island
     // animate on AVDs without a cutout or permission to draw over other apps.
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     private fun showIsland() {
         val metrics = resources.displayMetrics
         val size = (16 * metrics.density).toInt()
         val cutout = CameraHole(metrics.widthPixels / 2, size * 2, size, size)
+        // TaskIsland reports touch rectangles relative to its own top. This Activity
+        // puts it below the status bar. Applying those rectangles to the whole window
+        // would clip the real button, so use the existing mode without surface clipping.
         val plan = checkNotNull(IslandPlan.of(cutout, metrics.widthPixels, metrics.density, statusBar = 0))
+            .copy(compactWindow = true)
         val tasks = listOf(DesktopCapsuleTask("fixture-desktop", "Benchmark island"))
         setContent {
             AgentAppTheme(AppearanceSettings(), applyInterfaceScale = true, couiOverlayHost = false) {
                 var open by remember { mutableStateOf(false) }
-                Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                Box(Modifier.fillMaxSize().statusBarsPadding().semantics { testTagsAsResourceId = true }) {
                     DesktopTaskCapsule(tasks, open, onToggleExpanded = { open = !open },
                         onOpenTask = {}, onOpenList = {}, island = plan, fullscreen = false)
                 }
