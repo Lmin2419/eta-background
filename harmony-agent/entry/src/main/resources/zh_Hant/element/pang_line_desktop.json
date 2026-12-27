@@ -53,6 +53,10 @@
       "value": "圖片"
     },
     {
+      "name": "desktop_link_connected",
+      "value": "已連接電腦"
+    },
+    {
       "name": "desktop_load_older",
       "value": "載入更早的"
     },

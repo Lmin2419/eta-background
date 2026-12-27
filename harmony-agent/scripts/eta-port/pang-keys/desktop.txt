@@ -4,6 +4,7 @@ desktop_pairing_hint
 desktop_pair
 desktop_pairing_invalid
 desktop_forget
+desktop_link_connected
 desktop_state_connecting
 desktop_state_connected
 desktop_state_refused

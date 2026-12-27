@@ -167,11 +167,18 @@ export struct PangSettingsHome {
   }
   private categoryValue(key:PangSettingsCategoryKey):ResourceStr{
     if(key==='Models')return this.providerName();
+    if(key==='Conversation')return $r('app.string.settings_startup_conversation_resume');
+    if(key==='Tools'&&this.controller?.ports.toolSettings){
+      return this.controller.ports.toolSettings.webEnabled?$r('app.string.layout_web_on'):$r('app.string.layout_web_off');
+    }
+    if(key==='Computer')return this.controller?.ports.desktop?.online?$r('app.string.desktop_link_connected'):$r('app.string.layout_pc_disconnected');
     if(key==='General')return this.languageName();
     if(key==='About')return this.state.appVersion;
     return '';
   }
   private categoryIcon(key:PangSettingsCategoryKey):Resource{
+    if(key==='Assistant')return $r('app.media.pang_symbol_mic_filled');
+    if(key==='Permissions')return $r('app.media.pang_symbol_verified_user_filled');
     if(key==='Computer')return $r('app.media.pang_symbol_computer_filled');
     if(key==='Models')return $r('app.media.pang_symbol_neurology_filled');
     if(key==='Conversation')return $r('app.media.pang_symbol_chat_filled');
@@ -186,6 +193,8 @@ export struct PangSettingsHome {
     if(key==='Tools')return $r('app.color.pang_shell_amber_soft');
     if(key==='PhoneTasks')return $r('app.color.pang_shell_teal_soft');
     if(key==='General')return $r('app.color.pang_shell_rose_soft');
+    if(key==='Assistant')return $r('app.color.pang_shell_violet_soft');
+    if(key==='Permissions')return $r('app.color.pang_shell_green_soft');
     return $r('app.color.pang_shell_slate_soft');
   }
   private tileInk(key:PangSettingsCategoryKey):ResourceColor{
@@ -194,6 +203,8 @@ export struct PangSettingsHome {
     if(key==='Tools')return $r('app.color.pang_shell_amber_ink');
     if(key==='PhoneTasks')return $r('app.color.pang_shell_teal_ink');
     if(key==='General')return $r('app.color.pang_shell_rose_ink');
+    if(key==='Assistant')return $r('app.color.pang_shell_violet_ink');
+    if(key==='Permissions')return $r('app.color.pang_shell_green_ink');
     return $r('app.color.pang_shell_slate_ink');
   }
   private stacked():boolean{

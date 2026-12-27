@@ -53,6 +53,10 @@
       "value": "Image"
     },
     {
+      "name": "desktop_link_connected",
+      "value": "Connected to computer"
+    },
+    {
       "name": "desktop_load_older",
       "value": "Load earlier"
     },

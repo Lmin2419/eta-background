@@ -76,6 +76,7 @@ export class DesktopClient {
   private loaded=false;
   private selected=0;
   constructor(private ports:DesktopPorts){}
+  get online():boolean{return this.state.online;}
   snapshot():DeskState{
     const s=this.state;
     return {...s,rows:s.rows.map(x=>({...x,unread:this.reading.get(x.id)===true,attention:s.approvals.some(a=>a.sessionId===x.id)})),

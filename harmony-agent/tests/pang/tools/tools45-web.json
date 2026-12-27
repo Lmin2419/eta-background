@@ -25,6 +25,30 @@
       "timeout": 10
     },
     {
+      "expect": {
+        "text": "网页已开",
+        "within": {
+          "id": "pang-settings-category-Tools"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "未连接",
+        "within": {
+          "id": "pang-settings-category-Computer"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "上次对话",
+        "within": {
+          "id": "pang-settings-category-Conversation"
+        }
+      }
+    },
+    {
       "tap": {
         "id": "pang-settings-category-Tools"
       }

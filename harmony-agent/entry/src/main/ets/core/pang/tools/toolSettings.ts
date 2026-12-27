@@ -62,6 +62,9 @@ export class ToolSettingsStore {
   private alias='';
   private tail:Promise<void>=Promise.resolve();
   constructor(private storage:ProfileStorage,private secrets:SecretStorage,private uuid:()=>string){}
+  get webEnabled():boolean{
+    return !this.credentialsLost&&(!this.current.disabled.includes('web_search')||!this.current.disabled.includes('web_fetch'));
+  }
   snapshot():ToolSettings{return copy(this.current);}
   runtime():ToolSettings{
     const copy=this.snapshot();
