@@ -445,7 +445,7 @@
         "chat",
         "media"
       ],
-      "accepted_sha256": "0f662cff906c97548c92c115caf3283bf37b6efa82016f85d5db4b0a416428f1"
+      "accepted_sha256": "a03fb3b0dd892653e95652361f8f245a3c0af6e4d496f39c4d2514151f30eddc"
     },
     "65-pang-backup-password.json": {
       "name": "65-pang-backup-password",
@@ -466,7 +466,7 @@
       "lines": [
         "media"
       ],
-      "accepted_sha256": "d358e2d0e0f9c1e9923242149ab8cd5d8bc66eefba9d70ff513727ca12d1d96b"
+      "accepted_sha256": "e6a0f8ae48388c9ec693b7fc9fb2183c28d01594e60b0bb978db01538428f0f1"
     },
     "media45-speech-settings.json": {
       "name": "media45-speech-settings",
@@ -489,7 +489,7 @@
         "chat",
         "media"
       ],
-      "accepted_sha256": "aafcd8de4845c43d0f25d09e70611a8aafaf7b6cd12c50848f6b23b51d2301b6"
+      "accepted_sha256": "57ca70b2720b16d11eb5dd563834bb22e5e5b1ee48d6798ed1b898ae227ad269"
     }
   }
 }
