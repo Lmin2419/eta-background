@@ -24,13 +24,12 @@ export function compatibleChatTransport(transport: HttpTransport, streaming: boo
     // The current text-only shell registers no tools. Preserve its pre-E07b3 request contract.
     if (Array.isArray(request.tools) && !request.tools.length) { delete request.tools; delete request.tool_choice; }
     body = JSON.stringify(request);
-    const useStream = streaming !== false && Boolean(transport.stream); let received = 0;
-    const bounded = (text: string): void => { received += text.length; if (received > 2_000_000) throw Error('模型响应超过大小限制'); };
+    const useStream = streaming !== false && Boolean(transport.stream);
     if (!useStream) { const request = JSON.parse(body); request.stream = false; delete request.stream_options;
-      const raw = await transport.post(url, { ...headers, Accept: 'application/json' }, JSON.stringify(request)); control.check(); bounded(raw); onChunk(jsonFrame(raw)); return; }
+      const raw = await transport.post(url, { ...headers, Accept: 'application/json' }, JSON.stringify(request)); control.check(); onChunk(jsonFrame(raw)); return; }
     let mode: 'unknown' | 'json' | 'sse' = 'unknown', pending = '';
     await transport.stream!(url, headers, body, chunk => {
-      control.check(); bounded(chunk); if (mode === 'sse') return onChunk(chunk);
+      control.check(); if (mode === 'sse') return onChunk(chunk);
       pending += chunk; if (mode === 'json') return;
       const first = pending.trimStart()[0]; if (!first) return; if (first === '{' || first === '[') { mode = 'json'; return; }
       mode = 'sse'; const text = pending; pending = ''; return onChunk(text);
