@@ -103,12 +103,12 @@ def press(box): l, t, r, b = box; sh(f'uitest uiInput click {(l + r) // 2} {(t +
 def buttons(top, bottom):
     return sorted((n['box'] for n in nodes() if n.get('type') == 'Button' and top <= n['box'][1] and n['box'][3] <= bottom), key=lambda b: b[0])
 def to_trial():
-    # 控件树里没有读屏文字，这两个只有图标的按钮按位置点：左上角菜单，侧栏底部第三个是设置。
+    # 控件树里没有读屏文字，这两个只有图标的按钮按位置点：左上角菜单，侧栏底部第一个是设置。
     menu = buttons(39, 100)
     if not menu: raise RuntimeError('没有左上角菜单')
     press(menu[0]); shot('drawer'); dock = buttons(560, 720)
-    if len(dock) < 4: raise RuntimeError('侧栏没打开：' + str(dock))
-    press(dock[2]); shot('settings'); scroll_to('pang-settings-category-PhoneTasks'); tap('pang-settings-category-PhoneTasks'); scroll_to('试一试'); tap('试一试')
+    if len(dock) < 3: raise RuntimeError('侧栏没打开：' + str(dock))
+    press(dock[0]); shot('settings'); scroll_to('pang-settings-category-PhoneTasks'); tap('pang-settings-category-PhoneTasks'); scroll_to('试一试'); tap('试一试')
     return ' | '.join(words())[:200]
 def address():
     guest = json.loads((REPORT / 'guest.json').read_text())
