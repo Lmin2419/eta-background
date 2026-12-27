@@ -50,17 +50,21 @@ export struct DataBackupScreen {
     this.childCanLeave=check;
     return ()=>{if(this.childCanLeave===check)this.childCanLeave=null;};
   }
+  // ArkUI requires custom component construction inside a compiled @Builder,
+  // as in ModelPresetsScreen and PangSettingsHome; ordinary nested callbacks
+  // otherwise execute struct classes as functions in the preview/runtime.
+  @Builder private rows(){
+    EtaArrowPreference({controlId:'pang-data-backup-inventory',title:$r('app.string.pang_backup_inventory_title'),
+      summary:$r('app.string.pang_backup_inventory_scope'),onAction:()=>this.open('inventory')})
+    if(this.controller?.ports.chats.selectedId){
+      EtaPreferenceDivider()
+      EtaArrowPreference({controlId:'pang-data-backup-import',title:$r('app.string.pang_import_title'),
+        summary:$r('app.string.pang_import_intro'),onAction:()=>this.open('import')})
+    }
+  }
   @Builder private content(){
     Column({space:S.Md}){
-      EtaPreferenceGroup({content:()=>{
-        EtaArrowPreference({controlId:'pang-data-backup-inventory',title:$r('app.string.pang_backup_inventory_title'),
-          summary:$r('app.string.pang_backup_inventory_scope'),onAction:()=>this.open('inventory')})
-        if(this.controller?.ports.chats.selectedId){
-          EtaPreferenceDivider()
-          EtaArrowPreference({controlId:'pang-data-backup-import',title:$r('app.string.pang_import_title'),
-            summary:$r('app.string.pang_import_intro'),onAction:()=>this.open('import')})
-        }
-      }})
+      EtaPreferenceGroup({content:()=>{this.rows();}})
     }.width('100%').padding(S.Lg)
   }
   build(){
