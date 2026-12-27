@@ -21,6 +21,9 @@ def describe(directory):
                                         "SETTINGS_VISIBLE_BEFORE_OPEN", "SETTINGS_BODY_MISSING", "SETTINGS_TITLE_MISSING",
                                         "SETTINGS_BACK_MISSING", "SETTINGS_BACK_STILL_VISIBLE", "SETTINGS_BODY_STILL_VISIBLE",
                                         "SETTINGS_STILL_VISIBLE", "SETTINGS_TITLE_OR_LINK_MISMATCH",
+                                        "DESKTOP_CHAT_MISSING", "DESKTOP_TITLE_MISSING", "SESSION_SHEET_MISSING",
+                                        "SESSION_SHEET_STILL_OPEN", "ISLAND_MISSING", "ISLAND_NOT_OPEN",
+                                        "ISLAND_HEADER_MISSING", "ISLAND_STILL_OPEN", "ISLAND_LOST",
                                         "EMULATOR", "DEBUGGABLE", "NOT-PROFILEABLE", "NO-BATTERY",
                                         "PERMISSION_DENIED", "INSTALL_FAILED_NO_MATCHING_ABIS")
                        if code in msg]

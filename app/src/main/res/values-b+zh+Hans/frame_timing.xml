@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="frame_budget_summary">按每秒 60 帧计算，%1$d 帧中有 %2$d 帧超过 16.7 毫秒。按最耗时的环节分，排版 %3$d 帧，绘制 %4$d 帧，显卡处理或等待 %5$d 帧，主线程忙于其他工作 %6$d 帧，无法判断 %7$d 帧。各环节可能同时进行。</string>
+    <string name="frame_budget_empty">还没采到帧。使用卓易通时，滑动页面后再导出。</string>
+</resources>

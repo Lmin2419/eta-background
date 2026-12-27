@@ -137,5 +137,35 @@ class ChatBaselineProfile {
         open("Tasks", "TASKS_MISSING")
         check(device.wait(Until.hasObject(By.desc("Scheduled Tasks")), waitMs)) { "TASKS_NOT_OPEN" }
         device.waitForIdle()
+
+        // The isolated, signature-only fixture requires the instrumentation identity.
+        fun openFixture(name: String) {
+            val intent = Intent().setClassName(target, "io.github.mangi.eta.measure.ChatFixtureActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra("fixture", name)
+            InstrumentationRegistry.getInstrumentation().context.startActivity(intent)
+        }
+        openFixture("desktop")
+        check(device.wait(Until.hasObject(By.textContains("Desktop fixture message")), waitMs)) { "DESKTOP_CHAT_MISSING" }
+        device.waitForIdle()
+        checkNotNull(device.wait(Until.findObject(By.text("Desktop fixture")), waitMs)) { "DESKTOP_TITLE_MISSING" }.click()
+        val sheet = By.text("Session settings")
+        check(device.wait(Until.hasObject(sheet), waitMs)) { "SESSION_SHEET_MISSING" }
+        device.waitForIdle()
+        device.pressBack()
+        check(device.wait(Until.gone(sheet), waitMs)) { "SESSION_SHEET_STILL_OPEN" }
+
+        openFixture("island")
+        val island = By.descContains("Benchmark island")
+        val card = By.text("Open this session")
+        check(device.wait(Until.hasObject(island), waitMs)) { "ISLAND_MISSING" }
+        device.waitForIdle()
+        checkNotNull(device.findObject(island)).click()
+        check(device.wait(Until.hasObject(card), waitMs)) { "ISLAND_NOT_OPEN" }
+        device.waitForIdle()
+        checkNotNull(device.findObject(By.text("Benchmark island"))) { "ISLAND_HEADER_MISSING" }.click()
+        check(device.wait(Until.gone(card), waitMs)) { "ISLAND_STILL_OPEN" }
+        check(device.hasObject(island)) { "ISLAND_LOST" }
+        device.waitForIdle()
     }
 }

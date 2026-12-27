@@ -32,9 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,7 +66,6 @@ import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
@@ -155,13 +152,8 @@ private fun GeneratingPlaceholderCard(
     isCoui: Boolean,
     assistantOverlay: Boolean,
 ) {
-    var elapsedSeconds by remember(messageId) { mutableIntStateOf(0) }
-    LaunchedEffect(messageId) {
-        while (true) {
-            delay(1_000L)
-            elapsedSeconds += 1
-        }
-    }
+    val started = remember(messageId) { android.os.SystemClock.elapsedRealtime() }
+    val elapsedSeconds = ((visibleClock.now().elapsedMs - started).coerceAtLeast(0) / 1_000).toInt()
     val pulse = rememberDrawPhasePulse(true, 0.36f, 0.85f, EtaTheme.motion.imagePulse)
 
     val aspectRatio = remember(payload?.aspectRatio) { parsePlaceholderRatio(payload?.aspectRatio) }
