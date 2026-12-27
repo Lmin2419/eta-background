@@ -5,6 +5,7 @@ import { BrowserHost } from './BrowserHost';
 import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
+import { ChatCardPublisher } from '../widget/ChatCardBridge';
 import { HarmonyVoiceDevice } from './VoiceDevice';
 import {createDesktopClient} from './DesktopLink';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
@@ -142,7 +143,10 @@ export class FoundationHost {
       environment: (): Promise<DiagnosticEnvironment> => this.environment()
     };
     this.controller = new FoundationController(dependencies);
+    const widgets=new ChatCardPublisher(context);
     this.controller.subscribe(()=>{
+      if(this.loaded)widgets.refresh(chats,id=>this.controller.runtime.active(id),
+        !!dependencies.voice?.available&&!!dependencies.voicePreferences?.ready&&!!dependencies.voicePreferences?.snapshot().recognition);
       if(chatNotifications.enabled)this.controller.runtime.publishProgress(row=>chatNotifications.observe(row));
     });
   }

@@ -1,0 +1,20 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "new_chat",
+      "label": "$string:action_new_conversation",
+      "icon": "$media:app_icon",
+      "wants": [
+        { "bundleName":"com.example.harmonyagent", "moduleName":"entry", "abilityName":"EntryAbility", "parameters":{"pangLaunch":"new_chat"} }
+      ]
+    },
+    {
+      "shortcutId": "voice",
+      "label": "$string:quick_tile_voice_label",
+      "icon": "$media:ic_assistant_voice",
+      "wants": [
+        { "bundleName":"com.example.harmonyagent", "moduleName":"entry", "abilityName":"EntryAbility", "parameters":{"pangLaunch":"voice"} }
+      ]
+    }
+  ]
+}

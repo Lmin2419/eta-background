@@ -3,6 +3,34 @@
     {
       "name": "fold37_recent",
       "value": "Recent conversations"
+    },
+    {
+      "name": "hig_widget_untitled",
+      "value": "Untitled Chat"
+    },
+    {
+      "name": "quick_tile_voice_label",
+      "value": "PANG voice"
+    },
+    {
+      "name": "widget_compose",
+      "value": "Write"
+    },
+    {
+      "name": "widget_description",
+      "value": "Write a message or open a running task"
+    },
+    {
+      "name": "widget_idle",
+      "value": "No active tasks"
+    },
+    {
+      "name": "widget_name",
+      "value": "Chat and tasks"
+    },
+    {
+      "name": "widget_running",
+      "value": "Running tasks (%1$d)"
     }
   ]
 }

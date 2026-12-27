@@ -21,7 +21,7 @@ export interface VoiceState {
   preferences:VoicePreferences;
   ready:boolean;
   available:boolean;
-  phase:'idle'|'opening'|'listening'|'recognizing'|'preparing'|'playing'|'paused'|'waiting'|'error';
+  phase:'idle'|'prompt'|'opening'|'listening'|'recognizing'|'preparing'|'playing'|'paused'|'waiting'|'error';
   hold:boolean;
   text:string;
 }
@@ -74,6 +74,10 @@ export class VoiceSession {
     this.state=emptyVoice();
     this.device?.cancel();
     this.device?.stopSpeaking();
+  }
+  prompt(owner:string):void {
+    if(!this.device?.available||!owner)return;
+    this.reset();this.owner=owner;this.state.phase='prompt';this.changed();
   }
   stop():void {if(!this.owner)return;this.reset();this.changed();}
   private failed(token:number,message:string):void {

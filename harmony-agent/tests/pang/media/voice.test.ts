@@ -232,3 +232,13 @@ test('automatic reading is only for a spoken question and an ordinary hold does 
   voice.playback('','completed');await spin();assert.equal(voice.starts,1);
   await c.saveVoiceSettings({continuous:false});c.startVoiceConversation();assert.equal(voice.starts,1);
 });
+
+test('the desktop voice action waits for a visible user tap even on warm launch and recent-chat routes never send',async()=>{
+  const {open,voice,bodies}=await fixture();const c=await open(true);
+  c.draft('first');await c.send();await c.runtime.idle();const first=c.snapshot().chat.id;
+  c.foreground(false);assert.ok(await c.launchFromDesktop('voice',''));assert.equal(voice.starts,0);
+  c.foreground(true);assert.equal(c.snapshot().voice.phase,'prompt');assert.equal(voice.starts,0);
+  c.dictate();await spin();assert.equal(voice.starts,1);assert.equal(c.snapshot().voice.phase,'listening');
+  assert.ok(await c.launchFromDesktop('recent',first));assert.equal(c.snapshot().voice.phase,'idle');
+  assert.equal(c.snapshot().chat.rows[0].reply,'answer');assert.equal(bodies.length,1);
+});
