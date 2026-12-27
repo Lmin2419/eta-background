@@ -24,15 +24,21 @@ const fixtures:Partial<Record<ConversationImportSource,string>>={
 };
 export function createLocalImportFlowFixture():LocalImportFlowFixture {
   let seq=0,inputs=0,requests=0,existing='';
+  const fixtureNow=1000;
   const next=():string=>'import-flow-'+(++seq);
   const memory=()=>{let raw='';return {read:async()=>raw,write:async(value:string)=>{raw=value;}};};
   const profiles=new ProfileRepository(memory(),{put:async()=>{throw Error('Fixture has no credentials');},
     get:async()=>{throw Error('Fixture has no credentials');},remove:async()=>{throw Error('Fixture has no credentials');}},next);
   let controller:FoundationController;
-  const chats=new ConversationRepository(memory(),next,()=>1000,()=>controller?.changed(),2);
+  const chats=new ConversationRepository(memory(),next,()=>fixtureNow,()=>controller?.changed(),2);
   const drafts=new DraftRepository(memory());
   controller=new FoundationController({chats,profiles,drafts,uuid:next,
     transport:()=>({post:async()=>{requests++;throw Error('Fixture forbids requests');},cancel:()=>{}}),
+    // Actual app sidebar requires a date context. Use the same fabricated
+    // clock as the stored fixture, never device time or external data.
+    paneDate:()=>({now:fixtureNow,locale:'zh',timeZone:'UTC',use24HourClock:true,yesterdayLabel:'昨天',recentLabel:'最近',
+      formatter:{calendarDate:(ms:number)=>{const d=new Date(ms);return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate()};},
+      format:(ms:number)=>new Date(ms).toISOString().slice(11,16),mediumDate:(ms:number)=>new Date(ms).toISOString().slice(0,10)}}),
     testOnlyLocalImportInput:async(source,stillCurrent)=>{
       if(!stillCurrent())return null;
       inputs++;return fixtures[source]??null;

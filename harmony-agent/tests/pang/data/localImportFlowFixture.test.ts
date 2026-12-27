@@ -9,6 +9,7 @@ test('dedicated fixture enters existing guarded Settings import route, selects i
  await c.initialize();
  const originalId=fixture.existingId(),before=c.ports.chats.snapshot(),original=c.ports.chats.get(originalId);
  assert.equal(c.snapshot().ready,true);assert.equal(c.snapshot().chat.id,originalId);
+ assert.deepEqual(c.snapshot().paneGroups.flatMap(group=>group.items.map(item=>item.id)),[originalId]);
  assert.equal(c.openLocalImportFromSettings(),false);
  c.navigateHub('settings');assert.equal(c.openSettingsCategory('About'),true);
  assert.equal(c.openLocalImportFromSettings(),true);assert.equal(c.snapshot().screen,'localImport');
@@ -28,6 +29,7 @@ test('dedicated fixture enters existing guarded Settings import route, selects i
  assert.ok(copied);assert.notEqual(copied.id,'external-fixture-chatgpt');
  assert.deepEqual(c.ports.chats.get(originalId),original);
  assert.equal(c.ports.chats.selectedId,originalId);
+ assert.deepEqual(new Set(c.snapshot().paneGroups.flatMap(group=>group.items.map(item=>item.id))),new Set([originalId,copied.id]));
  assert.equal(c.back(),true);
  await c.selectConversation(copied.id);
  assert.equal(c.snapshot().chat.id,copied.id);
@@ -63,5 +65,13 @@ test('dedicated input remains test-only, native picker fallback and original con
  assert.equal(scene.page,'pages/PangLocalLibraryPreview');
  assert.ok(scene.steps.some((step:{screenshot?:string})=>step.screenshot==='real-import-confirmation-open'));
  assert.ok(scene.steps.some((step:{back?:boolean})=>step.back===true));
- assert.ok(!scene.steps.some((step:{tapAt?:unknown})=>step.tapAt!==undefined));
+ // Real f413fc0 run 52071051273 shard3 artifact17959929760: the native alert's
+ // positive button is visibly centered at (820,1034) in 1264x1848. The tree
+ // exposes only the underlying button, so this is the sole system-dialog
+ // coordinate, after the unchanged negative run and a new modal screenshot.
+ const negativeEnd=scene.steps.findIndex((step:{screenshot?:string})=>step.screenshot==='reopen-original-after-cancel');
+ const positive=scene.steps.findIndex((step:{tapAt?:unknown})=>step.tapAt!==undefined);
+ assert.ok(negativeEnd>=0&&positive>negativeEnd);
+ assert.deepEqual(scene.steps.filter((step:{tapAt?:unknown})=>step.tapAt!==undefined),[{tapAt:[0.65,0.56]}]);
+ assert.equal(scene.steps[positive-1].screenshot,'positive-import-confirmation-open');
 });
