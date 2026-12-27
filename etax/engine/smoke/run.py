@@ -244,10 +244,11 @@ class Smoke:
                 self.shell("input", "-d", "0", "tap", x, y)
 
     def set_identity(self, root):
-        # Android 17's disposable emulator can close adbd while replying to
+        # The disposable Android 16/17 emulator can close adbd while replying to
         # the root request. Reconnect and check the actual UID before *any*
         # install. Never substitute an unprivileged run for the root suite.
-        if root and self.shell("getprop", "ro.build.version.sdk") == "37":
+        sdk = self.shell("getprop", "ro.build.version.sdk") if root else None
+        if root and sdk in ("36", "37"):
             self.adb("shell", "am wait-for-broadcast-idle", timeout=60)
             try:
                 self.adb("root")
@@ -256,7 +257,7 @@ class Smoke:
                 check(self.adb("emu", "avd", "name").decode().splitlines()[0] == "eta_smoke" and
                       self.shell("getprop", "ro.kernel.qemu") == "1" and
                       self.shell("getprop", "ro.build.type") == "userdebug" and
-                      self.shell("getprop", "ro.build.version.sdk") == "37", "emulator changed")
+                      self.shell("getprop", "ro.build.version.sdk") == sdk, "emulator changed")
                 uid = self.shell("id", "-u")
                 check(uid in ("0", "2000"), "unexpected adb identity")
                 self.record("ADB root transport closed; reconnected uid=" + uid)
