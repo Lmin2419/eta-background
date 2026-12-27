@@ -39,6 +39,10 @@ class PowerWatchTest(unittest.TestCase):
                 fake = base / "app_process"
                 fake.write_text("""#!/bin/bash
 test "$2" = --nice-name=eta-key-0 && test "$3" = PowerKeyWatch || exit 1
+if test "$FAIL_START" = "yes"; then
+  echo ASSISTANT > "$PWD/watch.new"
+  exit 1
+fi
 cp "$PWD/launch" "$PWD/watch.pid"
 exec -a eta-key-0 sleep 45
 """)
@@ -61,6 +65,13 @@ exec -a eta-key-0 sleep 45
                     return proc.stdout.strip()
 
                 invoke("status", False)
+                env["FAIL_START"] = "yes"
+                denied = subprocess.run(shell + [str(script), "start"], cwd=live, env=env,
+                                        capture_output=True, text=True, timeout=20)
+                self.assertEqual(denied.returncode, 83)
+                self.assertEqual(denied.stdout.strip(), "")
+                self.assertFalse((live / "watch.new").exists())
+                env.pop("FAIL_START")
                 first = invoke("start")
                 self.assertRegex(first, r"^running [0-9]+$")
                 try:

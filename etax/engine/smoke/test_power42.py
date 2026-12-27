@@ -59,6 +59,15 @@ class PowerTest(unittest.TestCase):
         self.assertTrue(lab.shown(block, fallback=True))
         self.assertFalse(lab.shown(block.replace("AssistantExplanation", "Main"), fallback=True))
 
+    def test_watcher_start_fails_without_copying_raw_output(self):
+        import watch42
+        with patch.object(watch42, "shell", return_value="private\nfailed 83") as sh, \
+             patch.object(watch42, "record") as event:
+            with self.assertRaisesRegex(RuntimeError, "^watch-start-failed-83$"):
+                watch42.watch("start")
+            sh.assert_called_once()
+            event.assert_called_once_with(stage="controller-failure", operation="start", exitCode=83)
+
     def test_watcher_birth_and_cpu_ticks(self):
         from watch42 import times
         fields = list(range(3, 40))

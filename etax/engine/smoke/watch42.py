@@ -34,7 +34,14 @@ def stage(apk):
 
 
 def watch(action):
-    answer = shell("sh", SCRIPT, action)
+    require(action in ("start", "status", "stop"), "unexpected-action")
+    # Pass through the controller exit code without printing adb output.
+    answer = shell("sh", "-c", 'sh "$1" "$2" || printf "\\nfailed %d" "$?"',
+                   "watch", SCRIPT, action)
+    failure = re.search(r"(?:^|\n)failed ([0-9]+)$", answer)
+    if failure:
+        record(stage="controller-failure", operation=action, exitCode=int(failure[1]))
+        raise RuntimeError("watch-" + action + "-failed-" + failure[1])
     if action == "stop":
         return
     found = re.fullmatch(r"running ([1-9][0-9]+)", answer)
@@ -124,7 +131,9 @@ def exercise(apk):
     failures = 0
     try:
         enable_fixture()
-        record(stage="before-watch", **route_state())
+        record(stage="before-watch", **route_state(),
+               voiceSelected=shell("settings", "--user", "0", "get", "secure", "voice_interaction_service") == VOICE,
+               assistantSelected=shell("settings", "--user", "0", "get", "secure", "assistant") == VOICE)
         pid = watch("start")
         require(watch("start") == pid, "duplicate-instance")
         original, _ = identity(pid)

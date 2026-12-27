@@ -45,6 +45,19 @@ public final class PowerKeyWakeTest {
 
     private static PowerKeyWake.Reply ok(String text) { return new PowerKeyWake.Reply(0, text); }
     public static void main(String[] args) {
+        int[] reads = { 0 };
+        Fixture selected = new Fixture();
+        PowerKeyWake slow = new PowerKeyWake(cmd -> {
+            if (++reads[0] == 1) return null;
+            return selected.run(cmd);
+        }, "10");
+        if (slow.startupFailure() != null || reads[0] != 4) throw new AssertionError();
+        selected.assistant = "other";
+        if (!"ASSISTANT".equals(slow.startupFailure()) || reads[0] != 7) throw new AssertionError();
+        selected.voice = "other";
+        if (!"VOICE".equals(slow.startupFailure()) || reads[0] != 9) throw new AssertionError();
+        selected.current = "0";
+        if (!"USER".equals(slow.startupFailure()) || reads[0] != 10) throw new AssertionError();
         new Fixture().expect(true, "close,show,assist");
         Fixture unsupported = new Fixture();
         unsupported.reply = new PowerKeyWake.Reply(255, "Unknown command: show");
