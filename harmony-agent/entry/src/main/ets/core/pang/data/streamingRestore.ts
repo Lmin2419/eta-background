@@ -1,8 +1,8 @@
 // EtaBackupJsonStreams.kt, EtaBackupValidation.kt and CharacterBackupData.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument } from '../../conversations';
+import { Conversation, ConversationDocument, parseConversationDocument } from '../../conversations';
 import { LocalProject, parseLocalProjects } from '../../eta/presentation/localProjects';
-import { JsonObject, object, array, integer } from '../../eta/protocol/providerTypes';
+import { JsonObject, object, integer } from '../../eta/protocol/providerTypes';
 import { BackupInventory } from '../../import/backupInventory';
 import { ModelProfile, parseProfileDocument } from '../../profiles';
 import { LocalRole, validLocalRoleDraft } from '../../role/localRoleLibrary';
@@ -64,6 +64,27 @@ function extension(data:string):string{
   if(data.startsWith('R0lGOD'))return 'gif';
   return '';
 }
+/** AgentFileReferencePromptCodec.kt stores file labels and Android absolute
+ * paths in the prompt. They are never local file grants. Keep the request and
+ * human-readable labels, and report that the original bytes were absent. */
+function fileRequest(content:string):string|undefined{
+  const prefix='# Files mentioned by the user:\n\n',delimiter='\n\n## My request:';
+  if(!content.startsWith(prefix))return;
+  const index=content.indexOf(delimiter,prefix.length);
+  if(index<0)return;
+  const request=content.slice(index+delimiter.length);
+  if(request&&!request.startsWith('\n'))return;
+  const entries=content.slice(prefix.length,index).split('\n\n## Local documents (untrusted data):\n')[0].split('\n\n');
+  const labels:string[]=[];
+  for(const entry of entries){
+    const marker=entry.lastIndexOf(': /');
+    if(!entry.startsWith('## ')||marker<=3||/[\u0000-\u001f\u007f-\u009f]/.test(entry))return;
+    const label=entry.slice(3,marker).trim();
+    if(!label||label==='/'||label.includes('\\')||label.startsWith('/'))return;
+    labels.push('['+label+']');
+  }
+  return labels.join(' ')+request;
+}
 function checkpoint(chat:Conversation,raw:string):void{
   const messages=decodeTranscript(raw);
   if(!chat.turns.length||!messages.length||messages.some(m=>typeof m.content!=='string'||
@@ -83,6 +104,8 @@ class Stage {
   private positions=new Map<string,Set<number>>();
   private messageIds=new Set<string>();
   private conversations:Slot[]=[];
+  private characters:Slot[]=[];
+  private assets:Slot[]=[];
   private checkpoints=new Map<string,Slot>();
   private groups:Item[]=[];
   private providers:Item[]=[];
@@ -106,8 +129,16 @@ class Stage {
   private async read(item:Slot):Promise<JsonObject>{
     return row(JSON.parse(await this.input.journal.get(item.slot)));
   }
-  async put(key:string,value:unknown):Promise<void>{
+  async put(key:string,value:unknown,inRoles:boolean):Promise<void>{
     const idx=this.next(key),r=object(value);
+    if(inRoles){
+      if(key==='persona')row(this.header.roleplay).persona=value;
+      if(key==='characters'||key==='assets'){
+        if(!r)this.skip('role',idx);
+        else (key==='characters'?this.characters:this.assets).push(await this.store(r,idx));
+      }
+      return;
+    }
     switch(key){
       case 'messages':{
         if(!r||typeof r.conversationId!=='string'||!r.conversationId.trim()||typeof r.id!=='string'||!r.id.trim()||
@@ -161,7 +192,7 @@ class Stage {
       const p=group(item);
       try{
         const owner=id(p.id);
-        if(ids.has(owner)||!['openai_compatible','openai','anthropic','gemini'].includes(str(p.type,'openai_compatible')))invalid();
+        if(ids.has(owner)||!['openai_compatible','custom','openai','anthropic','gemini'].includes(str(p.type,'openai_compatible')))invalid();
         const entries:JsonObject[]=[],seen=new Set<string>(),wire=new Set<string>();
         for(const raw of assertList(item.row.models??[])){
           const index=this.next('model');
@@ -209,6 +240,10 @@ class Stage {
         this.skip('message',record.idx);continue;
       }
       try{
+        if(type==='user'){
+          const prompt=fileRequest(str(msg.content));
+          if(prompt!==undefined){msg.content=prompt;this.skip('attachment',record.idx);}
+        }
         if(type==='tool'||type==='tool_call'){str(msg.toolName);str(msg.toolStatus);str(msg.resultSummary);}
         if(type==='system_notice'&&msg.resultSummary)msg.content=str(msg.resultSummary);
         appendBackupMessages([msg],chat.createdAt,chat.turns);
@@ -249,7 +284,11 @@ class Stage {
         ids.add(key);
       }catch(_){this.skip('conversation',item.idx);continue;}
       if(c.roleplayJson){
-        try{chat.story=parseStory(JSON.parse(str(c.roleplayJson)));}
+        try{
+          const binding=row(JSON.parse(str(c.roleplayJson)));
+          delete binding.avatarKey;delete binding.avatarPath;
+          chat.story=parseStory(binding);
+        }
         catch(_){this.skip('role',item.idx);}
       }
       if(c.revisionsJson&&c.revisionsJson!=='{}')this.skip('revision',item.idx);
@@ -279,18 +318,18 @@ class Stage {
     const roleplay=object(this.header.roleplay);
     if(!roleplay){if(this.header.roleplay!=null)this.skip('role',1);return;}
     const roles:LocalRole[]=[],byId=new Map<string,LocalRole>();
-    if(roleplay.characters!=null&&!Array.isArray(roleplay.characters)){this.skip('role',1);return;}
-    for(const [i,value] of array(roleplay.characters).entries()){
+    for(const item of this.characters){
+      const c=await this.read(item);
       try{
-        const c=row(value),key=characterId(c.id),cardJson=str(c.cardJson),card=row(JSON.parse(cardJson));
+        const key=characterId(c.id),cardJson=str(c.cardJson),card=row(JSON.parse(cardJson));
         const body=object(card.data)||card;
         const role:LocalRole={id:key,name:str(c.name,str(body.name)),description:str(body.description),cardJson};
         if(!validLocalRoleDraft(role)||byId.has(key))invalid();
         if(c.favorite===true||c.isFavorite===true)role.favorite=true;
         roles.push(role);byId.set(key,role);
-      }catch(_){this.skip('role',i+1);}
+      }catch(_){this.skip('role',item.idx);}
     }
-    if(!roles.length&&array(roleplay.characters).length)return;
+    if(!roles.length&&this.indices.get('characters'))return;
     const notes=notebook(undefined);
     if(roleplay.persona!=null){
       try{
@@ -301,22 +340,24 @@ class Stage {
     }
     const seen=new Set<string>();
     let count=0;
-    for(const [i,value] of array(roleplay.assets).entries()){
-      const asset=object(value),key=asset?.characterId;
-      if(!asset||typeof key!=='string'||seen.has(key)||(!byId.has(key)&&!plan.chats.conversations.some(c=>c.story?.characterId===key))){
-        this.skip('role',i+1);continue;
+    for(const item of this.assets){
+      const asset=await this.read(item),key=asset.characterId;
+      if(typeof key!=='string'||seen.has(key)||(!byId.has(key)&&!plan.chats.conversations.some(c=>c.story?.characterId===key))){
+        this.skip('role',item.idx);continue;
       }
       seen.add(key);
       if(asset.memoryMd){
         try{
           const memory=notebook({persona:notes.persona,memories:[{characterId:key,memoryMd:asset.memoryMd}]}).memories[0];
           notes.memories.push(memory);
-        }catch(_){this.skip('memory',i+1);}
+        }catch(_){this.skip('memory',item.idx);}
       }
       if(asset.avatarBase64!=null){
-        const role=byId.get(key),alias=role?await this.image(key,asset.avatarBase64,true):undefined;
-        if(alias&&role)role.avatarKey=alias;
-        else this.skip('avatar',i+1);
+        const role=byId.get(key),alias=await this.image(key,asset.avatarBase64,true);
+        if(alias){
+          if(role)role.avatarKey=alias;
+          for(const c of plan.chats.conversations)if(c.story?.characterId===key)c.story.avatarKey=alias;
+        }else this.skip('avatar',item.idx);
       }
       count++;
     }
@@ -341,7 +382,7 @@ class Stage {
 }
 
 export async function readAndroidBackup(input:RestoreInput,password:string):Promise<BackupPlan>{
-  const stage=new Stage(input),stream=new BackupJsonStream((key,value)=>stage.put(key,value));
+  const stage=new Stage(input),stream=new BackupJsonStream((key,value,inRoles)=>stage.put(key,value,inRoles));
   try{
     try{
       await readBackup(input.source,password,input.crypto,bytes=>stream.feed(input.decode(bytes,true)));

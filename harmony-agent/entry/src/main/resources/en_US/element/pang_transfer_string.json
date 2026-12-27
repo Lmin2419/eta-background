@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_export_scope",
-      "value": "Includes chat text, tool summaries, projects, model settings, memory and character details. Excludes images, attachment files, avatars, context snapshots and subagent history."
+      "value": "Includes conversations, images, projects, model settings, memory, characters, avatars and text checkpoints. Original documents, subagent history and device paths are excluded."
     },
     {
       "name": "pang_transfer_limits",

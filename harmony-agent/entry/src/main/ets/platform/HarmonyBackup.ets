@@ -6,10 +6,10 @@ import { util } from '@kit.ArkTS';
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
 import { ConversationDocument } from '../core/conversations';
 import { ProfileDocument } from '../core/profiles';
-import { PrivateBackupJournal, PrivateBackupMedia, readBackupSpan } from './BackupStage';
+import { PrivateBackupJournal, PrivateBackupMedia, PrivateBackupExport, appendBytes, readBackupSpan } from './BackupStage';
 import { readAndroidBackup, RestoreInput } from '../core/pang/data/streamingRestore';
-import { BackupCrypto, BackupSource, encryptBackup, encryptedBackupSize, MAX_BACKUP_BYTES, isEncryptedBackup } from '../core/pang/data/backupEncryption';
-import { BackupPlan, BackupPort, installAndroidBackup, writeAndroidBackup } from '../core/pang/data/androidBackup';
+import { BackupCrypto, BackupSource, writeBackup, encryptedBackupSize, MAX_BACKUP_BYTES, isEncryptedBackup } from '../core/pang/data/backupEncryption';
+import { BackupPlan, BackupPort, installAndroidBackup, streamAndroidBackup } from '../core/pang/data/androidBackup';
 import { createPangLocalRoleRepository } from './PangLocalRoles';
 import { RuntimeDatabase } from './RuntimeStorage';
 import { AssetSecretStorage } from './ProfileStore';
@@ -97,25 +97,20 @@ export class HarmonyBackup implements BackupPort {
     if(!uris.length)return false;
     if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
     const roles=createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID());
-    const raw=await writeAndroidBackup(chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes());
-    const plain=new util.TextEncoder().encodeInto(raw);
+    const staging=await PrivateBackupExport.create(this.context);
     try{
-      const bytes=password?await encryptBackup(plain,password,this.crypto):plain;
+      await streamAndroidBackup(staging,chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes());
+      const source=await staging.source();
       const file=await fs.open(uris[0],fs.OpenMode.READ_WRITE|fs.OpenMode.NOFOLLOW);
       try{
         const stat=await fs.stat(file.fd);
         if(!stat.isFile()||stat.size!==0)throw Error('BACKUP_TARGET');
-        let at=0;
-        while(at<bytes.length){
-          const chunk=bytes.slice(at,at+65536);
-          const n=await fs.write(file.fd,chunk.buffer);
-          if(!n)throw Error('BACKUP_WRITE');
-          at+=n;
-        }
+        const expected=password?encryptedBackupSize(source.length):source.length;
+        await writeBackup(source,password,this.crypto,(bytes:Uint8Array)=>appendBytes(file.fd,bytes));
         await fs.fsync(file.fd);
-        if((await fs.stat(file.fd)).size!==bytes.length)throw Error('BACKUP_WRITE');
+        if((await fs.stat(file.fd)).size!==expected)throw Error('BACKUP_WRITE');
       }finally{await fs.close(file);}
-    }finally{plain.fill(0);}
+    }finally{await staging.close();}
     return true;
   }
 }
