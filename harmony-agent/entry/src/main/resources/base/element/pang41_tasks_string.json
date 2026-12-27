@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "eta_tasks_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "eta_tasks_no_completed",
+      "value": "还没有已完成的任务"
+    },
+    {
+      "name": "eta_task_elapsed",
+      "value": "用时 %1$s"
+    },
+    {
+      "name": "task_visual_success",
+      "value": "已完成"
+    },
+    {
+      "name": "task_visual_failed",
+      "value": "未完成"
+    },
+    {
+      "name": "eta_tasks",
+      "value": "任务"
+    }
+  ]
+}
