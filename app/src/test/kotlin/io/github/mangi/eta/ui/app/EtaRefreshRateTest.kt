@@ -6,6 +6,8 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import io.github.mangi.eta.agent.device.HarmonyContainer
+import io.github.mangi.eta.ui.components.Stage3TestPanel
+import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +23,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class EtaRefreshRateTest {
-    private val activity by lazy { Robolectric.buildActivity(ComponentActivity::class.java).setup().get() }
+    private val host = lazy { Robolectric.buildActivity(ComponentActivity::class.java).setup().visible() }
+    private val activity get() = host.value.get()
 
     private fun askedRate(): Float {
         activity.setContent { EtaRefreshRate.Apply() }
@@ -30,7 +33,13 @@ class EtaRefreshRateTest {
     }
     private val m = EtaRefreshRate::Mode
 
-    @After fun tearDown() { HarmonyContainer.forTest = null }
+    @After fun tearDown() {
+        HarmonyContainer.forTest = null
+        if (host.isInitialized()) {
+            host.value.pause().stop().destroy()
+            flushMainLooperAfterTest()
+        }
+    }
 
     @Test fun picksTheFastestModeAtTheCurrentResolution() {
         val modes = listOf(m(1, 1440, 3200, 60f), m(2, 1440, 3200, 120f), m(3, 1080, 2400, 144f), m(4, 1440, 3200, 90f))
@@ -99,18 +108,37 @@ class EtaRefreshRateTest {
 
     @Test fun choiceImmediatelyStartsAndStopsTheWindowRequest() {
         Prefs.initLocal(activity)
-        val original = Prefs.phoneSystem()
+        val prefs = checkNotNull(Prefs.localAgentPreferences())
+        val original = prefs.all
         try {
             HarmonyContainer.choose(false)
-            assertEquals(0f, askedRate(), 0f)
-            HarmonyContainer.choose(true)
-            shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
-            assertEquals(120f, activity.window.attributes.preferredRefreshRate, 0f)
-            HarmonyContainer.choose(false)
-            shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
-            assertEquals(0f, activity.window.attributes.preferredRefreshRate, 0f)
+            // Robolectric resets the main looper between tests. A pending Compose frame
+            // from another test can be lost. Drive this one composition with its own clock.
+            val panel = Stage3TestPanel(activity, reduceMotion = false, blur = false) { EtaRefreshRate.Apply() }
+            try {
+                panel.advance(2)
+                assertEquals(0f, activity.window.attributes.preferredRefreshRate, 0f)
+                HarmonyContainer.choose(true)
+                assertTrue(HarmonyContainer.active(activity))
+                panel.advance(2)
+                assertEquals(120f, activity.window.attributes.preferredRefreshRate, 0f)
+                HarmonyContainer.choose(false)
+                assertFalse(HarmonyContainer.active(activity))
+                panel.advance(2)
+                assertEquals(0f, activity.window.attributes.preferredRefreshRate, 0f)
+            } finally {
+                panel.close()
+            }
         } finally {
-            Prefs.setPhoneSystem(original)
+            prefs.edit().apply {
+                for (key in listOf(Prefs.Keys.PHONE_SYSTEM, "phone_system_asked", "phone_system_options_shown")) {
+                    when (val value = original[key]) {
+                        is String -> putString(key, value)
+                        is Boolean -> putBoolean(key, value)
+                        else -> remove(key)
+                    }
+                }
+            }.apply()
         }
     }
 
