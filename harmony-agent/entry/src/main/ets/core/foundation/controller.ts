@@ -213,7 +213,7 @@ export class FoundationController {
     return name==='McpServers'||name==='McpServerDetail';
   }
   changed(): void { this.voice.sync(this.speechScope());const isMcp=this.mcpPage()||this.navigation.screen==='mcp'||this.navigation.screen==='mcpDetail';if(this.mcpRouteActive&&!isMcp){this.mcpRouteActive=false;this.mcp?.close();}this.mcpRouteActive=isMcp;for (const listener of this.listeners) listener(); }
-  private selection(id=this.ports.chats.selectedId,conversation=this.ports.chats.get(id)): ModelChoice | undefined {
+  private selection(id=this.ports.chats.selectedId,conversation=this.ports.chats.modelBinding(id)): ModelChoice | undefined {
     const profileId = conversation?.profileId || this.ports.profiles.document.selectedId;
     const profile = this.ports.profiles.document.profiles.find(p => p.id === profileId);
     if (!profile) return undefined;
@@ -399,13 +399,13 @@ export class FoundationController {
       await this.ports.load();
       await this.ports.voicePreferences?.load().catch(()=>{});
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
-      if(!this.ready)for(const chat of this.ports.chats.snapshot().conversations){
-        const restored=this.ports.drafts.queue(chat.id).filter(item=>!chat.turns.some(t=>t.id===item.id||t.supplements?.some(s=>s.id===item.id)));
+      if(!this.ready)for(const chatId of this.ports.chats.conversationIds()){
+        const restored=this.ports.drafts.queue(chatId).filter(item=>!this.ports.chats.hasRun(chatId,item.id));
         if(restored.length){
-          this.queueStates.set(chat.id,restored);
+          this.queueStates.set(chatId,restored);
           restored.forEach(item=>this.recoveredQueue.add(item.id));
         }
-        this.ports.drafts.setQueue(chat.id,restored);
+        this.ports.drafts.setQueue(chatId,restored);
       }
       await this.ports.images?.load();
       await this.ports.scheduled?.load();
@@ -824,10 +824,10 @@ export class FoundationController {
     this.busy=true;this.restoring=true;clearTimeout(this.draftTimer);this.changed();
     try{
       await this.ports.drafts.flush();
-      if(this.runtime.active()||this.ports.chats.snapshot().conversations.some(c=>c.turns.some(t=>t.status==='running')))throw Error('BACKUP_BUSY');
+      if(this.runtime.active()||this.ports.chats.hasRunningTurn())throw Error('BACKUP_BUSY');
       await this.ports.backup.apply(plan);
       this.ports.subagents?.acceptRestore(plan.subagents);
-      for(const chat of this.ports.chats.snapshot().conversations)this.runtime.forget(chat.id);
+      for(const id of this.ports.chats.conversationIds())this.runtime.forget(id);
       this.edits.clear();this.editAttachments.clear();this.recoveredQueue.clear();this.queueStates.clear();this.messageCache.clear();this.localSelection.clear();
       this.ports.drafts.acceptCleared();
       this.ports.profiles.clearSessionKeys();this.ports.profiles.document=plan.profiles;
@@ -884,7 +884,7 @@ export class FoundationController {
   /** User tapped the compose icon on one local project. Only create a blank local draft; never send. */
   async newConversationInLocalProject(projectId:string):Promise<boolean>{
     if(!this.localPanelAllowed()||this.navigation.screen!=='projects'||this.navigation.localPanel||this.navigation.sheet!=='none'||this.navigation.linePages.size)return false;
-    if(!this.ports.chats.snapshot().projects?.some(project=>project.id===projectId))return false;
+    if(!this.ports.chats.projectFor(projectId))return false;
     let selected='';
     const ok=await this.action(async()=>{
       const choice=this.selection(),existing=this.ports.chats.get(this.ports.chats.selectedId);

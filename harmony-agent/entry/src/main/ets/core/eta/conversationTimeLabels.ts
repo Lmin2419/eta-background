@@ -24,3 +24,44 @@ export class ConversationTimeLabels {
     return formatter.mediumDate(timestampMillis, locale, timeZone);
   }
 }
+
+/** Calendar and locale formatting cross the native boundary. Reuse exactly
+ * the timestamps seen in the previous drawer render, including repeated
+ * lookups of the current date. Drop older entries and scope to locale/zone. */
+export class DrawerDateCache implements ConversationDateFormat {
+  private dates=new Map<number,CalendarDate>();
+  private oldDates=new Map<number,CalendarDate>();
+  private labels=new Map<string,string>();
+  private oldLabels=new Map<string,string>();
+  private locale='';
+  private zone='';
+  constructor(private source:ConversationDateFormat){}
+  begin(locale:string,zone:string):ConversationDateFormat{
+    const same=this.locale===locale&&this.zone===zone;
+    this.oldDates=same?this.dates:new Map<number,CalendarDate>();
+    this.oldLabels=same?this.labels:new Map<string,string>();
+    this.dates=new Map<number,CalendarDate>();this.labels=new Map<string,string>();
+    this.locale=locale;this.zone=zone;
+    return this;
+  }
+  calendarDate(time:number,zone:string):CalendarDate{
+    if(zone!==this.zone)return this.source.calendarDate(time,zone);
+    const date=this.dates.get(time)??this.oldDates.get(time)??this.source.calendarDate(time,zone);
+    this.dates.set(time,date);
+    return date;
+  }
+  format(time:number,pattern:string,locale:string,zone:string):string{
+    if(locale!==this.locale||zone!==this.zone)return this.source.format(time,pattern,locale,zone);
+    const key=pattern+'|'+time;
+    const label=this.labels.get(key)??this.oldLabels.get(key)??this.source.format(time,pattern,locale,zone);
+    this.labels.set(key,label);
+    return label;
+  }
+  mediumDate(time:number,locale:string,zone:string):string{
+    if(locale!==this.locale||zone!==this.zone)return this.source.mediumDate(time,locale,zone);
+    const key=String(time);
+    const label=this.labels.get(key)??this.oldLabels.get(key)??this.source.mediumDate(time,locale,zone);
+    this.labels.set(key,label);
+    return label;
+  }
+}

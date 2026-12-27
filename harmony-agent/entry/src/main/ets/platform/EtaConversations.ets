@@ -5,7 +5,7 @@ import { common } from '@kit.AbilityKit';
 import { i18n, intl } from '@kit.LocalizationKit';
 import { picker, fileIo } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { CalendarDate, ConversationDateFormat } from '../core/eta/conversationTimeLabels';
+import { CalendarDate, ConversationDateFormat, DrawerDateCache } from '../core/eta/conversationTimeLabels';
 import { PaneDateContext, conversationCaseFold } from '../core/eta/conversationDrawer';
 import { ExportLabels, ConversationMarkdownExporter } from '../core/eta/conversationMarkdownExporter';
 import { SystemNoticeCode } from '../core/eta/model/conversation';
@@ -25,11 +25,14 @@ class HarmonyConversationDates implements ConversationDateFormat {
   mediumDate(timestamp:number,locale:string,timeZone:string):string{return new intl.DateTimeFormat(locale,{year:'numeric',month:'short',day:'numeric',timeZone}).format(new Date(timestamp));}
 }
 export class EtaConversations {
-  private dates:HarmonyConversationDates=new HarmonyConversationDates();
+  private dates:DrawerDateCache=new DrawerDateCache(new HarmonyConversationDates());
   private context:common.UIAbilityContext;
   constructor(context:common.UIAbilityContext){this.context=context;}
   private string(resource:Resource):string{return this.context.resourceManager.getStringSync(resource.id);}
-  dateContext():PaneDateContext{return {now:Date.now(),locale:i18n.System.getSystemLocale(),timeZone:i18n.getTimeZone().getID(),use24HourClock:i18n.System.is24HourClock(),yesterdayLabel:this.string($r('app.string.time_yesterday')),recentLabel:this.string($r('app.string.time_recent')),formatter:this.dates};}
+  dateContext():PaneDateContext{
+    const locale=i18n.System.getSystemLocale(),timeZone=i18n.getTimeZone().getID();
+    return {now:Date.now(),locale,timeZone,use24HourClock:i18n.System.is24HourClock(),yesterdayLabel:this.string($r('app.string.time_yesterday')),recentLabel:this.string($r('app.string.time_recent')),formatter:this.dates.begin(locale,timeZone)};
+  }
   fileName(title:string):string{return ConversationMarkdownExporter.defaultFileName(title,this.string($r('app.string.conversation_export_default_name')));}
   labels():ExportLabels{return {
     user:this.string($r('app.string.conversation_export_user')),assistant:this.string($r('app.string.conversation_export_assistant')),thinking:this.string($r('app.string.conversation_export_thinking')),
