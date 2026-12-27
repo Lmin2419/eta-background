@@ -1,0 +1,77 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/agent/runtime/TaskNotificationCopy.kt @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ConversationStorage, TurnStatus } from '../conversations';
+import { TaskLedger, TaskRecord, terminal } from '../runtime';
+import { NotificationDriver, TaskNotifications } from '../notifications';
+import { localNoticePhase } from './localChatNotice';
+
+export interface ChatProgress {
+  id:string;conversationId:string;phase:string;status:TurnStatus;
+}
+export interface ChatNoticeDriver extends NotificationDriver { request():Promise<boolean> }
+
+/** Keep the conversation and run in app storage. Only a fixed phase is displayed on the lock screen. */
+export class ChatNotifications {
+  enabled=false;
+  busy=false;
+  failed=false;
+  private queue:Promise<void>=Promise.resolve();
+  private signatures=new Map<string,string>();
+  private notifications:TaskNotifications;
+  constructor(private ledger:TaskLedger,private preference:ConversationStorage,
+    private driver:ChatNoticeDriver,private changed:()=>void){
+    this.notifications=new TaskNotifications(ledger,driver,()=>this.warn());
+  }
+  private warn():void{if(!this.failed){this.failed=true;this.changed();}}
+  async load():Promise<void>{
+    this.enabled=(await this.preference.read())==='1';
+    this.notifications.initialize();
+    if(this.enabled)this.notifications.changed(true);
+  }
+  async toggle():Promise<void>{
+    if(this.busy)return;
+    this.busy=true;this.failed=false;this.changed();
+    try{
+      const target=!this.enabled;
+      if(target&&!await this.driver.request()){this.warn();return;}
+      await this.preference.write(target?'1':'0');
+      this.enabled=target;
+      if(!target){
+        await this.flush();
+        this.signatures.clear();
+        for(const t of this.ledger.list().filter(t=>t.chatRunId&&(!t.dismissed||!terminal(t.state)))){
+          await this.ledger.update(t.id,r=>{r.dismissed=true;if(!terminal(r.state))r.state='cancelled';});
+          if(t.posted)await this.driver.cancel(t.notificationId).catch(()=>this.warn());
+        }
+      }
+    }catch(_){this.warn();}
+    finally{this.busy=false;this.changed();}
+  }
+  observe(progress:ChatProgress):void{
+    if(!this.enabled)return;
+    const {id,conversationId,status}=progress;
+    const phase=status==='running'?localNoticePhase(progress.phase):status;
+    const previous=this.signatures.get(id);
+    if(!previous&&status!=='running'||previous===phase)return;
+    this.signatures.set(id,phase);
+    this.queue=this.queue.then(async()=>{
+      if(!this.enabled)return;
+      let task=this.ledger.list().find(t=>t.chatRunId===id&&!terminal(t.state));
+      if(!task){
+        if(previous)return;
+        task=await this.ledger.admit({conversationId,mode:'chat',text:'PANG',modelLabel:'',profileId:''});
+        await this.ledger.update(task.id,t=>{t.chatRunId=id;t.state='preparing';});
+      }
+      await this.ledger.update(task.id,t=>{
+        t.state=status==='stopped'?'cancelled':status;
+        t.phase=phase;
+      });
+      this.notifications.changed(!previous||status!=='running');
+    }).catch(()=>this.warn()).finally(()=>{if(status!=='running')this.signatures.delete(id);});
+  }
+  async flush():Promise<void>{await this.queue;await this.notifications.flush();}
+  stop(task:TaskRecord,activeId:string,stop:()=>void):boolean{
+    if(!this.enabled||task.dismissed||terminal(task.state)||!activeId||task.chatRunId!==activeId)return false;
+    stop();return true;
+  }
+}

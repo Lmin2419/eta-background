@@ -57,6 +57,12 @@ export class FoundationChatRuntime {
     private diagnostics?: DiagnosticLog, private clock:()=>number=()=>0,
     private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
     private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined) {}
+  publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
+    for(const {activity:a} of this.executions.values()){
+      const status=a.active?'running':this.chats.get(a.conversationId)?.turns.find(t=>t.id===a.id)?.status;
+      send({id:a.id,conversationId:a.conversationId,phase:a.phase,status:!a.active&&(!status||status==='running')?'failed':status||'running'});
+    }
+  }
   activity(id: string): ChatActivity | undefined {
     const a = this.executions.get(id)?.activity; return a ? { ...a } : undefined;
   }

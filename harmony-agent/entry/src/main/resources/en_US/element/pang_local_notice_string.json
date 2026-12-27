@@ -34,7 +34,7 @@
     },
     {
       "name": "pang_local_notice_accepted",
-      "value": "System accepted the notice request; this does not establish display."
+      "value": "Use notifications to stop a task or view the result."
     },
     {
       "name": "pang_local_notice_disabled",
@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_local_notice_failed",
-      "value": "Notice request failed; display unconfirmed, no automatic retry."
+      "value": "Could not update notifications. Check system permissions."
     },
     {
       "name": "pang_local_notice_cleanup_failed",
@@ -54,15 +54,15 @@
     },
     {
       "name": "pang_local_notice_off",
-      "value": "Ordinary notices are off by default. Only current chat status, no messages; stops on leaving chat or backgrounding."
+      "value": "Chat notifications are off. Enable them for progress and completion status."
     },
     {
       "name": "pang_local_notice_close",
-      "value": "Close this notice"
+      "value": "Turn off chat notifications"
     },
     {
       "name": "pang_local_notice_enable",
-      "value": "Enable this status notice"
+      "value": "Turn on chat notifications"
     },
     {
       "name": "pang_local_notice_refresh",

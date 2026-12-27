@@ -34,7 +34,7 @@
     },
     {
       "name": "pang_local_notice_accepted",
-      "value": "系统已接受通知请求；不代表通知已显示。"
+      "value": "聊天通知已开启，可在通知栏停止任务或查看结果。"
     },
     {
       "name": "pang_local_notice_disabled",
@@ -46,7 +46,7 @@
     },
     {
       "name": "pang_local_notice_failed",
-      "value": "通知请求失败；未确认显示，不自动重试。"
+      "value": "无法更新通知，请检查系统通知权限。"
     },
     {
       "name": "pang_local_notice_cleanup_failed",
@@ -54,15 +54,15 @@
     },
     {
       "name": "pang_local_notice_off",
-      "value": "普通通知默认关闭。仅显示当前聊天状态，不含聊天内容；离开聊天或切后台即停止。"
+      "value": "聊天通知默认关闭。开启后将显示任务进度和结果状态。"
     },
     {
       "name": "pang_local_notice_close",
-      "value": "关闭本次通知"
+      "value": "关闭聊天通知"
     },
     {
       "name": "pang_local_notice_enable",
-      "value": "开启本次状态通知"
+      "value": "开启聊天通知"
     },
     {
       "name": "pang_local_notice_refresh",

@@ -26,6 +26,8 @@ import { display, window } from '@kit.ArkUI';
 import { ConversationRepository } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
 import { ProfileRepository } from '../core/profiles';
+import { ChatNotifications } from '../core/notices/chatNotifications';
+import { ChatNoticeDriver } from './ChatNoticeDriver';
 import { TaskLedger } from '../core/runtime';
 import { FoundationController, FoundationDependencies } from '../core/foundation/controller';
 import { RuntimeDatabase, DatabaseConversationStorage, DatabaseDocumentStorage, DatabaseProfileStorage } from './RuntimeStorage';
@@ -64,7 +66,10 @@ export class FoundationHost {
     const etaConversations=new EtaConversations(context);
     const mcp = createEtaMcpRepository(db);
     const files = new WorkspaceStore(context.filesDir);
+    const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
+      new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const dependencies: FoundationDependencies = {
+      chatNotifications,
       chatTools:async (id:string):Promise<ChatTools>=>{
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>{
@@ -98,6 +103,9 @@ export class FoundationHost {
       environment: (): Promise<DiagnosticEnvironment> => this.environment()
     };
     this.controller = new FoundationController(dependencies);
+    this.controller.subscribe(()=>{
+      if(chatNotifications.enabled)this.controller.runtime.publishProgress(row=>chatNotifications.observe(row));
+    });
   }
   private load(chats: ConversationRepository, profiles: ProfileRepository, drafts: DraftRepository): Promise<void> {
     if (this.loaded) return Promise.resolve();
@@ -111,7 +119,8 @@ export class FoundationHost {
       await chats.load(); recordProductChatStage('CONVERSATIONS_READY');
       await prepareProductChat(profiles,chats); recordProductChatStage('FIXTURE_PREPARED');
       await drafts.load(); recordProductChatStage('DRAFTS_READY');
-      await this.ledger.load(); recordProductChatStage('LEDGER_READY'); this.loaded = true;
+      await this.ledger.load(); recordProductChatStage('LEDGER_READY');
+      await this.controller.ports.chatNotifications?.load().catch(()=>{this.diagnostics.record('app','读取任务通知设置失败','');}); this.loaded = true;
       recordProductChatStage('LOAD_OK');
     })().catch((error: Error): never => { this.loading = undefined; recordProductChatStage('LOAD_FAILED'); this.diagnostics.record('storage', '载入数据失败', error.message); throw error; });
     return this.loading;
@@ -152,7 +161,14 @@ export class FoundationHost {
     const id = want.parameters?.runId, token = want.parameters?.taskToken;
     if (typeof id === 'string' && typeof token === 'string') {
       const task = this.ledger.validAction(id, token);
-      if (task) await this.controller.notificationConversation(task.conversationId);
+      if (task) {
+        if (want.parameters?.taskAction==='stop') {
+          const runtime=this.controller.runtime;
+          const active=runtime.activity(task.conversationId);
+          if(active?.active)this.controller.ports.chatNotifications?.stop(task,active.id,()=>runtime.stop(task.conversationId));
+        }
+        await this.controller.notificationConversation(task.conversationId);
+      }
       return;
     }
     // Invalid or partial notification tokens do not redirect to an unrelated conversation.

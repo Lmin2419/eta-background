@@ -7,6 +7,18 @@
     {
       "name": "route_scheduled_tasks",
       "value": "Scheduled Tasks"
+    },
+    {
+      "name": "task_notice_failed",
+      "value": "Not finished"
+    },
+    {
+      "name": "task_notice_success",
+      "value": "Done"
+    },
+    {
+      "name": "task_notice_view",
+      "value": "View"
     }
   ]
 }

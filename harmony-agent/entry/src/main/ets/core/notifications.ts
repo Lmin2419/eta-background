@@ -4,6 +4,12 @@ export interface NoticeAction {name:string;label:string;input:boolean}
 export interface NoticeView {id:number;runId:string;conversationId:string;token:string;title:string;text:string;terminal:boolean;actions:NoticeAction[];updateOnly:boolean;alert:boolean}
 export interface NotificationDriver {enabled():Promise<boolean>;activeIds():Promise<number[]>;publish(view:NoticeView):Promise<void>;cancel(id:number):Promise<void>;canAlert():Promise<boolean>}
 export function notificationView(task:TaskRecord):NoticeView {
+  if(task.chatRunId){
+    const finished=terminal(task.state);
+    return {id:task.notificationId,runId:task.id,conversationId:task.conversationId,token:task.token,title:'PANG',
+      text:finished?task.state:task.phase,terminal:finished,actions:[{name:finished?'open':'stop',label:finished?'查看':'停止',input:false}],
+      updateOnly:task.posted,alert:false};
+  }
   let actions:NoticeAction[]=[];
   if(task.state==='running'||task.state==='preparing')actions=[{name:'pause',label:'暂停',input:false},{name:'stop',label:'停止',input:false}];
   else if(task.state==='paused')actions=[{name:'resume',label:'继续',input:false},{name:'stop',label:'停止',input:false}];

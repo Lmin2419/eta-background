@@ -2,3 +2,6 @@
 # 加完跑：python3 scripts/port-eta-pang.py --eta-root <安卓参照目录>
 route_scheduled_tasks
 eta_tasks_running
+task_notice_view
+task_notice_success
+task_notice_failed

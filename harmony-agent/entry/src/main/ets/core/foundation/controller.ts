@@ -78,6 +78,7 @@ export interface ShellState {
   appVersion: string; diagnostics: DiagnosticView;
 }
 export interface FoundationDependencies {
+  chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
   chats: ConversationRepository; profiles: ProfileRepository; drafts: DraftRepository;
   load(): Promise<void>; transport(): HttpTransport; uuid(): string;
   /** Dedicated Previewer fixture only. Production uses the system-selected

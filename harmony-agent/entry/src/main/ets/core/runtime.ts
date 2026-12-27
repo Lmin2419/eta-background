@@ -2,6 +2,7 @@ import { ConversationMode, ConversationStorage } from './conversations';
 
 export type TaskState = 'queued'|'preparing'|'running'|'paused'|'cancelling'|'completed'|'failed'|'cancelled'|'interrupted';
 export interface TaskRecord {
+  chatRunId?:string;
   id:string; conversationId:string; text:string; modelLabel:string; profileId:string; mode:ConversationMode;
   state:TaskState; phase:string; reason:string; createdAt:number; updatedAt:number; seq:number;
   held:boolean; token:string; notificationId:number; dismissed:boolean; posted:boolean; alerted:boolean;
