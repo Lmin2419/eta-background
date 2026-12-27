@@ -98,6 +98,20 @@ class ScreenMatrixTest {
         }
     }
 
+    @Test fun shortWindowsKeepUnpairedSettingsAndEditActionsOutsideTheSystemBars() {
+        PageCrawler.initEnvironment()
+        val folder = File("build/reports/short-windows").apply { mkdirs() }
+        val samples = listOf(Case(360, 300, false, 200, "zh-CN"), Case(250, 428, true, 200, "zh-TW"),
+            Case(411, 360, true, 130, "en-US"))
+        for (route in listOf(AppRoute.DesktopChat("inspect"), AppRoute.Memory)) {
+            inspect(route, samples, File(folder, "${route.javaClass.simpleName}.tsv")) { _, sample, audit ->
+                check(audit.readingOrder.isNotEmpty()) { "${sample.name} not loaded" }
+                val unsafe = audit.issues.filter { it.fault == ScreenFault.SystemArea }
+                check(unsafe.isEmpty()) { "$route ${sample.name} $unsafe" }
+            }
+        }
+    }
+
     @Test fun screens() {
         check(cases.distinct().size == 180)
         val selection = System.getenv("PANG_SCREEN_MATRIX")?.split(",")
