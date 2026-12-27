@@ -46,12 +46,8 @@ class AgentBackgroundCompactionTest {
 
     private fun MutableList<AgentMessage>.isSummaryAt(index: Int) = (this[index] as? AgentMessage.Assistant)?.isContextSummary == true
 
-    private fun provider(block: (ProviderRequest) -> ProviderResponse) = object : AgentProviderClient {
-        override val id = "fixture"
-        override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, toolResultImages = true)
-        override fun complete(request: ProviderRequest, runController: AgentRunController, onEvent: (ProviderEvent) -> Unit) =
-            block(request)
-    }
+    private fun provider(block: (ProviderRequest) -> ProviderResponse) =
+        fixtureProvider { request, _ -> block(request) }
 
     private fun session(
         messages: MutableList<AgentMessage>,

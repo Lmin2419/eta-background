@@ -33,12 +33,7 @@ class VoiceTurns38Test {
             synthesize = { _, _, text, callback -> received += text; callback(ByteArray(4)) },
             createOutput = {
                 val id = ++outputs
-                object : SpeechAudioOutput {
-                    override fun write(bytes: ByteArray) { spoken += id }
-                    override fun finish() = Unit
-                    override fun drained() = true
-                    override fun close() = Unit
-                }
+                RecordingAudioOutput { spoken += id }
             },
         )
         fun waitFor(predicate: () -> Boolean) {

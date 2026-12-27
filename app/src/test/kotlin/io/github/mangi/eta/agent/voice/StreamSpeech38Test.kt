@@ -68,12 +68,7 @@ class StreamSpeech38Test {
             synthesize = { _, _, text, callback -> received += text; callback(ByteArray(4)) },
             createOutput = {
                 val id = ++outputs
-                object : SpeechAudioOutput {
-                    override fun write(bytes: ByteArray) { spoken += id }
-                    override fun finish() = Unit
-                    override fun drained() = true
-                    override fun close() = Unit
-                }
+                RecordingAudioOutput { spoken += id }
             },
         )
         fun waitFor(predicate: () -> Boolean) {
@@ -107,12 +102,7 @@ class StreamSpeech38Test {
         val controller = SpeechPlaybackController(RuntimeEnvironment.getApplication(), scope, streamSynthesize = null,
             synthesize = { _, _, _, emit -> emit(ByteArray(4)) },
             createOutput = {
-                object : SpeechAudioOutput {
-                    override fun write(bytes: ByteArray) { first.compareAndSet(0L, System.nanoTime()) }
-                    override fun finish() = Unit
-                    override fun drained() = true
-                    override fun close() = Unit
-                }
+                RecordingAudioOutput { first.compareAndSet(0L, System.nanoTime()) }
             },
         )
         fun elapsed(streaming: Boolean): Long {

@@ -1,7 +1,7 @@
 package io.github.mangi.eta.agent.terminal
 
 import io.github.mangi.eta.testing.awaitFor
-import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -250,12 +250,5 @@ class DetachedTaskSupervisorTest {
         return awaitFor(timeoutMs, {
             supervisor.list().none { it.task.id == id && it.running }
         })
-    }
-
-    private object NoopLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
     }
 }

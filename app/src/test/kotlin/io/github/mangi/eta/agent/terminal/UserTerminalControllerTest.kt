@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
-import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.testing.NoopLogger
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -287,12 +287,5 @@ class UserTerminalControllerTest {
         } finally {
             controller.close()
         }
-    }
-
-    private object NoopLogger : AgentLogger {
-        override fun debug(message: () -> String) = Unit
-        override fun info(message: String) = Unit
-        override fun warn(message: String) = Unit
-        override fun error(message: String, throwable: Throwable?) = Unit
     }
 }
