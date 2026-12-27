@@ -148,23 +148,35 @@ internal fun rememberReferenceEditor(
     var dismissed by remember(field) { mutableStateOf<ComposerTriggerHit?>(null) }
     LaunchedEffect(hit) { if (dismissed != hit) dismissed = null }
     val active = hit?.takeIf { it != dismissed }
-    val options by produceState(emptyList<ReferenceChoice>(), field, active != null) {
-        value = if (active == null) emptyList() else ReferenceCatalog.load(context, host.sources(home))
-    }
-    val matches by produceState(emptyList<ReferenceChoice>(), options, active) {
-        value = if (active == null) emptyList() else withContext(Dispatchers.Default) {
-            ReferenceCatalog.matches(options, active.query)
-        }
+    val catalog = if (active == null) null else key(field, host, home) {
+        produceState<ReferenceIndex?>(null) {
+            val options = ReferenceCatalog.load(context, host.sources(home))
+            value = withContext(Dispatchers.Default) { ReferenceIndex(options) }
+        }.value
     }
     var expanded by remember(active) { mutableStateOf(emptySet<ReferenceKind>()) }
     var selected by remember(active) { mutableIntStateOf(0) }
     var blocked by remember(active) { mutableStateOf(false) }
-    val rows = remember(active, matches, expanded, resources) {
+    val query = active?.query.orEmpty()
+    val sections = when {
+        active == null || catalog == null -> emptyList()
+        catalog.immediate(query, expanded) -> remember(catalog, query) { catalog.search(query, emptySet()) }
+        else -> key(catalog, query) {
+            // 展开时保留同一查询的首屏和读屏焦点，换词就丢弃旧结果。
+            val requested = expanded
+            val preview = remember {
+                if (catalog.immediate(query, emptySet())) catalog.search(query, emptySet()) else emptyList()
+            }
+            produceState(preview, requested) {
+                value = withContext(Dispatchers.Default) { catalog.search(query, requested) }
+            }.value
+        }
+    }
+    val rows = remember(sections, resources) {
         buildList {
-            for ((kind, choices) in matches.groupBy { it.kind }) {
-                val visible = if (kind in expanded) choices else choices.take(5)
-                visible.forEach { choice -> add(ChatCommand(kind.commandKind, choice.key, choice.title)) }
-                if (visible.size < choices.size) add(ChatCommand(kind.commandKind, "more", resources.getString(R.string.ref42_more)))
+            for ((kind, choices, more) in sections) {
+                choices.forEach { choice -> add(ChatCommand(kind.commandKind, choice.key, choice.title)) }
+                if (more) add(ChatCommand(kind.commandKind, "more", resources.getString(R.string.ref42_more)))
             }
         }
     }
@@ -178,7 +190,8 @@ internal fun rememberReferenceEditor(
                 expanded = expanded + ReferenceKind.entries.first { it.commandKind == command.kind }
                 return@select
             }
-            val choice = matches.firstOrNull { it.key == command.id } ?: return@select
+            val choice = sections.firstOrNull { it.kind.commandKind == command.kind }
+                ?.rows?.firstOrNull { it.key == command.id } ?: return@select
             val next = ComposerInlineTokenTracker.insertToken(
                 buffer.tokens, active.triggerStart, active.end, choice.label, "", ComposerTriggerKind.AT,
                 false, ComposerTokenDeletePolicy.ATOMIC_ONE_STEP, choice.payload,
