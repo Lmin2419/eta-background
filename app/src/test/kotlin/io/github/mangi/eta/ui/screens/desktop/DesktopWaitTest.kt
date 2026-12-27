@@ -22,6 +22,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class DesktopWaitTest {
+    @Test fun damagedDocumentLeavesNoCacheFile() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        fun files() = app.cacheDir.listFiles().orEmpty().filter { it.name.startsWith("desktop-preview") }.toSet()
+        val before = files()
+        org.junit.Assert.assertThrows(Exception::class.java) {
+            PdfDocument.open(app, "invalid PDF".toByteArray())
+        }
+        assertEquals(before, files())
+    }
+
     @Test fun cancellationBelongsToTheCurrentReadNotThePreviousQuery() {
         val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val request = mutableStateOf("a")

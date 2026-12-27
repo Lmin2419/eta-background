@@ -31,7 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -352,18 +352,25 @@ private fun decodeScaled(bytes: ByteArray, maxSide: Int): Bitmap? {
 private fun PdfPreview(sessionId: String, path: String, onCancel: () -> Unit) {
     val res = LocalResources.current
     val context = LocalContext.current
-    val document by produceState<Result<PdfDocument>?>(null, path) {
-        value = try {
+    val document by produceState<Result<PdfDocument>?>(null, sessionId, path) {
+        // IO 打开成功后，主线程接收前也可能被取消，资源所有权始终留在生产协程。
+        var owned: PdfDocument? = null
+        try {
             val bytes = DesktopBridge.readBytes(sessionId, path)
-            withContext(Dispatchers.IO) { Result.success(PdfDocument.open(context, bytes)) }
+            val pdf = withContext(Dispatchers.IO) { PdfDocument.open(context, bytes).also { owned = it } }
+            value = Result.success(pdf)
+            kotlinx.coroutines.awaitCancellation()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: DesktopBridgeException) {
-            Result.failure(error)
+            value = Result.failure(error)
         } catch (error: Exception) {
-            Result.failure(DesktopBridgeException("unreadable", error.message.orEmpty()))
+            value = Result.failure(DesktopBridgeException("unreadable", error.message.orEmpty()))
+        } finally {
+            owned?.close()
         }
     }
     val opened = document?.getOrNull()
-    DisposableEffect(opened) { onDispose { opened?.close() } }
     val result = document
     when {
         result == null -> DesktopWait(sessionId to path, onCancel)
@@ -387,7 +394,7 @@ private fun PdfPreview(sessionId: String, path: String, onCancel: () -> Unit) {
     }
 }
 
-private class PdfDocument(private val file: File, private val descriptor: ParcelFileDescriptor, private val renderer: PdfRenderer) {
+internal class PdfDocument private constructor(private val file: File, private val descriptor: ParcelFileDescriptor, private val renderer: PdfRenderer) {
     private val lock = Mutex()
     private var closed = false
     val pageCount: Int get() = renderer.pageCount
@@ -421,9 +428,19 @@ private class PdfDocument(private val file: File, private val descriptor: Parcel
     companion object {
         fun open(context: Context, bytes: ByteArray): PdfDocument {
             val file = File.createTempFile("desktop-preview", ".pdf", context.cacheDir)
-            file.writeBytes(bytes)
-            val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            return PdfDocument(file, descriptor, PdfRenderer(descriptor))
+            try {
+                file.writeBytes(bytes)
+                val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                try {
+                    return PdfDocument(file, descriptor, PdfRenderer(descriptor))
+                } catch (error: Throwable) {
+                    runCatching { descriptor.close() }.onFailure(error::addSuppressed)
+                    throw error
+                }
+            } catch (error: Throwable) {
+                file.delete()
+                throw error
+            }
         }
     }
 }
