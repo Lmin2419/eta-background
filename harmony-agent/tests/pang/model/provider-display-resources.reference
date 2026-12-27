@@ -1,0 +1,74 @@
+{
+  "reference": "6d0fdbf3b1756af5f1a2ae902c9fa3e4fea54e9e",
+  "locales": {
+    "base": {
+      "pang_common_provider_configured_count": {
+        "path": "harmony-agent/entry/src/main/resources/base/element/plural.json",
+        "blob": "44ffeb90c111624ad2b65645d199e513429e0020",
+        "plural": "provider_configured_count",
+        "quantity": "other",
+        "value": "已配置提供商（共 %d 个）"
+      },
+      "pang_common_provider_model_count_one": {
+        "path": "harmony-agent/entry/src/main/resources/base/element/plural.json",
+        "blob": "44ffeb90c111624ad2b65645d199e513429e0020",
+        "plural": "provider_models_count",
+        "quantity": "other",
+        "value": "%d 个模型"
+      },
+      "pang_common_provider_model_count_other": {
+        "path": "harmony-agent/entry/src/main/resources/base/element/plural.json",
+        "blob": "44ffeb90c111624ad2b65645d199e513429e0020",
+        "plural": "provider_models_count",
+        "quantity": "other",
+        "value": "%d 个模型"
+      }
+    },
+    "en_US": {
+      "pang_common_provider_configured_count": {
+        "path": "harmony-agent/entry/src/main/resources/en_US/element/plural.json",
+        "blob": "950dcb4b71ee66e98fa278219ea07f46894e177c",
+        "plural": "provider_configured_count",
+        "quantity": "other",
+        "value": "Configured providers (%d)"
+      },
+      "pang_common_provider_model_count_one": {
+        "path": "harmony-agent/entry/src/main/resources/en_US/element/plural.json",
+        "blob": "950dcb4b71ee66e98fa278219ea07f46894e177c",
+        "plural": "provider_models_count",
+        "quantity": "one",
+        "value": "%d model"
+      },
+      "pang_common_provider_model_count_other": {
+        "path": "harmony-agent/entry/src/main/resources/en_US/element/plural.json",
+        "blob": "950dcb4b71ee66e98fa278219ea07f46894e177c",
+        "plural": "provider_models_count",
+        "quantity": "other",
+        "value": "%d models"
+      }
+    },
+    "zh_Hant": {
+      "pang_common_provider_configured_count": {
+        "path": "harmony-agent/entry/src/main/resources/zh_Hant/element/plural.json",
+        "blob": "eeb41dc40f17c0dc19fc2fd805016969f6fcdfef",
+        "plural": "provider_configured_count",
+        "quantity": "other",
+        "value": "已設定供應商（共 %d 個）"
+      },
+      "pang_common_provider_model_count_one": {
+        "path": "harmony-agent/entry/src/main/resources/zh_Hant/element/plural.json",
+        "blob": "eeb41dc40f17c0dc19fc2fd805016969f6fcdfef",
+        "plural": "provider_models_count",
+        "quantity": "other",
+        "value": "%d 個模型"
+      },
+      "pang_common_provider_model_count_other": {
+        "path": "harmony-agent/entry/src/main/resources/zh_Hant/element/plural.json",
+        "blob": "eeb41dc40f17c0dc19fc2fd805016969f6fcdfef",
+        "plural": "provider_models_count",
+        "quantity": "other",
+        "value": "%d 個模型"
+      }
+    }
+  }
+}

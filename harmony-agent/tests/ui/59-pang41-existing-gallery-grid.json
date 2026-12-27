@@ -1,0 +1,346 @@
+{
+  "name": "59-pang41-existing-gallery-grid",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "artifact-fixture-40"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Artifact fixture complete."
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "复制"
+      },
+      "timeout": 15
+    },
+    {
+      "wait": 2
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-gallery"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Local bar fixture"
+      }
+    },
+    {
+      "expect": {
+        "text": "Column A · Column B · Column C"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-artifact-full-open-[\"c1\",\"r2\",127,\"table\"]"
+      }
+    },
+    {
+      "screenshot": "current-gallery-all-two-cards"
+    },
+    {
+      "tap": {
+        "text": "图表"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      }
+    },
+    {
+      "screenshot": "current-gallery-chart-filter"
+    },
+    {
+      "tap": {
+        "id": "pang-artifact-preview-[\"c1\",\"r2\",25,\"chart\"]"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "中央为零"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Loss"
+      }
+    },
+    {
+      "expect": {
+        "text": "-25"
+      }
+    },
+    {
+      "expect": {
+        "text": "Gain"
+      }
+    },
+    {
+      "expect": {
+        "text": "50"
+      }
+    },
+    {
+      "screenshot": "selected-chart-full-row"
+    },
+    {
+      "tap": {
+        "id": "pang-artifact-preview-[\"c1\",\"r2\",25,\"chart\"]"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "预览本地数据"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "Loss"
+      }
+    },
+    {
+      "screenshot": "collapsed-chart-grid-row"
+    },
+    {
+      "tap": {
+        "text": "表格"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      }
+    },
+    {
+      "screenshot": "current-gallery-table-filter"
+    },
+    {
+      "tap": {
+        "id": "pang-artifact-preview-[\"c1\",\"r2\",127,\"table\"]"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "仅显示前 4 行、前 3 列"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "expect": {
+        "text": "Sample C"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Outside column"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Excluded fixture row"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-artifact-full-open-[\"c1\",\"r2\",127,\"table\"]",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "selected-table-full-row"
+    },
+    {
+      "tap": {
+        "id": "pang-artifact-full-open-[\"c1\",\"r2\",127,\"table\"]"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-artifact-full"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "Column A,Column B,Column C,Outside column"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "Excluded fixture row,10,11,12"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "I,22,23,24"
+      }
+    },
+    {
+      "screenshot": "selected-table-full-body"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-artifact-full-open-[\"c1\",\"r2\",127,\"table\"]",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "screenshot": "back-to-table-full-row"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-artifact-preview-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-artifact-full-open-[\"c1\",\"r2\",127,\"table\"]"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "Sample A"
+      }
+    },
+    {
+      "screenshot": "back-to-table-grid-row"
+    },
+    {
+      "tap": {
+        "text": "全部"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "all-two-cards-restored"
+    },
+    {
+      "tap": {
+        "text": "表格"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",127,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-gallery-grid-card-[\"c1\",\"r2\",25,\"chart\"]"
+      }
+    },
+    {
+      "tap": {
+        "text": "打开原对话"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "contains": "Artifact fixture complete."
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "screenshot": "existing-source-reopened"
+    }
+  ]
+}

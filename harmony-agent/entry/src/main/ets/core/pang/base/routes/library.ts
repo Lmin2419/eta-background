@@ -1,0 +1,9 @@
+import { PangRouteDeclaration } from '../routeContract';
+export const LIBRARY_ROUTES:readonly PangRouteDeclaration[] = [
+  {name:'Memory',line:'library',presentation:'window',argument:'none',available:true,existingLocalCallback:'memory'},
+  {name:'Characters',line:'library',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
+  {name:'CharacterDetail',line:'library',presentation:'page',argument:'local-id',available:false,existingLocalCallback:null},
+  {name:'CharacterEditor',line:'library',presentation:'page',argument:'local-id-optional',available:false,existingLocalCallback:null},
+  {name:'CharacterPersona',line:'library',presentation:'window',argument:'none',available:false,existingLocalCallback:null},
+  {name:'CharacterMemory',line:'library',presentation:'window',argument:'local-id',available:false,existingLocalCallback:null},
+];

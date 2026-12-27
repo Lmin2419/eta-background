@@ -1,0 +1,100 @@
+{
+  "name": "44-pang-message-usage",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "hello"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "hello"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "复制",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "pang-message-usage"
+      }
+    },
+    {
+      "screenshot": "ordinary-usage-not-invented"
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "usage-fixture-40"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "usage-fixture-40"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-usage",
+        "text": "令牌 · 输入 12 · 输出 3",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "recorded-message-usage"
+    }
+  ]
+}

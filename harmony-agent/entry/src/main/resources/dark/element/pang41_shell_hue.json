@@ -1,0 +1,68 @@
+{
+  "color": [
+    {
+      "name": "pang_shell_coral_soft",
+      "value": "#FF402D26"
+    },
+    {
+      "name": "pang_shell_coral_ink",
+      "value": "#FFF0A587"
+    },
+    {
+      "name": "pang_shell_amber_soft",
+      "value": "#FF3B301C"
+    },
+    {
+      "name": "pang_shell_amber_ink",
+      "value": "#FFE3B566"
+    },
+    {
+      "name": "pang_shell_green_soft",
+      "value": "#FF223628"
+    },
+    {
+      "name": "pang_shell_green_ink",
+      "value": "#FF86CB9A"
+    },
+    {
+      "name": "pang_shell_teal_soft",
+      "value": "#FF1E3635"
+    },
+    {
+      "name": "pang_shell_teal_ink",
+      "value": "#FF7CC7C4"
+    },
+    {
+      "name": "pang_shell_blue_soft",
+      "value": "#FF243246"
+    },
+    {
+      "name": "pang_shell_blue_ink",
+      "value": "#FF93B7EC"
+    },
+    {
+      "name": "pang_shell_violet_soft",
+      "value": "#FF352E49"
+    },
+    {
+      "name": "pang_shell_violet_ink",
+      "value": "#FFBBA6F0"
+    },
+    {
+      "name": "pang_shell_rose_soft",
+      "value": "#FF432A34"
+    },
+    {
+      "name": "pang_shell_rose_ink",
+      "value": "#FFED9DBA"
+    },
+    {
+      "name": "pang_shell_slate_soft",
+      "value": "#FF33322F"
+    },
+    {
+      "name": "pang_shell_slate_ink",
+      "value": "#FFBDBBB5"
+    }
+  ]
+}

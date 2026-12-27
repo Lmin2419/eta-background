@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ConversationRepository, ConversationDocument } from '../../entry/src/main/ets/core/conversations';
-import { localUsageSummary, localUsageBarFraction } from '../../entry/src/main/ets/core/eta/presentation/localUsage';
+import { localUsageSummary, localUsageBarFraction, formatLocalUsageCount } from '../../entry/src/main/ets/core/eta/presentation/localUsage';
 const date=(day:number,hour=12)=>new Date(2026,11,day,hour).getTime();
 
 test('read actual persisted usage events across restart, unknown turns counted separately, no writes',async()=>{
@@ -45,4 +45,19 @@ test('local seven-calendar-day window, end date not invented, overflow and inval
  assert.equal(r.days[0].day,19);assert.equal(r.days[0].totals.total,1);
  assert.deepEqual(r.today,{input:null,output:1,total:null,knownTurns:2,unknownTurns:1});
  assert.equal(r.models[0].totals.total,null);assert.equal(r.models[0].totals.knownTurns,3);
+});
+
+test('known numeric labels preserve localized output with exact decimal fallback; unknown never becomes zero',()=>{
+ const unavailable=(_value:number)=>'';
+ for(const count of [0,6,24,30,Number.MAX_SAFE_INTEGER]){
+  assert.equal(formatLocalUsageCount(count,unavailable),String(count));
+ }
+ assert.equal(formatLocalUsageCount(1234,n=>new Intl.NumberFormat('en-US').format(n)),'1,234');
+ assert.equal(formatLocalUsageCount(30,()=> '  '),'30');
+ assert.equal(formatLocalUsageCount(24,()=>{throw Error('platform formatter unavailable');}),'24');
+ let calls=0;
+ for(const value of [null,-1,Infinity,NaN,0.4,Number.MAX_SAFE_INTEGER+1]){
+  assert.equal(formatLocalUsageCount(value,()=>{calls++;return '0';}),null);
+ }
+ assert.equal(calls,0);
 });

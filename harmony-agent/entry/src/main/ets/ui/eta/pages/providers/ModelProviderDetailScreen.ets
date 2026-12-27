@@ -43,9 +43,21 @@ export struct ModelProviderDetailScreen {
     Blank().height(S.Dp24)
   }.width('100%')}.height('100%').width('100%').scrollBar(BarState.Auto).edgeEffect(EdgeEffect.Spring)}
   @Builder private body(){Column(){
-    if(this.state.editor.draft.id){Row({space:S.Dp4}){
-      EtaTextButton({text:$r('app.string.page_configuration_d7d7ce'),primary:this.state.editor.tab==='config',onAction:()=>this.controller?.editor.tab('config')}).layoutWeight(1)
-      EtaTextButton({text:$r('app.string.page_model_98fd0c'),primary:this.state.editor.tab==='models',onAction:()=>this.controller?.editor.tab('models')}).layoutWeight(1)
+    if(this.state.editor.draft.id){Column(){
+      Row({space:S.Dp4}){
+        Button({type:ButtonType.Capsule}){
+          Text($r('app.string.page_configuration_d7d7ce')).fontSize(F.Body1)
+            .fontColor(this.state.editor.tab==='config'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
+        }.layoutWeight(1).constraintSize({minHeight:S.Dp44})
+          .backgroundColor(this.state.editor.tab==='config'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
+          .onClick(()=>this.controller?.editor.tab('config'))
+        Button({type:ButtonType.Capsule}){
+          Text($r('app.string.page_model_98fd0c')).fontSize(F.Body1)
+            .fontColor(this.state.editor.tab==='models'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
+        }.layoutWeight(1).constraintSize({minHeight:S.Dp44})
+          .backgroundColor(this.state.editor.tab==='models'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
+          .onClick(()=>this.controller?.editor.tab('models'))
+      }.width('100%').borderRadius(S.Dp24).padding(S.Dp3).backgroundColor($r('app.color.miuix_secondary'))
     }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8})}
     Column(){if(this.state.editor.tab==='models'&&this.state.editor.draft.id){ProviderModelsTab({state:this.state,controller:this.controller})}else{this.config()}}.width('100%').layoutWeight(1)
   }.width('100%').height('100%')}

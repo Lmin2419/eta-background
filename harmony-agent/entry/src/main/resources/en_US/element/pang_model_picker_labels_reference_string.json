@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "eta_vision",
+      "value": "Vision"
+    },
+    {
+      "name": "eta_reasoning",
+      "value": "Reasoning"
+    },
+    {
+      "name": "eta_tools",
+      "value": "Tools"
+    }
+  ]
+}

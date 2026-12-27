@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "usage_today_short",
+      "value": "Today"
+    },
+    {
+      "name": "usage_day_value",
+      "value": "%1$s: %2$s tokens"
+    },
+    {
+      "name": "hig_usage_table",
+      "value": "Table"
+    },
+    {
+      "name": "hig_usage_chart",
+      "value": "Chart"
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AppRouteName } from '../../../core/eta/routes';
+import { AgentContextUsageUi } from '../../../core/eta/modelPicker';
+import { pangContextRing } from '../../../core/pang/chat/contextRing';
+import { AgentContextUsageButton } from '../components/AgentChatModelControls';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangSpacing as G } from '../../../core/eta/pangTokens';
 import { AdaptiveTopAppBar } from '../components/AdaptiveTopAppBar';
@@ -11,6 +14,7 @@ import { etaRouteTitle } from './RouteTitles';
 @Component
 export struct AgentTopBar {
   @Prop conversationTitle: string = '';
+  @Prop contextUsage:AgentContextUsageUi={contextTokens:null,contextWindow:null};
   @Prop route: AppRouteName = AppRouteName.Home;
   @Prop isWide: boolean = false;
   @Prop diagnostics: boolean = false;
@@ -18,14 +22,23 @@ export struct AgentTopBar {
   onBack: () => void = () => {};
   onOpenPane: () => void = () => {};
   onNewConversation: () => void = () => {};
+  onOpenLocalSearch: (() => void) | undefined = undefined;
   @State private menuOpen: boolean = false;
   @Builder private navigationIcon() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.pang_native_topbar_history')).width(S.Dp24).height(S.Dp24)
-          .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+        if(this.conversationTitle.length===0){
+          Stack({alignContent:Alignment.Center}){
+            Image($r('app.media.pang_symbol_menu')).width(S.Dp22).height(S.Dp22)
+              .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+          }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
+        }else{
+          Image($r('app.media.pang_symbol_menu')).width(S.Dp24).height(S.Dp24)
+            .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
+        }
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
-        .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
+        .backgroundColor(this.conversationTitle.length===0?$r('app.color.eta_transparent'):$r('app.color.pang_bar_button_fill'))
+        .id('eta-history-open').accessibilityText($r('app.string.action_conversation_history'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
   }
@@ -39,12 +52,25 @@ export struct AgentTopBar {
   }
   @Builder private actions() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
+      if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
+        AgentContextUsageButton({usage:this.contextUsage})
+      }
+      if(this.conversationTitle.length===0&&this.onOpenLocalSearch){
+        Button({type:ButtonType.Normal}){
+          Stack({alignContent:Alignment.Center}){
+            Image($r('app.media.pang_symbol_search')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_primary'))
+          }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
+        }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
+          .backgroundColor($r('app.color.eta_transparent')).id('pang-home-local-search').accessibilityText($r('app.string.hub_settings_search'))
+          .enabled(this.isEnabled).onClick(()=>this.onOpenLocalSearch?.())
+      }else{
       Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.pang_native_topbar_more')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
+        Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
+      }
     }
   }
   @Builder private bar() {

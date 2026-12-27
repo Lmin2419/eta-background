@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "artifact_csv",
+      "value": "表格"
+    },
+    {
+      "name": "artifact_open",
+      "value": "打开"
+    },
+    {
+      "name": "artifact_close",
+      "value": "关闭"
+    }
+  ]
+}

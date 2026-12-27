@@ -1,1 +1,86 @@
-{"name":"16-new-conversation","page":"pages/FoundationPreview","steps":[{"waitFor":{"id":"eta-composer"},"timeout":20},{"tap":{"id":"eta-composer"},"expectChange":false},{"type":"hello"},{"tap":{"a11y":"发送","enabled":true}},{"waitFor":{"contains":"这是预览数据"},"timeout":15},{"tap":{"a11y":"更多选项"}},{"waitFor":{"text":"新建对话"},"timeout":10},{"tap":{"text":"新建对话"}},{"wait":1},{"expect":{"contains":"有什么可以帮你"}},{"screenshot":"new-conversation"}]}
+{
+  "name": "16-new-conversation",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "hello"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "更多选项"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "新建对话"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "新建对话"
+      }
+    },
+    {
+      "wait": 1
+    },
+    {
+      "expect": {
+        "id": "pang-home-greeting"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-home-paw"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-home-greeting-title"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "有什么可以帮你"
+      }
+    },
+    {
+      "expect": {
+        "a11y": "发送",
+        "enabled": false
+      }
+    },
+    {
+      "screenshot": "new-conversation"
+    }
+  ]
+}

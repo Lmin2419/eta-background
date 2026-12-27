@@ -9,7 +9,6 @@ import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
 import { AgentModelPickerContent, ModelBrandMark } from './AgentModelPicker';
-import { AgentContextUsageButton } from './AgentChatModelControls';
 import { AgentReasoningPicker } from './AgentReasoningPicker';
 
 @Component
@@ -68,7 +67,6 @@ export struct AgentChatInputBar {
         }
         AgentReasoningPicker({state:this.state,controller:this.controller})
         Blank()
-        if(this.state.chat.rows.length>0) { AgentContextUsageButton({usage:this.state.contextUsage});Blank().width(S.Dp2) }
         Button({type:ButtonType.Normal}) {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
         }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))

@@ -1,0 +1,185 @@
+{
+  "name": "56-pang-context-ring",
+  "page": "pages/PangContextRingPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-context-fixture-request-count",
+        "text": "Fixture requests: 0"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-context-usage-ring"
+      }
+    },
+    {
+      "screenshot": "unknown-context-hidden"
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "context-low-fixture-41"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "context-low-fixture-41"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic low context measurement.",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-usage",
+        "text": "令牌 · 输入 2999 · 输出 3",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "pang-context-fixture-request-count",
+        "text": "Fixture requests: 1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-context-usage-ring"
+      }
+    },
+    {
+      "screenshot": "measured-low-context-hidden"
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "context-known-fixture-41"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "context-known-fixture-41"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-send",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "Synthetic known context measurement.",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "eta-send-disabled"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "id": "pang-message-usage",
+        "text": "令牌 · 输入 3000 · 输出 3",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "pang-context-fixture-request-count",
+        "text": "Fixture requests: 2"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-context-usage-ring",
+        "a11y": "上下文已用 30%",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "known-context-topbar-ring"
+    },
+    {
+      "tap": {
+        "id": "pang-context-usage-ring",
+        "a11y": "上下文已用 30%",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-context-usage-detail",
+        "contains": "3K / 10K tokens · 30.0%"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-context-usage-detail",
+        "contains": "上轮实测"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "手动压缩"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-context-fixture-request-count",
+        "text": "Fixture requests: 2"
+      }
+    },
+    {
+      "screenshot": "known-context-read-only-detail"
+    }
+  ]
+}

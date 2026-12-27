@@ -1,0 +1,40 @@
+{
+  "android": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "keys": [
+    "artifact_csv",
+    "artifact_open",
+    "artifact_close"
+  ],
+  "sources": [
+    {
+      "locale": "en_US",
+      "path": "app/src/main/res/values/codex38_9.xml",
+      "blob": "20f6e54036d7f05026e4e81b4798271da202063c",
+      "values": [
+        "Table",
+        "Open",
+        "Close"
+      ]
+    },
+    {
+      "locale": "base",
+      "path": "app/src/main/res/values-b+zh+Hans/codex38_9.xml",
+      "blob": "aaf152e9c7a759caabb7695ad2657e38947901f7",
+      "values": [
+        "表格",
+        "打开",
+        "关闭"
+      ]
+    },
+    {
+      "locale": "zh_Hant",
+      "path": "app/src/main/res/values-b+zh+Hant/codex38_9.xml",
+      "blob": "3a8d2a377e7f3f88e26ef2652af694278e87e43a",
+      "values": [
+        "表格",
+        "開啟",
+        "關閉"
+      ]
+    }
+  ]
+}

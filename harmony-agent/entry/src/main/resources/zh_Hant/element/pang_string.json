@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "context_usage_ring",
+      "value": "上下文已用 %1$d%%"
+    },
+    {
       "name": "eta_clear_search",
       "value": "清除搜尋"
     },
@@ -21,8 +25,20 @@
       "value": "新建會話"
     },
     {
+      "name": "eta_turn_process",
+      "value": "過程"
+    },
+    {
       "name": "focus_send",
       "value": "傳送訊息"
+    },
+    {
+      "name": "hig_settings_search",
+      "value": "搜尋設定"
+    },
+    {
+      "name": "history_recent",
+      "value": "最近"
     },
     {
       "name": "hub_bar_none",

@@ -1,0 +1,56 @@
+{
+  "reference": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "locales": {
+    "base": {
+      "eta_vision": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "视觉"
+      },
+      "eta_reasoning": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "思考"
+      },
+      "eta_tools": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "工具"
+      }
+    },
+    "en_US": {
+      "eta_vision": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Vision"
+      },
+      "eta_reasoning": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Reasoning"
+      },
+      "eta_tools": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Tools"
+      }
+    },
+    "zh_Hant": {
+      "eta_vision": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "視覺"
+      },
+      "eta_reasoning": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "思考"
+      },
+      "eta_tools": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "工具"
+      }
+    }
+  }
+}

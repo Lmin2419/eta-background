@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "eta_archived",
+      "value": "Archived"
+    },
+    {
+      "name": "eta_archived_count",
+      "value": "Archived · %1$d"
+    }
+  ]
+}

@@ -10,6 +10,9 @@ export interface PickerModel {
   isEnabled: boolean;
   sortOrder: number;
   contextWindow: number | null;
+  vision?: boolean;
+  reasoning?: boolean;
+  tools?: boolean;
 }
 export interface PickerProvider {
   id: string;
@@ -29,6 +32,9 @@ export interface AgentModelOptionUi {
   modelId: string;
   displayName: string;
   contextWindow: number | null;
+  vision?: boolean;
+  reasoning?: boolean;
+  tools?: boolean;
 }
 export interface AgentModelProviderGroupUi {
   providerId: string;
@@ -59,6 +65,9 @@ function option(
     modelId: model.modelId,
     displayName: model.displayName.trim() ? model.displayName : model.modelId,
     contextWindow: model.contextWindow,
+    ...(model.vision!==undefined?{vision:model.vision}:{}),
+    ...(model.reasoning!==undefined?{reasoning:model.reasoning}:{}),
+    ...(model.tools!==undefined?{tools:model.tools}:{}),
   };
 }
 export function projectModelPicker(

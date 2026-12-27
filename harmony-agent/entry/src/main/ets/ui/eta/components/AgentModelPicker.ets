@@ -56,10 +56,33 @@ export struct AgentModelPickerContent {
     if(key!==this.queryKey) {this.queryKey=key;try {this.scroller.scrollEdge(Edge.Top);} catch (_) {}}
   }
   private selected(model: AgentModelOptionUi): boolean { return model.id===(this.state.pickerPending||this.state.picker.selectedModel?.id); }
+  @Builder private featureLabels(model:AgentModelOptionUi) {
+    Row({space:S.Dp4}){
+      if(model.vision===true){
+        Text($r('app.string.eta_vision')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      }
+      if(model.reasoning===true){
+        if(model.vision===true){Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)}
+        Text($r('app.string.eta_reasoning')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      }
+      if(model.tools===true){
+        if(model.vision===true||model.reasoning===true){Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)}
+        Text($r('app.string.eta_tools')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      }
+    }.width('100%')
+  }
   @Builder private modelRow(model: AgentModelOptionUi) {
     Column() { Row({space:S.Dp8}) {
-      Text(model.displayName).fontSize(F.Body2).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
-        .fontColor(this.selected(model)?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
+      if(this.isSheet){
+        Column({space:S.Dp2}){
+          Text(model.displayName).fontSize(F.Body1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+            .fontColor(this.selected(model)?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
+          if(model.vision===true||model.reasoning===true||model.tools===true){this.featureLabels(model)}
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      }else{
+        Text(model.displayName).fontSize(F.Body2).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
+          .fontColor(this.selected(model)?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
+      }
       if(this.selected(model)) { Image($r('app.media.ic_rounded_check')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_primary')).accessibilityText($r('app.string.ui_current_model_a0af8f')) }
     }.width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp11,bottom:S.Dp11}).borderRadius(S.Dp12)
       .enabled(!this.state.pickerPending && !this.state.chat.active && !this.state.busy)

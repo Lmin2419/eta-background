@@ -27,6 +27,13 @@ export interface Conversation {
 }
 export interface ConversationSummary { id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
 export interface ConversationDocument { version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
+/** Retained local ordinary chat history, not proof of an original execution (a
+ * restored backup may contain older records). End time is only a recorded wall
+ * timestamp, not measured elapsed duration. */
+export interface CompletedLocalChatMetadata {
+  conversationId:string;runId:string;title:string;mode:'chat';
+  status:Exclude<TurnStatus,'running'>;endedAt:number|null;
+}
 export interface ConversationStorage { read(): Promise<string>; write(value: string): Promise<void> }
 export interface ConversationContext { messages: Message[]; omittedTurns: number }
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
@@ -135,6 +142,32 @@ export class ConversationRepository {
     return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))
       .map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:(c.turns[c.turns.length-1]?.request||'还没有消息').slice(0,100),...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
       .sort((a,b)=>Number(Boolean(a.archived))-Number(Boolean(b.archived)) || (!a.archived&&!b.archived?Number(Boolean(b.pinned))-Number(Boolean(a.pinned)):0) || b.updatedAt-a.updatedAt);
+  }
+  /** Only already-loaded terminal ordinary chat metadata. Never return message
+   * bodies, model/provider identity, notices, steps or device history. Explicit
+   * selected-text imports have no model label and are not retained run records;
+   * a backup restore remains indistinguishable from local retained history. */
+  completedLocalChatMetadata():CompletedLocalChatMetadata[]|null {
+    if(!this.loaded)return null;
+    const rows:CompletedLocalChatMetadata[]=[];
+    const known=(value:number|undefined):number|null=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000?value:null;
+    for(const c of this.state.conversations){
+      if(c.mode!=='chat')continue;
+      for(const turn of c.turns){
+        const status=turn.status;
+        // A non-empty label is an existing local admission marker only. It is
+        // never copied to the returned records, nor proof of any new execution.
+        if(turn.mode!=='chat'||!turn.modelLabel.trim()||(status!=='completed'&&status!=='stopped'&&status!=='failed'&&status!=='interrupted'))continue;
+        const start=known(turn.startedAt),end=status==='interrupted'?null:known(turn.endedAt);
+        // Recovery's interrupted end is detection, not termination; invalid or
+        // inconsistent wall clocks cannot establish a reliable displayed end.
+        const endedAt=start!==null&&end!==null&&end>=start?end:null;
+        rows.push({conversationId:c.id,runId:turn.id,title:c.title,mode:'chat',status,endedAt});
+        // Bounded latest twenty; unknown times last, stable stored order for ties.
+        rows.sort((a,b)=>(b.endedAt??-1)-(a.endedAt??-1));if(rows.length>20)rows.pop();
+      }
+    }
+    return rows;
   }
   private queue<T>(fn:()=>Promise<T>):Promise<T> {
     const release=this.gate?.enter();

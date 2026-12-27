@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "artifact_csv",
+      "value": "Table"
+    },
+    {
+      "name": "artifact_open",
+      "value": "Open"
+    },
+    {
+      "name": "artifact_close",
+      "value": "Close"
+    }
+  ]
+}

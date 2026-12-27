@@ -1,0 +1,6 @@
+{
+  "sourceCommit": "bc97071646536047e93e2c1f2ca8a19f68e89816",
+  "sourceFile": "app/src/main/kotlin/io/github/mangi/eta/ui/theme/EtaHue.kt",
+  "sourceSha256": "9f6c7c26318a0d509ad2102a5261c2895d7a1859a883249b9b47154a200f03cc",
+  "mapping": "lightSoft/lightInk -> base; darkSoft/darkInk -> dark; 8 colors × soft/ink, exactly 16 roles per mode"
+}

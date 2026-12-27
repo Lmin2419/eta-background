@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "pang_common_provider_configured_count",
+      "value": "Configured providers (%d)"
+    },
+    {
+      "name": "pang_common_provider_model_count_one",
+      "value": "%d model"
+    },
+    {
+      "name": "pang_common_provider_model_count_other",
+      "value": "%d models"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownContent.kt,
 // StreamingMarkdown.kt and StaticMarkdown.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { InlineSpan, MarkdownText, MarkdownDocument, MarkdownTableCell, defaultInlineStyle, plainText } from './markdownModel';
+import { InlineSpan, MarkdownText, MarkdownDocument, MarkdownTable, MarkdownTableCell, defaultInlineStyle, plainText } from './markdownModel';
 import { StreamingMarkdownState, MarkdownParseCancellation, markdownTarget, StreamingMarkdownTarget } from './streamingMarkdownState';
 import { StreamingGfmSnapshot } from './streamingGfmParser';
 import { EtaMarkdownDefaults } from '../tokens';
@@ -32,6 +32,20 @@ export function renderSpans(value:MarkdownText,visible=value.text.length):Render
  * without changing the parser's UTF-16 offsets or any reveal keys. */
 export function tableCellRenderKey(cell:MarkdownTableCell,column:number):string {
   return renderKey(String(cell.offset)+':'+String(column),cell);
+}
+/** Fixed Android TableColumns.kt @ bc970716. Preserve Kotlin trim and Java regex
+ * ASCII `\d`/`\s` semantics; this is literal display classification, not number parsing. */
+const tableEdgeWhitespace=/^[\u0009-\u000d\u001c-\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\u0009-\u000d\u001c-\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
+const tableNumberAndUnit=/^[+−-]?[¥￥$€£]?[ \t\n\v\f\r]*[0-9][0-9,.]*(?:[ \t\n\v\f\r]*(?:[%％]|[a-zA-Z]+|元|万|亿|个|分钟|小时|天|秒|公里))?$/;
+export function numericTableCell(value:string):boolean {
+  const trimmed=value.replace(tableEdgeWhitespace,'');
+  return tableNumberAndUnit.exec(trimmed)?.[0]===trimmed;
+}
+/** Numeric cells are end-aligned regardless of the declared column alignment.
+ * Headers follow that rule only when every body row at this column is numeric. */
+export function tableCellAlignment(table:MarkdownTable,cell:MarkdownTableCell,column:number,header:boolean):MarkdownTable['alignments'][number] {
+  const numeric=header?table.rows.length>0&&table.rows.every(row=>numericTableCell(row[column]?.text.text??'')):numericTableCell(cell.text.text);
+  return numeric?'End':table.alignments[column]??'Start';
 }
 /** Same min/max intrinsic columns and proportional expansion as MarkdownTableBlock. */
 export function tableColumnWidths(intrinsic:number[],available:number):number[] {

@@ -1,0 +1,81 @@
+{
+  "name": "48-pang-home-center",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-home-layout"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-home-composer-shell"
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-home-paw"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-home-greeting-title"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "有什么可以帮你？"
+      }
+    },
+    {
+      "screenshot": "home-centered"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "项目"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-home-greeting"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "eta-composer"
+      }
+    },
+    {
+      "screenshot": "home-centered-return"
+    }
+  ],
+  "screen": {
+    "width": 822,
+    "height": 1792,
+    "density": 320,
+    "color": "light"
+  }
+}

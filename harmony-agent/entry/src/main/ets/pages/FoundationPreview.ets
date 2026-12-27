@@ -19,5 +19,6 @@ struct FoundationPreview {
     void this.controller.initialize();
   }
   aboutToDisappear(): void { this.unsubscribe?.(); }
+  onBackPress(): boolean { return this.controller.back(); }
   build() { Column() { AgentAppShell({ state: this.state, keyboardVisible: false, preview: true, controller: this.controller }) }.width('100%').height('100%') }
 }

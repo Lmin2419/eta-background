@@ -62,3 +62,15 @@ export function localUsageBarFraction(total:number|null,days:readonly LocalUsage
   const max=days.reduce((value,day)=>Math.max(value,day.totals.total??0),0);
   return total===null||max<=0?0:Math.min(1,Math.max(0,total/max));
 }
+
+/** Preserve a platform-localized count when available. An unavailable formatter
+ * (including preview platform shims) must never turn a measured number into an
+ * empty label; the fallback is the same exact integer, not an estimate. */
+export function formatLocalUsageCount(total:number|null,localized:(count:number)=>string):string|null {
+  if(total===null||!Number.isSafeInteger(total)||total<0)return null;
+  try{
+    const formatted=localized(total);
+    if(typeof formatted==='string'&&formatted.trim().length>0)return formatted;
+  }catch(_){}
+  return String(total);
+}

@@ -92,7 +92,7 @@ LEGACY = '48b7225b832c1cfa5eee158fd2eff71a466a4393'
 LOCALES = [('base','values-b+zh+Hans'), ('en_US','values'), ('zh_Hant','values-b+zh+Hant')]
 SHELL_PREFIXES = ('hub_', 'sidebar_', 'settings_', 'layout_', 'library39_', 'search_')
 SHELL_KEYS = {'eta_good_morning','eta_good_afternoon','eta_good_evening','eta_new_session',
-              'appearance_title','route_settings','route_skills','focus_send','eta_clear_search'}
+              'appearance_title','route_settings','route_skills','focus_send','eta_clear_search','hig_settings_search','history_recent','eta_turn_process','context_usage_ring'}
 
 
 def legacy_json(relative):
@@ -141,6 +141,22 @@ def current_strings(root, output, check):
         existing={item['name'] for item in old}
         def brand(value): return value.replace('随身助手','PANG').replace('隨身助手','PANG')
         changed=[]
+        # This Harmony-only compatibility message is absent from Android's keys.
+        # Correct only its Traditional Chinese value from the canonical compatibility input.
+        if locale=='zh_Hant':
+            compatibility_path='scripts/eta-port/harmony-strings.json'
+            compatibility_bytes=(PROJECT/compatibility_path).read_bytes()
+            def unique_compatibility(pairs):
+                result={}
+                for k,v in pairs:
+                    if k in ('zh_Hant','eta_language_restart') and k in result:
+                        raise ValueError('Duplicate compatibility key '+k)
+                    result[k]=v
+                return result
+            compatibility=json.loads(compatibility_bytes,object_pairs_hook=unique_compatibility)
+            restart_value=compatibility['zh_Hant']['eta_language_restart']
+            if not isinstance(restart_value,str) or not restart_value.strip() or sum(r['name']=='eta_language_restart' for r in old)!=1:
+                raise ValueError('Missing exact Harmony language restart compatibility input')
         # Only actual shell keys with verified current PANG translations replace old text.
         # Remaining legacy resources stay available to unported pages; brand literals are corrected.
         for item in old:
@@ -148,6 +164,10 @@ def current_strings(root, output, check):
             oldValue=item['value']
             if key in desired: item['value']=strings[key]
             else: item['value']=brand(oldValue)
+            if locale=='zh_Hant' and key=='eta_language_restart':
+                if oldValue!='切换为跟随系统后，重新打开应用生效':
+                    raise ValueError('Unexpected fixed legacy language restart text')
+                item['value']=restart_value
             if key=='eta_port_about_license': item['value']='GPL-3.0'
             if key=='eta_port_about_title': item['value']={'base':'基于 PANG 移植','en_US':'Ported from PANG','zh_Hant':'基於 PANG 移植'}[locale]
             if item['value'] != oldValue: changed.append(key)
@@ -165,6 +185,9 @@ def current_strings(root, output, check):
         emit_json(output/(rootPath+'pang_string.json'),{'string':[{'name':k,'value':strings[k]} for k in additional]},check)
         report[locale]={'sourceStrings':len(strings),'sourcePlurals':len(plurals),'updatedExisting':sorted(changed),
                         'newShellKeys':additional,'omittedUnsupported':excluded,'sourceInputs':inputs}
+        if locale=='zh_Hant':
+            report[locale]['compatibilityCorrection']={'key':'eta_language_restart','source':compatibility_path,
+                'sha256':hashlib.sha256(compatibility_bytes).hexdigest(),'legacyCommit':LEGACY,'value':restart_value}
     return report
 
 
@@ -248,7 +271,7 @@ def generate(root, output, check):
     write_tokens(root,output,check)
     # PANG's exact Material Symbols source encodes viewport and translateY. No redraw.
     symbols=read(SOURCE_SYMBOLS).decode()
-    selected={'Menu','Search','Chat','ChatFilled','Add','ArrowUpward','Close','MoreHoriz','Settings','Folder','FolderFilled','Computer','ComputerFilled','Check','ChevronLeft','KeyboardArrowDown','KeyboardArrowRight','Description','History','Memory','Smartphone','Mic','Stop','Task','TaskAlt','MenuBook','MenuBookFilled','Code','Image','ImageFilled','Delete','Edit','ContentCopy','CheckCircle','AttachFile','ArrowForward','ArrowDownward'}
+    selected={'Menu','Search','Chat','ChatFilled','Add','ArrowUpward','Close','MoreHoriz','Settings','Folder','FolderFilled','Computer','ComputerFilled','Check','ChevronLeft','KeyboardArrowDown','KeyboardArrowRight','Description','History','Memory','Smartphone','Mic','Stop','Task','TaskAlt','MenuBook','MenuBookFilled','Code','Image','ImageFilled','Delete','Edit','ContentCopy','CheckCircle','AttachFile','ArrowForward','ArrowDownward','NeurologyFilled','ExtensionFilled','SmartphoneFilled','MicFilled','VerifiedUserFilled','PaletteFilled','InfoFilled','InsightsFilled','EditSquare','Schedule','Bolt','CheckCircleFilled'}
     rows=[]
     for name,extent,dy,mirror,paths in re.findall(r'val (\w+): ImageVector by symbol\("\w+", ([\d.]+)f, (-?[\d.]+)f, (true|false), listOf\((.+)\)\)',symbols):
         if name not in selected: continue

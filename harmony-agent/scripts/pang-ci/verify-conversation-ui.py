@@ -1,6 +1,11 @@
 """Pure validators for optional fixed local ALPHA/BETA conversation UI checks."""
 import json, re, sys
 BUNDLE = "com.example.harmonyagent"
+# Only the fixed synthetic labels are valid A2 row targets. The caller sends
+# the expected selector and the pinned CLI must echo that exact selector.
+ROW_SELECTORS = {f"id^=eta-conversation-row-,desc={title},longClickable=true": title
+                 for title in ("PANG-Q1","PANG-ALPHA","PANG-BETA")}
+
 
 def original_completed(rounds, smoke, final_pid):
     lines = rounds.splitlines()
@@ -24,7 +29,7 @@ def original_completed(rounds, smoke, final_pid):
         raise ValueError("not the original live process")
     return "original_three_rounds_verified"
 
-def checked_window(report, kind="read"):
+def checked_window(report, kind="read", expected_selector=None):
     matches = report["matches"]
     if not isinstance(matches, list) or len(matches) != 1 or not isinstance(matches[0], dict):
         raise ValueError("exactly one matched element required")
@@ -35,8 +40,12 @@ def checked_window(report, kind="read"):
     if kind != "read" and node.get("disabled"):
         raise ValueError("disabled element")
     if kind == "row":
-        if not isinstance(node.get("id"), str) or not node["id"].startswith("eta-conversation-row-") or node.get("longClick") is not True:
-            raise ValueError("not the intended long-clickable conversation row")
+        expected_title = ROW_SELECTORS.get(expected_selector)
+        if (expected_title is None or report.get("selector") != expected_selector
+            or node.get("type") != "Row" or node.get("desc") != expected_title
+            or not isinstance(node.get("id"), str) or not node["id"].startswith("eta-conversation-row-")
+            or node.get("longClick") is not True):
+            raise ValueError("not the intended exact accessible long-clickable conversation row")
     elif kind not in ("read", "action"):
         raise ValueError("unknown verification mode")
     return win
@@ -46,7 +55,7 @@ def exact_absent(report):
         raise ValueError("selector not strictly absent")
     return "absent"
 
-def diagnostic(report, kind):
+def diagnostic(report, kind, expected_selector=None):
     # Fixed-selector counts and booleans only; no node text, id, raw content,
     # foreign identity, window value, or fault message.
     matches = report.get("matches") if isinstance(report, dict) else None
@@ -62,6 +71,11 @@ def diagnostic(report, kind):
                   and node["id"].startswith("eta-conversation-row-")]
     long_click = [node for node in enabled if node.get("longClick") is True]
     row = [node for node in has_prefix if node.get("longClick") is True]
+    expected_title = ROW_SELECTORS.get(expected_selector)
+    exact_desc = [node for node in enabled if expected_title is not None and node.get("desc") == expected_title]
+    exact_row_type = [node for node in enabled if node.get("type") == "Row"]
+    exact_row = [node for node in row if node.get("type") == "Row" and expected_title is not None
+                 and node.get("desc") == expected_title]
     # Only known fixed component type names can be recorded; other values are
     # aggregated, so no raw app labels, ids or foreign data are disclosed.
     known_types = ("Row","Column","Text","List","ListItem","Button","Search","TextInput","MenuItem")
@@ -69,7 +83,7 @@ def diagnostic(report, kind):
     node_types = {kind:count for kind,count in node_types.items() if count}
     node_types["other_or_missing"] = len(own)-sum(node_types.values())
     try:
-        exact_absent(report) if kind == "absent" else checked_window(report, kind)
+        exact_absent(report) if kind == "absent" else checked_window(report, kind, expected_selector)
         gate = True
     except (ValueError, TypeError, KeyError):
         gate = False
@@ -77,7 +91,9 @@ def diagnostic(report, kind):
             "visible_own_count":len(visible),"enabled_own_count":len(enabled),
             "own_window_count":len({node["windowId"] for node in visible}),
             "id_prefix_exact_count":len(has_prefix),"long_clickable_exact_count":len(long_click),
-            "long_row_own_count":len(row),"own_node_type_counts":node_types,"gate":gate}
+            "long_row_own_count":len(row),"row_type_exact_count":len(exact_row_type),
+            "desc_exact_count":len(exact_desc),"exact_title_row_count":len(exact_row),
+            "own_node_type_counts":node_types,"gate":gate}
 
 def main(args):
     mode, *rest = args
@@ -87,15 +103,15 @@ def main(args):
             print(original_completed(r.read(), s.read(), int(pid)))
         return
     if mode == "diagnostic":
-        kind, path = rest
+        kind, path, expected_selector = rest
         with open(path, encoding="utf-8") as f:
             report = json.load(f)
-        print(json.dumps(diagnostic(report, kind), separators=(",", ":")))
+        print(json.dumps(diagnostic(report, kind, expected_selector), separators=(",", ":")))
         return
-    path, = rest
+    path, expected_selector = rest
     with open(path, encoding="utf-8") as f:
         report = json.load(f)
-    print(exact_absent(report) if mode == "absent" else checked_window(report, mode))
+    print(exact_absent(report) if mode == "absent" else checked_window(report, mode, expected_selector))
 
 if __name__ == "__main__":
     main(sys.argv[1:])

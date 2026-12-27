@@ -15,7 +15,14 @@ export struct ProviderSection {
 @Component
 export struct ProviderBrandIcon {
   @Prop source:string='';@Prop model:string='';
-  build(){Image(modelBrandResource(this.model,this.source)||$r('app.media.ic_rounded_dns')).width(S.Dp24).height(S.Dp24).borderRadius(S.Dp24).objectFit(ImageFit.Contain).accessibilityLevel('no')}
+  build(){
+    if(modelBrandResource(this.model,this.source)!==null){
+      Image(modelBrandResource(this.model,this.source)!).width(S.Dp24).height(S.Dp24).borderRadius(S.Dp24).objectFit(ImageFit.Contain).accessibilityLevel('no')
+    }else{
+      Image($r('app.media.ic_rounded_dns')).width(S.Dp24).height(S.Dp24).borderRadius(S.Dp24).objectFit(ImageFit.Contain)
+        .fillColor($r('app.color.eta_preference_blue')).accessibilityLevel('no')
+    }
+  }
 }
 @Component
 export struct ProviderPage {
