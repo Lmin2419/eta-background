@@ -1,3 +1,4 @@
+import { receiveMcpAuthorization } from '../platform/McpAuthorization';
 import { StartupGuard } from '../platform/StartupGuard';
 // Ported startup/navigation from app/src/main/kotlin/io/github/mangi/eta/ui/app/StartupSplash.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -15,6 +16,7 @@ export default class EntryAbility extends UIAbility {
   private startup: StartupContentHost = new StartupContentHost();
   private receive(want: Want): void {
     if(StartupGuard.blocked)return;
+    if(want.uri&&receiveMcpAuthorization(want.uri))return;
     if(isShareAction(want.action)){
       acceptShare(this.context,FoundationHost.get(this.context).controller,want);
       return;

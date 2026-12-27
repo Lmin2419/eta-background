@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "mcp_auth_mode_oauth",
+      "value": "OAuth"
+    },
+    {
       "name": "mcp_host_calls",
       "value": "Call history"
     },
@@ -55,6 +59,34 @@
     {
       "name": "mcp_host_token_regenerate_summary",
       "value": "Clients using the old token stop working immediately"
+    },
+    {
+      "name": "mcp_oauth_action_clear",
+      "value": "Clear authorization"
+    },
+    {
+      "name": "mcp_oauth_action_reauthorize",
+      "value": "Authorize again"
+    },
+    {
+      "name": "mcp_oauth_add_hint",
+      "value": "Adding opens your browser to sign in and approve access. Come back to PANG when you're done."
+    },
+    {
+      "name": "mcp_oauth_authorize_and_add",
+      "value": "Authorize and add"
+    },
+    {
+      "name": "mcp_oauth_client_id_optional",
+      "value": "Client ID (optional)"
+    },
+    {
+      "name": "mcp_oauth_status_authorized",
+      "value": "Authorized"
+    },
+    {
+      "name": "mcp_oauth_waiting_browser",
+      "value": "Waiting for the browser to finish. Come back to PANG when you're done."
     },
     {
       "name": "subagent_default_model",

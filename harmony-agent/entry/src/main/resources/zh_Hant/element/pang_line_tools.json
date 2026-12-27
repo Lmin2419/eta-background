@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "mcp_auth_mode_oauth",
+      "value": "瀏覽器授權"
+    },
+    {
       "name": "mcp_host_calls",
       "value": "呼叫記錄"
     },
@@ -55,6 +59,34 @@
     {
       "name": "mcp_host_token_regenerate_summary",
       "value": "使用舊權杖的用戶端將立即失效"
+    },
+    {
+      "name": "mcp_oauth_action_clear",
+      "value": "清除授權"
+    },
+    {
+      "name": "mcp_oauth_action_reauthorize",
+      "value": "重新授權"
+    },
+    {
+      "name": "mcp_oauth_add_hint",
+      "value": "新增時會開啟瀏覽器讓你登入並授權，完成後回到 PANG 就行。"
+    },
+    {
+      "name": "mcp_oauth_authorize_and_add",
+      "value": "授權並新增"
+    },
+    {
+      "name": "mcp_oauth_client_id_optional",
+      "value": "Client ID（可不填）"
+    },
+    {
+      "name": "mcp_oauth_status_authorized",
+      "value": "已授權"
+    },
+    {
+      "name": "mcp_oauth_waiting_browser",
+      "value": "正在等瀏覽器那邊完成授權，完成後回到 PANG。"
     },
     {
       "name": "subagent_default_model",

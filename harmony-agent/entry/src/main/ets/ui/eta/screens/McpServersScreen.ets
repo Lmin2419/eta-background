@@ -46,7 +46,7 @@ export struct McpServersScreen {
  @Builder private serverSettings(server:McpServer){Column(){
   EtaSwitchPreference({title:$r('app.string.mcp_enable_server'),summary:server.url,checked:server.enabled,isEnabled:!this.state.mcp.working,onCheckedChange:(value:boolean)=>{void this.controller?.mcp?.setEnabled(value);}})
   EtaPreferenceDivider({hasLeading:false})
-  EtaArrowPreference({title:$r('app.string.mcp_update_token'),summary:server.authorizationType==='bearer'?$r('app.string.mcp_token_configured'):$r('app.string.mcp_no_authentication'),isEnabled:!this.state.mcp.working,onAction:()=>this.controller?.mcp?.show('token')})
+  EtaArrowPreference({title:$r('app.string.mcp_update_token'),summary:server.authorizationType==='oauth'?$r('app.string.mcp_oauth_status_authorized'):server.authorizationType==='bearer'?$r('app.string.mcp_token_configured'):$r('app.string.mcp_no_authentication'),isEnabled:!this.state.mcp.working,onAction:()=>this.controller?.mcp?.show('token')})
  }}
  private toolSummary(tool:McpTool):ResourceStr{return tool.description.trim()?tool.description:tool.readOnlyHint===true?$r('app.string.mcp_read_only_tool'):$r('app.string.mcp_may_modify_data');}
  @Builder private tools(server:McpServer){Column(){
