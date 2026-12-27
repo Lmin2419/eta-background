@@ -22,7 +22,7 @@ export struct ToolsPages {
         McpHostSettings({controller:this.controller,showCalls:this.name==='McpServerCalls'})
       }
       if(this.name==='Subagents'){SubagentSettings({controller:this.controller})}
-      if(this.name==='Skills'){BundledSkillCatalogScreen({store:this.controller?.ports.activeSkills,
+      if(this.name==='Skills'){BundledSkillCatalogScreen({userStore:this.controller?.ports.userSkills,store:this.controller?.ports.activeSkills,
         registerBack:(handler:()=>boolean)=>this.controller?.navigation.linePages.attachBack(handler)??(()=>{}),onBack:()=>{this.controller?.back();}})}
     }.width('100%').height('100%')
   }

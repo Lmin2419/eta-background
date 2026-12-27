@@ -1,0 +1,63 @@
+// User-selected ZIP packages contribute instructions only after an explicit switch.
+import { ImportedSkill,UserSkills } from '../../../core/pang/tools/userSkills';
+import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
+import { EtaTextButton } from '../../eta/components/EtaControls';
+import { EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
+import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
+
+@Component
+export struct UserSkillSettings {
+  store:UserSkills|undefined=undefined;
+  @State private rows:ImportedSkill[]=[];
+  @State private busy:boolean=false;
+  @State private notice:ResourceStr='';
+  @State private review:ImportedSkill|null=null;
+  @State private deleting:boolean=false;
+  aboutToAppear():void{this.rows=this.store?.list()||[];}
+  private async selectFile():Promise<void>{
+    if(this.busy||!this.store)return;
+    this.busy=true;this.notice='';this.deleting=false;
+    try{this.review=await this.store.pick();}
+    catch(_){this.notice=$r('app.string.state_unable_to_read_skill_pack_a53563');}
+    finally{this.busy=false;}
+  }
+  private async change(id:string,value:ImportedSkill|boolean|null):Promise<void>{
+    if(this.busy||!this.store)return;
+    this.busy=true;this.notice='';
+    try{
+      await this.store.change(id,value);
+      this.rows=this.store.list();this.review=null;
+      this.notice=value===null?$r('app.string.state_skill_has_been_deleted_34c29b'):$r('app.string.speech_saved');
+    }catch(_){this.notice=$r('app.string.state_unable_to_update_skills_04e56c');}
+    finally{this.busy=false;}
+  }
+  @Builder private row(item:ImportedSkill){
+    Column(){
+      EtaSwitchPreference({title:item.name,summary:item.description,checked:item.active,isEnabled:!this.busy,
+        onCheckedChange:(v:boolean)=>{void this.change(item.id,v);}})
+      EtaTextButton({text:$r('app.string.ui_delete_user_skills_f319a9'),onAction:()=>{this.deleting=true;this.review=item;}})
+    }.width('100%')
+  }
+  build(){
+    Column({space:S.Dp8}){
+      EtaPreferenceGroupTitle({title:$r('app.string.ui_user_skills_748e7f')})
+      if(this.notice!==''){Text(this.notice).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))}
+      if(this.review){
+        Text(this.review.name).fontSize(F.Body1).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary'))
+        Text(this.deleting?$r('app.string.skills_delete_summary',this.review.name):this.review.description).fontColor($r('app.color.pang_text_primary'))
+        if(!this.deleting){
+          Scroll(){Text(this.review.instructions).width('100%').fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))}
+            .constraintSize({maxHeight:200}).width('100%')
+        }
+        Row(){
+          EtaTextButton({text:$r('app.string.action_cancel'),onAction:()=>{this.review=null;}})
+          EtaTextButton({text:!this.deleting&&this.rows.some((i:ImportedSkill)=>i.id===this.review?.id)?$r('app.string.skills_replace'):$r('app.string.action_confirm'),
+            primary:true,onAction:()=>{if(this.review)void this.change(this.review.id,this.deleting?null:this.review);}})
+        }
+      }else{
+        EtaTextButton({text:$r('app.string.skills_import_zip'),onAction:()=>{void this.selectFile();}})
+        ForEach(this.rows,(item:ImportedSkill)=>{this.row(item)},(item:ImportedSkill)=>JSON.stringify([item.id,item.active,item.description]))
+      }
+    }.width('100%').padding(S.Dp12).enabled(!this.busy)
+  }
+}

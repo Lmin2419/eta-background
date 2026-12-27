@@ -1,3 +1,5 @@
+import { UserSkills } from '../core/pang/tools/userSkills';
+import { importSkill } from './ImportSkill';
 import { LocalMcp } from '../core/pang/tools/localMcp';
 import { LocalMcpSocket } from './LocalMcpSocket';
 import { chatBrowser } from '../core/pang/tools/chatBrowser';
@@ -96,6 +98,7 @@ export class FoundationHost {
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
+      userSkills:new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context)),
       activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
         textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
@@ -159,6 +162,7 @@ export class FoundationHost {
       await this.runtimePreferences.load();
       try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
       try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
+      try{await this.controller.ports.userSkills?.load();}catch(_){this.diagnostics.record('app','恢复用户技能失败','');}
       try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
       await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');

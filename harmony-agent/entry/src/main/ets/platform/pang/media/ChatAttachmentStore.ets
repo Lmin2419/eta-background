@@ -67,7 +67,7 @@ async function copySelection(uri:string,path:string):Promise<void>{
   }finally{await fs.close(file);}
 }
 
-class DocumentCodec implements OfficeCodec {
+export class DocumentCodec implements OfficeCodec {
   decode(bytes:Uint8Array):string{
     const encoding=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':'utf-8';
     return util.TextDecoder.create(encoding,{fatal:true}).decodeToString(bytes);

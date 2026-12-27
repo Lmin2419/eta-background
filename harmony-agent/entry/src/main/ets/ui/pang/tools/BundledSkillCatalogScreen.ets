@@ -1,3 +1,5 @@
+import { UserSkillSettings } from './UserSkillSettings';
+import { UserSkills } from '../../../core/pang/tools/userSkills';
 // Read-only portion of Android AgentSkillsScreen.kt / SkillSwitchRow.kt at bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ActiveSkills } from '../../../core/pang/tools/activeSkills';
@@ -10,6 +12,7 @@ import { SkillDirectory } from './SkillDirectory';
 
 @Component
 export struct BundledSkillCatalogScreen {
+  userStore:UserSkills|undefined=undefined;
   store:ActiveSkills|undefined=undefined;
   registerBack:(handler:()=>boolean)=>()=>void=()=>()=>{};
   private release:()=>void=()=>{};
@@ -47,6 +50,7 @@ export struct BundledSkillCatalogScreen {
           onCheckedChange:(value:boolean)=>{void this.toggle(item,value);}})
       },(item:SkillDirectoryItem)=>item.id)
     }
+    if(this.userStore){UserSkillSettings({store:this.userStore})}
   }
   @Builder private pageContent(){
     if(this.managing){this.switches()}else{
