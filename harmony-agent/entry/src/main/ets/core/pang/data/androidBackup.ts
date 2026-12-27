@@ -116,7 +116,7 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const name=text(g.name);
     if(name!==name.trim()||!name||Array.from(name).length>20||names.has(name.toLowerCase()))invalid();
     names.add(name.toLowerCase());
-    return {id:text(g.id),name,createdAt:time(g.created_at,now),updatedAt:time(g.updated_at,now)};
+    return {id:text(g.id),name,instructions:text(g.instructions),createdAt:time(g.created_at,now),updatedAt:time(g.updated_at,now)};
   });
   const perChat=new Map<string,JsonObject[]>();
   for(const m of ordered(doc.messages,'sortIndex')){
@@ -212,7 +212,7 @@ export async function writeAndroidBackup(chats:ConversationDocument,profiles:Pro
       modelId:modelIds.get(JSON.stringify([c.profileId,model]))||null,group_id:c.projectId,archived_at:c.archived?c.updatedAt:null,
       pinned_at:c.pinned?c.updatedAt:null};
   });
-  const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
+  const conversationGroups=(chats.projects||[]).map((g,index)=>({id:g.id,name:g.name,instructions:g.instructions||'',sort_order:index,created_at:g.createdAt,updated_at:g.updatedAt}));
   const characters=roles.map(r=>({id:r.id,name:r.name,cardJson:JSON.stringify({name:r.name,description:r.description}),createdAt:now,updatedAt:now}));
   const raw=JSON.stringify({format:'eta-backup',schemaVersion:6,exportedAt:now,providers,conversations,conversationGroups,
     selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,

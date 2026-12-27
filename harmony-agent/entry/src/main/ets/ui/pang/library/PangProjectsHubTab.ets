@@ -1,4 +1,4 @@
-// Android ProjectsHubTab.kt @ bc970716, theme-only local projects. No filesystem or model actions.
+// Android ProjectsHubTab.kt @ bc970716, project metadata and guidance.
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalProjectDeletionTarget,LocalProjectMoveDirection,LocalProjectOrderTarget,localProjectDeletionTarget,localProjectOrderTarget,projectOrderAfterMove } from '../../../core/eta/presentation/localProjects';
 import { ProjectHubCard,ProjectHubChat,ProjectHubManagementChat,projectHubCards,projectHubManagementChats,projectHubVisibleRows } from '../../../core/pang/library/projectHub';
@@ -6,8 +6,8 @@ import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../c
 @Component
 export struct PangProjectsHubTab {
   readSnapshot:()=>ConversationDocument|null=()=>null;
-  onCreate:(name:string)=>Promise<boolean>=async (_name:string)=>false;
-  onRename:(id:string,name:string)=>Promise<boolean>=async (_id:string,_name:string)=>false;
+  onCreate:(name:string,guidance:string)=>Promise<boolean>=async (_name:string)=>false;
+  onRename:(id:string,name:string,guidance:string)=>Promise<boolean>=async (_id:string,_name:string)=>false;
   onMove:(id:string,projectId:string|null)=>Promise<boolean>=async (_id:string,_projectId:string|null)=>false;
   @Prop deletionAvailable:boolean=false;
   onDelete:(target:LocalProjectDeletionTarget)=>Promise<boolean>=async (_target:LocalProjectDeletionTarget)=>false;
@@ -27,29 +27,30 @@ export struct PangProjectsHubTab {
   @State private deleteTarget:LocalProjectDeletionTarget|null=null;
   @State private orderTarget:LocalProjectOrderTarget|null=null;
   @State private activeId:string='';
+  @State private guidance:string='';
   @State private name:string='';
   private generation:number=0;
   aboutToAppear():void{this.generation++;this.busy=false;this.refresh();}
-  aboutToDisappear():void{this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;this.orderTarget=null;}
+  aboutToDisappear():void{this.generation++;this.cards=[];this.chats=[];this.expanded=[];this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.guidance='';this.deleteTarget=null;this.orderTarget=null;}
   private refresh():void{
     const d=this.readSnapshot();this.available=d!==null;this.cards=d?projectHubCards(d):[];this.chats=d?projectHubManagementChats(d):[];
     this.expanded=this.expanded.filter(id=>this.cards.some(c=>c.id===id));
   }
   private toggle(id:string):void{this.expanded=this.expanded.includes(id)?this.expanded.filter(item=>item!==id):this.expanded.concat([id]);}
-  private showCreate():void{if(!this.available||this.busy)return;this.activeId='';this.name='';this.orderTarget=null;this.failed=false;this.sheetMode='editor';this.sheetVisible=true;}
+  private showCreate():void{if(!this.available||this.busy)return;this.activeId='';this.name='';this.guidance='';this.orderTarget=null;this.failed=false;this.sheetMode='editor';this.sheetVisible=true;}
   private showMenu(card:ProjectHubCard):void{
-    if(this.busy)return;this.activeId=card.id;this.name=card.name;this.failed=false;this.sheetMode='menu';this.sheetVisible=true;
+    if(this.busy)return;this.activeId=card.id;this.name=card.name;this.guidance=this.readSnapshot()?.projects?.find(p=>p.id===card.id)?.instructions||'';this.failed=false;this.sheetMode='menu';this.sheetVisible=true;
     const document=this.readSnapshot(),target=document?localProjectOrderTarget(document,card.id):null;
     // Only enable order changes for the actual order the user sees, never a newer hidden list.
     this.orderTarget=target&&target.name===card.name&&target.orderedIds.length===this.cards.length&&
       this.cards.every((visible,index)=>visible.id===target.orderedIds[index])?target:null;
   }
-  private cancelSheet():void{if(this.busy)return;this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;this.orderTarget=null;this.failed=false;}
+  private cancelSheet():void{if(this.busy)return;this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.guidance='';this.deleteTarget=null;this.orderTarget=null;this.failed=false;}
   private validName():boolean{return this.name.trim().length>0&&this.name.trim().length<=80;}
   private async perform(action:()=>Promise<boolean>,close:boolean):Promise<void>{
     if(this.busy||!this.available)return; const generation=this.generation;
     this.busy=true;this.failed=false;
-    try{const ok=await action();if(generation!==this.generation)return;this.failed=!ok;if(ok){this.refresh();if(close){this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.deleteTarget=null;this.orderTarget=null;}}}
+    try{const ok=await action();if(generation!==this.generation)return;this.failed=!ok;if(ok){this.refresh();if(close){this.sheetVisible=false;this.sheetMode='';this.activeId='';this.name='';this.guidance='';this.deleteTarget=null;this.orderTarget=null;}}}
     catch(_){if(generation===this.generation)this.failed=true;}
     finally{if(generation===this.generation)this.busy=false;}
   }
@@ -74,7 +75,7 @@ export struct PangProjectsHubTab {
     if(this.busy||!this.deletionAvailable||this.sheetMode!=='delete'||!target||target.id!==this.activeId)return;
     void this.perform(()=>this.onDelete(target),true);
   }
-  private saveProject():void{if(!this.validName()||this.busy)return;const id=this.activeId,name=this.name.trim();void this.perform(()=>id?this.onRename(id,name):this.onCreate(name),true);}
+  private saveProject():void{if(!this.validName()||this.busy)return;const id=this.activeId,name=this.name.trim();void this.perform(()=>id?this.onRename(id,name,this.guidance):this.onCreate(name,this.guidance),true);}
   private moveChat(chat:ProjectHubChat):void{if(chat.running||this.busy||!this.cards.some(c=>c.id===this.activeId))return;const id=this.activeId;void this.perform(()=>this.onMove(chat.id,chat.projectId===id?null:id),false);}
   private openManagementChat(chat:ProjectHubManagementChat):void{if(this.busy||chat.projectId!==this.activeId||!this.cards.some(c=>c.id===this.activeId))return;void this.perform(()=>this.onOpenSource(chat.id),true);}
   private countText(count:number):ResourceStr{
@@ -89,7 +90,11 @@ export struct PangProjectsHubTab {
   @Builder private empty(){Column({space:8}){
       Row(){Image($r('app.media.pang_symbol_folder')).width(26).height(26).fillColor($r('app.color.pang_text_secondary'))}.width(56).height(56).justifyContent(FlexAlign.Center).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
       Text($r('app.string.projects_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+      Text($r('app.string.project_instructions_label')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+    TextArea({text:this.guidance,placeholder:$r('app.string.project_instructions_placeholder')})
+      .fontSize(T.Body).constraintSize({minHeight:72,maxHeight:128}).maxLength(16000).backgroundColor($r('app.color.pang_surface'))
+      .borderRadius(R.Md).id('project-hub-instructions').enabled(!this.busy).onChange((value:string)=>{this.guidance=value;})
+    Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
       Button($r('app.string.project_create')).fontSize(T.Body).backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button')).height(44).id('project-hub-empty-create').enabled(this.available&&!this.busy).onClick(()=>{this.showCreate()})
     }.width('100%').padding({top:48,left:24,right:24})}
   @Builder private chatRow(row:ProjectHubChat){Row(){Text(row.title).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})}.width('100%').constraintSize({minHeight:44}).padding({left:62,right:16,top:8,bottom:8}).id('project-hub-chat-'+row.id).onClick(()=>{if(!this.busy)void this.perform(()=>this.onOpenSource(row.id),false);})}
@@ -109,6 +114,10 @@ export struct PangProjectsHubTab {
     Text(this.activeId?$r('app.string.project_edit'):$r('app.string.project_create')).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
     Text($r('app.string.project_name_label')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
     TextInput({text:this.name,placeholder:$r('app.string.project_name_placeholder')}).fontSize(T.Body).height(48).maxLength(80).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md).id('project-hub-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
+    Text($r('app.string.project_instructions_label')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
+    TextArea({text:this.guidance,placeholder:$r('app.string.project_instructions_placeholder')})
+      .fontSize(T.Body).constraintSize({minHeight:72,maxHeight:128}).maxLength(16000).backgroundColor($r('app.color.pang_surface'))
+      .borderRadius(R.Md).id('project-hub-instructions').enabled(!this.busy).onChange((value:string)=>{this.guidance=value;})
     Text($r('app.string.project_working_dir_none_hint')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
     Button(this.activeId?$r('app.string.action_save'):$r('app.string.project_create_confirm')).fontSize(T.Body).height(48).width('100%').fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).enabled(this.name.trim().length>0&&!this.busy).id('project-hub-save').onClick(()=>{this.saveProject()})
   }

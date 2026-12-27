@@ -55,6 +55,14 @@
     {
       "name": "project_delete_failed",
       "value": "Could not delete project"
+    },
+    {
+      "name": "project_instructions_label",
+      "value": "Project instructions (optional)"
+    },
+    {
+      "name": "project_instructions_placeholder",
+      "value": "Background, conventions, tone…"
     }
   ]
 }

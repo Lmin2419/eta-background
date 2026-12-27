@@ -14,3 +14,5 @@ eta_move_group_down
 character_action_favorite
 character_action_unfavorite
 character_error_favorite
+project_instructions_label
+project_instructions_placeholder

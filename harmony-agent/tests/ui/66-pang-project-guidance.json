@@ -1,0 +1,14 @@
+{"name":"66-pang-project-guidance","page":"pages/FoundationPreview","steps":[
+  {"waitFor":{"id":"pang-hub-tab-projects"},"timeout":20},
+  {"tap":{"id":"pang-hub-tab-projects"}},
+  {"tap":{"id":"project-hub-empty-create"}},
+  {"tap":{"id":"project-hub-name"},"expectChange":false},
+  {"type":"fixture"},
+  {"tap":{"id":"project-hub-instructions"}},
+  {"type":"short answer"},
+  {"tap":{"id":"project-hub-save"}},
+  {"waitFor":{"text":"fixture"}},
+  {"tap":{"a11y":"fixture 的更多操作"}},
+  {"tap":{"id":"project-hub-edit"}},
+  {"expect":{"id":"project-hub-instructions","text":"short answer"}}
+]}

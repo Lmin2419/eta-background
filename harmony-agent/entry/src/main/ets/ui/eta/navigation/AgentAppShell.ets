@@ -218,7 +218,7 @@ export struct AgentAppShell {
           // Legacy navigation identity can still be restored, but renders the same model-line page.
           else if (name === 'PangUsage') { ModelPages({state:this.state,controller:this.controller,name:'Usage'}) }
           else if (name === 'PangLocalDiagnostics') { DataPages({state:this.state,controller:this.controller,name:'LocalDiagnostics'}) }
-          else if (name === 'PangProjects') { PangProjectsHubTab({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), deletionAvailable:this.state.ready&&!!this.controller,onDelete:(target:LocalProjectDeletionTarget)=>this.deleteProject(target),reorderAvailable:this.state.ready&&!!this.controller,onReorder:(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection)=>this.reorderProject(target,direction),onOpenSource: (id:string) => this.openGallerySource(id),newChatAvailable:this.state.ready&&!!this.controller,onNewConversationInProject:async (id:string):Promise<boolean>=>await (this.controller?.newConversationInLocalProject(id)??Promise.resolve(false)) }) }
+          else if (name === 'PangProjects') { PangProjectsHubTab({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string,guidance:string) => this.createProject(name,guidance), onRename: (id:string,name:string,guidance:string) => this.renameProject(id,name,guidance), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), deletionAvailable:this.state.ready&&!!this.controller,onDelete:(target:LocalProjectDeletionTarget)=>this.deleteProject(target),reorderAvailable:this.state.ready&&!!this.controller,onReorder:(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection)=>this.reorderProject(target,direction),onOpenSource: (id:string) => this.openGallerySource(id),newChatAvailable:this.state.ready&&!!this.controller,onNewConversationInProject:async (id:string):Promise<boolean>=>await (this.controller?.newConversationInLocalProject(id)??Promise.resolve(false)) }) }
           else if (name === 'PangGallery') { DataPages({state:this.state,controller:this.controller,name:'ArtifactLibrary',readSnapshot:()=>this.gallerySnapshot(),onOpenSource:(id:string)=>this.openGallerySource(id),attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync)}) }
           else if (name === 'PangTasks') { TasksPages({state:this.state,controller:this.controller,name:'Tasks'}) }
           else if (name === 'PangProbe') { PangTrialScreen({ preview: this.preview, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: () => { this.controller?.back(); } }) }
@@ -259,14 +259,14 @@ export struct AgentAppShell {
     await c.selectConversation(id);
     return c.ports.chats.selectedId === id && c.navigation.screen === 'chat';
   }
-  private async createProject(name:string):Promise<boolean> {
+  private async createProject(name:string,guidance:string):Promise<boolean> {
     const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
-    const id=await c.ports.chats.createLocalProject(name);
+    const id=await c.ports.chats.createLocalProject(name,guidance);
     return c.ports.chats.snapshot().projects?.some(p=>p.id===id)===true;
   }
-  private async renameProject(id:string,name:string):Promise<boolean> {
+  private async renameProject(id:string,name:string,guidance:string):Promise<boolean> {
     const c=this.controller;if(!c||!this.state.ready||this.state.busy)return false;
-    await c.ports.chats.renameLocalProject(id,name);
+    await c.ports.chats.renameLocalProject(id,name,guidance);
     return c.ports.chats.snapshot().projects?.some(p=>p.id===id)===true;
   }
   private async reorderProject(target:LocalProjectOrderTarget,direction:LocalProjectMoveDirection):Promise<boolean> {

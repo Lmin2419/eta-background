@@ -55,6 +55,14 @@
     {
       "name": "project_delete_failed",
       "value": "删除项目失败"
+    },
+    {
+      "name": "project_instructions_label",
+      "value": "项目说明（可选）"
+    },
+    {
+      "name": "project_instructions_placeholder",
+      "value": "背景、约定、口吻……"
     }
   ]
 }
