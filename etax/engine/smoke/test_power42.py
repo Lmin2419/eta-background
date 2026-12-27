@@ -184,3 +184,11 @@ class PowerTest(unittest.TestCase):
             self.assertEqual(prepare.call_count, 10)
             self.assertEqual(trial.call_count, 10)
             note.assert_any_call(stage="cleanup-failed", n=10, previousVisible=True)
+
+    def test_bound_role_and_session_delivery_are_different(self):
+        role = "  mBound=true mService=private\n"
+        self.assertEqual(lab.session_binding(role), dict(sessionServiceBound=None, sessionDelivered=None))
+        pending = role + "  Active session:\n    mShown=true\n    mService=object@1234\n    mSession=null\n"
+        self.assertEqual(lab.session_binding(pending), dict(sessionServiceBound=True, sessionDelivered=False))
+        actual = pending.replace("mSession=null", "mSession=binder@abcd") + "  Other:\n    mSession=null"
+        self.assertEqual(lab.session_binding(actual), dict(sessionServiceBound=True, sessionDelivered=True))

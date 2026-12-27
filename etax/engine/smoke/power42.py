@@ -228,6 +228,19 @@ def lock_ready(policy):
         "showing=true", "screenState=SCREEN_STATE_ON", "interactiveState=INTERACTIVE_STATE_AWAKE"))
 
 
+def session_binding(raw):
+    # VoiceInteractionManagerServiceImpl also prints a separate mService for
+    # the default voice role. Only the indented Active session block is relevant.
+    fields = {}
+    block = re.search(r"(?m)^  Active session:[ \t]*\r?\n((?:    [^\n]*(?:\n|$))+)", raw)
+    if block:
+        for line in block[1].splitlines():
+            item = re.fullmatch(r"    (mService|mSession)=(\S+)", line)
+            if item:
+                fields[item[1]] = item[2] != "null"
+    return dict(sessionServiceBound=fields.get("mService"), sessionDelivered=fields.get("mSession"))
+
+
 def diagnostic_state():
     # No window titles, event payloads, URIs or dump strings leave memory.
     service = shell("dumpsys", "voiceinteraction")
@@ -296,6 +309,8 @@ def trial(group, number, short=False):
         len(ids) == 1 and initial and final and 790 <= held <= 900 and
         first is not None and 0 <= first - start <= limit)
     evidence = diagnostic_state() if group == "locked" or not ok else {}
+    if group == "boot" and not ok:
+        evidence.update(session_binding(shell("dumpsys", "voiceinteraction")))
     if fallback:
         evidence["explanationCount"] = len(explanation)
         ok = ok and ids == explanation
@@ -390,7 +405,7 @@ def prepare(group):
         boot_ready(launcher_package())
         require(not windows(True), "previous-window-still-visible")
         record(stage="unopened-boot", boot=int(setting("global", "boot_count")),
-               launcherVisible=True, bootBarrier=True)
+               launcherVisible=True, bootBarrier=True, mainProcessPresent=bool(pid()))
     elif group in ("foreground", "background", "killed"):
         require("Status: ok" in shell("am", "start", "-W", "-n", MAIN, timeout=45), "start-failed")
         wait(lambda: re.search(r"(?:ResumedActivity|topResumedActivity).*" + re.escape(APP),
