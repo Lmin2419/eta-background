@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.app.hub.homeTouchHeight
 import io.github.mangi.eta.ui.components.EtaAnimatedContent
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.label
@@ -392,7 +393,7 @@ internal fun AgentOverlayCapsule(
             if (active && state.status != AgentOverlayStatus.Stopping) {
                 StopShortcut(stop, visible = !inside) { confirm = true }
             }
-            Box(Modifier.size(48.dp).clip(CircleShape)
+            Box(Modifier.size(homeTouchHeight()).clip(CircleShape)
                 .combinedClickable(role = Role.Button, onLongClickLabel = stop.takeIf { !inside },
                     onLongClick = if (inside) null else ({ confirm = true }),
                     onClick = {
@@ -461,12 +462,13 @@ internal fun AgentOverlayCapsule(
 /** 翻到内页时保留标题旁的宽度，避免标题换行让卡片跳高。淡出开始就撤下点击和读屏入口。 */
 @Composable
 private fun StopShortcut(label: String, visible: Boolean, onClick: () -> Unit) {
+    val touch = homeTouchHeight()
     val ink = animateFloatAsState(if (visible) 1f else 0f, EtaTheme.motion.morph(), label = "capsule_stop")
     val action = if (visible) Modifier.clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }
     else Modifier.clearAndSetSemantics { hideFromAccessibility() }
     Box(
-        Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).graphicsLayer { alpha = ink.value }
+        Modifier.widthIn(min = touch).heightIn(min = touch).graphicsLayer { alpha = ink.value }
             .clip(CircleShape).then(action).padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -582,7 +584,7 @@ private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, 
 private fun CapsuleAction(label: Int, modifier: Modifier, primary: Boolean = false, onClick: () -> Unit) {
     val colors = EtaTheme.colors
     val name = stringResource(label)
-    Box(modifier.heightIn(min = 48.dp).clip(CircleShape)
+    Box(modifier.heightIn(min = homeTouchHeight()).clip(CircleShape)
         .background(if (primary) colors.primaryButton else colors.controlFill)
         .clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = name }.padding(horizontal = 8.dp, vertical = 8.dp),
