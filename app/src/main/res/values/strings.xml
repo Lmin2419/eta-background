@@ -1686,7 +1686,7 @@
     <string name="desktop_loading">Loading from the computer…</string>
     <string name="desktop_action_unsupported">Not available for computer sessions yet</string>
     <string name="desktop_pairing_code">Pairing code</string>
-    <string name="desktop_pairing_hint">Paste the pxp:// code printed by the server setup script. It fills in the address, certificate fingerprint and token.</string>
+    <string name="desktop_pairing_hint">Ask your admin for the pxp:// code or copy it from step ③ in the output of deploy/server/setup.sh.</string>
     <string name="desktop_paste_pair">Paste and connect</string>
     <string name="desktop_pair">Connect</string>
     <string name="desktop_pairing_invalid">Not a valid pairing code</string>

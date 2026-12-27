@@ -1582,7 +1582,7 @@
     <string name="desktop_loading">正在從電腦載入…</string>
     <string name="desktop_action_unsupported">電腦會話暫不支援這個操作</string>
     <string name="desktop_pairing_code">配對碼</string>
-    <string name="desktop_pairing_hint">貼上伺服器部署腳本列印的 pxp:// 配對碼，會自動填好位址、憑證指紋和 Token。</string>
+    <string name="desktop_pairing_hint">向管理員索取 pxp:// 配對碼，或從 deploy/server/setup.sh 輸出中的第 ③ 步複製。</string>
     <string name="desktop_paste_pair">貼上並連線</string>
     <string name="desktop_pair">連線</string>
     <string name="desktop_pairing_invalid">配對碼無效</string>
