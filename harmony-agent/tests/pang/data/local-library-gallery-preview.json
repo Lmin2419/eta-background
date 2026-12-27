@@ -1,0 +1,295 @@
+{
+  "name": "41-data-local-library-gallery",
+  "page": "pages/PangLocalLibraryPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",1588,\"table\"]"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-library-entry-[\"gallery-own-3\",\"web-run\",0,\"page\"]"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-library-entry-[\"gallery-own-3\",\"web-run\",88,\"graphic\"]"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-library-entry-[\"gallery-own-1\",\"archive-run\",0,\"chart\"]"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-library-day-2026-1-2"
+      }
+    },
+    {
+      "expect": {
+        "id": "pang-library-day-2026-1-1"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-day-2026-1-3"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Unclosed forbidden chart"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Deleted forbidden chart"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "Interrupted forbidden chart"
+      }
+    },
+    {
+      "screenshot": "all-two-dates"
+    },
+    {
+      "tap": {
+        "id": "pang-library-filter-web"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-entry-[\"gallery-own-3\",\"web-run\",0,\"page\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-library-entry-[\"gallery-own-3\",\"web-run\",88,\"graphic\"]"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-entry-[\"gallery-own-1\",\"archive-run\",0,\"chart\"]"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]"
+      }
+    },
+    {
+      "screenshot": "web-includes-graphic"
+    },
+    {
+      "tap": {
+        "id": "pang-library-filter-chart"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-entry-[\"gallery-own-1\",\"archive-run\",0,\"chart\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-entry-[\"gallery-own-3\",\"web-run\",0,\"page\"]"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]"
+      }
+    },
+    {
+      "screenshot": "archived-chart-retained"
+    },
+    {
+      "tap": {
+        "id": "pang-library-filter-image"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "没有找到符合条件的成品"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-entry-[\"gallery-own-1\",\"archive-run\",0,\"chart\"]"
+      }
+    },
+    {
+      "screenshot": "image-empty-real"
+    },
+    {
+      "tap": {
+        "id": "pang-library-filter-file"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "没有找到符合条件的成品"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-library-filter-table"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",1588,\"table\"]"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-library-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "CSV A"
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",1588,\"table\"]"
+      }
+    },
+    {
+      "screenshot": "table-title-search"
+    },
+    {
+      "tap": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-full-table",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "id": "pang-library-original"
+      }
+    },
+    {
+      "screenshot": "table-selected-native-sample"
+    },
+    {
+      "tap": {
+        "id": "pang-library-full-table",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "TEN-CSV"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "pang-local-artifact-full-body",
+        "contains": "LAST-CSV"
+      }
+    },
+    {
+      "screenshot": "table-full-native-raw"
+    },
+    {
+      "tap": {
+        "id": "pang-local-artifact-full-close",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-original",
+        "enabled": true
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-local-artifact-full-body"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-library-original",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-fixture-source-receipt",
+        "text": "Test-only persisted selected ID: gallery-own-2"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "actual-persisted-source-id-receipt"
+    },
+    {
+      "tap": {
+        "id": "pang-library-fixture-return"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-entry-[\"gallery-own-2\",\"table-run\",23,\"table\"]"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "returned-gallery"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-library-fixture-returned"
+      },
+      "timeout": 10
+    }
+  ]
+}

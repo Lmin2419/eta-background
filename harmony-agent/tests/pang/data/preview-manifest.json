@@ -1,0 +1,10 @@
+[
+  {
+    "file": "selected-csv-preview.json",
+    "page": "pages/PangSelectedCsvArtifactPreview"
+  },
+  {
+    "file": "local-library-gallery-preview.json",
+    "page": "pages/PangLocalLibraryPreview"
+  }
+]

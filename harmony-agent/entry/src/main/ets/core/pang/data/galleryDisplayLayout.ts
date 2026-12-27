@@ -3,13 +3,7 @@
 import type { ConversationDocument } from '../../conversations';
 import type { ArtifactKind, CatalogEntry, CatalogResult } from '../../eta/presentation/localArtifactCatalog';
 import { localGalleryView } from '../../eta/presentation/localGalleryView';
-export function libraryColumns(width: number): number { return !Number.isFinite(width)||width<300?1:width>=680?3:2; }
-/** ArkUI ForEach reuses an existing subtree by its key. The semantic date and
- * entry IDs remain stable; renderer keys change only when visible row metadata
- * or column membership changes, so a filter cannot keep an old captured row. */
-export function libraryRowRenderKey(row:readonly CatalogEntry[]):string {
-  return JSON.stringify(row.map(e=>[e.id,e.title,e.time]));
-}
+import { libraryColumns, libraryRowRenderKey } from './localLibraryGallery';
 export interface GalleryConversationDate { id:string; updatedAt:number|null }
 export interface GalleryDisplayRow { entries:CatalogEntry[]; columns:number; selected:boolean }
 export interface GalleryDisplayDay { key:string; time:number|null; rows:GalleryDisplayRow[] }
