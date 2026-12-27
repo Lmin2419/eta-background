@@ -286,7 +286,7 @@
     "36-pang-local-usage.json": {
       "name": "36-pang-local-usage",
       "original_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
-      "accepted_sha256": "e234c07c4faf4b94f9882fcdecf2ea267f1c402e35402284ccadf528ba8b9065",
+      "accepted_sha256": "092b40a8603e185677de15e27f7d1e24c9229617f77e64c3c507c9284fe83d9f",
       "lines": [
         "data",
         "model"
@@ -346,7 +346,7 @@
     "43-pang-known-usage.json": {
       "name": "43-pang-known-usage",
       "original_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
-      "accepted_sha256": "3346c6b2bd6ecf48c15afea738256ac4231e2c9ce5d1f27f862cc12a61a60a31",
+      "accepted_sha256": "07d2ddea892bc26c6f3e85fc69d35d8e998bf29671ed5a26be62d295c9425bae",
       "lines": [
         "data",
         "model"

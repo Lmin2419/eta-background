@@ -18,7 +18,7 @@ export const PANG_ROUTE_DECLARATIONS:readonly PangRouteDeclaration[] = Object.fr
 // 外壳里早先接好的几页；新页面不用加到这里，走 linePage。
 const EXISTING_LOCAL_BINDINGS:Readonly<Partial<Record<PangRouteDeclaration['name'],PangRouteDeclaration['existingLocalCallback']>>> = Object.freeze({
   Home:'home',Settings:'settings',AppearanceSettings:'appearance',Memory:'memory',
-  ModelProviders:'providers',ModelProviderDetail:'providerDetail',Usage:'localUsage',LocalDiagnostics:'localDiagnostics',
+  ModelProviders:'providers',ModelProviderDetail:'providerDetail',LocalDiagnostics:'localDiagnostics',
 });
 export function validPangRouteDeclarations(entries:readonly PangRouteDeclaration[]):boolean{
   const names=new Set(entries.map(e=>e.name));

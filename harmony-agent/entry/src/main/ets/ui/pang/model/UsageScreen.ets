@@ -79,7 +79,10 @@ export struct UsageScreen {
       this.counts(totals)
     }.width('100%').alignItems(HorizontalAlign.Start)
       .padding({left:P.Lg,right:P.Lg,bottom:P.Md}).id('pang-usage-today-card')
-      .onAreaChange((_old,area)=>{this.widthVp=Number(area.width)-P.Lg*2;})
+      .onAreaChange((_old,area)=>{
+        const width=Math.max(0,Number(area.width)-P.Lg*2);
+        if(Number.isFinite(width)&&width!==this.widthVp)this.widthVp=width;
+      })
   }
   @Builder private toggle(){
     Row({space:P.Xs}){
@@ -96,9 +99,11 @@ export struct UsageScreen {
   @Builder private selectedValue(summary:LocalUsageSummary){
     // Native captured builder arguments otherwise keep previous counters while the selected title updates.
     ForEach(selectedUsageEntries(summary,this.selected),(entry:UsageChartEntry)=>{
-      Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
-        .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).id('pang-usage-selected-day')
-      this.counts(entry.day.totals)
+      Column({space:P.Sm}){
+        Text($r('app.string.usage_day_value',this.dayLabel(entry),this.amount(entry.amount)))
+          .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).id('pang-usage-selected-day')
+        this.counts(entry.day.totals)
+      }.width('100%').alignItems(HorizontalAlign.Start).id('pang-usage-selected-summary')
     },(entry:UsageChartEntry)=>selectedUsageEntryKey(entry))
   }
   @Builder private bar(entry:UsageChartEntry,index:number){
@@ -137,7 +142,7 @@ export struct UsageScreen {
         this.selectedValue(summary)
         Row({space:P.Xxs}){
           ForEach(this.entries(summary),(entry:UsageChartEntry,index:number)=>{this.bar(entry,index)},(entry:UsageChartEntry)=>renderKey(entry.day.key,entry.day.totals))
-        }.width('100%')
+        }.width('100%').id('pang-usage-chart')
       }
     }.id('pang-usage-week-card').width('100%').alignItems(HorizontalAlign.Start).padding(P.Lg)
       .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)

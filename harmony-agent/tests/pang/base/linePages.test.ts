@@ -44,3 +44,19 @@ test('every settings row a line claims is a real Android row, has text, and appe
   assert.ok(shown.find(category=>category.key==='Models')?.sections[0].rows.includes('model_presets_title'));
   assert.ok(linePageSettingRows().includes('model_presets_title'));assert.equal(localSettingEntryCategory('model_presets_title'),'Models');
 });
+
+test('read-only Usage opens as a model-line page, rejects arguments and duplicate pushes, returns to exact settings root',()=>{
+  const navigation=new EtaShellNavigation();
+  navigation.push('settings');
+  const previous=navigation.eta.saveStack();
+  assert.equal(navigation.linePages.open('Usage','unexpected'),false);
+  assert.equal(navigation.linePages.open('Usage'),true);
+  assert.equal(navigation.linePages.open('Usage'),false);
+  assert.deepEqual(navigation.linePages.snapshot(),[{name:'Usage',argument:''}]);
+  assert.equal(navigation.eta.saveStack(),previous);
+  assert.equal(navigation.back(),true);
+  assert.equal(navigation.linePages.size,0);
+  assert.equal(navigation.screen,'settings');
+  assert.equal(navigation.localPanel,null);
+  assert.equal(navigation.eta.saveStack(),previous);
+});

@@ -21,7 +21,7 @@ import { PangTaskCenter } from '../../harmony/PangTaskCenter';
 import { PangTrialScreen } from '../../harmony/PangTrialScreen';
 import { LocalConversationImportScreen } from '../pages/import/LocalConversationImportScreen';
 import { PangProjectsScreen } from '../../harmony/PangProjectsScreen';
-import { PangUsageScreen } from '../../harmony/PangUsageScreen';
+import { ModelPages } from '../../pang/model/ModelPages';
 import { PangLocalDiagnosticsScreen } from '../../harmony/PangLocalDiagnosticsScreen';
 import { PangLocalRoleScreen } from '../../harmony/PangLocalRoleScreen';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
@@ -198,7 +198,8 @@ export struct AgentAppShell {
           else if (name === 'LocalConversationImport') { LocalConversationImportScreen({ state: this.state, controller: this.controller, onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangBackupInventory') { PangBackupInventoryScreen({ pickerEnabled: !this.preview && this.state.ready, onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangLocalRoles') { PangLocalRoleScreen({ repository: this.controller?.ports.localRoles??null, onBack: (): void => { this.controller?.back(); } }) }
-          else if (name === 'PangUsage') { PangUsageScreen({ readSnapshot: () => this.gallerySnapshot(), onBack: (): void => { this.controller?.back(); } }) }
+          // Legacy navigation identity can still be restored, but renders the same model-line page.
+          else if (name === 'PangUsage') { ModelPages({state:this.state,controller:this.controller,name:'Usage'}) }
           else if (name === 'PangLocalDiagnostics') { PangLocalDiagnosticsScreen({ appReady: this.state.ready, appBusy: this.state.busy, blurEnabled: this.state.appearance.blurEnabled, progressiveBlur: this.state.appearance.topBarBlurStyle === 'progressive', onBack: (): void => { this.controller?.back(); } }) }
           else if (name === 'PangProjects') { PangProjectsScreen({ readSnapshot: () => this.gallerySnapshot(), onCreate: (name:string) => this.createProject(name), onRename: (id:string,name:string) => this.renameProject(id,name), onMove: (id:string,projectId:string|null) => this.moveProjectConversation(id,projectId), onOpenSource: (id:string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); } }) }
           else if (name === 'PangGallery') { PangGalleryScreen({ readSnapshot: () => this.gallerySnapshot(), onOpenSource: (id: string) => this.openGallerySource(id), onBack: () => { this.controller?.back(); },attachFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }

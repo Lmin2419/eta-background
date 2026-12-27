@@ -280,7 +280,7 @@ export struct PangSettingsHome {
     Column(){ForEach(card,(key:PangSettingsCategoryKey)=>{this.categoryTile(key)},(key:PangSettingsCategoryKey)=>key)}
   }
   @Builder private usageRow(){
-    EtaArrowPreference({title:$r('app.string.pang_usage_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.controller?.navigate('localUsage')})
+    EtaArrowPreference({title:$r('app.string.pang_usage_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>{this.controller?.openLinePage('Usage');}})
   }
   @Builder private categorySections(category:PangSettingsCategory){
     ForEach(category.sections,(section:PangSettingsSection,index:number)=>{

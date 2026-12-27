@@ -1,6 +1,6 @@
 // Dedicated synthetic retained usage Previewer; not production main_pages.
 // Both actual repositories are preloaded local memory documents, no model/network/credentials.
-import { PangUsageScreen } from '../ui/harmony/PangUsageScreen';
+import { UsageScreen } from '../ui/pang/model/UsageScreen';
 import { usagePreviewFixture,USAGE_FIXTURE_DATE } from '../core/pang/model/usagePreviewFixture';
 import { registerEtaFonts } from '../platform/EtaFonts';
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../core/eta/tokens';
@@ -18,9 +18,9 @@ struct PangUsageCommonPreview {
   build(){
     Column({space:S.Dp12}){
       if(this.ready&&this.view==='recorded'){
-        PangUsageScreen({readSnapshot:()=>this.recorded.readSnapshot(),now:()=>USAGE_FIXTURE_DATE,onBack:()=>{this.view='host';}})
+        UsageScreen({readSnapshot:()=>this.recorded.readSnapshot(),now:()=>USAGE_FIXTURE_DATE,onBack:()=>{this.view='host';}})
       }else if(this.ready&&this.view==='empty'){
-        PangUsageScreen({readSnapshot:()=>this.empty.readSnapshot(),now:()=>USAGE_FIXTURE_DATE,onBack:()=>{this.view='host';}})
+        UsageScreen({readSnapshot:()=>this.empty.readSnapshot(),now:()=>USAGE_FIXTURE_DATE,onBack:()=>{this.view='host';}})
       }else if(this.ready){
         Text('2026-12-25 (synthetic)').fontSize(F.Body1).id('usage41-fixture-calendar')
         Text(String(this.recorded.readCount())).id('usage41-fixture-recorded-reads')
