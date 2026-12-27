@@ -155,10 +155,13 @@ class TaskPreviewActivityTest {
             .apply { isAccessible = true }.setBoolean(view, value)
         val sent = java.util.concurrent.CopyOnWriteArrayList<JSONObject>()
         val invoked = java.util.concurrent.CountDownLatch(1)
+        val releaseReply = java.util.concurrent.CountDownLatch(1)
         view.engine = { command, args ->
             if (command == "preview_foreground") {
                 sent += JSONObject(args)
                 invoked.countDown()
+                // The second tap must arrive while the first call is outstanding.
+                check(releaseReply.await(5, java.util.concurrent.TimeUnit.SECONDS))
             }
             """{"ok":false,"code":"HANDOVER_FAILED"}"""
         }
@@ -181,14 +184,37 @@ class TaskPreviewActivityTest {
             assertFalse(view.previewUi.handoffPending)
             assertTrue(sent.isEmpty())
             guard.setKeyguardLocked(false)
+            assertTrue(TaskPreviewRegistry.mainDisplayAvailable(view))
+            assertTrue(view.previewUi.frameReady)
+            set("expanded", false)
             view.performPreviewAction(action)
+            assertFalse(view.previewUi.handoffPending)
+            set("expanded", true)
+            view.previewUi.typing = true
             view.performPreviewAction(action)
-            assertTrue(view.previewUi.handoffPending)
+            assertFalse(view.previewUi.handoffPending)
+            assertTrue(sent.isEmpty())
+            view.previewUi.typing = false
+            view.performPreviewAction(action)
             shadowOf(Looper.getMainLooper()).idle()
-            assertTrue(invoked.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue("first foreground request", invoked.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue("pending while engine is busy", view.previewUi.handoffPending)
+            view.performPreviewAction(action)
+            assertTrue("double tap cannot clear pending", view.previewUi.handoffPending)
             assertEquals(72, sent.single().getInt("taskId"))
             assertEquals(7, sent.single().getJSONObject("expectedGeometry").getInt("displayId"))
+            releaseReply.countDown()
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (view.previewUi.handoffPending && System.nanoTime() < deadline) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
+            }
+            assertFalse(view.previewUi.handoffPending)
+            assertTrue(view.previewUi.inputFailed)
+            assertFalse(view.previewUi.frameReady)
+            view.performPreviewAction(action)
+            assertEquals("stale frame must not retry", 1, sent.size)
         } finally {
+            releaseReply.countDown()
             guard.setKeyguardLocked(false)
             view.displayFrame(null, null, "clear")
             activity.destroy()
