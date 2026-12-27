@@ -264,9 +264,9 @@ private fun CapsulePlacePreview(around: Boolean) {
         .testTag(if (around) "capsule_around" else "capsule_below"),
         contentAlignment = Alignment.TopCenter) {
         Spacer(Modifier.padding(top = if (around) 4.dp else 16.dp).size(24.dp, 8.dp)
-            .background(colors.textPrimary, pill))
+            .background(colors.accent, pill))
         Spacer(Modifier.padding(top = 6.dp).size(4.dp)
-            .background(if (around) colors.surfaceRaised else colors.textPrimary, pill))
+            .background(if (around) colors.onAccent else colors.textSecondary, pill))
     }
 }
 
