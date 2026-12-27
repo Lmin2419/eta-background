@@ -673,7 +673,8 @@ internal fun AgentConversationMessages(
             item(key = ChatBottomSentinelKey) {
                 // 新一轮停在顶部时，哨兵临时垫高一屏，让那条消息能滚到顶部。
                 val pinSpace = if (pinnedKey != null) with(LocalDensity.current) {
-                    (scrollState.layoutInfo.viewportSize.height).toDp()
+                    val viewport by remember(scrollState) { derivedStateOf { scrollState.layoutInfo.viewportSize.height } }
+                    viewport.toDp()
                 } else 0.dp
                 Spacer(
                     modifier = Modifier
