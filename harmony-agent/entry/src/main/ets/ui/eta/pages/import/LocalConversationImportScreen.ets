@@ -16,6 +16,8 @@ export struct LocalConversationImportScreen {
   @Prop state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
   onBack:()=>void=()=>{};
+  attachCanLeave:(check:()=>boolean)=>()=>void=(_check:()=>boolean)=>()=>{};
+  private releaseCanLeave:()=>void=()=>{};
   @State private source:ConversationImportSource='chatgpt';
   @State private preview:ImportTextPreview|undefined=undefined;
   @State private selecting:boolean=false;
@@ -25,9 +27,9 @@ export struct LocalConversationImportScreen {
   @State private problem:ResourceStr='';
   private generation:number=0;
   private disposed:boolean=false;
-  aboutToAppear():void{this.disposed=false;}
+  aboutToAppear():void{this.disposed=false;this.releaseCanLeave=this.attachCanLeave(()=>!this.saving);}
   aboutToDisappear():void{
-    this.disposed=true;this.generation++;this.preview=undefined;this.eligible=false;
+    this.disposed=true;this.releaseCanLeave();this.releaseCanLeave=()=>{};this.generation++;this.preview=undefined;this.eligible=false;
   }
   private current(token:number):boolean{return !this.disposed&&this.generation===token;}
   private invalidate():void{

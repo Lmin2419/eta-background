@@ -158,3 +158,15 @@ test('actual diagnostics line page independently requires About and returns to t
   assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});
   assert.equal(requests(),0);assert.deepEqual(chats.snapshot(),before);
 });
+
+test('actual backup page is the registered parent for two existing safe actions; route itself does not mutate data',async()=>{
+  const {c,chats,requests}=await fixture();const before=chats.snapshot();
+  c.navigate('settings');c.openSettingsCategory('About');
+  assert.equal(c.openLinePage('DataBackup','unexpected'),false);assert.equal(c.openLinePage('DataBackup'),true);
+  assert.deepEqual(c.snapshot().linePages,[{name:'DataBackup',argument:''}]);
+  let child=true;c.navigation.linePages.onBack(()=>{if(!child)return false;child=false;return true;});
+  c.back();assert.deepEqual(c.snapshot().linePages,[{name:'DataBackup',argument:''}]);
+  c.back();assert.deepEqual(c.snapshot().linePages,[]);
+  assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});
+  assert.equal(requests(),0);assert.deepEqual(chats.snapshot(),before);
+});

@@ -192,7 +192,7 @@ export struct AgentAppShell {
       Column() {
         this.error()
         Column() {
-          if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, controller:this.controller, page:linePageFromIdentity(name),readArtifactSnapshot:()=>this.gallerySnapshot(),onOpenArtifactSource:(id:string)=>this.openGallerySource(id),attachArtifactFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
+          if (linePageFromIdentity(name)) { PangLinePages({ state:this.state, pickerEnabled:!this.preview&&this.state.ready, controller:this.controller, page:linePageFromIdentity(name),readArtifactSnapshot:()=>this.gallerySnapshot(),onOpenArtifactSource:(id:string)=>this.openGallerySource(id),attachArtifactFullOwner:(back:()=>boolean,sync:()=>void)=>this.attachGalleryFullOwner(back,sync) }) }
           // Retain the existing typed provider navigation and editor lifecycle; all three
           // product destinations render the model line's real Android-port pages.
           else if (name === AppRouteName.ModelProviders || name === AppRouteName.ModelProviderDetail || name === AppRouteName.ModelProviderNew) { ModelPages({state:this.state,controller:this.controller,name:name}) }
