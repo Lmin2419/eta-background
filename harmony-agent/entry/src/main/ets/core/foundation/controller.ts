@@ -96,6 +96,7 @@ export interface FoundationDependencies {
   voice?:VoiceDevice;
   voicePreferences?:VoicePreferencesRepository;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
+  subagents?:import('../pang/tools/subagents').Subagents;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;
   toolSettings?:import('../pang/tools/toolSettings').ToolSettingsStore;
   chatNotifications?:import('../notices/chatNotifications').ChatNotifications;
@@ -172,7 +173,7 @@ export class FoundationController {
     this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
       if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
       return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
-    },()=>ports.activeSkills?.guidance()||'');
+    },()=>ports.activeSkills?.guidance()||'',ports.subagents);
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {
@@ -301,7 +302,7 @@ export class FoundationController {
         const keys=this.attachmentSet(target.id);
         this.queueStates.delete(target.id);this.edits.delete(target.id);
         if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
-        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.forgetAttachments(target.id,keys);
+        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.ports.subagents?.forget(target.id);await this.forgetAttachments(target.id,keys);
         if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');this.inputVersion++;
       }
       this.paneMutation=null;
@@ -680,7 +681,7 @@ export class FoundationController {
       if (this.runtime.active(id)) throw new Error('请先停止此会话的回复');
       const keys=this.attachmentSet(id);
       await this.ports.chats.remove(id);
-      this.runtime.forget(id);this.queueStates.delete(id);this.edits.delete(id);await this.forgetAttachments(id,keys);
+      this.runtime.forget(id);await this.ports.subagents?.forget(id);this.queueStates.delete(id);this.edits.delete(id);await this.forgetAttachments(id,keys);
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
       this.inputVersion++;
     });

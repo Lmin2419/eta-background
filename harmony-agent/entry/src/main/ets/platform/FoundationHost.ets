@@ -1,3 +1,4 @@
+import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
 import { ActiveSkills } from '../core/pang/tools/activeSkills';
 import { HarmonyVoiceDevice } from './VoiceDevice';
@@ -81,6 +82,7 @@ export class FoundationHost {
       voice:new HarmonyVoiceDevice(context),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
+      subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
       toolSettings,
       chatNotifications,
@@ -131,6 +133,7 @@ export class FoundationHost {
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       await this.runtimePreferences.load();
+      try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
       await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');

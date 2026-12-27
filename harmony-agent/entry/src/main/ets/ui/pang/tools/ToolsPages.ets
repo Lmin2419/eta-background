@@ -1,3 +1,4 @@
+import { SubagentSettings } from './SubagentSettings';
 import { ToolPreferences } from './ToolPreferences';
 // 工具线的页面都从这里挂出来，只有这条线改它。
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -16,6 +17,7 @@ export struct ToolsPages {
       if(this.name==='McpServers'||this.name==='McpServerDetail'){
         McpServersScreen({state:this.state,controller:this.controller,isDetail:this.name==='McpServerDetail'})
       }
+      if(this.name==='Subagents'){SubagentSettings({controller:this.controller})}
       if(this.name==='Skills'){BundledSkillCatalogScreen({store:this.controller?.ports.activeSkills,
         registerBack:(handler:()=>boolean)=>this.controller?.navigation.linePages.attachBack(handler)??(()=>{}),onBack:()=>{this.controller?.back();}})}
     }.width('100%').height('100%')
