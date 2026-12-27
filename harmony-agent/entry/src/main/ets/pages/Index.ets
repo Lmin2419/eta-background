@@ -124,7 +124,7 @@ struct Index {
   }
   build() {
     Column(){
-      if(this.diagnostics){PangLocalDiagnosticsScreen({onBack:()=>{this.diagnostics=false;}})}
+      if(this.diagnostics){PangLocalDiagnosticsScreen({safeMode:this.safe,onBack:()=>{this.diagnostics=false;}})}
       else if(this.safe){this.recovery()}
       else{
         PangAdaptiveWorkspace({showList:this.workspacePage()!=='none',preferredListVp:this.preferredVp,onResizeEnd:(width:number)=>this.resize(width),

@@ -42,7 +42,7 @@
     },
     {
       "name": "pang_local_diag_limits",
-      "value": "Repeated-crash safe mode is not implemented. The report is copied to the local clipboard, not sent automatically."
+      "value": "The app enters safe mode after two consecutive startup crashes. Reports stay on the local clipboard and are never sent automatically."
     }
   ]
 }

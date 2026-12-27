@@ -11,7 +11,7 @@ test('local self diagnostic report uses only version and explicit UI booleans, t
   assert.ok(Object.isFrozen(r));assert.doesNotMatch(r.report,/https?:|file:|Bearer|\/storage\//);
  }
  assert.match(localDiagnosticReport('1.0.0',1,true,false,'en').report,/App initialized: Yes\nApp operation in progress: No/);
- assert.match(localDiagnosticReport('1.0.0',1,true,false,'en').report,/Repeated-crash safe mode: not implemented/);
+ assert.match(localDiagnosticReport('1.0.0',1,true,false,'en').report,/^Repeated-crash safe mode: Inactive$/m);
 });
 test('unavailable or malformed bundle versions and invalid result data never copied as free text',()=>{
  for(const name of ['http://example.invalid', '1.2.3\nsynthetic secret', 'token=synthetic', '/storage/synthetic','1.2.3.4.5',null]){

@@ -270,7 +270,7 @@
     "34-pang-local-diagnostics.json": {
       "name": "34-pang-local-diagnostics",
       "original_sha256": "38332e498eff0a2358d7ddb4df4dd0fd5850d69b8723e69b2713731ac5478da5",
-      "accepted_sha256": "d2f6e6e6cb83bc004e8582764aa855a76e904c12614b54a7c9d39b06d4444572",
+      "accepted_sha256": "6239f59e54d663b7b7f16ff23c27888caa306d925cc69dd69bbd9c28f674fb49",
       "lines": [
         "shell",
         "data"
@@ -408,7 +408,7 @@
         "base",
         "data"
       ],
-      "accepted_sha256": "419737a3ff87d6332a26b37450d6ada4e10c6dea37da936c5371d9988459d4f7"
+      "accepted_sha256": "04a2e06e951ae54a3b1d658ebec69c2f794af9004be369464361f2f5a2a336d5"
     },
     "58-pang41-existing-gallery-full.json": {
       "name": "58-pang41-existing-gallery-full",
