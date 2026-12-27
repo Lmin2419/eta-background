@@ -2,7 +2,7 @@
 import { ConversationRepository, ConversationDocument, ChatTurn } from '../../conversations';
 import { TokenUsage } from '../../usage';
 
-export type UsageFixtureKind='empty'|'recorded';
+export type UsageFixtureKind='empty'|'recorded'|'large';
 export const USAGE_FIXTURE_DATE=new Date(2026,11,25,16).getTime();
 function turn(id:string,daysAgo:number,model:string,usage?:TokenUsage):ChatTurn{
   return {id,request:'fixture',reply:'fixture',status:'completed',mode:'chat',modelLabel:model,
@@ -10,6 +10,15 @@ function turn(id:string,daysAgo:number,model:string,usage?:TokenUsage):ChatTurn{
 }
 export function usagePreviewDocument(kind:UsageFixtureKind):ConversationDocument{
   if(kind==='empty')return {version:1,selectedId:'',conversations:[]};
+  if(kind==='large')return {version:1,selectedId:'usage43-large',conversations:[{
+    id:'usage43-large',title:'Large fixture',createdAt:USAGE_FIXTURE_DATE,updatedAt:USAGE_FIXTURE_DATE,
+    profileId:'usage43-fixture',mode:'chat',turns:[
+      turn('usage43-earlier',3,'Example Model',{input:9999,output:0,total:9999}),
+      turn('usage43-unknown',2,''),
+      turn('usage43-zero',1,'Example Model',{input:0,output:0,total:0}),
+      turn('usage43-large',0,'Example Model',{input:1234567,output:123456,total:1358023})
+    ]
+  }]};
   return {version:1,selectedId:'usage41-chat',conversations:[{
     id:'usage41-chat',title:'Fixture',createdAt:USAGE_FIXTURE_DATE,updatedAt:USAGE_FIXTURE_DATE,
     profileId:'usage41-fixture',mode:'chat',turns:[

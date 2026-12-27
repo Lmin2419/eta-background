@@ -67,3 +67,47 @@ test('selected summary key binds exact calendar day, measured zero and known/unk
  assert.equal(twoZero.amount,0);assert.equal(twoZero.day.totals.knownTurns,2);
  assert.notEqual(selectedUsageEntryKey(twoZero),selectedUsageEntryKey(zero));
 });
+
+test('fixed Android compact count thresholds, one-decimal rounding, exact unknown/zero and safe integer bound',async()=>{
+ const {compactUsageCount}=await import('../../../entry/src/main/ets/core/pang/model/usagePresentation');
+ for(const language of ['zh','zh-Hans','zh_Hant','zh-TW']){
+  assert.equal(compactUsageCount(null,language),null);
+  assert.equal(compactUsageCount(0,language),'0');
+  assert.equal(compactUsageCount(9999,language),'9999');
+  assert.equal(compactUsageCount(10000,language),'1 万');
+  assert.equal(compactUsageCount(10499,language),'1 万');
+  assert.equal(compactUsageCount(10500,language),'1.1 万');
+  assert.equal(compactUsageCount(1234567,language),'123.5 万');
+ }
+ for(const language of ['en','en-US','ja-JP']){
+  assert.equal(compactUsageCount(null,language),null);
+  assert.equal(compactUsageCount(0,language),'0');
+  assert.equal(compactUsageCount(999,language),'999');
+  assert.equal(compactUsageCount(1000,language),'1K');
+  assert.equal(compactUsageCount(1050,language),'1.1K');
+  assert.equal(compactUsageCount(999950,language),'1000K');
+  assert.equal(compactUsageCount(1000000,language),'1M');
+  assert.equal(compactUsageCount(1358023,language),'1.4M');
+ }
+ assert.equal(compactUsageCount(Number.MAX_SAFE_INTEGER,'zh'),'900719925474.1 万');
+ assert.equal(compactUsageCount(Number.MAX_SAFE_INTEGER+1,'en'),null);
+ for(const invalid of [-1,NaN,Infinity,0.5])assert.equal(compactUsageCount(invalid,'en'),null);
+});
+test('large recorded data remains exact in unchanged read-only repository; display formatting makes no new measurement',async()=>{
+ const {usagePreviewFixture,USAGE_FIXTURE_DATE}=await import('../../../entry/src/main/ets/core/pang/model/usagePreviewFixture');
+ const {compactUsageCount}=await import('../../../entry/src/main/ets/core/pang/model/usagePresentation');
+ const f=usagePreviewFixture('large');await f.load();
+ const first=f.readSnapshot()!,summary=localUsageSummary(first,USAGE_FIXTURE_DATE);
+ assert.deepEqual(summary.today,{input:1234567,output:123456,total:1358023,knownTurns:1,unknownTurns:0});
+ assert.deepEqual(summary.days.slice(-4).map(d=>d.totals.total),[9999,null,0,1358023]);
+ assert.equal(summary.models[0].totals.total,1368022);
+ assert.equal(compactUsageCount(summary.today.total,'zh-Hans'),'135.8 万');
+ assert.equal(compactUsageCount(summary.today.total,'en-US'),'1.4M');
+ assert.deepEqual(f.readSnapshot(),first);assert.equal(f.readCount(),2);assert.equal(f.writeCount(),0);assert.equal(f.unchanged(),true);
+ const source=readFileSync(new URL('../../../entry/src/main/ets/ui/pang/model/UsageScreen.ets',import.meta.url),'utf8');
+ assert.match(source,/compactUsageCount\(n,this\.language\(\)\)/);
+ assert.match(source,/formatLocalUsageCount\(n,\(count:number\)=>String\(count\)\)/);
+ assert.match(source,/pang-usage-today-total'\)\.accessibilityText\(this\.exactAmount\(totals\.total\)\)/);
+ assert.match(source,/accessibilityText\(\$r\('app\.string\.usage_day_value',this\.dayLabel\(entry\),this\.exactAmount\(entry\.amount\)\)\)/);
+ assert.doesNotMatch(source,/UsageLedger|\.post\(|fetch\(|write\(/);
+});

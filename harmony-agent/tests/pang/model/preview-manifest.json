@@ -62,5 +62,13 @@
   {
     "file": "model43-preset-apply-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model43-large-usage-compact-wide.json",
+    "page": "pages/PangUsageCommonPreview"
+  },
+  {
+    "file": "model43-large-usage-compact-cover.json",
+    "page": "pages/PangUsageCommonPreview"
   }
 ]

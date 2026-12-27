@@ -29,3 +29,22 @@ export function selectedUsageEntryKey(entry:UsageChartEntry):string{
 export function hasUsageHistory(summary:LocalUsageSummary):boolean {
   return summary.days.some(day=>day.totals.knownTurns>0||day.totals.unknownTurns>0)||summary.models.length>0;
 }
+
+/** Android UsageLedger.kt formatTokens @ bc970716. Compact display only:
+ * the actual safe integer remains in the summary and in accessibility text.
+ * Unknown is null, not 0 or an estimated count. Round exactly one decimal
+ * using integer quotient/remainder instead of multiplying large counts.
+ */
+export function compactUsageCount(value:number|null,language:string):string|null{
+  if(value===null||!Number.isSafeInteger(value)||value<0)return null;
+  const chinese=/^zh(?:[-_]|$)/i.test(language);
+  let unit=1,suffix='';
+  if(chinese&&value>=10000){unit=10000;suffix=' 万';}
+  else if(!chinese&&value>=1000000){unit=1000000;suffix='M';}
+  else if(!chinese&&value>=1000){unit=1000;suffix='K';}
+  if(unit===1)return String(value);
+  const whole=Math.floor(value/unit),remainder=value%unit,scale=unit/10;
+  const tenths=whole*10+Math.floor((remainder+scale/2)/scale);
+  const fraction=tenths%10,integer=Math.floor(tenths/10);
+  return String(integer)+(fraction===0?'':'.'+String(fraction))+suffix;
+}
