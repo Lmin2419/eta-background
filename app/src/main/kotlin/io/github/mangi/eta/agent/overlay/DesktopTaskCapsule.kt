@@ -18,6 +18,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,6 +98,7 @@ internal fun DesktopTaskCapsule(
     /** 岛的窗口里看得见的几块。 */
     onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
     pending: DesktopIslandPrompt? = null,
+    onHide: (() -> Unit)? = null,
 ) {
     val tuck by rememberUpdatedState(onTucked)
     LaunchedEffect(fullscreen) { tuck(fullscreen) }
@@ -131,7 +136,7 @@ internal fun DesktopTaskCapsule(
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = { areas -> host.limitTouches(areas, island); onIslandTouchable(areas) }) {
             Column {
-                CapsuleTaskList(rows, onOpenTask, onOpenList, side = 16)
+                CapsuleTaskList(rows, onOpenTask, onOpenList, onHide, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
             }
         }
@@ -171,13 +176,13 @@ internal fun DesktopTaskCapsule(
                     opened = opened, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded, follow = expanded || !steady), onClick = onToggleExpanded,
                 )
             },
-            body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList) },
+            body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList, onHide) },
         )
     }
 }
 
 @Composable
-private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String) -> Unit, onOpenList: () -> Unit, side: Int = 12) {
+private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String) -> Unit, onOpenList: () -> Unit, onHide: (() -> Unit)?, side: Int = 12) {
     val colors = EtaTheme.colors
     Column(Modifier.padding(start = side.dp, end = side.dp, bottom = 8.dp)) {
         Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)) {
@@ -196,13 +201,31 @@ private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String
                 }
             }
         }
-        Box(
-            Modifier.revealRow(anchored = true).padding(top = 4.dp).fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onOpenList)
-                .heightIn(min = CAPSULE_ROW_DP.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(stringResource(R.string.desktop_capsule_open_all), color = colors.textSecondary, style = EtaTypography.footnote,
-                fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        var more by remember(tasks.first().id) { mutableStateOf(false) }
+        val turn = remember { CapsuleTurn() }
+        Row(Modifier.revealRow(anchored = true).padding(top = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                CapsulePages(turn, if (more) CapsulePage.More else CapsulePage.Main, live = true) { page ->
+                    val hide = page == CapsulePage.More
+                    Box(
+                        Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button) {
+                            if (hide) onHide?.invoke() else onOpenList()
+                        }.heightIn(min = CAPSULE_ROW_DP.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(if (hide) R.string.capsule_hide_now else R.string.desktop_capsule_open_all),
+                            color = colors.textSecondary, style = EtaTypography.footnote, fontWeight = FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if (onHide != null) {
+                val description = stringResource(if (more) R.string.action_back else R.string.action_more)
+                Box(Modifier.size(CAPSULE_ROW_DP.dp).clip(CircleShape).semantics { contentDescription = description }
+                    .clickable(role = Role.Button) { more = !more }, contentAlignment = Alignment.Center) {
+                    MoreGlyph(open = more, tint = colors.textSecondary)
+                }
+            }
         }
     }
 }

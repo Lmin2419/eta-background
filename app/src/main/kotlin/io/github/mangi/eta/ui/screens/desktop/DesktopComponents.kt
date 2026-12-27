@@ -104,7 +104,7 @@ internal fun DesktopRunningDot(running: Boolean) {
  * 保留原文方便排查。
  */
 internal fun DesktopBridgeException.display(resources: android.content.res.Resources): String =
-    desktopFailureHint(code, message)?.let { resources.getString(it.label) } ?: describe(resources)
+    desktopFailureHint(code, message)?.let { resources.getString(it.labelFor(message)) } ?: describe(resources)
 
 private fun DesktopBridgeException.describe(resources: android.content.res.Resources): String = when (code) {
     "not-queued" -> resources.getString(R.string.desktop_error_not_queued)

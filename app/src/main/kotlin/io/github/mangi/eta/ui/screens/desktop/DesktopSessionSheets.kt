@@ -235,6 +235,12 @@ internal fun DesktopSessionSheet(
                     }
                 }
             }
+            if (allowModelChange && picker.providerGroups.isEmpty()) {
+                item(key = "emptyModels") {
+                    Text(stringResource(R.string.desktop_model_empty_catalog), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                }
+            }
             if (allowModelChange && efforts.any { it != ReasoningEffort.OFF } ) {
                 item(key = "effort") {
                     io.github.mangi.eta.ui.components.EtaEffortSlider(efforts, effort, onEffort,
