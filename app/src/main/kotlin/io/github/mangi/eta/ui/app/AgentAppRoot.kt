@@ -385,19 +385,16 @@ fun AgentAppRoot(
     val searchState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var returnToSearch by rememberSaveable { mutableStateOf(false) }
     var workbenchReturnId by rememberSaveable { mutableStateOf<String?>(null) }
-    // 16 号方案：主页（对话、任务、电脑、我四个标签）。没打开对话时显示；打开对话是全屏对话页，返回回到主页。
     val hubPrefs = remember {
         context.getSharedPreferences("eta_hub", Context.MODE_PRIVATE).also { prefs ->
-            // 30 号（2026121802）：底栏改成「对话」+ 三格，旧版两格的存值作废，一律从新默认（项目 · 电脑 · 任务）开始。
+            // 旧版两格布局无法映射到现在的三个可选位置，保留会覆盖用户之后的选择。
             val bar = HubBar
             if (prefs.contains(bar.LEGACY_PREF_KEY)) prefs.edit().remove(bar.LEGACY_PREF_KEY).apply()
         }
     }
     var hubTab by rememberSaveable { mutableStateOf(HubTab.Chat) }
-    // 30 号底栏：「对话」固定，后三格可换（默认项目 · 电脑 · 任务）。
     var hubBarStored by remember { mutableStateOf(hubPrefs.getString(HubBar.PREF_KEY, null)) }
     var hubBarEditing by rememberSaveable { mutableStateOf(false) }
-    // 30 号侧栏：主页左上 ≡ 或在「对话」页向右滑拉出；「查看全部」打开「对话」标签的第二层「全部对话」。
     var hubDrawerOpen by rememberSaveable { mutableStateOf(false) }
     val hubManage = rememberSaveable { mutableStateOf(false) }
     var paneReturn by rememberSaveable { mutableStateOf(PaneReturn.Current) }
@@ -778,7 +775,7 @@ fun AgentAppRoot(
 
     fun openTasks() {
         conversationPaneOpen = false
-        // 16 号方案：任务是主页的一个标签（17.0：底部没放「任务」时打开整页）。
+        // 底栏可能没有任务入口，此时需要独立页面保留返回路径。
         if (navigator.current() == AppRoute.Home && HubTab.Tasks in hubBarTabs) {
             hubTab = HubTab.Tasks; showHub = true
         } else pushRoute(AppRoute.Tasks())
@@ -813,7 +810,6 @@ fun AgentAppRoot(
         )
     }
 
-    /** 16 号方案的主页：对话、任务、电脑、我。 */
     @Composable
     fun HubPage() {
         val hubLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()

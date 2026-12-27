@@ -15,13 +15,10 @@ import io.github.mangi.eta.ui.components.StatusSuccess
 import io.github.mangi.eta.ui.components.StatusWarning
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator.HH_MM_FORMATTER
 
 /** 定时任务页的徽章、状态与时间文案；三语资源复用上游 strings_scheduled.xml，中文回退只给纯 JVM 测试用。 */
 internal object ScheduledTaskUiFormatting {
-    private val TIME_ONLY_FORMATTER: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
     fun deliveryBadge(mode: ScheduledTaskDeliveryMode): String = when (mode) {
         ScheduledTaskDeliveryMode.ALWAYS -> AppStrings.get(R.string.scheduled_delivery_badge_always, "每次通知")
@@ -63,7 +60,7 @@ internal object ScheduledTaskUiFormatting {
         val zone = ZoneId.systemDefault()
         val nowDate = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         val target = Instant.ofEpochMilli(epochMs).atZone(zone)
-        val time = target.format(TIME_ONLY_FORMATTER)
+        val time = target.format(HH_MM_FORMATTER)
         return when {
             target.toLocalDate() == nowDate -> AppStrings.get(R.string.scheduled_timestamp_today, "今天 %1\$s", time)
             target.toLocalDate() == nowDate.minusDays(1) -> AppStrings.get(R.string.scheduled_timestamp_yesterday, "昨天 %1\$s", time)
