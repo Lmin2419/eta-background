@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "onboarding_action_open",
+      "value": "去开启"
+    },
+    {
+      "name": "onboarding_action_setup",
+      "value": "去设置"
+    },
+    {
+      "name": "onboarding_done_step",
+      "value": "已完成"
+    },
+    {
+      "name": "onboarding_finish",
+      "value": "开始使用"
+    },
+    {
+      "name": "onboarding_step_model_summary",
+      "value": "对话和所有任务都要用模型：填密钥或登录账号。"
+    },
+    {
+      "name": "onboarding_step_model_title",
+      "value": "选模型、填密钥"
+    },
+    {
+      "name": "onboarding_step_permissions_title",
+      "value": "开权限"
+    },
+    {
+      "name": "onboarding_title",
+      "value": "上手引导"
+    }
+  ]
+}

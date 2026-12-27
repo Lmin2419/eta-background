@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "onboarding_action_open",
+      "value": "去開啟"
+    },
+    {
+      "name": "onboarding_action_setup",
+      "value": "去設定"
+    },
+    {
+      "name": "onboarding_done_step",
+      "value": "已完成"
+    },
+    {
+      "name": "onboarding_finish",
+      "value": "開始使用"
+    },
+    {
+      "name": "onboarding_step_model_summary",
+      "value": "對話和所有任務都要用模型：填金鑰或登入帳號。"
+    },
+    {
+      "name": "onboarding_step_model_title",
+      "value": "選模型、填金鑰"
+    },
+    {
+      "name": "onboarding_step_permissions_title",
+      "value": "開權限"
+    },
+    {
+      "name": "onboarding_title",
+      "value": "上手引導"
+    }
+  ]
+}

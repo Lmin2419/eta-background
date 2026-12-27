@@ -1,0 +1,71 @@
+{
+  "name": "shell45-onboarding",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Permissions"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Permissions"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-onboarding_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-provider"
+      }
+    },
+    {
+      "tap": {
+        "id": "onboarding-permissions"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "permission-notifications"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "onboarding-finish"
+      }
+    },
+    {
+      "tap": {
+        "id": "onboarding-finish"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      }
+    }
+  ]
+}

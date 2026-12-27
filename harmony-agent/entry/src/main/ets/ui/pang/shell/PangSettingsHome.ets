@@ -78,6 +78,7 @@ export struct PangSettingsHome {
       case 'route_scheduled_tasks':return $r('app.string.route_scheduled_tasks');
       case 'speech_settings_title':return $r('app.string.speech_settings_title');
       case 'data_backup_title':return $r('app.string.data_backup_title');
+      case 'onboarding_title':return $r('app.string.onboarding_title');
       case 'ui_permission_health_3048bb':return $r('app.string.ui_permission_health_3048bb');
       case 'settings_sec_thinking':return $r('app.string.settings_sec_thinking');
       case 'settings_sec_replies':return $r('app.string.settings_sec_replies');
@@ -107,6 +108,7 @@ export struct PangSettingsHome {
       case 'route_scheduled_tasks':return $r('app.media.ic_rounded_schedule');
       case 'speech_settings_title':return $r('app.media.ic_rounded_mic');
       case 'data_backup_title':return $r('app.media.ic_rounded_inventory_2');
+      case 'onboarding_title':return $r('app.media.ic_rounded_verified_user');
       case 'ui_permission_health_3048bb':return $r('app.media.ic_rounded_verified_user');
       default:return $r('app.media.ic_rounded_extension');
     }

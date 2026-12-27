@@ -1,0 +1,8 @@
+onboarding_title
+onboarding_step_model_title
+onboarding_step_model_summary
+onboarding_step_permissions_title
+onboarding_action_setup
+onboarding_action_open
+onboarding_finish
+onboarding_done_step

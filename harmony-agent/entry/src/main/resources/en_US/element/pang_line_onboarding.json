@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "onboarding_action_open",
+      "value": "Turn on"
+    },
+    {
+      "name": "onboarding_action_setup",
+      "value": "Set Up"
+    },
+    {
+      "name": "onboarding_done_step",
+      "value": "Done"
+    },
+    {
+      "name": "onboarding_finish",
+      "value": "Start using"
+    },
+    {
+      "name": "onboarding_step_model_summary",
+      "value": "Chats and every task need a model: add an API key or sign in."
+    },
+    {
+      "name": "onboarding_step_model_title",
+      "value": "Choose a Model and Add Its Key"
+    },
+    {
+      "name": "onboarding_step_permissions_title",
+      "value": "Turn on permissions"
+    },
+    {
+      "name": "onboarding_title",
+      "value": "Getting Started"
+    }
+  ]
+}

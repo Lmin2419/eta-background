@@ -18,5 +18,9 @@
   {
     "file": "64-pang-adaptive-workspace-settings-route.json",
     "page": "pages/PangAdaptiveWorkspacePreview"
+  },
+  {
+    "file": "shell45-onboarding.json",
+    "page": "pages/FoundationPreview"
   }
 ]
