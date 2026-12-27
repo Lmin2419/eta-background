@@ -137,7 +137,8 @@ export struct ScheduledPages{
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
   }
   @Builder private list(){
-    this.label($r('app.string.scheduled_all_tasks',this.data.tasks.filter((t:ScheduledTask)=>t.enabled).length,this.data.tasks.length))
+    Text($r('app.string.scheduled_all_tasks',this.data.tasks.filter((t:ScheduledTask)=>t.enabled).length,this.data.tasks.length))
+      .fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%').id('scheduled-count')
     if(this.data.tasks.length===0&&this.data.loaded){
       Button($r('app.string.route_scheduled_task_new')).id('scheduled-first').height(48).width('100%')
         .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
@@ -270,7 +271,11 @@ export struct ScheduledPages{
         Column({space:12}){
           if(this.name==='ScheduledTasks'){this.list()}
           else if(this.name==='ScheduledTaskEditor'){this.editor()}
-          else if(this.current()){this.detail(this.current()!)}
+          else if(this.current()){
+            ForEach(this.data.tasks.filter((t:ScheduledTask)=>t.id===this.argument),(t:ScheduledTask)=>{
+              this.detail(t)
+            },(t:ScheduledTask)=>renderKey(t.id+'-'+this.data.active,t))
+          }
           else{this.note($r('app.string.scheduled_detail_missing'))}
         }.padding(16).width('100%')
       }.width('100%').layoutWeight(1).align(Alignment.Top)
