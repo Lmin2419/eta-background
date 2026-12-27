@@ -41,3 +41,14 @@ test('GET fetch encodes URL as one parameter, DeepSeek uses separate credentials
   assert.match(JSON.stringify(await tools.execute('web_fetch',{url:value},new RunControl())),/page result/);
   assert.ok((await tools.execute('web_search',{query:'weather',max_results:3},new RunControl())).ok);
 });
+test('unreadable credentials isolate both web tools without changing disabled tools or overwriting the recoverable configuration',async()=>{
+  let raw='',readable=true,key='',seq=0;
+  const repo=()=>new ToolSettingsStore({read:async()=>raw,write:async v=>{raw=v;}},
+    {put:async(_alias,value)=>{key=value;},get:async()=>{if(!readable)throw Error('Unavailable');return key;},remove:async()=>{}},()=>String(++seq));
+  const settings=toolDefaults();settings.disabled=['file_delete'];settings.deepKey='fixture-only';
+  await repo().save(settings);const original=raw;readable=false;
+  const next=repo();await next.load();assert.equal(next.credentialsLost,true);
+  assert.deepEqual(next.runtime().disabled,['file_delete','web_search','web_fetch']);
+  assert.equal(raw,original);assert.equal(next.snapshot().deepKey,'');
+  readable=true;await next.load();assert.equal(next.credentialsLost,false);assert.deepEqual(next.runtime(),settings);
+});

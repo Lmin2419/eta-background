@@ -58,20 +58,32 @@ function validate(settings:ToolSettings):void{
 }
 export class ToolSettingsStore {
   private current=toolDefaults();
+  credentialsLost=false;
   private alias='';
   private tail:Promise<void>=Promise.resolve();
   constructor(private storage:ProfileStorage,private secrets:SecretStorage,private uuid:()=>string){}
   snapshot():ToolSettings{return copy(this.current);}
+  runtime():ToolSettings{
+    const copy=this.snapshot();
+    if(this.credentialsLost)copy.disabled=[...new Set([...copy.disabled,'web_search','web_fetch'])];
+    return copy;
+  }
   async load():Promise<void>{
     const raw=await this.storage.read();if(!raw)return;
     const {alias,settings}=JSON.parse(raw) as {alias:string;settings:ToolSettings};
     if(alias){
       if(!/^pang-web-[a-z0-9-]+$/i.test(alias))throw Error('INVALID_ALIAS');
-      const keys=JSON.parse(await this.secrets.get(alias)) as string[];
-      if(keys.length!==5||!keys.every(k=>typeof k==='string'))throw Error('INVALID_CREDENTIALS');
+      let keys:string[]=[];
+      try{keys=JSON.parse(await this.secrets.get(alias)) as string[];}catch(_){keys=[];}
+      if(!Array.isArray(keys)||keys.length!==5||!keys.every(k=>typeof k==='string')){
+        if(!Array.isArray(settings.disabled)||!settings.disabled.every(k=>typeof k==='string')||!settings.search||!settings.fetch)
+          throw Error('INVALID_TOOL');
+        settings.deepKey=settings.search.key=settings.fetch.key=settings.search.headers=settings.fetch.headers='';
+        this.current=settings;this.credentialsLost=true;this.alias=alias;return;
+      }
       [settings.deepKey,settings.search.key,settings.search.headers,settings.fetch.key,settings.fetch.headers]=keys;
     }
-    validate(settings);this.current=settings;this.alias=alias;
+    validate(settings);this.current=settings;this.alias=alias;this.credentialsLost=false;
   }
   save(value:ToolSettings):Promise<void>{
     const next=copy(value);
@@ -84,7 +96,7 @@ export class ToolSettingsStore {
       if(alias)await this.secrets.put(alias,JSON.stringify(keys));
       try{await this.storage.write(JSON.stringify({alias,settings}));}
       catch(error){if(alias)await this.secrets.remove(alias).catch(()=>{});throw error;}
-      this.current=next;this.alias=alias;
+      this.current=next;this.alias=alias;this.credentialsLost=false;
       if(previous)await this.secrets.remove(previous).catch(()=>{});
     });
     this.tail=write.catch(()=>{});return write;

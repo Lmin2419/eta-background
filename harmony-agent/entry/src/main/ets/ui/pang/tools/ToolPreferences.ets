@@ -73,12 +73,13 @@ export struct ToolPreferences {
   @State config:ToolSettings=toolDefaults();
   @State saving:boolean=false;
   @State feedback:number=0;
-  aboutToAppear():void{this.config=this.controller?.ports.toolSettings?.snapshot()||toolDefaults();}
+  @State private lost:boolean=false;
+  aboutToAppear():void{this.lost=!!this.controller?.ports.toolSettings?.credentialsLost;this.config=this.controller?.ports.toolSettings?.snapshot()||toolDefaults();}
   private async save():Promise<void>{
     const repo=this.controller?.ports.toolSettings;
     if(!repo||this.saving)return;
     this.feedback=0;this.saving=true;
-    try{await repo.save(this.config);this.feedback=1;}
+    try{await repo.save(this.config);this.lost=false;this.feedback=1;}
     catch(_){this.feedback=-1;if(!this.web)this.config=repo.snapshot();}
     finally{this.saving=false;}
   }
@@ -88,7 +89,7 @@ export struct ToolPreferences {
     this.config.disabled=disabled;void this.save();
   }
   @Builder private option(name:string,title:ResourceStr){
-    EtaSwitchPreference({controlId:'tool-'+name,title,summary:name,checked:!this.config.disabled.includes(name),isEnabled:!this.saving,
+    EtaSwitchPreference({controlId:'tool-'+name,title,summary:name,checked:!this.config.disabled.includes(name),isEnabled:!this.saving&&!this.lost,
       onCheckedChange:(v:boolean)=>{this.switchTool(name,v);}})
   }
   @Builder private general(){
@@ -150,6 +151,9 @@ export struct ToolPreferences {
   }
   @Builder private content(){
     Column(){
+      if(this.lost){
+        Text($r('app.string.web_tools_credentials_lost')).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
+      }
       if(this.feedback!==0){
         Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
           .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body2).padding(S.Dp12).id('tool-settings-result')

@@ -146,7 +146,7 @@ export class FoundationHost {
           const host=BrowserHost.instance;
           extra.push(chatBrowser(host.tools,()=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id),approve));
         }
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.snapshot());
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime());
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
