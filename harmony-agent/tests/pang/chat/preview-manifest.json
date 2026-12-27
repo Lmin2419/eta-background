@@ -10,5 +10,9 @@
   {
     "file": "56-pang-context-ring.json",
     "page": "pages/PangContextRingPreview"
+  },
+  {
+    "file": "math43-bounded-display-preview.json",
+    "page": "pages/PangCodeViewportPreview"
   }
 ]

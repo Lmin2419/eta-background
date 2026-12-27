@@ -14,13 +14,14 @@ export struct StreamingMarkdown {
   session:MarkdownRenderSession|undefined=undefined;
   @State private blocks:MarkdownBlock[]=[];
   @State private startedKeys:number[]=[];
+  @State private mathLayoutReady:boolean=false;
   onRevealComplete:(complete:boolean)=>void=()=>{};
   private unsubscribe:(()=>void)|undefined=undefined;
   private frames:EtaFrameLoop|undefined=undefined;
   private mounted:boolean=false;
   aboutToAppear():void {
     this.mounted=true;this.session?.attach();
-    this.frames=new EtaFrameLoop(this.getUIContext(),(seconds:number)=>{const coordinator=this.session?.state.revealCoordinator;coordinator?.advanceFrame(seconds);this.syncStarted();this.onRevealComplete(!!coordinator&&coordinator.drained&&!this.streaming&&!!this.session?.state.snapshot?.isComplete);return !!coordinator&&!coordinator.drained;});
+    this.frames=new EtaFrameLoop(this.getUIContext(),(seconds:number)=>{const coordinator=this.session?.state.revealCoordinator;coordinator?.advanceFrame(seconds);this.syncStarted();const complete=!!coordinator&&coordinator.drained&&!this.streaming&&!!this.session?.state.snapshot?.isComplete;if(this.mathLayoutReady!==complete)this.mathLayoutReady=complete;this.onRevealComplete(complete);return !!coordinator&&!coordinator.drained;});
     if(this.session)this.session.state.revealCoordinator.onPending=()=>{if(this.mounted)this.frames?.start();};
     this.unsubscribe=this.session?.subscribe(()=>this.publish());this.updateTarget();this.publish();
   }
@@ -30,7 +31,8 @@ export struct StreamingMarkdown {
   private updateTarget():void {if(!this.mounted)return;this.session?.update(this.content,this.streaming);this.syncStarted();}
   private publish():void {
     if(!this.mounted||!this.session)return;
+    const ready=!this.streaming&&!!this.session.state.snapshot?.isComplete&&this.session.state.revealCoordinator.isAnimationPaused;if(this.mathLayoutReady!==ready)this.mathLayoutReady=ready;
     this.onRevealComplete(false);this.blocks=this.session.document.blocks;this.session.state.revealCoordinator.retainBlocks(this.session.document.revealKeys);this.syncStarted();this.frames?.start();
   }
-  build(){MarkdownBlocks({blocks:this.blocks,tone:this.tone,startedKeys:this.startedKeys,reveal:this.session?.state.revealCoordinator})}
+  build(){MarkdownBlocks({blocks:this.blocks,tone:this.tone,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.session?.state.revealCoordinator})}
 }

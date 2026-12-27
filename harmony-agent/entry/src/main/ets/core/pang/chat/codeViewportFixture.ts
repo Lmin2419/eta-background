@@ -13,3 +13,8 @@ export function codeViewportFixtureText():string{
 export function codeViewportFixtureBlocks():MarkdownBlock[]{
   return new StreamingGfmParserSession().parse('~~~text\n'+codeViewportFixtureText()+'\n~~~',true).document.blocks;
 }
+
+/** Separate inert static sample for the same actual MarkdownBlocks display path. */
+export function displayMathFixtureBlocks():MarkdownBlock[]{
+  return new StreamingGfmParserSession().parse('$$\\frac{x^2}{y_1}$$\n\n$$\\sqrt{z}$$',true).document.blocks;
+}

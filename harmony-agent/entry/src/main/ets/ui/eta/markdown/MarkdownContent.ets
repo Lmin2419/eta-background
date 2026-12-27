@@ -9,6 +9,7 @@ import { renderKey, syncSlots } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaMarkdownFonts as F, EtaMarkdownDefaults as M, MiuixFontSizes as MF } from '../../../core/eta/tokens';
 import { copyEtaText } from '../../../platform/EtaTextActions';
 import { MarkdownTextView } from './MarkdownText';
+import { BoundedMathBlock } from './BoundedMathBlock';
 import { codePreviewEnd, ordinaryCodePreview } from '../../../core/pang/chat/codePreview';
 import { PangShapes, PangTypography } from '../../../core/eta/pangTokens';
 import { PangCodeCopyButton } from '../../pang/chat/PangCodeCopyButton';
@@ -37,12 +38,13 @@ export struct MarkdownBlocks {
   @Prop compact:boolean=false;
   @Prop depth:number=0;
   @Prop startedKeys:number[]=[];
+  @Prop mathLayoutReady:boolean=true;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   aboutToAppear():void {this.sync();}
   private sync():void {this.slots=syncSlots<MarkdownBlock,MarkdownBlockSlot>(this.slots,this.blocks,(block:MarkdownBlock)=>String(block.offset),(block:MarkdownBlock)=>new MarkdownBlockSlot(block));}
   private gap(index:number):number {const previous=index>0?this.blocks[index-1]:null;const value=this.compact?markdownCompactGap(previous,this.tone):markdownBlockGap(previous,this.blocks[index],this.tone);return this.getUIContext().px2vp(this.getUIContext().fp2px(value));}
   build(){Column(){ForEach(this.slots,(slot:MarkdownBlockSlot,index:number)=>{
-    MarkdownBlockView({slot,tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,reveal:this.reveal}).margin({top:this.gap(index)})
+    MarkdownBlockView({slot,tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal}).margin({top:this.gap(index)})
   },(slot:MarkdownBlockSlot)=>String(slot.value.offset))}.width('100%').alignItems(HorizontalAlign.Start)}
 }
 // List items keep their views across streamed updates, like blocks: recreating an item view after the
@@ -60,13 +62,14 @@ struct MarkdownListView {
   @Prop muted:boolean=false;
   @Prop depth:number=0;
   @Prop startedKeys:number[]=[];
+  @Prop mathLayoutReady:boolean=true;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   aboutToAppear():void {this.sync();}
   private sync():void {this.slots=syncSlots<MarkdownListItem,MarkdownListItemSlot>(this.slots,this.list.items,(item:MarkdownListItem)=>String(item.offset),(item:MarkdownListItem)=>new MarkdownListItemSlot(item));}
   private markerWidth():number {return this.list.ordered?String(this.list.items[this.list.items.length-1]?.number??1).length*M.ListMarkerDigitWidth+S.Dp8:S.Dp14;}
   private listGap():number {return this.list.loose?(this.tone==='Answer'?S.Dp10:S.Dp8):(this.tone==='Answer'?S.Dp4:S.Dp2);}
   build(){Column({space:this.listGap()}){ForEach(this.slots,(slot:MarkdownListItemSlot)=>{
-    MarkdownListItemView({slot,markerWidth:this.markerWidth(),compact:!this.list.loose,tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,reveal:this.reveal})
+    MarkdownListItemView({slot,markerWidth:this.markerWidth(),compact:!this.list.loose,tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal})
   },(slot:MarkdownListItemSlot)=>String(slot.value.offset))}.width('100%')}
 }
 @Component
@@ -78,13 +81,14 @@ struct MarkdownListItemView {
   @Prop muted:boolean=false;
   @Prop depth:number=0;
   @Prop startedKeys:number[]=[];
+  @Prop mathLayoutReady:boolean=true;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   private marker():string {return this.slot.value.number!==null?this.slot.value.number+'.':['•','◦','▪'][this.depth%3];}
   private markerShown():boolean {return listMarkerVisible(revealAnimating(this.reveal),this.slot.value.markerRevealKey,new Set(this.startedKeys));}
   build(){Row(){
     if(this.slot.value.checked!==null){Image(this.slot.value.checked?$r('app.media.ic_rounded_check_box'):$r('app.media.ic_rounded_check_box_outline_blank')).width(S.Dp18).height(S.Dp18).fillColor(this.slot.value.checked?$r('app.color.miuix_primary'):$r('app.color.eta_markdown_marker')).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
     else {Text(this.marker()).fontSize(this.tone==='Answer'?F.Fp16:F.Fp14).lineHeight(this.tone==='Answer'?M.ANSWER_LINE_HEIGHT_SP:M.THINKING_LINE_HEIGHT_SP).fontColor($r('app.color.eta_markdown_marker')).textAlign(TextAlign.End).constraintSize({minWidth:this.markerWidth}).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
-    MarkdownBlocks({blocks:this.slot.value.blocks,tone:this.tone,muted:this.muted,compact:this.compact,depth:this.depth+1,startedKeys:this.startedKeys,reveal:this.reveal}).layoutWeight(1)
+    MarkdownBlocks({blocks:this.slot.value.blocks,tone:this.tone,muted:this.muted,compact:this.compact,depth:this.depth+1,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal}).layoutWeight(1)
   }.width('100%').alignItems(VerticalAlign.Top)}
 }
 @Component
@@ -131,6 +135,7 @@ struct MarkdownBlockView {
   @Prop muted:boolean=false;
   @Prop depth:number=0;
   @Prop startedKeys:number[]=[];
+  @Prop mathLayoutReady:boolean=true;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   private text():MarkdownText {return this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'||this.slot.value.kind==='code'?this.slot.value.text:plainText('');}
   private ordinaryCodeText():MarkdownText {
@@ -179,16 +184,22 @@ struct MarkdownBlockView {
     }else if(this.slot.value.kind==='code'&&!this.slot.value.isMath){
       this.ordinaryCode()
     }else if(this.slot.value.kind==='code'){
-      // Until a reliable math layout engine exists, retain the honest LaTeX source path.
-      Column(){Row(){Text((this.slot.value as MarkdownCode).language||$r('app.string.markdown_code_block')).fontSize(MF.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).layoutWeight(1);MarkdownCopyButton({text:this.text().text})}.width('100%').padding({left:S.Dp14,right:S.Dp4,top:S.Dp2})
-        Scroll(){MarkdownTextView({value:this.text(),fontSizeValue:this.tone==='Answer'?F.Fp13:F.Fp12,lineHeightValue:this.tone==='Answer'?F.Fp20:F.Fp18,code:true,muted:this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})}.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto).padding({left:S.Dp14,right:S.Dp14,bottom:S.Dp12})
+      // Keep source reveal intact while the reply is flowing; only settled/static displays use native math.
+      Column(){Row(){Text((this.slot.value as MarkdownCode).language||$r('app.string.markdown_code_block')).fontSize(MF.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).layoutWeight(1);MarkdownCopyButton({text:(this.slot.value as MarkdownCode).rawSource||this.text().text})}.width('100%').padding({left:S.Dp14,right:S.Dp4,top:S.Dp2})
+        Scroll(){
+          if(this.mathLayoutReady){
+            BoundedMathBlock({source:this.text().text,rawSource:(this.slot.value as MarkdownCode).rawSource||this.text().text,fontSizeValue:this.tone==='Answer'?F.Fp16:F.Fp14,muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset})
+          }else{
+            MarkdownTextView({value:this.text(),fontSizeValue:this.tone==='Answer'?F.Fp13:F.Fp12,lineHeightValue:this.tone==='Answer'?F.Fp20:F.Fp18,code:true,muted:this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
+          }
+        }.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto).padding({left:S.Dp14,right:S.Dp14,bottom:S.Dp12})
       }.width('100%').backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp12)
     }else if(this.slot.value.kind==='quote'){
-      Row(){MarkdownBlocks({blocks:this.nested(),tone:this.tone,muted:true,depth:this.depth,startedKeys:this.startedKeys,reveal:this.reveal})}.width('100%').padding({left:S.Dp12}).border({width:{left:S.Dp3},color:$r('app.color.eta_markdown_divider')})
+      Row(){MarkdownBlocks({blocks:this.nested(),tone:this.tone,muted:true,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal})}.width('100%').padding({left:S.Dp12}).border({width:{left:S.Dp3},color:$r('app.color.eta_markdown_divider')})
     }else if(this.slot.value.kind==='alert'){
-      Column({space:S.Dp6}){Row({space:S.Dp8}){Image(this.alertIcon()).width(S.Dp18).height(S.Dp18).fillColor(this.alertColor());Text(this.alertLabel()).fontSize(MF.Body2).fontWeight(FontWeight.Medium).fontColor(this.alertColor())}.width('100%');MarkdownBlocks({blocks:this.nested(),tone:this.tone,depth:this.depth,startedKeys:this.startedKeys,reveal:this.reveal})}.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp12}).border({width:{left:S.Dp3},color:this.alertColor()})
+      Column({space:S.Dp6}){Row({space:S.Dp8}){Image(this.alertIcon()).width(S.Dp18).height(S.Dp18).fillColor(this.alertColor());Text(this.alertLabel()).fontSize(MF.Body2).fontWeight(FontWeight.Medium).fontColor(this.alertColor())}.width('100%');MarkdownBlocks({blocks:this.nested(),tone:this.tone,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal})}.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp12}).border({width:{left:S.Dp3},color:this.alertColor()})
     }else if(this.slot.value.kind==='list'){
-      MarkdownListView({list:this.list(),tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,reveal:this.reveal})
+      MarkdownListView({list:this.list(),tone:this.tone,muted:this.muted,depth:this.depth,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.reveal})
     }else if(this.slot.value.kind==='table'){MarkdownTableView({table:this.slot.value as MarkdownTable,tone:this.tone,reveal:this.reveal})}
     else {Divider().strokeWidth(S.Dp0_5).color($r('app.color.eta_markdown_divider')).margin({top:S.Dp4,bottom:S.Dp4})}
   }.width('100%').alignItems(HorizontalAlign.Start)}
