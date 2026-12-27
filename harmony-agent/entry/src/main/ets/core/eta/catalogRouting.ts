@@ -28,10 +28,11 @@ export function catalogReasoningField(value:unknown):string|undefined{
  * Recheck here after restore, provider edits and catalog updates, before looking up the key. */
 export function modelRoute<T extends ModelProfile>(profile:T,id:string):T & {geminiGenerateContent?:boolean}{
   const model=profile.metadata?.find(m=>m.id===id);
-  if(!model||model.source!=='catalog')return profile;
+  if(!model)return profile;
+  if(model.source!=='catalog'&&!model.protocolOverride&&!model.baseUrlOverride)return model.maxOutputTokensOverride?{...profile,maxOutputTokens:model.maxOutputTokensOverride}:profile;
   const baseUrl=model.baseUrlOverride||profile.baseUrl;
   if(model.baseUrlOverride&&!sameCatalogOrigin(profile.baseUrl,baseUrl))throw Error('目录模型地址与服务来源不一致');
   const protocol=catalogProtocol(model.protocolOverride)||profile.protocol;
-  const maxOutputTokens=model.maxOutputTokens&&profile.maxOutputTokens?Math.min(model.maxOutputTokens,profile.maxOutputTokens):profile.maxOutputTokens;
+  const maxOutputTokens=model.maxOutputTokensOverride??(model.maxOutputTokens&&profile.maxOutputTokens?Math.min(model.maxOutputTokens,profile.maxOutputTokens):profile.maxOutputTokens);
   return {...profile,protocol,baseUrl,maxOutputTokens,geminiGenerateContent:protocol==='gemini'&&model.geminiGenerateContent};
 }

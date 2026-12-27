@@ -1,3 +1,5 @@
+import { requestBody } from './pang/model/customBody';
+import { mergeCustomBody } from './eta/protocol/requestBodyMerge';
 import { TokenUsage, usageOf } from './usage';
 import { safeHeaders } from './modelMetadata';
 import type { HttpTransport, ModelSettings } from './model';
@@ -78,7 +80,8 @@ export function protocolRequest(protocol:ModelProtocol,settings:ModelSettings,me
       if(content.length)entries.push({role:m.role==='assistant'?'model':'user',parts:content});
     }
     const level=settings.geminiGenerateContent&&['minimal','low','medium','high'].includes(settings.reasoningEffort||'')?settings.reasoningEffort?.toUpperCase():undefined;
-    return {contents:entries,systemInstruction:{parts:[{text:messages.filter(m=>m.role==='system').map(m=>m.content).join('\n')}]},generationConfig:{maxOutputTokens:budget,...(level?{thinkingConfig:{thinkingLevel:level}}:{})},...(schema.length?{tools:[{functionDeclarations:schema.map(t=>({name:t.name,description:t.description,parameters:t.parameters}))}]}:{})};
+    const request={contents:entries,systemInstruction:{parts:[{text:messages.filter(m=>m.role==='system').map(m=>m.content).join('\n')}]},generationConfig:{maxOutputTokens:budget,...(level?{thinkingConfig:{thinkingLevel:level}}:{})},...(schema.length?{tools:[{functionDeclarations:schema.map(t=>({name:t.name,description:t.description,parameters:t.parameters}))}]}:{})};
+    mergeCustomBody(request,requestBody(settings));return request;
   }
   throw new Error('不支持的模型协议');
 }

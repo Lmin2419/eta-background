@@ -1,3 +1,9 @@
+import { ModelProtocol } from '../../../../core/protocols';
+import { ModelRequestEdit } from '../../../../core/foundation/providerEditor';
+import { customBodyError, outputOverride } from '../../../../core/pang/model/customBody';
+import { sameCatalogOrigin } from '../../../../core/eta/catalogRouting';
+import { ProviderCustomBody } from '../../../pang/model/ProviderCustomBody';
+import { EtaDropdownPreference, EtaDropdownItem } from '../../components/EtaDropdownPreference';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ProviderModelsTab.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../../core/eta/typedText';
@@ -27,10 +33,29 @@ struct ModelEditDialog {
   model:ProviderModelUi={id:'',modelId:'',displayName:'',sortOrder:0,enabled:true};
   @State private name:string='';@State private modelIdText:string='';@State private contextWindow:string='';@State private bodyHeight:number=P.ModelDialogHeight;@State private error:string='';
   nativeGemini:boolean=false;
+  providerUrl:string='';
+  savedBody:string='';
+  @State private customBody:string='';
+  @State private output:string='';
+  @State private overrideUrl:string='';
+  @State private api:ModelProtocol|undefined=undefined;
+  private choices:ModelProtocol[]=['chat_completions','responses','anthropic','gemini'];
+  private outputValid():boolean{try{outputOverride(this.output);return true;}catch(_){return false;}}
+  private addressValid():boolean{return !this.overrideUrl.trim()||sameCatalogOrigin(this.providerUrl,this.overrideUrl);}
+  private requestEdit():ModelRequestEdit{return {maxOutput:this.output,customBody:this.customBody,protocol:this.api,baseUrl:this.overrideUrl};}
+  private choicesUi():EtaDropdownItem[]{
+    return [new EtaDropdownItem('inherit',$r('app.string.provider_i18n_model_protocol_inherit')),
+      new EtaDropdownItem('chat','OpenAI Chat Completions'),new EtaDropdownItem('responses','OpenAI Responses'),
+      new EtaDropdownItem('anthropic','Anthropic Messages'),new EtaDropdownItem('gemini','Gemini GenerateContent')];
+  }
   @State private capabilities:CapabilityDraft=capabilityDraft();
   onDelete:()=>void=()=>{};
-  onSubmit:(previous:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities:ModelCapabilityEdit)=>boolean=()=>false;
+  onSubmit:(previous:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities:ModelCapabilityEdit,request:ModelRequestEdit)=>boolean=()=>false;
   aboutToAppear():void{this.name=this.model.displayName;this.modelIdText=this.model.id;this.contextWindow=this.model.contextWindow||this.model.metadata?.catalogContextWindow?String(this.model.contextWindow||this.model.metadata?.catalogContextWindow):'';this.capabilities=capabilityDraft(this.model.metadata);
+    this.customBody=this.savedBody;
+    this.output=String(this.model.metadata?.maxOutputTokensOverride??this.model.metadata?.maxOutputTokens??'');
+    this.api=this.model.metadata?.protocolOverride;
+    this.overrideUrl=this.model.metadata?.baseUrlOverride||'';
     const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
     void window.getLastWindow(context).then(w=>{this.bodyHeight=Math.max(S.Dp48,Math.min(P.ModelDialogHeight,this.getUIContext().px2vp(w.getWindowProperties().windowRect.height)-P.ModelDialogChrome-S.Dp48));}).catch(()=>{});
   }
@@ -41,6 +66,8 @@ struct ModelEditDialog {
       ProviderTextField({value:this.contextWindow,label:$r('app.string.ui_context_length_tokens_227860'),onChange:(v:string)=>{this.contextWindow=v.replace(/\D/g,'');}})
       Flex({wrap:FlexWrap.Wrap}){ForEach(contextWindowPresets,(preset:number)=>{EtaChoiceChip({text:compactModelTokens(preset),selected:Number(this.contextWindow)===preset,onAction:()=>{this.contextWindow=String(preset);}}).margin({right:S.Dp8,bottom:S.Dp8})},(preset:number)=>String(preset))}.width('100%')
       Text(!this.contextWindow?$r('app.string.provider_context_window_hint'):contextWindowInputError(this.contextWindow)?$r('app.string.provider_context_window_invalid'):contextWindowPresets.includes(Number(this.contextWindow))?$r('app.string.provider_context_window_usage'):$r('app.string.provider_context_window_value',compactModelTokens(Number(this.contextWindow)))).fontSize(F.Footnote2).fontColor(this.contextWindow&&contextWindowInputError(this.contextWindow)?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary'))
+      ProviderTextField({value:this.output,label:$r('app.string.provider_i18n_max_output_tokens_label'),onChange:(v:string)=>{this.output=v.replace(/\D/g,'');}})
+      if(!this.outputValid()){Text($r('app.string.provider_i18n_max_output_tokens_invalid')).fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
       Row(){Column(){
         Text(this.nativeGemini&&!geminiReasoningCapabilities(this.modelIdText)?.mandatory?$r('app.string.eta_gemini_thinking_default'):$r('app.string.ui_support_thinking_5b9e4c')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
         Text(this.nativeGemini?(geminiReasoningCapabilities(this.modelIdText)?.mandatory?$r('app.string.eta_gemini_thinking_mandatory'):$r('app.string.eta_gemini_thinking_unknown')):this.capabilities.overrideActive?$r('app.string.page_covered_model_automatic_capabilities_3fa7d4'):this.model.metadata?.reasoning?$r('app.string.provider_auto_reasoning_detected'):$r('app.string.provider_auto_reasoning_unknown')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp2})
@@ -51,13 +78,24 @@ struct ModelEditDialog {
         EtaChoiceChip({text:effortDisplayName(effort),selected:this.nativeGemini||this.capabilities.efforts.includes(effort),isEnabled:!this.nativeGemini,onAction:()=>{this.capabilities=toggleEffort(this.capabilities,effort);}}).margin({right:S.Dp8,bottom:S.Dp8})
       },(effort:ReasoningEffort)=>effort)}.width('100%').margin({top:S.Dp10})}
       Text(this.nativeGemini?$r('app.string.eta_gemini_thinking_hint'):$r('app.string.ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      if(!this.nativeGemini){
+        EtaDropdownPreference({controlId:'model-override-protocol',title:$r('app.string.provider_i18n_model_protocol_title'),items:this.choicesUi(),
+          selectedIndex:this.api?this.choices.indexOf(this.api)+1:0,onSelectedIndexChange:(index:number)=>{
+            this.api=index>0?this.choices[index-1]:undefined;if(!this.api)this.overrideUrl='';
+          }})
+        if(this.api||this.overrideUrl){
+          ProviderTextField({value:this.overrideUrl,label:$r('app.string.provider_i18n_model_base_url_override_label'),onChange:(v:string)=>{this.overrideUrl=v;}})
+          if(!this.addressValid()){Text('模型地址必须与服务商使用相同的 HTTPS 来源').fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
+        }
+      }
+      ProviderCustomBody({forModel:true,value:this.customBody,change:(v:string)=>{this.customBody=v;}})
       Row({space:S.Dp8}){
         if(this.capabilities.overrideActive){EtaTextButton({text:$r('app.string.ui_restore_automatic_8d4e1e'),onAction:()=>{this.capabilities=resetAutomaticReasoning(this.model.metadata);}})}
         if(this.model.id){EtaTextButton({text:$r('app.string.ui_delete_model_cf24da'),destructive:true,onAction:()=>{this.onDelete();this.controller?.close();}})}
       }.width('100%')
       if(this.error){Text(this.error).fontColor($r('app.color.miuix_error')).fontSize(F.Body2)}
     }.width('100%')}.constraintSize({maxHeight:this.bodyHeight}).width('100%').scrollBar(BarState.Auto)
-    MiuixDialogActions({confirmEnabled:!!this.name.trim()&&!!this.modelIdText.trim()&&!contextWindowInputError(this.contextWindow),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.onSubmit(this.model.id,this.modelIdText,this.name,this.contextWindow,this.model.vision,updatedCapabilities(this.capabilities,this.model.metadata,this.nativeGemini)))this.controller?.close();else this.error=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.provider_save_failed').id);}}).margin({top:S.Dp16})
+    MiuixDialogActions({confirmEnabled:!!this.name.trim()&&!!this.modelIdText.trim()&&!contextWindowInputError(this.contextWindow)&&this.outputValid()&&this.addressValid()&&!customBodyError(this.customBody),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.onSubmit(this.model.id,this.modelIdText,this.name,this.contextWindow,this.model.vision,updatedCapabilities(this.capabilities,this.model.metadata,this.nativeGemini),this.requestEdit()))this.controller?.close();else this.error=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.provider_save_failed').id);}}).margin({top:S.Dp16})
   }}
   build(){EtaDialogContent({title:this.model.id?$r('app.string.page_edit_model_29e31e'):$r('app.string.page_add_model_532a64'),content:() => { this.body(); }}).margin(S.Dp24)}
 }
@@ -70,7 +108,7 @@ export struct ProviderModelsTab {
   private refresh():void{const models=this.controller?.editor.models()||[];const key=JSON.stringify(models);if(key!==this.entriesKey){this.entriesKey=key;this.source.replace(models);}}
   private plural(resource:Resource,value:number):string{return this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync(resource.id,value,value);}
   private edit(model:ProviderModelUi={id:'',modelId:'',displayName:'',sortOrder:0,enabled:true}):void{
-    const providerId=this.state.editor.draft.id;this.dialog=new CustomDialogController({builder:ModelEditDialog({model,nativeGemini:this.state.editor.draft.protocol==='gemini',onDelete:()=>{if(providerId===this.state.editor.draft.id)this.controller?.editor.removeModel(model.id);},onSubmit:(old:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities:ModelCapabilityEdit):boolean=>providerId===this.state.editor.draft.id&&Boolean(this.controller?.editor.editModel(old,id,name,context,vision,capabilities))}),customStyle:true});this.dialog.open();
+    const providerId=this.state.editor.draft.id;this.dialog=new CustomDialogController({builder:ModelEditDialog({model,providerUrl:this.state.editor.draft.baseUrl,savedBody:this.state.editor.draft.modelBodies?.find(row=>row.id===model.id)?.json||'',nativeGemini:this.state.editor.draft.protocol==='gemini',onDelete:()=>{if(providerId===this.state.editor.draft.id)this.controller?.editor.removeModel(model.id);},onSubmit:(old:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities:ModelCapabilityEdit,request:ModelRequestEdit):boolean=>providerId===this.state.editor.draft.id&&Boolean(this.controller?.editor.editModel(old,id,name,context,vision,capabilities,request))}),customStyle:true});this.dialog.open();
   }
   private allModelsSelected():boolean{const ids=this.controller?.editor.models().map(m=>m.id)||[];return !!ids.length&&ids.every(id=>this.state.editor.modelSelection.includes(id));}
   private remove():void{const id=this.state.editor.draft.id;this.getUIContext().showAlertDialog({title:$r('app.string.ui_delete_3755f5'),message:this.plural($r('app.plural.provider_delete_models_action'),this.state.editor.modelSelection.length),primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{if(id===this.state.editor.draft.id)this.controller?.editor.deleteSelectedModels();}}});}
