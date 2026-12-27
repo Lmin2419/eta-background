@@ -28,3 +28,5 @@ desktop_idle_hint
 desktop_working_hint
 desktop_full_result_title
 desktop_offline_hint
+desktop_mark_unread
+desktop_mark_read

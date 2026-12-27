@@ -65,6 +65,14 @@
       "value": "Loading from the computer…"
     },
     {
+      "name": "desktop_mark_read",
+      "value": "Mark as read"
+    },
+    {
+      "name": "desktop_mark_unread",
+      "value": "Mark as unread"
+    },
+    {
       "name": "desktop_new_session",
       "value": "New session"
     },

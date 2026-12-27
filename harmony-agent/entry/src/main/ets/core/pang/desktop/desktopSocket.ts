@@ -2,7 +2,6 @@
 export interface DesktopAddress {host:string;port:number;authority:string;pin:string}
 export interface DesktopPair {address:DesktopAddress; token:string}
 export function desktopPair(code:string):DesktopPair|null{
-  if(code.length>1024)return null;
   const match=/^pxp:\/\/([a-z0-9.-]+)(?::([0-9]{1,5}))?\/?\?([^#\s]+)$/i.exec(code.trim());
   if(!match)return null;
   const host=match[1],port=Number(match[2]||443);
@@ -49,6 +48,11 @@ export class DesktopSocket {
   private fragmented=false;
   private timer:ReturnType<typeof setTimeout>|undefined;
   private queue:Promise<void>=Promise.resolve();
+  private idle=60000;
+  heartbeat(intervalMs:number):void{
+    this.idle=intervalMs*4;
+    if(this.phase==='connected')this.deadline(this.idle);
+  }
   constructor(private tls:DesktopTls,private codec:DesktopCodec,private ready:()=>void,
     private message:(value:string)=>void,private disconnected:(error:DesktopError)=>void){}
   private deadline(ms:number):void{
@@ -120,7 +124,7 @@ export class DesktopSocket {
         this.input=this.input.subarray(end+4);
         this.phase='connected';this.ready();
       }
-      this.deadline(60000);
+      this.deadline(this.idle);
       while(this.phase==='connected'&&this.input.length>=2){
         const data=this.input,view=new DataView(data.buffer,data.byteOffset,data.length);
         const fin=!!(data[0]&128),op=data[0]&15,n=data[1]&127;

@@ -65,6 +65,14 @@
       "value": "正在从电脑加载…"
     },
     {
+      "name": "desktop_mark_read",
+      "value": "标为已读"
+    },
+    {
+      "name": "desktop_mark_unread",
+      "value": "标为未读"
+    },
+    {
       "name": "desktop_new_session",
       "value": "新建会话"
     },

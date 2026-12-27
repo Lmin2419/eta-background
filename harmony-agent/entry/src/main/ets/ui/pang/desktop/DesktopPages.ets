@@ -121,7 +121,7 @@ export struct DesktopPages {
       Text($r('app.string.desktop_pairing_code')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
       Text($r('app.string.desktop_pairing_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
       TextInput({text:this.pairing,placeholder:$r('app.string.desktop_pairing_code')}).id('desktop-code')
-        .type(InputType.Password).showPasswordIcon(false).enableAutoFill(false).maxLength(1024)
+        .type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
         .onChange((text:string)=>{this.pairing=text;this.invalid=false;})
       Button($r('app.string.desktop_pair')).id('desktop-pair').width('100%').height(S.MinTouchTarget)
         .enabled(!this.desk.loading&&this.pairing.trim().length>0).onClick(()=>{void this.pair();})
@@ -145,12 +145,21 @@ export struct DesktopPages {
       Button($r('app.string.desktop_configure')).height(44).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.configure()).id('desktop-setup').margin({top:8})
     }.width('100%').padding({top:44,bottom:24,left:12,right:12})
   }
+  @Builder private readMenu(row:DesktopReferenceRow){
+    if(this.desk.online&&this.desk.features.includes('reading')){
+      Menu(){
+        MenuItem({content:row.unread?$r('app.string.desktop_mark_read'):$r('app.string.desktop_mark_unread')})
+          .onClick(()=>{void this.client?.mark(row.id,!row.unread);})
+      }
+    }
+  }
   @Builder private resultRow(row:DesktopReferenceRow,scope:string){
     Row({space:8}){
       if(referenceRowStatus(row)!=='none'){Circle({width:12,height:12}).fill(Color.Transparent).stroke(referenceRowStatus(row)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')).strokeWidth(2)}
       Text(row.title.length?row.title:$r('app.string.desktop_untitled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
       if(referenceRowShowsUnread(row)){Circle({width:7,height:7}).fill($r('app.color.pang_accent'))}
     }.width('100%').constraintSize({minHeight:48}).padding({left:12,right:12,top:8,bottom:8}).id('desktop-row-'+scope+'-'+row.id).onClick(()=>this.open(row.id))
+      .bindContextMenu(this.readMenu.bind(this,row),ResponseType.LongPress)
   }
   @Builder private groupTitle(group:DesktopReferenceGroup){
     Row({space:4}){
