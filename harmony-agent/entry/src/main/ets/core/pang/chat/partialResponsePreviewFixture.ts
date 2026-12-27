@@ -68,6 +68,11 @@ export function createPartialResponsePreviewFixture():PartialResponsePreviewFixt
     }
   });
   controller=new FoundationController({chats,profiles,drafts,runtimePreferences:preferences,uuid:id,transport,
+    // As in FoundationPreview, use the same clock as the local fixture repository
+    // and a UTC formatter so actual persisted conversations appear in paneGroups.
+    paneDate:()=>({now:Date.now(),locale:'zh',timeZone:'UTC',use24HourClock:true,yesterdayLabel:'昨天',recentLabel:'最近',
+      formatter:{calendarDate:(ms:number)=>{const d=new Date(ms);return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate()};},
+      format:(ms:number)=>new Date(ms).toISOString().slice(11,16),mediumDate:(ms:number)=>new Date(ms).toISOString().slice(0,10)}}),
     load:async()=>{await profiles.load();await chats.load();await drafts.load();await preferences.load();}});
   return {controller,requestCount:()=>calls,disconnectReady:()=>release!==undefined,disconnect};
 }

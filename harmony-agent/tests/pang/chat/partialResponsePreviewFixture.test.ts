@@ -27,6 +27,13 @@ test('exact synthetic own-app fixture yields a visible live partial and an expli
     assert.match(ended.rows[1].notice,/不会自动重复执行/);
     assert.equal(c.ports.chats.get(id)?.turns[1].reply,A3_PARTIAL_REPLY);
     assert.equal(c.ports.chats.get(id)?.turns[1].status,'failed');
+    // The actual sidebar consumes paneGroups, not the selected title alone.
+    // The fixture must provide a date context for its persisted records.
+    const stored=c.ports.chats.get(id)!;
+    assert.equal(stored.title,A3_PRIOR_REQUEST);
+    assert.ok(Number.isFinite(stored.updatedAt)&&stored.updatedAt>=stored.createdAt);
+    const sidebar=ended.id===id?c.snapshot().paneGroups.flatMap(group=>group.items):[];
+    assert.deepEqual(sidebar.map(row=>[row.id,row.title,row.updatedAtMillis]),[[id,A3_PRIOR_REQUEST,stored.updatedAt]]);
     assert.equal(f.disconnectReady(),false);f.disconnect();assert.equal(f.requestCount(),2);
   }finally{f.disconnect();await c.runtime.idle();await c.flush();}
 });
