@@ -238,13 +238,16 @@ export struct PangSettingsHome {
   @Builder private glyph(source:Resource){
     EtaPreferenceIcon({icon:source,color:$r('app.color.pang_text_secondary')})
   }
+  @Builder private turnStatsGlyph(){
+    EtaPreferenceIcon({icon:$r('app.media.ic_rounded_query_stats'),color:$r('app.color.eta_preference_blue')})
+  }
   @Builder private settingsRow(key:string){
     if(key==='ui_model_provider_e8c7f5'){
       EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+this.state.chat.model:$r('app.string.settings_not_configured'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_cloud'))},onAction:()=>this.controller?.navigate('providers')})
     }else if(key==='ui_memory_b55ff5'){
       EtaArrowPreference({title:$r('app.string.ui_memory_b55ff5'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.openMemory()})
     }else if(key==='appearance_turn_stats'){
-      EtaSwitchPreference({title:$r('app.string.appearance_turn_stats'),checked:this.state.appearance.showTurnStats,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_query_stats'),color:$r('app.color.eta_preference_blue')})},onCheckedChange:(visible:boolean)=>{void this.controller?.updateAppearance({showTurnStats:visible});}})
+      EtaSwitchPreference({title:$r('app.string.appearance_turn_stats'),checked:this.state.appearance.showTurnStats,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.turnStatsGlyph();},onCheckedChange:(visible:boolean)=>{void this.controller?.updateAppearance({showTurnStats:visible});}})
     }else if(key==='appearance_title'){
       EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
     }else if(key==='settings_language'){
