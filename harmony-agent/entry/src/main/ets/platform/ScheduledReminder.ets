@@ -1,13 +1,31 @@
 import { reminderAgentManager } from '@kit.BackgroundTasksKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { bundleManager, common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
+import { PersonalReminder,PersonalReminderPort } from '../core/pang/tasks/personalReminders';
 import { AlarmPort } from '../core/pang/tasks/scheduledTasks';
 
 /** Agent reminders are system-owned. The app never claims they start background inference. */
-export class ScheduledReminder implements AlarmPort{
+export class ScheduledReminder implements AlarmPort,PersonalReminderPort{
   private context:common.UIAbilityContext;
   constructor(context:common.UIAbilityContext){this.context=context;}
-  async publish(when:number,title:string,userAction:boolean):Promise<number>{
+  publish(when:number,title:string,userAction:boolean):Promise<number>{
+    return this.submit(when,title,userAction,false);
+  }
+  create(when:number,title:string):Promise<number>{return this.submit(when,title,true,true);}
+  async list():Promise<PersonalReminder[]>{
+    const out:PersonalReminder[]=[];
+    for(const entry of await reminderAgentManager.getAllValidReminders()){
+      const request=entry.reminderReq;
+      if(request.reminderType!==reminderAgentManager.ReminderType.REMINDER_TYPE_CALENDAR||
+        !request.groupId?.startsWith('pang-personal-'))continue;
+      const date=(request as reminderAgentManager.ReminderRequestCalendar).dateTime;
+      const epoch=new Date(date.year,date.month-1,date.day,date.hour,date.minute,date.second||0).getTime();
+      out.push({id:entry.reminderId,title:request.content||'',when:epoch});
+    }
+    return out;
+  }
+  private async submit(when:number,title:string,userAction:boolean,personal:boolean):Promise<number>{
     try{
       if(userAction&&!await notificationManager.isNotificationEnabled())await notificationManager.requestEnableNotification(this.context);
       if(!await notificationManager.isNotificationEnabled())throw Error('disabled');
@@ -17,6 +35,7 @@ export class ScheduledReminder implements AlarmPort{
     const req:reminderAgentManager.ReminderRequestCalendar={
       reminderType:reminderAgentManager.ReminderType.REMINDER_TYPE_CALENDAR,
       dateTime:{year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate(),hour:d.getHours(),minute:d.getMinutes(),second:d.getSeconds()},
+      groupId:(personal?'pang-personal-':'pang-schedule-')+util.generateRandomUUID(),
       title:'PANG',content:title,expiredContent:title,ringDuration:0,tapDismissed:true,
       notificationId:100000000+Math.floor(Math.random()*800000000),
       wantAgent:{pkgName:bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name,abilityName:'EntryAbility'}

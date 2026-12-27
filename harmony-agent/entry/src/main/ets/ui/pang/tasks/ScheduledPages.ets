@@ -4,6 +4,7 @@ import { FoundationController } from '../../../core/foundation/controller';
 import { ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRecord, taskLabel } from '../../../core/pang/tasks/scheduledTasks';
 import { Schedule, triggers, dateLabel, timeLabel, parseTime, parseDateTime } from '../../../core/pang/tasks/schedule';
 import { PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
+import { PersonalReminderBox } from './PersonalReminderBox';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { renderKey } from '../../../core/eta/renderKey';
 
@@ -144,6 +145,7 @@ export struct ScheduledPages{
         .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
     }
     ForEach(this.data.tasks,(t:ScheduledTask)=>{this.row(t)},(t:ScheduledTask)=>renderKey(t.id,t))
+    if(this.controller?.ports.reminders){PersonalReminderBox({service:this.controller?.ports.reminders})}
     this.limitations()
   }
   @Builder private record(r:TaskRecord){

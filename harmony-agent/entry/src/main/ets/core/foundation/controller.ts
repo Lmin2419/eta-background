@@ -95,6 +95,7 @@ export interface ShellState {
 export interface FoundationDependencies {
   voice?:VoiceDevice;
   voicePreferences?:VoicePreferencesRepository;
+  reminders?:import('../pang/tasks/personalReminders').PersonalReminders;
   scheduled?:import('../pang/tasks/scheduledTasks').ScheduledTasks;
   desktop?:import('../pang/desktop/desktopClient').DesktopClient;
   activeSkills?:import('../pang/tools/activeSkills').ActiveSkills;

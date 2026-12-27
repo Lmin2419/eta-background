@@ -87,7 +87,7 @@ export struct ToolPreferences {
     if(!on)disabled.push(name);
     this.config.disabled=disabled;void this.save();
   }
-  @Builder private option(name:string,title:Resource){
+  @Builder private option(name:string,title:ResourceStr){
     EtaSwitchPreference({controlId:'tool-'+name,title,summary:name,checked:!this.config.disabled.includes(name),isEnabled:!this.saving,
       onCheckedChange:(v:boolean)=>{this.switchTool(name,v);}})
   }
@@ -101,6 +101,9 @@ export struct ToolPreferences {
     Column(){
       this.option('system_status',$r('app.string.tool_device_status'))
       this.option('calendar_draft',$r('app.string.tool_ui_calendar_events_970349'))
+      this.option('set_reminder','设置系统提醒')
+      this.option('list_reminders','查看待办提醒')
+      this.option('cancel_reminder','撤销系统提醒')
       this.option('time_now',$r('app.string.time_now'))
     }
   }

@@ -32,6 +32,7 @@ import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
 import { ConversationRepository } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
+import { PersonalReminders, reminderTools } from '../core/pang/tasks/personalReminders';
 import { ScheduledReminder } from './ScheduledReminder';
 import { ScheduledTasks, textTaskRunner } from '../core/pang/tasks/scheduledTasks';
 import { PANG_CATALOG_REVISION } from '../core/eta/officialModelCatalog';
@@ -79,13 +80,16 @@ export class FoundationHost {
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());
     const toolSettings=new ToolSettingsStore(new DatabaseDocumentStorage(db,'tools_settings'),new AssetSecretStorage(),uuid);
+    const alarms=new ScheduledReminder(context);
+    const reminders=new PersonalReminders(alarms);
     const dependencies: FoundationDependencies = {
+      reminders,
       voice:new HarmonyVoiceDevice(context),
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
       activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
-        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),new ScheduledReminder(context)),
+        textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
       toolSettings,
       chatNotifications,
       attachments:new ChatAttachmentStore(context),
@@ -103,7 +107,7 @@ export class FoundationHost {
           } catch (_) {return false;}
         };
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,[remote],toolSettings.snapshot());
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,[remote,reminderTools(reminders,approve,visible,toolSettings.snapshot().disabled)],toolSettings.snapshot());
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
