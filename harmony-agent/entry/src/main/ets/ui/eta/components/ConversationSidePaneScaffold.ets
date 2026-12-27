@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationSidePaneScaffold.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { curves } from '@kit.ArkUI';
-import { inputMethod } from '@kit.IMEKit';
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaPaneDefaults as P, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { conversationPaneMotion } from '../../../core/eta/conversationPaneMotion';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -10,7 +10,7 @@ import { EmptyEtaSlot } from './EtaCard';
 
 @Component
 export struct ConversationSidePaneScaffold {
-  @Prop @Watch('settle') isOpen: boolean = false;
+  @Prop @Watch('openChanged') isOpen: boolean = false;
   @Prop isCurrent: boolean = true;
   @BuilderParam pane: () => void = EmptyEtaSlot;
   @BuilderParam content: () => void = EmptyEtaSlot;
@@ -21,6 +21,10 @@ export struct ConversationSidePaneScaffold {
   private dragging: boolean = false;
   private paneWidth(): number { return Math.min(this.viewportWidth * P.PaneWidthFraction, P.PaneMaxWidth); }
   private revealed(): boolean { return this.paneOffset > P.SettleVisibilityThresholdPx; }
+  private openChanged(): void {
+    if (this.isOpen) hideKeyboard(this.getUIContext());
+    this.settle();
+  }
   private settle(): void {
     if (this.dragging) return;
     this.getUIContext().animateTo({ curve: curves.springCurve(0, 1, 2 * P.SettleDampingRatio * Math.sqrt(P.SettleStiffness), P.SettleStiffness) }, () => {
@@ -28,8 +32,7 @@ export struct ConversationSidePaneScaffold {
     });
   }
   private close(): void {
-    this.getUIContext().getFocusController().clearFocus();
-    try { inputMethod.getController().hideTextInput().catch(() => {}); } catch (_) {}
+    hideKeyboard(this.getUIContext());
     EtaHaptics.perform(EtaHaptic.GestureEnd);
     this.onOpenChange(false);
   }

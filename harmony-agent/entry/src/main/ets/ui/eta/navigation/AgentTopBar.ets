@@ -22,7 +22,9 @@ export struct AgentTopBar {
   onBack: () => void = () => {};
   onOpenPane: () => void = () => {};
   onNewConversation: () => void = () => {};
-  onOpenLocalSearch: (() => void) | undefined = undefined;
+  // 能不能搜要用 @Prop：首页在数据读完前就画出来了，普通成员之后不会再刷新。
+  @Prop localSearch: boolean = false;
+  onOpenLocalSearch: () => void = () => {};
   @State private menuOpen: boolean = false;
   @Builder private navigationIcon() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
@@ -55,14 +57,14 @@ export struct AgentTopBar {
       if(this.conversationTitle.length>0&&pangContextRing(this.contextUsage)){
         AgentContextUsageButton({usage:this.contextUsage})
       }
-      if(this.conversationTitle.length===0&&this.onOpenLocalSearch){
+      if(this.conversationTitle.length===0&&this.localSearch){
         Button({type:ButtonType.Normal}){
           Stack({alignContent:Alignment.Center}){
             Image($r('app.media.pang_symbol_search')).width(S.Dp22).height(S.Dp22).fillColor($r('app.color.pang_text_primary'))
           }.width(S.Dp40).height(S.Dp40).borderRadius(S.Dp20).backgroundColor($r('app.color.pang_bar_button_fill'))
         }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
           .backgroundColor($r('app.color.eta_transparent')).id('pang-home-local-search').accessibilityText($r('app.string.hub_settings_search'))
-          .enabled(this.isEnabled).onClick(()=>this.onOpenLocalSearch?.())
+          .enabled(this.isEnabled).onClick(()=>this.onOpenLocalSearch())
       }else{
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))

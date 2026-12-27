@@ -6,7 +6,9 @@ import { SelectedPngDecoder } from '../../../platform/pang/media/SelectedPngDeco
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
 @Component
 export struct SelectedPngViewer {
-  @Prop @Watch('selectionChanged') selected:SelectedPngBytes|null=null;
+  // 图片字节不能放 @Prop：真机上深拷贝会把 Uint8Array 拷坏，图片就打不开。换图只看编号。
+  selected:SelectedPngBytes|null=null;
+  @Prop @Watch('selectionChanged') selectedId:string='';
   onClose:()=>void=()=>{};
   @State private pixel:image.PixelMap|undefined=undefined;
   @State private failed:boolean=false;

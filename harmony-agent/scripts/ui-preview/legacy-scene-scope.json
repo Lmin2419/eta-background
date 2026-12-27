@@ -159,7 +159,7 @@
     "20-phone-ops.json": {
       "name": "20-phone-ops",
       "original_sha256": "402283ed01bc061275c1560eca9fc3a9ef4945cbfe7888e659c566c09cb382ae",
-      "accepted_sha256": "1674e87c3bc220f9776a76b5b3fd6b8d2930dff6d64813b6a1a6c321198aeae8",
+      "accepted_sha256": "58c33a93012c3cc8dd40afafae04e324893c220154194ee425660e02f64126ff",
       "lines": [
         "base"
       ]
@@ -227,7 +227,7 @@
     "29-provider-order.json": {
       "name": "29-provider-order",
       "original_sha256": "de20dded95e4d6c3dbb772a641aa15354c558d127fb1d10886613e8adf451ea7",
-      "accepted_sha256": "807bad4d83f2151707ec147d4d3225218fa9a9f6c7c3fd708ad3df32535f04bf",
+      "accepted_sha256": "1ead63277b0c70eafac89a757d428574d24998631439e44a571848689f8e7398",
       "lines": [
         "model"
       ]
@@ -313,7 +313,7 @@
     "39-local-markdown-export-entry.json": {
       "name": "39-local-markdown-export-entry",
       "original_sha256": "c6f783baabe075873795dc4bc18de83f60375142739e708e65a6e50e2d7839ab",
-      "accepted_sha256": "613d4d4f7a5085bfe7f73668e8c7f134b15cbd7d39c39d1b6f6e127f6d3d6855",
+      "accepted_sha256": "ddcc7bd899234be2e233f869291d81336a1edf135840c9d9b20ccbf8c842a391",
       "lines": [
         "chat",
         "data"
@@ -392,7 +392,7 @@
       "lines": [
         "shell"
       ],
-      "accepted_sha256": "cd65b9272d2af6165b49be7fa62c9c008afa4fe5b5082286565a66b027cb1dd7"
+      "accepted_sha256": "306ab263dcc505bf5d7cf6e72ecbe011a66802a40f7d56bd2e7c050961b7b46f"
     },
     "53-pang41-local-settings-entries.json": {
       "name": "53-pang41-local-settings-entries",
@@ -420,7 +420,7 @@
       "lines": [
         "base"
       ],
-      "accepted_sha256": "ea63f99a522353af0996fc56265c4967af9c3e1fe87388baef800b43d5caf8fd"
+      "accepted_sha256": "affab7da55883f42e029c7e094845f2c69f8c6fe5fb002f2ab96071c6d39d571"
     }
   }
 }

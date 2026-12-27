@@ -26,7 +26,7 @@ struct PangSelectedPngPreview {
   private close():void{this.shown=false;this.selection.clear();this.selected=null;}
   build(){
     Column(){
-      if(this.shown){SelectedPngViewer({selected:this.selected,onClose:()=>this.close()})}
+      if(this.shown){SelectedPngViewer({selected:this.selected,selectedId:this.selected?.candidate.id??'',onClose:()=>this.close()})}
       else{
         Button($r('app.string.chat_image_attachment')).id('pang-media-fixture-open').onClick(()=>this.open())
         if(this.failed){Text($r('app.string.imagegen_store_error_read_image_failed')).id('pang-media-fixture-failed')}

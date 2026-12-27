@@ -92,9 +92,6 @@ export struct AgentAppShell {
     const name=this.localPanelDestination();if(!name)return '';
     return 'PangLocalPanel:'+name+(this.state.localPanel?.kind==='settingsCategory'?':'+this.localCategory():'');
   }
-  private localSearchAction():(()=>void)|undefined{
-    return this.localPanelsReady()?():void=>{this.controller?.openLocalSearch();}:undefined;
-  }
   private localCategoryAction():((key:PangSettingsCategoryKey)=>void)|undefined{
     return this.localPanelsReady()?(key:PangSettingsCategoryKey):void=>{this.controller?.openSettingsCategory(key);}:undefined;
   }
@@ -155,7 +152,7 @@ export struct AgentAppShell {
   @Builder private homeContent() {
     Column() {
       AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy,
-        onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },onOpenLocalSearch:this.localSearchAction() })
+        onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
       this.error()
       PangTaskCapsule({ view: localTasksFor(this.controller, this.state), onOpen: () => { this.controller?.navigate('tasks'); } })
       PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })

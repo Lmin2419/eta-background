@@ -34,7 +34,7 @@ export struct LocalPngPickerSurface {
     if(result.status==='opened')this.chosen=result.selection;else if(result.status==='invalid')this.failed=true;
   }
   build(){Column({space:S.Dp12}){
-    if(this.chosen){SelectedPngViewer({selected:this.chosen,onClose:()=>{this.invalidate();}})}
+    if(this.chosen){SelectedPngViewer({selected:this.chosen,selectedId:this.chosen.candidate.id,onClose:()=>{this.invalidate();}})}
     else{
       Row(){Button($r('app.string.action_close')).constraintSize({minHeight:S.Dp44}).onClick(()=>this.close())}.width('100%')
       Button($r('app.string.chat_image_attachment')).id('pang-media-local-png-open').constraintSize({minHeight:S.Dp44})

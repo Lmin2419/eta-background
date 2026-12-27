@@ -1,7 +1,7 @@
 // 原生验收专用（只进一次性目录里的安装包）：把 PANG 自己的界面树写到自己的文件夹，给验收脚本找按钮用。
 // 只看得到本应用的界面；不进产品包，不需要任何权限。
 import { common, ConfigurationConstant, Want } from '@kit.AbilityKit';
-import { UIContext, window } from '@kit.ArkUI';
+import { KeyboardAvoidMode, UIContext, window } from '@kit.ArkUI';
 import { fileIo } from '@kit.CoreFileKit';
 import { i18n } from '@kit.LocalizationKit';
 
@@ -35,6 +35,8 @@ export class NativeBridge {
       context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
       AppStorage.setOrCreate('darkTheme', true);
     }
+    // 正式页面开机时就设了这一条；单个部件的小页面没有，补上才和正式页面一样避让键盘。
+    if (NativeBridge.page !== 'pages/Index') ui.setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
     const ask = dir + '/pang-native-ask';
     setInterval((): void => {
       try {
@@ -43,7 +45,7 @@ export class NativeBridge {
         if (!id || id === NativeBridge.last) return;
         NativeBridge.last = id;
         const part = dir + '/pang-native-part', file = fileIo.openSync(part, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
-        fileIo.writeSync(file.fd, (NativeBridge.front ? 'front\n' : 'away\n') + ui.getFilteredInspectorTree());
+        fileIo.writeSync(file.fd, (NativeBridge.front ? 'front ' : 'away ') + main.getWindowAvoidArea(window.AvoidAreaType.TYPE_KEYBOARD).bottomRect.height + '\n' + ui.getFilteredInspectorTree());
         fileIo.closeSync(file);
         fileIo.renameSync(part, dir + '/pang-native-tree-' + id);
       } catch (_) {}

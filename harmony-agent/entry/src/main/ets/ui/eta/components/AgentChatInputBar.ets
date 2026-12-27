@@ -5,6 +5,7 @@ import { PangShapes as PangComposerShapes } from '../../../core/eta/pangTokens';
 import { AgentChatQueueStrip } from './AgentChatQueueStrip';
 import { productChatModelId, productChatFixtureBadge } from '../../../platform/ChatProduct';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
@@ -21,11 +22,14 @@ export struct AgentChatInputBar {
   @State private inputTop: number = S.Dp0;
   private identity: string = '';
   private revision: number = -1;
+  private sentFromKeyboard: boolean = false;
   aboutToAppear(): void { this.syncInput(); }
   private syncInput(): void {
     if(this.identity!==this.state.chat.id||this.revision!==this.state.chat.inputVersion) {
       this.identity=this.state.chat.id;this.revision=this.state.chat.inputVersion;this.text=this.state.chat.input;
     }
+    // 回复真的开始了才收键盘；没发出去就留着让人改。
+    if(this.sentFromKeyboard&&this.state.chat.active){this.sentFromKeyboard=false;hideKeyboard(this.getUIContext());}
     const open=this.state.sheet==='models'&&!this.state.chat.active;
     this.quickVisible=open&&modelCount(this.state.picker)<=M.ModelPopupLimit;
     this.modelSheetVisible=open&&modelCount(this.state.picker)>M.ModelPopupLimit;
@@ -33,7 +37,7 @@ export struct AgentChatInputBar {
   private dismissPicker(): void { if(this.state.sheet==='models')this.controller?.back(); }
   private canSend(): boolean { return this.text.trim().length>0; }
   private primaryStop(): boolean { return this.state.chat.active&&!this.canSend(); }
-  private send(immediate:boolean=false): void { this.controller?.draft(this.text);void this.controller?.send(immediate); }
+  private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
   private quickHeight(): number {
     const lineVp=this.getUIContext().px2vp(this.getUIContext().fp2px(F.Body2));
     return Math.max(S.Dp40,Math.min(this.inputTop-S.Dp24,

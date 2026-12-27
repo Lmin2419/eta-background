@@ -28,6 +28,13 @@ class Native(unittest.TestCase):
         self.assertTrue(drive.find(nodes, closed)); self.assertIsNone(drive.find(nodes, closed, True)); self.assertTrue(drive.find(nodes, {'text': '很宽的代码', 'within': {'id': 'box'}}))
         phone = drive.Phone(600, 900); phone.nodes = nodes
         with self.assertRaisesRegex(drive.Stop, '屏幕外'): drive.act(phone, {'tap': closed}, 1)
+    def test_menu_window_must_be_ours(self):
+        window = lambda app, number, focused, *kids: {'attributes': {'type': 'root', 'bundleName': app, 'hostWindowId': number, 'focused': focused, 'bounds': '[0,0][400,800]'}, 'children': list(kids)}
+        item = {'attributes': {'type': 'Text', 'text': '归档', 'bounds': '[100,300][200,340]', 'enabled': 'true'}}
+        ours = {'attributes': {}, 'children': [window(drive.APP, '30', 'false', {'attributes': {'text': '下面的字', 'bounds': '[0,0][9,9]'}}), window(drive.APP, '31', 'true', item)]}
+        nodes = drive.own_popups(ours, (400, 800)); self.assertEqual(drive.center(drive.find(nodes, {'text': '归档'})), (150, 320)); self.assertIsNone(drive.find(nodes, {'text': '下面的字'}))
+        for other in ('com.ohos.settings', 'com.ohos.permissionmanager'):
+            with self.assertRaisesRegex(drive.Stop, '不是 PANG'): drive.own_popups({'children': [window(drive.APP, '30', 'false'), window(other, '40', 'true')]}, (400, 800))
     def test_actions_stay_on_screen(self):
         phone = drive.Phone(360, 720); phone.nodes = drive.flatten(node('List', '[0,0],[360,720]', id='list'), (360, 720))
         self.assertEqual(drive.act(phone, {'swipe': {'direction': 'up', 'distance': 1.5}}, .5), 'uitest uiInput swipe 180 717 180 2 3600')

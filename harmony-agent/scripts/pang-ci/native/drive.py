@@ -42,6 +42,26 @@ def flatten(tree, screen):
     for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
     return found
 
+def own_popups(layout, screen):
+    windows = []
+    def roots(node):
+        attrs = node.get('attributes') or {}
+        if attrs.get('bundleName') and attrs.get('hostWindowId'): windows.append(node); return
+        for child in node.get('children') or []: roots(child)
+    roots(layout)
+    front = [w for w in windows if w['attributes'].get('focused') == 'true']
+    if not front or any(w['attributes']['bundleName'] != APP for w in front): raise Stop('最前面不是 PANG，停手')
+    own = [w for w in windows if w['attributes']['bundleName'] == APP]; main = min(int(w['attributes']['hostWindowId']) for w in own); found = []
+    def walk(node):
+        a = node.get('attributes') or {}
+        found.append({'type': a.get('type'), 'id': a.get('id') or '', 'text': a.get('text') or '', 'placeholder': a.get('hint') or '', 'a11y': a.get('description') or '',
+                      'rect': rect(a.get('bounds')), 'enabled': a.get('enabled') != 'false', 'attrs': {}})
+        for child in node.get('children') or []: walk(child)
+    for w in own:
+        if int(w['attributes']['hostWindowId']) != main: walk(w)
+    for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
+    return found
+
 def matches(node, want):
     if node['rect'][2] <= 0 or node['rect'][3] <= 0: return False
     checks = {'id': node['id'] == want.get('id'), 'text': node['text'] == want.get('text'), 'contains': str(want.get('contains')) in node['text'],
@@ -80,7 +100,7 @@ def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2
 
 class Phone:
     """一次性模拟器里的 PANG。"""
-    def __init__(self, width, height): self.width, self.height, self.asked, self.pid, self.tree, self.nodes, self.spot = width, height, 0, '', None, [], None
+    def __init__(self, width, height): self.width, self.height, self.asked, self.pid, self.tree, self.nodes, self.spot, self.field, self.keyboard = width, height, 0, '', None, [], None, None, 0
     def hdc(self, *args, timeout=60):
         try:
             out = subprocess.run([HDC, *args], capture_output=True, timeout=timeout); return (out.stdout + out.stderr).decode('utf-8', 'replace').strip()
@@ -118,16 +138,26 @@ class Phone:
         """可选先做一个动作，再让 PANG 写出当前界面树。"""
         self.asked += 1; ask, tree = f'{FILES}/pang-native-ask', f'{FILES}/pang-native-tree-{self.asked}'
         out = self.sh(f'{before}rm -f {FILES}/pang-native-tree-*; echo {self.asked} > {ask}; chmod 666 {ask}; i=0; while [ ! -f {tree} ] && [ $i -lt 100 ]; do sleep 0.03; i=$((i+1)); done; echo "pid $(pidof {APP})"; cat {tree}')
-        head, _, body = out.partition('\nfront\n')
-        if not body:
-            head, _, body = out.partition('\naway\n')
-            if body and not first: raise Stop('最前面不是 PANG，停手')
+        split = re.search(r'\n(front|away) (\d+)\n', out)
+        head, body = (out[:split.start()], out[split.end():]) if split else (out, '')
+        self.keyboard = int(split[2]) if split else 0
         pid = (re.search(r'pid (\d*)\s*$', head) or ['', ''])[1]
         if not first and pid != self.pid: raise Stop('PANG 闪退了')
         try: self.tree = json.loads(body)
         except ValueError: raise Stop('PANG 没有回应（界面卡住或还没画出来）：' + out[-300:]) from None
-        self.nodes = flatten(self.tree, (self.width, self.height))
+        # 键盘盖住的那一截算看不见。
+        self.nodes = flatten(self.tree, (self.width, self.height - self.keyboard))
+        if split[1] == 'away' and not first:
+            popup = self.popup(); self.tree = [self.tree, popup]; self.nodes = popup + self.nodes
         if first and not any((n['id'] or n['text']) and visible(n) for n in self.nodes): raise Stop('还没画出界面')
+    def popup(self):
+        """长按菜单开在 PANG 自己的小窗里，主窗口就不算在最前。系统说最前的窗口仍是 PANG 才继续，只取 PANG 自己小窗里的东西。"""
+        out = self.sh('rm -f /data/local/tmp/pang.json; uitest dumpLayout -p /data/local/tmp/pang.json >/dev/null; cat /data/local/tmp/pang.json')
+        try: return own_popups(json.loads(out[out.index('{'):]), (self.width, self.height - self.keyboard))
+        except ValueError: raise Stop('读不到最前面的窗口，停手') from None
+    def hide_keyboard(self):
+        if self.keyboard: self.look('uitest uiInput keyEvent Back >/dev/null; sleep 0.6; ')
+        if self.keyboard: raise Stop('键盘收不起来')
     def shot(self, target):
         self.sh('rm -f /data/local/tmp/pang.jpeg; snapshot_display -f /data/local/tmp/pang.jpeg'); self.hdc('-t', KEY, 'file', 'recv', '/data/local/tmp/pang.jpeg', str(target))
     def errors(self): return [line[:400] for line in self.sh(f'hilog -x -P {self.pid} > /data/local/tmp/pang.log; grep -aE "FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:" /data/local/tmp/pang.log | head -5').splitlines() if CRASH.search(line)]
@@ -179,16 +209,25 @@ def do(phone, scene, step, report):
         for _ in range(8):  # 侧栏、面板还在滑进来时等一等，最多两秒
             if not target or find(phone.nodes, target, True) or not find(phone.nodes, target): break
             time.sleep(0.25); phone.look()
+        note = ''
+        if phone.keyboard and ('back' in step or target and find(phone.nodes, target) and not find(phone.nodes, target, True)):
+            under = 'back' not in step; phone.hide_keyboard()  # 和人一样：键盘开着时第一下返回只收键盘
+            if under: note = '被键盘挡住，先收了键盘'
+        phone.field = target if 'tap' in step else None
         before = json.dumps(phone.tree, sort_keys=True); command = act(phone, step, scale)
         phone.look(f'{command} >/dev/null; sleep {step.get("settle", 0.8)}; ')
         if step.get('expectChange', True) and json.dumps(phone.tree, sort_keys=True) == before: raise Stop('做完这一步，界面没有任何变化')
+        return note
     elif 'type' in step:
         phone.look()
         if not phone.spot: raise Stop('先点输入框再输入')
-        field = lambda: next((n for n in phone.nodes if n['type'] in FIELDS and visible(n) and overlap(n['seen'], [*phone.spot, 1, 1])[2] > 0), None)
-        before = field(); old = before['text'] if before else ''
+        def field():  # 键盘弹出后输入框会往上挪，先按点它时的写法找，找不到再按位置找
+            aimed = find(phone.nodes, phone.field, True) if phone.field else None
+            if aimed and aimed['type'] in FIELDS: return aimed
+            return next((n for n in phone.nodes if n['type'] in FIELDS and visible(n) and overlap(n['seen'], [*phone.spot, 1, 1])[2] > 0), None)
+        before = field(); old = before['text'] if before else ''; spot = center(before) if before else phone.spot
         # 空输入框连点带输一条命令做完；已经有字时不再点，免得光标跑掉。
-        phone.look(('uitest uiInput text %s' % shlex.quote(step['type']) if old else 'uitest uiInput inputText %d %d %s' % (*phone.spot, shlex.quote(step['type']))) + ' >/dev/null; sleep 0.6; ')
+        phone.look(('uitest uiInput text %s' % shlex.quote(step['type']) if old else 'uitest uiInput inputText %d %d %s' % (*spot, shlex.quote(step['type']))) + ' >/dev/null; sleep 0.6; ')
         after = field(); new = after['text'] if after else ''
         # 系统的注入工具靠 Ctrl+V 贴字，偶尔把 V 也敲进去；这是工具的错，退格重输一次，再错就如实报。
         if after and len(new) == len(old) + len(step['type']) + 1 and new.replace('V', '', 1).replace('v', '', 1).lower() in (old + step['type']).lower().replace('v', '', 1):
@@ -207,7 +246,7 @@ def do(phone, scene, step, report):
 def play(phone, path, out):
     scene = json.loads(Path(path).read_text()); report = out / scene['name']; report.mkdir(parents=True, exist_ok=True)
     began, steps, failure = time.time(), [], ''
-    try: phone.spot = None; phone.launch(scene)
+    try: phone.spot = phone.field = None; phone.launch(scene)
     except Stop as error: failure = str(error); steps.append({'step': 0, 'action': '打开', 'ok': False, 'error': failure})
     if not failure:
         for index, step in enumerate(scene['steps'], 1):
@@ -225,7 +264,7 @@ def play(phone, path, out):
         (report / '没走通-界面.txt').write_text('\n'.join(listing(phone.nodes)) + '\n')
         (report / '没走通-日志.txt').write_text('\n'.join(seen) + '\n' + phone.faults() + '\n' + phone.sh('tail -n 200 /data/local/tmp/pang.log'))
     whole = scene['page'] == 'pages/FoundationPreview'
-    result = {'name': scene['name'], 'page': scene['page'], 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': sum(s.get('only') != 'preview' for s in scene['steps']), 'offscreen': sum(s.get('note') == '在屏幕外' for s in steps), 'seconds': round(time.time() - began, 1)}
+    result = {'name': scene['name'], 'page': scene['page'], 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': sum(s.get('only') != 'preview' for s in scene['steps']), 'offscreen': sum(s.get('note') == '在屏幕外' for s in steps), 'covered': sum(s.get('note', '').startswith('被键盘') for s in steps), 'seconds': round(time.time() - began, 1)}
     (report / 'result.json').write_text(json.dumps({**result, 'detail': steps}, ensure_ascii=False, indent=1))
     print(('PASS ' if result['ok'] else 'FAIL ') + f"{result['kind']} {result['name']} {result['done']}/{result['steps']} {result['seconds']}s  {failure}", flush=True)
     return result
