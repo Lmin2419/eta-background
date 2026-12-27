@@ -84,6 +84,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
           chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
           return;
         }
+        if(last?.role==='user'&&object(array(last.content)[0])?.text==='cite-fixture-45'){
+          const url='https://files.pang.invalid/00000000-0000-0000-0000-000000000001.txt?page=1';
+          chunk('data: '+JSON.stringify({choices:[{delta:{content:'[文档出处]('+url+')'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');return;
+        }
         const first=object(messages[0]);
         if(first?.role==='system'&&String(first.content).startsWith('你负责为随身助手生成继续任务所需的上下文摘要')&&
           last?.role==='user'&&String(last.content).startsWith('待整理的历史：')&&!array(object(JSON.parse(_body))?.tools).length){

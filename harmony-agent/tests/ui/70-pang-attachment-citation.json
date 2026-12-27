@@ -1,0 +1,22 @@
+{
+  "name": "70-pang-attachment-citation",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {"waitFor":{"id":"pang-attachment-preview-add"},"timeout":20},
+    {"tap":{"id":"pang-attachment-preview-add"}},
+    {"tap":{"id":"pang-attachment-pick-file"}},
+    {"waitFor":{"text":"demo.txt"},"timeout":10},
+    {"tap":{"id":"eta-composer"},"expectChange":false},
+    {"type":"cite-fixture-45"},
+    {"tap":{"id":"eta-send","enabled":true}},
+    {"waitFor":{"a11y":"复制"},"timeout":15},
+    {"waitFor":{"text":"文档出处"},"timeout":15},
+    {"screenshot":"native-document-link"},
+    {"tap":{"text":"文档出处"}},
+    {"waitFor":{"id":"pang-attachment-page","text":"Synthetic attachment text."},"timeout":15},
+    {"screenshot":"cited-document-page"},
+    {"tap":{"id":"pang-attachment-close"}},
+    {"waitFor":{"text":"文档出处"},"timeout":10},
+    {"expectMissing":{"id":"pang-attachment-page"}}
+  ]
+}

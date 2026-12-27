@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController } from '../../../core/foundation/controller';
 import { attachmentExt, attachmentLabel, isChatImage } from '../../../core/pang/media/attachmentKeys';
+import { CitationPreview } from '../../../core/pang/media/documentCitation';
 import { AttachmentPage } from '../../../core/pang/media/chatAttachments';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
@@ -12,6 +13,8 @@ export struct ChatAttachmentStrip {
   controller:FoundationController|undefined=undefined;
   @Prop @Watch('refsChanged') refs:string[]=[];
   @Prop draft:boolean=false;
+  citation:CitationPreview|undefined=undefined;
+  onDismiss:()=>void=()=>{};
   @State private visibleSheet:boolean=false;
   @State private selected:string='';
   @State private loading:boolean=false;
@@ -113,6 +116,15 @@ export struct ChatAttachmentStrip {
     }.width('100%').height('100%').padding(S.Dp16)
   }
   build(){
+    if(this.citation){
+      // Keep the same sheet owner and pager as a manual attachment tap.
+      Row(){}.width('100%').height(1).onAppear(()=>{
+        const target=this.citation;
+        if(target&&!this.visibleSheet)void this.readPage(target.key,[{offset:0,page:target.query.page??1,
+          sheet:target.query.sheet,range:target.query.range}]);
+      }).bindSheet($$this.visibleSheet,this.preview,{height:'90%',showClose:false,backgroundColor:$r('app.color.miuix_surface'),
+        onDisappear:()=>{this.close();this.onDismiss();}})
+    }else{
     Scroll(){
       Row({space:S.Dp8}){
         ForEach(this.refs,(key:string)=>{
@@ -136,5 +148,6 @@ export struct ChatAttachmentStrip {
       }.padding(S.Dp6)
     }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%').align(this.draft?Alignment.Start:Alignment.End)
     .bindSheet($$this.visibleSheet,this.preview,{height:'90%',showClose:false,backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.close()})
+    }
   }
 }

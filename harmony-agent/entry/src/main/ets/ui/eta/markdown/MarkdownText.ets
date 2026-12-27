@@ -8,6 +8,7 @@ import { SmoothTextRevealCoordinator, SmoothTextRevealState, RevealNode } from '
 import { EtaMarkdownFonts as F, EtaMarkdownDefaults as M, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { openEtaLink } from '../../../platform/EtaTextActions';
+import { CitationHost,parseDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { visibleMarkdownWebLink,currentMarkdownWebLink } from '../../../core/pang/chat/markdownWebLink';
 import { MarkdownWebLinkDialog } from './MarkdownWebLinkDialog';
 class MarkdownRevealNode implements RevealNode {
@@ -74,7 +75,15 @@ export struct MarkdownTextView {
           confirm:{value:$r('app.string.action_close'),action:()=>{}}});
     }
   }
+  @Consume('pangCitationHost') private citations:CitationHost={open:(_link:string):void=>{}};
+  private isLink(span:RenderSpan):boolean{
+    return !!visibleMarkdownWebLink(span)||span.visible&&!span.code&&!!parseDocumentCitation(span.url);
+  }
   private link(span:RenderSpan):void{
+    if(span.visible&&!span.code&&parseDocumentCitation(span.url)){
+      if(this.onScreen&&!this.linkDialog&&this.spans.some(s=>s.visible&&!s.code&&s.url===span.url))this.citations.open(span.url);
+      return;
+    }
     const destination=visibleMarkdownWebLink(span);
     if(!this.onScreen||this.linkDialog||!destination||!currentMarkdownWebLink(destination,this.spans))return;
     const generation=++this.linkGeneration;
@@ -87,10 +96,10 @@ export struct MarkdownTextView {
     Text() {
       ForEach(this.spans,(span:RenderSpan)=>{
         Span(span.text).fontSize(span.code?(this.muted?F.Fp12:F.Fp13):this.fontSizeValue)
-          .fontWeight(span.bold||this.bold?FontWeight.Bold:visibleMarkdownWebLink(span)?FontWeight.Medium:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
+          .fontWeight(span.bold||this.bold?FontWeight.Bold:this.isLink(span)?FontWeight.Medium:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
           .fontFamily(this.code||span.code?EtaFontFamilies.Normal:'sans-serif')
-          .fontColor(!span.visible?$r('app.color.eta_transparent'):visibleMarkdownWebLink(span)?$r('app.color.miuix_primary'):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
-          .decoration({type:span.strike?TextDecorationType.LineThrough:visibleMarkdownWebLink(span)?TextDecorationType.Underline:TextDecorationType.None})
+          .fontColor(!span.visible?$r('app.color.eta_transparent'):this.isLink(span)?$r('app.color.miuix_primary'):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
+          .decoration({type:span.strike?TextDecorationType.LineThrough:this.isLink(span)?TextDecorationType.Underline:TextDecorationType.None})
           .textBackgroundStyle({color:span.code&&span.visible?$r('app.color.eta_markdown_inline_code'):$r('app.color.eta_transparent'),radius:S.Dp2})
           .onClick(()=>{this.link(span);})
       },(span:RenderSpan)=>span.key)

@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
 import { FoundationController } from '../../../core/foundation/controller';
+import { CitationHost,CitationPreview,resolveDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
 import { AgentChatMessageUi, UserMessageUi, AgentMessageUi, ThinkingMessageUi, SystemNoticeMessageUi, userMessage } from '../../../core/eta/model/conversation';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
@@ -43,6 +44,16 @@ export struct ChatMessageItem {
   @Prop showTurnStats:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
+  @State private citation:CitationPreview|undefined=undefined;
+  @Provide('pangCitationHost') private citations:CitationHost={open:(link:string):void=>this.openCitation(link)};
+  private openCitation(link:string):void{
+    if(this.selection.active||this.message.kind!=='assistant'||this.message.isStreaming||this.citation)return;
+    const chats=this.controller?.ports.chats;
+    if(!chats)return;
+    const preview=resolveDocumentCitation(chats.get(chats.selectedId),this.message.id,this.message.content,link);
+    if(preview)this.citation=preview;
+    else this.getUIContext().getPromptAction().showToast({message:$r('app.string.doc_invalid')});
+  }
   @State private copied:boolean=false;
   @State private revealed:boolean=false;
   private timer:number=-1;
@@ -116,6 +127,10 @@ export struct ChatMessageItem {
       if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id})}
     }else if(this.message.kind==='assistant'){
       Column(){StreamingMarkdown({content:this.content(),streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})}.width('100%').bindContextMenu(this.selectionMenu,ResponseType.LongPress,{onAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})
+      if(this.citation){
+        ChatAttachmentStrip({controller:this.controller,refs:[this.citation.key],citation:this.citation,
+          onDismiss:()=>{this.citation=undefined;}})
+      }
       if(this.revealed&&!(this.message as AgentMessageUi).isStreaming){
         if(this.usageLine()){
           Text(this.usageLine()).id('pang-message-usage').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})

@@ -482,6 +482,14 @@
         "data"
       ],
       "accepted_sha256": "06aeca9198efb1422a22fbcc939d8bca46cfc86ca81273e11717ae0e014e05ea"
+    },
+    "70-pang-attachment-citation.json": {
+      "name": "70-pang-attachment-citation",
+      "lines": [
+        "media",
+        "chat"
+      ],
+      "accepted_sha256": "b5691e6015e6f00103fdddc97000fb32cce44d067751d6eb307a2f4c1328c71c"
     }
   }
 }
