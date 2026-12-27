@@ -18,7 +18,8 @@ import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.core.graphics.get
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.LayoutCoordinates
 
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -156,15 +157,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 120.dp) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val previewer = LocalChatImagePreviewer.current
-        val imageBounds = remember(ownerId) { mutableMapOf<Int, androidx.compose.ui.geometry.Rect>() }
+        val imageBounds = remember(ownerId) { mutableMapOf<Int, LayoutCoordinates>() }
         images.forEachIndexed { index, url ->
             key(ownerId, index, url) {
                 val frame = Modifier.size(size)
-                    .onGloballyPositioned { imageBounds[index] = it.boundsInWindow() }
+                    .onPlaced { imageBounds[index] = it }
                     .graphicsLayer { alpha = if (previewer?.isPresenting(ownerId, index) == true) 0f else 1f }
                     .clip(EtaTheme.shapes.radiusMd)
                 MessageThumbnail(url, frame, previewer != null) {
-                    previewer?.open(images, index, ownerId, { imageBounds[it] }, 12.dp)
+                    previewer?.open(images, index, ownerId, { page -> imageBounds[page]?.takeIf { it.isAttached }?.boundsInWindow() }, 12.dp)
                 }
             }
         }

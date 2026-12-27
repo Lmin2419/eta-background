@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaButtonPair
+import io.github.mangi.eta.ui.components.EtaPreference
+import io.github.mangi.eta.ui.components.EtaSwitch
 import io.github.mangi.eta.ui.components.Stage3TestPanel
 import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 import org.junit.Assert.assertEquals
@@ -45,6 +49,37 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h700dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScreenAuditTest {
+    @Test fun thePermissionRowAndItsNamedToolSwitchKeepSeparateAccessibilityActions() {
+        DeviceModeScreens.initEnvironment()
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        var opened = 0
+        var enabled = false
+        val panel = Stage3TestPanel(controller.get(), blur = false) {
+            EtaPreference("Watch the screen", summary = "Manage permissions", onClick = { opened++ },
+                endActions = { EtaSwitch(false, { enabled = it }, label = "Watch the screen") })
+        }
+        try {
+            panel.advance(6)
+            val audit = auditScreen(panel.root(), false, emptyList())
+            assertTrue(audit.issues.toString(), audit.issues.none { it.fault == ScreenFault.DuplicateName })
+            fun actions(n: SemanticsNode): List<SemanticsNode> =
+                listOfNotNull(n.takeIf { it.config.contains(SemanticsActions.OnClick) }) + n.children.flatMap(::actions)
+            val controls = actions(panel.root().semanticsOwner.rootSemanticsNode)
+            assertEquals(2, controls.size)
+            val toggle = controls.single { it.config.getOrNull(SemanticsProperties.Role) == Role.Switch }
+            assertEquals(listOf("Watch the screen"), toggle.config[SemanticsProperties.ContentDescription])
+            assertTrue(toggle.config[SemanticsActions.OnClick].action!!.invoke())
+            assertTrue(enabled)
+            assertEquals(0, opened)
+            assertTrue(controls.single { it.id != toggle.id }.config[SemanticsActions.OnClick].action!!.invoke())
+            assertEquals(1, opened)
+        } finally {
+            panel.close()
+            controller.pause().stop().destroy()
+            flushMainLooperAfterTest()
+        }
+    }
+
     @Test fun translatedActionsStackOnlyWhenTheLabelsNeedMoreSpace() {
         DeviceModeScreens.initEnvironment()
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
