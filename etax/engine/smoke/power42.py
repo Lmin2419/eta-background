@@ -221,11 +221,11 @@ def awake():
     return found[1] == "Awake"
 
 
-def lock_ready(policy):
+def lock_ready(policy, showing=True):
     # AWAKE alone is too early during a wake transition; Android 17 can
     # classify a following press as part of the previous power gesture.
     return all(re.search(r"(?m)^\s*" + field + r"\s*$", policy) for field in (
-        "showing=true", "screenState=SCREEN_STATE_ON", "interactiveState=INTERACTIVE_STATE_AWAKE"))
+        "showing=" + str(showing).lower(), "screenState=SCREEN_STATE_ON", "interactiveState=INTERACTIVE_STATE_AWAKE"))
 
 
 def session_binding(raw):
@@ -423,7 +423,15 @@ def prepare(group):
                 wait(lambda: not pid(), 5, "main-still-alive")
     elif group == "locked":
         shell("locksettings", "set-disabled", "false")
-        press(POWER, .09)
+        # Avoid treating a press during launcher/keyguard start-up as a real lock.
+        # No additional key events, no retry, and no change to the 5s off check.
+        home()
+        boot_ready(launcher_package())
+        wait(lambda: lock_ready(shell("dumpsys", "window", "policy"), showing=False),
+             5, "initial-screen-not-interactive")
+        _, held = press(POWER, .09)
+        record(stage="initial-sleep", heldMs=held)
+        require(held < 300, "initial-key-held-too-long")
         wait(lambda: not awake(), 5, "screen-not-off")
         time.sleep(1)
         press(POWER, .09)

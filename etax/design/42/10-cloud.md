@@ -48,3 +48,5 @@
 - 10.2 复核安卓 17 的 [VoiceInteractionSessionConnection.dump](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/services/voiceinteraction/java/com/android/server/voiceinteraction/VoiceInteractionSessionConnection.java#976)。Active session 和外层 mService 都不能证明已经向应用交付会话。开机按键前另记主进程是否存在，失败后只从 Active session 内提取 mService 和 mSession 是否非空，未识别留空，不存原文。仅供定位，不参与通过判定，不打开应用。脚本自测 20 项通过。
 
 [安卓 16 ops-root](https://github.com/Lmin2419/eta-background/actions/runs/52029515732/job/160879713033) 也在安装前报 adb root 连接关闭。安卓 16、17 都在此时等原模拟器恢复，重新查名字、镜像、系统和 UID。仅恢复成 shell 时再请求一次。最终身份不符仍失败。三个主机测试通过，包括换镜像、不明用户和未取得指定身份时中止。安卓 11 不加巡检。
+
+[安卓 17 异常准备](https://github.com/Lmin2419/eta-background/actions/runs/52029515732/job/160879712974) 第一次短按后没有观测到灭屏，未进入锁屏长按。增加按前检查，需桌面已画出、广播屏障通过且屏幕完全可交互。保留原来的唯一一次短按及 5 秒限时，另记录按住时长，超过短按上限直接失败。20 项脚本自测通过。

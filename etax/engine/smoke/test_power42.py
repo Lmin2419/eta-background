@@ -91,6 +91,9 @@ class PowerTest(unittest.TestCase):
         policy = ("  showing=true\n  screenState=SCREEN_STATE_ON\n"
                   "  interactiveState=INTERACTIVE_STATE_AWAKE\n")
         self.assertTrue(lab.lock_ready(policy))
+        self.assertFalse(lab.lock_ready(policy, showing=False))
+        self.assertTrue(lab.lock_ready(policy.replace("true", "false"), showing=False))
+        self.assertFalse(lab.lock_ready(policy.replace("true", "false").replace("STATE_ON", "STATE_OFF"), showing=False))
         self.assertFalse(lab.lock_ready(policy.replace("true", "false")))
         self.assertFalse(lab.lock_ready(policy.replace("STATE_ON", "STATE_TURNING_ON")))
         self.assertFalse(lab.lock_ready(policy.replace("AWAKE", "WAKING")))
