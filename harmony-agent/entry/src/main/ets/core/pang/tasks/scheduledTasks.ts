@@ -8,6 +8,8 @@ import { modelRoute } from '../../eta/catalogRouting';
 import { redactSecrets } from '../../conversations';
 import { RunControl } from '../../types';
 
+// ScheduledTaskRepository.finishRun trims each task's run log independently.
+const RUN_HISTORY=100;
 export interface TaskDraft {
   id:string;name:string;prompt:string;schedule:Schedule;enabled:boolean;
   profileId:string;model:string;then:string;remind:boolean;timeout:number;
@@ -80,7 +82,7 @@ export class ScheduledTasks {
   async load():Promise<void>{
     try{
       const raw=await this.storage.read(),tasks:ScheduledTask[]=raw?JSON.parse(raw):[];
-      if(!Array.isArray(tasks)||tasks.length>50)throw Error('无效任务');
+      if(!Array.isArray(tasks))throw Error('无效任务');
       checkChain(tasks);let changed=false;
       for(const task of tasks){
         if(!task.id||typeof task.prompt!=='string'||!Array.isArray(task.history)||!task.schedule)throw Error('无效任务');
@@ -100,10 +102,11 @@ export class ScheduledTasks {
   private arm():void{
     clearTimeout(this.timer);
     if(!this.visible||!this.state.loaded||this.state.active)return;
-    const due=this.state.tasks.filter(t=>t.enabled&&t.next!==null).map(t=>t.next!);
-    if(!due.length)return;
+    let due=Infinity;
+    for(const task of this.state.tasks)if(task.enabled&&task.next!==null)due=Math.min(due,task.next);
+    if(!Number.isFinite(due))return;
     this.timer=setTimeout(()=>{void this.checkDue().catch(()=>{this.state.error='任务保存失败，未继续执行';this.changed();});},
-      Math.max(100,Math.min(60000,Math.min(...due)-this.now())));
+      Math.max(100,Math.min(60000,due-this.now())));
   }
   async checkDue():Promise<void>{
     if(!this.visible||this.state.active)return;
@@ -131,7 +134,6 @@ export class ScheduledTasks {
       if(!this.state.loaded)throw Error('任务未加载');
       const rows=this.snapshot().tasks,old=rows.find(t=>t.id===draft.id);
       if(draft.id&&!old)throw Error('任务已被删除');
-      if(!old&&rows.length>=50)throw Error('最多保存 50 个定时任务');
       if(old&&this.state.active===old.id)throw Error('请先停止任务');
       draft.name=draft.name.trim();draft.prompt=draft.prompt.trim();
       if(!draft.name||draft.name.length>80||!draft.prompt||draft.prompt.length>8000)throw Error('请填写任务名称与指令');
@@ -167,7 +169,7 @@ export class ScheduledTasks {
       if(source==='timer'&&(t.next===null||t.next>now))return;
       const skip=source==='timer'&&!shouldRun(t.schedule,t.next!,now);
       const record:TaskRecord={at:now,source,status:skip?'skipped':'running',summary:skip?'错过补跑窗口或处于免打扰时段':''};
-      t.history=[record,...t.history].slice(0,20);
+      t.history=[record,...t.history].slice(0,RUN_HISTORY);
       let missing=false;
       if(source==='timer'){
         t.next=nextRun(t.schedule,now);t.enabled=t.next!==null;t.alarm=undefined;

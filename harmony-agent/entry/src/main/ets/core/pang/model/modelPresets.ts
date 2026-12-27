@@ -15,31 +15,26 @@ export interface PresetTarget {
 export interface ModelPreset extends PresetTarget {id:string;name:string}
 export interface PresetDocument {version:1;presets:ModelPreset[]}
 export interface PresetStorage {read():Promise<string>;write(value:string):Promise<void>}
-const MAX_PRESETS=128;
-const MAX_RAW=256_000;
-const MAX_NAME=80;
 const isRecord=(value:unknown):value is Record<string,unknown>=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const exact=(value:Record<string,unknown>,keys:string[]):boolean=>Object.keys(value).length===keys.length&&keys.every(key=>Object.prototype.hasOwnProperty.call(value,key));
-function validString(value:unknown,length:number):value is string{
-  return typeof value==='string'&&value.trim().length>0&&value.length<=length&&!/[\u0000-\u001f\u007f]/.test(value);
+function validString(value:unknown):value is string{
+  return typeof value==='string'&&value.trim().length>0&&!/[\u0000-\u001f\u007f]/.test(value);
 }
-export function validPresetName(name:unknown):name is string{return validString(name,MAX_NAME);}
+export function validPresetName(name:unknown):name is string{return validString(name);}
 function validId(id:unknown):id is string{return typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id);}
 function validTarget(t:PresetTarget):boolean{
-  return validString(t.profileId,128)&&validString(t.modelId,256)&&(t.effort===null||REASONING_EFFORTS.includes(t.effort));
+  return validString(t.profileId)&&validString(t.modelId)&&(t.effort===null||REASONING_EFFORTS.includes(t.effort));
 }
 /** Preserve malformed old values; never silently replace them with an empty list. */
 export function parseModelPresets(raw:string):PresetDocument{
   if(raw==='')return {version:1,presets:[]};
-  if(raw.length>MAX_RAW)throw Error('model preset document too large');
   let value:unknown;
   try{value=JSON.parse(raw);}catch(_){throw Error('model preset document invalid');}
-  if(!isRecord(value)||!exact(value,['version','presets'])||value.version!==1||!Array.isArray(value.presets)||
-    value.presets.length>MAX_PRESETS)throw Error('model preset document invalid');
+  if(!isRecord(value)||!exact(value,['version','presets'])||value.version!==1||!Array.isArray(value.presets))throw Error('model preset document invalid');
   const presets:ModelPreset[]=[],ids=new Set<string>();
   for(const row of value.presets){
     if(!isRecord(row)||!exact(row,['id','name','profileId','modelId','effort'])||!validId(row.id)||ids.has(row.id)||
-      !validPresetName(row.name)||!validString(row.profileId,128)||!validString(row.modelId,256)||
+      !validPresetName(row.name)||!validString(row.profileId)||!validString(row.modelId)||
       (row.effort!==null&&(typeof row.effort!=='string'||!REASONING_EFFORTS.includes(row.effort as ReasoningEffort))))throw Error('model preset document invalid');
     presets.push({id:row.id,name:row.name,profileId:row.profileId,modelId:row.modelId,effort:row.effort as ReasoningEffort|null});
     ids.add(row.id);
@@ -60,7 +55,7 @@ export function availablePresetModel(profiles:readonly ModelProfile[],picker:Age
   if(t.effort!==null&&!foundationReasoningChoices(profile,t.modelId).includes(t.effort))return null;
   return option;
 }
-/** Recreate the captured visible group when its bounded displayed row identities change.
+/** Recreate the captured visible group when its displayed row identities change.
  * Provider/model identity and raw configuration are deliberately not included. */
 export function presetGroupRenderKey(rows:readonly ModelPreset[]):string{
   return renderKey('preset-group',rows.map(row=>[row.id,row.name,row.effort]));
@@ -91,7 +86,6 @@ export class ModelPresetRepository{
     return this.serial(async()=>{
       if(!validPresetName(name)||!validTarget(selected))throw Error('model preset invalid');
       const doc=parseModelPresets(await this.storage.read());
-      if(doc.presets.length>=MAX_PRESETS)throw Error('model preset limit');
       const id=this.newId();
       if(!validId(id)||doc.presets.some(preset=>preset.id===id))throw Error('model preset id invalid');
       // Recheck actual availability and identity after any asynchronous read.

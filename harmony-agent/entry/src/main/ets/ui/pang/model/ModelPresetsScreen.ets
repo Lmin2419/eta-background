@@ -38,7 +38,7 @@ export struct PresetNameDialog{
   }
   @Builder private content(){
     TextInput({text:this.name,placeholder:$r('app.string.model_presets_name_hint')})
-      .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).maxLength(80).enabled(!this.busy)
+      .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).enabled(!this.busy)
       .id('model-preset-name').onChange((name:string)=>{this.name=name;})
     if(this.failed){
       Text($r('app.string.provider_save_failed')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).margin({top:S.Dp8})
