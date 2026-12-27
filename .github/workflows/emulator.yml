@@ -21,6 +21,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           RUN_LONG: ${{ contains(github.event.head_commit.message, '[long-tests]') }}
+          RUN_MANUAL: ${{ contains(github.event.head_commit.message, '[handoff]') }}
           RUN_RECENTS: ${{ contains(github.event.head_commit.message, '[recents]') }}
         run: |
           # Block 0's final evidence commit may follow several [skip ci]
@@ -29,6 +30,8 @@ jobs:
             echo 'suites=["overlay"]'
           elif [[ "$GITHUB_REF_NAME" == codex43/6 && "$RUN_LONG" == true ]]; then
             echo 'suites=["pages","watch","stress","leak39"]'
+          elif [[ "$GITHUB_REF_NAME" == codex43/6 && "$RUN_MANUAL" == true ]]; then
+            echo 'suites=["manual-root","manual-shell"]'
           elif [[ "$GITHUB_REF_NAME" == codex43/6 && "$RUN_RECENTS" == true ]]; then
             echo 'suites=["root","shell"]'
           elif [[ "$GITHUB_REF_NAME" == codex43/6 ]]; then
@@ -160,7 +163,7 @@ jobs:
           sed -i '/<\/manifest>/i\    <instrumentation android:name="io.github.mangi.eta.BeforeRetirement42" android:targetPackage="io.github.mangi.etax" />' app/src/androidTest/AndroidManifest.xml
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'wake-ui' || matrix.suite == 'power-audio' || matrix.suite == 'wireless' || matrix.suite == 'retirement' || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || (matrix.suite == 'stress' || matrix.suite == 'stress-preview') || matrix.suite == 'pages' || matrix.suite == 'recovery' || startsWith(matrix.suite, 'leak39') || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
+        if: startsWith(matrix.suite, 'manual-') || matrix.suite == 'wake-ui' || matrix.suite == 'power-audio' || matrix.suite == 'wireless' || matrix.suite == 'retirement' || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'vivo' || matrix.suite == 'overlay' || (matrix.suite == 'stress' || matrix.suite == 'stress-preview') || matrix.suite == 'pages' || matrix.suite == 'recovery' || startsWith(matrix.suite, 'leak39') || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew --offline --no-daemon :app:assembleDebugAndroidTest
@@ -189,7 +192,7 @@ jobs:
           path: ${{ env.SDK }}/system-images/android-37.0/google_apis/x86_64
           key: smoke-37-0-image-v1-${{ runner.os }}
       - name: Build synthetic offline fixture
-        if: startsWith(matrix.suite, 'ops-') || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'root' || matrix.suite == 'shell'
+        if: startsWith(matrix.suite, 'manual-') || startsWith(matrix.suite, 'ops-') || matrix.suite == 'exam39' || matrix.suite == 'accessops' || matrix.suite == 'accessibility' || matrix.suite == 'root' || matrix.suite == 'shell'
         run: |
           sudo apt-get install -y python3-pil
           python3 etax/engine/smoke/build_fixture.py build/fixture.apk

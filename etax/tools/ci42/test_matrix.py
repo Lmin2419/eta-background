@@ -33,6 +33,14 @@ class DeviceMatrix(unittest.TestCase):
         self.assertEqual([{"api": api, "suite": s} for s in suites for api in (36, 37)],
                          jobs("codex43/6", suites))
 
+    def test_manual_handoff_is_independent_of_recents(self):
+        suites = ["manual-root", "manual-shell"]
+        probes = jobs("codex43/6", suites)
+        self.assertEqual([{"api": api, "suite": s} for s in suites for api in (36, 37)], probes)
+        combined = jobs("codex43/all", list(ANDROID_11))
+        for row in probes:
+            self.assertEqual(1, combined.count(row))
+
     def test_every_stress_seed_and_memory_scene_runs_once(self):
         for branch in ("codex43/6", "codex43/all"):
             rows = jobs(branch, ["pages", "stress", "leak39"])

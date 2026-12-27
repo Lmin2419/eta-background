@@ -27,7 +27,7 @@ def split_long_tests(rows):
 def jobs(branch, suites):
     if branch == "codex43/6":
         return split_long_tests([{"api": api, "suite": s} for s in suites
-                                 for api in ((36, 37) if s in ("root", "shell", "ops-root", "ops-shell") else (36,))])
+                                 for api in ((36, 37) if s in ("root", "shell", "ops-root", "ops-shell", "manual-root", "manual-shell") else (36,))])
     if branch in ("codex43/1", "codex43/3") and suites == ["overlay"]:
         return [{"api": api, "suite": "overlay"} for api in (36, 37)]
     if branch == "codex42/10" and suites == ["power"]:
@@ -54,6 +54,8 @@ def jobs(branch, suites):
         result.extend({"api": api, "suite": "watch"} for api in (36, 37))
         if "recovery" in suites:
             result.append({"api": 37, "suite": "retirement"})
+    if branch == "codex43/all" and "root" in suites and "shell" in suites:
+        result.extend({"api": api, "suite": suite} for api in (36, 37) for suite in ("manual-root", "manual-shell"))
     return split_long_tests(result) if branch == "codex43/all" else result
 
 

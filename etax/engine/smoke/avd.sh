@@ -180,6 +180,11 @@ case "$SUITE" in
     adb install -t "$1"
     if [[ "$SUITE" == power-audio ]]; then adb install -t app/build/outputs/apk/androidTest/debug/*.apk; fi
     python3 etax/engine/smoke/power42.py ;;
+  manual-root|manual-shell)
+    [[ "$sdk" == "$api" ]]
+    stage "$SUITE"
+    /usr/bin/python3 etax/engine/smoke/run.py --identity "${SUITE#manual-}" --serial "$ANDROID_SERIAL" \
+      --apk "$1" --fixture build/fixture.apk --manual-driver app/build/outputs/apk/androidTest/debug/*.apk --out "$report/$SUITE" ;;
   ops-root|ops-shell)
     [[ "$sdk" == "$api" ]]
     stage "$SUITE"

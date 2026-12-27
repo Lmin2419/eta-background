@@ -317,7 +317,10 @@ class Smoke:
         check(self.shell("sha256sum", stage + "/vdrive.dex").split()[0] == digest, "staged dex mismatch")
         self.record("deploy uid=" + self.shell("id", "-u"))
         try:
-            self.shell("sh", stage + "/install_vdrive.sh", stage)
+            deployed = self.shell("sh", stage + "/install_vdrive.sh", stage)
+            for step in re.findall(r"^ETA_ENGINE_DURATION=((?:VERIFY|STOP|REPLACE|START|HANDSHAKE|ROLLBACK|RESTORE)_\d+ms)\r?$",
+                                   deployed, re.MULTILINE):
+                self.record("engine phase " + step)
         except subprocess.CalledProcessError as exc:
             # Never print the shell transcript, environment, token, or argv.
             data = (exc.stdout or b"").decode(errors="replace")
@@ -550,6 +553,35 @@ class Smoke:
                     f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]} "
                     f"raised={before[2]}->{after[2]} restarted={before[3]}->{after[3]}")
 
+    def manual(self):
+        self.install()
+        self.begin("manual-preview")
+        self.adb("install", "-t", self.args.manual_driver)
+        opened = self.rpc("launch", component=COMPONENT, width=480, height=800)
+        display, task = opened["displayId"], opened["taskId"]
+        check(opened["mode"] == "hidden" and display > 0 and task > 0, "expected a hidden task")
+        wait_for(lambda: self.fixture_visible(display, task), "original task in Android")
+        self.hidden_frame("manual-before", display, "initial")
+        self.rpc("finish", mode="notify")
+        self.rpc("release_session", keep=True)
+        check(self.fixture_visible(display, task), "parked task unexpectedly moved")
+        result = self.adb("shell", "am", "instrument", "-w", "-e", "suite", "manual",
+                          APP + ".test/io.github.mangi.eta.SmokeDriver", timeout=90).decode()
+        for line in result.splitlines():
+            if re.fullmatch(r"INSTRUMENTATION_(?:STATUS|RESULT): (?:manual|failure|frames)=[a-zA-Z0-9_:., =]+", line):
+                self.record(line)
+        for tag in ("preview_primary", "preview_foreground"):
+            check("manual=" + tag + " tapped=true" in result, "did not activate " + tag)
+        check("INSTRUMENTATION_RESULT: result=OK" in result, "task preview did not close")
+        wait_for(lambda: self.fixture_visible(0, task), "same task returned to main")
+        wait_for(lambda: self.dimensions(self.main_frame("manual-main"), "initial"), "saved fixture on main")
+        self.record_events()
+        lines = (self.out / "vdrive.log").read_text().splitlines()
+        check(lines.count(f"event=preview_handoff task={task} from={display}") == 1,
+              "expected exactly one explicit handoff")
+        check(not any("event=recents_takeover" in line for line in lines), "unexpected automatic takeover")
+        self.record(f"PASS manual handoff from display {display} task {task} to main")
+
     def exercise(self):
         self.install()
         self.begin("02-display")
@@ -686,7 +718,14 @@ def main():
     parser.add_argument("--apk", required=True, type=Path)
     parser.add_argument("--fixture", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--manual-driver", type=Path)
     smoke = Smoke(parser.parse_args())
+    if smoke.args.manual_driver is not None:
+        try:
+            smoke.manual()
+        finally:
+            smoke.record_events()
+        return
     try:
         all_passed = smoke.exercise()
     except Exception as error:
