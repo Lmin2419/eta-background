@@ -1826,6 +1826,8 @@ class SmokeDriver : Instrumentation() {
                 bars(false)
                 SystemClock.sleep(2200)
                 snap("container-portrait-full")
+                check(!host.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.statusBars()))
+                check(view.height <= 1)
             } finally {
                 container.forTest = previous
                 bars(true)
