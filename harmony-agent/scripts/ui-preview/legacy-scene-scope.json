@@ -347,7 +347,7 @@
     "43-pang-known-usage.json": {
       "name": "43-pang-known-usage",
       "original_sha256": "f0698d5901efe9b44d64e7b3e3f35ba0ec160f09011fd0327e7d786d96e238da",
-      "accepted_sha256": "72540b2e5ca6943c7e4edb9f49c88f90b5d81d878f0e557ec3a539d1210af5b8",
+      "accepted_sha256": "0049dbfbf6166c99ce78a22a1026ff67c225c1a7b4d98543c96b4e4e184eb266",
       "lines": [
         "data",
         "model"
