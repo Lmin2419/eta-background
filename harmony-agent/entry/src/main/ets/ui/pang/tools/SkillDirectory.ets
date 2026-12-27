@@ -51,19 +51,31 @@ export struct SkillDirectory {
   @Prop groups:SkillDirectoryGroups|null=null;
   /** Bundled metadata only; no installed/user/removal status is inferred. */
   @Prop bundled:SkillDirectoryItem[]|null=null;
-  @Builder private installed(group:SkillGroupView){
-    EtaPreferenceGroupTitle({title:group.title})
-    EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
+  @Builder private installedRows(items:SkillDirectoryItem[]){
+    ForEach(items,(item:SkillDirectoryItem,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
       SkillDescriptionRow({item:item})
-    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item)+String(index>0))}})
+    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item)+String(index>0))
+  }
+  @Builder private removedRows(items:SkillDirectoryItem[]){
+    ForEach(items,(item:SkillDirectoryItem,index:number)=>{
+      if(index>0){EtaPreferenceDivider({hasLeading:false})}
+      RemovedSkillRow({item:item})
+    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item.name)+String(index>0))
+  }
+  @Builder private installed(group:SkillGroupView){
+    EtaPreferenceGroupTitle({title:group.title})
+    // Match the working ModelPresetsScreen named row builder: do not place
+    // a captured ForEach inside an inline BuilderParam callback.
+    ForEach([group.items],(items:SkillDirectoryItem[])=>{
+      EtaPreferenceGroup({content:()=>{this.installedRows(items);}})
+    },(items:SkillDirectoryItem[])=>renderKey('skill-installed-group',items))
   }
   @Builder private removed(group:SkillGroupView){
     EtaPreferenceGroupTitle({title:group.title})
-    EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
-      if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      RemovedSkillRow({item:item})
-    },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item.name)+String(index>0))}})
+    ForEach([group.items],(items:SkillDirectoryItem[])=>{
+      EtaPreferenceGroup({content:()=>{this.removedRows(items);}})
+    },(items:SkillDirectoryItem[])=>renderKey('skill-removed-group',items))
   }
   build(){Column(){
     if(this.bundled!==null){
