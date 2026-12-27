@@ -58,7 +58,9 @@
         "a11y": "返回"
       }
     },
-    {
+    {"waitFor": {"id":"pang-settings-category-Models"}, "timeout":10},
+  {"swipe":{"direction":"up","distance":0.45,"on":{"type":"Scroll"},"duration":0.45}},
+  {
       "waitFor": {
         "id": "pang-settings-category-General"
       },
