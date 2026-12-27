@@ -3,7 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { MarkdownBlock, MarkdownText, MarkdownCode, MarkdownQuote, MarkdownAlert, MarkdownList, MarkdownListItem, MarkdownTable, MarkdownTableCell, plainText } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTone, markdownBlockGap, markdownCompactGap, listMarkerVisible } from '../../../core/eta/markdown/markdownStylePolicy';
-import { SmoothTextRevealCoordinator } from '../../../core/eta/markdown/smoothTextReveal';
+import { SmoothTextRevealCoordinator, revealAnimating } from '../../../core/eta/markdown/smoothTextReveal';
 import { tableCellAlignment, tableCellRenderKey, tableColumnWidths } from '../../../core/eta/markdown/markdownRendering';
 import { renderKey, syncSlots } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaMarkdownFonts as F, EtaMarkdownDefaults as M, MiuixFontSizes as MF } from '../../../core/eta/tokens';
@@ -80,7 +80,7 @@ struct MarkdownListItemView {
   @Prop startedKeys:number[]=[];
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   private marker():string {return this.slot.value.number!==null?this.slot.value.number+'.':['•','◦','▪'][this.depth%3];}
-  private markerShown():boolean {return listMarkerVisible(!!this.reveal,this.slot.value.markerRevealKey,new Set(this.startedKeys));}
+  private markerShown():boolean {return listMarkerVisible(revealAnimating(this.reveal),this.slot.value.markerRevealKey,new Set(this.startedKeys));}
   build(){Row(){
     if(this.slot.value.checked!==null){Image(this.slot.value.checked?$r('app.media.ic_rounded_check_box'):$r('app.media.ic_rounded_check_box_outline_blank')).width(S.Dp18).height(S.Dp18).fillColor(this.slot.value.checked?$r('app.color.miuix_primary'):$r('app.color.eta_markdown_marker')).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
     else {Text(this.marker()).fontSize(this.tone==='Answer'?F.Fp16:F.Fp14).lineHeight(this.tone==='Answer'?M.ANSWER_LINE_HEIGHT_SP:M.THINKING_LINE_HEIGHT_SP).fontColor($r('app.color.eta_markdown_marker')).textAlign(TextAlign.End).constraintSize({minWidth:this.markerWidth}).margin({right:S.Dp8}).opacity(this.markerShown()?1:0)}
@@ -148,7 +148,7 @@ struct MarkdownBlockView {
         Text((this.slot.value as MarkdownCode).language?.toLowerCase()||$r('app.string.markdown_code_block'))
           .fontSize(PangTypography.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
-        PangCodeCopyButton({text:this.text().text,started:!this.reveal||this.startedKeys.includes(this.slot.value.offset)})
+        PangCodeCopyButton({text:this.text().text,started:!revealAnimating(this.reveal)||this.startedKeys.includes(this.slot.value.offset)})
       }.width('100%').constraintSize({minHeight:S.Dp44}).padding({left:S.Dp16,right:S.Dp4})
       Divider().strokeWidth(S.Dp0_5).color($r('app.color.pang_outline'))
       Scroll(){

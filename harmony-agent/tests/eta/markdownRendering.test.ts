@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderSpans, tableColumnWidths, MarkdownRenderSession, MarkdownRenderStore } from '../../entry/src/main/ets/core/eta/markdown/markdownRendering';
 import { plainText } from '../../entry/src/main/ets/core/eta/markdown/markdownModel';
-import { graphemeBoundaries } from '../../entry/src/main/ets/core/eta/markdown/smoothTextReveal';
+import { listMarkerVisible } from '../../entry/src/main/ets/core/eta/markdown/markdownStylePolicy';
+import { graphemeBoundaries, revealAnimating } from '../../entry/src/main/ets/core/eta/markdown/smoothTextReveal';
 import { foundationChatMessages } from '../../entry/src/main/ets/core/eta/foundationChatMessages';
 import { MessageRow } from '../../entry/src/main/ets/core/foundation/controller';
 import { toTimelineEntries } from '../../entry/src/main/ets/core/eta/agentChatTimelineEntries';
@@ -57,6 +58,13 @@ test('completed history bypasses live reveal and retains parsed blocks across vi
  const store=new MarkdownRenderStore(),session=store.get('reply');session.attach();session.update('**历史**\n\n第二段',false);await settle();
  assert.equal(session.document.blocks.length,2);assert.equal(session.state.revealCoordinator.isAnimationPaused,true);
  session.detach();assert.equal(store.get('reply'),session);session.attach();assert.equal(session.state.isAttachedToContent,true);session.detach();store.clear();
+});
+test('list markers and code copy are ready at once in a reply restored from history',async()=>{
+ const restored=new MarkdownRenderSession();restored.attach();restored.update('1. 第一项\n2. 第二项',false);await settle();
+ assert.equal(listMarkerVisible(revealAnimating(restored.state.revealCoordinator),0,new Set()),true);restored.detach();restored.dispose();
+ const live=new MarkdownRenderSession();live.attach();live.update('1. 第一',true);await settle();
+ assert.equal(listMarkerVisible(revealAnimating(live.state.revealCoordinator),0,new Set()),false);assert.equal(listMarkerVisible(revealAnimating(live.state.revealCoordinator),0,new Set([0])),true);live.detach();live.dispose();
+ assert.equal(revealAnimating(undefined),false);
 });
 test('streaming session publishes final document, stops callbacks after disposal and never exposes a replaced old target',async()=>{
  const s=new MarkdownRenderSession();let calls=0;s.subscribe(()=>calls++);s.attach();

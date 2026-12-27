@@ -22,12 +22,17 @@ def rect(value):
     if len(found) != 4: return [0, 0, 0, 0]
     return [found[0], found[1], found[2] - found[0], found[3] - found[1]] if '[' in value else found
 
+def clear(opacity):
+    try: return float(opacity) < 0.01
+    except (TypeError, ValueError): return False
+
 def flatten(tree, screen):
     found = []
     def walk(node):
         if not isinstance(node, dict): return
         attrs = node.get('$attrs') or {}
         if not isinstance(attrs, dict): attrs = {}
+        if clear(attrs.get('opacity')): return  # 全透明的东西人看不见，不能算有
         text = attrs.get('content') or attrs.get('label') or attrs.get('text') or attrs.get('value') or ''
         found.append({'type': node.get('$type'), 'id': attrs.get('id', '') or '', 'text': text if isinstance(text, str) else '',
                       'placeholder': attrs.get('placeholder', '') or '', 'a11y': attrs.get('accessibilityText', '') or '',

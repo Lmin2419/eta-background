@@ -20,15 +20,17 @@ export struct StreamingMarkdown {
   private mounted:boolean=false;
   aboutToAppear():void {
     this.mounted=true;this.session?.attach();
-    this.frames=new EtaFrameLoop(this.getUIContext(),(seconds:number)=>{const coordinator=this.session?.state.revealCoordinator;coordinator?.advanceFrame(seconds);const keys=Array.from(coordinator?.started||new Set<number>());if(keys.join()!==this.startedKeys.join())this.startedKeys=keys;this.onRevealComplete(!!coordinator&&coordinator.drained&&!this.streaming&&!!this.session?.state.snapshot?.isComplete);return !!coordinator&&!coordinator.drained;});
+    this.frames=new EtaFrameLoop(this.getUIContext(),(seconds:number)=>{const coordinator=this.session?.state.revealCoordinator;coordinator?.advanceFrame(seconds);this.syncStarted();this.onRevealComplete(!!coordinator&&coordinator.drained&&!this.streaming&&!!this.session?.state.snapshot?.isComplete);return !!coordinator&&!coordinator.drained;});
     if(this.session)this.session.state.revealCoordinator.onPending=()=>{if(this.mounted)this.frames?.start();};
     this.unsubscribe=this.session?.subscribe(()=>this.publish());this.updateTarget();this.publish();
   }
   aboutToDisappear():void {this.mounted=false;if(this.session)this.session.state.revealCoordinator.onPending=null;this.unsubscribe?.();this.frames?.stop();this.session?.detach();}
-  private updateTarget():void {if(this.mounted)this.session?.update(this.content,this.streaming);}
+  // Read at once after every step that can finish blocks, so a marker never blinks out for a frame.
+  private syncStarted():void {const keys=Array.from(this.session?.state.revealCoordinator.started||new Set<number>());if(keys.join()!==this.startedKeys.join())this.startedKeys=keys;}
+  private updateTarget():void {if(!this.mounted)return;this.session?.update(this.content,this.streaming);this.syncStarted();}
   private publish():void {
     if(!this.mounted||!this.session)return;
-    this.onRevealComplete(false);this.blocks=this.session.document.blocks;this.session.state.revealCoordinator.retainBlocks(this.session.document.revealKeys);this.frames?.start();
+    this.onRevealComplete(false);this.blocks=this.session.document.blocks;this.session.state.revealCoordinator.retainBlocks(this.session.document.revealKeys);this.syncStarted();this.frames?.start();
   }
   build(){MarkdownBlocks({blocks:this.blocks,tone:this.tone,startedKeys:this.startedKeys,reveal:this.session?.state.revealCoordinator})}
 }

@@ -198,6 +198,13 @@ export class SmoothTextRevealCoordinator {
     if (wasDrained && !this.drained) this.onPending?.();
   }
 }
+/** List markers and code actions wait for their block only while text is really being revealed.
+ *  A reply restored from history is painted whole, with no frame that would report a start. */
+export function revealAnimating(
+  coordinator: SmoothTextRevealCoordinator | undefined,
+): boolean {
+  return !!coordinator && !coordinator.isAnimationPaused;
+}
 export class SmoothTextRevealState {
   private node: RevealNode | null = null;
   private text: string | null = null;

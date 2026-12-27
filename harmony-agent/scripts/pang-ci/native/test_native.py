@@ -21,6 +21,10 @@ class Native(unittest.TestCase):
         self.assertIsNone(drive.find(nodes, {'id': 'below'})); self.assertIsNone(drive.find(nodes, {'text': '藏起来'}))
         hit = drive.find(nodes, {'a11y': '去', 'enabled': True, 'within': {'id': 'row'}}); self.assertEqual(drive.center(hit), (330, 150))
         self.assertIsNone(drive.find(nodes, {'text': '走', 'type': 'Text'}))
+    def test_transparent_things_do_not_count(self):
+        tree = node('root', '[0,0],[400,800]', [node('Text', '[0,0],[20,20]', content='1.', opacity='0.000000'), node('Text', '[0,30],[20,50]', content='2.', opacity=1), node('Row', '[0,60],[90,90]', [node('Text', '[0,60],[20,80]', content='里面')], opacity=0)])
+        nodes = drive.flatten(tree, (400, 800))
+        self.assertIsNone(drive.find(nodes, {'text': '1.'})); self.assertTrue(drive.find(nodes, {'text': '2.'})); self.assertIsNone(drive.find(nodes, {'text': '里面'}))
     def test_closed_sidebar_and_long_lines(self):
         tree = node('root', '[0,0],[600,900]', [node('Button', '[-340,800],[-292,848]', accessibilityText='设置'), node('Column', '[0,0],[600,900]', [
             node('Text', '[30,100],[1500,500]', content='很宽的代码')], id='box')])
