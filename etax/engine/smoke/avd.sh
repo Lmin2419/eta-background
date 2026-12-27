@@ -7,6 +7,10 @@ if [[ "${SUITE:-}" == endurance39-* ]]; then
   [[ "$SUITE" == endurance39-small || "$SUITE" == endurance39-large ]] || exit 64
 fi
 report=build/engine-smoke
+if [[ -n "${ROUND:-}" ]]; then
+  [[ "$ROUND" =~ ^[1-5]$ && "$SUITE" == ops-* ]] || exit 64
+  report="$report/round-$ROUND"
+fi
 source etax/tools/ci39/host_probe.sh
 mkdir -p "$report"
 stage() { echo "::notice::$1"; echo "$1" >> "$report/phases.txt"; }
@@ -146,7 +150,7 @@ adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$r
 adb -s "$ANDROID_SERIAL" shell dumpsys window policy | grep -i LongPressOnPowerBehavior >> "$report/power-button-long-press.txt" || true
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
-if [[ "$api" == 36 && "$isolated" == false && ${snap[0]} == -no-snapshot-load ]]; then
+if [[ "$api" == 36 && "$isolated" == false && -z "${ROUND:-}" && ${snap[0]} == -no-snapshot-load ]]; then
   adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
   test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
   # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.

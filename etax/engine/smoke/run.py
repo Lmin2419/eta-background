@@ -363,6 +363,14 @@ class Smoke:
         if "dumped" not in result.lower():
             return None
         root = ET.fromstring(self.shell("cat", "/data/local/tmp/eta-smoke-overview.xml"))
+        # Android 17 launchers can expose a new card view or no card at all.
+        # Record only counts. No XML, task titles or unrelated accessibility content.
+        nodes = list(root.iter("node"))
+        cards = sum(n.get("resource-id", "").endswith(":id/task_view") for n in nodes)
+        labels = sum("Eta Smoke" in n.get("content-desc", "") + n.get("text", "") for n in nodes)
+        launchers = sum("launcher" in n.get("package", "").lower() for n in nodes)
+        self.record(f"{name} nodes={len(nodes)} launcher={launchers} cards={cards} fixtures={labels}")
+        self.main_frame(name + "-sample")
         for node in root.iter("node"):
             if not node.get("resource-id", "").endswith(":id/task_view"):
                 continue

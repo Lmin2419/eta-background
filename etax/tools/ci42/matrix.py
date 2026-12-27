@@ -12,6 +12,8 @@ POWER = ("power", "power-boot", "power-exceptions", "power-audio", "wake-ui")
 
 
 def jobs(branch, suites):
+    if branch == "codex43/6":
+        return [{"api": api, "suite": s} for s in suites for api in (36, 37)]
     if branch in ("codex43/1", "codex43/3") and suites == ["overlay"]:
         return [{"api": api, "suite": "overlay"} for api in (36, 37)]
     if branch == "codex42/10" and suites == ["power"]:

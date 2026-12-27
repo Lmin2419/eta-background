@@ -28,6 +28,11 @@ class DeviceMatrix(unittest.TestCase):
                              jobs(name, ["overlay"]))
         self.assertEqual({30, 36, 37}, {j["api"] for j in jobs("codex43/all", list(ANDROID_11))})
 
+    def test_operations_and_overview(self):
+        suites = ["ops-root", "ops-shell", "root", "shell"]
+        self.assertEqual([{"api": api, "suite": s} for s in suites for api in (36, 37)],
+                         jobs("codex43/6", suites))
+
     def test_selection(self):
         self.assertEqual([], jobs("codex42/9", []))
         self.assertEqual([{"api":36, "suite":"pages"}], jobs("codex39/all", ["pages"]))
