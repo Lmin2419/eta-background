@@ -227,7 +227,7 @@ internal object DeviceModeScreens {
 
     /** 电脑会话页：与首页同一套——顶部玻璃控件浮在消息上（2026111603）。 */
     @Composable
-    fun DesktopChat() {
+    fun DesktopChat(messages: List<AgentChatMessageUi>? = null) {
         io.github.mangi.eta.ui.screens.desktop.DesktopChatFrame(
             title = "整理本周工作进展", subtitle = "电脑 · eta-background", onBack = {}, onTitle = {}, underTopBar = true,
             trailing = {
@@ -235,7 +235,7 @@ internal object DeviceModeScreens {
                     "提醒", onClick = {}, tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent)
             },
         ) {
-            AgentChatBody(sampleMessages + sampleMessages.map {
+            AgentChatBody(messages ?: sampleMessages + sampleMessages.map {
                     when (it) { is UserMessageUi -> it.copy(id = it.id + "b"); is AgentMessageUi -> it.copy(id = it.id + "b"); else -> it }
                 }, Stage3Models, false, "", false, ReasoningEffort.OFF, listOf(ReasoningEffort.OFF),
                 emptyList(), emptyList(), messageEdit = null, onReasoningEffortChange = {}, onCompactContext = {}, canCompactContext = false,
