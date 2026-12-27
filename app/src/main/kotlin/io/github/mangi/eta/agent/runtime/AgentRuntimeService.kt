@@ -61,6 +61,7 @@ import io.github.mangi.eta.agent.overlay.CapsuleLevel
 import io.github.mangi.eta.agent.overlay.CapsuleMetrics
 import io.github.mangi.eta.agent.overlay.CapsulePart
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
+import io.github.mangi.eta.agent.overlay.CapsuleSeat
 import io.github.mangi.eta.agent.overlay.HiddenCapsules
 import io.github.mangi.eta.agent.overlay.OverlayOrientation
 import io.github.mangi.eta.agent.overlay.LocalRestoredCapsule
@@ -346,6 +347,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         removeEndPulse()
         resultCardView = null
         capsuleView = null
+        CapsuleSeat.release(this)
         capsuleFrame.stop()
         glowView = null
         resultCardParams = null
@@ -1637,7 +1639,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val capsuleLp = capsuleLayoutParams(capsuleFrame.start(open = capsuleExpanded.value && !capsuleSplit))
         OverlaySignalHistory.local.attach(capsule)
         capsule.keepScreenOn = keepScreenOn.value
+        CapsuleSeat.claim(this)
         runCatching { wm.addView(capsule, capsuleLp) }.onFailure { throwable ->
+            CapsuleSeat.release(this)
             AndroidAgentLogger.warnThrottled("runtime_capsule_add_view_failed") {
                 "Agent runtime capsule addView failed: type=${throwable.safeLogType()}"
             }
@@ -1769,6 +1773,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         capsuleCard.remove()
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleView = null
+        CapsuleSeat.release(this)
         capsuleParams = null
         capsuleTouchAreas = emptyList()
         capsuleFrame.stop()

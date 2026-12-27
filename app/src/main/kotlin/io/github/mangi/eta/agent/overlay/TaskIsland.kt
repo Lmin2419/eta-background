@@ -260,7 +260,7 @@ internal fun TaskIsland(
                 },
                 {
                     // 卡片自己有按钮，这一层只接那句话的点击。
-                    if (speaking && (line || lineVisible)) Box(Modifier.testTag(ISLAND_DROP_TAG).then(if (!expanded) swipe else Modifier)) {
+                    if (!tucked && speaking && (line || lineVisible)) Box(Modifier.testTag(ISLAND_DROP_TAG).then(if (!expanded) swipe else Modifier)) {
                         if (!expanded) Box(Modifier.fillMaxSize().clearAndSetSemantics { }.clickable(
                             interactionSource = press, indication = null) { toggle() })
                     }
@@ -283,6 +283,8 @@ internal fun TaskIsland(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                // 收起时仍会画几帧，读屏和触摸必须同时放开。
+                .then(if (tucked) Modifier.clearAndSetSemantics { } else Modifier)
                 .graphicsLayer {
                     val away = clearance()
                     alpha = (1f - away) * (birth.value * 4f).coerceIn(0f, 1f)

@@ -141,8 +141,10 @@ internal class CapsuleFrame(
         val next = wanted
         val room = IntSize(maxOf(current.width, next.width), maxOf(current.height, next.height))
         move(room)
-        handler.removeCallbacks(shrink)
-        if (next != room) handler.postDelayed(shrink, SHRINK_DELAY_MS)
+        // 连续流式更新不能一直推迟收窗，透明处会挡住底下的应用。
+        // shrink 在执行时重新读取 wanted；反向展开则取消。
+        if (next == room) handler.removeCallbacks(shrink)
+        else if (!handler.hasCallbacks(shrink)) handler.postDelayed(shrink, SHRINK_DELAY_MS)
     }
 
     private fun move(next: IntSize) {
