@@ -1,0 +1,102 @@
+// Adapted from ui/components/AgentChatInputBar.kt and ui/voice/SpeechInput.kt @ bc97071.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+export type VoiceEvent='started'|'completed'|'failed';
+export type VoiceStatus=(text:string,event?:VoiceEvent)=>void;
+export interface VoiceDevice {
+  readonly available:boolean;
+  foreground(active:boolean):void;
+  start(result:(text:string)=>void,status:VoiceStatus):Promise<void>;
+  finish():Promise<void>;
+  cancel():void;
+}
+export interface VoiceState {
+  available:boolean;
+  phase:'idle'|'opening'|'listening'|'recognizing'|'error';
+  hold:boolean;
+  text:string;
+}
+export function emptyVoice():VoiceState {return {available:false,phase:'idle',hold:false,text:''};}
+
+/** A session belongs to one visible page. Invalidate receipts before stopping the engine,
+ * including when a permission dialog or an engine creation is still in flight. */
+export class VoiceSession {
+  private generation=0;
+  private owner='';
+  private state=emptyVoice();
+  private releaseRequested=false;
+  private completedText:string|null=null;
+  constructor(private device:VoiceDevice|undefined,private changed:()=>void){}
+  snapshot():VoiceState {return {...this.state,available:!!this.device?.available};}
+  sync(owner:string):void {if(this.owner&&this.owner!==owner)this.reset();}
+  foreground(active:boolean):void {
+    if(!active)this.stop();
+    this.device?.foreground(active);
+  }
+  private reset():void {
+    this.generation++;
+    this.owner='';
+    this.releaseRequested=false;
+    this.completedText=null;
+    this.commit=()=>{};
+    this.state=emptyVoice();
+    this.device?.cancel();
+  }
+  stop():void {if(!this.owner)return;this.reset();this.changed();}
+  private failed(token:number,message:string):void {
+    if(token!==this.generation)return;
+    const owner=this.owner;
+    this.reset();
+    this.owner=owner;
+    this.state.phase='error';
+    this.state.text=message;
+    this.changed();
+  }
+  async listen(owner:string,hold:boolean,accept:(text:string)=>void):Promise<void>{
+    if(!this.device?.available||!owner)return;
+    this.reset();
+    this.owner=owner;
+    const token=this.generation;
+    this.state={...emptyVoice(),phase:'opening',hold};
+    this.changed();
+    if(token!==this.generation)return;
+    const commit=(text:string):void=>{
+      if(token!==this.generation)return;
+      if(!text.trim()){this.failed(token,'');return;}
+      if(hold&&!this.releaseRequested){this.completedText=text;this.state.phase='recognizing';this.changed();return;}
+      this.reset();
+      accept(text.trim());
+      this.changed();
+    };
+    this.commit=commit;
+    try{
+      await this.device.start(text=>{
+        if(token!==this.generation||this.completedText!==null)return;
+        this.state.text=text;
+        this.changed();
+      },(message,event)=>{
+        if(token!==this.generation||this.completedText!==null)return;
+        if(event==='failed')this.failed(token,message);
+        else if(event==='completed')commit(this.state.text);
+      });
+      if(token===this.generation&&this.state.phase==='opening'){this.state.phase='listening';this.changed();}
+    }catch(e){this.failed(token,e instanceof Error?e.message:'');}
+
+  }
+  private commit:(text:string)=>void=()=>{};
+  async finish():Promise<void>{
+    if(this.state.phase==='opening'){this.stop();return;}
+    if(this.completedText!==null){
+      this.releaseRequested=true;
+      this.commit(this.completedText);
+      return;
+    }
+    if(this.state.phase!=='listening')return;
+    this.releaseRequested=true;
+    this.state.phase='recognizing';
+    const token=this.generation;
+    this.changed();
+    if(token!==this.generation)return;
+    try{await this.device?.finish();}
+    catch(e){this.failed(token,e instanceof Error?e.message:'');}
+  }
+}

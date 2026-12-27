@@ -12,6 +12,9 @@ def main(app, overlay):
     if (app / '.git').exists(): raise SystemExit('只能改一次性副本')
     main_dir = app / 'entry/src/main'
     for name in ('ChatProduct.ets', 'NativeBridge.ets'): shutil.copy(overlay / name, main_dir / 'ets/platform' / name)
+    voice = main_dir / 'ets/platform/VoiceDevice.ets'
+    voice.write_text(once(voice.read_text(), "from '../../../default/ets/platform/SpeechService'",
+                          "from '../../../emulator/ets/platform/SpeechService'"))
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
     pages = main_dir / 'resources/base/profile/main_pages.json'
