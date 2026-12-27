@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRunController
@@ -33,6 +34,7 @@ internal class AgentLoop(
     private val traceFormatter: AgentTraceFormatter,
     private val onEvent: (AgentEvent) -> Unit,
     private val toolsForRound: (() -> List<AgentToolDefinition>)? = null,
+    private val harmonyContainer: () -> Boolean = { false },
     private val modelRetry: AgentModelRetry = AgentModelRetry(),
     private val sessionId: String = java.util.UUID.randomUUID().toString(),
     private val transcript: MutableList<AgentMessage> = mutableListOf(),
@@ -843,6 +845,10 @@ internal class AgentLoop(
     ): ToolOutcome {
         runController.throwIfCancelled()
         if (toolCall.name !in availableToolNames) {
+            // 旧上下文里可能有曾经用过的工具。仍在目录边界拒绝，不让模型反复尝试。
+            if (harmonyContainer() && ContainerScreenPolicy.applies(toolCall.name)) {
+                return rejectedToolOutcome(round, toolCall, "DEVICE_UNSUPPORTED", ContainerScreenPolicy.MESSAGE)
+            }
             return rejectedToolOutcome(
                 round = round,
                 toolCall = toolCall,

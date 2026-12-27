@@ -11,6 +11,8 @@ import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.AgentToolRequirements
 import io.github.mangi.eta.agent.tool.ContainerScreenPolicy
+import io.github.mangi.eta.agent.operate.ScreenOperator
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog
 import io.github.mangi.eta.data.model.AnthropicProviderSetting
 import io.github.mangi.eta.data.model.CustomBody
 import io.github.mangi.eta.data.model.CustomHeader
@@ -133,6 +135,15 @@ internal object AgentModelClient {
     ): ModelResponse.Text {
         config.validate()
         val initialCapabilities = capabilitiesProvider()
+        // 指南和追加工具随手机系统一起切换。两边的系统消息条数保持不变，避免越过历史边界。
+        val operator = (0 until additionalTools.length()).any { index ->
+            additionalTools.optJSONObject(index)?.optJSONObject("function")?.optString("name") == ScreenOperator.NAME
+        }
+        fun guidance(capabilities: AgentToolCapabilities): String {
+            if (!operator) return extraSystemContext
+            val guide = if (capabilities.harmonyContainer) "可以根据用户分享的图片给出手动操作步骤。" else ScreenOperator.GUIDE
+            return listOf(extraSystemContext, guide).filter { it.isNotBlank() }.joinToString("\n\n")
+        }
         val messages = AgentPromptBuilder.buildInitialMessages(
             config,
             prompt,
@@ -140,10 +151,11 @@ internal object AgentModelClient {
             history,
             skillContext,
             memoryContext,
-            rootAvailable = initialCapabilities.rootAvailable,
+            rootAvailable = initialCapabilities.canUseRoot,
             roleplayContext = roleplayContext,
             executionContext = executionContext,
-            extraSystemContext = extraSystemContext,
+            extraSystemContext = guidance(initialCapabilities),
+            harmonyContainer = initialCapabilities.harmonyContainer,
         ).toMutableList()
         if (rewriteReply) {
             messages[messages.lastIndex] = AgentMessage.userText(
@@ -168,10 +180,11 @@ internal object AgentModelClient {
             config,
             skillContext,
             memoryContext,
-            initialCapabilities.rootAvailable,
+            initialCapabilities.canUseRoot,
             roleplayContext,
             executionContext,
-            extraSystemContext,
+            guidance(initialCapabilities),
+            initialCapabilities.harmonyContainer,
         ).size
         fun toolsFor(capabilities: AgentToolCapabilities): List<AgentToolDefinition> {
             if (rewriteReply) return emptyList()
@@ -194,7 +207,22 @@ internal object AgentModelClient {
                 tools.put(additionalTools.opt(index))
             }
             val filtered = toolFilter?.invoke(tools) ?: tools
-            return AgentToolDefinition.fromJsonArray(filtered)
+            val definitions = AgentToolDefinition.fromJsonArray(filtered)
+            if (!capabilities.harmonyContainer) return definitions
+            return definitions.mapNotNull { tool ->
+                when {
+                    ContainerScreenPolicy.applies(tool.name) -> null
+                    tool.name == ScheduledTaskToolCatalog.TOOL_MANAGE -> {
+                        val parameters = tool.parametersObject()
+                        parameters.optJSONObject("properties")?.apply {
+                            remove("allow_gui")
+                            remove("background_screen")
+                        }
+                        AgentToolDefinition.of(tool.name, tool.description, parameters)
+                    }
+                    else -> tool
+                }
+            }
         }
         val tools = toolsFor(initialCapabilities)
         onEvent(
@@ -206,25 +234,27 @@ internal object AgentModelClient {
             )
         )
         // 工具目录与系统提示都是请求前缀，按轮重算会让一次瞬时状态抖动废掉整段缓存。
-        // Root 授权真正变化时整体重建；其余能力只增不减：短暂不可用的工具仍保留，执行时自行报告错误码。
-        var promptRootAvailable = initialCapabilities.rootAvailable
+        // 用户切换手机系统或 Root 授权真正变化时整体重建；其余能力只增不减：短暂不可用的工具仍保留，执行时自行报告错误码。
+        var promptCapabilities = initialCapabilities
         var publishedTools = tools
         fun toolsForRound(): List<AgentToolDefinition> {
             val capabilities = capabilitiesProvider()
-            if (capabilities.rootAvailable != promptRootAvailable) {
+            if (capabilities.canUseRoot != promptCapabilities.canUseRoot ||
+                capabilities.harmonyContainer != promptCapabilities.harmonyContainer) {
                 val systemMessages = AgentPromptBuilder.buildSystemMessages(
                     config,
                     skillContext,
                     memoryContext,
-                    capabilities.rootAvailable,
+                    capabilities.canUseRoot,
                     roleplayContext,
                     executionContext,
-                    extraSystemContext,
+                    guidance(capabilities),
+                    capabilities.harmonyContainer,
                 )
                 for (index in systemMessages.indices) {
                     messages[index] = systemMessages[index]
                 }
-                promptRootAvailable = capabilities.rootAvailable
+                promptCapabilities = capabilities
                 publishedTools = toolsFor(capabilities)
                 return publishedTools
             }
@@ -275,6 +305,7 @@ internal object AgentModelClient {
             roleplayContext = roleplayContext,
             initialSupplementIndex = initialSupplementIndex,
             toolsForRound = ::toolsForRound,
+            harmonyContainer = { promptCapabilities.harmonyContainer },
             backgroundCompaction = backgroundCompaction.takeUnless { rewriteReply || compactOnly },
             completionReview = completionReview && !rewriteReply && !compactOnly,
             lightGuiRounds = lightGuiRounds && !rewriteReply && !compactOnly,
