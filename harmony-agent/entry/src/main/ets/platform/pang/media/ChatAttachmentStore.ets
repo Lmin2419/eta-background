@@ -6,9 +6,12 @@ import { camera, cameraPicker } from '@kit.CameraKit';
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { image } from '@kit.ImageKit';
+import { zlib } from '@kit.BasicServicesKit';
+import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
+import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
 import { util } from '@kit.ArkTS';
-import { AttachmentKind, AttachmentPage, AttachmentShelf, documentSlice, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
-import { attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
+import { AttachmentKind, AttachmentPage, AttachmentShelf, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
+import { attachmentExt, attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
 
 async function encodePhoto(path:string,budget:number):Promise<string>{
   const source=image.createImageSource(path);
@@ -59,6 +62,38 @@ async function copySelection(uri:string,path:string):Promise<void>{
       if(copied!==stat.size)throw Error('附件已变化，请重新选择');
       await fs.fsync(target.fd);
     }finally{await fs.close(target);}
+  }finally{await fs.close(file);}
+}
+
+class DocumentCodec implements OfficeCodec {
+  decode(bytes:Uint8Array):string{
+    const encoding=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':'utf-8';
+    return util.TextDecoder.create(encoding,{fatal:true}).decodeToString(bytes);
+  }
+  async inflateRaw(bytes:Uint8Array,size:number):Promise<Uint8Array>{
+    const zip=await zlib.createZip();
+    const buffer=new ArrayBuffer(size+1);
+    const stream:zlib.ZStream={nextIn:bytes.buffer,availableIn:bytes.length,nextOut:buffer,availableOut:buffer.byteLength};
+    if(await zip.inflateInit2(stream,-15)!==zlib.ReturnStatus.OK)throw Error('文档解压失败');
+    try{
+      const status=await zip.inflate(stream,zlib.CompressFlushMode.FINISH);
+      if(status!==zlib.ReturnStatus.STREAM_END||stream.totalOut!==size||stream.totalIn!==bytes.length)throw Error('文档大小不符');
+      return new Uint8Array(buffer,0,size);
+    }finally{await zip.inflateEnd(stream);}
+  }
+}
+async function documentBytes(path:string,size:number):Promise<Uint8Array>{
+  if(size<=0||size>MAX_DOCUMENT_BYTES)throw Error('文档大小无效');
+  const file=await fs.open(path,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+  try{
+    const result=new Uint8Array(size),chunk=new ArrayBuffer(Math.min(size,256*1024));
+    let offset=0;
+    while(offset<size){
+      const count=await fs.read(file.fd,chunk);
+      if(!count||offset+count>size)throw Error('文档读取失败');
+      result.set(new Uint8Array(chunk,0,count),offset);offset+=count;
+    }
+    return result;
   }finally{await fs.close(file);}
 }
 
@@ -118,13 +153,19 @@ export class ChatAttachmentStore implements AttachmentShelf {
       if(kind==='camera'&&await fs.access(capture))await fs.unlink(capture);
     }
   }
-  async read(owner:string,key:string,offset:number,budget:number,imageLimit:number):Promise<AttachmentPage>{
+  async read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query:DocumentQuery={}):Promise<AttachmentPage>{
     try{
       const path=this.path(owner,key);
       const bytes=(await fs.stat(path)).size;
       if(bytes>MAX_DOCUMENT_BYTES)throw Error('文件过大');
       if(isChatImage(key))return {text:'',image:imageLimit>0?await encodePhoto(path,imageLimit):this.thumbnail(owner,key)};
-      if(isTextDocument(key))return documentSlice(await fs.readText(path),offset,budget);
+      const ext=attachmentExt(key),codec=new DocumentCodec();
+      if(['docx','pptx','xlsx'].includes(ext))return await readOffice(await documentBytes(path,bytes),ext,query,offset,budget,codec);
+      if(isTextDocument(key)){
+        const text=codec.decode(await documentBytes(path,bytes));
+        if(ext==='csv'||ext==='tsv')return readDelimited(text,ext,query,offset,budget);
+        return readTextLines(text,query,offset,budget);
+      }
       return {text:'',bytes:bytes,opaque:true};
     }catch(_){throw Error('附件不可用，请重新选择');}
   }

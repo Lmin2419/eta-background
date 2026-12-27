@@ -460,6 +460,13 @@
         "library"
       ],
       "accepted_sha256": "57b4c161546e72b79366a47054d2e291971e918af4a31cace79c2f1941365054"
+    },
+    "68-pang-document-pages.json": {
+      "name": "68-pang-document-pages",
+      "lines": [
+        "media"
+      ],
+      "accepted_sha256": "a1c8979d107f0dd4f9b36e8becae15218eba3f6e0c38f05cef1cd927495aefbc"
     }
   }
 }

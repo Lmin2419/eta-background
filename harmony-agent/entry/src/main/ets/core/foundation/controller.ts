@@ -38,6 +38,7 @@ import { AppRoute, AppRouteName } from '../eta/routes';
 import { PangAndroidRouteName, PangSettingsCategoryKey } from '../pang/base/routeContract';
 import { PangLinePage } from '../pang/base/linePages';
 import { ModelPreset, ModelPresetRepository, PresetTarget, availablePresetModel } from '../pang/model/modelPresets';
+import { DocumentQuery } from '../pang/media/tableReader';
 import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from '../pang/media/chatAttachments';
 import { validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
 import { ChatTools } from './chatTools';
@@ -490,10 +491,10 @@ export class FoundationController {
     const id=this.ports.chats.selectedId;
     return isChatImage(key)&&this.attachmentSet(id).has(key)?this.ports.attachments?.thumbnail(id,key)||'':'';
   }
-  async previewAttachment(key:string,offset=0):Promise<AttachmentPage>{
+  async previewAttachment(key:string,offset=0,query?:DocumentQuery):Promise<AttachmentPage>{
     const id=this.ports.chats.selectedId,shelf=this.ports.attachments;
     if(!shelf||!validAttachment(key)||!this.attachmentSet(id).has(key))throw Error('附件不可用');
-    const page=await shelf.read(id,key,offset,6000,0);
+    const page=await shelf.read(id,key,offset,6000,0,query);
     if(this.ports.chats.selectedId!==id||!this.attachmentSet(id).has(key))throw Error('附件已变更');
     return page;
   }
@@ -790,7 +791,12 @@ export class FoundationController {
     const profile=this.ports.profiles.document.profiles.find(p=>p.id===choice.profileId);
     const vision=profile?.metadata?.find(m=>m.id===choice.model)?.vision!==false;
     if(keys.length&&!this.ports.attachments)throw Error('附件不可用');
-    const input=keys.length&&this.ports.attachments?await prepareAttachments(this.ports.attachments,id,keys,vision,profile?.protocol==='anthropic'):undefined;
+    const prior:string[]=[];
+    for(const turn of this.ports.chats.get(id)?.turns||[]){
+      if(reviseFromTurnId&&turn.id===reviseFromTurnId)break;
+      for(const key of turn.attachments||[])if(validAttachment(key)&&!isChatImage(key))prior.push(key);
+    }
+    const input=(keys.length||prior.length)&&this.ports.attachments?await prepareAttachments(this.ports.attachments,id,keys,vision,profile?.protocol==='anthropic',prior):undefined;
     const before=reviseFromTurnId?this.attachmentSet(id):undefined;
     await this.ports.chats.preferences(id,choice.profileId,'chat',choice.model);
     // Stop/background may occur while the durable model preference write is pending.

@@ -17,7 +17,7 @@ export function fromWire(m: JsonObject): ConversationMessage {
 }
 export function transcript(messages: JsonObject[], start = 0, sensitiveIds: Set<string> = new Set()): ConversationMessage[] {
   const ids = new Set(sensitiveIds), rows = messages.slice(start);
-  for (const m of rows) for (const call of array(m.tool_calls).map(object)) { const name = string(object(call?.function)?.name); if (name.startsWith('mcp_') || sensitiveToolNames.has(name)) ids.add(string(call?.id)); }
+  for (const m of rows) for (const call of array(m.tool_calls).map(object)) { const name = string(object(call?.function)?.name); if (name==='read_file'||name.startsWith('mcp_') || sensitiveToolNames.has(name)) ids.add(string(call?.id)); }
   return decodeTranscript(encodeTranscript(rows.map(m => { const value = copy(m); if (value.role === 'tool' && ids.has(string(value.tool_call_id))) value.content = '[敏感工具参数与原始结果仅供当前回合使用，未写入持久会话]';
     for (const call of array(value.tool_calls).map(object)) { const fn = object(call?.function); if (fn && ids.has(string(call?.id))) fn.arguments = '{"redacted":true}'; }
     return fromWire(value); })));

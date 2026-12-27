@@ -8,6 +8,16 @@ export function skillCrc32(bytes:Uint8Array):number{let crc=0xffffffff;for(const
 interface ZipEntry {path:string;directory:boolean;method:number;crc:number;size:number;compressed:number;offset:number;dataStart:number;end:number;}
 function invalid():never{return skillFail('INVALID_ARCHIVE');}
 export async function extractSkillZip(bytes:Uint8Array,root:string,fs:SkillFileSystem,codec:SkillZipCodec,limits:SkillPackageLimits,isCancelled:()=>boolean):Promise<void>{
+ await visitZipMembers(bytes,fs.decode.bind(fs),codec.inflateRaw.bind(codec),limits,isCancelled,()=>fs.mkdir(root),async(raw,directory,data)=>{
+   const path=root+'/'+raw;
+   if(directory)await fs.mkdir(path);
+   else{const parent=path.slice(0,path.lastIndexOf('/'));await fs.mkdir(parent);await fs.write(path,data);}
+ });
+}
+/** Validate a ZIP32 directory and stream verified members. Office documents never extract paths. */
+export async function visitZipMembers(bytes:Uint8Array,decode:(bytes:Uint8Array)=>string,
+ inflateRaw:(bytes:Uint8Array,expectedBytes:number)=>Promise<Uint8Array>,limits:SkillPackageLimits,isCancelled:()=>boolean,
+ begin:()=>Promise<void>,member:(path:string,directory:boolean,data:Uint8Array)=>Promise<void>):Promise<void>{
  if(!bytes.length)invalid();if(bytes.length>limits.maxArchiveBytes)skillFail('ARCHIVE_TOO_LARGE');const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const u16=(at:number)=>at<0||at+2>bytes.length?invalid():view.getUint16(at,true),u32=(at:number)=>at<0||at+4>bytes.length?invalid():view.getUint32(at,true);
  let end=-1;for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65557);p--)if(u32(p)===0x06054b50&&p+22+u16(p+20)===bytes.length){end=p;break;}if(end<0)invalid();
@@ -18,7 +28,7 @@ export async function extractSkillZip(bytes:Uint8Array,root:string,fs:SkillFileS
   // ZIP64, encryption, split archives and non-file Unix types are not accepted by this port.
   if((flags&~0x080e)!==0||(flags&1)!==0||![0,8].includes(method)||u16(position+34)!==0||[compressed,size,offset].includes(0xffffffff))invalid();
   const type=(attrs>>>16)&0xf000;if(type!==0&&type!==0x8000&&type!==0x4000)skillFail('UNSAFE_ENTRY_PATH');
-  const next=position+46+nameLength+extra+comment;if(next>end||next>start+centralSize||!nameLength)invalid();let raw:string;try{raw=fs.decode(bytes.slice(position+46,position+46+nameLength));}catch(_){invalid();}
+  const next=position+46+nameLength+extra+comment;if(next>end||next>start+centralSize||!nameLength)invalid();let raw:string;try{raw=decode(bytes.slice(position+46,position+46+nameLength));}catch(_){invalid();}
   const directory=raw.endsWith('/'),parts=validateSkillRelativePath(directory?raw.slice(0,-1):raw);if(parts.length>limits.maxPathDepth)skillFail('ENTRY_PATH_TOO_DEEP');const path=parts.join('/'),key=path.normalize('NFC').toLowerCase();
   if(paths.has(key)||parts.slice(0,-1).some((_,i)=>paths.get(parts.slice(0,i+1).join('/').normalize('NFC').toLowerCase())===false)||(!directory&&[...paths.keys()].some(k=>k.startsWith(key+'/'))))skillFail('DUPLICATE_ENTRY');paths.set(key,directory);
   if(size>limits.maxSingleFileBytes)skillFail('ENTRY_TOO_LARGE');total+=size;if(total>limits.maxExtractedBytes)skillFail('EXTRACTED_CONTENT_TOO_LARGE');if(directory&&size!==0)invalid();
@@ -28,6 +38,6 @@ export async function extractSkillZip(bytes:Uint8Array,root:string,fs:SkillFileS
   if(entries.some(e=>offset<e.end&&localEnd>e.offset))invalid();
   entries.push({path,directory,method,crc,size,compressed,offset,dataStart,end:localEnd});position=next;
  }
- if(position!==end)invalid();await fs.mkdir(root);
- for(const entry of entries){checkSkillCancelled(isCancelled);const compressed=bytes.slice(entry.dataStart,entry.dataStart+entry.compressed);let data:Uint8Array;try{data=entry.method===0?compressed:await codec.inflateRaw(compressed,entry.size);}catch(_){invalid();}if(data.length!==entry.size||skillCrc32(data)!==entry.crc)invalid();checkSkillCancelled(isCancelled);const path=root+'/'+entry.path;if(entry.directory)await fs.mkdir(path);else{const parent=path.slice(0,path.lastIndexOf('/'));await fs.mkdir(parent);await fs.write(path,data);}}
+ if(position!==end)invalid();await begin();
+ for(const entry of entries){checkSkillCancelled(isCancelled);const compressed=bytes.slice(entry.dataStart,entry.dataStart+entry.compressed);let data:Uint8Array;try{data=entry.method===0?compressed:await inflateRaw(compressed,entry.size);}catch(_){invalid();}if(data.length!==entry.size||skillCrc32(data)!==entry.crc)invalid();checkSkillCancelled(isCancelled);await member(entry.path,entry.directory,data);}
 }
