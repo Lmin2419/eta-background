@@ -6,5 +6,9 @@
   {
     "file": "55-pang-queue-explicit-draft.json",
     "page": "pages/PangQueueDraftPreview"
+  },
+  {
+    "file": "62-pang-language-regional-selection.json",
+    "page": "pages/PangLanguagePreferencePreview"
   }
 ]
