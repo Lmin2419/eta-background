@@ -102,12 +102,12 @@ export struct ModelProviderListScreen {
       EtaArrowPreference({controlId:'provider-add-custom',title:$r('app.string.provider_i18n_add_custom'),
         summary:$r('app.string.provider_i18n_add_custom_summary'),hasLeading:true,
         startAction:()=>{this.addIcon();},
-        onAction:()=>{void this.controller?.openProvider('','chat_completions');}})
+        onAction:()=>{void this.controller?.openLinePage('ModelProviderNew','chat_completions');}})
       EtaPreferenceDivider()
       EtaArrowPreference({controlId:'provider-catalog',title:$r('app.string.catalog_add_from_catalog'),
         summary:$r('app.string.catalog_add_from_catalog_summary'),hasLeading:true,
         startAction:()=>{this.catalogIcon();},
-        onAction:()=>this.controller?.openCommunity()})
+        onAction:()=>this.controller?.openLinePage('CommunityCatalog')})
     }
   }
   private modelCountLabel(p:ModelProfile):Resource{
@@ -260,7 +260,7 @@ export struct ModelProviderListScreen {
       Text(this.sections().searching?$r('app.string.provider_no_matches'):$r('app.string.provider_empty'))
         .fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       Button(this.sections().searching?$r('app.string.eta_clear_search'):$r('app.string.catalog_add_from_catalog'))
-        .onClick(()=>{if(this.sections().searching)this.query='';else this.controller?.openCommunity();})
+        .onClick(()=>{if(this.sections().searching)this.query='';else this.controller?.openLinePage('CommunityCatalog');})
     }.width('100%').padding(S.Dp24)
   }
   @Builder private content() {

@@ -80,8 +80,8 @@ async function run(protocol:ModelProtocol,toolCall?:boolean){
 for(const p of ['chat_completions','responses','anthropic','gemini'] as const)test(p+' runs a tool and reloads the result',()=>run(p));
 test('explicit toolCall false suppresses discovery and tool definitions',()=>run('chat_completions',false));
 
-for(const protocol of ['chat_completions','responses','anthropic','gemini'] as const){
-  test('B1/B2 create '+protocol+' in provider editor, select, send, use tool and reopen',async()=>{
+for(const newPage of [false,true])for(const protocol of ['chat_completions','responses','anthropic','gemini'] as const){
+  test((newPage?'B3 line page ':'B1/B2 create ' )+protocol+' in provider editor, select, send, use tool and reopen',async()=>{
     let n=0;
     const uuid=()=> 'provider'+ ++n,store=memory(),providerStore=memory(),draftStore=memory();
     const keys=new Map<string,string>();
@@ -100,8 +100,14 @@ for(const protocol of ['chat_completions','responses','anthropic','gemini'] as c
       await controller.initialize();return controller;
     }
     const c=await open();
-    c.navigate('providers');await c.openProvider('',protocol);
-    assert.equal(c.snapshot().screen,'provider');
+    c.navigate('providers');
+    if(newPage){
+      assert.equal(c.openLinePage('ModelProviderNew','invalid'),false);
+      assert.equal(c.openLinePage('ModelProviderNew',protocol),true);
+      assert.equal(c.snapshot().linePages.at(-1)?.name,'ModelProviderNew');
+    }else{
+      await c.openProvider('',protocol);assert.equal(c.snapshot().screen,'provider');
+    }
     c.editor.text('name','Provider '+protocol);c.editor.text('baseUrl','https://model.example/v1');
     c.editor.text('apiKey','example-key');c.editor.flag('rememberKey',true);
     c.editor.flag('streaming',false);c.editor.addModel('example');

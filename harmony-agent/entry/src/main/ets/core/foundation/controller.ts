@@ -407,7 +407,16 @@ export class FoundationController {
     this.changed();return true;
   }
   /** 打开自己那条线登记好的页面；没登记、正忙或开着面板时不动。 */
+  private topModelPage():PangLinePage|undefined{
+    const pages=this.navigation.linePages.snapshot();
+    return pages[pages.length-1];
+  }
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
+    if(name==='ModelProviderNew'||name==='CommunityCatalog'){
+      if(this.navigation.screen!=='providers'||this.navigation.linePages.size>0)return false;
+      if(name==='CommunityCatalog'&&!this.community)return false;
+    }
+    if(name==='CommunityCatalogProvider'&&(this.topModelPage()?.name!=='CommunityCatalog'||!this.community?.providers().some(p=>p.id===argument)))return false;
     if(name.startsWith('ImageGen')&&!this.ports.images)return false;
     if(name==='Workspace'&&!this.ports.workspace)return false;
     if(name.startsWith('ScheduledTask')){
@@ -419,6 +428,9 @@ export class FoundationController {
     if(name.startsWith('Character')&&!this.ports.localRoles)return false;
     if((name==='ContextCompactionSettings'||name==='ConversationTitleSettings')&&!this.ports.runtimePreferences)return false;
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
+    if(name==='ModelProviderNew')void this.editor.open('',argument as import('../protocols').ModelProtocol);
+    if(name==='CommunityCatalog'){this.editor.close();void this.community?.openCatalog();}
+    if(name==='CommunityCatalogProvider')this.community?.choose(argument);
     if(name==='McpServers'||name==='McpServerDetail')void this.mcp?.open(argument);
     this.error='';this.changed();return true;
   }
@@ -461,6 +473,10 @@ export class FoundationController {
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
+      if(this.topModelPage()?.name==='ModelProviderNew'){
+        if(this.editor.state.selectionMode){this.editor.endModelSelection();return true;}
+        this.editor.close();
+      }
       if(this.mcpPage()&&this.mcp?.snapshot().modal){this.mcp.dismiss();return true;}
       const detail=this.navigation.linePages.snapshot()[this.navigation.linePages.size-1]?.name==='McpServerDetail';
       this.navigation.back();
@@ -1132,14 +1148,29 @@ export class FoundationController {
     this.navigation.provider(id); await this.editor.open(id,protocol); this.changed();
   }
   openCommunity():void{this.editor.close();this.navigation.community();void this.community?.openCatalog();this.changed();}
-  chooseCommunity(id:string):void{this.community?.choose(id);this.navigation.community(id);this.changed();}
-  async importCommunity():Promise<void>{const expected=this.navigation.routes[this.navigation.routes.length-1];const id=await this.community?.importProvider();if(id&&expected?.name===AppRouteName.CommunityCatalogProvider&&this.navigation.routes[this.navigation.routes.length-1]===expected){this.navigation.eta.replace(new AppRoute(AppRouteName.ModelProviderDetail,id));await this.editor.open(id);}this.changed();}
+  chooseCommunity(id:string):void{
+    if(this.topModelPage()?.name==='CommunityCatalog'){this.openLinePage('CommunityCatalogProvider',id);return;}
+    this.community?.choose(id);this.navigation.community(id);this.changed();}
+  async importCommunity():Promise<void>{
+    const page=this.topModelPage();
+    if(page?.name==='CommunityCatalogProvider'){
+      const id=await this.community?.importProvider(),current=this.topModelPage();
+      if(id&&current?.name===page.name&&current.argument===page.argument){
+        this.navigation.linePages.clear();this.navigation.provider(id);await this.editor.open(id);
+      }
+      this.changed();return;
+    }
+    const expected=this.navigation.routes[this.navigation.routes.length-1];const id=await this.community?.importProvider();if(id&&expected?.name===AppRouteName.CommunityCatalogProvider&&this.navigation.routes[this.navigation.routes.length-1]===expected){this.navigation.eta.replace(new AppRoute(AppRouteName.ModelProviderDetail,id));await this.editor.open(id);}this.changed();}
   async selectDefaultProvider(id:string):Promise<void>{await this.action(async()=>{await this.ports.profiles.select(id);});}
   async removeProviderFromList(id:string):Promise<void>{await this.action(async()=>{await this.ports.profiles.remove(id);this.ports.drafts.removeProvider(id);await this.ports.drafts.flush();});}
-  async saveProvider():Promise<void>{const wasNew=!this.editor.state.draft.id;if(await this.editor.save()&&wasNew)this.navigation.eta.replace(new AppRoute(AppRouteName.ModelProviderDetail,this.editor.state.draft.id));this.changed();}
+  async saveProvider():Promise<void>{const wasNew=!this.editor.state.draft.id;if(await this.editor.save()&&wasNew){
+      if(this.topModelPage()?.name==='ModelProviderNew'){
+        this.navigation.linePages.back();this.navigation.provider(this.editor.state.draft.id);
+      }else this.navigation.eta.replace(new AppRoute(AppRouteName.ModelProviderDetail,this.editor.state.draft.id));
+    }this.changed();}
   async probeProvider(testFirst: boolean): Promise<void> {
     const available = await this.editor.probe(testFirst);
-    if (available && this.navigation.screen === 'provider' && this.editor.state.catalog.length) this.navigation.sheet = 'catalog';
+    if (available && (this.navigation.screen === 'provider'||this.topModelPage()?.name==='ModelProviderNew') && this.editor.state.catalog.length) this.navigation.sheet = 'catalog';
     this.changed();
   }
   importModels(): void { this.editor.importCatalog(); this.navigation.sheet = 'none'; this.changed(); }

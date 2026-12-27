@@ -1,6 +1,7 @@
 // 模型线的页面都从这里挂出来，只有这条线改它。
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ModelPresetsScreen } from './ModelPresetsScreen';
+import { CommunityCatalogScreen, CommunityCatalogProviderScreen } from '../../eta/pages/providers/CommunityCatalogScreens';
 import { UsageScreen } from './UsageScreen';
 import { ModelProviderListScreen } from './ModelProviderListScreen';
 import { ModelProviderDetailScreen } from './ModelProviderDetailScreen';
@@ -22,6 +23,10 @@ export struct ModelPages {
         ModelProviderListScreen({state:this.state,controller:this.controller,onBack:()=>{this.controller?.back();}})
       }else if(this.name==='ModelProviderDetail'||this.name==='ModelProviderNew'){
         ModelProviderDetailScreen({state:this.state,controller:this.controller})
+      }else if(this.name==='CommunityCatalog'){
+        CommunityCatalogScreen({state:this.state,controller:this.controller})
+      }else if(this.name==='CommunityCatalogProvider'){
+        CommunityCatalogProviderScreen({state:this.state,controller:this.controller})
       }else if(this.name==='ModelPresets'){
         ModelPresetsScreen({state:this.state,controller:this.controller,repository:this.controller?.ports.modelPresets,onBack:()=>{this.controller?.back();}})
       }else if(this.name==='Usage'){

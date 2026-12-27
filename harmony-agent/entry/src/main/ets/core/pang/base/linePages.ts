@@ -15,6 +15,7 @@ export function linePageForSettingRow(row:string):PangAndroidRouteName|null{
   return found&&linePageDeclaration(found.name)?found.name:null;
 }
 function argumentFits(declared:PangRouteDeclaration,argument:string):boolean{
+  if(declared.name==='ModelProviderNew')return ['chat_completions','responses','anthropic','gemini'].includes(argument);
   if(declared.argument==='none')return argument==='';
   if(declared.argument==='local-id'||declared.argument==='category')return argument.trim()!=='';
   return true;
