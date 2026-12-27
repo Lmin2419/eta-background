@@ -306,11 +306,25 @@ def trial(group, number, short=False):
            beforeOn=initial, afterOn=final, passed=ok, released=True, **evidence)
     if not short and (number == 1 or not ok):
         capture("%s-%02d" % (group, number))
+        if group == "boot" and first is None:
+            # Failure was already counted above. Distinguish a missing window
+            # from slow cold rendering without extending the pass threshold.
+            note_late_boot(number, start)
         if group in ("locked", "no-mic", "no-overlay", "foreground", "background", "boot", "killed"):
             # Keep the early image and also capture the settled contents.
             time.sleep(1.8)
             capture("%s-%02d-settled" % (group, number))
     return ok
+
+
+def note_late_boot(number, start):
+    late = None
+    while time.monotonic() < start + 30:
+        if windows():
+            late = round((time.monotonic() - start) * 1000)
+            break
+        time.sleep(.25)
+    record(stage="late-boot", n=number, lateDrawMs=late)
 
 
 def pid():
@@ -360,7 +374,6 @@ def boot_ready(launcher):
 
 
 def prepare(group):
-    clear_ui()
     if group == "boot":
         # A different boot for each measurement. Never enter the app to prime it.
         prev = setting("global", "boot_count")
@@ -375,6 +388,7 @@ def prepare(group):
         # sys.boot_completed can precede the end of the unlock animation.
         # Observe only, never launch PANG or send a second press.
         boot_ready(launcher_package())
+        require(not windows(True), "previous-window-still-visible")
         record(stage="unopened-boot", boot=int(setting("global", "boot_count")),
                launcherVisible=True, bootBarrier=True)
     elif group in ("foreground", "background", "killed"):
@@ -423,6 +437,16 @@ def power():
     for group in suites[os.environ["SUITE"]]:
         for index in range(1, 11 if group in ("boot", "foreground", "background", "killed") else 2):
             record(stage="prepare", group=group, n=index)
+            try:
+                clear_ui()
+            except RuntimeError as error:
+                if group != "boot" or str(error) != "previous-window-still-visible":
+                    raise
+                # An old sheet can appear after the prior trial timed out.
+                # Still fail this check. The next independent reboot can
+                # proceed because guest state is verified anew after boot.
+                failures += 1
+                record(stage="cleanup-failed", n=index, previousVisible=True)
             prepare(group)
             failures += int(not trial(group, index))
     require(not failures, "missing-or-duplicate-window")

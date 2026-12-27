@@ -165,3 +165,22 @@ class PowerTest(unittest.TestCase):
                              ("dumpsys", "activity", "--user", "0", "service", lab.VOICE, "pang-recent"))
             self.assertEqual(sh.call_args_list[2].args[-2:], ("-s", "VoiceInteractionManager:D"))
             self.assertTrue(all("show" not in c.args for c in sh.call_args_list))
+
+    def test_late_cold_frame_is_separate_evidence_only(self):
+        with patch.object(lab.time, "monotonic", side_effect=[11, 16]), \
+             patch.object(lab, "windows", return_value={"1234"}), patch.object(lab, "record") as note, \
+             patch.object(lab, "press") as send:
+            self.assertIsNone(lab.note_late_boot(3, 0))
+            send.assert_not_called()
+            note.assert_called_once_with(stage="late-boot", n=3, lateDrawMs=16000)
+
+    def test_cleanup_failure_still_fails_group_without_losing_next_cold_measurement(self):
+        with patch.dict(os.environ, SUITE="power-boot"), patch.object(lab, "record") as note, \
+             patch.object(lab, "setup"), patch.object(lab, "prepare") as prepare, \
+             patch.object(lab, "clear_ui", side_effect=[None] * 9 + [RuntimeError("previous-window-still-visible")]), \
+             patch.object(lab, "trial", return_value=True) as trial:
+            with self.assertRaisesRegex(RuntimeError, "missing-or-duplicate-window"):
+                lab.power()
+            self.assertEqual(prepare.call_count, 10)
+            self.assertEqual(trial.call_count, 10)
+            note.assert_any_call(stage="cleanup-failed", n=10, previousVisible=True)
