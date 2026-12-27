@@ -7,6 +7,7 @@ import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 import { FoundationRunProjection } from '../eta/foundationRunProjection';
 import { AgentChatMessageUi } from '../eta/model/conversation';
 import { ConversationRepository, redactSecrets } from '../conversations';
+import { storyGuidance } from '../pang/library/story';
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
 import { ProfileRepository, modelCatalog } from '../profiles';
@@ -58,7 +59,8 @@ export class FoundationChatRuntime {
     private transport: () => HttpTransport, private uuid: () => string, private changed: () => void,
     private diagnostics?: DiagnosticLog, private clock:()=>number=()=>0,
     private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
-    private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined) {}
+    private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined,
+    private plotMemory:(characterId:string)=>Promise<string>=async()=>'') {}
   publishProgress(send:(row:import('../notices/chatNotifications').ChatProgress)=>void):void {
     for(const {activity:a} of this.executions.values()){
       const status=a.active?'running':this.chats.get(a.conversationId)?.turns.find(t=>t.id===a.id)?.status;
@@ -82,8 +84,7 @@ export class FoundationChatRuntime {
     if (!profile || profile.isEnabled===false || profile.metadata?.find(m=>m.id===model)?.enabled===false || !model.trim() || !modelCatalog(profile.models,profile.model).includes(model)) throw new Error('请先添加服务并选择模型');
     if(!implementedProtocol(profile.protocol))throw Error('鸿蒙版尚未接入此协议');
     const snapshot = { ...profile, ...foundationReasoningConfig(profile,model,this.preferences(),conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
-    const guidance=projectGuidance(this.chats.projectFor(conversation.projectId||''));
-    if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
+    const project=projectGuidance(this.chats.projectFor(conversation.projectId||''));
     const secrets: string[] = [];
     const activity: ChatActivity = { id: this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
     let loop: AgentLoop | undefined, stopped = false, admitted = false;
@@ -101,6 +102,10 @@ export class FoundationChatRuntime {
         // The user turn is durable before even the secret lookup or a network request begins.
         const apiKey = await this.profiles.key(snapshot); secrets.push(apiKey,...Object.values(snapshot.extraHeaders||{}));
         if (stopped) throw new Error('CANCELLED');
+        const character=conversation.story?storyGuidance(conversation.story,await this.plotMemory(conversation.story.characterId)):'';
+        if(stopped)throw new Error('CANCELLED');
+        const guidance=[project,character].filter(Boolean).join('\n\n');
+        if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
         const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
         execution.transport = transport;
         const enabled=profile.metadata?.find(m=>m.id===model)?.toolCall!==false;

@@ -38,5 +38,9 @@
   {
     "file": "memory-in-app-preview.json",
     "page": "pages/PangMemoryInAppPreview"
+  },
+  {
+    "file": "character-story-preview.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]

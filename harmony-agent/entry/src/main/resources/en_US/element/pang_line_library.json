@@ -9,8 +9,28 @@
       "value": "Favorite"
     },
     {
+      "name": "character_action_start_chat",
+      "value": "Start Chat"
+    },
+    {
       "name": "character_action_unfavorite",
       "value": "Remove from Favorites"
+    },
+    {
+      "name": "character_default_user_name",
+      "value": "User"
+    },
+    {
+      "name": "character_detail_edit_persona",
+      "value": "Edit my persona"
+    },
+    {
+      "name": "character_detail_memory_summary",
+      "value": "Story and relationship notes shared across chats with this character"
+    },
+    {
+      "name": "character_detail_use_persona",
+      "value": "Use my persona"
     },
     {
       "name": "character_duplicate_name",
@@ -23,6 +43,82 @@
     {
       "name": "character_error_favorite",
       "value": "Failed to update favorite status. Please try again"
+    },
+    {
+      "name": "character_error_load_memory",
+      "value": "Failed to load story memory. Please try again"
+    },
+    {
+      "name": "character_error_load_persona",
+      "value": "Failed to load persona. Please try again"
+    },
+    {
+      "name": "character_error_save_memory",
+      "value": "Failed to save story memory. Check the content length and try again"
+    },
+    {
+      "name": "character_error_save_persona",
+      "value": "Failed to save persona. Please try again"
+    },
+    {
+      "name": "character_error_start_conversation",
+      "value": "Failed to start conversation. Please try again"
+    },
+    {
+      "name": "character_memory_content_label",
+      "value": "Story and relationships"
+    },
+    {
+      "name": "character_memory_description_hint",
+      "value": "Record key events, relationships, and promises for this character. Shared across all chats with this character and governed by the global memory switch."
+    },
+    {
+      "name": "character_memory_reload",
+      "value": "Reload"
+    },
+    {
+      "name": "character_memory_save",
+      "value": "Save memory"
+    },
+    {
+      "name": "character_memory_title",
+      "value": "Story Memory"
+    },
+    {
+      "name": "character_notice_memory_conflict",
+      "value": "Story memory was updated by a conversation. Your draft is preserved — copy what you need, reload, then merge and save."
+    },
+    {
+      "name": "character_notice_memory_saved",
+      "value": "Story memory saved"
+    },
+    {
+      "name": "character_persona_description_hint",
+      "value": "Set your identity in the story. You can choose whether to use it when starting a chat; existing stories keep the persona they started with."
+    },
+    {
+      "name": "character_persona_entry_summary",
+      "value": "How characters address you and your role in the story"
+    },
+    {
+      "name": "character_persona_identity_label",
+      "value": "Identity and relationship"
+    },
+    {
+      "name": "character_persona_name_label",
+      "value": "Name"
+    },
+    {
+      "name": "character_persona_name_unset",
+      "value": "Name not set"
+    },
+    {
+      "name": "character_persona_save",
+      "value": "Save persona"
+    },
+    {
+      "name": "character_persona_title",
+      "value": "My Persona"
     },
     {
       "name": "eta_characters",

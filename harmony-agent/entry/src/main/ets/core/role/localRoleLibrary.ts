@@ -1,9 +1,10 @@
-// Manual app-local role notes only. No model, roleplay binding, file import, or network.
+// Local role cards and persona/plot notes share one atomic document.
+import { StoryNotebook, StoryPersona, CharacterStory, notebook, parseStory, persona } from '../pang/library/story';
 export interface LocalRole { id: string; name: string; description: string; favorite?:boolean }
 export interface LocalRoleDraft { name: string; description: string }
 export interface LocalRoleWriteResult { record:LocalRole; records:LocalRole[] }
 export interface LocalRoleStorage { read():Promise<string>; write(value:string):Promise<void> }
-interface RoleDocument { version:1; roles:LocalRole[] }
+interface RoleDocument { version:1; roles:LocalRole[]; notebook?:StoryNotebook }
 const MAX_ROLES=128;
 const MAX_RAW=1_500_000;
 const MAX_NAME=80;
@@ -28,7 +29,7 @@ function parse(raw:string):RoleDocument{
   if(raw.length>MAX_RAW)throw Error('role storage too large');
   let doc:unknown;
   try{doc=JSON.parse(raw);}catch(_){throw Error('role storage invalid');}
-  if(!plainRecord(doc)||!exact(doc,['version','roles'])||doc.version!==1||!Array.isArray(doc.roles)||doc.roles.length>MAX_ROLES)throw Error('role storage invalid');
+  if(!plainRecord(doc)||!exact(doc,doc.notebook===undefined?['version','roles']:['version','roles','notebook'])||doc.version!==1||!Array.isArray(doc.roles)||doc.roles.length>MAX_ROLES)throw Error('role storage invalid');
   const result:LocalRole[]=[]; const ids=new Set<string>();
   for(const row of doc.roles){
     if(!plainRecord(row))throw Error('role storage invalid');
@@ -38,7 +39,7 @@ function parse(raw:string):RoleDocument{
       !validId(row.id)||ids.has(row.id)||!validLocalRoleDraft({name:row.name,description:row.description}))throw Error('role storage invalid');
     result.push(copyLocalRole({id:row.id,name:row.name,description:row.description,favorite:row.favorite===true}));ids.add(row.id);
   }
-  return {version:1,roles:result};
+  return {version:1,roles:result,...(doc.notebook===undefined?{}:{notebook:notebook(doc.notebook)})};
 }
 function same(a:LocalRole,b:LocalRole):boolean{return a.id===b.id&&a.name===b.name&&a.description===b.description&&(a.favorite===true)===(b.favorite===true);}
 /** A single host-owned instance serializes all operations. The underlying document
@@ -49,6 +50,38 @@ export class PangLocalRoleRepository {
   constructor(private storage:LocalRoleStorage,private id:()=>string){}
   private serial<T>(action:()=>Promise<T>):Promise<T>{const result=this.tail.then(action);this.tail=result.then(()=>{},()=>{});return result;}
   async list():Promise<LocalRole[]>{return this.serial(async()=>parse(await this.storage.read()).roles);}
+  notes():Promise<StoryNotebook>{return this.serial(async()=>notebook(parse(await this.storage.read()).notebook));}
+  private write(doc:RoleDocument):Promise<void>{
+    const raw=JSON.stringify(doc);
+    if(raw.length>MAX_RAW)throw Error('role storage too large');
+    return this.storage.write(raw);
+  }
+  savePersona(value:StoryPersona):Promise<void>{
+    return this.serial(async()=>{
+      const doc=parse(await this.storage.read()),notes=notebook(doc.notebook);
+      notes.persona=persona(value);doc.notebook=notes;await this.write(doc);
+    });
+  }
+  saveMemory(id:string,value:string,expected:string):Promise<boolean>{
+    return this.serial(async()=>{
+      const doc=parse(await this.storage.read()),notes=notebook(doc.notebook);
+      if(!doc.roles.some(role=>role.id===id))throw Error('role missing');
+      if((notes.memories.find(m=>m.characterId===id)?.memoryMd||'')!==expected)return false;
+      notes.memories=notes.memories.filter(m=>m.characterId!==id);
+      if(value)notes.memories.push({characterId:id,memoryMd:value});
+      doc.notebook=notebook(notes);await this.write(doc);return true;
+    });
+  }
+  story(role:LocalRole,usePersona:boolean):Promise<CharacterStory>{
+    const expected=copyLocalRole(role);
+    return this.serial(async()=>{
+      const doc=parse(await this.storage.read()),current=doc.roles.find(r=>r.id===expected.id);
+      if(!current||!same(current,expected))throw Error('role changed');
+      const user=notebook(usePersona?doc.notebook:undefined).persona;
+      return parseStory({characterId:current.id,characterName:current.name,userName:user.name,userDescription:user.description,
+        cardSnapshotJson:JSON.stringify({name:current.name,description:current.description})});
+    });
+  }
   save(draft:LocalRoleDraft,expected:LocalRole|null):Promise<LocalRoleWriteResult>{
     const copy={name:draft.name,description:draft.description};
     const old=expected?{...expected}:null;
@@ -67,7 +100,7 @@ export class PangLocalRoleRepository {
         if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
         next={id,name:copy.name.trim(),description:copy.description};doc.roles.push(next);
       }
-      await this.storage.write(JSON.stringify(doc));
+      await this.write(doc);
       return {record:{...next},records:doc.roles.map(role=>({...role}))};
     });
   }
@@ -87,7 +120,7 @@ export class PangLocalRoleRepository {
       if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
       const next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
       doc.roles.push(next);
-      await this.storage.write(JSON.stringify(doc));
+      await this.write(doc);
       return {record:{...next},records:doc.roles.map(role=>({...role}))};
     });
   }
@@ -101,7 +134,7 @@ export class PangLocalRoleRepository {
       if(index<0||!same(doc.roles[index],old))throw Error('role changed');
       const next=copyLocalRole({id:old.id,name:old.name,description:old.description,favorite:old.favorite!==true});
       doc.roles[index]=next;
-      await this.storage.write(JSON.stringify(doc));
+      await this.write(doc);
       return {record:copyLocalRole(next),records:doc.roles.map(copyLocalRole)};
     });
   }
@@ -112,7 +145,8 @@ export class PangLocalRoleRepository {
       const doc=parse(await this.storage.read()),index=doc.roles.findIndex(role=>role.id===old.id);
       if(index<0||!same(doc.roles[index],old))throw Error('role changed');
       doc.roles.splice(index,1);
-      await this.storage.write(JSON.stringify(doc));
+      if(doc.notebook)doc.notebook.memories=doc.notebook.memories.filter(m=>m.characterId!==old.id);
+      await this.write(doc);
       return doc.roles.map(role=>({...role}));
     });
   }

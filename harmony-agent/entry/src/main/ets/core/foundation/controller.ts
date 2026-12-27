@@ -5,7 +5,7 @@ import {McpServerRepository} from '../eta/mcp/mcpRepository';
 import {McpTransport} from '../eta/mcp/mcpHttpClient';
 import {AgentMemoryUiStore,MemoryUiState,emptyMemoryState} from '../eta/memory/agentMemoryStore';
 import {AgentMemoryRepository} from '../eta/memory/agentMemoryRepository';
-import { PangLocalRoleRepository } from '../role/localRoleLibrary';
+import { LocalRole, PangLocalRoleRepository } from '../role/localRoleLibrary';
 import { RuntimePreferences, RuntimePreferencesRepository, defaultRuntimePreferences } from '../eta/runtimePreferences';
 // Ported interaction adapter from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppState.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -144,7 +144,10 @@ export class FoundationController {
     this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
     this.editor = new ProviderEditor(ports.profiles, ports.drafts, () => ports.transport(), () => this.changed());
     this.community=ports.communityCatalog?new CommunityCatalogStore(ports.communityCatalog,async draft=>(await ports.profiles.save(draft,'',false)).id,()=>this.changed()):undefined;
-    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id));
+    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),async id=>{
+      if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
+      return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
+    });
   }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private mcpPage():boolean {
@@ -341,7 +344,7 @@ export class FoundationController {
   openLinePage(name:PangAndroidRouteName,argument:string=''):boolean{
     if((name==='McpServers'||name==='McpServerDetail')&&!this.mcp)return false;
     if(name==='McpServerDetail'&&!this.mcp?.snapshot().servers.some(s=>s.id===argument))return false;
-    if(name==='Characters'&&!this.ports.localRoles)return false;
+    if(name.startsWith('Character')&&!this.ports.localRoles)return false;
     if(name==='ContextCompactionSettings'&&!this.ports.runtimePreferences)return false;
     if(!this.localPanelAllowed()||this.navigation.sheet!=='none'||!this.navigation.linePages.open(name,argument))return false;
     if(name==='McpServers'||name==='McpServerDetail')void this.mcp?.open(argument);
@@ -538,11 +541,20 @@ export class FoundationController {
     return navigated;
   }
   restoreNavigation(encoded: string): void { this.navigation.restore(encoded); this.changed(); }
+  async startCharacterChat(role:LocalRole,usePersona:boolean):Promise<boolean>{
+    const roles=this.ports.localRoles,pages=this.navigation.linePages.snapshot();
+    if(!this.localPanelAllowed()||!roles||!pages.length||!pages[pages.length-1].name.startsWith('Character'))return false;
+    return this.action(async()=>{
+      const choice=this.selection(),story=await roles.story(role,usePersona);
+      await this.ports.chats.create(choice?.profileId||'','chat',story,choice?.model||'');
+      this.navigation.clearLocalPanel();this.search='';this.inputVersion++;this.navigation.push('chat');
+    });
+  }
   async newConversation(): Promise<void> {
     await this.action(async () => {
       const choice = this.selection();
       const existing=this.ports.chats.get(this.ports.chats.selectedId);
-      if(existing?.turns.length===0&&!existing.projectId&&!this.ports.drafts.message(existing.id).text&&!this.pendingKeys(existing.id).length){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
+      if(existing?.turns.length===0&&!existing.story&&!existing.projectId&&!this.ports.drafts.message(existing.id).text&&!this.pendingKeys(existing.id).length){if(this.navigation.localPanel)this.search='';this.navigation.push('chat');this.changed();return;}
       const conversation = await this.ports.chats.create(choice?.profileId || '', 'chat');
       if (choice) await this.ports.chats.preferences(conversation, choice.profileId, 'chat', choice.model);
       if(this.navigation.localPanel)this.search='';this.inputVersion++; this.navigation.push('chat');

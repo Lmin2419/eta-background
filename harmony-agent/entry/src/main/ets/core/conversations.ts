@@ -4,6 +4,7 @@ import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restored
 import { AgentContextSnapshot } from './eta/model/conversation';
 import { LocalProject, LocalProjectDeletionTarget, LocalProjectMoveDirection, LocalProjectOrderTarget, LOCAL_PROJECT_LIMIT, localProjectDeletionTarget, sameLocalProjectDeletionTarget, localProjectOrderTarget, sameLocalProjectOrderTarget, projectOrderAfterMove, parseLocalProjects, validLocalProjectName, validProjectInstructions } from './eta/presentation/localProjects';
 import { localConversationTitle } from './eta/presentation/localConversationTitle';
+import { CharacterStory, parseStory } from './pang/library/story';
 import { DataGate } from './dataGate';
 import { ImportTextPreview } from './import/conversationPreview';
 import { planLocalTextImport } from './import/localConversationImport';
@@ -23,6 +24,7 @@ export interface ChatTurn {
   modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource;
 }
 export interface Conversation {
+  story?:CharacterStory;
   modelCheckpoint?:LegacyContextCheckpoint;
   id: string; title: string; createdAt: number; updatedAt: number;
   profileId: string; mode: ConversationMode; turns: ChatTurn[]; preferredModel?:string; reasoningOverride?:ReasoningEffort; pinned?:boolean; archived?:boolean; manualTitle?:boolean; projectId?:string;
@@ -99,7 +101,7 @@ export function parseConversationDocument(raw:string):ConversationDocument {
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
     if (c.manualTitle!==undefined && typeof c.manualTitle!=='boolean') throw new Error('会话名称标记无效，已保留原文件');
     if(c.projectId!==undefined&&(typeof c.projectId!=='string'||!projects?.some(project=>project.id===c.projectId)))throw Error('会话项目标记无效，已保留原文件');
-    conversations.push({...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title,80),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel,256)});
+    conversations.push({...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title,80),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel,256)});
   }
   const selected=string(value.selectedId,128);
   return {version:1,selectedId:ids.has(selected)?selected:(conversations[0]?.id||''),conversations,...(projects!==undefined?{projects}:{})};
@@ -210,11 +212,13 @@ export class ConversationRepository {
     const c=next.conversations.find(c=>c.id===id);if(!c) throw new Error('会话不存在');return c;
   }
   private idle(c:Conversation):void {if(c.turns.some(t=>t.status==='running')) throw new Error('请先停止正在运行的任务');}
-  async create(profileId='',requestedMode:ConversationMode='chat'):Promise<string> {
+  async create(profileId='',requestedMode:ConversationMode='chat',story?:CharacterStory,preferredModel=''):Promise<string> {
     return this.queue(async()=>{
       this.requireLoaded();if(this.state.conversations.length>=CHAT_LIMITS.conversations) throw new Error('最多保留 50 个会话，请先导出或删除旧会话');
       const next=clone(this.state),id=this.id(),now=this.now();
-      next.conversations.push({id,title:'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[]});next.selectedId=id;
+      if(story&&(requestedMode!=='chat'||preferredModel.length>256||profileId.length>128))throw Error('角色对话无效');
+      next.conversations.push({id,title:story?.characterName.slice(0,80)||'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[],
+        ...(story?{story:parseStory(story),preferredModel}:{} )});next.selectedId=id;
       await this.commit(next);return id;
     });
   }

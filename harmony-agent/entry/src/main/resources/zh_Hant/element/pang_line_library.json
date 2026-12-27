@@ -9,8 +9,28 @@
       "value": "收藏"
     },
     {
+      "name": "character_action_start_chat",
+      "value": "開始對話"
+    },
+    {
       "name": "character_action_unfavorite",
       "value": "取消收藏"
+    },
+    {
+      "name": "character_default_user_name",
+      "value": "使用者"
+    },
+    {
+      "name": "character_detail_edit_persona",
+      "value": "編輯我的人設"
+    },
+    {
+      "name": "character_detail_memory_summary",
+      "value": "此角色各次對話共享的故事與關係記錄"
+    },
+    {
+      "name": "character_detail_use_persona",
+      "value": "使用我的人設"
     },
     {
       "name": "character_duplicate_name",
@@ -23,6 +43,82 @@
     {
       "name": "character_error_favorite",
       "value": "收藏狀態儲存失敗，請重試"
+    },
+    {
+      "name": "character_error_load_memory",
+      "value": "劇情記憶讀取失敗，請重試"
+    },
+    {
+      "name": "character_error_load_persona",
+      "value": "使用者人設讀取失敗，請重試"
+    },
+    {
+      "name": "character_error_save_memory",
+      "value": "劇情記憶儲存失敗，請檢查內容長度後重試"
+    },
+    {
+      "name": "character_error_save_persona",
+      "value": "使用者人設儲存失敗，請重試"
+    },
+    {
+      "name": "character_error_start_conversation",
+      "value": "新對話建立失敗，請重試"
+    },
+    {
+      "name": "character_memory_content_label",
+      "value": "劇情與關係"
+    },
+    {
+      "name": "character_memory_description_hint",
+      "value": "記錄這個角色的重要經歷、關係與約定。它由此角色的各次對話共享，受記憶總開關控制。"
+    },
+    {
+      "name": "character_memory_reload",
+      "value": "重新載入"
+    },
+    {
+      "name": "character_memory_save",
+      "value": "儲存記憶"
+    },
+    {
+      "name": "character_memory_title",
+      "value": "劇情記憶"
+    },
+    {
+      "name": "character_notice_memory_conflict",
+      "value": "劇情記憶已被對話更新。目前草稿仍保留，請複製需要的內容後重新載入，再合併儲存。"
+    },
+    {
+      "name": "character_notice_memory_saved",
+      "value": "劇情記憶已儲存"
+    },
+    {
+      "name": "character_persona_description_hint",
+      "value": "設定你在故事中的身分。開始對話時可以選擇是否使用；已開始的故事會保留當時的人設。"
+    },
+    {
+      "name": "character_persona_entry_summary",
+      "value": "角色對你的稱呼與你在故事中的身分"
+    },
+    {
+      "name": "character_persona_identity_label",
+      "value": "身分與關係"
+    },
+    {
+      "name": "character_persona_name_label",
+      "value": "稱呼"
+    },
+    {
+      "name": "character_persona_name_unset",
+      "value": "未設定稱呼"
+    },
+    {
+      "name": "character_persona_save",
+      "value": "儲存人設"
+    },
+    {
+      "name": "character_persona_title",
+      "value": "我的人設"
     },
     {
       "name": "eta_characters",

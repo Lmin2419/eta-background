@@ -9,8 +9,28 @@
       "value": "收藏"
     },
     {
+      "name": "character_action_start_chat",
+      "value": "开始对话"
+    },
+    {
       "name": "character_action_unfavorite",
       "value": "取消收藏"
+    },
+    {
+      "name": "character_default_user_name",
+      "value": "用户"
+    },
+    {
+      "name": "character_detail_edit_persona",
+      "value": "编辑我的人设"
+    },
+    {
+      "name": "character_detail_memory_summary",
+      "value": "此角色各次对话共享的故事与关系记录"
+    },
+    {
+      "name": "character_detail_use_persona",
+      "value": "使用我的人设"
     },
     {
       "name": "character_duplicate_name",
@@ -23,6 +43,82 @@
     {
       "name": "character_error_favorite",
       "value": "收藏状态保存失败，请重试"
+    },
+    {
+      "name": "character_error_load_memory",
+      "value": "剧情记忆读取失败，请重试"
+    },
+    {
+      "name": "character_error_load_persona",
+      "value": "用户人设读取失败，请重试"
+    },
+    {
+      "name": "character_error_save_memory",
+      "value": "剧情记忆保存失败，请检查内容长度后重试"
+    },
+    {
+      "name": "character_error_save_persona",
+      "value": "用户人设保存失败，请重试"
+    },
+    {
+      "name": "character_error_start_conversation",
+      "value": "新对话创建失败，请重试"
+    },
+    {
+      "name": "character_memory_content_label",
+      "value": "剧情与关系"
+    },
+    {
+      "name": "character_memory_description_hint",
+      "value": "记录这个角色的重要经历、关系与约定。它由此角色的各次对话共享，受记忆总开关控制。"
+    },
+    {
+      "name": "character_memory_reload",
+      "value": "重新载入"
+    },
+    {
+      "name": "character_memory_save",
+      "value": "保存记忆"
+    },
+    {
+      "name": "character_memory_title",
+      "value": "剧情记忆"
+    },
+    {
+      "name": "character_notice_memory_conflict",
+      "value": "剧情记忆已被对话更新。当前草稿仍保留，请复制需要的内容后重新载入，再合并保存。"
+    },
+    {
+      "name": "character_notice_memory_saved",
+      "value": "剧情记忆已保存"
+    },
+    {
+      "name": "character_persona_description_hint",
+      "value": "设置你在故事中的身份。开始对话时可以选择是否使用；已开始的故事保留当时的人设。"
+    },
+    {
+      "name": "character_persona_entry_summary",
+      "value": "角色对你的称呼与你在故事中的身份"
+    },
+    {
+      "name": "character_persona_identity_label",
+      "value": "身份与关系"
+    },
+    {
+      "name": "character_persona_name_label",
+      "value": "称呼"
+    },
+    {
+      "name": "character_persona_name_unset",
+      "value": "未设置称呼"
+    },
+    {
+      "name": "character_persona_save",
+      "value": "保存人设"
+    },
+    {
+      "name": "character_persona_title",
+      "value": "我的人设"
     },
     {
       "name": "eta_characters",

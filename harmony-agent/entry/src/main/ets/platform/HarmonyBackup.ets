@@ -78,8 +78,8 @@ export class HarmonyBackup implements BackupPort {
     const uris=await new picker.DocumentViewPicker(this.context).save(options);
     if(!uris.length)return false;
     if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
-    const roles=await createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID()).list();
-    const raw=await writeAndroidBackup(chats,profiles,await this.db.read('eta_memory_md'),roles,this.vault);
+    const roles=createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID());
+    const raw=await writeAndroidBackup(chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes());
     const plain=new util.TextEncoder().encodeInto(raw);
     try{
       const bytes=password?await encryptBackup(plain,password,this.crypto):plain;

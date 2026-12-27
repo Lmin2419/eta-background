@@ -10,6 +10,7 @@ import { parseMetadata, safeHeaders } from '../../modelMetadata';
 import { inspectBackupJson, BackupInventory } from '../../import/backupInventory';
 import { usageOf } from '../../usage';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
+import { StoryNotebook, notebook, parseStory } from '../library/story';
 import { LocalRole, validLocalRoleDraft } from '../../role/localRoleLibrary';
 
 export interface BackupPlan {
@@ -18,6 +19,7 @@ export interface BackupPlan {
   profiles:ProfileDocument;
   memory:string;
   roles?:LocalRole[];
+  notebook?:StoryNotebook;
   // Ephemeral values only. RDB receives no credentials or raw Android document.
   secrets:Map<string,string>;
 }
@@ -126,9 +128,10 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
   }
   const conversations:Conversation[]=array(doc.conversations).map(row).filter(c=>c.deleted_at==null).map(c=>{
     const id=text(c.id),createdAt=time(c.createdAt,now),model=models.get(text(c.modelId));
+    const story=text(c.roleplayJson).trim()?parseStory(JSON.parse(text(c.roleplayJson))):undefined;
     const projectId=inventory.schema>=6?text(c.group_id)||undefined:undefined;
     return {id,title:text(c.title),createdAt,updatedAt:time(c.updatedAt,createdAt),mode:'chat',pinned:c.pinned_at!=null,
-      archived:c.archived_at!=null,projectId,profileId:model?.id||profiles.selectedId,preferredModel:model?.model,
+      archived:c.archived_at!=null,story,projectId,profileId:model?.id||profiles.selectedId,preferredModel:model?.model,
       turns:turns(perChat.get(id)||[],createdAt)};
   });
   if(!conversations.length)conversations.push({id:uuid(),title:'',createdAt:now,updatedAt:now,profileId:profiles.selectedId,mode:'chat',turns:[]});
@@ -145,7 +148,12 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     return role;
   });
   if(roles&&roles.length>128)invalid();
-  return {inventory,chats,profiles,memory,roles,secrets};
+  const source=object(doc.roleplay),notes=source?notebook({
+    persona:source.persona||{name:'用户',description:''},
+    memories:array(source.assets).map(row).filter(a=>!!a.memoryMd).map(a=>({characterId:a.characterId,memoryMd:a.memoryMd}))
+  }):undefined;
+  if(JSON.stringify({version:1,roles,notebook:notes}).length>1500000)invalid();
+  return {inventory,chats,profiles,memory,roles,notebook:notes,secrets};
 }
 
 export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,commit:(rows:RestoreRows)=>Promise<void>):Promise<void>{
@@ -162,7 +170,7 @@ export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,c
     })});
     parseProfileDocument(profiles);
     await commit({chats:plan.chats,profiles,memory:plan.memory,
-      roles:plan.roles?JSON.stringify({version:1,roles:plan.roles}):undefined});
+      roles:plan.roles?JSON.stringify({version:1,roles:plan.roles,notebook:plan.notebook}):undefined});
   }catch(error){
     const clean=await Promise.allSettled(written.map(key=>store.remove(key)));
     if(clean.some(r=>r.status==='rejected'))throw Error('BACKUP_CLEANUP_FAILED');
@@ -172,7 +180,7 @@ export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,c
 
 // Android v6 uses database model row IDs for selection and separate modelId wire names.
 export async function writeAndroidBackup(chats:ConversationDocument,profiles:ProfileDocument,memory:string,roles:LocalRole[],
-    store:SecretStorage,now=Date.now()):Promise<string>{
+    store:SecretStorage,now=Date.now(),notes?:StoryNotebook):Promise<string>{
   const providers:JsonObject[]=[],messages:JsonObject[]=[],modelIds=new Map<string,string>();
   for(const p of profiles.profiles){
     const apiKey=p.secretRef?await store.get(p.secretRef):'';
@@ -208,7 +216,7 @@ export async function writeAndroidBackup(chats:ConversationDocument,profiles:Pro
       if(t.notice)append('system',t.notice);
     }
     const model=c.preferredModel||profiles.profiles.find(p=>p.id===c.profileId)?.model;
-    return {id:c.id,title:c.title,thinkingEnabled:true,createdAt:c.createdAt,updatedAt:c.updatedAt,
+    return {id:c.id,title:c.title,roleplayJson:c.story?JSON.stringify(c.story):'',thinkingEnabled:true,createdAt:c.createdAt,updatedAt:c.updatedAt,
       modelId:modelIds.get(JSON.stringify([c.profileId,model]))||null,group_id:c.projectId,archived_at:c.archived?c.updatedAt:null,
       pinned_at:c.pinned?c.updatedAt:null};
   });
@@ -217,7 +225,7 @@ export async function writeAndroidBackup(chats:ConversationDocument,profiles:Pro
   const raw=JSON.stringify({format:'eta-backup',schemaVersion:6,exportedAt:now,providers,conversations,conversationGroups,
     selectedProviderId:selected?.id,selectedModelId:selected?modelIds.get(JSON.stringify([selected.id,selected.model])):null,
     messages,memoryMd:memory,conversationState:chats.selectedId?{selectedConversationId:chats.selectedId}:null,
-    roleplay:{characters,assets:[]},catalogRevision:profiles.officialCatalogRevision||0});
+    roleplay:{characters,persona:notes?.persona,assets:notes?.memories||[]},catalogRevision:profiles.officialCatalogRevision||0});
   if(inspectBackupJson(raw).status!=='metadata')invalid();
   return raw;
 }
