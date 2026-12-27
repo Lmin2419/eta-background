@@ -38,6 +38,8 @@ interface SkillGroupView {title:ResourceStr;items:SkillDirectoryItem[];}
 @Component
 export struct SkillDirectory {
   @Prop groups:SkillDirectoryGroups|null=null;
+  /** Bundled metadata only; no installed/user/removal status is inferred. */
+  @Prop bundled:SkillDirectoryItem[]|null=null;
   @Builder private installed(group:SkillGroupView){
     EtaPreferenceGroupTitle({title:group.title})
     EtaPreferenceGroup({content:()=>{ForEach(group.items,(item:SkillDirectoryItem,index:number)=>{
@@ -54,7 +56,9 @@ export struct SkillDirectory {
     },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item.name)+String(index>0))}})
   }
   build(){Column(){
-    if(this.groups){
+    if(this.bundled!==null){
+      if(this.bundled.length){this.installed({title:$r('app.string.ui_built_in_skills_1ceedf'),items:this.bundled})}
+    }else if(this.groups){
       if(this.groups.builtin.length){this.installed({title:$r('app.string.ui_built_in_skills_1ceedf'),items:this.groups.builtin})}
       if(this.groups.user.length){this.installed({title:$r('app.string.ui_user_skills_748e7f'),items:this.groups.user})}
       if(this.groups.removed.length){this.removed({title:$r('app.string.ui_removed_4e5c49'),items:this.groups.removed})}
