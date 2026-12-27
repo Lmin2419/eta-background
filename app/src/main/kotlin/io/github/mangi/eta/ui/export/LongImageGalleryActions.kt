@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.export
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -98,7 +99,7 @@ internal fun LongImageGalleryActions(
                                             if (receipt.cleanupComplete) "" else "\n" +
                                                 app.getString(R.string.chat_long_image_gallery_cleanup_incomplete)
                                 }
-                                EtaToastCenter.show(app, message, android.widget.Toast.LENGTH_LONG)
+                                EtaToastCenter.show(app, message, Toast.LENGTH_LONG)
                             } else {
                                 outcome = receipt
                             }

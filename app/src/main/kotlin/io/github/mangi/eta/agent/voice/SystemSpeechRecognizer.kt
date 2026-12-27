@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import android.os.Build
 import io.github.mangi.eta.core.compat.activitiesCompat
 import io.github.mangi.eta.core.compat.servicesCompat
 import android.content.ComponentName
@@ -48,7 +49,7 @@ internal object SystemSpeechRecognizer {
 
     fun create(context: Context, source: Source): SpeechRecognizer =
         if (source.component == null) {
-            if (android.os.Build.VERSION.SDK_INT < 33) error("On-device source unavailable on this OS")
+            if (Build.VERSION.SDK_INT < 33) error("On-device source unavailable on this OS")
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context.applicationContext)
         } else {
             SpeechRecognizer.createSpeechRecognizer(context.applicationContext, source.component)
@@ -58,7 +59,7 @@ internal object SystemSpeechRecognizer {
     fun sources(context: Context, preferred: String? = null): List<Source> {
         val appContext = context.applicationContext
         val ordered = orderSources(candidates(appContext), preferred?.let(ComponentName::unflattenFromString))
-        val onDevice = android.os.Build.VERSION.SDK_INT >= 33 && runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }.getOrDefault(false)
+        val onDevice = Build.VERSION.SDK_INT >= 33 && runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }.getOrDefault(false)
         return ordered.map(::Source) + if (onDevice) listOf(Source(null)) else emptyList()
     }
 

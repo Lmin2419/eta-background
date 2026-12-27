@@ -1,5 +1,17 @@
 package io.github.mangi.eta.ui.components
 
+import android.content.Intent
+import android.os.Build
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.AnnotatedString
+import io.github.mangi.eta.ui.components.coui.LocalChatCouiSource
+import io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop
+import io.github.mangi.eta.ui.export.ConversationLongImage
+import io.github.mangi.eta.ui.export.LongImagePreviewSheet
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.width
 import io.github.mangi.eta.agent.browser.AgentBrowserSession
@@ -157,7 +169,7 @@ internal fun AgentChatBody(
         ?: BrowserSessionSnapshot()
     // 聊天区本身够宽（≥840dp）才在右侧放伴随浏览器；手机由输入框上方的浏览舞台承接。
     // 按聊天区宽度而不是窗口宽度判断：宽屏左侧常驻 320dp 会话栏，840–1160dp 的窗口里再放伴随栏会把聊天挤得太窄。
-    val windowWidthDp = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
+    val windowWidthDp = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
     var chatAreaWidthDp by remember { mutableStateOf(windowWidthDp) }
     val isCompanionSupported = isBrowserCompanionSupported(chatAreaWidthDp)
     var companionDismissed by rememberSaveable(browserSession.hashCode()) { mutableStateOf(false) }
@@ -255,7 +267,7 @@ internal fun AgentChatBody(
     val selectionKey = LocalChatHomeShortcuts.current.conversationId
     LaunchedEffect(selectionKey) { selection.clear() }
     LaunchedEffect(isStreaming) { if (isStreaming) selection.clear() }
-    androidx.compose.runtime.DisposableEffect(selection) { onDispose { selection.clear() } }
+    DisposableEffect(selection) { onDispose { selection.clear() } }
     EtaOverlayBackHandler(selection.active) { selection.clear() }
     var wasStreaming by remember { mutableStateOf(false) }
     LaunchedEffect(isStreaming) {
@@ -276,9 +288,9 @@ internal fun AgentChatBody(
     }
 
     val draftRequest = remember { mutableStateOf<ChatDraftRequest?>(null) }
-    val inlineEditor = messageEdit?.takeIf { edit -> messages.any { it.id == edit.targetMessageId && it is io.github.mangi.eta.ui.model.UserMessageUi } }
+    val inlineEditor = messageEdit?.takeIf { edit -> messages.any { it.id == edit.targetMessageId && it is UserMessageUi } }
         ?.let { ChatInlineEditor(it.targetMessageId, input, it.preserveFollowingMessages, { text -> keepBottomAnchored = true; onSubmit(text) }, onCancelMessageEdit) }
-    val latestAnswerId = remember(messages) { messages.lastOrNull { it is io.github.mangi.eta.ui.model.AgentMessageUi }?.id }
+    val latestAnswerId = remember(messages) { messages.lastOrNull { it is AgentMessageUi }?.id }
     val toolSignal = remember(messages, latestAnswerId) { turnToolSignal(messages, latestAnswerId) }
     val recheck = RecheckAction(latestAnswerId, enabled = !isStreaming && !isCompacting, submit = onSubmit,
         turnUsedTools = toolSignal.first, lastToolFailed = toolSignal.second)
@@ -473,21 +485,21 @@ private fun AgentChatScaffold(
 
     // 消息区的 COUI 背景源：顶部控件和输入框都从这里采样（它们是消息区的兄弟节点，不在源里面）。
     // 首页由外壳创建并传入，顶部控件共用；其他页面用自己的。
-    val sharedSource = io.github.mangi.eta.ui.components.coui.LocalChatCouiSource.current
+    val sharedSource = LocalChatCouiSource.current
     val ownSource = trackRenderSource("消息区(COUI)", if (sharedSource == null && LocalBlurEnabled.current)
         rememberEtaBackdrop(diagnosticName = "chat-messages") else null)
     val messageCouiBackdrop = sharedSource ?: ownSource
     // 07 第四期·采样源精简：Android 14+ 走 COUI 液态玻璃时，输入框和顶部控件都从 COUI 源采样，
     // 消息区不再额外录一份 Miuix 模糊层（只给 Android 13 及以下的旧玻璃用）。
-    val couiGlassActive = messageCouiBackdrop != null && android.os.Build.VERSION.SDK_INT >= 34 && EtaCouiSupport.shaders
+    val couiGlassActive = messageCouiBackdrop != null && Build.VERSION.SDK_INT >= 34 && EtaCouiSupport.shaders
     val glassBackdrop = trackRenderSource("消息区(Miuix)",
         if (couiGlassActive) null else rememberEtaGlassBackdrop(EtaTheme.colors.canvas))
     val hinge = io.github.mangi.eta.ui.layout.tabletopHinge()
     var windowTop by remember { mutableFloatStateOf(0f) }
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned {
+    BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned {
         windowTop = it.positionInWindow().y
     }) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     val split = hinge?.let { with(density) { (it.top - windowTop).toDp() } }?.takeIf { it > 0.dp && it < maxHeight }
     val lowerPane = if (split != null) (maxHeight - split).coerceAtLeast(0.dp) else 0.dp
     val seam = if (split != null && hinge != null) with(density) { hinge.height().toDp() } else 0.dp
@@ -502,8 +514,8 @@ private fun AgentChatScaffold(
         ),
         bottomBar = {
             Box(Modifier.fillMaxWidth().heightIn(min = lowerPane).padding(top = seam), contentAlignment = Alignment.BottomCenter) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalEtaGlassBackdrop provides glassBackdrop,
-                io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides messageCouiBackdrop) {
+            CompositionLocalProvider(LocalEtaGlassBackdrop provides glassBackdrop,
+                LocalEtaCouiBackdrop provides messageCouiBackdrop) {
             val selected = LocalMessageSelection.current?.selected
             if (selected != null) MessageSelectionBottomBar(visibleMessages, selected, hasMessages)
             else if (LocalChatInlineEditor.current == null) AgentChatBottomBar(
@@ -621,9 +633,9 @@ private fun AgentChatScaffold(
 @Composable
 private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, selected: Set<String>, showFade: Boolean) {
     val selection = LocalMessageSelection.current ?: return
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     @Suppress("DEPRECATION")
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val clipboard = LocalClipboardManager.current
     val requestDelete = LocalMessageDelete.current
     val userName = stringResource(R.string.message_selection_user)
     val assistantName = LocalRoleplayChat.current?.characterName ?: stringResource(R.string.app_name)
@@ -631,17 +643,17 @@ private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, select
     val shareTitle = stringResource(R.string.message_selection_share)
     fun text() = selectionPlainText(messages, selected, userName, assistantName)
     var imagePreview by remember(selected) {
-        mutableStateOf<List<io.github.mangi.eta.ui.export.ConversationLongImage.Block>?>(null)
+        mutableStateOf<List<ConversationLongImage.Block>?>(null)
     }
     val changed = stringResource(R.string.chat_long_image_selection_changed)
     imagePreview?.let { blocks ->
-        io.github.mangi.eta.ui.export.LongImagePreviewSheet(blocks, userName, assistantName) { imagePreview = null }
+        LongImagePreviewSheet(blocks, userName, assistantName) { imagePreview = null }
     }
     ChatComposerSurface(showFade = showFade) {
         EtaButton(
             text = stringResource(R.string.chat_long_image_preview),
             onClick = {
-                val blocks = io.github.mangi.eta.ui.export.ConversationLongImage.project(messages, selected)
+                val blocks = ConversationLongImage.project(messages, selected)
                 if (blocks.isEmpty() || blocks.size != selected.size ||
                     messages.count { it.id in selected } != selected.size) EtaToastCenter.show(context, changed)
                 else imagePreview = blocks
@@ -651,15 +663,15 @@ private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, select
         )
         MessageSelectionBar(selected.size,
             onCopy = {
-                clipboard.setText(androidx.compose.ui.text.AnnotatedString(text()))
+                clipboard.setText(AnnotatedString(text()))
                 EtaToastCenter.show(context, copied)
                 selection.clear()
             },
             onShare = {
-                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(android.content.Intent.EXTRA_TEXT, text())
-                runCatching { context.startActivity(android.content.Intent.createChooser(send, shareTitle)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, text())
+                runCatching { context.startActivity(Intent.createChooser(send, shareTitle)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 selection.clear()
             },
             onDelete = requestDelete?.let { request -> { request(selected) } },

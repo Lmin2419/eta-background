@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.screens.imagegen
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -66,8 +74,8 @@ private const val GALLERY_COLUMNS = 3
 internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
     var settings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (settings) {
-        androidx.navigationevent.compose.NavigationBackHandler(
-            state = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
+        NavigationBackHandler(
+            state = androidx.navigationevent.compose.rememberNavigationEventState(NavigationEventInfo.None),
             isBackEnabled = true, onBackCompleted = { settings = false },
         )
         ImageGenSettingsScreen(onBack = { settings = false }, onOpenGallery = { settings = false })
@@ -80,7 +88,7 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
     var totalBytes by remember { mutableLongStateOf(0L) }
     var confirmClearAll by remember { mutableStateOf(false) }
     val pending by GalleryDeletion.pending.collectAsState()
-    val timeout = androidx.compose.ui.platform.LocalAccessibilityManager.current
+    val timeout = LocalAccessibilityManager.current
     val itemBounds = remember { mutableStateMapOf<Int, Rect>() }
 
     fun reload() {
@@ -228,10 +236,10 @@ private fun GalleryTile(
  * Navigation or rotation does not discard an outstanding Undo. Process death keeps the file.
  */
 internal object GalleryDeletion {
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
-    private val jobs = mutableMapOf<String, kotlinx.coroutines.Job>()
-    val pending = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
-    fun stage(context: android.content.Context, record: GeneratedImageRecord, timeout: Long) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val jobs = mutableMapOf<String, Job>()
+    val pending = MutableStateFlow<Set<String>>(emptySet())
+    fun stage(context: Context, record: GeneratedImageRecord, timeout: Long) {
         val app = context.applicationContext
         if (record.id in jobs) return
         pending.value = pending.value + record.id

@@ -322,7 +322,7 @@ internal class RunSkillTools(
     }
 
     private fun inspectionResult(
-        inspection: io.github.mangi.eta.agent.skill.GitHubSkillInspection,
+        inspection: GitHubSkillInspection,
     ): String {
         val installedIds = skillIndexService
             ?.listSkillsForManagement()

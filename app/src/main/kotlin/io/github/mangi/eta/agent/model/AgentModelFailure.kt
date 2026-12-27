@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.model
 
+import java.nio.charset.CharacterCodingException
+import org.json.JSONException
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import org.json.JSONObject
@@ -108,7 +110,7 @@ internal class AgentModelFailure(
         fun http(status: Int, body: String, includeParameterDetails: Boolean = false, retryAfter: String? = null): AgentModelFailure {
             val error = try {
                 JSONObject(body).optJSONObject("error")
-            } catch (_: org.json.JSONException) {
+            } catch (_: JSONException) {
                 null
             }
             authenticationFailure(error)?.let { return it }
@@ -181,7 +183,7 @@ internal class AgentModelFailure(
 
         fun transport(failure: Exception): AgentModelFailure? = when (failure) {
             is AgentModelFailure -> failure
-            is java.nio.charset.CharacterCodingException -> AgentModelFailure(
+            is CharacterCodingException -> AgentModelFailure(
                 "INVALID_PROVIDER_FRAME", false,
                 AppStrings.get(R.string.conversation_recovery_bad_frame, "服务返回的数据不完整，请检查模型接口再重试。"),
             )

@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.model.AgentChatMessageUi
+import io.github.mangi.eta.ui.model.ToolActivityMessageUi
+import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.mangi.eta.agent.model.looksLikeGaveUp
 
@@ -21,10 +24,10 @@ internal class RecheckAction(
 }
 
 /** 最新回答这一轮的工具情况：用过没有、最后一步是否失败（09 第一期 1.4）。 */
-internal fun turnToolSignal(messages: List<io.github.mangi.eta.ui.model.AgentChatMessageUi>, answerId: String?): Pair<Boolean, Boolean> {
+internal fun turnToolSignal(messages: List<AgentChatMessageUi>, answerId: String?): Pair<Boolean, Boolean> {
     val range = answerId?.let { turnRange(messages, it) } ?: return false to false
-    val tools = messages.subList(range.first, range.last + 1).filterIsInstance<io.github.mangi.eta.ui.model.ToolActivityMessageUi>()
-    return tools.isNotEmpty() to (tools.lastOrNull()?.status == io.github.mangi.eta.ui.model.ToolActivityStatusUi.Failed)
+    val tools = messages.subList(range.first, range.last + 1).filterIsInstance<ToolActivityMessageUi>()
+    return tools.isNotEmpty() to (tools.lastOrNull()?.status == ToolActivityStatusUi.Failed)
 }
 
 internal val LocalRecheckAction = staticCompositionLocalOf<RecheckAction?> { null }

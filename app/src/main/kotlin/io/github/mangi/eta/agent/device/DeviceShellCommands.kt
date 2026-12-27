@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.device
 
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import io.github.mangi.eta.agent.terminal.ShellProcessSupervisor
 import io.github.mangi.eta.core.AgentLogger
 import java.io.IOException
@@ -114,11 +116,11 @@ internal class DeviceShellCommands(
     )
 
     private class ByteArrayOutputCollector {
-        private val output = java.io.ByteArrayOutputStream()
+        private val output = ByteArrayOutputStream()
         @Volatile var completed: Boolean = false
             private set
 
-        fun readFrom(input: java.io.InputStream) {
+        fun readFrom(input: InputStream) {
             runCatching {
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {

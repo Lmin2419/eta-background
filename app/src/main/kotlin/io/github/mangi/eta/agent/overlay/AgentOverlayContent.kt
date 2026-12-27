@@ -1,5 +1,13 @@
 package io.github.mangi.eta.agent.overlay
 
+import android.graphics.Paint
+import androidx.compose.animation.core.Animatable
+import io.github.mangi.eta.data.model.AppearanceGlowIntensity
+import io.github.mangi.eta.data.model.AppearanceGlowShape
+import io.github.mangi.eta.ui.theme.EtaAurora
+import io.github.mangi.eta.ui.theme.EtaGlow
+import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.rememberSteppedPhase
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
@@ -103,19 +111,19 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun overlayPhaseAccent(phase: AgentOverlayPhase): Color = when (phase) {
-    AgentOverlayPhase.RUNNING -> io.github.mangi.eta.ui.theme.EtaTheme.colors.running
-    AgentOverlayPhase.PAUSED -> io.github.mangi.eta.ui.theme.EtaTheme.colors.paused
-    AgentOverlayPhase.FINISHED -> io.github.mangi.eta.ui.theme.EtaTheme.colors.success
-    AgentOverlayPhase.FAILED -> io.github.mangi.eta.ui.theme.EtaTheme.colors.danger
+    AgentOverlayPhase.RUNNING -> EtaTheme.colors.running
+    AgentOverlayPhase.PAUSED -> EtaTheme.colors.paused
+    AgentOverlayPhase.FINISHED -> EtaTheme.colors.success
+    AgentOverlayPhase.FAILED -> EtaTheme.colors.danger
 }
 
 // 与助手和状态环共用品牌流光；末尾回到蜂蜜色使环形渐变无接缝。跟着流光配色变（读快照状态）。
-internal val EdgeLightColors: List<androidx.compose.ui.graphics.Color> get() = listOf(
-    io.github.mangi.eta.ui.theme.EtaAurora.honey,
-    io.github.mangi.eta.ui.theme.EtaAurora.peach,
-    io.github.mangi.eta.ui.theme.EtaAurora.rose,
-    io.github.mangi.eta.ui.theme.EtaAurora.lavender,
-    io.github.mangi.eta.ui.theme.EtaAurora.honey,
+internal val EdgeLightColors: List<Color> get() = listOf(
+    EtaAurora.honey,
+    EtaAurora.peach,
+    EtaAurora.rose,
+    EtaAurora.lavender,
+    EtaAurora.honey,
 )
 
 /**
@@ -139,28 +147,28 @@ internal data class ScreenCornerRadii(val topLeft: Float, val topRight: Float, v
 internal fun AgentOverlayGlow(
     state: AgentOverlayState,
     corners: ScreenCornerRadii,
-    intensity: io.github.mangi.eta.data.model.AppearanceGlowIntensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT,
+    intensity: AppearanceGlowIntensity = AppearanceGlowIntensity.SOFT,
     /** 窗口出现时先跑一遍「开始」流光。 */
     startSweep: Boolean = false,
     /** 亮在屏幕四周，还是只在最上沿一道光条（2026121702）。 */
-    shape: io.github.mangi.eta.data.model.AppearanceGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.EDGE,
+    shape: AppearanceGlowShape = AppearanceGlowShape.EDGE,
 ) {
     val phase = state.phase
     if (phase != AgentOverlayPhase.RUNNING && phase != AgentOverlayPhase.PAUSED) return
-    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+    val motion = EtaTheme.motion
     val running = phase == AgentOverlayPhase.RUNNING
     val pausedAccent = overlayPhaseAccent(AgentOverlayPhase.PAUSED)
     var shown by remember { mutableStateOf(false) }
-    val sweep = remember { androidx.compose.animation.core.Animatable(if (startSweep && !motion.reduceMotion) 0f else 1f) }
+    val sweep = remember { Animatable(if (startSweep && !motion.reduceMotion) 0f else 1f) }
     LaunchedEffect(Unit) {
         shown = true
         if (sweep.value < 1f) sweep.animateTo(1f, tween(AmbientGlowPolicy.START_SWEEP_MS, easing = LinearEasing))
     }
     val reveal by animateFloatAsState(if (shown) 1f else 0f, tween(motion.long, easing = motion.emphasizedDecelerate), label = "edge_reveal")
-    val topBar = shape == io.github.mangi.eta.data.model.AppearanceGlowShape.TOP_BAR
+    val topBar = shape == AppearanceGlowShape.TOP_BAR
     // 顶部光条：亮光从正中往两侧流，一次 2.4 秒；减弱动效时停住。
     val lightPhase = if (running) rememberSteppedPhase(if (topBar) TopBarGeometry.FLOW_MS else motion.auroraMillis) else null
-    val glowStops = io.github.mangi.eta.ui.theme.EtaGlow.stops
+    val glowStops = EtaGlow.stops
     val colors = remember(glowStops) { EdgeLightColors.map { it.toArgb() }.toIntArray() }
 
     Box(
@@ -189,8 +197,8 @@ internal fun AgentOverlayGlow(
                     native.drawPath(edge, halo)
                     native.drawPath(edge, line)
                 } else {
-                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        style = android.graphics.Paint.Style.STROKE
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.STROKE
                         strokeWidth = intensity.lineWidthDp * density
                         color = pausedAccent.copy(alpha = 0.58f * intensity.lineAlpha * reveal).toArgb()
                     }
@@ -207,13 +215,13 @@ internal fun AgentOverlayGlow(
 @Composable
 internal fun AgentOverlayEndPulse(
     corners: ScreenCornerRadii,
-    intensity: io.github.mangi.eta.data.model.AppearanceGlowIntensity,
-    shape: io.github.mangi.eta.data.model.AppearanceGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.EDGE,
+    intensity: AppearanceGlowIntensity,
+    shape: AppearanceGlowShape = AppearanceGlowShape.EDGE,
     onFinished: () -> Unit,
 ) {
-    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
-    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
-    val glowStops = io.github.mangi.eta.ui.theme.EtaGlow.stops
+    val motion = EtaTheme.motion
+    val progress = remember { Animatable(0f) }
+    val glowStops = EtaGlow.stops
     val colors = remember(glowStops) { EdgeLightColors.map { it.toArgb() }.toIntArray() }
     LaunchedEffect(Unit) {
         if (!motion.reduceMotion) progress.animateTo(1f, tween(AmbientGlowPolicy.END_PULSE_MS, easing = LinearEasing))
@@ -224,7 +232,7 @@ internal fun AgentOverlayEndPulse(
             val edge = screenEdgePath(size.width, size.height, corners, density)
             drawIntoCanvas { canvas ->
                 val value = progress.value
-                if (shape == io.github.mangi.eta.data.model.AppearanceGlowShape.TOP_BAR) {
+                if (shape == AppearanceGlowShape.TOP_BAR) {
                     // 顶部光条的结束提示：光条亮一下再暗下去，亮光顺势流到两端。
                     if (value > 0f && value < 1f) {
                         canvas.nativeCanvas.drawTopBar(edge, size.width, corners.radius, colors, value, intensity, density,
@@ -264,8 +272,8 @@ internal fun OverlaySupplementInput(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
-    val type = io.github.mangi.eta.ui.theme.EtaTypography.subhead
+    val colors = EtaTheme.colors
+    val type = EtaTypography.subhead
 
     LaunchedEffect(Unit) {
         delay(180)
@@ -317,7 +325,7 @@ internal fun AgentResultCard(
     onClose: () -> Unit,
     onOpenEta: () -> Unit,
 ) {
-    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+    val motion = EtaTheme.motion
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val scope = rememberCoroutineScope()
@@ -428,7 +436,7 @@ internal fun AgentResultCard(
                     Text(
                         text = statusLabel,
                         color = MiuixTheme.colorScheme.onSurface,
-                        style = io.github.mangi.eta.ui.theme.EtaTypography.subhead,
+                        style = EtaTypography.subhead,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.skill
 
+import java.nio.file.FileAlreadyExistsException
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -89,7 +90,7 @@ internal fun prepareSkillInstallerWorkRoot(skillsRoot: File): File {
     if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
         try {
             Files.createDirectory(path)
-        } catch (error: java.nio.file.FileAlreadyExistsException) {
+        } catch (error: FileAlreadyExistsException) {
             // 与其他进程竞争创建时，交给下面的 NOFOLLOW 校验决定是否可用。
         }
     }

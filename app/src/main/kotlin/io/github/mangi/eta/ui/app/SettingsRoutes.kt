@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.AssistantSettingsScreen
+import io.github.mangi.eta.ui.LocalDiagnosticsScreen
+import io.github.mangi.eta.ui.TaskEvidenceStorageScreen
+import io.github.mangi.eta.ui.screens.settings.IslandCalibrationScreen
 import android.content.Context
 import io.github.mangi.eta.ui.AppearanceSettingsScreen
 import io.github.mangi.eta.ui.navigation.AgentNavigator
@@ -25,7 +29,7 @@ internal fun NavEntryBuilder.settingsEntries(
     popRoute: () -> Unit,
 ) {
     entry<AppRoute.AssistantSettings>(swipeDismiss = swipeDismiss) {
-        io.github.mangi.eta.ui.AssistantSettingsScreen(context, { route -> pushRoute(route) }, popRoute)
+        AssistantSettingsScreen(context, { route -> pushRoute(route) }, popRoute)
     }
     entry<AppRoute.SpeechSettings>(swipeDismiss = swipeDismiss) {
         SpeechSettingsScreen(
@@ -49,13 +53,13 @@ internal fun NavEntryBuilder.settingsEntries(
         AppearanceSettingsScreen(onBack = popRoute, onCalibrateIsland = { navigator.push(AppRoute.IslandCalibration) })
     }
     entry<AppRoute.IslandCalibration>(swipeDismiss = swipeDismiss) {
-        io.github.mangi.eta.ui.screens.settings.IslandCalibrationScreen(onBack = popRoute)
+        IslandCalibrationScreen(onBack = popRoute)
     }
     entry<AppRoute.EvidenceStorage>(swipeDismiss = swipeDismiss) {
-        io.github.mangi.eta.ui.TaskEvidenceStorageScreen(onBack = popRoute)
+        TaskEvidenceStorageScreen(onBack = popRoute)
     }
     entry<AppRoute.LocalDiagnostics>(swipeDismiss = swipeDismiss) {
-        io.github.mangi.eta.ui.LocalDiagnosticsScreen(onBack = popRoute)
+        LocalDiagnosticsScreen(onBack = popRoute)
     }
     entry<AppRoute.DataBackup>(swipeDismiss = swipeDismiss) {
         DataBackupScreen(

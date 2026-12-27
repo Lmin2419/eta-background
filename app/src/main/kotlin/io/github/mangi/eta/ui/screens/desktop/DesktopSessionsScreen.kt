@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import android.content.Context
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaAnimatedVisibility
+import io.github.mangi.eta.ui.components.EtaSkeletonRows
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.core.content.edit
 import io.github.mangi.eta.ui.components.EtaToolbarActions
 import io.github.mangi.eta.ui.components.EtaToolbarAction
@@ -104,7 +112,7 @@ internal fun DesktopSessionsScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     // Keep the existing once-per-install marker, but the tip must never cover toolbar actions.
-    val tips = remember(context) { context.getSharedPreferences("screen_tips", android.content.Context.MODE_PRIVATE) }
+    val tips = remember(context) { context.getSharedPreferences("screen_tips", Context.MODE_PRIVATE) }
     var firstVisit by rememberSaveable { mutableStateOf(!tips.getBoolean("desktop", false)) }
     LaunchedEffect(tips) { if (firstVisit) tips.edit { putBoolean("desktop", true) } }
     DisposableEffect(Unit) {
@@ -150,7 +158,7 @@ internal fun DesktopSessionsScreen(
 
     fun failed(error: DesktopBridgeException) { failure = error }
     failure?.let {
-        io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_failure_details),
+        EtaSheet(show = true, title = stringResource(R.string.desktop_failure_details),
             scrollContent = true, onDismissRequest = { failure = null }) { DesktopFailureDetails(it) }
     }
 
@@ -188,7 +196,7 @@ internal fun DesktopSessionsScreen(
             try {
                 val created = DesktopBridge.createSession(workspace?.id, workspace?.path, preset)
                 if (created.workspaceMoved) {
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, resources.getString(R.string.desktop_connection_workspace_moved), Toast.LENGTH_LONG)
+                    EtaToastCenter.show(context, resources.getString(R.string.desktop_connection_workspace_moved), Toast.LENGTH_LONG)
                 }
                 onOpenSession(created.sessionId)
             } catch (error: DesktopBridgeException) {
@@ -351,7 +359,7 @@ internal fun DesktopSessionsContent(
         overlay = overlay,
     ) {
         item(key = "desktop-tip") {
-            io.github.mangi.eta.ui.components.EtaAnimatedVisibility(firstVisit) {
+            EtaAnimatedVisibility(firstVisit) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
                         .background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd)
@@ -427,14 +435,14 @@ internal fun DesktopSessionsContent(
         }
         if ((schedulesSummary != null || upgradeSchedule) && query.isEmpty()) {
             item(key = "schedules") {
-                io.github.mangi.eta.ui.components.EtaPreferenceGroup {
-                    io.github.mangi.eta.ui.components.EtaArrowPreference(
+                EtaPreferenceGroup {
+                    EtaArrowPreference(
                         title = stringResource(R.string.desktop_schedule_title),
                         summary = if (upgradeSchedule) stringResource(R.string.desktop_failure_plugin) else schedulesSummary,
                         enabled = !upgradeSchedule,
                         startAction = {
                             Icon(EtaSymbols.Schedule, contentDescription = null, modifier = Modifier.padding(end = 12.dp).size(22.dp),
-                                tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
+                                tint = EtaTheme.colors.textSecondary)
                         },
                         onClick = onOpenSchedules,
                     )
@@ -485,7 +493,7 @@ internal fun DesktopSessionsContent(
             item(key = "skeleton") {
                 val label = stringResource(R.string.desktop_loading)
                 Box(Modifier.semantics { contentDescription = label }) {
-                    io.github.mangi.eta.ui.components.EtaSkeletonRows(modifier = Modifier.padding(top = 8.dp))
+                    EtaSkeletonRows(modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
@@ -716,7 +724,7 @@ private fun DesktopSessionLine(
             if (unread && status == null) {
                 Box(Modifier.size(7.dp).background(colors.accent, CircleShape).semantics { contentDescription = "" })
             }
-            if (time.isNotEmpty()) Text(time, style = io.github.mangi.eta.ui.theme.EtaTypography.tabular(EtaTheme.type.caption), color = colors.textTertiary, maxLines = 1)
+            if (time.isNotEmpty()) Text(time, style = EtaTypography.tabular(EtaTheme.type.caption), color = colors.textTertiary, maxLines = 1)
         }
         snippet?.takeIf { it.isNotBlank() }?.let {
             Text(
@@ -801,7 +809,7 @@ private fun DesktopRenameSheet(row: DesktopSessionRow?, onDismiss: () -> Unit, o
     EtaSheet(show = row != null, title = stringResource(R.string.desktop_rename), onDismissRequest = onDismiss, scrollContent = true) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             EtaTextField(value = title, onValueChange = { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done))
             EtaButton(
                 text = stringResource(R.string.desktop_rename_save),
                 modifier = Modifier.fillMaxWidth(),

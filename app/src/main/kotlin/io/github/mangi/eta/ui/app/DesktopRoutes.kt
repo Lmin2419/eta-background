@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.screens.desktop.DesktopSchedulesScreen
 import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.screens.desktop.DesktopBridgeSettingsScreen
 import io.github.mangi.eta.ui.screens.desktop.DesktopChatScreen
@@ -24,7 +25,7 @@ internal fun NavEntryBuilder.desktopEntries(
         )
     }
     entry<AppRoute.DesktopSchedules>(swipeDismiss = swipeDismiss) {
-        io.github.mangi.eta.ui.screens.desktop.DesktopSchedulesScreen(
+        DesktopSchedulesScreen(
             onBack = popRoute,
             onOpenSession = { sessionId -> pushRoute(AppRoute.DesktopChat(sessionId)) },
             onOpenSettings = { pushRoute(AppRoute.DesktopBridgeSettings) },

@@ -1,5 +1,10 @@
 package io.github.mangi.eta.agent.accessibility
 
+import io.github.mangi.eta.agent.device.AccessibilityRecoveryNotice
+import io.github.mangi.eta.agent.overlay.StatusBarWatch
+import io.github.mangi.eta.agent.tool.GuiActionFeedback
+import io.github.mangi.eta.core.compat.AppLanguage
+import java.util.concurrent.atomic.AtomicReference
 import android.accessibilityservice.GestureDescription
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -48,8 +53,8 @@ import kotlin.concurrent.withLock
 import org.json.JSONObject
 
 class AgentAccessibilityService : AccessibilityEditorHost() {
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
     }
 
 
@@ -98,7 +103,7 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
 
     override fun onServiceConnected() {
         instance = this
-        runCatching { io.github.mangi.eta.agent.device.AccessibilityRecoveryNotice.connected(this) }
+        runCatching { AccessibilityRecoveryNotice.connected(this) }
         com.eta.shadow.Boot.init(this) // etax: 后台虚拟屏观察者
     }
 
@@ -115,7 +120,7 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
     }
 
     private fun clearCurrentInstance() {
-        io.github.mangi.eta.agent.tool.GuiActionFeedback.disconnect()
+        GuiActionFeedback.disconnect()
         com.eta.shadow.Boot.detach(this) // etax
         if (instance === this) instance = null
         scrollEventObservationGate.clear()
@@ -123,14 +128,14 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event != null) runCatching { io.github.mangi.eta.agent.tool.GuiActionFeedback.onEvent(event) }
+        if (event != null) runCatching { GuiActionFeedback.onEvent(event) }
         if (event != null) com.eta.shadow.Boot.onEvent(event) // etax
         when (event?.eventType) {
             AccessibilityEvent.TYPE_WINDOWS_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 uiSettleGate.recordActivity()
                 signalWindowChanged()
-                io.github.mangi.eta.agent.overlay.StatusBarWatch.windowsChanged()
+                StatusBarWatch.windowsChanged()
             }
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 bumpWindowContentGeneration(event.windowId)
@@ -1649,7 +1654,7 @@ class AgentAccessibilityService : AccessibilityEditorHost() {
         }
         val latch = CountDownLatch(1)
         val gate = MainThreadCallGate()
-        val outcome = java.util.concurrent.atomic.AtomicReference<GestureDispatch>()
+        val outcome = AtomicReference<GestureDispatch>()
         val posted = mainHandler.post {
             if (!gate.tryStart()) {
                 latch.countDown()

@@ -1,5 +1,16 @@
 package io.github.mangi.eta.agent.tool
 
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.context.PersonalSearchTools
+import io.github.mangi.eta.agent.media.ModelImageBudget
+import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
+import io.github.mangi.eta.agent.operate.ScreenLoop
+import io.github.mangi.eta.agent.runtime.ScreenSparseness
+import io.github.mangi.eta.agent.safety.ActionTarget
+import io.github.mangi.eta.agent.terminal.TerminalRuntime
+import java.security.MessageDigest
+import java.util.concurrent.Callable
+import org.json.JSONException
 import io.github.mangi.eta.core.compat.activitiesCompat
 import android.content.Context
 import android.graphics.Rect
@@ -103,8 +114,8 @@ internal class AgentLocalTools(
         Prefs.isToolEnabled(it)
     },
     private val guiControl: GuiControlCoordinator.RunControl? = null,
-    private val imageBudgetProvider: () -> io.github.mangi.eta.agent.media.ModelImageBudget = {
-        io.github.mangi.eta.agent.media.ModelImageBudget.DEFAULT
+    private val imageBudgetProvider: () -> ModelImageBudget = {
+        ModelImageBudget.DEFAULT
     },
     browserSession: AgentBrowserSession? = null,
     browserSessionProvider: (() -> AgentBrowserSession)? = null,
@@ -149,7 +160,7 @@ internal class AgentLocalTools(
         logger = logger,
         rootAvailable = rootAvailable,
         executionContext = terminalExecutionContext,
-        backgroundJobs = io.github.mangi.eta.agent.terminal.TerminalRuntime.backgroundJobs(context),
+        backgroundJobs = TerminalRuntime.backgroundJobs(context),
         detachedSupervisor = DetachedTaskSupervisor(
             logger = logger,
             recordsFile = DetachedTaskSupervisor.defaultRecordsFile(context),
@@ -198,7 +209,7 @@ internal class AgentLocalTools(
      * 17.2：这次点按要点的元素（只读最近一次发布的观察，不碰屏幕）。点元素按 index 找；点坐标找包含这个点的最小元素。
      * 找不到时返回 null（不拦）。
      */
-    internal fun describeTarget(name: String, args: JSONObject): io.github.mangi.eta.agent.safety.ActionTarget? {
+    internal fun describeTarget(name: String, args: JSONObject): ActionTarget? {
         val observation = publishedObservation.get().elements ?: return null
         val node = when (name) {
             "tap_element", "long_press_element" -> observation.nodes.firstOrNull { it.index == args.optInt("index", -1) }
@@ -211,7 +222,7 @@ internal class AgentLocalTools(
             }
             else -> null
         } ?: return null
-        return io.github.mangi.eta.agent.safety.ActionTarget(
+        return ActionTarget(
             node.text, node.desc, node.packageName.ifBlank { observation.packageName }, node.password || node.editable,
         )
     }
@@ -371,7 +382,7 @@ internal class AgentLocalTools(
             textResult(
                 errorResult(
                     code = when (throwable) {
-                        is InvalidToolArgumentException, is org.json.JSONException -> "INVALID_ARGUMENT"
+                        is InvalidToolArgumentException, is JSONException -> "INVALID_ARGUMENT"
                         is DeviceControlUnavailableException -> "ACCESSIBILITY_UNAVAILABLE"
                         is WebRequestException -> throwable.code
                         else -> "TOOL_ERROR"
@@ -602,10 +613,10 @@ internal class AgentLocalTools(
         val width = screen?.optInt("width") ?: 0
         val height = screen?.optInt("height") ?: 0
         val views = elements.nodes.map { node ->
-            io.github.mangi.eta.agent.runtime.ScreenSparseness.View(node.className,
+            ScreenSparseness.View(node.className,
                 node.text.isNotBlank() || node.desc.isNotBlank(), node.bounds.width().toLong() * node.bounds.height().toLong())
         }
-        return io.github.mangi.eta.agent.runtime.ScreenSparseness.needsScreenshot(views,
+        return ScreenSparseness.needsScreenshot(views,
             width.takeIf { it > 0 } ?: elements.nodes.maxOfOrNull { it.bounds.right } ?: 0,
             height.takeIf { it > 0 } ?: elements.nodes.maxOfOrNull { it.bounds.bottom } ?: 0)
     }
@@ -618,7 +629,7 @@ internal class AgentLocalTools(
         val before = publishedObservation.get().elements
         val target = repeatTarget(name, args, before)
         val state = repeatState(before)
-        val feedbackWindow = if (before == null) io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()
+        val feedbackWindow = if (before == null) AgentAccessibilityService.current()
             ?.foregroundFeedbackWindow() else before.windowId?.let { before.packageName to it }
         GuiActionFeedback.beforeInput(feedbackOwner, feedbackWindow?.first.orEmpty(), 0,
             feedbackWindow?.second ?: -1)?.let { late ->
@@ -633,7 +644,7 @@ internal class AgentLocalTools(
             feedbackWindow?.first.orEmpty(), 0, feedbackWindow?.second ?: -1)
         feedback.use {
             if (name in FEEDBACK_IMAGE_ACTIONS && feedbackWindow != null) {
-                feedback.startFrames(java.util.concurrent.Callable {
+                feedback.startFrames(Callable {
                     if (closed.get()) null else deviceController.captureFeedbackFrame(feedbackWindow.first, feedbackWindow.second)
                 })
             }
@@ -649,7 +660,7 @@ internal class AgentLocalTools(
                 publishedObservation.updateAndGet { it.copy(visualCoordinatesValid = false) }
                 result.put("screenshot_coordinates_valid", false)
                 // 边看边点（33 号方案）要整屏、带位置的节点来决定下一步（省掉一次单独观察）；平时只给大模型精简的 30 个。
-                val fullNodes = args.optInt(io.github.mangi.eta.agent.operate.ScreenLoop.AFTER_NODES, 0)
+                val fullNodes = args.optInt(ScreenLoop.AFTER_NODES, 0)
                 val options = if (fullNodes > 0) AFTER_ACTION_OPTIONS.copy(maxNodes = fullNodes) else AFTER_ACTION_OPTIONS
                 val after = runCatching {
                     screenObservationProvider?.invoke(options) ?: deviceController.observe(
@@ -682,7 +693,7 @@ internal class AgentLocalTools(
             "${obs.packageName}:${obs.windowId}:" + obs.nodes.take(AFTER_ACTION_OPTIONS.maxNodes).joinToString("|") {
                 "${it.bounds}:${it.text}:${it.desc}:${it.enabled}:${it.checked}:${it.selected}:${it.focused}"
             }
-        }.orEmpty().let { java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
+        }.orEmpty().let { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
 
     private fun repeatTarget(name: String, args: JSONObject, before: RootShellDeviceController.ElementObservation?): String? {
         if (before == null || name !in setOf("tap", "tap_area", "tap_element", "long_press", "long_press_element")) return null
@@ -833,7 +844,7 @@ internal class AgentLocalTools(
     }
 
     /** 滚动派发那一刻出震动和轨迹（上游 43df5196）。 */
-    private fun showScrollFeedback(hint: io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.ScrollVisualHint) {
+    private fun showScrollFeedback(hint: AgentAccessibilityService.ScrollVisualHint) {
         AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.SWIPE)
         GestureIndicator.showScroll(context, hint.startX, hint.startY, hint.endX, hint.endY, hint.durationMs, hint.isNodeAction)
     }
@@ -1216,7 +1227,7 @@ internal class AgentLocalTools(
         val coordinateSpace: RootShellDeviceController.CoordinateSpace? = null,
         val generation: Long? = null,
         val visualCoordinatesValid: Boolean = false,
-        val inputLayout: io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.InputLayout? = null,
+        val inputLayout: AgentAccessibilityService.InputLayout? = null,
     )
 
     /** 手势经过状态胶囊时让它暂时穿透并淡出；滑动按起止点包围盒判断。 */
@@ -1250,7 +1261,7 @@ internal class AgentLocalTools(
 
     private companion object {
         val FEEDBACK_IMAGE_ACTIONS = setOf("tap", "tap_area", "tap_element", "long_press", "long_press_element", "type_text", "press_key")
-        val DEVICE_DIRECT_TOOL_NAMES = io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.direct + setOf(
+        val DEVICE_DIRECT_TOOL_NAMES = AgentPhoneToolCatalog.direct + setOf(
             "set_alarm",
             "set_timer",
             "device_status",
@@ -1261,7 +1272,7 @@ internal class AgentLocalTools(
             "media_control",
             "set_volume",
         )
-        val DEVICE_SENSITIVE_READ_TOOL_NAMES = io.github.mangi.eta.agent.context.PersonalSearchTools.names + io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.reads + setOf(
+        val DEVICE_SENSITIVE_READ_TOOL_NAMES = PersonalSearchTools.names + AgentPhoneToolCatalog.reads + setOf(
             "search_notes", "search_system_memories",
             "get_setting",
             "wifi_credentials",
@@ -1295,7 +1306,7 @@ internal class AgentLocalTools(
             "search_qq_chat_images",
             "search_wechat_chat_images",
         )
-        val DEVICE_SENSITIVE_ACTION_TOOL_NAMES = io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.writes + setOf(
+        val DEVICE_SENSITIVE_ACTION_TOOL_NAMES = AgentPhoneToolCatalog.writes + setOf(
             "set_setting",
             "set_device_state",
             "app_state_control",

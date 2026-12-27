@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.platform.LocalDensity
+import io.github.mangi.eta.ui.ask.ScreenQuestionPreference
+import io.github.mangi.eta.ui.components.RegenerateModelChooser
+import io.github.mangi.eta.ui.model.AgentModelPickerUiState
 import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import io.github.mangi.eta.ui.components.EtaRollingNumber
@@ -57,7 +61,7 @@ internal data class SettingsHomeState(
     /** 「底部导航」一行的说明（后三格是什么）。 */
     val barSummary: String? = null,
     /** 可选的模型（点默认模型卡片弹出来选）；为空或没有模型时点卡片去模型页。 */
-    val models: io.github.mangi.eta.ui.model.AgentModelPickerUiState? = null,
+    val models: AgentModelPickerUiState? = null,
 )
 
 internal class SettingsHomeActions(
@@ -102,7 +106,7 @@ private fun SettingsHomeRows(state: SettingsHomeState, actions: SettingsHomeActi
         SettingsEntryDivider()
         SettingsEntryRow(stringResource(R.string.hub_bar_title), state.barSummary, EtaSymbols.SplitscreenFilled, EtaHue.Blue, actions.onEditBar)
         SettingsEntryDivider()
-        io.github.mangi.eta.ui.ask.ScreenQuestionPreference()
+        ScreenQuestionPreference()
         SettingsEntryDivider()
         SettingsEntryRow(stringResource(R.string.onboarding_title), stringResource(R.string.hub_me_onboarding_summary), EtaSymbols.TouchAppFilled, EtaHue.Coral, actions.onOnboarding)
     }
@@ -114,7 +118,7 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
     val models = state.models?.takeIf { picker -> picker.providerGroups.any { it.models.isNotEmpty() } }
     val anchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
     var choosing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    if (models != null) io.github.mangi.eta.ui.components.RegenerateModelChooser(choosing, anchor, models,
+    if (models != null) RegenerateModelChooser(choosing, anchor, models,
         onPick = { id -> choosing = false; onPick(id) }, onDismiss = { choosing = false },
         titleOverride = stringResource(R.string.hub_me_pick_default_model))
     val touchHeight = homeTouchHeight()
@@ -143,7 +147,7 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
         )
         // 没有活动就不列三个零。
         if (stats.any { it.first > 0 }) BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth < 284.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+            if (maxWidth < 284.dp || LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     stats.forEach { (value, label) -> StatLine(value, label) }
                 }

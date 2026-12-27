@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.browser
 
+import io.github.mangi.eta.core.compat.LegacyWebView
+import java.util.concurrent.CancellationException
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.MutableContextWrapper
@@ -2176,7 +2178,7 @@ internal class AgentBrowserSession(
         return measured("browser_start") { callOnMain {
             webView ?: run {
                 val base = appContext ?: error("browser context unavailable")
-                if (io.github.mangi.eta.core.compat.LegacyWebView.unavailable())
+                if (LegacyWebView.unavailable())
                     throw BrowserFailure("WEBVIEW_UPDATE_REQUIRED", base.getString(io.github.mangi.eta.R.string.device_update_webview))
                 val wrapper = MutableContextWrapper(attachedContainer?.context ?: base)
                 val view = WebView(wrapper).apply {
@@ -2501,7 +2503,7 @@ internal class AgentBrowserSession(
     )
 
     private fun failureResult(action: String, throwable: Throwable): BrowserToolResult {
-        val failure = (throwable as? BrowserFailure) ?: if (throwable is AgentRunCancelledException || throwable is java.util.concurrent.CancellationException || throwable is InterruptedException) {
+        val failure = (throwable as? BrowserFailure) ?: if (throwable is AgentRunCancelledException || throwable is CancellationException || throwable is InterruptedException) {
             BrowserFailure("CANCELLED", "操作已取消", "cancelled")
         } else null
         val message = failure?.message ?: if (throwable is JSONException) throwable.message.orEmpty() else "浏览器操作失败"

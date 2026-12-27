@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.model.TodoStatusUi
 import io.github.mangi.eta.ui.theme.EtaShapes
 import android.os.SystemClock
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -147,7 +148,7 @@ internal fun ToolActivityRow(
     // 电脑会话的改文件工具：副标题是改动行数；待办正在做的那一项。
     val diffAdded = detail?.files?.sumOf { it.added } ?: 0
     val diffDeleted = detail?.files?.sumOf { it.deleted } ?: 0
-    val activeTodo = detail?.todos?.firstOrNull { it.status == io.github.mangi.eta.ui.model.TodoStatusUi.InProgress }?.content
+    val activeTodo = detail?.todos?.firstOrNull { it.status == TodoStatusUi.InProgress }?.content
     val filePayload = remember(message.command) { FileActivityPayload.decode(message.command) }
     val isEncodedFilePayload = remember(message.command) { FileActivityPayload.isEncoded(message.command) }
     val filePresentation = filePayload?.let { payload ->

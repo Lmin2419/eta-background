@@ -1,5 +1,11 @@
 package io.github.mangi.eta.agent.overlay
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalDensity
 import io.github.mangi.eta.ui.components.rememberLoopViewport
 import io.github.mangi.eta.ui.components.rememberSteppedPhase
 import io.github.mangi.eta.ui.components.EtaRollingNumber
@@ -224,9 +230,9 @@ internal fun CapsuleHeader(
         contents = listOf(
             { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
             {
-                if (card != null) androidx.compose.foundation.layout.Column(titleModifier.pageText(),
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                    val lines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) 3 else 2
+                if (card != null) Column(titleModifier.pageText(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val lines = if (LocalDensity.current.fontScale > 1.4f) 3 else 2
                     Text(card.main, color = if (attention) colors.attentionText else colors.textPrimary,
                         style = EtaTypography.headline, maxLines = lines, overflow = TextOverflow.Ellipsis)
                     if (card.detail != null) Text(card.detail, color = colors.textSecondary, style = EtaTypography.footnote,
@@ -342,7 +348,7 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
     val colors = EtaTheme.colors
     val lastFraction = remember { androidx.compose.runtime.mutableFloatStateOf(.74f) }
     if (status == TaskVisualStatus.Running) {
-        androidx.compose.runtime.SideEffect { lastFraction.floatValue = fraction?.coerceIn(.03f, 1f) ?: .74f }
+        SideEffect { lastFraction.floatValue = fraction?.coerceIn(.03f, 1f) ?: .74f }
     }
     if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) {
         val motion = EtaTheme.motion
@@ -362,7 +368,7 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
             mark.animateTo(1f, tween(motion.alertExit, easing = motion.standard))
         }
         val tint = if (success) colors.textPrimary else colors.danger
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
             val p = mark.value.coerceIn(0f, 1f)
             val stroke = 1.8.dp.toPx()
             val box = Size(size.width - stroke, size.height - stroke)
@@ -484,7 +490,7 @@ internal fun Modifier.capsuleDrop(drop: () -> Float): Modifier {
             translationY = -20.dp.toPx() * (1f - p)
             scaleX = lerp(0.6f, 1f, p)
             scaleY = lerp(0.6f, 1f, p)
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+            transformOrigin = TransformOrigin(0.5f, 0f)
         }
     }
 }

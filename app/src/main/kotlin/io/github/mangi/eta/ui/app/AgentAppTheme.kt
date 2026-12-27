@@ -1,5 +1,24 @@
 package io.github.mangi.eta.ui.app
 
+import android.app.UiModeManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.PowerManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.content.ContextCompat
+import io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle
+import io.github.mangi.eta.ui.app.hub.HomeTouchTargets
+import io.github.mangi.eta.ui.components.ProvideEtaHapticFeedback
+import io.github.mangi.eta.ui.components.coui.EtaCouiOverlayRoot
+import io.github.mangi.eta.ui.theme.EtaThemeShift
+import io.github.mangi.eta.ui.theme.LocalEtaThemeShift
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,7 +94,7 @@ fun AgentAppTheme(
             colorSchemeMode = colorSchemeMode,
             keyColor = keyColor,
             colorSpec = ThemeColorSpec.Spec2025,
-            paletteStyle = io.github.mangi.eta.data.model.AppearancePaletteStyle.TONAL_SPOT.toMiuixPaletteStyle(),
+            paletteStyle = AppearancePaletteStyle.TONAL_SPOT.toMiuixPaletteStyle(),
             isDark = isDark,
         )
     }
@@ -83,7 +102,7 @@ fun AgentAppTheme(
     val highContrast = rememberHighContrast()
     val palette = resolveEtaColors(appearance, isDark, colors)
     val motion = io.github.mangi.eta.ui.theme.rememberEtaMotion()
-    val shift = remember { io.github.mangi.eta.ui.theme.EtaThemeShift() }
+    val shift = remember { EtaThemeShift() }
     val etaColors = shift.palette(if (highContrast) palette.highContrast() else palette, appearance.themeMode, motion)
     val themedColors = remember(colors, etaColors) { etaColors.toMiuixColors(colors) }
 
@@ -103,14 +122,14 @@ fun AgentAppTheme(
         footnote1 = type.footnote, footnote2 = type.micro, button = type.callout,
     )) {
         val platformDensity = LocalDensity.current
-        val windowWidthPx = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+        val windowWidthPx = LocalWindowInfo.current.containerSize.width
         val appDensity = remember(platformDensity, windowWidthPx) { compactWindowDensity(platformDensity, windowWidthPx) }
         CompositionLocalProvider(
             LocalAppearanceSettings provides appearance,
-            io.github.mangi.eta.ui.theme.LocalEtaThemeShift provides shift,
+            LocalEtaThemeShift provides shift,
             // 系统省电模式下真模糊自动降为磨砂底色。
             LocalBlurEnabled provides (io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls && !highContrast && !rememberPowerSaveMode()),
-            LocalTopBarBlurStyle provides io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE,
+            LocalTopBarBlurStyle provides AppearanceTopBarBlurStyle.PROGRESSIVE,
             LocalPlatformDensity provides platformDensity,
             LocalDensity provides appDensity,
         ) {
@@ -120,13 +139,13 @@ fun AgentAppTheme(
                 top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls,
             ) {
                 // 外屏为了排下正文会缩放布局密度。开关、搜索和颜色选项仍保留系统坐标里的 44dp 热区。
-                io.github.mangi.eta.ui.app.hub.HomeTouchTargets {
-                    EtaTheme(colors = etaColors, motion = motion) { io.github.mangi.eta.ui.components.ProvideEtaHapticFeedback {
+                HomeTouchTargets {
+                    EtaTheme(colors = etaColors, motion = motion) { ProvideEtaHapticFeedback {
                         if (couiOverlayHost) {
                             // 整窗内容按需记录，供玻璃对话框、菜单取样（不含这些弹层自己；没有弹层时不录）。
-                            io.github.mangi.eta.ui.components.coui.EtaCouiOverlayRoot(LocalBlurEnabled.current && captureSceneBackdrop) { pageRecording ->
-                                androidx.compose.foundation.layout.Box(
-                                    androidx.compose.ui.Modifier.fillMaxSize().then(pageRecording),
+                            EtaCouiOverlayRoot(LocalBlurEnabled.current && captureSceneBackdrop) { pageRecording ->
+                                Box(
+                                    Modifier.fillMaxSize().then(pageRecording),
                                 ) { content() }
                             }
                         } else {
@@ -152,22 +171,22 @@ private fun AppearancePaletteStyle.toMiuixPaletteStyle(): ThemePaletteStyle = wh
 }
 
 /** 系统省电模式；变化时重组。 */
-@androidx.compose.runtime.Composable
+@Composable
 private fun rememberPowerSaveMode(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val power = androidx.compose.runtime.remember(context) {
-        context.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
+        context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     }
     val state = androidx.compose.runtime.remember(power) { androidx.compose.runtime.mutableStateOf(power?.isPowerSaveMode == true) }
-    androidx.compose.runtime.DisposableEffect(context, power) {
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
+    DisposableEffect(context, power) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
                 state.value = power?.isPowerSaveMode == true
             }
         }
-        androidx.core.content.ContextCompat.registerReceiver(context, receiver,
-            android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(context, receiver,
+            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
     return state.value
@@ -176,12 +195,12 @@ private fun rememberPowerSaveMode(): Boolean {
 /** Observe changes while the activity stays open. Contrast listeners were added in Android 14. */
 @Composable
 private fun rememberHighContrast(): Boolean {
-    if (android.os.Build.VERSION.SDK_INT < 34) return false
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val manager = remember(context) { context.getSystemService(android.app.UiModeManager::class.java) }
+    if (Build.VERSION.SDK_INT < 34) return false
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(UiModeManager::class.java) }
     val state = remember(manager) { androidx.compose.runtime.mutableStateOf(manager.contrast > 0f) }
-    androidx.compose.runtime.DisposableEffect(manager) {
-        val listener = android.app.UiModeManager.ContrastChangeListener { state.value = it > 0f }
+    DisposableEffect(manager) {
+        val listener = UiModeManager.ContrastChangeListener { state.value = it > 0f }
         manager.addContrastChangeListener(context.mainExecutor, listener)
         state.value = manager.contrast > 0f
         onDispose { manager.removeContrastChangeListener(listener) }

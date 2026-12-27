@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.auth
 
+import java.io.IOException
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.core.AppStrings
@@ -43,7 +44,7 @@ internal class LiveProviderOAuthClient(
         val challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
             MessageDigest.getInstance("SHA-256").digest(pkceVerifier.toByteArray(Charsets.US_ASCII)),
         )
-        val receiver = try { callbackReceiver() } catch (_: java.io.IOException) {
+        val receiver = try { callbackReceiver() } catch (_: IOException) {
             throw ProviderAuthException(
                 "oauth_callback_unavailable",
                 AppStrings.get(R.string.auth_err_codex_callback_start, "无法启动 Codex 登录回调，请结束其他登录后重试"),

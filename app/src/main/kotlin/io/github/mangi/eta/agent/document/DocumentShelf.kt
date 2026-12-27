@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.document
 
+import java.io.FilterInputStream
 import android.content.Context
 import io.github.mangi.eta.agent.device.BoundedFileCopy
 import io.github.mangi.eta.agent.model.AgentFileReference
@@ -37,7 +38,7 @@ internal object DocumentShelf {
         if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) reject(DocumentFailure.Unavailable)
         val temp = File.createTempFile("pick-", ".part", dir)
         try {
-            val source = object : java.io.FilterInputStream(input) {
+            val source = object : FilterInputStream(input) {
                 private var seen = 0L
                 override fun read(buffer: ByteArray, off: Int, len: Int): Int {
                     val n = super.read(buffer, off, len)

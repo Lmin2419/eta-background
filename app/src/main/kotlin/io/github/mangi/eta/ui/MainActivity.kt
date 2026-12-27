@@ -1,5 +1,20 @@
 package io.github.mangi.eta.ui
 
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
+import io.github.mangi.eta.EtaApp
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopLinkNav
+import io.github.mangi.eta.core.compat.AppLanguage
+import io.github.mangi.eta.ui.app.EtaRefreshRate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import android.app.UiModeManager
 import android.content.Intent
 import android.os.Bundle
@@ -36,15 +51,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
     internal var chatKeyboardActions: Map<Int, Pair<String, () -> Unit>> = emptyMap()
     // Let the focused view (notably the terminal) process Escape first.
-    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
-        if (keyCode == android.view.KeyEvent.KEYCODE_ESCAPE && event.hasNoModifiers() && !event.isCanceled &&
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE && event.hasNoModifiers() && !event.isCanceled &&
             onBackPressedDispatcher.hasEnabledCallbacks()) {
             onBackPressedDispatcher.onBackPressed()
             return true
@@ -52,19 +67,19 @@ class MainActivity : ComponentActivity() {
         return super.onKeyUp(keyCode, event)
     }
 
-    override fun onKeyShortcut(keyCode: Int, event: android.view.KeyEvent): Boolean {
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
         val action = chatKeyboardActions[keyCode]?.second
-        if (action != null && event.hasModifiers(android.view.KeyEvent.META_CTRL_ON)) {
+        if (action != null && event.hasModifiers(KeyEvent.META_CTRL_ON)) {
             if (event.repeatCount == 0) action()
             return true
         }
         return super.onKeyShortcut(keyCode, event)
     }
-    override fun onProvideKeyboardShortcuts(groups: MutableList<android.view.KeyboardShortcutGroup>,
-        menu: android.view.Menu?, deviceId: Int) {
+    override fun onProvideKeyboardShortcuts(groups: MutableList<KeyboardShortcutGroup>,
+        menu: Menu?, deviceId: Int) {
         super.onProvideKeyboardShortcuts(groups, menu, deviceId)
-        if (chatKeyboardActions.isNotEmpty()) groups += android.view.KeyboardShortcutGroup(getString(io.github.mangi.eta.R.string.hub_tab_chat),
-            chatKeyboardActions.map { (key, entry) -> android.view.KeyboardShortcutInfo(entry.first, key, android.view.KeyEvent.META_CTRL_ON) })
+        if (chatKeyboardActions.isNotEmpty()) groups += KeyboardShortcutGroup(getString(io.github.mangi.eta.R.string.hub_tab_chat),
+            chatKeyboardActions.map { (key, entry) -> KeyboardShortcutInfo(entry.first, key, KeyEvent.META_CTRL_ON) })
     }
 
     private var launchRequests by mutableStateOf(MainActivityLaunchRequests())
@@ -76,7 +91,7 @@ class MainActivity : ComponentActivity() {
     private fun leaveSafeMode() {
         StartupGuard.leaveSafeMode()
         StartupGuard.markAllSeen()
-        (application as? io.github.mangi.eta.EtaApp)?.startBackgroundRecovery()
+        (application as? EtaApp)?.startBackgroundRecovery()
         lifecycleScope.launch(Dispatchers.IO) { EtaMcpServerHost.applySettings(applicationContext) }
         safeMode = false
     }
@@ -89,7 +104,7 @@ class MainActivity : ComponentActivity() {
         var contentReady = false
         installStartupSplash(isContentReady = { contentReady }, onFirstFrame = { StartupTrace.firstFrame(this) })
         enableEdgeToEdge()
-        if (savedInstanceState == null) io.github.mangi.eta.agent.remote.DesktopLinkNav.accept(intent)
+        if (savedInstanceState == null) DesktopLinkNav.accept(intent)
         launchRequests = MainActivityLaunchRequests.restore(savedInstanceState, intent)
         lifecycleScope.launch {
             val initialAppearance = AppearanceSettingsRepository.settings()
@@ -108,7 +123,7 @@ class MainActivity : ComponentActivity() {
                     applyInterfaceScale = true,
                     onResolvedDarkModeChange = ::updateSystemBars,
                 ) {
-                    io.github.mangi.eta.ui.app.EtaRefreshRate.Apply()
+                    EtaRefreshRate.Apply()
                     // 31.2：刚打开就连着崩了几次，先停在安全页，用户点「照常打开」再进主界面。
                     if (safeMode) {
                         SafeModeScreen(crashes = StartupGuard.earlyCrashes, onContinue = ::leaveSafeMode,
@@ -194,7 +209,7 @@ class MainActivity : ComponentActivity() {
         startedInstances.add(this)
         isInForeground = true
         AgentRuntimeService.onEtaUiVisibilityChanged()
-        io.github.mangi.eta.agent.remote.DesktopBridge.setBackground(false)
+        DesktopBridge.setBackground(false)
         // 已启用的 Eta MCP 服务在进程重建后于前台恢复；前台服务不能从后台启动。安全模式下等「照常打开」再恢复。
         if (!StartupGuard.safeMode) lifecycleScope.launch(Dispatchers.IO) {
             EtaMcpServerHost.applySettings(applicationContext)
@@ -205,7 +220,7 @@ class MainActivity : ComponentActivity() {
         startedInstances.remove(this)
         isInForeground = startedInstances.isNotEmpty() || isChangingConfigurations
         AgentRuntimeService.onEtaUiVisibilityChanged()
-        if (!isInForeground) io.github.mangi.eta.agent.remote.DesktopBridge.setBackground(true)
+        if (!isInForeground) DesktopBridge.setBackground(true)
         super.onStop()
     }
 
@@ -218,7 +233,7 @@ class MainActivity : ComponentActivity() {
         val fromLauncher = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
         AndroidAgentLogger.info("Agent UI new intent: task=$taskId launcher=$fromLauncher")
         setIntent(intent)
-        io.github.mangi.eta.agent.remote.DesktopLinkNav.accept(intent)
+        DesktopLinkNav.accept(intent)
         launchRequests = launchRequests.accept(intent)
     }
 
@@ -257,20 +272,20 @@ class MainActivity : ComponentActivity() {
             // 应用级 AUTO 清除夜间模式覆盖，恢复跟随系统。
             AppearanceThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
         }
-        if (android.os.Build.VERSION.SDK_INT >= 31) getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+        if (Build.VERSION.SDK_INT >= 31) getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
     }
 
     private fun updateSystemBars(isDark: Boolean) {
         latestResolvedDarkMode = isDark
         // 不重建就不会重新套主题，窗口底色要自己跟着换（转场、键盘动画时露出来的那一圈）。
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(
-            if (isDark) 0xFF1F1E1D.toInt() else android.graphics.Color.WHITE))
+        window.setBackgroundDrawable(ColorDrawable(
+            if (isDark) 0xFF1F1E1D.toInt() else Color.WHITE))
         val style = if (isDark) {
-            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            SystemBarStyle.dark(Color.TRANSPARENT)
         } else {
             SystemBarStyle.light(
-                scrim = android.graphics.Color.TRANSPARENT,
-                darkScrim = android.graphics.Color.TRANSPARENT,
+                scrim = Color.TRANSPARENT,
+                darkScrim = Color.TRANSPARENT,
             )
         }
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
@@ -289,17 +304,17 @@ class MainActivity : ComponentActivity() {
     companion object {
         private val startedInstances = Collections.newSetFromMap(IdentityHashMap<MainActivity, Boolean>())
 
-        private val foregroundState = kotlinx.coroutines.flow.MutableStateFlow(false)
+        private val foregroundState = MutableStateFlow(false)
 
         /** PANG 正显示在屏幕上。电脑任务的悬浮胶囊跟着它收起：App 里已经有同一条任务，不再叠一个（2026122206）。 */
-        internal val foreground: kotlinx.coroutines.flow.StateFlow<Boolean> get() = foregroundState
+        internal val foreground: StateFlow<Boolean> get() = foregroundState
 
         internal var isInForeground: Boolean
             get() = foregroundState.value
             private set(value) { foregroundState.value = value }
 
         /** 从灵动岛的卡片打开「校正摄像头位置」。 */
-        internal fun islandCalibrationIntent(context: android.content.Context): Intent = Intent(context, MainActivity::class.java)
+        internal fun islandCalibrationIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
             .setAction(ACTION_OPEN_ISLAND_CALIBRATION)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents
 import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -191,7 +192,7 @@ internal fun ScheduledTaskDetailScreen(
                 isRunning -> stringResource(R.string.scheduled_status_running_background)
                 // C6：连上 Wi-Fi、收到通知时运行的任务没有「下次时间」，显示在等事件和两次的间隔。
                 currentTask.enabled && currentTask.schedule.kind.isEvent -> stringResource(R.string.scheduled_event_waiting,
-                    io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.cooldownText(context, currentTask.schedule.eventCooldownMinutes))
+                    ScheduledTaskEvents.cooldownText(context, currentTask.schedule.eventCooldownMinutes))
                 currentTask.enabled -> stringResource(
                     R.string.scheduled_next_run_prefix,
                     ScheduledTaskScheduleCalculator.formatNextRunLabel(currentTask.nextRunAt, nowMs),
@@ -214,7 +215,7 @@ internal fun ScheduledTaskDetailScreen(
                 nextTaskName?.let { next ->
                     EtaPreferenceDivider()
                     EtaPreference(title = stringResource(R.string.scheduled_chain_detail, next),
-                        summary = stringResource(R.string.scheduled_chain_hint, io.github.mangi.eta.data.model.ScheduledTask.MAX_CHAIN_STEPS))
+                        summary = stringResource(R.string.scheduled_chain_hint, ScheduledTask.MAX_CHAIN_STEPS))
                 }
                 currentTask.autoDisabledReason?.takeIf { it.isNotBlank() }?.let { reason ->
                     EtaPreferenceDivider()

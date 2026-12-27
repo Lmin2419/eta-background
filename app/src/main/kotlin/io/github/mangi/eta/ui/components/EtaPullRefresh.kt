@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.theme.EtaMotion
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -45,7 +47,7 @@ import kotlin.math.max
 internal class EtaPullRefreshState(
     private val scope: CoroutineScope,
     private val thresholdPx: Float,
-    private val motion: io.github.mangi.eta.ui.theme.EtaMotion,
+    private val motion: EtaMotion,
     private val onRefresh: State<() -> Unit>,
     private val onThreshold: () -> Unit,
 ) {
@@ -131,7 +133,7 @@ internal fun EtaPullRefreshIndicator(state: EtaPullRefreshState, modifier: Modif
         contentAlignment = Alignment.Center,
     ) {
         if (visibleWhileRefreshing || state.progress > 0f) {
-            StatusRing(io.github.mangi.eta.ui.model.TaskVisualStatus.Running, size = 24.dp)
+            StatusRing(TaskVisualStatus.Running, size = 24.dp)
         }
     }
 }

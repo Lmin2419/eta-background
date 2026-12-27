@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.coui.EtaCouiDialog
+import io.github.mangi.eta.ui.components.coui.EtaCouiSwitch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.graphics.Color
@@ -38,7 +40,7 @@ internal fun EtaWindowDialog(
     content: @Composable () -> Unit,
 ) {
     // 与上游一致：COUI 2.1.0 对话框（手机上从底部升起，材质模糊背后的页面），按钮在底部按钮栏。
-    io.github.mangi.eta.ui.components.coui.EtaCouiDialog(
+    EtaCouiDialog(
         show = show,
         title = title,
         message = summary,
@@ -61,7 +63,7 @@ internal fun EtaOverlayDialog(
     content: @Composable () -> Unit,
 ) {
     // 与上游一致：COUI 2.1.0 对话框（手机上从底部升起，材质模糊背后的页面），按钮在底部按钮栏。
-    io.github.mangi.eta.ui.components.coui.EtaCouiDialog(
+    EtaCouiDialog(
         show = show,
         title = title,
         message = summary,
@@ -83,7 +85,7 @@ internal fun EtaSwitch(
     label: String? = null,
 ) {
     val dark = EtaTheme.colors.isDark
-    io.github.mangi.eta.ui.components.coui.EtaCouiSwitch(
+    EtaCouiSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,

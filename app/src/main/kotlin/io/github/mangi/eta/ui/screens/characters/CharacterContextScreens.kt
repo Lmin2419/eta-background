@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupItem
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.stringResource
@@ -19,8 +20,8 @@ internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> 
     MiuixScaffoldPage(title = stringResource(R.string.character_persona_title), onBack = onBack, compactTitle = true, modifier = Modifier.imePadding()) {
         item { CharacterPageMessage(stringResource(R.string.character_persona_description_hint)) }
         // 输入放进白色分组卡（苹果表单的写法）。
-        item(key = "name") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_persona_name_label), store.personaDraft.name, { store.updatePersona(name = it) }, !store.busy, singleLine = true) } }
-        item(key = "persona") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_persona_identity_label), store.personaDraft.description, { store.updatePersona(description = it) }, !store.busy, minLines = 6) } }
+        item(key = "name") { EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_persona_name_label), store.personaDraft.name, { store.updatePersona(name = it) }, !store.busy, singleLine = true) } }
+        item(key = "persona") { EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_persona_identity_label), store.personaDraft.description, { store.updatePersona(description = it) }, !store.busy, minLines = 6) } }
         item(key = "save") {
             EtaButton(stringResource(R.string.character_persona_save), onClick = { store.savePersona(onBack) }, enabled = !store.busy,
                 modifier = Modifier.fillMaxWidth().padding(16.dp), kind = EtaButtonKind.Primary)
@@ -33,7 +34,7 @@ internal fun CharacterMemoryScreen(id: String, store: CharacterLibraryStore, onB
     MiuixScaffoldPage(title = stringResource(R.string.character_memory_title), onBack = onBack, compactTitle = true, modifier = Modifier.imePadding()) {
         item { CharacterPageMessage(stringResource(R.string.character_memory_description_hint)) }
         item(key = "memory") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = true) {
+            EtaPreferenceGroupItem(isFirst = true, isLast = true) {
                 CharacterTextField(stringResource(R.string.character_memory_content_label), store.memoryDraft, store::updateMemory, !store.busy, minLines = 10)
             }
         }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import org.json.JSONArray
 import android.content.SharedPreferences
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.model.CustomBodyFilter
@@ -85,7 +86,7 @@ internal object AgentRuntimePolicy {
             }
             when (val child = opt(key)) {
                 is JSONObject -> child.stripThinkingOverrides()
-                is org.json.JSONArray -> {
+                is JSONArray -> {
                     for (index in 0 until child.length()) {
                         (child.opt(index) as? JSONObject)?.stripThinkingOverrides()
                     }

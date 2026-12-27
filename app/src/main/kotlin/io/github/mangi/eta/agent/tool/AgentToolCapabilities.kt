@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import io.github.mangi.eta.agent.device.CalendarPermissions
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -173,8 +174,8 @@ internal data class AgentToolCapabilities(
                     (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED),
                 colorOs = isColorOsDevice(),
-                calendarReadable = io.github.mangi.eta.agent.device.CalendarPermissions.granted(context, false),
-                calendarWritable = io.github.mangi.eta.agent.device.CalendarPermissions.granted(context, true),
+                calendarReadable = CalendarPermissions.granted(context, false),
+                calendarWritable = CalendarPermissions.granted(context, true),
                 flashlightAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH),
                 hotspotAvailable = Build.VERSION.SDK_INT >= 36,
                 nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),

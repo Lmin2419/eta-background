@@ -1,5 +1,11 @@
 package io.github.mangi.eta.assistant
 
+import java.io.ByteArrayOutputStream
+import java.lang.reflect.Proxy
+import java.util.Timer
+import java.util.TimerTask
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import io.github.mangi.eta.core.compat.readAtMost
 import android.os.IBinder
 import android.os.Process
@@ -19,8 +25,8 @@ internal object NativeAssistantRootMain {
     @JvmStatic
     fun main(arguments: Array<String>) {
         // Also bound the helper if the App is killed while a Binder call is stuck.
-        val deadline = java.util.Timer("eta-assistant-deadline", true)
-        deadline.schedule(object : java.util.TimerTask() {
+        val deadline = Timer("eta-assistant-deadline", true)
+        deadline.schedule(object : TimerTask() {
             override fun run() {
                 runCatching { activeCommand?.destroyForcibly() }
                 exitProcess(124)
@@ -145,9 +151,9 @@ internal object NativeAssistantRootMain {
         val (api, service) = roleService()
         val callbackClass = Class.forName("android.os.RemoteCallback")
         val listenerClass = Class.forName("android.os.RemoteCallback\$OnResultListener")
-        val finished = java.util.concurrent.CountDownLatch(1)
-        val succeeded = java.util.concurrent.atomic.AtomicBoolean(false)
-        val listener = java.lang.reflect.Proxy.newProxyInstance(listenerClass.classLoader, arrayOf(listenerClass)) { proxy, method, args ->
+        val finished = CountDownLatch(1)
+        val succeeded = AtomicBoolean(false)
+        val listener = Proxy.newProxyInstance(listenerClass.classLoader, arrayOf(listenerClass)) { proxy, method, args ->
             when (method.name) {
                 "onResult" -> { succeeded.set(args?.getOrNull(0) != null); finished.countDown(); null }
                 "hashCode" -> System.identityHashCode(proxy)
@@ -217,7 +223,7 @@ internal object NativeAssistantRootMain {
             val output = reader.submit<String> {
                 process.inputStream.use { input ->
                     val buffer = ByteArray(1024)
-                    val bytes = java.io.ByteArrayOutputStream()
+                    val bytes = ByteArrayOutputStream()
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break

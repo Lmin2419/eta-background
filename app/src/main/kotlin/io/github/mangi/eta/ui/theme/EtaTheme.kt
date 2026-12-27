@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.theme
 
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import io.github.mangi.eta.ui.components.LocalSteppedAnimationClock
 import io.github.mangi.eta.ui.components.rememberSteppedAnimationClock
 import androidx.compose.runtime.Composable
@@ -25,9 +27,9 @@ fun EtaTheme(
     content: @Composable () -> Unit,
 ) {
     // 光标、选中文字的高亮与拖动手柄统一用珊瑚橘。
-    val selection = androidx.compose.foundation.text.selection.TextSelectionColors(
+    val selection = TextSelectionColors(
         handleColor = colors.accent, backgroundColor = colors.accent.copy(alpha = 0.26f))
     CompositionLocalProvider(LocalEtaColors provides colors, LocalEtaMotion provides motion,
         LocalSteppedAnimationClock provides rememberSteppedAnimationClock(),
-        androidx.compose.foundation.text.selection.LocalTextSelectionColors provides selection, content = content)
+        LocalTextSelectionColors provides selection, content = content)
 }

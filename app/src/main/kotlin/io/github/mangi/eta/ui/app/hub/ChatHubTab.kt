@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.unit.Dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import io.github.mangi.eta.ui.components.CircleIconButton
+import io.github.mangi.eta.ui.navigation.EtaLevelHost
+import io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered
+import java.time.LocalDate
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -85,7 +93,7 @@ internal class ChatHubActions(
  */
 @Composable
 internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions,
-    manage: androidx.compose.runtime.MutableState<Boolean>? = null) {
+    manage: MutableState<Boolean>? = null) {
     val preset = LocalAppearanceSettings.current.themePreset
     val layouts = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val own = rememberSaveable { mutableStateOf(false) }
@@ -98,22 +106,22 @@ internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, act
  */
 @Composable
 private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions,
-    manage: androidx.compose.runtime.MutableState<Boolean>) {
+    manage: MutableState<Boolean>) {
     val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
     // 第二层「全部对话」开没开：30 号起侧栏「查看全部」也要能打开它，所以状态放在外面（[manage]）。
     var managing by manage
-    var selectedDay by rememberSaveable { mutableStateOf(java.time.LocalDate.now().toEpochDay()) }
+    var selectedDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     fun back() { managing = false }
     // 20 号方案 20.1：「全部对话」是第二层，和二级页同一套推入，返回手势能预览首页。
-    val backState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
-    androidx.navigationevent.compose.NavigationBackHandler(backState,
-        isBackEnabled = managing && !io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered.current,
+    val backState = androidx.navigationevent.compose.rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(backState,
+        isBackEnabled = managing && !LocalEtaLevelCovered.current,
         onBackCompleted = ::back)
-    io.github.mangi.eta.ui.navigation.EtaLevelHost(
+    EtaLevelHost(
         deep = managing,
         backState = backState,
-        topColor = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas,
+        topColor = EtaTheme.colors.canvas,
         base = {
             pages.SaveableStateProvider("Home") {
                 if (preset == AppearanceThemePreset.CLASSIC) {
@@ -140,7 +148,7 @@ private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUi
 
 @Composable
 private fun ConversationManager(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions,
-    bottom: androidx.compose.ui.unit.Dp, back: (() -> Unit)?, openAll: () -> Unit = {}) {
+    bottom: Dp, back: (() -> Unit)?, openAll: () -> Unit = {}) {
     val listState = rememberLazyListState()
     val search = rememberHistorySearch(state.searchQuery, actions.onSearchChange, initialQuery = if (back == null) state.searchQuery else "")
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -177,9 +185,9 @@ private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLab
     item(key = "hub-title") {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
-            io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice),
+            CircleIconButton(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice),
                 onClick = actions.onVoice, glass = false, iconSize = GlassIconSize)
-            io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session),
+            CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session),
                 onClick = actions.onCompose, glass = false, iconSize = GlassIconSize)
         }
     }

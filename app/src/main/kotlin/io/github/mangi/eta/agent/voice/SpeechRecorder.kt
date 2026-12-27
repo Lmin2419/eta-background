@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import kotlinx.coroutines.channels.ReceiveChannel
 import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -107,7 +108,7 @@ internal fun pcmToWav(pcm: ByteArray): ByteArray = ByteBuffer.allocate(44 + pcm.
         put("data".toByteArray()); putInt(pcm.size); put(pcm)
     }.array()
 
-internal suspend fun collectSpeechAudio(frames: kotlinx.coroutines.channels.ReceiveChannel<ByteArray>): ByteArray {
+internal suspend fun collectSpeechAudio(frames: ReceiveChannel<ByteArray>): ByteArray {
     val out = ByteArrayOutputStream()
     for (frame in frames) {
         if (out.size() + frame.size > SpeechRecorder.MAX_BYTES) {

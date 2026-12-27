@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.export
 
+import java.io.File
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.animation.fadeIn
@@ -94,7 +95,7 @@ internal fun LongImagePreviewSheet(
     var index by remember(owner) { mutableIntStateOf(0) }
     var saving by remember(owner) { mutableStateOf(false) }
     var firstPreviewReady by remember(owner) { mutableStateOf(false) }
-    var readyPage by remember(owner) { mutableStateOf<java.io.File?>(null) }
+    var readyPage by remember(owner) { mutableStateOf<File?>(null) }
     LaunchedEffect(owner) {
         try {
             val rendering = currentCoroutineContext()

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.tools
 
+import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -102,7 +103,7 @@ fun AgentToolsScreen(
                     val shared = sharedRequirement(group.tools, capabilities.root.isGranted, capabilities.tools)
                     if (shared != null) ToolGroupNotice(shared, onAction)
                     group.tools.forEachIndexed { index, tool ->
-                        if (index > 0 || shared != null) io.github.mangi.eta.ui.components.EtaPreferenceDivider()
+                        if (index > 0 || shared != null) EtaPreferenceDivider()
                         ToolCard(tool, capabilities.root.isGranted, capabilities.tools, onAction, Modifier.fillMaxWidth(), shared?.text)
                     }
                 }

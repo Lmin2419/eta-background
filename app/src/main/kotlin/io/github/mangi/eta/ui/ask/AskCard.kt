@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.ask
 
+import io.github.mangi.eta.ui.model.TaskVisualStatus
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
@@ -150,7 +151,7 @@ internal fun AskCard(
                     if (reply.busy) StreamingMarkdown(remember { StreamingMarkdownState() }, reply.body, true, MarkdownTone.Answer)
                     else StaticMarkdown(reply.body, MarkdownTone.Answer)
                 } else if (reply.busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusRing(io.github.mangi.eta.ui.model.TaskVisualStatus.Running, size = 16.dp, contentDescription = null)
+                    StatusRing(TaskVisualStatus.Running, size = 16.dp, contentDescription = null)
                     Text(stringResource(R.string.ask_busy), color = colors.textSecondary)
                 }
                 if (reply.failed) Text(stringResource(R.string.ask_error), color = colors.dangerText)

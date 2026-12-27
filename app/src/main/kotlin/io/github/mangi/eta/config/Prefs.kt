@@ -1,5 +1,6 @@
 package io.github.mangi.eta.config
 
+import kotlin.io.path.ExperimentalPathApi
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -293,7 +294,7 @@ internal object Prefs {
     }
 
     /** 旧版卓易通调试数据，只在主进程的后台恢复时清一次。共用的系统密钥和 adb 目录不能动。 */
-    @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+    @OptIn(ExperimentalPathApi::class)
     fun retireLegacyDebugData(context: Context) {
         val prefs = localAgent ?: return
         val marker = "legacy_debug_cleanup_v1"

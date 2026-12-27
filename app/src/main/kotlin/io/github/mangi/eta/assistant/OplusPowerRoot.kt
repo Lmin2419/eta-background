@@ -1,5 +1,7 @@
 package io.github.mangi.eta.assistant
 
+import java.io.InputStream
+import java.util.zip.ZipFile
 import android.os.Build
 import android.os.IBinder
 import java.io.File
@@ -96,7 +98,7 @@ internal object OplusPowerRoot {
         for (jar in jars) {
             if (!jar.isFile || jar.length() !in 1..512L * 1024 * 1024) continue
             val found = runCatching {
-                java.util.zip.ZipFile(jar).use { zip ->
+                ZipFile(jar).use { zip ->
                     val dexes = zip.entries().asSequence().filter { DexEntry.matches(it.name) }.toList()
                     if (dexes.isNotEmpty()) readable = true
                     dexes.any { entry -> zip.getInputStream(entry).use { contains(it, marker) } }
@@ -110,7 +112,7 @@ internal object OplusPowerRoot {
     private val DexEntry = Regex("classes\\d*\\.dex")
 
     /** 流式查找：块与块之间留 marker.size - 1 字节重叠，跨块的匹配也找得到。 */
-    internal fun contains(input: java.io.InputStream, marker: ByteArray): Boolean {
+    internal fun contains(input: InputStream, marker: ByteArray): Boolean {
         val overlap = marker.size - 1
         val buffer = ByteArray(1 shl 20)
         var kept = 0

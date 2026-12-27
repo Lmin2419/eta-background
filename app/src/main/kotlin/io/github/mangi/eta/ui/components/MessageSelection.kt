@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.mangi.eta.ui.components.coui.EtaFloatingSurface
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +85,7 @@ internal fun Modifier.selectionHighlight(selected: Boolean): Modifier {
             val box = 18.dp.toPx()
             val inset = 6.dp.toPx()
             translate(left = size.width - box - inset, top = inset) {
-                with(check) { draw(androidx.compose.ui.geometry.Size(box, box), colorFilter = ColorFilter.tint(ink)) }
+                with(check) { draw(Size(box, box), colorFilter = ColorFilter.tint(ink)) }
             }
         }
     }
@@ -92,7 +97,7 @@ internal fun Modifier.selectionHighlight(selected: Boolean): Modifier {
  */
 @Composable
 internal fun MessageSelectionBar(count: Int, onCopy: () -> Unit, onShare: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onDelete: (() -> Unit)? = null) {
-    io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
+    EtaFloatingSurface(
         // 高度定死：底部栏给的是整屏的高度约束，不定高时玻璃面会铺满（真机模式截图里发现）。
         modifier = modifier.fillMaxWidth().height(56.dp),
         shape = EtaShapes.radiusXl, capsule = false, onClick = null, cornerRadius = 28.dp, fillAlpha = 0.6f,
@@ -110,9 +115,9 @@ internal fun MessageSelectionBar(count: Int, onCopy: () -> Unit, onShare: () -> 
 }
 
 @Composable
-private fun SelectionAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    androidx.compose.foundation.layout.Box(
-        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+private fun SelectionAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(CircleShape)
             .clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

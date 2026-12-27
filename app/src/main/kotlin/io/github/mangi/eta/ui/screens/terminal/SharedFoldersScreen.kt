@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import android.content.ActivityNotFoundException
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.EtaSwipeRow
+import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -118,14 +123,14 @@ internal fun SharedFoldersScreen(
         item(key = "mounts-card") {
             EtaPreferenceGroup {
                 if (mounts.isEmpty()) {
-                    io.github.mangi.eta.ui.components.ListEmptyState(
+                    ListEmptyState(
                         title = stringResource(R.string.shared_folders_empty),
                     )
                 }
                 mounts.forEachIndexed { index, mount ->
                     val missing = sourceExists[mount.sourcePath] == false
                     if (index > 0) EtaPreferenceDivider(hasLeading = false)
-                    io.github.mangi.eta.ui.components.EtaSwipeRow(stringResource(R.string.action_delete), { removeTarget = mount }) {
+                    EtaSwipeRow(stringResource(R.string.action_delete), { removeTarget = mount }) {
                     EtaPreference(
                         title = mount.name,
                         summary = buildString {
@@ -175,7 +180,7 @@ internal fun SharedFoldersScreen(
                                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                                     Uri.parse("package:${context.packageName}"),
                                 ))
-                            } catch (_: android.content.ActivityNotFoundException) {
+                            } catch (_: ActivityNotFoundException) {
                                 notice = context.getString(R.string.capability_workspace_public_denied)
                             }
                         }
@@ -347,7 +352,7 @@ private fun SharedFolderPickerDialog(
         }
     }
 
-    io.github.mangi.eta.ui.components.EtaSheet(
+    EtaSheet(
         show = true,
         title = stringResource(R.string.shared_folders_picker_title),
         onDismissRequest = onDismiss,
@@ -358,7 +363,7 @@ private fun SharedFolderPickerDialog(
                 onValueChange = { pathInput = it },
                 label = stringResource(R.string.shared_folders_path_label),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, keyboardType = KeyboardType.Text),
                 keyboardActions = KeyboardActions(onGo = { navigateTo(pathInput) }),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -429,7 +434,7 @@ private fun SharedFolderPickerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
             )
             formError?.let { error ->
                 Text(

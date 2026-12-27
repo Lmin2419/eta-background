@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.agent.model.ModelIssue37
+import org.json.JSONObject
 import android.os.SystemClock
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
@@ -112,9 +114,9 @@ internal class AgentRunMessageProjector(
             )
             val index = messages.indexOfFirst { it.id == notice.id }
             val previous = messages.getOrNull(index) as? SystemNoticeMessageUi
-            val previousAnswer = previous?.detail?.let { runCatching { org.json.JSONObject(it).optString("answer_id") }.getOrNull() }
+            val previousAnswer = previous?.detail?.let { runCatching { JSONObject(it).optString("answer_id") }.getOrNull() }
             val updated = if (previousAnswer.isNullOrBlank()) notice else notice.copy(
-                detail = org.json.JSONObject(notice.detail.orEmpty()).put("answer_id", previousAnswer).toString()
+                detail = JSONObject(notice.detail.orEmpty()).put("answer_id", previousAnswer).toString()
             )
             when {
                 index < 0 -> messages + updated
@@ -127,7 +129,7 @@ internal class AgentRunMessageProjector(
             val (title, details) = reviewLabels(event.failures)
             val notice = SystemNoticeMessageUi(
                 id = "assistant-$runId-review-${event.round}", code = SystemNoticeCode.Marker,
-                detail = org.json.JSONObject().put("icon", "review").put("title", title).put("details", details).toString(),
+                detail = JSONObject().put("icon", "review").put("title", title).put("details", details).toString(),
             )
             // 复核前那段回答已经显示出来了，先把它定稿，复核后的新回答接在胶囊下面。
             val settled = finalizeText(runId, finalizeThinking(runId, messages))
@@ -1102,7 +1104,7 @@ internal class AgentRunMessageProjector(
             // A classified transport failure can follow useful streamed text. Keep its block
             // stable and give the retry notice its own id, with a single billing owner.
             val keepPartial = notice == SystemNoticeCode.RuntimeFailed && target.content.isNotBlank() &&
-                io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(detail.orEmpty()) != null
+                ModelIssue37.fromNotice(detail.orEmpty()) != null
             val replacement = if (notice != null) {
                 SystemNoticeMessageUi(id = if (keepPartial) "assistant-$runId-failure" else target.id, code = notice, detail = detail, usage = settledUsage)
             } else {
@@ -1139,7 +1141,7 @@ internal class AgentRunMessageProjector(
             val index = messages.indexOfFirst { it.id == markerId && it is SystemNoticeMessageUi && it.code == SystemNoticeCode.RunPerformance }
             if (index < 0) return messages
             val marker = messages[index] as SystemNoticeMessageUi
-            val data = runCatching { org.json.JSONObject(marker.detail.orEmpty()) }.getOrNull() ?: return messages
+            val data = runCatching { JSONObject(marker.detail.orEmpty()) }.getOrNull() ?: return messages
             if (!data.has("outcome") || data.optString("answer_id") == answerId) return messages
             return messages.toMutableList().apply {
                 this[index] = marker.copy(detail = data.put("answer_id", answerId).toString())

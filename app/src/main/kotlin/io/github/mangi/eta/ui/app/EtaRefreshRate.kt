@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import android.hardware.display.DisplayManager
+import java.io.File
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.rememberPhoneSystem
 import android.app.Activity
@@ -113,7 +115,7 @@ internal object EtaRefreshRate {
         "animation" to FrameMetrics.ANIMATION_DURATION, "layout" to FrameMetrics.LAYOUT_MEASURE_DURATION,
         "draw" to FrameMetrics.DRAW_DURATION, "sync" to FrameMetrics.SYNC_DURATION,
         "commands" to FrameMetrics.COMMAND_ISSUE_DURATION, "swap" to FrameMetrics.SWAP_BUFFERS_DURATION,
-    ) + if (android.os.Build.VERSION.SDK_INT >= 31) listOf("gpu" to FrameMetrics.GPU_DURATION) else emptyList()
+    ) + if (Build.VERSION.SDK_INT >= 31) listOf("gpu" to FrameMetrics.GPU_DURATION) else emptyList()
 
     /** 赶不上 120 帧的那些帧，时间花在了哪一步：平均各多少毫秒。只留在诊断报告里。 */
     internal class SlowFrames(private val names: List<String>) {
@@ -174,7 +176,7 @@ internal object EtaRefreshRate {
 
     /** 系统有没有把代码提前编译好：没编译的话，每个页面第一次滑动都会慢一截。 */
     private fun compiledBytes(context: Context): Long = runCatching {
-        java.io.File(java.io.File(context.applicationInfo.sourceDir).parentFile, "oat").walkTopDown().maxDepth(2)
+        File(File(context.applicationInfo.sourceDir).parentFile, "oat").walkTopDown().maxDepth(2)
             .filter { it.extension == "odex" }.sumOf { it.length() }
     }.getOrDefault(-1L)
 
@@ -196,7 +198,7 @@ internal object EtaRefreshRate {
 
     /** 诊断报告用：容器报了哪些刷新率、现在是多少、实际按多少帧在画。 */
     fun snapshot(context: Context): JSONObject {
-        val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+        val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
         return JSONObject()
             .put("requested", enabled(context))
             .put("current", display?.refreshRate?.toDouble() ?: 0.0)

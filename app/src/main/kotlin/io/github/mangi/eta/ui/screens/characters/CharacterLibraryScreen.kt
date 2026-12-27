@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaListSkeleton
 import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -139,7 +140,7 @@ internal fun CharacterLibraryScreen(
                         .clearAndSetSemantics { contentDescription = loading },
                         horizontalArrangement = Arrangement.spacedBy(CharacterGridSpacing)) {
                         repeat(columns) {
-                            io.github.mangi.eta.ui.components.EtaListSkeleton(
+                            EtaListSkeleton(
                                 LoadingLayout.Portrait, Modifier.weight(1f).aspectRatio(CharacterPortraitAspect))
                         }
                     }
@@ -166,7 +167,7 @@ internal fun CharacterLibraryScreen(
                     ListEmptyState(
                         title = stringResource(R.string.character_library_no_results_title),
                         icon = EtaSymbols.SearchOff,
-                        action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.eta_clear_search), { store.query = "" }) },
+                        action = { EtaButton(stringResource(R.string.eta_clear_search), { store.query = "" }) },
                     )
                 }
             }

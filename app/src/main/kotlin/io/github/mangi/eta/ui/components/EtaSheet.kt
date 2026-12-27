@@ -1,5 +1,12 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.animateContentSize
@@ -185,7 +192,7 @@ internal fun EtaSheet(
             .pointerInput(Unit) { detectTapGestures {} }
             .padding(horizontal = insideMargin.width)
             .padding(bottom = insideMargin.height)) {
-            Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) {
                 Spacer(Modifier.size(40.dp, 4.dp).background(EtaTheme.colors.outlineStrong, EtaTheme.shapes.radiusFull))
             }
             val spec = sink.spec
@@ -203,7 +210,7 @@ internal fun EtaSheet(
                 .graphicsLayer { alpha = motion.capsuleBody(opening() - (1f - opening()) * .4f) }) {
                 summary?.let {
                     top.yukonga.miuix.kmp.basic.Text(it, Modifier.fillMaxWidth().padding(bottom = 8.dp), style = EtaTheme.type.subhead,
-                        color = EtaTheme.colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        color = EtaTheme.colors.textSecondary, textAlign = TextAlign.Center)
                 }
                 Column(Modifier.fillMaxWidth().weight(1f, fill = expanded)
                     .graphicsLayer { alpha = motion.capsuleBody(opening() - (1f - opening())) }
@@ -226,18 +233,18 @@ internal fun EtaSheet(
 private fun EtaSheetHeader(title: String?, start: (@Composable () -> Unit)?, end: (@Composable () -> Unit)?) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val titleStyle = EtaTheme.type.dialogTitle
-    androidx.compose.ui.layout.Layout(
+    Layout(
         content = {
             // 读屏顺序固定为 左按钮 → 标题 → 右按钮，两行排法下也一样。
-            Box(Modifier.semantics { traversalIndex = 0f }, contentAlignment = androidx.compose.ui.Alignment.CenterStart) { start?.invoke() }
-            Box(Modifier.semantics { traversalIndex = 1f }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Box(Modifier.semantics { traversalIndex = 0f }, contentAlignment = Alignment.CenterStart) { start?.invoke() }
+            Box(Modifier.semantics { traversalIndex = 1f }, contentAlignment = Alignment.Center) {
                 title?.let {
                     top.yukonga.miuix.kmp.basic.Text(it, Modifier.semantics { heading() }, style = titleStyle,
-                        color = EtaTheme.colors.textPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        color = EtaTheme.colors.textPrimary, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Box(Modifier.semantics { traversalIndex = 2f }, contentAlignment = androidx.compose.ui.Alignment.CenterEnd) { end?.invoke() }
+            Box(Modifier.semantics { traversalIndex = 2f }, contentAlignment = Alignment.CenterEnd) { end?.invoke() }
         },
         modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { isTraversalGroup = true },
     ) { measurables, constraints ->
@@ -251,8 +258,8 @@ private fun EtaSheetHeader(title: String?, start: (@Composable () -> Unit)?, end
         val middle = (width - 2 * (side + if (side > 0) gap else 0)).coerceAtLeast(0)
         val stacked = side > 0 && title != null && run {
             val fit = measurer.measure(title, titleStyle, maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                constraints = androidx.compose.ui.unit.Constraints(maxWidth = middle))
+                overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = middle))
             fit.hasVisualOverflow || (fit.lineCount > 1 && middle < width * 0.3f)
         }
         val titlePlaceable = measurables[1].measure(loose.copy(maxWidth = if (stacked) width else middle))
@@ -284,13 +291,13 @@ internal fun EtaSheetTextAction(text: String, onClick: () -> Unit, enabled: Bool
 @Composable
 private fun EtaSheetCloseButton(label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+        Modifier.size(44.dp).clip(CircleShape)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(EtaTheme.colors.controlFill), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Box(Modifier.size(30.dp).clip(CircleShape)
+            .background(EtaTheme.colors.controlFill), contentAlignment = Alignment.Center) {
             top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.Close, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
         }
     }

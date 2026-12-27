@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.agent.device.CalendarPermissions
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -52,8 +54,8 @@ internal fun NavEntryBuilder.permissionEntries(
                         when (action.itemId) {
                             LOCAL_NETWORK_PERMISSION_ITEM_ID -> requestLocalNetworkPermission()
                             "calendar" -> requestOrOpenRuntimePermissions(
-                                io.github.mangi.eta.agent.device.CalendarPermissions.requested,
-                                io.github.mangi.eta.agent.device.CalendarPermissions.granted(context, true),
+                                CalendarPermissions.requested,
+                                CalendarPermissions.granted(context, true),
                             )
                             "microphone" -> requestOrOpenRuntimePermissions(
                                 arrayOf(Manifest.permission.RECORD_AUDIO),
@@ -61,7 +63,7 @@ internal fun NavEntryBuilder.permissionEntries(
                             )
                             "exact_alarm" -> {
                                 if (!startActivityIfAvailable(context,
-                                        io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker.exactAlarmSettingsIntent(context))
+                                        ScheduledTaskHealthChecker.exactAlarmSettingsIntent(context))
                                 ) openAppDetailsSettings(context)
                             }
                             "all_files" -> {

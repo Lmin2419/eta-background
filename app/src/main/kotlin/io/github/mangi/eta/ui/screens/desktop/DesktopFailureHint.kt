@@ -1,5 +1,14 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.remote.DesktopAgentPreset
 
@@ -85,21 +94,21 @@ internal fun desktopPresetAction(presets: List<DesktopAgentPreset>): DesktopPres
     }
 }
 
-@androidx.compose.runtime.Composable
-internal fun DesktopFailureDetails(error: io.github.mangi.eta.agent.remote.DesktopBridgeException, detailTitle: String? = null) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+@Composable
+internal fun DesktopFailureDetails(error: DesktopBridgeException, detailTitle: String? = null) {
+    val context = LocalContext.current
     val detail = error.diagnosticDetail
-    val title = detailTitle ?: error.display(androidx.compose.ui.platform.LocalResources.current)
+    val title = detailTitle ?: error.display(LocalResources.current)
     val label = androidx.compose.ui.res.stringResource(R.string.desktop_failure_copy)
-    androidx.compose.foundation.layout.Column {
-        top.yukonga.miuix.kmp.basic.Text(title, style = io.github.mangi.eta.ui.theme.EtaTheme.type.body)
+    Column {
+        top.yukonga.miuix.kmp.basic.Text(title, style = EtaTheme.type.body)
         if (detail.isNotBlank() && detail !in title) {
-            top.yukonga.miuix.kmp.basic.Text(detail, style = io.github.mangi.eta.ui.theme.EtaTheme.type.caption)
+            top.yukonga.miuix.kmp.basic.Text(detail, style = EtaTheme.type.caption)
         }
         if (detail.isNotBlank()) {
-            io.github.mangi.eta.ui.components.EtaButton(label, onClick = {
-                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(label, detail))
+            EtaButton(label, onClick = {
+                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText(label, detail))
             })
         }
     }

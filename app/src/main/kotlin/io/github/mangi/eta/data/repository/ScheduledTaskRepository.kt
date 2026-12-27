@@ -1,5 +1,8 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskChains
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
 import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskAlarmScheduler
@@ -94,11 +97,11 @@ internal object ScheduledTaskRepository {
         val thenId = task.thenTaskId?.takeIf { it.isNotBlank() }
         if (thenId != null) {
             val others = dao(context).allTasks().map { it.toDomain() }.filter { it.id != normalizedId }
-            val problem = io.github.mangi.eta.agent.scheduler.ScheduledTaskChains.checkLink(normalizedId, thenId,
+            val problem = ScheduledTaskChains.checkLink(normalizedId, thenId,
                 others + task.copy(id = normalizedId))
             if (problem != null) {
                 val ctx = resolveContext(context)
-                throw IllegalArgumentException(ctx?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskChains.problemText(it, problem) }
+                throw IllegalArgumentException(ctx?.let { ScheduledTaskChains.problemText(it, problem) }
                     ?: problem.toString())
             }
         }
@@ -148,7 +151,7 @@ internal object ScheduledTaskRepository {
             resolveContext(context)?.let { ScheduledTaskAlarmScheduler.syncNextAlarm(it) }
         }
         if (normalized.schedule.kind == ScheduledTaskTriggerKind.WIFI || existing?.schedule?.kind == ScheduledTaskTriggerKind.WIFI) {
-            resolveContext(context)?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.syncWifiWatchAsync(it, seedCurrent = true) }
+            resolveContext(context)?.let { ScheduledTaskEvents.syncWifiWatchAsync(it, seedCurrent = true) }
         }
         return normalized
     }
@@ -198,7 +201,7 @@ internal object ScheduledTaskRepository {
             dao(context).upsertTask(pointing.copy(thenTaskId = null).toEntity())
         }
         dao(context).deleteTask(taskId)
-        resolveContext(context)?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.syncWifiWatchAsync(it) }
+        resolveContext(context)?.let { ScheduledTaskEvents.syncWifiWatchAsync(it) }
         if (rescheduleAlarm) {
             resolveContext(context)?.let { ScheduledTaskAlarmScheduler.syncNextAlarm(it) }
         }
@@ -327,7 +330,7 @@ internal object ScheduledTaskRepository {
         recomputeAllSchedules: Boolean = false,
         rescheduleAlarm: Boolean = true,
         context: Context? = null,
-        isActiveRun: (String, String) -> Boolean = io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner::isRunActive,
+        isActiveRun: (String, String) -> Boolean = ScheduledTaskRunner::isRunActive,
     ) {
         val db = database(context)
         db.withTransaction {

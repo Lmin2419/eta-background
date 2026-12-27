@@ -1,5 +1,10 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.content.res.Configuration
+import android.view.KeyEvent
+import android.view.animation.PathInterpolator
+import androidx.core.view.WindowCompat
+import java.util.concurrent.Executors
 import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.core.compat.AppLanguage
 
@@ -57,7 +62,7 @@ import java.util.UUID
 
 /** Temporary task window opened by a notification, not a persistent overlay or a second card. */
 internal class TaskPreviewActivity : ComponentActivity() {
-    override fun attachBaseContext(base: android.content.Context) {
+    override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
@@ -107,7 +112,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         // 窗口大小不跟键盘变，由内容自己让开键盘（imePadding），画面缩放才是顺的。
         window.attributes = window.attributes.apply { y = dp(56); dimAmount = .18f; fitInsetsTypes = WindowInsets.Type.systemBars() }
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         picture = TaskPreviewImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = getString(R.string.preview_image_description)
@@ -128,7 +133,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         resize(animate = false)
         root.alpha = 0f
         root.translationY = if (ValueAnimator.areAnimatorsEnabled()) -dp(16).toFloat() else 0f
-        root.animate().alpha(1f).translationY(0f).setDuration(if (ValueAnimator.areAnimatorsEnabled()) 380 else 120).setInterpolator(android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1f)).start()
+        root.animate().alpha(1f).translationY(0f).setDuration(if (ValueAnimator.areAnimatorsEnabled()) 380 else 120).setInterpolator(PathInterpolator(0.05f, 0.7f, 0.1f, 1f)).start()
         updateControls()
     }
 
@@ -145,7 +150,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         if (::picture.isInitialized) picture.clearTouch()
     }
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         clearGesture(); invalidateFrame(preservePostInputWait = true)
         if (::picture.isInitialized) resize(animate = false)
@@ -533,8 +538,8 @@ internal class TaskPreviewActivity : ComponentActivity() {
     private var typedThisTime = false
     internal val typingActions = PreviewTypingActions(
         onSend = ::sendDraft,
-        onBackspace = { typeRemotely(RemoteKey.Press(android.view.KeyEvent.KEYCODE_DEL)) },
-        onEnter = { typeRemotely(RemoteKey.Press(android.view.KeyEvent.KEYCODE_ENTER)) },
+        onBackspace = { typeRemotely(RemoteKey.Press(KeyEvent.KEYCODE_DEL)) },
+        onEnter = { typeRemotely(RemoteKey.Press(KeyEvent.KEYCODE_ENTER)) },
         onClose = ::stopTyping,
     )
 
@@ -628,7 +633,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         private const val EDITOR_CHECK_MS = 100L
         private const val FRAME_WAIT_MS = 4_000L
         private const val MAX_REPEAT = 50
-        private val cleanup = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "preview-release").apply { isDaemon = true } }
+        private val cleanup = Executors.newSingleThreadExecutor { r -> Thread(r, "preview-release").apply { isDaemon = true } }
         fun pendingIntent(context: Context, task: TaskNotificationState, id: Int): PendingIntent = PendingIntent.getActivity(context, id,
             Intent(context, TaskPreviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .setData(Uri.Builder().scheme("eta-task").authority("preview").appendPath(task.runId).build())

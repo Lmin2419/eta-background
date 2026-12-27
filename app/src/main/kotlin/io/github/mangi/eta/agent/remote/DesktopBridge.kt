@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.remote
 
+import android.util.Base64
+import io.github.mangi.eta.core.AndroidAgentLogger
+import kotlinx.coroutines.CancellationException
 import io.github.mangi.eta.core.catchUnlessCancelled
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
@@ -84,7 +87,7 @@ internal object DesktopBridge {
     /** 这次连接收到了电脑共享的已读记录：未读以电脑为准，手机不再自己记。 */
     @Volatile private var readingLive = false
     /** 共享已读记录里各会话最近完成的轮次，看着会话时按它回执。 */
-    private val completedTurns = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val completedTurns = ConcurrentHashMap<String, Int>()
 
     private val _errors = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 16)
     /** 轮次外的会话错误：(sessionId, message)。 */
@@ -336,7 +339,7 @@ internal object DesktopBridge {
             saveCachedSessions(data)
         } catch (error: DesktopBridgeException) {
             _sessions.update { it.copy(loading = false, error = error.message) }
-        } catch (error: kotlinx.coroutines.CancellationException) {
+        } catch (error: CancellationException) {
             _sessions.update { it.copy(loading = false) }
             throw error
         }
@@ -526,7 +529,7 @@ internal object DesktopBridge {
         val raw = encodedRef.removePrefix(IMAGE_SCHEME)
         synchronized(imageCache) { imageCache[raw] }?.let { return it }
         val ref = catchUnlessCancelled {
-            Json.parseToJsonElement(String(android.util.Base64.decode(raw, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP))) as JsonObject
+            Json.parseToJsonElement(String(Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP))) as JsonObject
         }.getOrNull() ?: return null
         val result = catchUnlessCancelled { client.call("attachments.image", mapOf("ref" to ref), timeoutMs = 60_000).jsonObject }.getOrNull() ?: return null
         val media = result.string("mediaType") ?: "image/jpeg"
@@ -538,7 +541,7 @@ internal object DesktopBridge {
 
     /** 投影里图片附件的地址：`dsh-image:` + 附件引用 JSON 的 URL-safe base64。 */
     fun imageAddress(ref: JsonObject): String =
-        IMAGE_SCHEME + android.util.Base64.encodeToString(ref.toString().toByteArray(), android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP)
+        IMAGE_SCHEME + Base64.encodeToString(ref.toString().toByteArray(), Base64.URL_SAFE or Base64.NO_WRAP)
 
     const val IMAGE_SCHEME = "dsh-image:"
 
@@ -787,7 +790,7 @@ internal object DesktopBridge {
     /** 整个文件的字节（图片、PDF 预览用，电脑限 8MB）。 */
     suspend fun readBytes(sessionId: String, path: String): ByteArray {
         val data = client.call("workspace.bytes", mapOf("sessionId" to JsonPrimitive(sessionId), "path" to JsonPrimitive(path)), timeoutMs = 120_000).jsonObject
-        return android.util.Base64.decode(data.string("data").orEmpty(), android.util.Base64.DEFAULT)
+        return Base64.decode(data.string("data").orEmpty(), Base64.DEFAULT)
     }
 
     suspend fun searchFiles(sessionId: String, query: String): Pair<List<DesktopSearchMatch>, Boolean> =
@@ -824,11 +827,11 @@ internal object DesktopBridge {
             // 没有往前推进（空页，或最早一条不早于这次的起点）就算到头了，免得原地反复取同一页。
             val progressed = if (pageStart != null) pageStart < before else items.any { it.seq < before }
             flow.update { it.prependOlder(items, data.bool("hasMore") == true && progressed, pageStart) }
-        } catch (error: kotlinx.coroutines.CancellationException) {
+        } catch (error: CancellationException) {
             flow.update { it.copy(loadingOlder = false) }
             throw error
         } catch (error: Exception) {
-            io.github.mangi.eta.core.AndroidAgentLogger.warn("Desktop older history failed: ${error.javaClass.simpleName}")
+            AndroidAgentLogger.warn("Desktop older history failed: ${error.javaClass.simpleName}")
             flow.update { it.copy(loadingOlder = false, olderFailed = true) }
         }
     }
@@ -1060,7 +1063,7 @@ internal object DesktopBridge {
     /** 上次的会话列表：冷启动时先显示，连上电脑后立即被真实列表替换。 */
     private fun loadCachedSessions() {
         val file = cacheFile ?: return
-        val data = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(file.readText()).jsonObject }.getOrNull() ?: return
+        val data = runCatching { Json.parseToJsonElement(file.readText()).jsonObject }.getOrNull() ?: return
         val rows = (data["sessions"] as? JsonArray).orEmpty()
             .mapNotNull { (it as? JsonObject)?.let(DesktopBridgeProtocol::parseSessionRow) }
             // 缓存只恢复列表，主任务和子任务都等电脑重新确认，避免重开时闪过已完成的岛。

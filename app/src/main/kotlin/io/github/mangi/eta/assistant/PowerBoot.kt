@@ -1,5 +1,7 @@
 package io.github.mangi.eta.assistant
 
+import android.os.Bundle
+import io.github.mangi.eta.core.compat.AppLanguage
 import io.github.mangi.eta.agent.device.HarmonyContainer
 import android.Manifest
 import android.app.*
@@ -108,10 +110,10 @@ class PowerBootWorker(app: Context, params: WorkerParameters) : Worker(app, para
 class ReviewPowerActivity : Activity() {
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
-        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+        AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
     }
 
-    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AlertDialog.Builder(this).setTitle(R.string.native_assistant_title)
             .setMessage(R.string.power_assistant_attention)

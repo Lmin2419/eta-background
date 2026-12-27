@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -638,11 +639,11 @@ internal data class FileActivityPayload(
             bytes < 1024L -> "$bytes B"
             bytes < 1024L * 1024L -> {
                 val kb = bytes / 1024.0
-                if (kb >= 10) "${kb.toInt()} KB" else String.format(java.util.Locale.US, "%.1f KB", kb).replace(".0 KB", " KB")
+                if (kb >= 10) "${kb.toInt()} KB" else String.format(Locale.US, "%.1f KB", kb).replace(".0 KB", " KB")
             }
             else -> {
                 val mb = bytes / (1024.0 * 1024.0)
-                String.format(java.util.Locale.US, "%.1f MB", mb).replace(".0 MB", " MB")
+                String.format(Locale.US, "%.1f MB", mb).replace(".0 MB", " MB")
             }
         }
 

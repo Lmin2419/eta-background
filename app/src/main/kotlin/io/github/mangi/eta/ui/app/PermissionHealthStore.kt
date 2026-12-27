@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.app
 
+import android.app.NotificationManager
+import android.os.Build
+import io.github.mangi.eta.agent.device.AgentNotificationHistoryService
+import io.github.mangi.eta.agent.device.CalendarPermissions
+import io.github.mangi.eta.agent.tool.AgentPersonalContextTools
 import android.Manifest
 import android.app.AlarmManager
 import android.content.ComponentName
@@ -58,12 +63,12 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
     val appListEnabled = hasAppListAccess(context)
     val accessibilityEnabled = isAgentAccessibilityEnabled(context) || AgentAccessibilityService.isAvailable()
     val rootEnabled = RootAccess.isGranted
-    val notificationsEnabled = context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+    val notificationsEnabled = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
     val locationAccess = DeviceLocationProvider.accessState(context)
-    val notificationHistoryEnabled = io.github.mangi.eta.agent.device.AgentNotificationHistoryService.isEnabled(context)
-    val usageAccessEnabled = io.github.mangi.eta.agent.tool.AgentPersonalContextTools.hasUsageAccess(context)
+    val notificationHistoryEnabled = AgentNotificationHistoryService.isEnabled(context)
+    val usageAccessEnabled = AgentPersonalContextTools.hasUsageAccess(context)
     // 28.3（跟上游 a7586c9f）：原来散在定时任务、工作区、语音各自页面里的三项，这里统一看。
-    val exactAlarmEnabled = android.os.Build.VERSION.SDK_INT < 31 || runCatching {
+    val exactAlarmEnabled = Build.VERSION.SDK_INT < 31 || runCatching {
         context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
     }.getOrDefault(false)
     val allFilesEnabled = runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
@@ -97,14 +102,14 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
                 id = "calendar",
                 title = context.getString(R.string.ui_misc_perm_calendar_title),
                 summary = context.getString(R.string.ui_misc_perm_calendar_summary),
-                status = if (io.github.mangi.eta.agent.device.CalendarPermissions.granted(context, true)) PermissionStatusUi.Available else PermissionStatusUi.Missing,
-                primaryActionLabel = if (io.github.mangi.eta.agent.device.CalendarPermissions.granted(context, true)) null else context.getString(R.string.ui_misc_perm_action_authorize),
+                status = if (CalendarPermissions.granted(context, true)) PermissionStatusUi.Available else PermissionStatusUi.Missing,
+                primaryActionLabel = if (CalendarPermissions.granted(context, true)) null else context.getString(R.string.ui_misc_perm_action_authorize),
             ),
             PermissionHealthItemUi(
                 id = "notification_policy",
                 title = context.getString(R.string.ui_misc_perm_dnd_title),
                 summary = context.getString(R.string.ui_misc_perm_dnd_summary),
-                status = if (context.getSystemService(android.app.NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true) PermissionStatusUi.Available else PermissionStatusUi.Missing,
+                status = if (context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true) PermissionStatusUi.Available else PermissionStatusUi.Missing,
                 primaryActionLabel = context.getString(R.string.action_settings),
             ),
             PermissionHealthItemUi(
@@ -161,7 +166,7 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
                 status = if (notificationsEnabled) PermissionStatusUi.Available else PermissionStatusUi.Disabled,
                 primaryActionLabel = context.getString(R.string.state_ui_go_to_settings_1f2998),
             ),
-            if (android.os.Build.VERSION.SDK_INT < 31) null else PermissionHealthItemUi(
+            if (Build.VERSION.SDK_INT < 31) null else PermissionHealthItemUi(
                 id = "exact_alarm",
                 title = context.getString(R.string.permission_exact_alarm_title),
                 summary = context.getString(R.string.permission_exact_alarm_summary),

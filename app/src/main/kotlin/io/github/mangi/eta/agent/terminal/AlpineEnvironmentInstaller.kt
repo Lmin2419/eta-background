@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.terminal
 
+import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
+import java.io.IOException
 import android.content.Context
 import android.os.Build
 import io.github.mangi.eta.R
@@ -101,7 +103,7 @@ internal class AlpineEnvironmentInstaller(
         if (AlpineEnvironmentPaths.rootfsReady(rootfs.absolutePath)) {
             return@withContext AlpineInstallResult.AlreadyReady
         }
-        io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository.selectBackend(
+        LinuxEnvironmentSettingsRepository.selectBackend(
             LinuxDistribution.ALPINE, LinuxEnvironmentPaths.backendOf(rootfs.absolutePath),
         )
         val artifact = artifactForAbis(Build.SUPPORTED_ABIS.toList())
@@ -132,7 +134,7 @@ internal class AlpineEnvironmentInstaller(
             }
         } catch (failure: RootlessInstallFailure) {
             return@withContext AlpineInstallResult.Failed(AlpineInstallStage.EXTRACTING, failure.code, failure.message)
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             return@withContext AlpineInstallResult.Failed(AlpineInstallStage.EXTRACTING, "INSTALL_IO_FAILED", "安装文件无法读写，请检查内部存储空间并重试")
         } catch (_: IllegalArgumentException) {
             return@withContext AlpineInstallResult.Failed(AlpineInstallStage.EXTRACTING, "INVALID_ARCHIVE", "环境归档无效或包含不安全路径，请重新下载后重试")

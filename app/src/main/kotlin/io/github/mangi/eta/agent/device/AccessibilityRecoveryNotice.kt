@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.device
 
+import io.github.mangi.eta.assistant.VolumeShortcut
 import android.Manifest
 import android.app.Notification
 import androidx.core.content.edit
@@ -41,7 +42,7 @@ internal object AccessibilityRecoveryNotice {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
         val review = PendingIntent.getActivity(context, NOTICE, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val message = context.getString(if (io.github.mangi.eta.assistant.VolumeShortcut.serviceSelected(context))
+        val message = context.getString(if (VolumeShortcut.serviceSelected(context))
             R.string.power_vol_lost else R.string.device_accessibility_lost)
         manager.notify(NOTICE, Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)

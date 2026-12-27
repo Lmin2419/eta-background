@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.markdown
 
+import androidx.compose.foundation.layout.PaddingValues
+import io.github.mangi.eta.ui.theme.EtaMotion
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -56,7 +59,7 @@ internal fun LazyStaticMarkdown(
     content: String,
     tone: MarkdownTone,
     modifier: Modifier = Modifier,
-    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val style = rememberMarkdownStyle(tone)
     val document = produceState(
@@ -88,7 +91,7 @@ internal fun StreamingMarkdown(
 ) {
     val style = rememberMarkdownStyle(tone)
     // 思考紧跟已收到的增量，避免高速思考先排版占位、再受正文逐字速度限制而积压。
-    val reduced = io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion
+    val reduced = EtaTheme.motion.reduceMotion
     val reveal = state.revealCoordinator.takeIf { tone == MarkdownTone.Answer && !reduced }
     val snapshot = state.snapshot
     val currentContent by rememberUpdatedState(content)
@@ -125,7 +128,7 @@ internal fun StreamingMarkdown(
         if (reveal != null && !reveal.drained.value) {
             reveal.drained.filter { it }.first()
             // Allow the final fading glyphs to settle before swapping in static content.
-            kotlinx.coroutines.delay(io.github.mangi.eta.ui.theme.EtaMotion.StreamSettleMillis.toLong())
+            kotlinx.coroutines.delay(EtaMotion.StreamSettleMillis.toLong())
         }
         if (isStreamingMarkdownTargetComplete(
                 currentContent,

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.scheduler
 
+import android.os.Build
 import io.github.mangi.eta.core.catchUnlessCancelled
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -45,7 +46,7 @@ internal object ScheduledTaskAlarmScheduler {
         }
 
         val triggerAt = maxOf(nextRunAt, nowMs + MIN_FUTURITY_MS)
-        val canExact = android.os.Build.VERSION.SDK_INT < 31 || catchUnlessCancelled { alarmManager.canScheduleExactAlarms() }.getOrElse {
+        val canExact = Build.VERSION.SDK_INT < 31 || catchUnlessCancelled { alarmManager.canScheduleExactAlarms() }.getOrElse {
             AndroidAgentLogger.warn("Exact alarm check failed: type=${it.safeLogType()}")
             false
         }

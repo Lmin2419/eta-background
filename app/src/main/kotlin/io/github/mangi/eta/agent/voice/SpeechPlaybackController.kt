@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import kotlinx.coroutines.TimeoutCancellationException
 import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -149,7 +150,7 @@ internal class SpeechPlaybackController(
                     finished()
                 }
             } catch (error: Exception) {
-                if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
+                if (error is CancellationException && error !is TimeoutCancellationException) throw error
                 if (session == generation) {
                     val failure = error.speechFailure()
                     AndroidAgentLogger.warn("Eta speech playback failed: code=${failure.code} type=${error.javaClass.simpleName}")
@@ -205,7 +206,7 @@ internal class SpeechPlaybackController(
                         queue.send(SpeechQueueItem.ChunkEnd)
                         streamed = true
                     } catch (error: Exception) {
-                        if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
+                        if (error is CancellationException && error !is TimeoutCancellationException) throw error
                         val failureCode = error.speechFailure().code
                         if (streamed || failureCode in NON_FALLBACK_STREAM_ERRORS) throw error
                         AndroidAgentLogger.warn("Eta speech stream unavailable, using segments: code=$failureCode")

@@ -1,6 +1,9 @@
 package io.github.mangi.eta.ui.components
 
 
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextDecoration
+import io.github.mangi.eta.agent.tool.PlanTool
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -226,7 +229,7 @@ internal fun TurnProcessRow(summary: TurnProcessSummary, expanded: Boolean, onCl
         append(label)
         if (failed) {
             append(" · ")
-            pushStyle(androidx.compose.ui.text.SpanStyle(color = danger))
+            pushStyle(SpanStyle(color = danger))
             append(failedText)
             pop()
         }
@@ -245,7 +248,7 @@ internal fun TurnProcessRow(summary: TurnProcessSummary, expanded: Boolean, onCl
         Spacer(modifier = Modifier.width(WorkGutterGap))
         Text(text, style = EtaTheme.type.footnote,
             color = EtaTheme.colors.textTertiary,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         ExpandChevron(expanded = expanded,
             contentDescription = stringResource(if (expanded) R.string.work_collapse else R.string.work_expand),
             modifier = Modifier.padding(start = 4.dp, end = 8.dp))
@@ -280,13 +283,13 @@ private fun AgentWorkStepNode(
 ) {
     // 17.3 计划清单：update_plan 不当普通工具行画，只画最新一版清单。
     val plan = when (step) {
-        is AgentWorkStep.ToolGroup -> step.calls.last().takeIf { step.toolName == io.github.mangi.eta.agent.tool.PlanTool.NAME }
-        is AgentWorkStep.Single -> (step.message as? ToolActivityMessageUi)?.takeIf { it.toolName == io.github.mangi.eta.agent.tool.PlanTool.NAME }
+        is AgentWorkStep.ToolGroup -> step.calls.last().takeIf { step.toolName == PlanTool.NAME }
+        is AgentWorkStep.Single -> (step.message as? ToolActivityMessageUi)?.takeIf { it.toolName == PlanTool.NAME }
         else -> null
     }
     if (plan != null) {
         WorkTimelineNode(icon = iconForTool(plan.toolName), tone = WorkNodeTone.Done, isLast = isLast) {
-            PlanChecklist(io.github.mangi.eta.agent.tool.PlanTool.fromSummary(plan.argumentsSummary))
+            PlanChecklist(PlanTool.fromSummary(plan.argumentsSummary))
         }
         return
     }
@@ -503,38 +506,38 @@ private val WorkNodeSize: Dp = 20.dp
 
 /** 17.3 计划清单：每步一行，完成打勾（划掉变淡）、进行中用强调色、跳过的划掉；顶上一行「计划 · 已完成 k / n」。 */
 @Composable
-internal fun PlanChecklist(steps: List<io.github.mangi.eta.agent.tool.PlanTool.Step>, modifier: Modifier = Modifier) {
+internal fun PlanChecklist(steps: List<PlanTool.Step>, modifier: Modifier = Modifier) {
     if (steps.isEmpty()) return
-    val done = steps.count { it.status == io.github.mangi.eta.agent.tool.PlanTool.Status.DONE ||
-        it.status == io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED }
+    val done = steps.count { it.status == PlanTool.Status.DONE ||
+        it.status == PlanTool.Status.SKIPPED }
     Column(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.plan_header, done, steps.size), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         steps.forEach { step ->
             val status = step.status
-            val accent = status == io.github.mangi.eta.agent.tool.PlanTool.Status.DOING
-            val finished = status == io.github.mangi.eta.agent.tool.PlanTool.Status.DONE ||
-                status == io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED
+            val accent = status == PlanTool.Status.DOING
+            val finished = status == PlanTool.Status.DONE ||
+                status == PlanTool.Status.SKIPPED
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(
                     when (status) {
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.DONE -> EtaSymbols.CheckCircle
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.DOING -> EtaSymbols.PlayCircle
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED -> EtaSymbols.DoNotDisturbOn
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.TODO -> EtaSymbols.RadioButtonUnchecked
+                        PlanTool.Status.DONE -> EtaSymbols.CheckCircle
+                        PlanTool.Status.DOING -> EtaSymbols.PlayCircle
+                        PlanTool.Status.SKIPPED -> EtaSymbols.DoNotDisturbOn
+                        PlanTool.Status.TODO -> EtaSymbols.RadioButtonUnchecked
                     },
                     contentDescription = stringResource(when (status) {
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.DONE -> R.string.plan_status_done
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.DOING -> R.string.plan_status_doing
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED -> R.string.plan_status_skipped
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.TODO -> R.string.plan_status_todo
+                        PlanTool.Status.DONE -> R.string.plan_status_done
+                        PlanTool.Status.DOING -> R.string.plan_status_doing
+                        PlanTool.Status.SKIPPED -> R.string.plan_status_skipped
+                        PlanTool.Status.TODO -> R.string.plan_status_todo
                     }),
                     modifier = Modifier.size(16.dp),
                     tint = if (accent) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
                 )
                 Text(step.text, style = EtaTheme.type.subhead,
                     color = when { accent -> EtaTheme.colors.textPrimary; finished -> EtaTheme.colors.textSecondary; else -> EtaTheme.colors.textPrimary },
-                    textDecoration = if (status == io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED)
-                        androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                    textDecoration = if (status == PlanTool.Status.SKIPPED)
+                        TextDecoration.LineThrough else null)
             }
         }
     }

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.components.EtaContextMenu
+import io.github.mangi.eta.ui.components.EtaMenuItem
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -263,9 +265,9 @@ private fun BrowserOverflowMenu(items: List<BrowserMenuItem>) {
             onClick = { anchor.open { expanded = true } },
         )
     }
-    io.github.mangi.eta.ui.components.EtaContextMenu(expanded, onDismiss = { expanded = false }, couiAnchor = anchor) {
+    EtaContextMenu(expanded, onDismiss = { expanded = false }, couiAnchor = anchor) {
         items.forEach { item ->
-            io.github.mangi.eta.ui.components.EtaMenuItem(item.text, item.onClick, enabled = item.enabled,
+            EtaMenuItem(item.text, item.onClick, enabled = item.enabled,
                 destructive = item.destructive, icon = item.icon)
         }
     }

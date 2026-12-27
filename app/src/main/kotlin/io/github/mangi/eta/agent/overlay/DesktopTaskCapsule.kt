@@ -1,5 +1,9 @@
 package io.github.mangi.eta.agent.overlay
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -98,7 +102,7 @@ internal fun DesktopTaskCapsule(
     fullscreen: Boolean = rememberFullscreen(),
     onTucked: (Boolean) -> Unit = {},
     /** 岛的窗口里看得见的几块。 */
-    onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
+    onIslandTouchable: (List<IntRect>) -> Unit = {},
     pending: DesktopIslandPrompt? = null,
     onHide: (() -> Unit)? = null,
 ) {
@@ -114,8 +118,8 @@ internal fun DesktopTaskCapsule(
     val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
     val label = desktopCapsuleLabel(tasks)
     if (island != null) {
-        val host = androidx.compose.ui.platform.LocalView.current
-        val resources = androidx.compose.ui.platform.LocalResources.current
+        val host = LocalView.current
+        val resources = LocalResources.current
         val haptic = LocalHapticFeedback.current
         LaunchedEffect(prompt?.requestId) {
             if (prompt != null && part != CapsulePart.Card) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -239,7 +243,7 @@ private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String
 }
 
 /** 灵动岛上写什么：右边是几个任务（只有一个就不写），滴下来的是会话标题。 */
-internal fun desktopIslandCopy(resources: android.content.res.Resources, tasks: List<DesktopCapsuleTask>): IslandCopy {
+internal fun desktopIslandCopy(resources: Resources, tasks: List<DesktopCapsuleTask>): IslandCopy {
     val one = tasks.singleOrNull()?.title
     val many = resources.getString(R.string.desktop_capsule_many, tasks.size)
     return IslandCopy(

@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,9 +88,9 @@ internal fun TaskCompletionCard(
             }
             var played by rememberSaveable(runId, answer?.id, outcome) { mutableStateOf(false) }
             val entry = remember(runId, answer?.id, outcome) {
-                androidx.compose.animation.core.Animatable(if (played || motion.reduceMotion) 1f else 0f)
+                Animatable(if (played || motion.reduceMotion) 1f else 0f)
             }
-            androidx.compose.runtime.LaunchedEffect(entry, motion.reduceMotion) {
+            LaunchedEffect(entry, motion.reduceMotion) {
                 if (previewProgress == null) {
                     played = true
                     if (motion.reduceMotion) entry.snapTo(1f)
@@ -96,7 +101,7 @@ internal fun TaskCompletionCard(
             StepTrack(Modifier.size(20.dp), tint, outcome == RunPerformanceSummary.Outcome.FAILED,
                 fraction, fraction, stopped = outcome == RunPerformanceSummary.Outcome.STOPPED)
             Text(headline, style = EtaTheme.type.title3, color = EtaTheme.colors.textPrimary,
-                maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         if (runId != null) CompletionEvidence(
             runId, sources.isNotEmpty(), expanded,
@@ -122,7 +127,7 @@ internal fun TaskCompletionCard(
         Text(
             stringResource(if (expanded) R.string.completion_hide_details else R.string.completion_show_details),
             style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
-            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = !expanded }
+            modifier = Modifier.clickable(role = Role.Button) { expanded = !expanded }
                 .padding(vertical = 12.dp),
         )
         if (expanded) {
@@ -144,10 +149,10 @@ internal fun TaskCompletionCard(
 @Composable
 internal fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
     val colors = EtaTheme.colors
-    Box(Modifier.clip(EtaTheme.shapes.radiusFull).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+    Box(Modifier.clip(EtaTheme.shapes.radiusFull).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
         .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         Text(stringResource(label), style = EtaTheme.type.footnote, color = if (enabled) colors.textPrimary else colors.textTertiary,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.background(colors.controlFill, EtaTheme.shapes.radiusFull).padding(horizontal = 14.dp, vertical = 9.dp))
     }
 }
@@ -155,20 +160,20 @@ internal fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
 /** 卡片里的一件成果（文件、生成的图片、截图）：灰底一行，左边图标、右边箭头，点开看。 */
 @Composable
 internal fun CardAttachmentRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     fileName: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = EtaTheme.colors
     Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)
-        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        .clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, null, Modifier.size(20.dp), tint = colors.textSecondary)
         Text(label, Modifier.weight(1f), style = EtaTheme.type.subhead, color = colors.textPrimary,
             maxLines = if (fileName) 1 else 2,
-            overflow = if (fileName) androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis
-                else androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            overflow = if (fileName) TextOverflow.MiddleEllipsis
+                else TextOverflow.Ellipsis)
         Icon(EtaSymbols.ChevronRight, null, Modifier.size(16.dp), tint = colors.textTertiary)
     }
 }

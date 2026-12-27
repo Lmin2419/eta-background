@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.device
 
+import io.github.mangi.eta.assistant.PowerKeyAdapterSettings
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -26,7 +27,7 @@ internal object VendorSettings {
 
     fun property(name: String): String {
         if (BuildConfig.DEBUG && name == VIVO_VERSION) testVersion?.let { return it }
-        return io.github.mangi.eta.assistant.PowerKeyAdapterSettings.property(name)
+        return PowerKeyAdapterSettings.property(name)
     }
 
     fun isVivo(

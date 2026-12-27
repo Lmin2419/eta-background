@@ -1,5 +1,9 @@
 package io.github.mangi.eta.agent.voice
 
+import android.os.Build
+import android.os.SystemClock
+import android.speech.SpeechRecognizer
+import kotlinx.coroutines.TimeoutCancellationException
 import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -98,7 +102,7 @@ internal class SpeechInputController(
                         val capture = mutableState.value
                         if (capture.phase == EtaSpeechPhase.IDLE || capture.phase == EtaSpeechPhase.RECOGNIZING) break
                         if (capture.phase == EtaSpeechPhase.LISTENING) {
-                            val now = android.os.SystemClock.elapsedRealtime()
+                            val now = SystemClock.elapsedRealtime()
                             pause.update(now, capture.level, capture.preview)
                             if (pause.complete(now)) { finish(); break }
                         }
@@ -161,7 +165,7 @@ internal class SpeechInputController(
                     if (generation == session) complete(final)
                 }
             } catch (error: Exception) {
-                if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
+                if (error is CancellationException && error !is TimeoutCancellationException) throw error
                 if (generation == session) {
                     val failure = error.speechFailure()
                     AndroidAgentLogger.warn("Eta speech recognition failed: code=${failure.code} type=${error.javaClass.simpleName}")
@@ -210,7 +214,7 @@ internal class SpeechInputController(
         return try {
             refiner.refine(text)
         } catch (error: Exception) {
-            if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
+            if (error is CancellationException && error !is TimeoutCancellationException) throw error
             val failure = error.speechFailure()
             AndroidAgentLogger.warn("Eta speech refine skipped: code=${failure.code} type=${error.javaClass.simpleName}")
             text
@@ -240,8 +244,8 @@ internal class SpeechInputController(
                 if (generation == session) { lease?.close(); lease = null }
                 val unusable = issue.kind == EtaSpeechIssueKind.NO_SERVICE ||
                     issue.kind == EtaSpeechIssueKind.SERVICE_TIMEOUT ||
-                    issue.errorCode == android.speech.SpeechRecognizer.ERROR_CLIENT ||
-                    (android.os.Build.VERSION.SDK_INT >= 31 && issue.errorCode == android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED)
+                    issue.errorCode == SpeechRecognizer.ERROR_CLIENT ||
+                    (Build.VERSION.SDK_INT >= 31 && issue.errorCode == SpeechRecognizer.ERROR_SERVER_DISCONNECTED)
                 update { SpeechInputState(error = context.getString(speechIssueMessage(issue)), systemIssue = issue,
                     downloadAvailable = issue.kind == EtaSpeechIssueKind.DOWNLOAD_AVAILABLE,
                     systemDialogAvailable = unusable && SystemSpeechRecognizer.dialogAvailable(context)) }

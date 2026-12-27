@@ -1,5 +1,10 @@
 package io.github.mangi.eta.agent.device
 
+import android.graphics.Bitmap
+import android.os.Looper
+import android.util.Base64
+import io.github.mangi.eta.agent.device.adb.WirelessAdb
+import java.io.ByteArrayOutputStream
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -306,11 +311,11 @@ internal class RootShellDeviceController(
         }
         if (rootAvailable()) return inputCommand(command, tool, ::retry)
         // 仅在无障碍明确没提交手势、无线调试已配对且开着时走一次 shell。不自动开调试。
-        if (layout == null || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return rejected
+        if (layout == null || Looper.myLooper() == Looper.getMainLooper()) return rejected
         var sent = false
         val anchor = service.currentUiActivitySequence()
         val shell = try {
-            io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
+            WirelessAdb.whenConnected(service) { connection ->
                 if (commands.isClosing || Thread.currentThread().isInterrupted ||
                     AgentAccessibilityService.current() !== service || service.inputLayout() != layout) return@whenConnected null
                 sent = true
@@ -374,7 +379,7 @@ internal class RootShellDeviceController(
             if (rootAvailable()) {
                 ready() && commands.runSuText(command, timeoutSeconds = 3).exitCode == 0
             } else {
-                io.github.mangi.eta.agent.device.adb.WirelessAdb.whenConnected(service) { connection ->
+                WirelessAdb.whenConnected(service) { connection ->
                     ready() && connection.shell(command, timeoutMs = 3_000).exitCode == 0
                 }
             }
@@ -815,13 +820,13 @@ internal class RootShellDeviceController(
         try {
             if (!capture.complete || !service.matchesForegroundWindow(pkg, window)) return null
             val scale = minOf(1.0, 960.0 / maxOf(bitmap.width, bitmap.height))
-            val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap, maxOf(1, (bitmap.width * scale).toInt()),
+            val scaled = Bitmap.createScaledBitmap(bitmap, maxOf(1, (bitmap.width * scale).toInt()),
                 maxOf(1, (bitmap.height * scale).toInt()), true)
             try {
-                val bytes = java.io.ByteArrayOutputStream()
-                scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, bytes)
+                val bytes = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 78, bytes)
                 if (bytes.size() > 220_000) return null
-                return JSONObject().put("image", android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP))
+                return JSONObject().put("image", Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP))
                     .put("width", scaled.width).put("height", scaled.height)
             } finally { if (scaled !== bitmap) scaled.recycle() }
         } finally { bitmap.recycle() }

@@ -1,5 +1,12 @@
 package io.github.mangi.eta.ui.components
 
+import android.view.View
+import androidx.compose.animation.core.AnimationVector3D
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.platform.LocalView
+import java.util.WeakHashMap
 import io.github.mangi.eta.ui.theme.EtaArtworkColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -125,8 +132,8 @@ private fun PawMood.step(far: Boolean): PawStep = when (this) {
     PawMood.Blocked -> if (far) PawStep(345f, 275f, 83f) else PawStep(162f, 255f, -83f)
 }
 
-private val StepConverter = androidx.compose.animation.core.TwoWayConverter<PawStep, androidx.compose.animation.core.AnimationVector3D>(
-    { androidx.compose.animation.core.AnimationVector3D(it.x, it.y, it.angle) },
+private val StepConverter = TwoWayConverter<PawStep, AnimationVector3D>(
+    { AnimationVector3D(it.x, it.y, it.angle) },
     { PawStep(it.v1, it.v2, it.v3) },
 )
 
@@ -167,7 +174,7 @@ private fun DrawScope.footstep(step: PawStep, far: Boolean, mood: PawMood, phase
 }
 
 // 同一窗口同时出现多个等待位置时，只让第一对循环。弱键与值均不持有窗口。
-private val walkers = java.util.WeakHashMap<android.view.View, androidx.compose.runtime.snapshots.SnapshotStateList<Any>>()
+private val walkers = WeakHashMap<View, SnapshotStateList<Any>>()
 
 @Composable
 internal fun EtaPawPair(
@@ -177,13 +184,13 @@ internal fun EtaPawPair(
     animate: Boolean = true,
 ) {
     val motion = EtaTheme.motion
-    val view = androidx.compose.ui.platform.LocalView.current.rootView
+    val view = LocalView.current.rootView
     val queue = remember(view) { walkers.getOrPut(view) { androidx.compose.runtime.mutableStateListOf() } }
     val token = remember { Any() }
     val viewport = rememberLoopViewport()
     val running = animate && viewport.visible && !motion.reduceMotion &&
         (mood == PawMood.Thinking || mood == PawMood.Working || mood == PawMood.Listening)
-    androidx.compose.runtime.DisposableEffect(queue, running) {
+    DisposableEffect(queue, running) {
         if (running) queue.add(token)
         onDispose { queue.remove(token) }
     }

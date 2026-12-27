@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import android.os.PowerManager
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.geometry.Size
 import android.view.Surface
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -47,7 +50,7 @@ internal fun EtaAssistantGlow(
     val motion = EtaTheme.motion
     val dark = EtaTheme.colors.isDark
     val context = LocalContext.current
-    val saving = remember(context) { context.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode }
+    val saving = remember(context) { context.getSystemService(PowerManager::class.java).isPowerSaveMode }
     val origin = voiceLaunchPoint(LocalView.current.display?.rotation ?: Surface.ROTATION_0)
     val still = motion.reduceMotion || saving
     val density = LocalDensity.current
@@ -57,7 +60,7 @@ internal fun EtaAssistantGlow(
     val awake by rememberUpdatedState(active)
     LaunchedEffect(Unit) {
         if (!still) {
-            landing.animateTo(1f, tween(motion.long, easing = androidx.compose.animation.core.LinearEasing))
+            landing.animateTo(1f, tween(motion.long, easing = LinearEasing))
             // 光收住再交接输入焦点。短暂停留不用帧时钟，退出会取消等待。
             kotlinx.coroutines.delay(motion.short.toLong())
         }
@@ -91,7 +94,7 @@ internal fun EtaAssistantGlow(
         val rx = radius + (size.width.coerceAtMost(640.dp.toPx()) * .60f - radius) * spreading
         val ry = radius + (16.dp.toPx() * (1f + volume) - radius) * spreading
         withTransform({ translate(x, y); scale(rx, ry, Offset.Zero) }) {
-            drawRect(spot, Offset(-1f, -1f), androidx.compose.ui.geometry.Size(2f, 2f),
+            drawRect(spot, Offset(-1f, -1f), Size(2f, 2f),
                 alpha = alpha * (.9f + volume * .1f))
         }
     }

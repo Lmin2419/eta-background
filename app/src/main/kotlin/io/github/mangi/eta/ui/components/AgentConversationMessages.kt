@@ -1,5 +1,14 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
+import io.github.mangi.eta.ui.artifact.ArtifactHistory
+import io.github.mangi.eta.ui.artifact.LocalRevisions
+import io.github.mangi.eta.ui.artifact.Revisions
+import kotlinx.coroutines.Dispatchers
+import org.json.JSONObject
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -109,7 +118,7 @@ internal fun AgentConversationMessages(
     modifier: Modifier = Modifier,
 ) {
     val uiMotion = EtaTheme.motion
-    val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
+    val preset = LocalAppearanceSettings.current.themePreset
     // 19 号方案：手记不再按问题分页、看板不再在顶部挂执行记录——四套主题的对话页都从头到尾连续显示，
     // 主题只换消息样式和间距。
     val pageStart = 0
@@ -122,15 +131,15 @@ internal fun AgentConversationMessages(
     val turnBoundaryIds = LocalTurnBoundaryIds.current
     val previousCompleted = remember { arrayOf(emptyList<AgentChatMessageUi>()) }
     val completed = remember(pageMessages) {
-        io.github.mangi.eta.ui.artifact.ArtifactHistory.completedWindow(pageMessages, previousCompleted[0])
+        ArtifactHistory.completedWindow(pageMessages, previousCompleted[0])
     }
     if (previousCompleted[0] !== completed) SideEffect { previousCompleted[0] = completed }
     val revisions by androidx.compose.runtime.produceState(
-        initialValue = emptyMap<String, io.github.mangi.eta.ui.artifact.Revisions>(),
+        initialValue = emptyMap<String, Revisions>(),
         key1 = completed,
     ) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            io.github.mangi.eta.ui.artifact.ArtifactHistory.groups(completed)
+        value = kotlinx.coroutines.withContext(Dispatchers.Default) {
+            ArtifactHistory.groups(completed)
         }
     }
     val rawTimelineEntries = remember(pageMessages) {
@@ -139,7 +148,7 @@ internal fun AgentConversationMessages(
     SideEffect { previousTimelineEntries[0] = rawTimelineEntries }
     // 09 第二期 2.1：已完成的回合，最终回答之前的思考与步骤收成一行（外观设置可关）。
     // 下面的滚动定位、历史翻页、列表条目都用折叠后的同一个列表，条目 key 保持稳定。
-    val foldProcess = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.foldFinishedProcess && !assistantOverlay
+    val foldProcess = LocalAppearanceSettings.current.foldFinishedProcess && !assistantOverlay
     var expandedTurns by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(emptySet<String>()) }
     val previousFolded = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
     val timelineEntries = remember(rawTimelineEntries, pageStreaming, expandedTurns, foldProcess, turnBoundaryIds) {
@@ -223,7 +232,7 @@ internal fun AgentConversationMessages(
     // 能停在顶部。回复长到超过一屏时撤掉空白（它在屏幕外，撤掉不会跳），之后由用户自己滚动。
     var pinnedKey by remember { mutableStateOf<String?>(null) }
     var handledPinRequest by remember { mutableIntStateOf(pinTurnRequest) }
-    val lastUserKey = timelineEntries.lastOrNull { (it as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi }?.key
+    val lastUserKey = timelineEntries.lastOrNull { (it as? AgentTimelineEntry.Message)?.message is UserMessageUi }?.key
     LaunchedEffect(pinTurnRequest, lastUserKey) {
         if (pinTurnRequest == handledPinRequest || lastUserKey == null) return@LaunchedEffect
         handledPinRequest = pinTurnRequest
@@ -470,7 +479,7 @@ internal fun AgentConversationMessages(
     }
 
     val chrome = LocalEtaChrome.current
-    val chromeRange = with(androidx.compose.ui.platform.LocalDensity.current) { 140.dp.toPx() }
+    val chromeRange = with(LocalDensity.current) { 140.dp.toPx() }
     val chromeScroll = remember(chrome, chromeRange) {
         if (chrome == null) Modifier else Modifier.nestedScroll(chrome.connection(chromeRange))
     }
@@ -479,7 +488,7 @@ internal fun AgentConversationMessages(
     // afterContentPadding，确保跟到底部时最后一行停在输入器上方。
     val find = LocalChatFind.current
     val findId = find?.pending
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     LaunchedEffect(findId, messageStartIndex, historyLoadState, pageStart, timelineEntries, isStreaming, editTargetMessageId) {
         val id = findId ?: return@LaunchedEffect
         onBottomAnchorChanged(false)
@@ -520,16 +529,16 @@ internal fun AgentConversationMessages(
     }
     Box(modifier.clipToBounds()) {
         val separation = when (preset) {
-            io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> 18.dp
-            io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> 8.dp
-            io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY -> 20.dp
+            AppearanceThemePreset.CELADON -> 18.dp
+            AppearanceThemePreset.TIDE -> 8.dp
+            AppearanceThemePreset.MULBERRY -> 20.dp
             else -> 12.dp
         }
         LazyColumn(
             state = scrollState,
             verticalArrangement = Arrangement.spacedBy(separation),
             modifier = Modifier
-                .align(Alignment.TopCenter).widthIn(max = if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) 600.dp else 640.dp).fillMaxSize()
+                .align(Alignment.TopCenter).widthIn(max = if (preset == AppearanceThemePreset.MULBERRY) 600.dp else 640.dp).fillMaxSize()
                 .scrollEndHaptic()
                 .nestedScroll(historyPaging.scrollConnection)
                 .then(chromeScroll)
@@ -554,21 +563,21 @@ internal fun AgentConversationMessages(
                 key = { _, entry -> entry.key },
                 contentType = { _, entry -> entry.contentType() },
             ) { index, entry ->
-                val sent = (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi
+                val sent = (entry as? AgentTimelineEntry.Message)?.message is UserMessageUi
                 val fresh = remember(entry.key) { entry.key in freshTimelineKeys }
                 val startsTurn = index > 0 && sent
                 val padding = if (startsTurn) Modifier.padding(top = 12.dp) else Modifier
                 // Historical rows never animate placement or exit. Avoid a lazy animation
                 // node and a tween per row recreated at each viewport boundary.
                 val arrival = if (!fresh || sent) padding else {
-                    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+                    val motion = EtaTheme.motion
                     padding.animateItem(
                         fadeInSpec = tween(durationMillis = motion.medium, easing = motion.emphasizedDecelerate),
                         placementSpec = null, fadeOutSpec = null,
                     ).etaRiseIn(true)
                 }
                 val itemModifier = if (find?.highlight == entry.key) {
-                    arrival.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
+                    arrival.background(EtaTheme.colors.accentSoft)
                 } else arrival
                 when (entry) {
                     is AgentTimelineEntry.Message -> {
@@ -579,7 +588,7 @@ internal fun AgentConversationMessages(
                                 sentFromComposer = fresh && sent,
                                 completionAnswer = if (message is SystemNoticeMessageUi && message.code == SystemNoticeCode.RunPerformance) {
                                     val answerId = remember(message.detail) {
-                                        runCatching { org.json.JSONObject(message.detail.orEmpty()).optString("answer_id") }.getOrNull()
+                                        runCatching { JSONObject(message.detail.orEmpty()).optString("answer_id") }.getOrNull()
                                     }
                                     messageIndex[answerId]
                                 } else null,
@@ -651,8 +660,8 @@ internal fun AgentConversationMessages(
                         assistantOverlay = assistantOverlay,
                         modifier = Modifier.animateItem(
                             fadeInSpec = tween(
-                                durationMillis = io.github.mangi.eta.ui.theme.EtaTheme.motion.medium,
-                                easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.emphasizedDecelerate,
+                                durationMillis = EtaTheme.motion.medium,
+                                easing = EtaTheme.motion.emphasizedDecelerate,
                             ),
                             placementSpec = null,
                             // 首个助手输出到达时立即让位，不和新出现的正文叠在一起。
@@ -702,7 +711,7 @@ internal fun AgentConversationMessages(
             IconButton(
                 modifier = Modifier.etaGlass(CircleShape, elevation = EtaElevation.E2, useLocalBackdrop = false).drawWithContent {
                     drawContent()
-                    if (unread) drawCircle(etaAccent, 3.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width - 3.dp.toPx(), 3.dp.toPx()))
+                    if (unread) drawCircle(etaAccent, 3.dp.toPx(), Offset(size.width - 3.dp.toPx(), 3.dp.toPx()))
                 },
                 onClick = {
                     onBottomAnchorChanged(true)
@@ -749,9 +758,9 @@ internal fun historyPagingEnabled(isStreaming: Boolean, whileStreaming: Boolean,
 
 @Composable
 private inline fun WithAnswerRevisions(
-    revisions: io.github.mangi.eta.ui.artifact.Revisions?,
+    revisions: Revisions?,
     crossinline content: @Composable () -> Unit,
 ) {
     if (revisions == null) content()
-    else CompositionLocalProvider(io.github.mangi.eta.ui.artifact.LocalRevisions provides revisions) { content() }
+    else CompositionLocalProvider(LocalRevisions provides revisions) { content() }
 }

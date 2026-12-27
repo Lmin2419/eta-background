@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.terminal
 
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Paths
 import android.content.Context
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
@@ -365,20 +368,20 @@ internal class LinuxApkAnalysisInstaller(
         if (previous.exists() && !previous.deleteRecursively()) return false
         if (current.exists() && !current.renameTo(previous)) return false
         try {
-            if (!staging.renameTo(current)) throw java.io.IOException("无法激活工具目录")
+            if (!staging.renameTo(current)) throw IOException("无法激活工具目录")
             listOf("jadx/bin/jadx", "bin/java", "bin/apktool", "bin/smali", "bin/baksmali").forEach {
-                if (!File(current, it).setExecutable(true, false)) throw java.io.IOException("无法设置工具权限")
+                if (!File(current, it).setExecutable(true, false)) throw IOException("无法设置工具权限")
             }
             val localBin = File(rootfs, "usr/local/bin").apply { mkdirs() }
             listOf("java", "jadx", "apktool", "smali", "baksmali").forEach { name ->
                 val path = File(localBin, name).toPath()
-                java.nio.file.Files.deleteIfExists(path)
+                Files.deleteIfExists(path)
                 val relative = if (name == "jadx") "jadx/bin/jadx" else "bin/$name"
-                java.nio.file.Files.createSymbolicLink(path, java.nio.file.Paths.get("../../../opt/eta/apk-analysis/current/$relative"))
+                Files.createSymbolicLink(path, Paths.get("../../../opt/eta/apk-analysis/current/$relative"))
             }
             File(rootfs, AlpineEnvironmentPaths.APK_ANALYSIS_MARKER).delete()
             return true
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             current.deleteRecursively()
             if (previous.exists()) previous.renameTo(current)
             return false

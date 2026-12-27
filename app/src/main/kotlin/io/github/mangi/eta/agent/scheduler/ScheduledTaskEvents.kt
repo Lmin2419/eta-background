@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.scheduler
 
+import androidx.core.content.IntentCompat
 import io.github.mangi.eta.core.catchUnlessCancelled
 import android.app.Notification
 import android.app.PendingIntent
@@ -204,7 +205,7 @@ internal object ScheduledTaskEvents {
 class ScheduledTaskWifiReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
-        val network = androidx.core.content.IntentCompat.getParcelableExtra(intent, ConnectivityManager.EXTRA_NETWORK, Network::class.java) ?: return
+        val network = IntentCompat.getParcelableExtra(intent, ConnectivityManager.EXTRA_NETWORK, Network::class.java) ?: return
         val app = context.applicationContext
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

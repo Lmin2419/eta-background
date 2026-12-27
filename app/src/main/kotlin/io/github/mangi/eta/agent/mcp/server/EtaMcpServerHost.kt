@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.mcp.server
 
+import android.os.SystemClock
+import java.io.IOException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -122,7 +124,7 @@ internal object EtaMcpServerHost {
         } catch (_: BindException) {
             // 首选端口被占用：交给系统分配空闲端口并保存，之后优先沿用新端口
             runCatching { McpHttpServer(bindAddress, 0, dispatcher::handle) }.getOrNull()
-        } catch (failure: java.io.IOException) {
+        } catch (failure: IOException) {
             AndroidAgentLogger.warn("MCP server bind failed: type=${failure.safeLogType()}")
             null
         }
@@ -266,7 +268,7 @@ internal object EtaMcpServerHost {
 
     /** 请求落在的本机地址是否属于局域网网卡；网卡列表缓存几秒，避免每个请求都枚举一遍。 */
     private fun isLanInterfaceAddress(context: Context, local: InetAddress): Boolean {
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         val addresses = lanInterfaceCache?.takeIf { now - it.first < LAN_INTERFACE_CACHE_MS }?.second
             ?: lanInterfaceAddresses(context).also { lanInterfaceCache = now to it }
         return addresses.any { it.address.contentEquals(local.address) }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import java.net.URLDecoder
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -47,7 +48,7 @@ internal data class DesktopBridgeConfig(
             val params = uri.rawQuery.orEmpty().split('&').mapNotNull { pair ->
                 val key = pair.substringBefore('=', "")
                 val value = pair.substringAfter('=', "")
-                if (key.isEmpty() || value.isEmpty()) null else key to java.net.URLDecoder.decode(value, "UTF-8")
+                if (key.isEmpty() || value.isEmpty()) null else key to URLDecoder.decode(value, "UTF-8")
             }.toMap()
             val token = params["token"] ?: return null
             val pin = params["pin"]?.takeIf { PIN_PATTERN.matches(it) } ?: return null

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import androidx.annotation.RequiresApi
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -27,7 +28,7 @@ internal enum class EtaSpeechDownloadStatus { DOWNLOADING, SCHEDULED, READY, FAI
 
 internal enum class EtaSpeechSupportDecision { START, DOWNLOAD, PENDING }
 
-@androidx.annotation.RequiresApi(33)
+@RequiresApi(33)
 internal fun speechSupportDecision(support: RecognitionSupport, languageTag: String): EtaSpeechSupportDecision {
     val requested = Locale.forLanguageTag(languageTag)
     fun List<String>.containsLanguage() = any { offered ->

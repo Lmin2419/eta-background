@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.operate
 
+import android.graphics.Rect
+import io.github.mangi.eta.agent.safety.ProtectedAppDefaults
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -23,7 +25,7 @@ internal object ReviewPicture {
 
     fun allowed(pkg: String, nodes: JSONArray, extra: Set<String>): Boolean {
         fun restricted(app: String) = app in permissionApps || app in extra ||
-            io.github.mangi.eta.agent.safety.ProtectedAppDefaults.apps.any { it.packageName == app }
+            ProtectedAppDefaults.apps.any { it.packageName == app }
         if (pkg.isBlank() || restricted(pkg)) return false
         for (i in 0 until nodes.length()) {
             val n = nodes.optJSONObject(i) ?: return false
@@ -59,7 +61,7 @@ internal object ReviewPicture {
             try {
                 val canvas = Canvas(canvasImage)
                 val paint = Paint().apply { color = Color.rgb(116, 124, 136); isFilterBitmap = false }
-                canvas.drawBitmap(grid, null, android.graphics.Rect(0, 0, width, height), paint)
+                canvas.drawBitmap(grid, null, Rect(0, 0, width, height), paint)
                 canvas.drawRect(0f, 0f, width.toFloat(), height * .05f, paint)
                 repeat(nodes.length()) { i ->
                     val node = nodes.optJSONObject(i) ?: return@repeat

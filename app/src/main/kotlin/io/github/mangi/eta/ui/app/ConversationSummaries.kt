@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.model.ConversationGroupUi
 import android.content.Context
 import android.text.format.DateFormat
 import io.github.mangi.eta.R
@@ -110,7 +111,7 @@ internal class ConversationSummaries(
             selectedConversationId = selectedConversationId,
             groups = conversationGroups.sortedWith(compareBy({ it.sortOrder }, { it.id })).map {
                 val project = it.toProject()
-                io.github.mangi.eta.ui.model.ConversationGroupUi(
+                ConversationGroupUi(
                     it.id, it.name, it.sortOrder, it.collapsed, groupCounts[it.id] ?: 0,
                     workingDirLabel = project.displayWorkingDirLabel(),
                     hasInstructions = project.instructions.isNotBlank(),

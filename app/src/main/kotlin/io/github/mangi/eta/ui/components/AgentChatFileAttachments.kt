@@ -1,5 +1,16 @@
 package io.github.mangi.eta.ui.components
 
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.text.format.Formatter
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import io.github.mangi.eta.agent.document.DocumentException
+import io.github.mangi.eta.data.model.ReasoningEffort
+import io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
@@ -88,9 +99,9 @@ internal fun AgentAttachmentPickerButton(
     onAttachFolder: (String) -> Unit,
     onAttachFilePath: (String) -> Unit,
     modifier: Modifier = Modifier,
-    efforts: List<io.github.mangi.eta.data.model.ReasoningEffort> = emptyList(),
-    effort: io.github.mangi.eta.data.model.ReasoningEffort = io.github.mangi.eta.data.model.ReasoningEffort.DEFAULT,
-    onEffort: (io.github.mangi.eta.data.model.ReasoningEffort) -> Unit = {},
+    efforts: List<ReasoningEffort> = emptyList(),
+    effort: ReasoningEffort = ReasoningEffort.DEFAULT,
+    onEffort: (ReasoningEffort) -> Unit = {},
     onCommand: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -113,7 +124,7 @@ internal fun AgentAttachmentPickerButton(
     // 拍照：相机把原片写到我们给的地址。地址要存进 saveable，相机开着时本页被系统回收也能接上。
     var cameraTarget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val target = cameraTarget?.let(android.net.Uri::parse) ?: return@rememberLauncherForActivityResult
+        val target = cameraTarget?.let(Uri::parse) ?: return@rememberLauncherForActivityResult
         cameraTarget = null
         if (saved) onAttachImage(target.toString()) else CameraCapture.discard(context, target)
     }
@@ -129,7 +140,7 @@ internal fun AgentAttachmentPickerButton(
         if (uri != null) onAttachFolder(uri.toString())
     }
 
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val keyboard = LocalSoftwareKeyboardController.current
     Box(modifier = modifier) {
         EtaIconButton({ keyboard?.hide(); showPopup = true }) {
             Icon(EtaSymbols.Add, stringResource(R.string.ui_add_attachment_dba9e8), Modifier.size(ChatInputActionIconSize), tint = EtaTheme.colors.textSecondary)
@@ -146,7 +157,7 @@ internal fun AgentAttachmentPickerButton(
             cameraTarget = target.toString()
             try {
                 camera.launch(target)
-            } catch (_: android.content.ActivityNotFoundException) {
+            } catch (_: ActivityNotFoundException) {
                 cameraTarget = null
                 CameraCapture.discard(context, target)
                 EtaToastCenter.show(context, R.string.attachment_camera_missing)
@@ -181,7 +192,7 @@ internal fun AgentAttachmentPickerButton(
         }
     }
 
-    io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog(
+    EtaCouiInputDialog(
         visible = showPathDialog,
         title = stringResource(R.string.ui_input_file_path_36d474),
         message = stringResource(R.string.ui_supports_files_and_folders_under_internal_storage_or_520786),
@@ -201,10 +212,10 @@ internal fun AgentAttachmentPickerButton(
 
 /** 「＋」面板最上面那一排：灰底圆角块，图标在上、字在下。 */
 @Composable
-private fun AttachmentTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun AttachmentTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     val colors = EtaTheme.colors
     Column(modifier.clip(EtaTheme.shapes.radiusLg).background(colors.controlFill)
-        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 16.dp),
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, null, Modifier.size(24.dp), tint = colors.textPrimary)
         Text(label, style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -304,7 +315,7 @@ private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = M
                     if (onRemove == null && (owner == null || !DocumentShelf.owns(context, path, owner))) R.string.doc_unavailable
                     else if (opaque) { DocumentShelf.snapshot(context, path); null }
                     else { DocumentIntake.preview(context, path); null }
-                } catch (error: io.github.mangi.eta.agent.document.DocumentException) {
+                } catch (error: DocumentException) {
                     error.reason.messageRes
                 }
             }
@@ -326,7 +337,7 @@ private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = M
             listOfNotNull(units?.let { pluralStringResource(it, state.count, state.count) }, stringResource(R.string.doc_ready)).joinToString(" · ")
         }
         state != null && state.bytes > 0 -> stringResource(R.string.doc_bytes,
-            android.text.format.Formatter.formatShortFileSize(context, state.bytes))
+            Formatter.formatShortFileSize(context, state.bytes))
         document -> stringResource(R.string.doc_reading)
         else -> null
     }
@@ -407,23 +418,23 @@ internal class InputPopupPositionProvider(
 
 /** 附件小窗里的一格：实色方块（小窗圆角 24、内边距 8 → 方块圆角 16），图标在上、文字在下。 */
 @Composable
-private fun AttachmentTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+private fun AttachmentTile(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
     val shape = EtaShapes.radiusMd
     Column(
         modifier
             .heightIn(min = 76.dp)
             .etaPressScale(press, pressedScale = 0.96f)
             .clip(shape)
-            .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceRaised)
-            .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick)
+            .background(EtaTheme.colors.surfaceRaised)
+            .clickable(interactionSource = press, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, null, Modifier.size(22.dp), tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.textPrimary)
-        Text(label, style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
-            color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textPrimary, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Icon(icon, null, Modifier.size(22.dp), tint = EtaTheme.colors.textPrimary)
+        Text(label, style = EtaTheme.type.footnote,
+            color = EtaTheme.colors.textPrimary, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
     }
 }

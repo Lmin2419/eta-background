@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaListSkeleton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.etaAnimateItem
@@ -454,7 +455,7 @@ private fun catalogReasoningSummary(model: CommunityCatalogModel): String? {
 
 @Composable
 private fun CatalogLoadingState() {
-    io.github.mangi.eta.ui.components.EtaListSkeleton()
+    EtaListSkeleton()
 }
 
 private fun CommunityCatalog.sourceLabel(): String = when (source) {

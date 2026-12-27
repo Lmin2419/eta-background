@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import androidx.compose.foundation.layout.BoxScope
 import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -183,7 +184,7 @@ private fun AimPad(hole: CameraHole, onMove: (Int, Int) -> Unit) {
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.Arrow(icon: ImageVector, label: Int, where: Alignment, onClick: () -> Unit) {
+private fun BoxScope.Arrow(icon: ImageVector, label: Int, where: Alignment, onClick: () -> Unit) {
     EtaIconButton(onClick = onClick, modifier = Modifier.align(where).padding(4.dp)) {
         Icon(icon, stringResource(label), Modifier.size(22.dp), tint = EtaTheme.colors.textPrimary)
     }

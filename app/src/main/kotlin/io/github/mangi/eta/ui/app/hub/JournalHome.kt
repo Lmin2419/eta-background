@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -39,7 +41,7 @@ import androidx.compose.foundation.lazy.items
 @Composable
 internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions, selectedEpoch: Long,
     onDay: (Long) -> Unit, openAll: () -> Unit) {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     val zone = ZoneId.systemDefault()
     val selected = LocalDate.ofEpochDay(selectedEpoch)
     val month = YearMonth.from(selected)
@@ -50,10 +52,10 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
     val dayEntries = byDate[selected].orEmpty()
     var monthOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val monthFmt = remember(locale) {
-        DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale)
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale)
     }
     val weekdayFmt = remember(locale) {
-        DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEE"), locale)
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEE"), locale)
     }
     fun move(delta: Long) {
         if (monthOpen) {
@@ -119,7 +121,7 @@ internal fun LazyListScope.journalDayEntries(dayEntries: List<ConversationSummar
 
 @Composable
 private fun MonthGrid(month: YearMonth, selected: LocalDate, activeDays: Set<LocalDate>, weekOnly: Boolean = false, onSelect: (LocalDate) -> Unit) {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     val firstDow = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val weekdayFmt = remember(locale) { DateTimeFormatter.ofPattern("EEEEE", locale) }
     val offset = (month.atDay(1).dayOfWeek.value - firstDow.value + 7) % 7
@@ -155,7 +157,7 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, activeDays: Set<Loc
 
 @Composable
 private fun DayCell(day: LocalDate, isSelected: Boolean, hasEntry: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     val dateLabel = remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(day) }
     val description = if (hasEntry) stringResource(R.string.journal_day_with_entries, dateLabel) else dateLabel
     val interaction = remember(day) { MutableInteractionSource() }

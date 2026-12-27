@@ -1,5 +1,7 @@
 package io.github.mangi.eta.data.repository
 
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import io.github.mangi.eta.core.compat.readAtMost
 import android.content.Context
 import android.util.AtomicFile
@@ -121,8 +123,8 @@ internal class CommonTaskRepository(private val file: File) {
                 output.write(bytes)
                 output.fd.sync()
             }
-            java.nio.file.Files.move(pending.toPath(), file.toPath(),
-                java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            Files.move(pending.toPath(), file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             mutableChanges.value += 1
         } finally {
             pending.delete()

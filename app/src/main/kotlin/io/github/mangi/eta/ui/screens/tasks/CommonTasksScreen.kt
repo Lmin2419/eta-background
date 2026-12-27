@@ -1,5 +1,16 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.ui.components.EtaContextMenu
+import io.github.mangi.eta.ui.components.EtaListSkeleton
+import io.github.mangi.eta.ui.components.EtaMenuDivider
+import io.github.mangi.eta.ui.components.EtaMenuItem
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
+import io.github.mangi.eta.ui.components.EtaSwitchPreference
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
@@ -105,7 +116,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
 
     LaunchedEffect(store.error) {
         if (store.error) {
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, if (store.conflict) R.string.common_tasks_conflict else R.string.common_tasks_save_failed,
+            EtaToastCenter.show(context, if (store.conflict) R.string.common_tasks_conflict else R.string.common_tasks_save_failed,
                 Toast.LENGTH_LONG)
             store.dismissError()
         }
@@ -113,7 +124,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
 
     val taskContent: LazyListScope.() -> Unit = {
         if (store.tasks.isNotEmpty()) item(key = "description") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_common_tasks_description))
+            EtaPreferenceGroupFooter(stringResource(R.string.layout_common_tasks_description))
         }
         if (store.loadFailed) {
             item(key = "error") {
@@ -122,7 +133,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                     action = { EtaButton(stringResource(R.string.common_tasks_retry), store::refresh, enabled = !store.busy, loading = store.busy) })
             }
         } else if (store.tasks.isEmpty() && store.busy) {
-            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Task) }
+            item(key = "loading") { EtaListSkeleton(LoadingLayout.Task) }
         } else if (store.tasks.isEmpty()) {
             item(key = "empty") {
                 ListEmptyState(title = stringResource(R.string.common_tasks_empty), icon = EtaSymbols.Bookmark,
@@ -158,7 +169,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                 onEdit = { edit(task) }, onCopy = { edit(task, copy = true) },
                 onPin = {
                     val accepted = runCatching { CommonTaskShortcuts.requestPin(context, task) }.getOrDefault(false)
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, if (accepted) R.string.common_tasks_pin_requested else R.string.common_tasks_pin_unavailable,
+                    EtaToastCenter.show(context, if (accepted) R.string.common_tasks_pin_requested else R.string.common_tasks_pin_unavailable,
                         Toast.LENGTH_LONG)
                 },
                 onDelete = { deleteId = task.id })
@@ -187,13 +198,13 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                 EtaTextField(value = name, onValueChange = { if (it.length <= CommonTaskRepository.MAX_NAME_LENGTH) name = it },
                     label = stringResource(R.string.common_tasks_name), singleLine = true, enabled = !store.busy,
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done))
                 EtaTextField(value = instruction,
                     onValueChange = { if (it.length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) instruction = it },
                     label = stringResource(R.string.common_tasks_instruction), minLines = 4, maxLines = 10,
                     enabled = !store.busy, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
-                io.github.mangi.eta.ui.components.EtaSwitchPreference(
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default))
+                EtaSwitchPreference(
                     title = stringResource(R.string.task_parameters),
                     summary = stringResource(R.string.task_parameters_hint),
                     checked = parameterized, onCheckedChange = { parameterized = it }, enabled = !store.busy,
@@ -228,15 +239,15 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
 
 /** 一条常用任务的菜单：长按卡片和「⋯」都弹这个（改、复制一份、放到桌面、删除）。 */
 @Composable
-private fun CommonTaskMenu(task: CommonTask, show: Boolean, anchor: io.github.mangi.eta.ui.components.coui.EtaMenuAnchor,
+private fun CommonTaskMenu(task: CommonTask, show: Boolean, anchor: EtaMenuAnchor,
     onDismiss: () -> Unit, canCopy: Boolean, onEdit: () -> Unit, onCopy: () -> Unit, onPin: () -> Unit, onDelete: () -> Unit) {
-    io.github.mangi.eta.ui.components.EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor, header = task.name) {
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_edit), onEdit, icon = EtaSymbols.Edit)
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_copy), onCopy, enabled = canCopy,
+    EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor, header = task.name) {
+        EtaMenuItem(stringResource(R.string.common_tasks_edit), onEdit, icon = EtaSymbols.Edit)
+        EtaMenuItem(stringResource(R.string.common_tasks_copy), onCopy, enabled = canCopy,
             icon = EtaSymbols.ContentCopy)
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_pin), onPin, icon = EtaSymbols.AddToQueue)
-        io.github.mangi.eta.ui.components.EtaMenuDivider()
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_delete), onDelete, destructive = true,
+        EtaMenuItem(stringResource(R.string.common_tasks_pin), onPin, icon = EtaSymbols.AddToQueue)
+        EtaMenuDivider()
+        EtaMenuItem(stringResource(R.string.common_tasks_delete), onDelete, destructive = true,
             icon = EtaSymbols.Delete)
     }
 }
@@ -248,7 +259,7 @@ internal fun canCreate(store: CommonTasksStore) =
 @Composable
 internal fun CommonTaskCreateAction(store: CommonTasksStore, onCreate: () -> Unit) {
     if (store.tasks.isEmpty()) return
-    io.github.mangi.eta.ui.components.EtaIconButton(onClick = onCreate, enabled = canCreate(store)) {
+    EtaIconButton(onClick = onCreate, enabled = canCreate(store)) {
         Icon(EtaSymbols.Add, stringResource(R.string.common_tasks_create))
     }
 }

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.animation.TimeInterpolator
+import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -34,8 +36,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
 /** Damped spring curve over the design's long duration; only the resize interpolator changes. */
-internal val PreviewResizeInterpolator = android.animation.TimeInterpolator { fraction ->
-    val motion = io.github.mangi.eta.ui.theme.EtaMotion()
+internal val PreviewResizeInterpolator = TimeInterpolator { fraction ->
+    val motion = EtaMotion()
     val damping = motion.dampingRatio.toDouble()
     val omega = kotlin.math.sqrt(motion.stiffness.toDouble())
     val remainder = kotlin.math.sqrt(1.0 - damping * damping)

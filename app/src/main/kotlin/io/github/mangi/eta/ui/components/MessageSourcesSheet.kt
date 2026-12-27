@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.semantics.Role
+import io.github.mangi.eta.agent.voice.EtaAssistantOverlayService
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import android.content.ActivityNotFoundException
@@ -59,7 +61,7 @@ internal fun MessageSourcesPill(
         style = EtaTheme.type.footnote,
         color = EtaTheme.colors.textSecondary,
         modifier = modifier.clip(EtaShapes.radiusSm)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button) { showSheet = true }
+            .clickable(role = Role.Button) { showSheet = true }
             .padding(vertical = 12.dp),
     )
 
@@ -201,7 +203,7 @@ internal fun openSourceUrl(context: Context, url: String) {
     if (uri == null || uri.host.isNullOrBlank() || uri.userInfo != null || (!scheme.equals("https", ignoreCase = true) && !scheme.equals("http", ignoreCase = true))) {
         return
     }
-    if (context is io.github.mangi.eta.agent.voice.EtaAssistantOverlayService) {
+    if (context is EtaAssistantOverlayService) {
         context.overlayUriHandler.openUri(url)
         return
     }

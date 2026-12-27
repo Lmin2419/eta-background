@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.library
 
+import kotlinx.coroutines.CancellationException
 import io.github.mangi.eta.core.compat.readAtMost
 import android.content.Context
 import androidx.core.util.AtomicFile
@@ -252,7 +253,7 @@ internal class LibraryRepository(
             if (previous.scanned != now) store.replace(entries, now)
             emit(LibraryState(entries, scanning = false))
         }.catch { error ->
-            if (error !is Exception || error is kotlinx.coroutines.CancellationException) throw error
+            if (error !is Exception || error is CancellationException) throw error
             emit(LibraryState(scanning = false, failed = true))
         }.flowOn(Dispatchers.IO)
     }
@@ -272,7 +273,7 @@ internal class LibraryRepository(
         if (length == null || length !in 1..LibraryMessageReader.MAX_CARD_MESSAGE) return row.copy(content = "")
         val text = try {
             dao.restoreText("conversation_messages", row.id, "content", raw)
-        } catch (cancel: kotlinx.coroutines.CancellationException) {
+        } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
             ""

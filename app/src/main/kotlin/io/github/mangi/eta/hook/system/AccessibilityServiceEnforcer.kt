@@ -1,5 +1,6 @@
 package io.github.mangi.eta.hook.system
 
+import androidx.core.content.ContextCompat
 import io.github.mangi.eta.core.compat.serviceInfoCompat
 import io.github.mangi.eta.core.compat.applicationInfoCompat
 
@@ -149,7 +150,7 @@ internal class AccessibilityServiceEnforcer(
                 controlReceiver = it
             }
             try {
-                androidx.core.content.ContextCompat.registerReceiver(context,
+                ContextCompat.registerReceiver(context,
                     receiver,
                     IntentFilter().apply {
                         addAction(AccessibilityProtectionProtocol.ACTION_SET)
@@ -157,7 +158,7 @@ internal class AccessibilityServiceEnforcer(
                     },
                     AccessibilityProtectionProtocol.PERMISSION,
                     handler,
-                    androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
+                    ContextCompat.RECEIVER_EXPORTED,
                 )
                 controlReceiverRegistered = true
             } catch (failure: RuntimeException) {
@@ -197,7 +198,7 @@ internal class AccessibilityServiceEnforcer(
                 }
             }.also { packageReceiver = it }
             try {
-                androidx.core.content.ContextCompat.registerReceiver(context,
+                ContextCompat.registerReceiver(context,
                     receiver,
                     IntentFilter().apply {
                         addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -207,7 +208,7 @@ internal class AccessibilityServiceEnforcer(
                     },
                     null,
                     handler,
-                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 packageReceiverRegistered = true
             } catch (failure: RuntimeException) {
@@ -231,7 +232,7 @@ internal class AccessibilityServiceEnforcer(
                 }
             }.also { lifecycleReceiver = it }
             try {
-                androidx.core.content.ContextCompat.registerReceiver(context,
+                ContextCompat.registerReceiver(context,
                     receiver,
                     IntentFilter().apply {
                         addAction(Intent.ACTION_LOCKED_BOOT_COMPLETED)
@@ -242,7 +243,7 @@ internal class AccessibilityServiceEnforcer(
                     },
                     null,
                     handler,
-                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 lifecycleReceiverRegistered = true
             } catch (failure: RuntimeException) {

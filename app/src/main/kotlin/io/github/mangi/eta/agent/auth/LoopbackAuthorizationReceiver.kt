@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.auth
 
+import java.io.IOException
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.core.AppStrings
@@ -37,7 +38,7 @@ internal class LoopbackAuthorizationReceiver(
                                 "200 OK",
                                 AppStrings.get(R.string.auth_callback_success_html, "授权已返回，请回到 Eta 完成登录。"),
                             )
-                        } catch (_: java.io.IOException) {
+                        } catch (_: IOException) {
                             // 浏览器可能在回调后立即关闭标签页，已验证的授权码仍交给 Eta 换码。
                             controller.throwIfCancelled()
                         }
@@ -49,11 +50,11 @@ internal class LoopbackAuthorizationReceiver(
                                 "400 Bad Request",
                                 AppStrings.get(R.string.auth_callback_failed_html, "授权未完成，请回到 Eta 重试。"),
                             )
-                        } catch (_: java.io.IOException) {
+                        } catch (_: IOException) {
                             controller.throwIfCancelled()
                         }
                         if (error.code != "oauth_callback_invalid") throw error
-                    } catch (_: java.io.IOException) {
+                    } catch (_: IOException) {
                         controller.throwIfCancelled()
                     } finally {
                         socketBinding.close()
@@ -64,7 +65,7 @@ internal class LoopbackAuthorizationReceiver(
                 "oauth_login_expired",
                 AppStrings.get(R.string.auth_err_login_timeout, "登录已超时，请重试"),
             )
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             controller.throwIfCancelled()
             throw ProviderAuthException(
                 "oauth_callback_unavailable",

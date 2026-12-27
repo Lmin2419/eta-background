@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.document
 
+import android.util.LruCache
+import java.io.InterruptedIOException
 import io.github.mangi.eta.core.catchUnlessCancelled
 import android.content.Context
 import android.net.Uri
@@ -23,7 +25,7 @@ internal data class AttachmentReadState(
 internal object DocumentIntake {
     private val status = MutableStateFlow<Map<String, AttachmentReadState>>(emptyMap())
     val states = status.asStateFlow()
-    private val previews = android.util.LruCache<String, DocumentSlice>(6)
+    private val previews = LruCache<String, DocumentSlice>(6)
 
     private fun set(path: String, state: AttachmentReadState) {
         status.update { current ->
@@ -104,7 +106,7 @@ internal object DocumentIntake {
             var reported = -1L
             input.use { stream ->
                 DocumentShelf.copy(context, ref, stream, size) { done, total ->
-                    if (path !in status.value) throw java.io.InterruptedIOException()
+                    if (path !in status.value) throw InterruptedIOException()
                     if (done - reported >= 256 * 1024 || done == total) {
                         set(path, AttachmentReadState(done, total))
                         reported = done

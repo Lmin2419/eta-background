@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
 import androidx.compose.foundation.layout.size
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
@@ -138,7 +142,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
                     EtaButtonPair(first = {
                         EtaButton(
@@ -163,7 +167,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
             if (error == saveFailed) saveFailure?.let { detail ->
-                DesktopErrorLink(io.github.mangi.eta.agent.remote.DesktopBridgeException("settings", detail),
+                DesktopErrorLink(DesktopBridgeException("settings", detail),
                     Modifier.padding(horizontal = 32.dp), detailTitle = saveFailed)
             }
             error?.let {
@@ -194,7 +198,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                         label = stringResource(R.string.desktop_address),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
                     EtaTextField(
                         value = token,
@@ -211,7 +215,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                                 )
                             }
                         },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done)
                     )
                 }
             }

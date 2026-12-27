@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaSwipeRow
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -79,7 +80,7 @@ internal fun LazyListScope.characterWorldbookEditor(
             modifier = Modifier
                 .padding(horizontal = CharacterCardPadding, vertical = 8.dp),
         ) {
-            io.github.mangi.eta.ui.components.EtaSwipeRow(stringResource(R.string.action_delete),
+            EtaSwipeRow(stringResource(R.string.action_delete),
                 onTrailing = {
                     onExpandEntry(null)
                     store.updateWorldbook { book -> book.copy(entries = book.entries.filterIndexed { i, _ -> i != index }) }

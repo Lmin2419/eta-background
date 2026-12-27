@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -72,13 +75,13 @@ internal fun ProvideEtaHapticFeedback(content: @Composable () -> Unit) {
     val view = LocalView.current
     val gated = remember(base, view) {
         EtaHaptics.init(view.context)
-        object : androidx.compose.ui.hapticfeedback.HapticFeedback {
-            override fun performHapticFeedback(hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType) {
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
                 if (EtaHaptics.enabled.value) base.performHapticFeedback(hapticFeedbackType)
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides gated, content = content)
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides gated, content = content)
 }
 
 /** 当前 View 上的触感入口；首次使用时读取设置。 */

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.voice
 
+import io.github.mangi.eta.ui.components.EtaListSkeleton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,7 +91,7 @@ private fun SpeechAccountVoiceSheetContent(
     ) {
         when {
             loading -> {
-                io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
+                EtaListSkeleton(rows = 3)
             }
             error != null -> ListEmptyState(
                 title = error,

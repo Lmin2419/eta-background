@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -112,7 +113,7 @@ fun AdaptiveTopAppBar(
                 val scale = 1f - 0.14f * f
                 scaleX = scale; scaleY = scale
                 // 以左下角为原点缩小，看起来像大字「收」进顶栏。
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
+                transformOrigin = TransformOrigin(0f, 1f)
             }
             bottom.placeRelative(0, toolbarHeight + titleHeight)
         }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.layout
 
+import android.content.Context
 import androidx.core.content.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +54,7 @@ internal fun AdaptiveWorkspace(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences("eta_hub", Context.MODE_PRIVATE) }
     var preferred by remember { mutableIntStateOf(prefs.getInt("listWidthDp", 312).coerceIn(280,360)) }
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion

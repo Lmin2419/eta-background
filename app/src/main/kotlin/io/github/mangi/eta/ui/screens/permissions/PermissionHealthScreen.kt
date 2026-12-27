@@ -1,5 +1,15 @@
 package io.github.mangi.eta.ui.screens.permissions
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
+import io.github.mangi.eta.agent.device.adb.WirelessAdb
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.ui.DataHeadline
+import io.github.mangi.eta.ui.components.PhoneSystemPicker
+import kotlinx.coroutines.CancellationException
 import io.github.mangi.eta.ui.app.HarmonySettings
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
@@ -31,8 +41,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     val available = HarmonySettings.permissions(state, harmony)
     val rootReady = available.items.firstOrNull { it.id == "root" }?.status == PermissionStatusUi.Available
     // 31.1d：免 Root 后台屏（实验）——开关打开且配对过时，没有 Root 也能启动引擎。
-    val adb by io.github.mangi.eta.agent.device.adb.WirelessAdb.state.collectAsState()
-    var shellSwitch by remember { mutableStateOf(io.github.mangi.eta.config.Prefs.shellEngineEnabled()) }
+    val adb by WirelessAdb.state.collectAsState()
+    var shellSwitch by remember { mutableStateOf(Prefs.shellEngineEnabled()) }
     val shellEngine = !rootReady && shellSwitch && adb.paired
     val preparing by EnginePreparation.preparing.collectAsState()
     val engineReady = when {
@@ -43,8 +53,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     // 引擎没就绪时按钮要真的做事：没有 Root 先去开 Root；有 Root 就直接用 Root 启动引擎，并告诉你结果。
     var startingEngine by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val starter = LocalEngineStarter.current
     val engine = PermissionHealthItemUi("engine", stringResource(R.string.eta_ready_engine),
         stringResource(when {
@@ -61,7 +71,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         startingEngine = true
         scope.launch {
             val (result, hint) = try { starter.start(context) }
-                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (cancelled: CancellationException) { throw cancelled }
                 catch (error: Exception) { EngineStartResult.Failed to error.message }
             startingEngine = false
             refreshEngine++
@@ -70,7 +80,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
                 EngineStartResult.Starting -> resources.getString(R.string.eta_engine_still_starting_toast)
                 EngineStartResult.Failed -> resources.getString(R.string.eta_engine_start_failed_toast, hint.orEmpty().take(200))
             }
-            EtaToastCenter.show(context, message, android.widget.Toast.LENGTH_LONG)
+            EtaToastCenter.show(context, message, Toast.LENGTH_LONG)
         }
     }
     fun onEngine() {
@@ -94,9 +104,9 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
         onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier) {
-        item(key = "phone_system") { io.github.mangi.eta.ui.components.PhoneSystemPicker(system) }
+        item(key = "phone_system") { PhoneSystemPicker(system) }
         item(key = "coverage") {
-            io.github.mangi.eta.ui.DataHeadline(
+            DataHeadline(
                 if (missing.isEmpty() && granted.isEmpty()) stringResource(R.string.list_loading)
                 else if (missing.isEmpty()) stringResource(R.string.eta_permissions_ready)
                 else stringResource(R.string.permission_group_missing, missing.size),
@@ -134,12 +144,12 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
                 if (!rootReady) {
                     EtaPreferenceDivider(hasLeading = false)
                     ShellEngineSection(paired = adb.paired, checked = shellSwitch, onChange = { next ->
-                        if (io.github.mangi.eta.config.Prefs.setShellEngineEnabled(next)) {
+                        if (Prefs.setShellEngineEnabled(next)) {
                             shellSwitch = next
                             // 打开就顺手启动一次，结果用提示告诉用户；关掉不停引擎（下次重启手机自然停）。
                             if (next) startEngine() else refreshEngine++
                         } else {
-                            EtaToastCenter.show(context, R.string.settings_write_failed, android.widget.Toast.LENGTH_SHORT)
+                            EtaToastCenter.show(context, R.string.settings_write_failed, Toast.LENGTH_SHORT)
                         }
                     })
                 }
@@ -218,9 +228,9 @@ private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyL
     }
     val enabledLabel = stringResource(R.string.status_enabled)
     // 字调大以后、或在折叠屏外屏上，按钮放到说明下面，不和文字抢一行。
-    val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f ||
-        with(androidx.compose.ui.platform.LocalDensity.current) {
-            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
+    val stacked = LocalDensity.current.fontScale >= 1.3f ||
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
         }
     // 名称随权限条目走。独立聚焦按钮时也知道授权对象，列表滚动不改变它的含义。
     val button: @Composable () -> Unit = {
