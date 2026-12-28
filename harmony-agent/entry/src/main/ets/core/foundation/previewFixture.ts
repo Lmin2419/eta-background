@@ -168,6 +168,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
       }
     }}),
-    language:configuredLanguage?()=>configuredLanguage:undefined, localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate:previewPaneDate, uuid: () => 'r' + ++counter, load: async () => { beforeLoad?.(); await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
+    // Previewer cannot change the system locale. Keep the same preference
+    // lifetime as its other in-memory settings and exercise the real menu.
+    language:()=>configuredLanguage||'default',
+    setLanguage:(language:string):void=>{configuredLanguage=language;},
+    localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate:previewPaneDate, uuid: () => 'r' + ++counter, load: async () => { beforeLoad?.(); await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
   return controller;
 }

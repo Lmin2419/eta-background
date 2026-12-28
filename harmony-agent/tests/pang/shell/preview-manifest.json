@@ -46,5 +46,9 @@
   {
     "file": "shell48-history-reopen-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-language-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

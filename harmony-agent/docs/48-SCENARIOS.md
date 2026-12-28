@@ -23,7 +23,7 @@
 | A15 | 角色 | — | `character-in-app-preview`、`character-favorite-in-app-preview` | — |
 | B1 | 服务商增删改和排序 | `08-providers`、`09-provider-edit`、`29-provider-order`、`shell48-default-model-in-app` | — | `shell48-default-model-in-app` |
 | B2 | 四种协议 | `model48-protocols-in-app` | — | `model48-protocols-in-app` |
-| B3 | 内置服务商、官方目录、社区目录 | — | `model41-catalog-preview`、`model41-provider-cover` | — |
+| B3 | 内置服务商、官方目录、社区目录 | `model48-catalog-in-app` | `model41-catalog-preview`、`model41-provider-cover` | `model48-catalog-in-app` |
 | B4 | 拉取模型、能力编辑、自定义请求头和请求体 | `model41-provider-detail-tabs` | — | — |
 | B5 | 对话里换模型和思考强度 | `04-model-sheet`、`47-pang-model-sheet-reopen`、`model45-picker-in-app` | — | — |
 | B6 | 模型预设 | `model41-presets-in-app`、`model43-preset-apply-in-app` | — | `model41-presets-in-app` |
@@ -34,12 +34,12 @@
 | D5 | 定时任务 | `task45-scheduled`、`task48-cancel-invalid-reopen` | — | `task48-cancel-invalid-reopen` |
 | D6 | 应用内运行胶囊条 | `33-pang-local-notice-preview` | `51-pang-queue` | — |
 | E1 | 配对连接和重连 | `desktop-setup`、`desktop48-manual` | — | `desktop-setup` |
-| E2 | 会话列表、状态、已读同步 | — | `desktop-grouped-preview` | — |
-| E3 | 流式对话、工具详情、图片 | — | — | — |
+| E2 | 会话列表、状态、已读同步 | — | `desktop-grouped-preview`、`desktop48-linked` | — |
+| E3 | 流式对话、工具详情、图片 | — | `desktop48-linked` | — |
 | E4 | 发消息、新建对话 | — | — | — |
-| E5 | 审批 | — | — | — |
-| E6 | 权限预设、计划模式、目标、后台任务 | — | — | — |
-| E7 | 电脑定时任务和团队看板 | — | — | — |
+| E5 | 审批 | — | `desktop48-linked` | — |
+| E6 | 权限预设、计划模式、目标、后台任务 | — | `desktop48-linked` | — |
+| E7 | 电脑定时任务和团队看板 | — | `desktop48-linked` | — |
 | E8 | 浏览文件、上下文明细、耗时 | — | — | — |
 | F1 | 联网搜索、读网页 | `tools45-web`、`64-pang-chat-tool`、`tools48-capabilities` | — | — |
 | F2 | 应用内浏览器 | `tools45-browser` | — | — |
@@ -67,7 +67,7 @@
 | I2 | 深浅色、字体大小 | `07-appearance`、`35-pang-interface-scale-state`、`shell48-appearance-in-app` | — | `shell48-appearance-in-app` |
 | I3 | 权限与连接页、上手引导 | `shell45-onboarding` | — | — |
 | I5 | 本地诊断、复制报告、连续崩溃安全模式 | `34-pang-local-diagnostics` | — | — |
-| I6 | 简体、繁体、英文 | — | `62-pang-language-regional-selection` | — |
+| I6 | 简体、繁体、英文 | `shell48-language-in-app` | `62-pang-language-regional-selection` | `shell48-language-in-app` |
 | I7 | 折叠屏内外屏、大字体 | — | `63-pang-adaptive-workspace-candidate`、`64-pang-adaptive-workspace-settings-route` | — |
 | I8 | 桌面卡片和图标快捷方式 | — | — | — |
 | I9 | 从别的应用分享进来 | — | — | — |

@@ -43,3 +43,26 @@ test('isolated settings fixture changes only its memory preference, retaining re
   assert.equal(fixture.writes(),3);
   assert.equal(fixture.transportAttempts(),0);
 });
+
+import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
+test('home language selection survives navigation, reports a rejected write, then retries',async()=>{
+  const controller=previewController();
+  await controller.initialize();
+  controller.navigate('settings');
+  assert.equal(controller.snapshot().language,'default');
+  await controller.setLanguage('en');
+  controller.back();
+  controller.navigate('settings');
+  assert.equal(controller.snapshot().language,'en');
+  const save=controller.ports.setLanguage;
+  controller.ports.setLanguage=()=>{throw new Error('Language unavailable');};
+  await controller.setLanguage('zh-Hant');
+  assert.equal(controller.snapshot().language,'en');
+  assert.equal(controller.snapshot().error,'Language unavailable');
+  controller.ports.setLanguage=save;
+  await controller.setLanguage('zh-Hant');
+  assert.equal(controller.snapshot().language,'zh-Hant');
+  assert.equal(controller.snapshot().error,'');
+  await controller.setLanguage('default');
+  assert.equal(controller.snapshot().language,'default');
+});

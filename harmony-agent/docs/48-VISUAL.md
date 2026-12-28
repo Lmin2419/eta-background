@@ -27,14 +27,15 @@ python3 scripts/ui-preview/compare-pages.py "$ANDROID_SHOTS" dist/visual-1/scree
 - 另行采集外屏英文和繁体时使用 REVIEW_LOCALE=en_US 和 REVIEW_LOCALE=zh_TW。旧构建显示英文 set up、没有空态清除键，新代码使用 action_settings 和新空态。三语均须在同版复验。
 - 录帧文件名含序号及单调时钟时间。检查器、画面来自两个独立通道，复查发现首页加载、从侧栏进入设置和打开面板偶有末帧滞后。实测时保留原始序列，按实际画面复核。界面未变化的交互仍须经过原场景断言。
 
-本次索引有同档拼图 80 格、其他条件拼图 171 格、仅鸿蒙 193 格、缺采集 88 格。范围为 page-*.png 加实际采到的额外状态。未覆盖的弹窗和出错路径还须继续扩充，尤其是设备通知、系统选择器和电脑会话内页。
+本次索引有同档拼图 86 格、其他条件拼图 181 格、仅鸿蒙 250 格、缺采集 87 格。范围为 page-*.png 加实际采到的额外状态。未覆盖的弹窗和出错路径还须继续扩充，尤其是设备通知、系统选择器和电脑会话内页。
 
 | 页面或状态 | 外 | 内 | 暗 | 大 | 本轮变化或观察 | 还差什么 |
 |---|---|---|---|---|---|---|
 | ActionSafety | 缺 | 缺 | 缺 | 缺 | 不在本轮操作范围 | 不作通过结论 |
 | ActionTimeline | 缺 | 缺 | 缺 | 缺 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
 | AfterSelection | 参 | 参 | 对 | 对 | 选中后检查工具栏和取消后的正文位置 | 安卓还有复制和分享动作，空选择缺同状态图 |
-| AnswerRemoved | 单 | 缺 | 缺 | 单 | 确认删除回答时检查确认按钮、取消和剩余提问 | 未覆盖的四档和装机重启 |
+| AnswerRemoved | 单 | 缺 | 单 | 单 | 确认删除回答时检查确认按钮、取消和剩余提问 | 未覆盖的四档和装机重启 |
+| AnswerRemovedRetry | 单 | 单 | 单 | 单 | 选择、确认、写入出错、重试，四档确认和错误按钮位置一致 | 设备端实际存储错误和重开 |
 | AppearanceSettings | 参 | 参 | 对 | 对 | 调整标题、主题与缩放状态 | 安卓调色板与辉光功能仍有差异 |
 | AssistantOverlaySettings | 缺 | 缺 | 缺 | 缺 | 不在本轮操作范围 | 不作通过结论 |
 | AssistantSettings | 缺 | 缺 | 缺 | 缺 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
@@ -54,11 +55,12 @@ python3 scripts/ui-preview/compare-pages.py "$ANDROID_SHOTS" dist/visual-1/scree
 | Category-Permissions | 参 | 参 | 参 | 参 | 检查引导和权限健康入口 | 只核对允许范围内的授权状态 |
 | Category-PhoneTasks | 参 | 参 | 对 | 对 | 只核对定时任务所在分类 | 手机操作排除 |
 | Category-Tools | 参 | 参 | 对 | 对 | 可见工具、技能、MCP 等分组 | 分组次序及能力摘要仍不同 |
-| CharacterDetail | 缺 | 缺 | 缺 | 缺 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
+| CharacterDetail | 对 | 对 | 对 | 对 | 人物资料、收藏、开始对话和管理行已比对 | 头像下露出提示导致位置不同，开关颜色不同，未核对设备状态栏 |
 | CharacterEditor | 参 | 参 | 参 | 参 | 修正角色编号和取消草稿，补输入标识 | 空列表对照的是有角色样本，补同样例网格与详情 |
-| CharacterMemory | 缺 | 缺 | 缺 | 缺 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
-| CharacterPersona | 缺 | 缺 | 缺 | 缺 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
+| CharacterMemory | 参 | 参 | 参 | 参 | 从角色详情进入并比对正文和保存按钮 | 鸿蒙文本区更高，记忆页重载和保存按钮的排布不同 |
+| CharacterPersona | 参 | 参 | 参 | 参 | 从角色详情进入并比对正文和保存按钮 | 鸿蒙文本区更高，记忆页重载和保存按钮的排布不同 |
 | Characters | 对 | 对 | 对 | 对 | 修正角色编号和取消草稿，补输入标识 | 空列表对照的是有角色样本，补同样例网格与详情 |
+| CharactersSaved | 单 | 单 | 单 | 单 | 新建并保存角色，从资料页打开人设、记忆，返回核对角色卡片 | 编辑并在安装包重启后查内容，安卓合成样本不同 |
 | Chat | 参 | 参 | 对 | 对 | 改为按顶栏剩余宽度排版 | 同样例长标题、长消息和宽屏分栏 |
 | CommonTasks | 缺 | 缺 | 缺 | 缺 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
 | CommunityCatalog | 参 | 参 | 参 | 参 | 首页打开内置目录，断网提示和提供商协议详情 | 安装版在线刷新与重启后凭据状态 |
@@ -69,12 +71,20 @@ python3 scripts/ui-preview/compare-pages.py "$ANDROID_SHOTS" dist/visual-1/scree
 | DefaultModelChooser | 参 | 参 | 参 | 参 | 选择后立即显示新值，返回设置保持选择，取消不写入 | 八项以内就地弹出。九项以上可搜索，需补多模型装机及重启 |
 | DeleteCancelled | 单 | 单 | 单 | 单 | 关闭确认后保留选中项和消息 | 安装版重启后复查 |
 | DeleteDialog | 单 | 单 | 单 | 单 | 删除确认独立记录并验证取消返回 | 真实数据和长名称 |
+| DesktopApproval | 单 | 单 | 单 | 单 | 权限审批和工具结果的按钮、长文本 | 用真机核对长命令和拒绝 |
 | DesktopBridgeInvalid | 单 | 单 | 单 | 单 | 检查手工输入、错误反馈及返回重开 | 真实电脑会话、系统粘贴和切网需另验 |
 | DesktopBridgeManual | 单 | 单 | 单 | 单 | 检查手工输入、错误反馈及返回重开 | 真实电脑会话、系统粘贴和切网需另验 |
 | DesktopBridgeReopen | 单 | 单 | 单 | 单 | 检查手工输入、错误反馈及返回重开 | 真实电脑会话、系统粘贴和切网需另验 |
 | DesktopBridgeSettings | 参 | 参 | 参 | 参 | 未配置空态、连接入口和按钮主题 | 已配对列表、错误与真实切网 |
+| DesktopChat | 参 | 参 | 对 | 对 | 电脑会话入口、重进和权限控制 | 补安卓标题居中、副标题及点击入口 |
+| DesktopChatReopen | 单 | 单 | 单 | 单 | 电脑会话入口、重进和权限控制 | 补安卓标题居中、副标题及点击入口 |
+| DesktopControls | 单 | 单 | 单 | 单 | 电脑会话入口、重进和权限控制 | 补安卓标题居中、副标题及点击入口 |
+| DesktopLinked | 单 | 单 | 单 | 单 | 已连接设备、定时任务空态和草稿，使用合成业务数据 | 跨网切换和设备键盘 |
+| DesktopScheduleDraft | 单 | 单 | 单 | 单 | 已连接设备、定时任务空态和草稿，使用合成业务数据 | 跨网切换和设备键盘 |
 | DesktopSchedules | 缺 | 缺 | 缺 | 缺 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
+| DesktopSchedulesEmpty | 单 | 单 | 单 | 单 | 已连接设备、定时任务空态和草稿，使用合成业务数据 | 跨网切换和设备键盘 |
 | DesktopSessions | 参 | 参 | 参 | 参 | 未配置空态、连接入口和按钮主题 | 已配对列表、错误与真实切网 |
+| DesktopToolResult | 单 | 单 | 单 | 单 | 权限审批和工具结果的按钮、长文本 | 用真机核对长命令和拒绝 |
 | Editing | 单 | 单 | 单 | 单 | 长按后可修改文本 | 键盘和软换行 |
 | EvidenceStorage | 缺 | 缺 | 缺 | 缺 | 不在本轮操作范围 | 不作通过结论 |
 | FinishedAfter | 参 | 参 | 对 | 对 | 首次通知只询问一次，回复胶囊悬浮，停止留在输入区 | 超长内容跟随底部时逐帧复核 |
@@ -108,6 +118,7 @@ python3 scripts/ui-preview/compare-pages.py "$ANDROID_SHOTS" dist/visual-1/scree
 | Onboarding | 参 | 参 | 参 | 参 | 可打开上手引导和健康页 | 仅核对允许范围内的系统权限和失败返回 |
 | Permissions | 参 | 参 | 参 | 参 | 可打开上手引导和健康页 | 仅核对允许范围内的系统权限和失败返回 |
 | Projects | 参 | 参 | 对 | 对 | 空态显示新建项目 | 按有项目的同一数据补图 |
+| QuestionRemoved | 单 | 缺 | 缺 | 单 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
 | Recovered | 单 | 单 | 单 | 单 | 初次打开失败，关闭提示后仍有重试入口 | 设备冷启动和错误文字本地化 |
 | Replying | 参 | 参 | 对 | 对 | 首次通知只询问一次，回复胶囊悬浮，停止留在输入区 | 超长内容跟随底部时逐帧复核 |
 | ReplyingAfter | 参 | 参 | 对 | 对 | 首次通知只询问一次，回复胶囊悬浮，停止留在输入区 | 超长内容跟随底部时逐帧复核 |
@@ -116,13 +127,20 @@ python3 scripts/ui-preview/compare-pages.py "$ANDROID_SHOTS" dist/visual-1/scree
 | ScheduledTaskEditor | 参 | 参 | 参 | 参 | 编辑项有稳定编号，校验空输入，修改按钮样式 | 安卓模板、已保存任务详情、日期弹窗 |
 | ScheduledTasks | 对 | 对 | 对 | 对 | 编辑项有稳定编号，校验空输入，修改按钮样式 | 安卓模板、已保存任务详情、日期弹窗 |
 | Selection | 参 | 参 | 对 | 参 | 选中后检查工具栏和取消后的正文位置 | 安卓还有复制和分享动作，空选择缺同状态图 |
+| SelectionAfterUnmapped | 缺 | 缺 | 缺 | 单 | 缺少可操作的消息映射，确认删除不移除相邻内容 | 安装版异常和重开 |
+| SelectionAnswer | 单 | 单 | 单 | 单 | 选择、确认、写入出错、重试，四档确认和错误按钮位置一致 | 设备端实际存储错误和重开 |
 | SelectionBefore | 单 | 单 | 单 | 单 | 改动前多选状态和空选择对照 | 以修复版为准，保留历史对照 |
 | SelectionCopyError | 单 | 单 | 单 | 单 | 系统服务拒绝时保留选择与失败提示 | 真实剪贴板、系统分享和中途取消仍待装机 |
-| SelectionDeleteConfirm | 单 | 缺 | 缺 | 单 | 确认删除回答时检查确认按钮、取消和剩余提问 | 未覆盖的四档和装机重启 |
+| SelectionDeleteConfirm | 单 | 单 | 单 | 单 | 确认删除回答时检查确认按钮、取消和剩余提问 | 未覆盖的四档和装机重启 |
 | SelectionDeleteConfirmBefore | 单 | 单 | 单 | 单 | 单条选中和改造前的确认弹窗，双倍字体时确认按钮改为竖排 | 旧弹窗仍显示蓝色取消，复查替换后的样式 |
+| SelectionDeleteConfirmOldLayout | 单 | 缺 | 单 | 单 | 改造前长文本按钮在写入失败时移动 | 改造后见 SelectionDeleteConfirm |
+| SelectionDeleteUnmapped | 缺 | 缺 | 缺 | 单 | 缺少可操作的消息映射，确认删除不移除相邻内容 | 安装版异常和重开 |
+| SelectionDeleteWriteFailed | 单 | 单 | 单 | 单 | 选择、确认、写入出错、重试，四档确认和错误按钮位置一致 | 设备端实际存储错误和重开 |
+| SelectionDeleteWriteFailedBefore | 缺 | 缺 | 缺 | 单 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
 | SelectionEmpty | 单 | 单 | 单 | 单 | 选中后检查工具栏和取消后的正文位置 | 安卓还有复制和分享动作，空选择缺同状态图 |
 | SelectionEmptyBefore | 单 | 单 | 单 | 单 | 改动前多选状态和空选择对照 | 以修复版为准，保留历史对照 |
 | SelectionOne | 单 | 单 | 单 | 单 | 单条选中和改造前的确认弹窗，双倍字体时确认按钮改为竖排 | 旧弹窗仍显示蓝色取消，复查替换后的样式 |
+| SelectionOneOldLayout | 单 | 缺 | 缺 | 单 | 登记安卓图 | 补齐鸿蒙入口、截图和交互核对 |
 | SelectionShareError | 单 | 单 | 单 | 单 | 系统服务拒绝时保留选择与失败提示 | 真实剪贴板、系统分享和中途取消仍待装机 |
 | Settings | 对 | 对 | 对 | 对 | 顶栏随滚动过渡，修正英文标题。默认模型可选，统计为空时隐藏 | 非空统计、宽屏列数、系统栏隐藏后的间距 |
 | SettingsCategory | 参 | 参 | 参 | 参 | 同一张数据与关于页面和安卓独立页面样本核对 | 检查版本行、诊断入口的垂直间距 |
