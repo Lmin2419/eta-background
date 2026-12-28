@@ -268,9 +268,12 @@ export class DesktopClient {
     this.emit();
   }
   async search(query:string):Promise<DesktopReferenceRow[]>{
+    return await this.searchSessions(query)||[];
+  }
+  async searchSessions(query:string):Promise<DesktopReferenceRow[]|null>{
     if(!query.trim())return [];
-    const data=await this.call('sessions.search',{query:query.trim()});
-    if(!data)return [];
+    const data=await this.call('sessions.search',{query:query.trim()},true);
+    if(!data)return null;
     const rows=this.snapshot().rows;
     const result:DesktopReferenceRow[]=[];
     for(const item of list(data.items)){
