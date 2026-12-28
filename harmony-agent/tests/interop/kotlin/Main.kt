@@ -81,6 +81,48 @@ private suspend fun importLarge(context:ContextWrapper,root:File) {
     println("Android large import, messages, dates and journal OK: ${file.length()} bytes")
 }
 
+private suspend fun exportLongIds(context:ContextWrapper,root:File) {
+    val owner="线路/".repeat(96)
+    val group="行程".repeat(128)
+    val provider="服务".repeat(128)
+    val model="模型".repeat(128)
+    db.chats.clear(); db.messages.clear(); db.checkpoints.clear()
+    val existing=db.models.single()
+    db.models.clear()
+    db.models.add(ProviderWithModelsSeed(existing.provider.copy(id=provider),
+        listOf(existing.models.single().copy(id=model,providerId=provider))))
+    SettingsDataStore.setSelection(provider,model)
+    db.groups.add(ConversationGroupEntity(group,"旅行",0,createdAt=1,instructions="使用中文",updatedAt=2))
+    db.chats.add(ConversationEntity(owner,"长编号",true,createdAt=1,updatedAt=2,groupId=group,modelId=model))
+    db.selected=ConversationStateEntity(selectedConversationId=owner)
+    db.messages.add(ConversationMessageEntity("问".repeat(256),owner,0,"user","你好",
+        imagesJson=json.encodeToString(listOf("data:image/png;base64,$png"))))
+    db.messages.add(ConversationMessageEntity("答".repeat(256),owner,1,"assistant","原答复"))
+    db.checkpoints.add(ConversationContextCheckpointEntity(owner,history,journal))
+    val file=File(root,"android-ids.json")
+    val summary=file.outputStream().use{EtaBackupRepository.export(context,it)}
+    check(summary.conversationCount==1 && summary.messageCount==2)
+    check(file.inputStream().use{EtaBackupRepository.inspect(context,it)}==summary)
+    println("Android long IDs export + inspection OK: ${file.length()} bytes")
+}
+
+private suspend fun importLongIds(context:ContextWrapper,root:File) {
+    val file=File(root,"harmony-ids.json")
+    val summary=file.inputStream().use{EtaBackupRepository.inspect(context,it)}
+    check(file.inputStream().use{EtaBackupRepository.import(context,it)}==summary)
+    check(summary.conversationCount==1 && summary.messageCount==2)
+    val chat=db.chats.single()
+    check(chat.title=="长编号" && db.selected?.selectedConversationId==chat.id)
+    check(chat.groupId==db.groups.single().id && db.groups.single().instructions=="使用中文")
+    check(db.messages.all{it.conversationId==chat.id})
+    check(db.messages.map{it.content}==listOf("你好","原答复"))
+    check(json.decodeFromString<List<String>>(db.messages.first().imagesJson)==listOf("data:image/png;base64,$png"))
+    val selected=db.models.single{it.provider.id==SettingsDataStore.selectedProviderId}
+    check(selected.models.single().modelId=="demo" && chat.modelId==selected.models.single().id)
+    check(chat.modelId==SettingsDataStore.selectedModelId && db.checkpoints.single().conversationId==chat.id)
+    println("Android long IDs import, selection, project, model, checkpoint and image OK")
+}
+
 fun main(args:Array<String>)=runBlocking {
     val root=File(args[1]).absoluteFile.also {it.mkdirs()}
     val context=object:ContextWrapper(null){
@@ -114,6 +156,7 @@ fun main(args:Array<String>)=runBlocking {
         }
         println("Android exporter + serializer + inspection OK")
         exportLarge(context,root)
+        exportLongIds(context,root)
     }else{
         for(locked in listOf(false,true)){
             val path=File(root,if(locked)"harmony.enc" else "harmony.json")
@@ -141,5 +184,6 @@ fun main(args:Array<String>)=runBlocking {
             println("Android inspect + import OK: ${path.name}, $count")
         }
         importLarge(context,root)
+        importLongIds(context,root)
     }
 }

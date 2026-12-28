@@ -169,6 +169,26 @@ for(const schema of [1,2,3,4,5,6])for(const encrypted of [false,true]){
   }finally{after.close();}
 }
 
+async function installFile(plan:Awaited<ReturnType<typeof readAndroidBackup>>,path:string){
+  const vault=new Map<string,string>();
+  const secrets={async put(k:string,v:string){vault.set(k,v);},async get(k:string){return vault.get(k)||'';},async remove(k:string){vault.delete(k);}};
+  const sql=new SqliteConversationConnection(path);
+  try{
+    sql.native.exec('CREATE TABLE documents(id TEXT PRIMARY KEY,payload TEXT NOT NULL); CREATE TABLE conversations(id TEXT PRIMARY KEY,payload TEXT NOT NULL)');
+    const target=new RuntimeConversations(sql);
+    await target.prepare();
+    await installAndroidBackup(plan,secrets,rows=>swapBackupRows({
+      begin(){sql.native.exec('BEGIN');},
+      run:(q,params)=>sql.execute(q,params),
+      rows:q=>readBackupPayloads(sql,q),
+      replaceConversations:doc=>target.replaceInTransaction(doc),
+      finish(){sql.native.exec('COMMIT');},
+      abort(){sql.native.exec('ROLLBACK');}
+    },rows));
+  }finally{sql.close();}
+  return secrets;
+}
+
 // Large Android exporter case. Keep the source and the destination file-based;
 // never manufacture or reserialize the Android input inside TypeScript.
 async function largeRoundtrip():Promise<void>{
@@ -201,22 +221,7 @@ async function largeRoundtrip():Promise<void>{
   assert.deepEqual(plan.skipped,[]);
   assert.equal(plan.inventory.counts.records,132);
   assert.equal(plan.inventory.counts.checkpoints,1);
-  const vault=new Map<string,string>();
-  const secrets={async put(k:string,v:string){vault.set(k,v);},async get(k:string){return vault.get(k)||'';},async remove(k:string){vault.delete(k);}};
-  const sql=new SqliteConversationConnection(path);
-  try{
-    sql.native.exec('CREATE TABLE documents(id TEXT PRIMARY KEY,payload TEXT NOT NULL); CREATE TABLE conversations(id TEXT PRIMARY KEY,payload TEXT NOT NULL)');
-    const target=new RuntimeConversations(sql);
-    await target.prepare();
-    await installAndroidBackup(plan,secrets,rows=>swapBackupRows({
-      begin(){sql.native.exec('BEGIN');},
-      run:(q,params)=>sql.execute(q,params),
-      rows:q=>readBackupPayloads(sql,q),
-      replaceConversations:doc=>target.replaceInTransaction(doc),
-      finish(){sql.native.exec('COMMIT');},
-      abort(){sql.native.exec('ROLLBACK');}
-    },rows));
-  }finally{sql.close();}
+  const secrets=await installFile(plan,path);
   const db=new PagedConnection(path);
   try{
     const doc=await new RuntimeConversations(db).open(async()=>{throw Error('unexpected fallback');});
@@ -244,3 +249,61 @@ async function largeRoundtrip():Promise<void>{
   }finally{db.close();}
 }
 await largeRoundtrip();
+
+
+async function longIdRoundtrip():Promise<void>{
+  const dir=join(root,'restore-ids'),path=join(dir,'assistant.db');
+  mkdirSync(dir);
+  const input=readFileSync(join(root,'android-ids.json'));
+  const source={length:input.length,async read(at:number,size:number){return input.subarray(at,at+size);}};
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  const decode=(chunk:Uint8Array,stream:boolean)=>decoder.decode(chunk,{stream});
+  const inventory=await inspectAndroidInventory(source,decode,()=>true);
+  assert.equal(inventory?.status,'metadata');
+  const spool:string[]=[];
+  let image='';
+  const plan=await readAndroidBackup({
+    source,crypto,uuid:randomUUID,decode,
+    journal:{async put(s){return spool.push(s)-1;},async get(i){return spool[i];},async close(){spool.length=0;}},
+    files:{
+      async stage(owner,key,data){
+        assert.match(owner,/^[A-Za-z0-9_-]{1,128}$/);
+        image=join(dir,owner+'_'+attachmentAlias(key));
+        writeFileSync(image+'.tmp',Buffer.from(data,'base64'));
+        return true;
+      },
+      async publish(){renameSync(image+'.tmp',image);},installed(){},async discard(){rmSync(image+'.tmp',{force:true});}
+    }
+  },'');
+  assert.deepEqual(plan.skipped,[]);
+  const secrets=await installFile(plan,path);
+  const db=new PagedConnection(path);
+  try{
+    const doc=await new RuntimeConversations(db).open(async()=>{throw Error('unexpected fallback');});
+    assert.equal(db.pages,0);
+    assert.equal(doc.conversations.length,1);
+    const chat=doc.conversations[0];
+    assert.equal(doc.selectedId,chat.id);
+    assert.equal(chat.projectId,doc.projects?.[0].id);
+    assert.equal(doc.projects?.[0].instructions,'使用中文');
+    assert.equal(chat.preferredModel,'demo');
+    assert.equal(chat.turns[0].request,'你好');
+    assert.equal(chat.turns[0].reply,'原答复');
+    assert.equal(db.pages,1);
+    assert.deepEqual(chat.modelCheckpoint?.sourceTurnIds,[chat.turns[0].id]);
+    const persisted=await readBackupPayloads(db,'SELECT id,payload FROM documents');
+    const profiles=parseProfileDocument(persisted.get('profiles')!);
+    assert.equal(chat.profileId,profiles.selectedId);
+    const out=join(root,'harmony-ids.json');
+    await streamAndroidBackup({
+      async write(s){appendFileSync(out,s);},
+      async image(owner,key){
+        assert.equal(image,join(dir,owner+'_'+attachmentAlias(key)));
+        assert.deepEqual(readFileSync(image),readFileSync(join(root,'image.png')));
+        return 'data:image/png;base64,'+readFileSync(image).toString('base64');
+      }
+    },doc,profiles,plan.memory,plan.roles!,secrets,123,plan.notebook,plan.subagents);
+    console.log('PANG long IDs inspection, install, cold reopen and export OK');
+  }finally{db.close();}
+}
+await longIdRoundtrip();

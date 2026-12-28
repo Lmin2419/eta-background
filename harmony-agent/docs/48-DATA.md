@@ -137,3 +137,15 @@ Android large import, messages, dates and journal OK: 69259573 bytes
 对照安卓 `AgentAppState.kt` 的角色开场和 `renameConversation`，`1a0f02ffd` 删除了 80 字截断。测试把表情放在 79 个汉字之后，角色名和手动改名分别重开核对。手动名称再接 2 万字和结束标记，按最末的文字搜索仍能选到，正文查询次数为零。空名称仍拒绝保存，手动标题标记仍在。和迁移、分页及混合编辑一起执行 `node --import tsx --test --test-concurrency=1 tests/eta/{runtimePagedEdit,runtimeConversations}.test.ts`，18 项全部通过。表中最后一行取自这次复测。
 
 `955f518b9` 调整了生图设置、图库、PNG 与表格操作区。服务异常不直接显示原始内容，三套语言资源均有错误提示。图标保持原尺寸，按钮可点击范围为 48 vp。本地生图测试 8 项通过，`restool` 校验 3198 项资源通过，ArkTS 检查 0 错误、366 条警告。读屏播报和实体设备触控效果仍需装机核对。
+
+## 超长编号和文件归属
+
+原版 `EtaBackupValidation.kt` 检查非空、唯一性和记录间的引用。过去鸿蒙体检以 200 字拒绝更长的编号，导入时还会跳过 128 字以上的会话、项目、模型行、服务商或消息。`9c209bf14` 将本地存储或附件目录无法使用的编号转换为当前备份内唯一的本地编号。引用早于表头出现也能正确匹配。普通 UUID 保持原样，角色编号遵循安卓 `CharacterBackupData.kt` 的原有限制。测试另设编号恰好与分配结果重名，核对两个会话的消息没有混在一起，并保留对重复行和缺失选中项的拒绝。
+
+执行 `node --import tsx --test --test-concurrency=1 tests/backupInventory40.test.ts tests/pang/data/{androidBackup,streamBackupInventory,pangPreviewBackup}.test.ts`，45 项全部通过。再执行 `PANG_REFERENCE=/workspace/steps-ref bash tests/interop/run.sh`，原 12 份兼容样本、66 MiB 样本和第 14 份长编号样本均通过。新样本由安卓原版导出 14,615 字节，会话编号含斜杠。鸿蒙体检、安装、关闭 SQLite 后重开，首次正文读取前查询 0 页，两条消息查 1 页。核对 PNG 字节一致，并从重开的库回导给安卓。
+
+```text
+Android long IDs export + inspection OK: 14615 bytes
+PANG long IDs inspection, install, cold reopen and export OK
+Android long IDs import, selection, project, model, checkpoint and image OK
+```
