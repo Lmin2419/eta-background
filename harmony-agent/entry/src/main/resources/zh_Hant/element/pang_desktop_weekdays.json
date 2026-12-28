@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "pang_weekday_long_1",
+      "value": "星期一"
+    },
+    {
+      "name": "pang_weekday_long_2",
+      "value": "星期二"
+    },
+    {
+      "name": "pang_weekday_long_3",
+      "value": "星期三"
+    },
+    {
+      "name": "pang_weekday_long_4",
+      "value": "星期四"
+    },
+    {
+      "name": "pang_weekday_long_5",
+      "value": "星期五"
+    },
+    {
+      "name": "pang_weekday_long_6",
+      "value": "星期六"
+    },
+    {
+      "name": "pang_weekday_long_7",
+      "value": "星期日"
+    }
+  ]
+}

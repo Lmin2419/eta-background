@@ -1,4 +1,5 @@
 // EtaWeekdayPicker and DesktopScheduleText @ bc970716
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readSchedule,scheduleEntry,scheduleSection,scheduleMoment,weekdayName} from '../../../entry/src/main/ets/core/pang/desktop/desktopSchedules';
@@ -52,4 +53,19 @@ test('delivery order is by time then title within each section, without mutating
   assert.deepEqual(scheduleSection(rows,'paused').map(item=>item.title),['paused']);
   assert.deepEqual(scheduleSection(rows,'ended'),[]);
   assert.deepEqual(rows.map(item=>item.title),['missing','last','paused','beta','alpha']);
+});
+
+test('all three ArkUI bundles pair each picker glyph with its own full accessible weekday',()=>{
+  for(const [dir,locale] of [['base','zh-Hans'],['en_US','en'],['zh_Hant','zh-Hant']]){
+    const labels=(file:string)=>{
+      const source=new URL('../../../entry/src/main/resources/'+dir+'/element/'+file+'.json',import.meta.url);
+      const doc=JSON.parse(readFileSync(source,'utf8')) as {string:{name:string,value:string}[]};
+      return new Map(doc.string.map(row=>[row.name,row.value]));
+    };
+    const glyphs=labels('pang_task_image_string'),names=labels('pang_desktop_weekdays');
+    for(let day=1;day<=7;day++){
+      assert.equal(glyphs.get('port_day_'+String(day-1)),weekdayName(day,locale,'narrow'));
+      assert.equal(names.get('pang_weekday_long_'+day),weekdayName(day,locale,'long'));
+    }
+  }
 });
