@@ -8,7 +8,7 @@ export struct MiuixBackButton {
     Button({ type: ButtonType.Normal }) {
       Image($r('app.media.ic_rounded_arrow_back')).width(S.Dp24).height(S.Dp24)
         .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
-    }.width(B.MinWidth).height(B.MinHeight).padding(S.Dp0).borderRadius(B.CornerRadius)
+    }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).borderRadius(B.CornerRadius)
       .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.action_back'))
       .accessibilityRole(AccessibilityRoleType.BACK_BUTTON).onClick(this.onAction)
   }

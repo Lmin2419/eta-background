@@ -9,3 +9,19 @@ const ShortWindowMaxHeight = 600;
 export function isShortPageWindow(heightVp: number): boolean {
   return Number.isFinite(heightVp) && heightVp > 0 && heightVp < ShortWindowMaxHeight;
 }
+
+// Android AdaptiveTopAppBar.kt. Follow the actual scroll position rather than
+// starting an independent animation when a threshold is crossed.
+export function titleCollapse(offset: number, expansion: number, pinned: boolean): number {
+  if (pinned) return 1;
+  if (!Number.isFinite(offset) || !Number.isFinite(expansion) || expansion <= 0) return 0;
+  return Math.min(1, Math.max(0, offset / expansion));
+}
+
+export function smallTitleOpacity(fraction: number): number {
+  return Math.min(1, Math.max(0, (fraction - 0.3) / 0.4));
+}
+
+export function largeTitleOpacity(fraction: number): number {
+  return 1 - Math.min(1, Math.max(0, fraction * 1.8));
+}

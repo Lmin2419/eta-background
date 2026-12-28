@@ -293,17 +293,14 @@ export class EtaPageDefaults {
 
 // Ported from compose-miuix-ui/miuix TopAppBar.kt @ 39c40f9, Apache-2.0
 export class MiuixTopBarDefaults {
-  static readonly TitlePadding: number = 26.0;
-  static readonly NavigationIconPadding: number = 16.0;
-  static readonly ActionIconPadding: number = 16.0;
-  static readonly CollapsedHeight: number = 52.0;
-  static readonly SmallTopAppBarCenterHeight: number = 50.0;
-  static readonly LargeTitleBottomPadding: number = 4.0;
-  static readonly TitleFadeMultiplier: number = 3.0;
-  static readonly SmallTitleTranslation: number = 20.0;
-  static readonly TitleShowResponse: number = 0.3;
-  static readonly TitleHideResponse: number = 0.15;
-  static readonly TitleDamping: number = 1.0;
+  static readonly TitlePadding: number = 16;
+  static readonly NavigationIconPadding: number = 8;
+  static readonly ActionIconPadding: number = 8;
+  static readonly CollapsedHeight: number = 56;
+  static readonly LargeTitleTopPadding: number = 8;
+  static readonly LargeTitleBottomPadding: number = 16;
+  static readonly SmallTitleTranslation: number = 10;
+  static readonly LineDuration: number = 180;
 }
 
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/TopBarBackdrop.kt @ 3b1794d

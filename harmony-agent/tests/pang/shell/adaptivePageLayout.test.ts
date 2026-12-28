@@ -14,3 +14,24 @@ test('ordinary scaffold uses its measured viewport and keeps explicit and wide c
   assert.match(page,/compact: this\.compactTitle \|\| isShortPageWindow\(this\.viewportHeight\)/);
   assert.match(page,/const height = Number\(area\.height\);\s*if \(Number\.isFinite\(width\).*\) this\.widthVp = width;\s*if \(Number\.isFinite\(height\) && height !== this\.viewportHeight\) this\.viewportHeight = height;/);
 });
+
+import { titleCollapse,smallTitleOpacity,largeTitleOpacity } from '../../../entry/src/main/ets/core/eta/adaptivePageLayout';
+
+test('the Android top bar cross-fade follows the same offset when dragging back',()=>{
+  assert.equal(titleCollapse(0,0,false),0);
+  assert.equal(titleCollapse(0,62,true),1);
+  assert.equal(titleCollapse(-1,62,false),0);
+  assert.equal(titleCollapse(180,62,false),1);
+  assert.equal(smallTitleOpacity(.3),0);
+  assert.equal(smallTitleOpacity(.5),.5);
+  assert.ok(Math.abs(largeTitleOpacity(.5)-.1)<1e-6);
+  let prev=0;
+  for(let n=0;n<=620;n++){
+    const f=titleCollapse(n/10,62,false);
+    const small=smallTitleOpacity(f);
+    assert.ok(small>=prev&&small-prev<.005);
+    assert.ok(small+largeTitleOpacity(f)>.4);
+    prev=small;
+  }
+  assert.equal(prev,1);
+});
