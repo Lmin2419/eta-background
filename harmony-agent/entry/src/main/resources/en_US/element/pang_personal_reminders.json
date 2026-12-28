@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "pang_reminder_invalid_title",
+      "value": "Enter a single line of text."
+    },
+    {
+      "name": "pang_reminder_invalid_time",
+      "value": "Enter a valid date and time in YYYY-MM-DD HH:mm format."
+    },
+    {
+      "name": "pang_reminder_past",
+      "value": "Choose a future time for the reminder."
+    },
+    {
+      "name": "pang_reminder_disabled",
+      "value": "Allow PANG to send notifications in system settings."
+    },
+    {
+      "name": "pang_reminder_rejected",
+      "value": "Couldn’t set the reminder. Check notification permissions and the number of pending reminders."
+    },
+    {
+      "name": "pang_reminder_cancel_named",
+      "value": "Cancel reminder “%1$s”"
+    },
+    {
+      "name": "pang_reminder_time",
+      "value": "Reminder time in YYYY-MM-DD HH:mm format"
+    },
+    {
+      "name": "pang_reminder_refresh",
+      "value": "Refresh system reminders"
+    }
+  ]
+}
