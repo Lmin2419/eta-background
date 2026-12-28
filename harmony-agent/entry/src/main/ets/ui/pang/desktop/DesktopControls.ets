@@ -32,7 +32,7 @@ export struct DesktopControls {
     const id=this.client?.snapshot().sessionId;
     this.getUIContext().showAlertDialog({
       title:$r('app.string.desktop_permission_full_confirm_title'),message:$r('app.string.desktop_permission_full_confirm_body'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
       secondaryButton:{value:$r('app.string.desktop_permission_full_confirm'),fontColor:$r('app.color.miuix_error'),
         action:()=>{if(id&&this.client?.snapshot().sessionId===id)void this.client?.permission(value,true);}}
     });
@@ -41,7 +41,7 @@ export struct DesktopControls {
     const id=this.client?.snapshot().sessionId;
     this.getUIContext().showAlertDialog({
       title:$r('app.string.desktop_goal_clear_confirm_title'),message:$r('app.string.desktop_goal_clear_confirm_body'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
       secondaryButton:{value:$r('app.string.desktop_goal_clear'),fontColor:$r('app.color.miuix_error'),
         action:()=>{if(id&&this.client?.snapshot().sessionId===id)void this.client?.goal('clear');}}
     });

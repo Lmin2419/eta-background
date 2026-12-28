@@ -60,8 +60,8 @@ struct LocalArtifactWeb {
       this.pending=url;
       this.getUIContext().showAlertDialog({
         title:$r('app.string.artifact_leave'),message:url,cancel:()=>{this.pending='';},
-        primaryButton:{value:$r('app.string.action_cancel'),action:()=>{this.pending='';}},
-        secondaryButton:{value:$r('app.string.artifact_open'),action:()=>{
+        primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{this.pending='';}},
+        secondaryButton:{value:$r('app.string.artifact_open'),fontColor:$r('app.color.miuix_primary'),action:()=>{
           if(!this.alive||this.pending!==url)return;
           this.pending='';
           const context=this.getUIContext().getHostContext() as common.UIAbilityContext;

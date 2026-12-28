@@ -142,8 +142,8 @@ export struct ScheduledPages{
   }
   private confirmRemove(task:ScheduledTask):void{
     this.getUIContext().showAlertDialog({title:$r('app.string.scheduled_action_delete_task'),message:$r('app.string.port_schedule_delete',task.name),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_delete'),action:()=>{void this.remove();}}});
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.remove();}}});
   }
   @Builder private label(title:ResourceStr){
     Text(title).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%')

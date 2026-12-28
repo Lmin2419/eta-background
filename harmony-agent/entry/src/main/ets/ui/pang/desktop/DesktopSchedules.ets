@@ -38,7 +38,7 @@ export struct DesktopSchedules {
   }
   private remove(item:DeskSchedule):void{
     this.getUIContext().showAlertDialog({title:$r('app.string.desktop_schedule_delete_title'),message:$r('app.string.desktop_schedule_delete_body'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
       secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),
         action:()=>{void this.client?.scheduleAction(item,'delete');}}});
   }

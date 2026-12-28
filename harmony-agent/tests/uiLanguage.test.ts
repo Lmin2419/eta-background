@@ -49,3 +49,23 @@ test('all app strings resolve in three locales and English UI has no untranslate
   assert.equal(english.get('chat_queue_steer_now'),'Send now');
   assert.equal(english.get('speech_recognition_enabled'),'Enable speech recognition');
 });
+
+test('ArkUI alert actions use explicit theme colours including cancel and destructive actions',()=>{
+  const root='entry/src/main/ets';
+  const found=new Set<string>();
+  for(const file of readdirSync(root,{recursive:true,encoding:'utf8'})){
+    if(!file.endsWith('.ets'))continue;
+    const source=readFileSync(root+'/'+file,'utf8');
+    for(const match of source.matchAll(/\b(primaryButton|secondaryButton|confirm)\s*:\s*\{([^{}]*)/g)){
+      const fields=match[2];
+      if(!/\bvalue\s*:/.test(fields))continue;
+      found.add(match[1]);
+      assert.match(fields,/\bfontColor\s*:[^,]*\$r\(['"]app\.color\./,file+' '+match[1]);
+      if(/\.action_cancel['"]/.test(fields))assert.match(fields,/\.pang_text_primary['"]/,file);
+      if(/\.(action_delete|ui_delete_3755f5|eta_diagnostics_clear|memory_clear)['"]/.test(fields)){
+        assert.match(fields,/\.miuix_error['"]/,file);
+      }
+    }
+  }
+  assert.deepEqual([...found].sort(),['confirm','primaryButton','secondaryButton']);
+});
