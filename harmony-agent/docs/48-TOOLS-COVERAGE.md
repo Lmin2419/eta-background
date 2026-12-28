@@ -12,6 +12,19 @@
 - tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
+## 从正式首页取消、退出与重开
+
+下面六条共用 FoundationPreview 与设备脚本。预览走正式首页、返回、重开和状态检查。标为 only:device 的步骤还会重启应用进程，再从首页进入相同入口。进程重启结果须看对应的设备报告，预览通过不能证明设备已运行。
+
+| 范围 | tests/pang/tools 文件 | 核对内容 |
+|---|---|---|
+| F1、F2 | tools48-web-browser-restart.json | 浏览器地址错误、退出，搜索、读网页、浏览器连续关闭，核对重开后的三项及恢复。 |
+| F3 | tools48-mcp-client-restart.json | 认证方式切换保留草稿，无效地址、离线失败、取消，核对重开后空目录和空表单。预览使用离线传输，不登录。 |
+| F4 | tools48-skills-restart.json | 启用内置技能，在离线链接错误后取消，重开后仍启用且旧输入已清空，禁用并复核。 |
+| F5 | tools48-subagents-restart.json | 分身开启、关闭各重开一次，核对真实开关和保存结果。 |
+| F6 | tools48-file-restart.json | 保存、重名失败保留草稿、取消删除，重开读取、取消编辑、再次读取和清理测试文件。 |
+| F12 | tools48-mcp-host-restart.json | 本机回环服务启用，打开重置确认后取消，重开检查运行与空记录，再关闭并重开。脚本不复制、不轮换密钥。 |
+
 ## 用户技能分享
 
 - skillTransfer.test.ts 按安卓上限验证 12 KiB 的离线链接、规范编码、二进制资源和审批前后的目录。设置页只对用户审核过、完整保留的单技能包提供复制链接。仓库安装、旧版只留文本的技能和含未审核文件的压缩包没有分享入口。

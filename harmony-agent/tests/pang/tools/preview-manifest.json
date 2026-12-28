@@ -1,5 +1,13 @@
 [
   {
+    "file": "tools48-mcp-host-restart.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools48-mcp-client-restart.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "tools48-subagents-restart.json",
     "page": "pages/FoundationPreview"
   },
