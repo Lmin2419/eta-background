@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "pang_studio_load",
+      "value": "無法載入生圖設定與圖庫"
+    },
+    {
+      "name": "pang_studio_unavailable",
+      "value": "生圖服務暫時無法使用"
+    },
+    {
+      "name": "pang_studio_key",
+      "value": "金鑰無效"
+    },
+    {
+      "name": "pang_studio_missing",
+      "value": "請先填寫生圖金鑰，變更服務位址後需重新填寫"
+    },
+    {
+      "name": "pang_studio_base",
+      "value": "請填寫 HTTPS 服務根位址"
+    },
+    {
+      "name": "pang_studio_model",
+      "value": "請填寫有效模型 ID"
+    },
+    {
+      "name": "pang_studio_config",
+      "value": "生圖設定無效"
+    },
+    {
+      "name": "pang_studio_keycleanup",
+      "value": "舊金鑰未能清除"
+    },
+    {
+      "name": "pang_studio_save",
+      "value": "無法儲存設定，請檢查裝置安全儲存空間"
+    },
+    {
+      "name": "pang_studio_imagecleanup",
+      "value": "部分圖片檔案未能清除"
+    },
+    {
+      "name": "pang_studio_credentials",
+      "value": "請先儲存生圖服務與金鑰"
+    },
+    {
+      "name": "pang_studio_prompt",
+      "value": "請輸入生圖提示詞"
+    },
+    {
+      "name": "pang_studio_size",
+      "value": "請檢查圖片尺寸或數量"
+    },
+    {
+      "name": "pang_studio_failed",
+      "value": "生圖失敗，請檢查介面、金鑰、參考圖片和剩餘額度"
+    }
+  ]
+}

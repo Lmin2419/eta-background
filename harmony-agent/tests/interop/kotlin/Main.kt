@@ -9,6 +9,9 @@ import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.RoleplayBinding
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.util.Base64
 
@@ -24,7 +27,7 @@ private fun seed(root:File){
     CharacterMemoryRepository.memories["role1"]="上次在博物馆"
     db.groups.add(ConversationGroupEntity("g1","旅行",0,createdAt=1,instructions="使用中文",updatedAt=2))
     val role=RoleplayBinding("role1",card,"讲解员",avatar,"旅行者","带相机")
-    db.chats.add(ConversationEntity("c1","线路",true,createdAt=1,updatedAt=2,pinnedAt=2,groupId="g1",modelId="m1"))
+    db.chats.add(ConversationEntity("c1","线路",true,createdAt=1,updatedAt=2,pinnedAt=4,groupId="g1",modelId="m1"))
     db.chats.add(ConversationEntity("c2","归档角色",true,createdAt=3,updatedAt=4,archivedAt=4,roleplayJson=json.encodeToString(role)))
     db.selected=ConversationStateEntity(selectedConversationId="c1")
     repeat(70){i->
@@ -42,6 +45,84 @@ private fun seed(root:File){
     db.models.add(ProviderWithModelsSeed(provider,listOf(model)))
     SettingsDataStore.setSelection("p1","m1")
 }
+// Separate case from the unchanged 142-message fixtures. Cover
+// EtaBackupStreamingTest's 132 x 512 KiB export and distinct archive dates
+// and checkpoint journals from ConversationArchiveBackupTest.
+private val longText="首行😀\n\"\\\t" + "x".repeat(512 * 1024)
+private val history="""[{"role":"user","content":"你好"},{"role":"assistant","content":"摘要"}]"""
+private val journal="""[{"role":"user","content":"你好"},{"role":"assistant","content":"原答复"}]"""
+private suspend fun exportLarge(context:ContextWrapper,root:File) {
+    db.chats.clear(); db.messages.clear(); db.checkpoints.clear()
+    db.groups.clear(); db.roles.clear(); db.user=null
+    db.chats.add(ConversationEntity("large","归档对话",true,createdAt=1,updatedAt=9,archivedAt=7,pinnedAt=4,modelId="m1"))
+    db.selected=ConversationStateEntity(selectedConversationId="large")
+    repeat(132){i->
+        val type=if(i%2==0)"user" else "assistant"
+        db.messages.add(ConversationMessageEntity("large-$i","large",i,type,longText+i))
+    }
+    db.checkpoints.add(ConversationContextCheckpointEntity("large",history,journal))
+    val file=File(root,"android-large.json")
+    val summary=file.outputStream().use{EtaBackupRepository.export(context,it)}
+    check(file.length()>64L*1024L*1024L && summary.messageCount==132 && summary.conversationCount==1)
+    check(file.inputStream().use{EtaBackupRepository.inspect(context,it)}==summary)
+    println("Android large export + inspection OK: ${file.length()} bytes")
+}
+private suspend fun importLarge(context:ContextWrapper,root:File) {
+    val file=File(root,"harmony-large.json")
+    val summary=file.inputStream().use{EtaBackupRepository.inspect(context,it)}
+    check(file.length()>64L*1024L*1024L && summary.messageCount==132 && summary.conversationCount==1)
+    check(file.inputStream().use{EtaBackupRepository.import(context,it)}==summary)
+    // EtaBackupRepository.import only keeps a pin on an unarchived v6 chat.
+    check(db.chats.single().archivedAt==7L && db.chats.single().pinnedAt==null && db.chats.single().updatedAt==9L)
+    repeat(132){i->check(db.messages[i].content==longText+i)}
+    fun texts(raw:String)=json.parseToJsonElement(raw).jsonArray.map{it.jsonObject.getValue("content").jsonPrimitive.content}
+    check(texts(db.checkpoints.single().historyJson)==texts(history))
+    check(texts(db.checkpoints.single().journalJson)==texts(journal))
+    println("Android large import, messages, dates and journal OK: ${file.length()} bytes")
+}
+
+private suspend fun exportLongIds(context:ContextWrapper,root:File) {
+    val owner="线路/".repeat(96)
+    val group="行程".repeat(128)
+    val provider="服务".repeat(128)
+    val model="模型".repeat(128)
+    db.chats.clear(); db.messages.clear(); db.checkpoints.clear()
+    val existing=db.models.single()
+    db.models.clear()
+    db.models.add(ProviderWithModelsSeed(existing.provider.copy(id=provider),
+        listOf(existing.models.single().copy(id=model,providerId=provider))))
+    SettingsDataStore.setSelection(provider,model)
+    db.groups.add(ConversationGroupEntity(group,"旅行",0,createdAt=1,instructions="使用中文",updatedAt=2))
+    db.chats.add(ConversationEntity(owner,"长编号",true,createdAt=1,updatedAt=2,groupId=group,modelId=model))
+    db.selected=ConversationStateEntity(selectedConversationId=owner)
+    db.messages.add(ConversationMessageEntity("问".repeat(256),owner,0,"user","你好",
+        imagesJson=json.encodeToString(listOf("data:image/png;base64,$png"))))
+    db.messages.add(ConversationMessageEntity("答".repeat(256),owner,1,"assistant","原答复"))
+    db.checkpoints.add(ConversationContextCheckpointEntity(owner,history,journal))
+    val file=File(root,"android-ids.json")
+    val summary=file.outputStream().use{EtaBackupRepository.export(context,it)}
+    check(summary.conversationCount==1 && summary.messageCount==2)
+    check(file.inputStream().use{EtaBackupRepository.inspect(context,it)}==summary)
+    println("Android long IDs export + inspection OK: ${file.length()} bytes")
+}
+
+private suspend fun importLongIds(context:ContextWrapper,root:File) {
+    val file=File(root,"harmony-ids.json")
+    val summary=file.inputStream().use{EtaBackupRepository.inspect(context,it)}
+    check(file.inputStream().use{EtaBackupRepository.import(context,it)}==summary)
+    check(summary.conversationCount==1 && summary.messageCount==2)
+    val chat=db.chats.single()
+    check(chat.title=="长编号" && db.selected?.selectedConversationId==chat.id)
+    check(chat.groupId==db.groups.single().id && db.groups.single().instructions=="使用中文")
+    check(db.messages.all{it.conversationId==chat.id})
+    check(db.messages.map{it.content}==listOf("你好","原答复"))
+    check(json.decodeFromString<List<String>>(db.messages.first().imagesJson)==listOf("data:image/png;base64,$png"))
+    val selected=db.models.single{it.provider.id==SettingsDataStore.selectedProviderId}
+    check(selected.models.single().modelId=="demo" && chat.modelId==selected.models.single().id)
+    check(chat.modelId==SettingsDataStore.selectedModelId && db.checkpoints.single().conversationId==chat.id)
+    println("Android long IDs import, selection, project, model, checkpoint and image OK")
+}
+
 fun main(args:Array<String>)=runBlocking {
     val root=File(args[1]).absoluteFile.also {it.mkdirs()}
     val context=object:ContextWrapper(null){
@@ -74,12 +155,15 @@ fun main(args:Array<String>)=runBlocking {
             check(count==encrypted)
         }
         println("Android exporter + serializer + inspection OK")
+        exportLarge(context,root)
+        exportLongIds(context,root)
     }else{
         for(locked in listOf(false,true)){
             val path=File(root,if(locked)"harmony.enc" else "harmony.json")
             val summary=path.inputStream().use{EtaBackupRepository.inspect(context,it,if(locked)password.copyOf() else null)}
             val count=path.inputStream().use{EtaBackupRepository.import(context,it,password=if(locked)password.copyOf() else null)}
             check(summary==count && count.messageCount==142 && count.characterCount==1 && count.conversationCount==2)
+            check(db.chats.first().pinnedAt==4L && db.chats.first().updatedAt==2L)
             check(db.chats.first().pinnedAt!=null && db.chats.first().groupId=="g1" && db.chats.last().archivedAt!=null)
             check(db.selected?.selectedConversationId=="c1")
             check(db.groups.single().instructions=="使用中文")
@@ -99,5 +183,7 @@ fun main(args:Array<String>)=runBlocking {
             check(db.messages[140].content=="你好" && db.messages[141].content=="早上好")
             println("Android inspect + import OK: ${path.name}, $count")
         }
+        importLarge(context,root)
+        importLongIds(context,root)
     }
 }

@@ -31,7 +31,7 @@ export interface Conversation {
   story?:CharacterStory;
   modelCheckpoint?:LegacyContextCheckpoint;
   id: string; title: string; createdAt: number; updatedAt: number;
-  profileId: string; mode: ConversationMode; turns: ChatTurn[]; preferredModel?:string; reasoningOverride?:ReasoningEffort; pinned?:boolean; archived?:boolean; manualTitle?:boolean; projectId?:string;
+  profileId: string; mode: ConversationMode; turns: ChatTurn[]; preferredModel?:string; reasoningOverride?:ReasoningEffort; pinned?:boolean; archived?:boolean; pinnedAt?:number; archivedAt?:number; manualTitle?:boolean; projectId?:string;
 }
 export interface ConversationSummary { id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
 export interface ConversationDocument { version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
@@ -129,7 +129,10 @@ export function parseConversationValue(value:unknown):ConversationDocument {
     if ((c.pinned!==undefined && typeof c.pinned!=='boolean') || (c.archived!==undefined && typeof c.archived!=='boolean')) throw new Error('会话列表标记无效，已保留原文件');
     if (c.manualTitle!==undefined && typeof c.manualTitle!=='boolean') throw new Error('会话名称标记无效，已保留原文件');
     if(c.projectId!==undefined&&(typeof c.projectId!=='string'||!projects?.some(project=>project.id===c.projectId)))throw Error('会话项目标记无效，已保留原文件');
-    conversations.push({...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel)});
+    conversations.push({
+      ...(c.pinned===true&&c.pinnedAt!==undefined?{pinnedAt:time(c.pinnedAt)}:{}),
+      ...(c.archived===true&&c.archivedAt!==undefined?{archivedAt:time(c.archivedAt)}:{}),
+      ...(c.story!==undefined?{story:parseStory(c.story)}:{}),...(c.projectId!==undefined?{projectId:c.projectId as string}:{}),...(c.manualTitle!==undefined?{manualTitle:c.manualTitle as boolean}:{}),...(c.pinned!==undefined?{pinned:c.pinned as boolean}:{}),...(c.archived!==undefined?{archived:c.archived as boolean}:{}),...(c.reasoningOverride!==undefined?{reasoningOverride:c.reasoningOverride as ReasoningEffort}:{}),...(c.modelCheckpoint!==undefined?{modelCheckpoint:parseLegacyCheckpoint(c.modelCheckpoint)}:{}),id:uniqueId(c.id,ids),title:string(c.title),createdAt:time(c.createdAt),updatedAt:time(c.updatedAt),profileId:string(c.profileId,128),mode:mode(c.mode),turns,preferredModel:c.preferredModel===undefined?'':string(c.preferredModel)});
   }
   const selected=string(value.selectedId,128);
   return {version:1,selectedId:ids.has(selected)?selected:(conversations[0]?.id||''),conversations,...(projects!==undefined?{projects}:{})};
@@ -294,7 +297,7 @@ export class ConversationRepository {
       this.requireLoaded();
       const next=this.edit(),id=this.id(),now=this.now();
       if(story&&(requestedMode!=='chat'||profileId.length>128))throw Error('角色对话无效');
-      next.conversations.push({id,title:story?.characterName.slice(0,80)||'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[],
+      next.conversations.push({id,title:story?.characterName||'新会话',createdAt:now,updatedAt:now,profileId,mode:requestedMode,turns:[],
         ...(story?{story:parseStory(story),preferredModel}:{} )});next.selectedId=id;
       await this.commit(next);return id;
     });
@@ -456,8 +459,13 @@ export class ConversationRepository {
       if (this.skipEmpty&&!c.turns.length) throw new Error('空对话不属于历史记录');
       this.idle(c);
       if (Boolean(c[flag])===enabled) return;
-      if (flag==='pinned') { if(enabled)c.pinned=true;else delete c.pinned; }
-      else { if(enabled)c.archived=true;else delete c.archived; }
+      if (flag==='pinned') {
+        if(enabled){c.pinned=true;if(this.storage.writeChanges)c.pinnedAt=time(this.now());}
+        else{delete c.pinned;delete c.pinnedAt;}
+      }else{
+        if(enabled){c.archived=true;if(this.storage.writeChanges)c.archivedAt=time(this.now());}
+        else{delete c.archived;delete c.archivedAt;}
+      }
       await this.commit(next);
     });
   }
@@ -470,7 +478,7 @@ export class ConversationRepository {
     });
   }
   async rename(id:string,title:string):Promise<void> {
-    return this.queue(async()=>{this.requireLoaded();if(!title.trim()) throw new Error('会话名称不能为空');const next=this.edit(id),c=this.find(next,id);if(!this.skipEmpty)this.idle(c);c.title=title.trim().slice(0,80);c.manualTitle=true;await this.commit(next);});
+    return this.queue(async()=>{this.requireLoaded();if(!title.trim()) throw new Error('会话名称不能为空');const next=this.edit(id),c=this.find(next,id);if(!this.skipEmpty)this.idle(c);c.title=title.trim();c.manualTitle=true;await this.commit(next);});
   }
   async remove(id:string):Promise<void> {
     return this.queue(async()=>{this.requireLoaded();const next=this.edit();this.idle(this.find(next,id));next.conversations=next.conversations.filter(c=>c.id!==id);if(next.selectedId===id) next.selectedId=next.conversations[0]?.id||'';await this.commit(next);});

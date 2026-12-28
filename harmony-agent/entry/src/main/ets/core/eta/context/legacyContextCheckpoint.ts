@@ -5,13 +5,29 @@ import { AgentContextSnapshot } from '../model/conversation';
 import { Message } from '../../types';
 import { encodeContextSnapshot, decodeContextSnapshot } from './agentContextSession';
 import { toWire } from './conversationWireCodec';
-export interface LegacyContextCheckpoint { version: 1; sourceTurnIds: string[]; omittedTurns: number; snapshot: string; }
+import { decodeTranscript, encodeTranscript } from '../storage/conversationCodec';
+export interface LegacyContextCheckpoint { version: 1; sourceTurnIds: string[]; omittedTurns: number; snapshot: string; journalJson?:string; }
+
+/** Preserve Android's optional pre-compaction journal for export. It must
+ * never be spliced into the live model context, which uses snapshot only. */
+export function textCheckpointJournal(raw:string):string {
+  if(typeof raw!=='string')throw Error('Invalid checkpoint journal');
+  const messages=decodeTranscript(raw);
+  for(const m of messages){
+    if(!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.contentJson||m.toolCallId||
+      m.toolCallsJson||m.reasoningContent||typeof m.messageId!=='string'||typeof m.contextSummary!=='boolean'||
+      !Number.isSafeInteger(m.compactedUserTurns)||m.compactedUserTurns<0||
+      !Number.isSafeInteger(m.summaryThroughUserTurn)||m.summaryThroughUserTurn<0)throw Error('Invalid checkpoint journal');
+  }
+  return encodeTranscript(messages);
+}
 export function parseLegacyCheckpoint(value: unknown): LegacyContextCheckpoint | undefined {
   if (value === undefined) return undefined; const v = value as LegacyContextCheckpoint;
   if (!v || v.version !== 1 || !Array.isArray(v.sourceTurnIds) || !v.sourceTurnIds.length || v.sourceTurnIds.some(id => typeof id !== 'string' || !id || id.length > 128) || new Set(v.sourceTurnIds).size !== v.sourceTurnIds.length || typeof v.snapshot !== 'string') throw Error('上下文检查点无效，原记录已保留');
   const snapshot = decodeContextSnapshot(v.snapshot); if (!snapshot || snapshot.messages.some(m => !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || m.contentJson || m.toolCallId || m.toolCallsJson || m.reasoningContent)) throw Error('上下文检查点无效，原记录已保留');
   if (!Number.isInteger(v.omittedTurns) || v.omittedTurns < 0 || v.omittedTurns > v.sourceTurnIds.length) throw Error('上下文检查点无效，原记录已保留');
-  return { version: 1, omittedTurns: v.omittedTurns, sourceTurnIds: v.sourceTurnIds.slice(), snapshot: v.snapshot };
+  return { version: 1, omittedTurns: v.omittedTurns, sourceTurnIds: v.sourceTurnIds.slice(), snapshot: v.snapshot,
+    ...(v.journalJson!==undefined?{journalJson:textCheckpointJournal(v.journalJson)}:{}) };
 }
 export function checkpointFor(c: Conversation, runId: string, snapshot: AgentContextSnapshot): LegacyContextCheckpoint {
   const index = c.turns.findIndex(t => t.id === runId); if (index < 0 || c.turns[index].status !== 'running' || index !== c.turns.length - 1 || snapshot.operationId !== runId) throw Error('运行记录已变更，拒绝迟到上下文');
