@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "pang_schedule_monday",
+      "value": "Monday"
+    },
+    {
+      "name": "pang_schedule_tuesday",
+      "value": "Tuesday"
+    },
+    {
+      "name": "pang_schedule_wednesday",
+      "value": "Wednesday"
+    },
+    {
+      "name": "pang_schedule_thursday",
+      "value": "Thursday"
+    },
+    {
+      "name": "pang_schedule_friday",
+      "value": "Friday"
+    },
+    {
+      "name": "pang_schedule_saturday",
+      "value": "Saturday"
+    },
+    {
+      "name": "pang_schedule_sunday",
+      "value": "Sunday"
+    },
+    {
+      "name": "pang_schedule_quiet_start",
+      "value": "Quiet hours start time"
+    },
+    {
+      "name": "pang_schedule_quiet_end",
+      "value": "Quiet hours end time"
+    },
+    {
+      "name": "schedule_trigger_kind",
+      "value": "Trigger"
+    }
+  ]
+}
