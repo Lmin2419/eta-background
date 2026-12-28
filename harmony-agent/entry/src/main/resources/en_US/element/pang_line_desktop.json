@@ -861,8 +861,24 @@
       "value": "Unpin"
     },
     {
+      "name": "desktop_when_today",
+      "value": "Today %1$s"
+    },
+    {
+      "name": "desktop_when_tomorrow",
+      "value": "Tomorrow %1$s"
+    },
+    {
+      "name": "desktop_when_yesterday",
+      "value": "Yesterday %1$s"
+    },
+    {
       "name": "desktop_working_hint",
       "value": "The computer is working…"
+    },
+    {
+      "name": "speech_list_separator",
+      "value": ", "
     }
   ]
 }

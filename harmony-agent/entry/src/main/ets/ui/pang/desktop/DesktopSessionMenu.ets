@@ -14,6 +14,7 @@ export struct DesktopSessionMenu {
   @Prop sessionId:string='';
   client:DesktopClient|undefined=undefined;
   close:()=>void=()=>{};
+  rename:()=>void=()=>{};
   @State private editing:boolean=false;
   @State private draft:string='';
   @State private failed:boolean=false;
@@ -76,7 +77,7 @@ export struct DesktopSessionMenu {
           EtaPreferenceDivider({hasLeading:false})
         }
         EtaArrowPreference({title:$r('app.string.desktop_rename'),controlId:'desktop-session-rename',hasLeading:true,startAction:()=>{this.editIcon();},
-          isEnabled:this.ready(),onAction:()=>{this.draft=this.row()?.title||'';this.failed=false;this.editing=true;}})
+          isEnabled:this.ready(),onAction:()=>{this.draft=this.row()?.title||'';this.failed=false;this.editing=true;this.rename();}})
       }
       if(this.desk.features.includes('archive')){
         if(this.desk.features.includes('titles')||this.desk.features.includes('reading')||this.desk.features.includes('pin')&&!this.row()?.archived){
