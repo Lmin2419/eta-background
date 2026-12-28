@@ -11,6 +11,11 @@
 - tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
+## 用户技能分享
+
+- skillTransfer.test.ts 按安卓上限验证 12 KiB 的离线链接、规范编码、二进制资源和审批前后的目录。设置页只对用户审核过、完整保留的单技能包提供复制链接。仓库安装、旧版只留文本的技能和含未审核文件的压缩包没有分享入口。
+- tools48-skill-link.json 从首页进入技能管理，验证粘贴、错误反馈、取消、重开和返回。链接来自输入框，不后台读取剪贴板。大包导出和系统二维码图片选择尚未接入。
+
 ## 从首页进入 MCP
 
 - tools48-mcp-confirm.json 通过工具与扩展进入本地服务，核对启用前后端口及敏感操作的可用性、重置确认取消、两次返回重开。仅监听回环的正式实现另有自动测试。
@@ -54,7 +59,7 @@
 | browser/BrowserSessionRegistryTest | browserPanelState.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
 | skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
 | skill/PublicGitHubSkillSourceTest | publicGitHubSkillSource.test.ts | 公开来源用合成响应验证。仅启用 skill-installer 后经确认读取，固定提交，压缩包只在内存中复核，不使用账号。遇到限流直接告知等待时间，不再走其他下载通道。 |
-| skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts | 已测本地包复核和安装。分享链接及带资源的安装包导出另列。 |
+| skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts、skillTransfer.test.ts | 已测本地包审核、重开、离线链接分享、带资源的安装包转存和导入。 |
 | skill/SkillRecoveryJournalTest | skillRecovery.test.ts、skillResources.test.ts |  |
 | skill/SkillResourceReaderTest | skillResources.test.ts |  |
 | skill/SkillRuntimeTest | skillRetirement.test.ts、skillRuntime.test.ts | 新清单移除旧内置技能时归档原目录，保留同名用户技能。测试使用安卓两项清单验证升级，保留鸿蒙随包交付的三项和原测试。 |
@@ -143,10 +148,6 @@
 - inspect falls back to git smart http and codeload archive on api rate limit and reuses staged zip
 - close deletes unused staged fallback archive
 - git smart http resolves annotated tag peeled commit and maps 401 to not found
-
-### skill/SkillPackageInstallerTest
-
-- installedSkillExportsWithAssetsAndImportsFromTheReviewedLink
 
 ### skill/SkillTransferImageTest
 

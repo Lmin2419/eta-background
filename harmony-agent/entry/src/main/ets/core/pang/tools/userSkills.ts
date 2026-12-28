@@ -1,4 +1,5 @@
 // Reviewed Skill documents and text references only. No file extraction or script execution.
+import { readSkillLink, skillLink } from '../../eta/skills/skillTransfer';
 import { visitZipMembers } from '../../eta/skills/skillZip';
 import { validSkillId,SKILL_LIMITS } from '../../eta/skills/skillTypes';
 import { parseSkillText,validateSkillText } from '../../eta/skills/skillParser';
@@ -8,18 +9,22 @@ import { utf8Size } from '../../eta/searchSuggestionsBudget';
 import { ProfileStorage } from '../../profiles';
 
 export interface SkillReference {path:string;content:string;}
-export interface ImportedSkill {id:string;name:string;description:string;instructions:string;active:boolean;loadedReferences?:string[];references?:SkillReference[];}
+export interface ImportedSkill {id:string;name:string;description:string;instructions:string;active:boolean;loadedReferences?:string[];references?:SkillReference[];transferLink?:string;assetPaths?:string[];}
 export interface SkillInput {decode(bytes:Uint8Array):string;inflateRaw(bytes:Uint8Array,size:number):Promise<Uint8Array>;}
 function validReferenceText(text:string):boolean{
   return typeof text==='string'&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)&&utf8Size(text)<=SKILL_LIMITS.maxSkillFileBytes;
 }
 function clone(item:ImportedSkill):ImportedSkill{
   const copy={...item};
+  if(item.assetPaths)copy.assetPaths=item.assetPaths.slice();
   if(item.loadedReferences)copy.loadedReferences=item.loadedReferences.slice();
   if(item.references)copy.references=item.references.map(ref=>({...ref}));
   return copy;
 }
 function validReferences(item:ImportedSkill):boolean{
+  if(item.transferLink!==undefined&&!readSkillLink(item.transferLink))return false;
+  if(item.assetPaths!==undefined&&(!item.transferLink||!Array.isArray(item.assetPaths)||
+    !item.assetPaths.every(path=>typeof path==='string'&&path.startsWith('assets/')&&path===skillResourcePath(path))))return false;
   if(item.loadedReferences!==undefined&&(!Array.isArray(item.loadedReferences)||item.loadedReferences.length>512||
     !item.loadedReferences.every(path=>typeof path==='string'&&path.startsWith('references/')&&path===skillResourcePath(path))))return false;
   if(item.references===undefined)return true;
@@ -31,6 +36,16 @@ function validReferences(item:ImportedSkill):boolean{
 export async function readSkill(bytes:Uint8Array,codec:SkillInput,reviewReferences=false):Promise<ImportedSkill>{
   const selected=await readSelectedSkills(bytes,codec,undefined,reviewReferences,()=>false);
   return selected[0];
+}
+
+// Review the bytes embedded in the selected link, never a network response
+// or an independently resolved file. Keep the review separate from install.
+export async function reviewSkillLink(value:string,codec:SkillInput):Promise<ImportedSkill>{
+  const link=value.trim(),bytes=readSkillLink(link);
+  if(!bytes)throw Error('INVALID_SKILL_LINK');
+  const item=await readSkill(bytes,codec,true);
+  if(item.transferLink!==link)throw Error('UNREVIEWED_SKILL_FILES');
+  return item;
 }
 
 export async function readSelectedSkills(bytes:Uint8Array,codec:SkillInput,roots:string[]|undefined,
@@ -63,6 +78,18 @@ export async function readSelectedSkills(bytes:Uint8Array,codec:SkillInput,roots
     if(references.length)item.loadedReferences=references;
     const reviewed=references.filter(path=>texts.has(base+path)).map(path=>({path,content:texts.get(base+path)!}));
     if(reviewed.length)item.references=reviewed;
+    // Preserve transferable single-skill archives only when every member
+    // belongs to this review. Assets remain opaque and are never extracted,
+    // passed to chat or executed. Repository installs never carry other files.
+    if(!selected&&reviewReferences){
+      const link=skillLink(bytes);
+      const assets=paths.filter(path=>path.startsWith(base+'assets/')).map(path=>path.slice(base.length));
+      const listed=new Set([base+'SKILL.md',...reviewed.map(ref=>base+ref.path),...assets.map(path=>base+path)]);
+      if(link&&paths.every(path=>listed.has(path))){
+        item.transferLink=link;
+        if(assets.length)item.assetPaths=assets;
+      }
+    }
     return item;
   });
   if(new Set(items.map(item=>item.id)).size!==items.length)throw Error('DUPLICATE_SKILL_ID');
