@@ -119,6 +119,18 @@
     {
       "name": "pang_backup_busy",
       "value": "請等待目前的任務完成後再還原。"
+    },
+    {
+      "name": "pang_backup_cancel_cleanup_failed",
+      "value": "已取消還原，原有紀錄未變更。部分暫存圖片仍留在應用程式快取中。"
+    },
+    {
+      "name": "pang_backup_image_failed",
+      "value": "無法讀取或轉換部分圖片，未建立備份。請檢查聊天附件與角色頭像後再試。"
+    },
+    {
+      "name": "pang_backup_attachment_exists",
+      "value": "已有同名附件，未覆寫原始檔案。請重新選擇備份再試。"
     }
   ]
 }

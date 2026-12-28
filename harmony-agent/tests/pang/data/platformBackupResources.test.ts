@@ -37,7 +37,7 @@ function adapter<T>(name:Adapter,ports:Record<string,unknown>):T{
 const context={cacheDir:'/cache',filesDir:'/files'};
 const key=attachmentKey('12345678-1234-1234-1234-123456789abc','capture.heic');
 interface ExportFile {image(owner:string,key:string,avatar:boolean):Promise<string>;close():Promise<void>;}
-interface Media {stage(owner:string,key:string,text:string,avatar:boolean):Promise<boolean>;discard():Promise<void>;}
+interface Media {stage(owner:string,key:string,text:string,avatar:boolean):Promise<boolean>;publish():Promise<void>;discard():Promise<void>;}
 interface Stage {
   PrivateBackupExport:{create(context:object):Promise<ExportFile>};
   PrivateBackupMedia:new(context:object)=>Media;
@@ -83,7 +83,7 @@ function stage(failure:string){
 test('export releases every acquired pixel, packer, image source and file across decoder and cleanup failures',async()=>{
   for(const fault of ['decode','pixels','pack','source']){
     const f=stage(fault),file=await f.api.PrivateBackupExport.create(context);
-    await assert.rejects(file.image('owner',key,false));
+    await assert.rejects(file.image('owner',key,false),e=>backupFailure(e)==='image');
     await file.close();
     assert.equal(f.open.size,0);
     assert.deepEqual(f.release,fault==='decode'?['packer','source']:['pixels','packer','source'],fault);
@@ -225,4 +225,27 @@ test('old provider metadata above two megabytes is validated before a complete o
     assert.equal(await open().read(),raw);assert.equal(reads,2);
     assert.ok(queries>32);assert.equal(cursorsClosed,queries);
   }finally{sql.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test('an attachment name collision leaves the original intact and discards only its staged copy',async()=>{
+  const f=stage('collision'),media=new f.api.PrivateBackupMedia(context);
+  assert.equal(await media.stage('owner',key,'AAAA',false),true);
+  await assert.rejects(media.publish(),e=>backupFailure(e)==='collision');
+  await media.discard();
+  assert.deepEqual(f.removed,['/cache/1.tmp']);
+  assert.equal(f.open.size,0);
+});
+test('native file errors preserve quota and full storage signals and otherwise identify the failed direction',async()=>{
+  const fail=async()=>{throw Object.assign(Error('/private/example'),{code});};
+  const api=adapter<{readBackupSpan:(fd:number,offset:number,length:number)=>Promise<Uint8Array>,
+    appendBytes:(fd:number,bytes:Uint8Array)=>Promise<void>}>('BackupStage',{
+    '@kit.ArkTS':{},'@kit.CoreFileKit':{fileIo:{read:fail,write:fail}},'@kit.ImageKit':{}
+  });
+  let code:number|string;
+  for(code of [13900025,13900041,'EDQUOT','ENOSPC',13900002]){
+    const full=code!==13900002;
+    await assert.rejects(api.readBackupSpan(3,0,2),e=>backupFailure(e)===(full?'space':'read'));
+    await assert.rejects(api.appendBytes(3,Uint8Array.of(1)),e=>backupFailure(e)===(full?'space':'write'));
+  }
 });

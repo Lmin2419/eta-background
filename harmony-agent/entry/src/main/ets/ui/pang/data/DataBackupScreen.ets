@@ -1,6 +1,6 @@
 // Ported page entry from app/src/main/kotlin/io/github/mangi/eta/ui/screens/backup/DataBackupScreen.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { BackupIssue, BackupPlan, prepareAndroidBackup, SkipKind } from '../../../core/pang/data/androidBackup';
+import { BackupIssue, BackupPlan, discardBackupPreview, prepareAndroidBackup, SkipKind } from '../../../core/pang/data/androidBackup';
 import { BODY_FAILURE, OVERRIDE_FAILURE } from '../../../core/pang/data/androidModelFields';
 import { backupFailure } from '../../../core/pang/data/backupFailure';
 import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
@@ -73,10 +73,14 @@ export struct DataBackupScreen {
     return ()=>{if(this.childCanLeave===check)this.childCanLeave=null;};
   }
   private reset():void{
-    this.epoch++;this.bytes?.fill(0);this.bytes=null;this.preview=null;
-    this.plan?.secrets.clear();
-    if(this.plan?.files)void this.plan.files.discard().catch(()=>{});
+    const epoch=++this.epoch,plan=this.plan;
+    this.bytes?.fill(0);this.bytes=null;this.preview=null;
     this.plan=null;this.skipped=[];this.password='';this.repeat='';this.notice='';
+    if(plan)void discardBackupPreview(plan).catch(()=>{
+      if(this.epoch===epoch&&this.active()&&this.section==='home'){
+        this.notice=$r('app.string.pang_backup_cancel_cleanup_failed');
+      }
+    });
   }
   private failure(error:Error):Resource{
     if(error?.message===BODY_FAILURE)return $r('app.string.pang_backup_body_invalid');
@@ -89,6 +93,8 @@ export struct DataBackupScreen {
       case 'size':return $r('app.string.pang_backup_oversize');
       case 'read':return $r('app.string.data_backup_file_open_failed');
       case 'write':return $r('app.string.pang_backup_write_failed');
+      case 'image':return $r('app.string.pang_backup_image_failed');
+      case 'collision':return $r('app.string.pang_backup_attachment_exists');
       case 'verify':return $r('app.string.pang_backup_verify_failed');
       case 'cleanup':return $r('app.string.pang_backup_cleanup_failed');
       case 'busy':return $r('app.string.pang_backup_busy');
@@ -114,7 +120,7 @@ export struct DataBackupScreen {
       else throw Error('BACKUP_UNAVAILABLE');
       bytes.fill(0);this.bytes=null;
       if(epoch!==this.epoch||!this.active()){
-        plan.secrets.clear();await plan.files?.discard();return;
+        await discardBackupPreview(plan);return;
       }
       this.password='';
       this.plan=plan;this.skipped=plan.skipped||[];this.preview=plan.inventory;this.section='confirm';
