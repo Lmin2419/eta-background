@@ -170,7 +170,9 @@ export struct DesktopSchedules {
   // EtaWeekdayPicker. Keep the 38vp circle inside a full 48vp touch
   // target. On narrow cover screens wrap the row before targets overlap.
   @Builder private weekdays(){
-    Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.Center}){
+    // Children grow into the unused width. Centering the initial 7 × 48vp
+    // row before that expansion shifts the last days off a wide screen.
+    Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.Start}){
       ForEach(this.days,(day:number)=>{
         Stack(){
           Text(weekdayName(day,this.locale(),'narrow')).fontSize(T.Footnote).maxLines(1).textAlign(TextAlign.Center)
