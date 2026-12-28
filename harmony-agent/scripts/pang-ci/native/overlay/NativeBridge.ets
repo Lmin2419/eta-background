@@ -31,7 +31,13 @@ export class NativeBridge {
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     // 场景按中文写；用户在应用里自己选过语言就不动。
     try {
-      if (i18n.System.getAppPreferredLanguage() === 'default') context.getApplicationContext().setLanguage('zh-Hans-CN');
+      // 记下刚装好时的语言。和它一样就是没选过，按中文开；不一样就是用户自己选过，不动。
+      const kept = context.filesDir + '/pang-first-language', now = i18n.System.getAppPreferredLanguage();
+      if (!fileIo.accessSync(kept)) {
+        const file = fileIo.openSync(kept, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE);
+        fileIo.writeSync(file.fd, now); fileIo.closeSync(file);
+      }
+      if (fileIo.readTextSync(kept) === now) context.getApplicationContext().setLanguage('zh-Hans-CN');
     } catch (_) {}
   }
   /** 照 0.9 的写法放三条编好的老对话，看新版打开时搬不搬得过来。已经有对话记录就不放。 */
