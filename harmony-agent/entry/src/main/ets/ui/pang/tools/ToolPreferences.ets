@@ -1,3 +1,5 @@
+import { ToolCapabilityList, ToolLabel } from './ToolCapabilityList';
+import { ToolAvailability } from '../../../core/pang/tools/toolCapabilities';
 import { TypedText } from '../../../core/eta/typedText';
 // Ported from ui/screens/tools/{AgentToolsScreen,WebToolsSettingsScreen}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -74,57 +76,74 @@ export struct ToolPreferences {
   @State saving:boolean=false;
   @State feedback:number=0;
   @State private lost:boolean=false;
+  private feedbackTimer:number=-1;
+  private option(name:string,title:Resource,summary:Resource,icon:Resource):ToolLabel{
+    return {name,title,summary,icon};
+  }
+  private options():ToolLabel[]{
+    return [
+      this.option('web_search',$r('app.string.tool_web_search'),
+        $r('app.string.pang_tool_desc_web_search'),$r('app.media.ic_rounded_search')),
+      this.option('web_fetch',$r('app.string.tool_fetch_url'),
+        $r('app.string.pang_tool_desc_web_fetch'),$r('app.media.ic_rounded_language')),
+      this.option('browser_use',$r('app.string.tool_ui_agent_browser_a66bd5'),
+        $r('app.string.pang_tool_desc_browser_use'),$r('app.media.ic_rounded_web_asset')),
+      this.option('time_now',$r('app.string.pang_tool_local_time'),
+        $r('app.string.pang_tool_desc_time_now'),$r('app.media.ic_rounded_schedule')),
+      this.option('system_status',$r('app.string.tool_device_status'),
+        $r('app.string.pang_tool_desc_system_status'),$r('app.media.ic_rounded_info')),
+      this.option('calendar_draft',$r('app.string.tool_ui_calendar_events_970349'),
+        $r('app.string.pang_tool_desc_calendar_draft'),$r('app.media.ic_rounded_calendar_month')),
+      this.option('set_reminder',$r('app.string.port_reminder_create'),
+        $r('app.string.pang_tool_desc_set_reminder'),$r('app.media.ic_rounded_alarm')),
+      this.option('list_reminders',$r('app.string.port_reminder_list'),
+        $r('app.string.pang_tool_desc_list_reminders'),$r('app.media.ic_rounded_checklist')),
+      this.option('cancel_reminder',$r('app.string.port_reminder_cancel'),
+        $r('app.string.pang_tool_desc_cancel_reminder'),$r('app.media.ic_rounded_notifications')),
+      this.option('generate_image',$r('app.string.tool_generate_image'),
+        $r('app.string.tool_generate_image_description'),$r('app.media.ic_rounded_image')),
+      this.option('memory_get',$r('app.string.tool_ui_read_memory_979135'),
+        $r('app.string.tool_ui_paged_to_read_or_retrieve_long_term_memory_in_me_88afc4'),$r('app.media.ic_rounded_menu_book')),
+      this.option('memory_write',$r('app.string.tool_ui_organize_memory_2b08eb'),
+        $r('app.string.tool_ui_partially_update_append_or_clear_long_term_memor_c1bab6'),$r('app.media.ic_rounded_edit_note')),
+      this.option('character_memory_get',$r('app.string.ui_misc_tool_character_memory_get'),
+        $r('app.string.ui_misc_tool_character_memory_get_desc'),$r('app.media.ic_rounded_notes')),
+      this.option('character_memory_write',$r('app.string.ui_misc_tool_character_memory_write'),
+        $r('app.string.ui_misc_tool_character_memory_write_desc'),$r('app.media.ic_rounded_edit_note')),
+      this.option('file_list',$r('app.string.tool_list_directory'),
+        $r('app.string.tool_ui_list_directory_contents_feff30'),$r('app.media.ic_rounded_folder_open')),
+      this.option('file_read',$r('app.string.tool_read_file'),
+        $r('app.string.pang_tool_desc_file_read'),$r('app.media.ic_rounded_insert_drive_file')),
+      this.option('file_write',$r('app.string.tool_write_file'),
+        $r('app.string.pang_tool_desc_file_write'),$r('app.media.ic_rounded_edit_note')),
+      this.option('file_edit',$r('app.string.tool_edit_file'),
+        $r('app.string.pang_tool_desc_file_edit'),$r('app.media.ic_rounded_edit')),
+      this.option('file_search',$r('app.string.tool_grep_files'),
+        $r('app.string.pang_tool_desc_file_search'),$r('app.media.ic_rounded_manage_search')),
+      this.option('file_delete',$r('app.string.action_delete'),
+        $r('app.string.pang_tool_desc_file_delete'),$r('app.media.ic_rounded_delete_outline')),
+    ];
+  }
+  private capabilities():ToolAvailability{
+    const ports=this.controller?.ports;
+    return {reminders:!!ports?.reminders,images:!!ports?.images,workspace:!!ports?.workspace,
+      memory:!!ports?.memory&&!!ports?.approveMemory,roles:!!ports?.localRoles};
+  }
+  aboutToDisappear():void{clearTimeout(this.feedbackTimer);}
   aboutToAppear():void{this.lost=!!this.controller?.ports.toolSettings?.credentialsLost;this.config=this.controller?.ports.toolSettings?.snapshot()||toolDefaults();}
   private async save():Promise<void>{
     const repo=this.controller?.ports.toolSettings;
     if(!repo||this.saving)return;
-    this.feedback=0;this.saving=true;
+    clearTimeout(this.feedbackTimer);this.feedback=0;this.saving=true;
     try{await repo.save(this.config);this.lost=false;this.feedback=1;}
     catch(_){this.feedback=-1;if(!this.web)this.config=repo.snapshot();}
-    finally{this.saving=false;}
+    finally{this.saving=false;if(this.feedback>0)this.feedbackTimer=setTimeout(()=>{this.feedback=0;},3000);}
   }
   private switchTool(name:string,on:boolean):void{
+    if(this.saving||this.lost)return;
     const disabled=this.config.disabled.filter(n=>n!==name);
     if(!on)disabled.push(name);
     this.config.disabled=disabled;void this.save();
-  }
-  @Builder private option(name:string,title:ResourceStr){
-    EtaSwitchPreference({controlId:'tool-'+name,title,summary:name,checked:!this.config.disabled.includes(name),isEnabled:!this.saving&&!this.lost,
-      onCheckedChange:(v:boolean)=>{this.switchTool(name,v);}})
-  }
-  @Builder private general(){
-    Column(){
-      this.option('web_search',$r('app.string.tool_web_search'))
-      this.option('web_fetch',$r('app.string.tool_ui_read_web_pages_4f0bb9'))
-    }
-  }
-  @Builder private system(){
-    Column(){
-      this.option('system_status',$r('app.string.tool_device_status'))
-      this.option('calendar_draft',$r('app.string.tool_ui_calendar_events_970349'))
-      this.option('set_reminder',$r('app.string.port_reminder_create'))
-      this.option('list_reminders',$r('app.string.port_reminder_list'))
-      this.option('cancel_reminder',$r('app.string.port_reminder_cancel'))
-      this.option('time_now',$r('app.string.time_now'))
-    }
-  }
-  @Builder private memoryOptions(){
-    Column(){
-      this.option('memory_get',$r('app.string.tool_ui_read_memory_979135'))
-      this.option('memory_write',$r('app.string.tool_ui_organize_memory_2b08eb'))
-      this.option('character_memory_get',$r('app.string.ui_misc_tool_character_memory_get'))
-      this.option('character_memory_write',$r('app.string.ui_misc_tool_character_memory_write'))
-    }
-  }
-  @Builder private files(){
-    Column(){
-      this.option('file_list',$r('app.string.tool_list_directory'))
-      this.option('file_read',$r('app.string.tool_read_file'))
-      this.option('file_write',$r('app.string.tool_write_file'))
-      this.option('file_edit',$r('app.string.tool_edit_file'))
-      this.option('file_search',$r('app.string.tool_grep_files'))
-      this.option('file_delete',$r('app.string.action_delete'))
-    }
   }
   private indexOfBackend(b:Backend):number{return b==='builtin'?0:b==='deepseek'?1:2;}
   private backend(index:number):Backend{return index===0?'builtin':index===1?'deepseek':'custom';}
@@ -162,10 +181,6 @@ export struct ToolPreferences {
       if(this.lost){
         Text($r('app.string.web_tools_credentials_lost')).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
       }
-      if(this.feedback!==0){
-        Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
-          .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body2).padding(S.Dp12).id('tool-settings-result')
-      }
       if(this.web){
         EtaPreferenceGroupTitle({title:$r('app.string.web_tools_group_service')})
         EtaPreferenceGroup({content:()=>{this.services();}})
@@ -181,21 +196,24 @@ export struct ToolPreferences {
         }
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'web-settings-save',primary:true,isEnabled:!this.saving,onAction:()=>{void this.save();}}).padding(S.Dp16)
       }else{
-        EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_web')})
-        EtaPreferenceGroup({content:()=>{this.general();}})
-        EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_system')})
-        EtaPreferenceGroup({content:()=>{this.system();}})
-        if(this.controller?.ports.memory&&this.controller?.ports.approveMemory){
-          EtaPreferenceGroupTitle({title:$r('app.string.state_memory_b55ff5')})
-          EtaPreferenceGroup({content:()=>{this.memoryOptions();}})
-        }
-        EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_files')})
-        EtaPreferenceGroup({content:()=>{this.files();}})
+        ToolCapabilityList({labels:this.options(),device:this.capabilities(),disabled:this.config.disabled,lost:this.lost,
+          change:(name:string,enabled:boolean)=>{this.switchTool(name,enabled);}})
       }
     }.width('100%').enabled(!this.saving)
   }
+  @Builder private result(){
+    if(this.feedback!==0){
+      Column(){
+        Blank()
+        Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
+          .fontColor(this.feedback>0?$r('app.color.miuix_on_surface'):$r('app.color.miuix_error'))
+          .fontSize(F.Body2).padding(S.Dp12).borderRadius(S.Dp16)
+          .backgroundColor($r('app.color.miuix_surface_container_high')).id('tool-settings-result')
+      }.width('100%').height('100%').padding(S.Dp24).hitTestBehavior(HitTestMode.None)
+    }
+  }
   build(){
     MiuixScaffoldPage({title:this.web?$r('app.string.web_tools_settings_title'):$r('app.string.ui_tool_ability_9f0f80'),
-      content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
+      content:()=>{this.content();},overlayContent:()=>{this.result();},onBack:()=>{this.controller?.back();}})
   }
 }

@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_tool_desc_not_available",
+      "value": "当前设备暂不支持"
+    },
+    {
+      "name": "pang_tool_desc_web_search",
+      "value": "搜索公开网页，返回标题、链接和摘要"
+    },
+    {
+      "name": "pang_tool_desc_web_fetch",
+      "value": "读取网页正文，内容较长时分页续读"
+    },
+    {
+      "name": "pang_tool_desc_browser_use",
+      "value": "仅在当前对话打开浏览器后可用。点击、输入和滚动前需确认"
+    },
+    {
+      "name": "pang_tool_desc_time_now",
+      "value": "查看本机时间和时区"
+    },
+    {
+      "name": "pang_tool_desc_system_status",
+      "value": "查看电量、网络类型和时间"
+    },
+    {
+      "name": "pang_tool_desc_calendar_draft",
+      "value": "打开系统日历，核对日程后自行保存"
+    },
+    {
+      "name": "pang_tool_desc_set_reminder",
+      "value": "确认后按本机时间设置一次提醒"
+    },
+    {
+      "name": "pang_tool_desc_list_reminders",
+      "value": "确认后查看 PANG 的待办提醒"
+    },
+    {
+      "name": "pang_tool_desc_cancel_reminder",
+      "value": "确认后撤销一条 PANG 提醒"
+    },
+    {
+      "name": "pang_tool_desc_file_read",
+      "value": "读取工作区中的文本文件"
+    },
+    {
+      "name": "pang_tool_desc_file_write",
+      "value": "确认后创建或覆盖工作区文件"
+    },
+    {
+      "name": "pang_tool_desc_file_edit",
+      "value": "确认后替换文件中唯一匹配的文字"
+    },
+    {
+      "name": "pang_tool_desc_file_search",
+      "value": "搜索工作区文件，返回匹配片段"
+    },
+    {
+      "name": "pang_tool_desc_file_delete",
+      "value": "确认后删除指定的工作区文件"
+    },
+    {
+      "name": "pang_tool_local_time",
+      "value": "当前时间"
+    }
+  ]
+}

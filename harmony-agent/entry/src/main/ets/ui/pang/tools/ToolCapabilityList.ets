@@ -1,0 +1,119 @@
+// Ported from ui/screens/tools/{AgentToolsScreen,ToolCard}.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { projectToolSections, ToolAvailability, ToolEntry, ToolGroup, ToolGroupId, ToolSection } from '../../../core/pang/tools/toolCapabilities';
+import { EtaComponentSizes as S, EtaControlDefaults as C, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { EtaPreferenceDivider, EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
+import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { EtaHaptics } from '../../../platform/EtaHaptics';
+
+export interface ToolLabel {
+  name:string;
+  title:Resource;
+  summary:Resource;
+  icon:Resource;
+}
+function groupTitle(id:ToolGroupId):Resource{
+  switch(id){
+    case 'web': return $r('app.string.state_web_browsing_e56105');
+    case 'app': return $r('app.string.state_applications_and_systems_9624e6');
+    case 'device_direct': return $r('app.string.state_direct_access_to_equipment_eda92c');
+    case 'file_vision': return $r('app.string.state_document_vision_6a65a7');
+    case 'memory': return $r('app.string.state_memory_b55ff5');
+    case 'terminal': return $r('app.string.state_terminal_and_files_ae7c54');
+  }
+}
+
+@Component
+struct ToolCard {
+  label:ToolLabel={name:'web_search',title:$r('app.string.tool_web_search'),summary:$r('app.string.pang_tool_desc_web_search'),icon:$r('app.media.ic_rounded_search')};
+  entry:ToolEntry={name:'web_search',available:true};
+  @Prop checked:boolean=false;
+  @Prop isEnabled:boolean=true;
+  onChange:(enabled:boolean)=>void=()=>{};
+  private change(value:boolean):void{
+    if(this.isEnabled&&this.checked!==value){
+      this.onChange(value);
+      EtaHaptics.perform(value?EtaHaptic.ToggleOn:EtaHaptic.ToggleOff);
+    }
+  }
+  @Builder private start(){
+    EtaPreferenceIcon({icon:this.label.icon,optical:true,isEnabled:this.isEnabled,
+      color:$r('app.color.miuix_on_surface_variant_summary')})
+  }
+  @Builder private end(){
+    Toggle({type:ToggleType.Switch,isOn:this.checked})
+      .width(C.SwitchWidth).height(C.SwitchHeight).selectedColor($r('app.color.eta_status_success'))
+      .backgroundColor($r('app.color.miuix_secondary_variant')).switchPointColor(Color.White)
+      .enabled(this.isEnabled).accessibilityLevel('no')
+      .onChange((v:boolean)=>{this.change(v);})
+  }
+  build(){
+    EtaPreferenceRow({controlId:'tool-'+this.entry.name,title:this.label.title,
+      summary:this.entry.available?this.label.summary:$r('app.string.pang_tool_desc_not_available'),
+      hasLeading:true,startAction:()=>{this.start();},hasActions:true,endActions:()=>{this.end();},
+      isEnabled:this.isEnabled,onAction:()=>{this.change(!this.checked);}})
+      .accessibilityRole(AccessibilityRoleType.SWITCH).accessibilityChecked(this.checked)
+  }
+}
+
+@Component
+export struct ToolCapabilityList {
+  labels:ToolLabel[]=[];
+  private lookup(name:string):ToolLabel{
+    const label=this.labels.find((item:ToolLabel)=>item.name===name);
+    if(!label)throw Error('Missing tool label: '+name);
+    return label;
+  }
+  device:ToolAvailability={images:false,reminders:false,memory:false,roles:false,workspace:false};
+  @Prop disabled:string[]=[];
+  @Prop lost:boolean=false;
+  @State private showAll:boolean=false;
+  change:(name:string,enabled:boolean)=>void=()=>{};
+  // EtaColors.segmentSelection composites textPrimary at 13.5% over surfaceRaised in dark mode.
+  @Builder private tab(all:boolean){
+    Text(all?$r('app.string.capability_all'):$r('app.string.capability_current_device'))
+      .id(all?'tools-all':'tools-device').textAlign(TextAlign.Center).fontSize(F.Body2)
+      .fontColor(all===this.showAll?$r('app.color.miuix_on_background'):$r('app.color.miuix_on_surface_variant_summary'))
+      .backgroundColor(all===this.showAll?$r('app.color.pang_tools_segment_selection'):$r('app.color.eta_transparent'))
+      .borderRadius(S.Dp24).layoutWeight(1).constraintSize({minHeight:S.Dp48})
+      .padding({top:S.Dp6,bottom:S.Dp6,left:S.Dp4,right:S.Dp4})
+      .accessibilityRole(AccessibilityRoleType.BUTTON).accessibilitySelected(all===this.showAll)
+      .onClick(()=>{this.showAll=all;})
+  }
+  @Builder private entries(group:ToolGroup){
+    Column(){
+      ForEach(group.entries,(entry:ToolEntry,index:number)=>{
+        if(index>0){EtaPreferenceDivider()}
+        ToolCard({entry,label:this.lookup(entry.name),checked:entry.available&&!this.disabled.includes(entry.name)&&
+          !(this.lost&&(entry.name==='web_fetch'||entry.name==='web_search')),
+          isEnabled:entry.available&&!this.lost,onChange:(v:boolean)=>{this.change(entry.name,v);}})
+      },(entry:ToolEntry)=>entry.name)
+    }.width('100%')
+  }
+  build(){
+    Column(){
+      Column(){
+        Row(){
+          this.tab(false)
+          this.tab(true)
+        }.width('100%').padding(S.Dp3).borderRadius(S.Dp28)
+          .backgroundColor($r('app.color.pang_control_fill'))
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})
+      ForEach(projectToolSections(this.device,this.showAll),(section:ToolSection)=>{
+        Column(){
+          Text(){
+            Span(section.general?$r('app.string.settings_general'):$r('app.string.desktop_advanced'))
+            Span('  ·  '+section.count)
+          }.width('100%').fontSize(F.Title3).fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.miuix_on_background')).padding({left:S.Dp16,right:S.Dp16,top:S.Dp10,bottom:S.Dp10})
+            .id(section.general?'tools-general-count':'tools-advanced-count')
+          ForEach(section.groups,(group:ToolGroup)=>{
+            EtaPreferenceGroupTitle({title:groupTitle(group.id)})
+            EtaPreferenceGroup({content:()=>{this.entries(group);}})
+          },(group:ToolGroup)=>group.id)
+        }.width('100%')
+      },(section:ToolSection)=>String(section.general)+'-'+section.count)
+    }.width('100%')
+  }
+}
