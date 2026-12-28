@@ -61,7 +61,7 @@ class Preview:
                         item = json.loads(part)
                         if item.get('command') == 'inspector':
                             self.tree = json.loads(item['result']); self.tree_event.set()
-                        elif item.get('command') in ('MousePress', 'MouseRelease'):
+                        elif item.get('command') in ('MousePress', 'MouseMove', 'MouseRelease'):
                             self.pointer_reply(item['command'], item.get('result'))
                     except (ValueError, KeyError): pass
         threading.Thread(target=read, daemon=True).start()
@@ -238,11 +238,21 @@ class Preview:
 
     async def swipe(self, x1, y1, x2, y2, duration=0.3):
         steps = 12
-        self.command('MousePress', {'x': int(x1), 'y': int(y1)})
-        for i in range(1, steps + 1):
-            await asyncio.sleep(duration / steps)
-            self.command('MouseMove', {'x': int(x1 + (x2 - x1) * i / steps), 'y': int(y1 + (y2 - y1) * i / steps)})
-        self.command('MouseRelease', {'x': int(x2), 'y': int(y2)})
+        # Keep the requested trajectory and duration. Relative sleeps used
+        # to accumulate scheduler and socket delays on every sample, slowing
+        # the release velocity (and thus changing the distance of a fling).
+        point = {'x': int(x1), 'y': int(y1)}
+        try:
+            await self.pointer('MousePress', point)
+            started = time.monotonic()
+            for i in range(1, steps + 1):
+                delay = started + i * duration / steps - time.monotonic()
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                point = {'x': int(x1 + (x2 - x1) * i / steps), 'y': int(y1 + (y2 - y1) * i / steps)}
+                await self.pointer('MouseMove', point)
+        finally:
+            await self.pointer('MouseRelease', point)
 
     async def tap(self, node, offset=(0, 0)):
         # Inspector rects are "x,y,width,height" in pixels; offset moves the point from the center, in pixels.

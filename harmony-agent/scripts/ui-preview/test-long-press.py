@@ -19,6 +19,37 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
         self.node = {'rect': [80, 212, 100, 50]}
         self.point = {'x': 78, 'y': 237}
 
+    async def test_swipe_preserves_all_points_and_absolute_deadlines(self):
+        clock = [100.0]
+        def reply(name, point):
+            self.events.append((name, point, clock[0]))
+            clock[0] += 0.006  # time spent sending a sample and receiving its receipt
+            self.preview.pointer_reply(name, True)
+
+        async def elapse(seconds):
+            clock[0] += seconds
+
+        self.preview.command = reply
+        with patch('uitest.time', monotonic=lambda: clock[0]), patch('asyncio.sleep', elapse):
+            await self.preview.swipe(300, 517.65, 300, 196.35, 0.45)
+        self.assertEqual([n for n, _, _ in self.events], ['MousePress'] + 12*['MouseMove'] + ['MouseRelease'])
+        self.assertEqual(self.events[0][1], {'x': 300, 'y': 517})
+        self.assertEqual(self.events[-1][1], {'x': 300, 'y': 196})
+        for i, (_, point, tick) in enumerate(self.events[1:-1], 1):
+            self.assertEqual(point, {'x': 300, 'y': int(517.65-321.3*i/12)})
+            self.assertAlmostEqual(tick, 100.006+0.45*i/12)
+
+    async def test_rejected_swipe_is_released_without_replay(self):
+        def reply(name, point):
+            self.events.append((name, point))
+            self.preview.pointer_reply(name, name != 'MouseMove')
+        self.preview.command = reply
+        with self.assertRaisesRegex(RuntimeError, 'MouseMove rejected'):
+            await self.preview.swipe(12, 30, 120, 30, 0.12)
+        self.assertEqual(self.events, [('MousePress', {'x': 12, 'y': 30}),
+                                       ('MouseMove', {'x': 21, 'y': 30}),
+                                       ('MouseRelease', {'x': 21, 'y': 30})])
+
     async def test_tap_waits_for_both_receipts_without_repeating(self):
         sent = asyncio.Queue()
         self.preview.command = lambda name, point: sent.put_nowait((name, point))
