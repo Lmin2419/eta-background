@@ -99,6 +99,9 @@ export class PresentedChatSelection {
       now.conversationId===view.conversationId&&now.selectedIds.length>0&&now.selectedIds.length===view.selectedIds.length&&
       now.selectedIds.every((id,i)=>id===view.selectedIds[i])?scoped:null;
   }
+  exactSelection(context:LocalMessageSelectionContext,view:ChatMessageSelectionView):boolean{
+    return !!this.selected(context,view);
+  }
   readText(context:LocalMessageSelectionContext,view:ChatMessageSelectionView,user:string,assistant:string):string|null{
     const scoped=this.selected(context,view);
     if(!scoped||!user.trim()||!assistant.trim())return null;

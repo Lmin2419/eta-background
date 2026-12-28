@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/MessageSelection.kt and AgentChatBody.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
+import { DeleteSelectedResult } from '../../../core/pang/data/selectedMessageDeletion';
 import { FoundationController } from '../../../core/foundation/controller';
 import { ChatMessageSelectionView,emptyChatMessageSelection } from '../../../core/pang/data/presentedChatSelection';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
@@ -15,6 +16,7 @@ export struct ChatMessageSelectionBar {
   private mountedId:string='';
   private mountedSession:number=0;
   @State private working:boolean=false;
+  @State private confirming:boolean=false;
   @State private failure:string='';
   private mounted:boolean=false;
 
@@ -27,7 +29,7 @@ export struct ChatMessageSelectionBar {
   private countLabel():ResourceStr {
     return $r('app.string.pang_message_selection_count_fallback',String(this.selection.selectedIds.length));
   }
-  private canExportSelection():boolean{return this.selection.selectedIds.length>0&&!this.working&&!this.selection.previewOpen;}
+  private canExportSelection():boolean{return this.selection.selectedIds.length>0&&!this.working&&!this.confirming&&!this.selection.previewOpen;}
   private toast(message:ResourceStr):void{
     if(this.mounted)this.getUIContext().getPromptAction().showToast({message});
   }
@@ -59,6 +61,51 @@ export struct ChatMessageSelectionBar {
       if(this.mounted)this.working=false;
     }
   }
+  private askDelete():void {
+    const controller=this.controller;
+    if(!controller||!this.canExportSelection()||!controller.canDeleteSelectedMessages(this.mountedId))return;
+    const s=this.selection;
+    if(s.conversationId!==this.mountedId||s.session!==this.mountedSession)return;
+    // The selection prop can change while a system dialog is displayed.
+    const target:ChatMessageSelectionView={active:s.active,session:s.session,conversationId:s.conversationId,
+      selectedIds:s.selectedIds.slice(),eligibleIds:s.eligibleIds.slice(),previewOpen:s.previewOpen,pageToken:s.pageToken};
+    this.deleteDialog(target,controller.ports.chats.contentRevision);
+  }
+  private deleteDialog(view:ChatMessageSelectionView,revision:number,result?:DeleteSelectedResult):void {
+    if(!this.mounted||this.working)return;
+    const count=view.selectedIds.length;
+    this.confirming=true;
+    const title=$r('app.string.chat_delete_selected');
+    if(result==='Changed'||result==='Unmapped'){
+      this.getUIContext().showAlertDialog({title,
+        message:result==='Changed'?$r('app.string.chat_delete_changed'):$r('app.string.chat_delete_unmapped'),
+        cancel:()=>{this.confirming=false;},
+        confirm:{value:$r('app.string.action_confirm'),action:()=>{this.confirming=false;}}});
+      return;
+    }
+    this.getUIContext().showAlertDialog({title,
+      message:result==='WriteFailed'?$r('app.string.chat_delete_write_failed'):$r('app.plural.chat_delete_count',count,count),
+      cancel:()=>{this.confirming=false;},
+      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{this.confirming=false;}},
+      secondaryButton:{value:result==='WriteFailed'?$r('app.string.action_retry'):$r('app.string.action_delete'),
+        fontColor:$r('app.color.pang_danger'),action:()=>{this.confirming=false;void this.confirmDelete(view,revision);}}});
+  }
+  private async confirmDelete(view:ChatMessageSelectionView,revision:number):Promise<void>{
+    if(!this.mounted||this.working||!this.controller)return;
+    this.working=true;
+    const result=await this.controller.deleteSelectedMessages(view,revision);
+    if(!this.mounted)return;
+    this.working=false;
+    if(result!=='Saved')this.deleteDialog(view,revision,result);
+  }
+  @Builder private trash(){
+    Button({type:ButtonType.Circle}){
+      Image($r('app.media.pang_native_reply_delete')).width(S.Dp20).height(S.Dp20)
+        .fillColor(this.canExportSelection()?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
+    }.id('pang-message-selection-delete').width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0)
+      .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.chat_delete_selected'))
+      .enabled(this.canExportSelection()).onClick(()=>this.askDelete())
+  }
   @Builder private icon(share:boolean){
     Button({type:ButtonType.Circle}){
       Image(share?$r('app.media.pang_chat_ios_share'):$r('app.media.pang_native_reply_content_copy'))
@@ -85,11 +132,12 @@ export struct ChatMessageSelectionBar {
         Row({space:S.Dp4}){
           this.icon(false)
           this.icon(true)
+          if(this.controller?.canDeleteSelectedMessages(this.selection.conversationId)){this.trash()}
           Button($r('app.string.action_cancel')).id('pang-message-selection-cancel')
             .constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget}).fontSize(T.Subhead)
             .padding({left:S.Dp8,right:S.Dp8}).fontColor($r('app.color.pang_text_primary'))
             .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.action_cancel'))
-            .onClick(()=>this.controller?.cancelMessageSelection(this.mountedId,this.mountedSession))
+            .enabled(!this.working&&!this.confirming).onClick(()=>this.controller?.cancelMessageSelection(this.mountedId,this.mountedSession))
         }
       }.width('100%').constraintSize({minHeight:S.Dp56}).padding({left:S.Dp18,right:S.Dp8})
         .borderRadius(S.Dp28).backgroundColor($r('app.color.pang_surface_sunken'))

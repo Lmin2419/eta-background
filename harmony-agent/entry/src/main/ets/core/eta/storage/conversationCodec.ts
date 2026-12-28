@@ -40,7 +40,7 @@ function sanitizeContent(raw: string): string {
 }
 function durableMessage(m: ConversationMessage): ConversationMessage {
   // Kotlin serialization only knows these fields. Do not persist protocol-only opaque output items.
-  return { role: m.role, content: m.content, contentJson: m.contentJson, toolCallId: m.toolCallId, reasoningContent: m.reasoningContent,
+  return { ...(m.compactionArchiveId?{compactionArchiveId:m.compactionArchiveId}:{}), role: m.role, content: m.content, contentJson: m.contentJson, toolCallId: m.toolCallId, reasoningContent: m.reasoningContent,
     toolCallsJson: m.toolCallsJson, contextSummary: m.contextSummary, compactedUserTurns: m.compactedUserTurns, summaryThroughUserTurn: m.summaryThroughUserTurn, messageId: m.messageId };
 }
 export function encodeTranscript(messages: ConversationMessage[]): string { return JSON.stringify(messages.map(m => ({ ...durableMessage(m), contentJson: sanitizeContent(m.contentJson) }))); }

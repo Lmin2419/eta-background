@@ -38,3 +38,8 @@ compaction_sheet_footer_note
 
 message_selection_share
 message_selection_copied
+chat_delete_selected
+chat_delete_changed
+chat_delete_unmapped
+chat_delete_write_failed
+chat_delete_count

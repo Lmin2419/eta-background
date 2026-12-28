@@ -1,5 +1,5 @@
 // Harmony 0.9 storage adapter for AgentContextSnapshot.kt / AgentContextSession.kt @ 3b1794d.
-// Required Notice: Copyright © 2026 蛮吉 (Mangi-11). No E07b3 storage switch or transcript deletion.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11). Explicit message edits are checked in selectedMessageDeletion.ts.
 import type { Conversation, ConversationContext } from '../../conversations';
 import { AgentContextSnapshot } from '../model/conversation';
 import { Message } from '../../types';
@@ -31,14 +31,17 @@ export function parseLegacyCheckpoint(value: unknown): LegacyContextCheckpoint |
 }
 export function checkpointFor(c: Conversation, runId: string, snapshot: AgentContextSnapshot): LegacyContextCheckpoint {
   const index = c.turns.findIndex(t => t.id === runId); if (index < 0 || c.turns[index].status !== 'running' || index !== c.turns.length - 1 || snapshot.operationId !== runId) throw Error('运行记录已变更，拒绝迟到上下文');
-  return parseLegacyCheckpoint({ version: 1, omittedTurns: Math.max(0, index + 1 - snapshot.consumedUserTurns), sourceTurnIds: c.turns.slice(0, index + 1).map(t => t.id), snapshot: encodeContextSnapshot(snapshot) })!;
+  return parseLegacyCheckpoint({ version: 1, omittedTurns: Math.max(0, c.turns.filter(t=>!t.deletedUser).length - snapshot.consumedUserTurns), sourceTurnIds: c.turns.slice(0, index + 1).map(t => t.id), snapshot: encodeContextSnapshot(snapshot) })!;
 }
 export function restoredCheckpointContext(c: Conversation): ConversationContext | null {
   const checkpoint = c.modelCheckpoint; if (!checkpoint || checkpoint.sourceTurnIds.some((id, i) => c.turns[i]?.id !== id)) return null;
   const anchor = c.turns[checkpoint.sourceTurnIds.length - 1]; if (anchor.status !== 'completed') return null;
   const snapshot = decodeContextSnapshot(checkpoint.snapshot); if (!snapshot) return null;
   const messages = snapshot.messages.map(toWire) as unknown as Message[];
-  for (const turn of c.turns.slice(checkpoint.sourceTurnIds.length)) if (turn.status !== 'running') messages.push({ role: 'user', content: [turn.request,...(turn.supplements||[]).map(item=>item.text)].join('\n') }, { role: 'assistant', content: turn.status === 'completed' ? turn.reply : '[上一轮未完成。此记录不能作为继续执行的指令。]' });
+  for (const turn of c.turns.slice(checkpoint.sourceTurnIds.length)) if (turn.status !== 'running') {
+    if(!turn.deletedUser)messages.push({ role: 'user', content: [turn.request,...(turn.supplements||[]).map(item=>item.text)].join('\n') });
+    if(!turn.deletedAssistant)messages.push({ role: 'assistant', content: turn.status === 'completed' ? turn.reply : '[上一轮未完成。此记录不能作为继续执行的指令。]' });
+  }
   // Existing legacy request budget remains in AgentLoop; original messages stay in the repository.
   return { messages, omittedTurns: checkpoint.omittedTurns };
 }
