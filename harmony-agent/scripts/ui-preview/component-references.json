@@ -1,0 +1,502 @@
+{
+  "artifact": 17910137659,
+  "groups": [
+    {
+      "pages": [
+        "AppearanceSettings",
+        "InterfaceScaleDialog",
+        "ThemeMenu"
+      ],
+      "images": {
+        "cover": "eta-stage3/appearance38-light.png",
+        "unfolded": "eta-stage3/appearance38-light.png",
+        "dark": "eta-stage3/appearance38-dark.png",
+        "font200": "eta-stage3/appearance38-light.png"
+      }
+    },
+    {
+      "pages": [
+        "BeforeSave16",
+        "BeforeSave36",
+        "BeforeSave41",
+        "DesktopNoWeekdays",
+        "DesktopWeekdays",
+        "DesktopWeekdaysReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-schedule-editor-weekly-narrow.png",
+        "unfolded": "eta-stage3/desk-schedule-editor-weekly-light.png",
+        "dark": "eta-stage3/desk-schedule-editor-weekly-dark.png",
+        "font200": "eta-stage3/desk-schedule-editor-weekly-light.png"
+      }
+    },
+    {
+      "pages": [
+        "BeforeSave27",
+        "BeforeSave43",
+        "DesktopScheduleDraft",
+        "DesktopScheduleInvalid"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-schedule-editor-light.png",
+        "unfolded": "eta-stage3/desk-schedule-editor-light.png",
+        "dark": "eta-stage3/desk-schedule-editor-light.png",
+        "font200": "eta-stage3/desk-schedule-editor-light.png"
+      }
+    },
+    {
+      "pages": [
+        "BrokenMarkdown",
+        "BrokenThought",
+        "Chat",
+        "CodeCopy",
+        "CodeReopened",
+        "LinkReopened",
+        "LinkUnavailable",
+        "LinkUnavailableOldLayout",
+        "MarkdownLink",
+        "MarkdownLinkOldLayout",
+        "StoppedMarkdown",
+        "StoppedThought",
+        "TableCopy",
+        "TableReopened",
+        "Thinking",
+        "ThinkingReopened",
+        "WorkCollapsed"
+      ],
+      "images": {
+        "cover": "eta-stage3/conversation-light.png",
+        "unfolded": "eta-stage3/conversation-light.png",
+        "dark": "eta-stage3/conversation-dark.png",
+        "font200": "eta-stage3/conversation-light.png"
+      }
+    },
+    {
+      "pages": [
+        "Browser",
+        "BrowserCompanionError",
+        "BrowserCompanionReopen",
+        "BrowserCoverBar",
+        "BrowserEmpty",
+        "BrowserError",
+        "BrowserReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/browser-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/browser-unfolded-after.png",
+        "dark": "eta-stage3/pages5/browser-dark-after.png",
+        "font200": "eta-stage3/pages5/browser-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "CharacterEditor"
+      ],
+      "images": {
+        "cover": "eta-stage3/character-editor-zh.png",
+        "unfolded": "eta-stage3/character-editor-zh.png",
+        "dark": "eta-stage3/character-editor-zh.png",
+        "font200": "eta-stage3/character-editor-zh.png"
+      }
+    },
+    {
+      "pages": [
+        "CharacterPersona"
+      ],
+      "images": {
+        "cover": "eta-stage3/character-persona-zh.png",
+        "unfolded": "eta-stage3/character-persona-zh.png",
+        "dark": "eta-stage3/character-persona-zh.png",
+        "font200": "eta-stage3/character-persona-zh.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopAfterSend",
+        "DesktopLinked",
+        "DesktopSessionArchived",
+        "DesktopSessionMenu",
+        "DesktopSessionRename",
+        "DesktopWorkspaceExpanded",
+        "desktop-grouped-reference",
+        "desktop-workspace-expanded-reference"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-sessions-light.png",
+        "unfolded": "eta-stage3/desktop-sessions-light.png",
+        "dark": "eta-stage3/desktop-sessions-dark.png",
+        "font200": "eta-stage3/desktop-sessions-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopAllowed",
+        "DesktopControls",
+        "DesktopControlsFromButton",
+        "DesktopControlsFromTitle",
+        "DesktopPermissionOptions"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-session-controls-light.png",
+        "unfolded": "eta-stage3/desktop-session-controls-light.png",
+        "dark": "eta-stage3/desktop-session-controls-light.png",
+        "font200": "eta-stage3/desktop-session-controls-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopApproval"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-input-cards-light.png",
+        "unfolded": "eta-stage3/desktop-input-cards-light.png",
+        "dark": "eta-stage3/desktop-input-cards-light.png",
+        "font200": "eta-stage3/desktop-input-cards-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopClearGoalDialog",
+        "DesktopGoalActive",
+        "DesktopGoalPaused",
+        "DesktopGoalReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-goal-dialog-light.png",
+        "unfolded": "eta-stage3/desktop-goal-dialog-light.png",
+        "dark": "eta-stage3/desktop-goal-dialog-light.png",
+        "font200": "eta-stage3/desktop-goal-dialog-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopConnectedSettings",
+        "DesktopForgetDialog",
+        "DesktopRetry"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-link-settings-light.png",
+        "unfolded": "eta-stage3/desktop-link-settings-light.png",
+        "dark": "eta-stage3/desktop-link-settings-light.png",
+        "font200": "eta-stage3/desktop-link-settings-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopContentMatch",
+        "DesktopSearchEmpty",
+        "desktop-title-search-reference"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-sessions-search-light.png",
+        "unfolded": "eta-stage3/desktop-sessions-search-light.png",
+        "dark": "eta-stage3/desktop-sessions-search-light.png",
+        "font200": "eta-stage3/desktop-sessions-search-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopContextUsage"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-context-light.png",
+        "unfolded": "eta-stage3/desk-context-light.png",
+        "dark": "eta-stage3/desk-context-dark.png",
+        "font200": "eta-stage3/desk-context-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopEmptyFile",
+        "DesktopEmptyFolder",
+        "DesktopFileNoMatch",
+        "DesktopFilePreview",
+        "DesktopFileSearch",
+        "DesktopFileUnavailable",
+        "DesktopFiles"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-file-rows-light.png",
+        "unfolded": "eta-stage3/desk-file-rows-light.png",
+        "dark": "eta-stage3/desk-file-rows-light.png",
+        "font200": "eta-stage3/desk-file-rows-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopForgotten",
+        "DesktopSessions",
+        "DesktopSetup",
+        "desktop-reopened-unconfigured",
+        "desktop-tip-dismissed-reference",
+        "desktop-unconfigured",
+        "desktop-unconfigured-reference"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/desktop-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/desktop-unfolded-after.png",
+        "dark": "eta-stage3/pages5/desktop-dark-after.png",
+        "font200": "eta-stage3/pages5/desktop-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopJobOutput"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-jobs-sheet-light.png",
+        "unfolded": "eta-stage3/desktop-jobs-sheet-light.png",
+        "dark": "eta-stage3/desktop-jobs-sheet-light.png",
+        "font200": "eta-stage3/desktop-jobs-sheet-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopReadyEmpty",
+        "DesktopScheduleDailyInterval",
+        "DesktopScheduleReopen",
+        "DesktopScheduleRestored",
+        "DesktopScheduleSaved",
+        "DesktopScheduleWorkdays",
+        "DesktopSchedulesEmpty"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-schedules-light.png",
+        "unfolded": "eta-stage3/desk-schedules-light.png",
+        "dark": "eta-stage3/desk-schedules-dark.png",
+        "font200": "eta-stage3/desk-schedules-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopScheduleDeleteDialog",
+        "DesktopScheduleDelivery",
+        "DesktopScheduleHistoryEmpty",
+        "DesktopScheduleHistoryFailed",
+        "DesktopScheduleHourly",
+        "DesktopSchedulePaused"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-schedule-detail-light.png",
+        "unfolded": "eta-stage3/desk-schedule-detail-light.png",
+        "dark": "eta-stage3/desk-schedule-detail-light.png",
+        "font200": "eta-stage3/desk-schedule-detail-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopTeamBoard",
+        "DesktopTeamBoardReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-team-light.png",
+        "unfolded": "eta-stage3/desk-team-light.png",
+        "dark": "eta-stage3/desk-team-light.png",
+        "font200": "eta-stage3/desk-team-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopToolResult"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-tool-details-light.png",
+        "unfolded": "eta-stage3/desktop-tool-details-light.png",
+        "dark": "eta-stage3/desktop-tool-details-dark.png",
+        "font200": "eta-stage3/desktop-tool-details-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopTurnTiming",
+        "DesktopTurnTimingReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/desk-ledger-rows-light.png",
+        "unfolded": "eta-stage3/desk-ledger-rows-light.png",
+        "dark": "eta-stage3/desk-ledger-rows-light.png",
+        "font200": "eta-stage3/desk-ledger-rows-light.png"
+      }
+    },
+    {
+      "pages": [
+        "ImageGenGallery"
+      ],
+      "images": {
+        "cover": "eta-stage3/imagegen-gallery-zh-light.png",
+        "unfolded": "eta-stage3/imagegen-gallery-zh-light.png",
+        "dark": "eta-stage3/imagegen-gallery-dark.png",
+        "font200": "eta-stage3/imagegen-gallery-zh-light.png"
+      }
+    },
+    {
+      "pages": [
+        "ImageGenSettings"
+      ],
+      "images": {
+        "cover": "eta-stage3/imagegen-settings-zh-light.png",
+        "unfolded": "eta-stage3/imagegen-settings-zh-light.png",
+        "dark": "eta-stage3/imagegen-settings-dark.png",
+        "font200": "eta-stage3/imagegen-settings-zh-light.png"
+      }
+    },
+    {
+      "pages": [
+        "KeyDeleteConfirm",
+        "KeyRejectedReopened",
+        "KeyReopened",
+        "KeySaved",
+        "KeySecure",
+        "KeySession",
+        "KeyTooLong"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/endpoint-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/endpoint-unfolded-after.png",
+        "dark": "eta-stage3/pages5/endpoint-dark-after.png",
+        "font200": "eta-stage3/pages5/endpoint-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "LongOlder",
+        "LongReopened",
+        "LongReply",
+        "LongSelected",
+        "WorkspaceLongOlder",
+        "WorkspaceLongReopened",
+        "WorkspaceLongReply",
+        "WorkspaceLongSelected"
+      ],
+      "images": {
+        "cover": "eta-stage3/stage55a-light.png",
+        "unfolded": "eta-stage3/stage55a-light.png",
+        "dark": "eta-stage3/stage55a-dark.png",
+        "font200": "eta-stage3/stage55a-font200.png"
+      }
+    },
+    {
+      "pages": [
+        "McpCallsEmpty",
+        "McpHostSecurity",
+        "McpRotateConfirm",
+        "McpServerHost",
+        "McpServerRunning",
+        "McpServers"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/mcp-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/mcp-unfolded-after.png",
+        "dark": "eta-stage3/pages5/mcp-dark-after.png",
+        "font200": "eta-stage3/pages5/mcp-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "MessageMenu",
+        "ReplyTextMenu"
+      ],
+      "images": {
+        "cover": "eta-stage3/menu-compact-zh.png",
+        "unfolded": "eta-stage3/menu-compact-zh.png",
+        "dark": "eta-stage3/menu-compact-zh.png",
+        "font200": "eta-stage3/menu-compact-zh.png"
+      }
+    },
+    {
+      "pages": [
+        "NoticeDenied",
+        "NoticeDisabled",
+        "NoticeEnabled",
+        "NoticeOffAgain",
+        "Permissions"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/permissions-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/permissions-unfolded-after.png",
+        "dark": "eta-stage3/pages5/permissions-dark-after.png",
+        "font200": "eta-stage3/pages5/permissions-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "ScheduledTaskEditingExisting",
+        "ScheduledTaskEditor",
+        "ScheduledTaskEditorError",
+        "ScheduledTaskErrorDismissed"
+      ],
+      "images": {
+        "cover": "eta-stage3/scheduled-editor-zh-light.png",
+        "unfolded": "eta-stage3/scheduled-editor-zh-light.png",
+        "dark": "eta-stage3/scheduled-editor-dark.png",
+        "font200": "eta-stage3/scheduled-editor-zh-light.png"
+      }
+    },
+    {
+      "pages": [
+        "SpeechContinuousOff",
+        "SpeechContinuousOn",
+        "SpeechContinuousReopened",
+        "SpeechDisabledReopened",
+        "SpeechInitial",
+        "SpeechSettings"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/voice-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/voice-unfolded-after.png",
+        "dark": "eta-stage3/pages5/voice-dark-after.png",
+        "font200": "eta-stage3/pages5/voice-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "Subagent",
+        "Subagents",
+        "SubagentsOff",
+        "SubagentsReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/subagent-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/subagent-unfolded-after.png",
+        "dark": "eta-stage3/pages5/subagent-dark-after.png",
+        "font200": "eta-stage3/pages5/subagent-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "ToolsSwitchOff",
+        "ToolsSwitchOn"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/tools-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/tools-unfolded-after.png",
+        "dark": "eta-stage3/pages5/tools-dark-after.png",
+        "font200": "eta-stage3/pages5/tools-large-after.png"
+      }
+    },
+    {
+      "pages": [
+        "WorkHistory",
+        "WorkReading",
+        "WorkReturned"
+      ],
+      "images": {
+        "cover": "eta-stage3/long-conversation-1200-after.png",
+        "unfolded": "eta-stage3/long-conversation-1200-after.png",
+        "dark": "eta-stage3/long-conversation-after.png",
+        "font200": "eta-stage3/stage55a-font200.png"
+      }
+    },
+    {
+      "pages": [
+        "WorkspaceSettingsProvider"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/providers-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/providers-unfolded-after.png",
+        "dark": "eta-stage3/pages5/providers-dark-after.png",
+        "font200": "eta-stage3/pages5/providers-large-after.png"
+      }
+    }
+  ]
+}

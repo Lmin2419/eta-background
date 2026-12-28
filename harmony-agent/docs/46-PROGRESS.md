@@ -366,3 +366,53 @@
 - 1500 段回复结束与重进在四档及 900vp 宽屏保持同一末行位置。选文、复制全部和仅复制回答四档各 60 步。另测 10 万字符后逐字加 50 次，分块写入从 350 次降到 50 次。
 - `0d9beae58`、`709ae67db`。两端图片及明细见对照包，未用预览器耗时替代安装版冷启动。
 - [聊天线通过](https://github.com/Lmin2419/eta-background/actions/runs/52288925760)，[数据线通过](https://github.com/Lmin2419/eta-background/actions/runs/52288626037)。
+
+### 第三版集成与语音设置
+- [集成失败的预览分片](https://github.com/Lmin2419/eta-background/actions/runs/52289420871/job/161711343413)在第 25 步进入对象存储时断开。本机同一步出现 SIGSEGV，栈经过布局后的 TextFieldPattern::GetInspectorId。给语音和存储输入框明确标识、读屏名称与触控高度后，原场景 52 步连续通过四次。
+- `a064cae17` 加了八个字段断言，原文件未改。[首次云检](https://github.com/Lmin2419/eta-background/actions/runs/52295480730/job/161729111037)发现两处精确清单不符。`208403fbf` 按安卓来源把语音字段单列，并逐步核查新场景包含全部原步骤及八条新增断言。
+- 本地媒体 92 条、完整 60 步及[云检](https://github.com/Lmin2419/eta-background/actions/runs/52296372732)通过。`bd6637025` 的[新集成检查](https://github.com/Lmin2419/eta-background/actions/runs/52297011154)另行记录。
+
+### 首页模型、思考档位与重开
+- 首页的模型图标旁恢复当前名称和有效思考档位。普通、推理各四档，每档 17 步。打字、打开选择器、关闭后的输入框和模型名坐标及尺寸相同。
+- `809a46879`、`982698984`、`c5ab5b85b`。另测底栏往返、搜索取消、草稿恢复、八个独立会话并发。双倍字切换档位不再带动邻行移动 75 像素。
+- [首页](https://github.com/Lmin2419/eta-background/actions/runs/52294173386)、[会话并发](https://github.com/Lmin2419/eta-background/actions/runs/52294231366)和[思考档位](https://github.com/Lmin2419/eta-background/actions/runs/52295387603)云检通过。键盘及系统读屏另验。
+
+### 提醒和电脑定时任务
+- 提醒报错时说明行曾向下移动 86、51 像素，改后四档说明与五个控件均保持原位。电脑编辑任务时保存和取消固定在滚动表单下方，四档各 51 步。
+- `acda164fd`、`876b62f90`、`00a330ca7`。任务页加号换成矢量图，补实际点击、取消和读屏名断言。四档复核电脑工作日、按小时和每天间隔。
+- [提醒](https://github.com/Lmin2419/eta-background/actions/runs/52294523628)、[新建按钮](https://github.com/Lmin2419/eta-background/actions/runs/52296453453)、[电脑任务](https://github.com/Lmin2419/eta-background/actions/runs/52295965866)通过。系统送达和跨网重连仍需设备。
+
+### 电脑会话、网页与工具
+- 从首页进入电脑，在真插件回环中运行合成会话。会话搜索区分失败和空结果，长按菜单支持已读、置顶、重命名、归档及重开。浏览器显示进度并能停止当前加载。
+- `f033da008`、`9d1c8ee0b`、`e43ff0685`、`6310a018f`、`45b052296`。工具页面四档核对开关边缘点击和重进，安卓没有同一状态截图的只列参考。
+- [首页与插件](https://github.com/Lmin2419/eta-background/actions/runs/52293327556)、[搜索](https://github.com/Lmin2419/eta-background/actions/runs/52294675007)、[菜单](https://github.com/Lmin2419/eta-background/actions/runs/52296639823)、[浏览器](https://github.com/Lmin2419/eta-background/actions/runs/52291773293)、[开关](https://github.com/Lmin2419/eta-background/actions/runs/52293925943)通过。
+
+### 角色、记忆与预览点击
+- 记忆编辑和清空操作增大热区，首页进入后放弃、保存、取消清空再返回。四档各跑 59 个预览步骤，另有三个设备步骤。角色创建、收藏、人设重开分别通过 79、77、90 步。
+- `d290dce2b`、`34f003b3c`。预览器繁忙时可在数毫秒内处理积压的按下和释放。要求两次肯定回执，按下后保持原 60 毫秒，不重复点击，原页面变化检查不变。
+- [资料库](https://github.com/Lmin2419/eta-background/actions/runs/52297145667)、[点击与首页](https://github.com/Lmin2419/eta-background/actions/runs/52297182050)通过。安装版重启另验。
+
+### 本机服务的宽屏标题
+- 补齐本机服务安全设置四档。把大字附加脚本用于内屏时，首次滚动后检查要求第一行 y 大于 120，实际为 112，该次附加检查失败。
+- `809a46879` 本地预览。前一版内屏与本次首行均为 112，返回按钮下沿为 104。安卓 MiuixScaffoldPage 在宽屏使用紧凑标题，未把大字阈值改成宽屏值。
+- 单独按原内屏流程完成开启、取消重置、记录空态、关闭和重进。另保留[工具线检查](https://github.com/Lmin2419/eta-background/actions/runs/52293925943)记录，不作为系统网络权限验证。
+
+### 48 号第三版
+- 集成语音配置修复、浏览器宽屏、附件升级、备份和任务。主线模拟器安装一次，聊天重启三轮。
+- `bd6637025`。主线保留上述版本，后续首页、记忆、A11 压缩、定时星期和语音开关另在 `23660b61f` 合测。
+- [集成通过](https://github.com/Lmin2419/eta-background/actions/runs/52297011154)，[主线安装日志](https://github.com/Lmin2419/eta-background/actions/runs/52300712254/job/161746623361)有 APP_CHAT_RESTART_SMOKE_OK。此检查没有运行完整原生场景库。
+
+### G2、G3 与 G4 语速选择
+- 首页进入语音设置，分别检查禁用、取消、保存、重开、连续对话与关闭。改用安卓六档语速，原有的非标准倍率也可读回。
+- `fb59ad534`、`4a80664ac`。四档各走 153 个步骤中的全部预览步骤。五个状态的两处开关坐标与尺寸均不变。外屏首帧曾停在转场，另行延后取帧再验页面。
+- [开关](https://github.com/Lmin2419/eta-background/actions/runs/52297846755)与[语速](https://github.com/Lmin2419/eta-background/actions/runs/52300484700)通过。真机试听、连续收音及安装版重启仍待验。
+
+### 启动保护和弹窗主题
+- 清除启动累计次数 999 的人为上限，防止上次启动的晚到回调抹掉本次标记。系统弹窗含取消操作均使用明暗主题色。
+- `7df3344f9`、`39cc0ba81`、`1bd46964f`。首次运行因原导入导出检查只接受未设颜色的旧写法失败，改为完整核对原动作和显式颜色，增查导出确认。
+- [失败记录](https://github.com/Lmin2419/eta-background/actions/runs/52298469515/job/161739106137)及[全量重跑通过](https://github.com/Lmin2419/eta-background/actions/runs/52300683606)。合并后保留已有独立确认组件，另测主题及导入导出 9 项全过。
+
+### 上下文压缩和限流
+- 压缩进入聊天内容区域，取消与失败分别提示。限流明确显示原因，保留部分回复、重试和返回底部操作。
+- `ef3dbdbc5`、`1a284a627`。合并时保留宽屏的浏览器并排模式，旧顶栏不再占位。
+- [A11](https://github.com/Lmin2419/eta-background/actions/runs/52298310173)与[B7](https://github.com/Lmin2419/eta-background/actions/runs/52300364588)均通过。另以 600×1540 双倍字检查重试和回底。
