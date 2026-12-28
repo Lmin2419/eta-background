@@ -1,4 +1,5 @@
 // Ported from Android ui/screens/desktop/DesktopSchedulesScreen.kt @ bc97071
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { DesktopClient, DeskState, emptyDesk } from '../../../core/pang/desktop/desktopClient';
 import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, scheduleInterval, scheduleWeek, scheduleZoneSuffix, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
@@ -22,7 +23,7 @@ export struct DesktopSchedules {
   @State private historyId:string='';
   @State private historyFailed:boolean=false;
   @State private selected:string='';
-  @State private showDetails:boolean=false;
+  @State private showSheet:boolean=false;
   private deleteDialog:CustomDialogController|undefined;
   @State private deliveries:DeskDelivery[]=[];
   @State private loading:boolean=false;
@@ -41,16 +42,21 @@ export struct DesktopSchedules {
   private details(item:DeskSchedule):void{
     this.request++;
     this.historyId='';this.deliveries=[];this.historyFailed=false;this.loading=false;
-    this.selected=item.id;this.showDetails=true;
+    this.editing=false;this.selected=item.id;this.showSheet=true;
   }
   private begin(item?:DeskSchedule):void{
-    this.showDetails=false;
-    this.original=item;this.draft=scheduleDraft(item,this.reminders());this.issue='';this.editing=true;
+    this.request++;
+    this.original=item;this.draft=scheduleDraft(item,this.reminders());this.issue='';
+    this.editing=true;this.showSheet=true;
   }
   private async save():Promise<void>{
     if(!this.ready()||!this.client)return;
-    this.issue=await this.client.saveSchedule(this.draft,this.original);
-    if(!this.issue)this.editing=false;
+    hideKeyboard(this.getUIContext());
+    const version=++this.request;
+    const issue=await this.client.saveSchedule(this.draft,this.original);
+    if(version!==this.request||!this.editing||!this.showSheet)return;
+    this.issue=issue;
+    if(!issue)this.showSheet=false;
   }
   private remove(item:DeskSchedule):void{
     const client=this.client,address=this.desk.address;
@@ -60,7 +66,7 @@ export struct DesktopSchedules {
         summary:$r('app.string.desktop_schedule_delete_body'),action:$r('app.string.action_delete'),
         confirm:():void=>{
           if(!this.ready()||client!==this.client||client.snapshot().address!==address||this.selected!==item.id)return;
-          this.showDetails=false;
+          this.showSheet=false;
           void client.scheduleAction(item,'delete');
         }}),
       customStyle:true,closeAnimation:{duration:0}
@@ -70,7 +76,7 @@ export struct DesktopSchedules {
   private async run(item:DeskSchedule):Promise<void>{
     const request=this.request;
     await this.client?.scheduleAction(item,'run');
-    if(request===this.request&&this.showDetails&&this.historyId===item.id)await this.history(item.id,false,true);
+    if(request===this.request&&this.showSheet&&this.historyId===item.id)await this.history(item.id,false,true);
   }
   private async history(id:string,more:boolean=false,refresh:boolean=false):Promise<void>{
     const version=++this.request;
@@ -89,6 +95,7 @@ export struct DesktopSchedules {
     this.pruned=data.pruned;this.next=data.next;
   }
   private problem(key:string):ResourceStr{
+    if(key==='offline')return $r('app.string.desktop_err_disconnected');
     if(key==='title')return $r('app.string.desktop_schedule_problem_title');
     if(key==='prompt')return $r('app.string.desktop_schedule_problem_prompt');
     if(key==='time')return $r('app.string.desktop_schedule_problem_time');
@@ -143,7 +150,7 @@ export struct DesktopSchedules {
   @Builder private choice(model:ScheduleChoice){
     Button(model.label).constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget}).fontSize(T.Footnote).margin(2)
       .backgroundColor(model.selected?$r('app.color.pang_accent'):$r('app.color.pang_surface_sunken'))
-      .fontColor(model.selected?$r('app.color.pang_on_accent'):$r('app.color.pang_text_primary')).onClick(model.choose)
+      .fontColor(model.selected?$r('app.color.pang_on_accent'):$r('app.color.pang_text_primary')).onClick(()=>{if(this.editing)hideKeyboard(this.getUIContext());model.choose();})
   }
   @Builder private timing(){
     this.caption({label:$r('app.string.desktop_schedule_when')})
@@ -212,24 +219,49 @@ export struct DesktopSchedules {
       },(ws:DesktopReferenceWorkspace)=>renderKey(ws.id,ws))
     }
   }
+  // Android DesktopSchedulesScreen keeps the form actions outside its scroll.
+  // A large font or the weekday picker must not move Save behind the keyboard.
   @Builder private editor(){
-    TextInput({text:this.draft.title,placeholder:$r('app.string.desktop_schedule_field_title')})
-      .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_title'))
-      .id('desktop-schedule-title').onChange((v:string)=>{this.draft.title=v;})
-    TextArea({text:this.draft.prompt,placeholder:$r('app.string.desktop_schedule_field_prompt')})
-      .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_prompt'))
-      .id('desktop-schedule-prompt').onChange((v:string)=>{this.draft.prompt=v;})
-    this.timing()
-    this.targets()
-    if(this.issue){Text(this.problem(this.issue)).fontColor($r('app.color.miuix_error'))}
-    Row({space:S.Md}){
-      Button($r('app.string.action_cancel'))
-        .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-        .onClick(()=>{this.editing=false;})
-      Button($r('app.string.action_save'))
-        .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
-        .enabled(this.ready()).id('desktop-schedule-save').onClick(()=>{void this.save();})
-    }
+    Column(){
+      Scroll(){
+        Column({space:S.Md}){
+          Column({space:S.Md}){
+            TextInput({text:this.draft.title,placeholder:$r('app.string.desktop_schedule_field_title')})
+              .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_title'))
+              .id('desktop-schedule-title').onChange((v:string)=>{this.draft.title=v;})
+            TextArea({text:this.draft.prompt,placeholder:$r('app.string.desktop_schedule_field_prompt')})
+              .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_prompt'))
+              .id('desktop-schedule-prompt').onChange((v:string)=>{this.draft.prompt=v;})
+          }.width('100%').padding(S.Md).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+          Column({space:S.Sm}){
+            this.timing()
+          }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start)
+            .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+          Column({space:S.Sm}){
+            this.targets()
+          }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start)
+            .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+        }.width('100%').padding(S.Lg)
+      }.width('100%').layoutWeight(1).align(Alignment.Top).id('desktop-schedule-form')
+      if(this.issue||!this.desk.online){
+        Text(this.problem(this.desk.online?this.issue:'offline')).fontColor($r('app.color.miuix_error')).padding({left:S.Lg,right:S.Lg})
+      }
+      Row({space:S.Md}){
+        Button($r('app.string.action_cancel')).layoutWeight(1)
+          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+          .onClick(()=>{hideKeyboard(this.getUIContext());this.request++;this.showSheet=false;})
+        Button($r('app.string.action_save')).layoutWeight(1)
+          .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
+          .enabled(this.ready()).id('desktop-schedule-save').onClick(()=>{void this.save();})
+      }.width('100%').padding(S.Lg)
+    }.width('100%').height('100%').backgroundColor($r('app.color.pang_grouped_canvas'))
+  }
+  @Builder private scheduleSheet(){
+    if(this.editing){this.editor()}else{this.detailsSheet()}
+  }
+  private sheetTitle():ResourceStr{
+    if(!this.editing)return $r('app.string.desktop_schedule_title');
+    return this.original?$r('app.string.desktop_schedule_edit'):$r('app.string.desktop_schedule_new');
   }
   @Builder private records(item:DeskSchedule){
     if(this.historyFailed){
@@ -242,7 +274,7 @@ export struct DesktopSchedules {
       if(entry.prompt){this.caption({label:entry.prompt})}
       Button($r('app.string.desktop_schedule_open_session'))
         .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-        .onClick(()=>{this.showDetails=false;this.open(entry.sessionId);})
+        .onClick(()=>{this.showSheet=false;this.open(entry.sessionId);})
     },(entry:DeskDelivery)=>renderKey(entry.id,entry))
     if(this.next&&!this.historyFailed){Button($r('app.string.desktop_load_older'))
       .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
@@ -266,7 +298,7 @@ export struct DesktopSchedules {
         if(this.desk.error&&!this.historyFailed){this.caption({label:this.problem(this.desk.requestError)})}
         if(!this.desk.schedules.some((item:DeskSchedule)=>item.id===this.selected)){
           this.caption({label:$r('app.string.desktop_err_request_failed')})
-          EtaTextButton({text:$r('app.string.action_close'),onAction:()=>{this.showDetails=false;}})
+          EtaTextButton({text:$r('app.string.action_close'),onAction:()=>{this.showSheet=false;}})
         }
         ForEach(this.desk.schedules.filter((item:DeskSchedule)=>item.id===this.selected),(item:DeskSchedule)=>{
           this.task(item)
@@ -331,8 +363,7 @@ export struct DesktopSchedules {
           summary:$r('app.string.desktop_plugin_update_hint','1.0.0'),hasIcon:true,icon:()=>{this.emptyIcon();}})
       }else{
         if(this.reminders()){this.caption({label:$r('app.string.desktop_schedule_reminders_note')})}
-        if(this.editing){this.editor()}
-        else if(!this.desk.scheduleReady){
+        if(!this.desk.scheduleReady){
           if(this.desk.scheduleFailed){
             ListEmptyState({title:$r('app.string.desktop_err_request_failed'),hasIcon:true,icon:()=>{this.emptyIcon();},
               hasAction:true,action:()=>{this.retryAction();}})
@@ -355,6 +386,6 @@ export struct DesktopSchedules {
         }
       }
     }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
-      .bindSheet($$this.showDetails,this.detailsSheet,{height:SheetSize.LARGE,title:{title:$r('app.string.desktop_schedule_title')}})
+      .bindSheet($$this.showSheet,this.scheduleSheet,{height:SheetSize.LARGE,title:{title:this.sheetTitle()}})
   }
 }
