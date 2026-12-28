@@ -1,6 +1,6 @@
 // Ported from data/model/ScheduledTaskModels.kt and agent/scheduler/ @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { Schedule, defaultSchedule, nextRun, shouldRun, checkChain, timeLabel } from './schedule';
+import { Schedule, defaultSchedule, nextRun, shouldRun, checkChain } from './schedule';
 import { ProfileRepository, ProfileStorage } from '../../profiles';
 import { OpenAIClient, HttpTransport } from '../../model';
 import { foundationReasoningConfig } from '../../eta/foundationReasoningConfig';
@@ -34,14 +34,6 @@ export interface ScheduleSnapshot {tasks:ScheduledTask[];loaded:boolean;error:st
 export function emptyTasks():ScheduleSnapshot{return {tasks:[],loaded:false,error:'',active:''};}
 export function newTask(now=Date.now()):TaskDraft{
   return {id:'',name:'',prompt:'',schedule:defaultSchedule(now),enabled:true,profileId:'',model:'',then:'',remind:false,timeout:300};
-}
-export function taskLabel(task:TaskDraft):string{
-  const s=task.schedule;
-  const kind={once:'一次性',daily:'每天',weekdays:'工作日',weekly:'每周',cron:'Cron',interval:'间隔'}[s.kind];
-  if(s.kind==='interval')return '每 '+s.interval+' 分钟';
-  if(s.kind==='cron')return kind+' '+s.cron;
-  if(s.kind==='once')return kind;
-  return kind+(s.kind==='weekly'?s.days.map(i=>'一二三四五六日'[i-1]).join('、'):'')+' '+timeLabel(s.hour*60+s.minute);
 }
 type RunTask=(task:ScheduledTask,previous:string,control:RunControl,abort:(cancel:()=>void)=>void)=>Promise<string>;
 export function textTaskRunner(profiles:ProfileRepository,transport:()=>HttpTransport):RunTask{

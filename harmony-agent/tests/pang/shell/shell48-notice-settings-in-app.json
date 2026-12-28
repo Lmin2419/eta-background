@@ -1,0 +1,310 @@
+{
+  "name": "shell48-notice-settings-in-app",
+  "page": "pages/PangLaunchHomePreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Permissions"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Permissions"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-ui_permission_health_3048bb"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-ui_permission_health_3048bb"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "permission-notifications"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "permission-chat-notifications",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "已关闭",
+        "within": {
+          "id": "permission-chat-notifications"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "notice-default"
+    },
+    {
+      "tap": {
+        "id": "permission-chat-notifications",
+        "enabled": true
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "text": "无法更新通知，请检查系统通知权限。"
+      },
+      "only": "preview",
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "已关闭",
+        "within": {
+          "id": "permission-chat-notifications"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "notice-denied",
+      "only": "preview"
+    },
+    {
+      "tap": {
+        "id": "permission-chat-notifications",
+        "enabled": true
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "text": "已开启",
+        "within": {
+          "id": "permission-chat-notifications"
+        }
+      },
+      "only": "preview",
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "text": "无法更新通知，请检查系统通知权限。"
+      }
+    },
+    {
+      "screenshot": "notice-enabled",
+      "only": "preview"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-ui_permission_health_3048bb"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-ui_permission_health_3048bb"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "已开启",
+        "within": {
+          "id": "permission-chat-notifications"
+        }
+      },
+      "only": "preview",
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "已关闭",
+        "within": {
+          "id": "permission-chat-notifications"
+        }
+      },
+      "only": "device",
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "permission-chat-notifications",
+        "enabled": true
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "text": "已关闭",
+        "within": {
+          "id": "permission-chat-notifications"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "notice-disabled"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "back": true,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-ui_permission_health_3048bb"
+      },
+      "only": "preview",
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Permissions"
+      },
+      "only": "preview",
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "only": "preview",
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "only": "preview",
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "only": "preview"
+    },
+    {
+      "expectMissing": {
+        "a11y": "设置"
+      },
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Permissions"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Permissions"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-ui_permission_health_3048bb"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-ui_permission_health_3048bb"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "permission-notifications"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "permission-chat-notifications",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "已关闭",
+        "within": {
+          "id": "permission-chat-notifications"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "text": "无法更新通知，请检查系统通知权限。"
+      }
+    },
+    {
+      "screenshot": "notice-disabled-reopened"
+    }
+  ]
+}

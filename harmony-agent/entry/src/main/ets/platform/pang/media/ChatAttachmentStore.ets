@@ -13,6 +13,7 @@ import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
 import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
 import { util } from '@kit.ArkTS';
 import { AttachmentKind, AttachmentPage, AttachmentShelf, AttachmentUnavailableError, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
+import { discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
 import { attachmentExt, attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
 
 async function encodePhoto(path:string,budget:number):Promise<string>{
@@ -111,7 +112,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
   private async selectedUris(kind:AttachmentKind,capture:string):Promise<string[]>{
     if(kind==='file'){
       const options=new picker.DocumentSelectOptions();
-      options.maxSelectNumber=100;
+      // DocumentSelectOptions defaults to unlimited on our API 23+ targets.
       return new picker.DocumentViewPicker(this.context).select(options);
     }
     if(kind==='image'){
@@ -140,15 +141,15 @@ export class ChatAttachmentStore implements AttachmentShelf {
     return keys[0]||'';
   }
   async select(owner:string,kind:AttachmentKind):Promise<string[]>{
-    const capture=this.context.cacheDir+'/'+util.generateRandomUUID()+'.jpg';
-    try{
+    const capture=kind==='camera'?this.context.cacheDir+'/'+util.generateRandomUUID()+'.jpg':'';
+    return stageAttachmentSelection(async():Promise<string[]>=>{
       const uris=await this.selectedUris(kind,capture);
       if(!uris.length)return [];
       const files:ShareFile[]=uris.map((uri:string):ShareFile=>({uri,image:kind!=='file'}));
-      return await this.copyFiles(owner,files,kind==='camera');
-    }finally{
-      if(kind==='camera'&&await fs.access(capture))await fs.unlink(capture);
-    }
+      return this.copyFiles(owner,files,kind==='camera');
+    },(key:string):Promise<void>=>this.remove(owner,key),kind==='camera'?async():Promise<void>=>{
+      if(await fs.access(capture))await fs.unlink(capture);
+    }:undefined);
   }
   receive(owner:string,files:ShareFile[]):Promise<string[]>{return this.copyFiles(owner,files,false);}
   private async copyFiles(owner:string,files:ShareFile[],camera:boolean):Promise<string[]>{
@@ -169,7 +170,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
       }
       return keys;
     }catch(_){
-      for(const key of keys)await this.remove(owner,key);
+      await discardAttachmentBatch(keys,(key:string):Promise<void>=>this.remove(owner,key));
       throw Error('附件读取失败，请检查文件格式及大小（最多 50 MB）');
     }
   }

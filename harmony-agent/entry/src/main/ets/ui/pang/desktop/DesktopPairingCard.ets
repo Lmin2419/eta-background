@@ -98,11 +98,11 @@ export struct DesktopPairingCard {
           if(!this.manual){
             Column(){
               PasteButton({text:PasteDescription.PASTE,buttonType:ButtonType.Capsule})
-                .id('desktop-paste').accessibilityDescription($r('app.string.desktop_paste_pair'))
+                .id('desktop-paste')
                 .width('100%').constraintSize({minHeight:S.MinTouchTarget})
                 .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
                 .enabled(!this.loading).onClick((_:ClickEvent,result:PasteButtonOnClickResult)=>{void this.paste(result);})
-            }.layoutWeight(1)
+            }.layoutWeight(1).accessibilityDescription($r('app.string.desktop_paste_pair'))
           }
         }.width('100%')
       }.width('100%').padding(S.Lg).borderRadius(R.Lg).backgroundColor($r('app.color.pang_surface'))

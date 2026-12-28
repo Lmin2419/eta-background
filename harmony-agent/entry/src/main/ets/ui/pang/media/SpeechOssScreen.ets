@@ -19,7 +19,7 @@ export struct SpeechField {
     Column({space:S.Dp4}){
       Text(this.label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')
       TextInput({text:this.typed.show(this.value)}).type(this.secret?InputType.Password:InputType.Normal)
-        .enableAutoFill(false).maxLength(400).onChange((value:string)=>this.change(this.typed.typed(value.trim())))
+        .enableAutoFill(false).onChange((value:string)=>this.change(this.typed.typed(value.trim())))
     }.width('100%').padding(S.Dp12)
   }
 }
@@ -85,7 +85,8 @@ export struct SpeechOssScreen {
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'speech-oss-save',primary:true,
           isEnabled:!this.saving,onAction:()=>{void this.save();}}).padding(S.Dp12)
       }
-      if(this.feedback){Text(this.feedback).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).padding(S.Dp12)}
+      Text(this.feedback||' ').id('speech-oss-feedback').fontSize(F.Body2)
+        .fontColor($r('app.color.miuix_on_surface')).padding(S.Dp12)
     }.width('100%').enabled(!this.saving)
   }
   build(){

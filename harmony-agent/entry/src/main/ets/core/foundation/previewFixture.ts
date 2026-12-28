@@ -3,10 +3,12 @@ import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
 import { WorkspaceFiles } from '../pang/tools/workspaceFiles';
 import { Subagents } from '../pang/tools/subagents';
+import {CloudSpeechStore} from '../speech/cloudSpeech';
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
 import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
+import { McpTransport } from '../eta/mcp/mcpHttpClient';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
 import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
@@ -19,6 +21,7 @@ import { previewImageStudio } from '../pang/media/imagePreview';
 import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
+import { previewSystemCall } from './previewSystemTools';
 import { WEB_TOOLS } from '../webTools';
 import { HttpTransport } from '../model';
 import { array, object } from '../eta/protocol/providerTypes';
@@ -37,6 +40,14 @@ export function previewReplyChunks(body:string):string[] {
     const parts=array(last?.content);
     const part=parts.length===1?object(parts[0]):null;
     const command=last?.role==='user'?(part?.type==='text'?part.text:last.content):null;
+    // Explicit offline inputs shared with the installable home scenarios.
+    if(command==='table-48')return ["| Team | Count |\n| --- | ---: |\n", "| Gold | 42 |\n| Blue | 13 |"];
+    if(command==='code-48')return ["```text\n", "copy the entire source\n", "line 48\n```"];
+    if(command==='math-48')return ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."];
+    if(command==='link-48')return ["[Inspect reference](https://example.invalid/guide?q=48#part)"];
+    if(command==='stop-48')return ["```text\nstored source 48\n```", "\n\nUnexpected late answer."];
+    if(command==='lost-48')return ["```text\nstored source 48\n```"];
+    if(command==='work-48')return ["Recorded final answer."];
     if(command==='paragraphs-48')return [
       '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
     ];
@@ -78,8 +89,16 @@ export function previewTerminalChunk(body:string):string{
 }
 
 /** Preview-only data and transport. The production entry does not import this module. */
-export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string, beforeLoad?:()=>void,
-  beforeChatWrite?:(document:string)=>void,readCatalog?:()=>Promise<string>): FoundationController {
+export interface PreviewServices {
+  beforeLoad?:()=>void;
+  beforeChatWrite?:(document:string)=>void;
+  readCatalog?:()=>Promise<string>;
+  mcpTransport?:()=>McpTransport;
+}
+export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string,
+  services:PreviewServices={}): FoundationController {
+  const beforeChatWrite=services.beforeChatWrite;
+  const readCatalog=services.readCatalog;
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
   setPhoneOpsPreviewTransport(() => new FakePhoneOpsTransport());
   let counter = 0;
@@ -101,6 +120,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       stream: async (_url, _headers, _body, chunk) => {
         const messages=array(object(JSON.parse(_body))?.messages);
         const last=object(messages[messages.length-1]);
+        if(last?.role==='user'){
+          const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
+          const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
+          if(systemCall){chunk(systemCall);return;}
+        }
         if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
           const call={index:0,id:'fixture-45',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'Fixture weather'})}};
           chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
@@ -119,10 +143,20 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(failure)throw failure;
         const incomplete=previewOrdinaryIncompleteChunk(_body);
         if(incomplete){chunk(incomplete);return;}
+        const parts=array(last?.content),one=parts.length===1?object(parts[0]):null;
+        const prompt=last?.role==='user'?(one?.type==='text'?one.text:last.content):null;
+        if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
+          chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
+        }
         for (const text of previewReplyChunks(_body)) {
+          // Keep the second delta pending while the user stops generation.
+          if(prompt==='stop-48'&&text.startsWith('\n\n')){
+            for(let i=0;i<40&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+          }
           await new Promise(resolve => setTimeout(resolve, 300)); if (cancelled) throw new Error('CANCELLED');
           chunk('data: ' + JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] }) + '\n\n');
         }
+        if(prompt==='lost-48')return;
         chunk(previewTerminalChunk(_body));
       }
     };
@@ -133,7 +167,16 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const toolSettings=new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter);
   // Linux Previewer returns empty labels from the mocked resourceManager.
   // Use the same localized fixture labels as the in-memory long image page.
-  controller = new FoundationController({ selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+  // Keep speech preferences local to this preview process. It has no
+  // microphone, platform key store, network voice service or speech engine.
+  const speechEntries=new Map<string,string>();
+  let nextSpeechEntry=0;
+  const cloudSpeech=new CloudSpeechStore(memory(),{
+    put:async(alias:string,value:string)=>{speechEntries.set(alias,value);},
+    get:async(alias:string)=>speechEntries.get(alias)||'',
+    remove:async(alias:string)=>{speechEntries.delete(alias);}
+  },()=>String(++nextSpeechEntry));
+  controller = new FoundationController({ cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     // The home journey must have the same route as the app, with predictable
     // offline refresh and no credentials or HTTP in the preview environment.
@@ -157,7 +200,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     },{importFiles:async()=>[],exportFile:async()=>false}),
     toolSettings,
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
-    mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),
+    mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
     chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
@@ -168,6 +211,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         return {ok:true,data:{results:[{title:'Fixture forecast: sunny'}]}};
       }
     }}),
-    language:configuredLanguage?()=>configuredLanguage:undefined, localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate:previewPaneDate, uuid: () => 'r' + ++counter, load: async () => { beforeLoad?.(); await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
+    // Previewer cannot change the system locale. Keep the same preference
+    // lifetime as its other in-memory settings and exercise the real menu.
+    language:()=>configuredLanguage||'default',
+    setLanguage:(language:string):void=>{configuredLanguage=language;},
+    localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate:previewPaneDate, uuid: () => 'r' + ++counter, load: async () => { services.beforeLoad?.(); await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
   return controller;
 }

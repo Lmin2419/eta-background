@@ -1,5 +1,21 @@
 [
   {
+    "file": "tools48-mcp-saved.json",
+    "page": "pages/PangMcpSavedPreview"
+  },
+  {
+    "file": "tools48-mcp-add.json",
+    "page": "pages/PangMcpSavedPreview"
+  },
+  {
+    "file": "tools48-mcp-refresh.json",
+    "page": "pages/PangMcpSavedPreview"
+  },
+  {
+    "file": "tools48-mcp-confirm.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "tools44-bundled-skills-in-app.json",
     "page": "pages/FoundationPreview"
   },

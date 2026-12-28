@@ -4,7 +4,7 @@ import { previewController } from '../../../entry/src/main/ets/core/foundation/p
 
 test('dismissal of a load error keeps retry available until initialization succeeds',async()=>{
   let attempts=0;
-  const controller=previewController(false,undefined,()=>{if(++attempts<3)throw Error('storage unavailable');});
+  const controller=previewController(false,undefined,{beforeLoad:()=>{if(++attempts<3)throw Error('storage unavailable');}});
   assert.equal(controller.snapshot().initialLoadFailed,false);
   for(let i=0;i<2;i++){
     const pending=controller.initialize();

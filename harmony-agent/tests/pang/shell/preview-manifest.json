@@ -46,5 +46,45 @@
   {
     "file": "shell48-history-reopen-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-language-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-status-check-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-calendar-cancel-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-calendar-invalid-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-launcher-in-app.json",
+    "page": "pages/PangLaunchHomePreview"
+  },
+  {
+    "file": "shell48-share-in-app.json",
+    "page": "pages/PangLaunchHomePreview"
+  },
+  {
+    "file": "shell48-notice-settings-in-app.json",
+    "page": "pages/PangLaunchHomePreview"
+  },
+  {
+    "file": "shell48-report-reopen-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-bubble-selection-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-navigation-reopen-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

@@ -9,6 +9,7 @@ import { relationalStore } from '@kit.ArkData';
 
 export class NativeBridge {
   static seed: boolean = true;
+  static reasoningModel: boolean = false;
   static old: boolean = false;
   private static page: string = 'pages/Index';
   private static filesDir: string = '';
@@ -23,6 +24,7 @@ export class NativeBridge {
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
+    NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     // 场景按中文写；用户在应用里自己选过语言就不动。
     try {
       if (i18n.System.getAppPreferredLanguage() !== 'en-US') context.getApplicationContext().setLanguage('zh-Hans-CN');

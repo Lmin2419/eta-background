@@ -13,8 +13,18 @@ function ordinaryFinalText(body:string):string {
     const request=object(JSON.parse(body));
     if(!request)return '';
     if(request.tools!==undefined){
-      const tools=array(request.tools),tool=object(tools[0]);
-      if(tools.length!==1||tool?.type!=='function'||object(tool.function)?.name!=='web_search')return '';
+      // Both standalone and home previews send explicit function schemas.
+      // Accept only their exact tool sets, never follow-ups or arbitrary tools.
+      const names:string[]=[];
+      for(const row of array(request.tools)){
+        const tool=object(row),name=object(tool?.function)?.name;
+        if(tool?.type!=='function'||typeof name!=='string')return '';
+        names.push(name);
+      }
+      names.sort();
+      const search=names.length===1&&names[0]==='web_search';
+      const home=names.length===3&&names[0]==='calendar_draft'&&names[1]==='system_status'&&names[2]==='web_search';
+      if(!search&&!home)return '';
     }
     const messages=array(request.messages),last=object(messages[messages.length-1]);
     if(last?.role!=='user'||Object.prototype.hasOwnProperty.call(last,'tool_calls'))return '';

@@ -1,0 +1,43 @@
+// A closed, synthetic platform adapter for the own-app Previewer only.
+// Keep the service alive across page recreation. FoundationPreview has no reminders.
+import { PersonalReminder, PersonalReminderPort, PersonalReminders } from '../core/pang/tasks/personalReminders';
+import { previewController } from '../core/foundation/previewFixture';
+import { ShellState, emptyShellState } from '../core/foundation/controller';
+import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
+import { registerEtaFonts } from '../platform/EtaFonts';
+
+class PreviewReminderPort implements PersonalReminderPort {
+  private rows = new Map<number, PersonalReminder>();
+  private nextId: number = 0;
+  async list(): Promise<PersonalReminder[]> { return Array.from(this.rows.values()); }
+  async create(when: number, title: string): Promise<number> {
+    const id = ++this.nextId;
+    this.rows.set(id, { id, title, when });
+    return id;
+  }
+  async cancel(id: number): Promise<void> {
+    if (!this.rows.delete(id)) throw Error('MISSING_REMINDER');
+  }
+}
+
+@Entry
+@Component
+struct PangPersonalRemindersPreview {
+  @State private state: ShellState = emptyShellState();
+  private controller = previewController();
+  private unsubscribe: (() => void) | undefined;
+  aboutToAppear(): void {
+    registerEtaFonts(this.getUIContext());
+    AppStorage.setOrCreate('darkTheme', false);
+    this.controller.ports.reminders = new PersonalReminders(new PreviewReminderPort());
+    this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.snapshot(); });
+    void this.controller.initialize();
+  }
+  aboutToDisappear(): void { this.unsubscribe?.(); }
+  onBackPress(): boolean { return this.controller.back(); }
+  build() {
+    Column() {
+      AgentAppShell({ state: this.state, keyboardVisible: false, preview: true, controller: this.controller })
+    }.width('100%').height('100%')
+  }
+}

@@ -19,12 +19,12 @@ export interface CloudAccount {
 }
 export const emptyCloud=():CloudAccount=>({international:false,key:'',oss:{region:'cn-beijing',
   endpoint:'https://oss-cn-beijing.aliyuncs.com',bucket:'',prefix:'eta-speech/',accessId:'',accessSecret:''}});
-const validHeader=(value:string)=>typeof value==='string'&&/^[!-~]{1,400}$/.test(value);
+const validHeader=(value:string)=>typeof value==='string'&&/^[!-~]+$/.test(value);
 export function validOss(oss:OssConfig):boolean{
   return !!oss&&typeof oss.region==='string'&&typeof oss.prefix==='string'&&typeof oss.accessId==='string'&&typeof oss.bucket==='string'&&
-    /^[a-z]{2,6}-[a-z0-9-]{2,32}$/.test(oss.region)&&oss.endpoint==='https://oss-'+oss.region+'.aliyuncs.com'&&
+    /^[a-z]+-[a-z0-9-]+$/.test(oss.region)&&oss.endpoint==='https://oss-'+oss.region+'.aliyuncs.com'&&
     /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(oss.bucket)&&/^([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/.test(oss.prefix)&&
-    oss.prefix.length<=128&&/^[A-Za-z0-9_-]{1,128}$/.test(oss.accessId)&&validHeader(oss.accessSecret);
+    /^[A-Za-z0-9_-]+$/.test(oss.accessId)&&validHeader(oss.accessSecret);
 }
 export function cloudReady(engine:SpeechEngine,account:CloudAccount):boolean{
   return engine==='system'||!!account&&typeof account.international==='boolean'&&validHeader(account.key)&&(engine==='flash'||engine==='file'&&validOss(account.oss));

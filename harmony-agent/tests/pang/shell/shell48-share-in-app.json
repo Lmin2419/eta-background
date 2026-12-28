@@ -1,0 +1,191 @@
+{
+  "name": "shell48-share-in-app",
+  "page": "pages/PangLaunchHomePreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local48"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "preview-want-empty"
+      },
+      "only": "preview"
+    },
+    {
+      "homeWant": "empty",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "contains": "分享内容无效或过大"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "empty-share"
+    },
+    {
+      "tap": {
+        "id": "preview-want-share"
+      },
+      "only": "preview"
+    },
+    {
+      "homeWant": "share",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "incoming48"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "contains": "这是预览数据"
+      }
+    },
+    {
+      "screenshot": "before-explicit-send"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "incoming48"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "contains": "这是预览数据"
+      }
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "after-explicit-send"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local48",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "text": "incoming48",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "text": "local48",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local48"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "text": "incoming48"
+      }
+    }
+  ]
+}

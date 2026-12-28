@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "scheduled_detail_section_config",
+      "value": "任務指令與設定"
+    },
+    {
+      "name": "scheduled_detail_field_notify_session",
+      "value": "通知與對話"
+    },
+    {
+      "name": "scheduled_detail_field_capabilities",
+      "value": "能力範圍"
+    },
+    {
+      "name": "scheduled_action_stop_summary",
+      "value": "停止這次執行"
+    },
+    {
+      "name": "pang_schedule_run_summary",
+      "value": "不改排程，不受勿擾限制，在前景試跑一次"
+    },
+    {
+      "name": "pang_scheduled_with_alarm",
+      "value": "已設系統提醒，結果儲存在此任務"
+    },
+    {
+      "name": "pang_scheduled_no_alarm",
+      "value": "未設系統提醒，結果儲存在此任務"
+    },
+    {
+      "name": "pang_scheduled_foreground_text",
+      "value": "前景文字對話，最長執行 %1$d 秒"
+    },
+    {
+      "name": "scheduled_summary_once",
+      "value": "單次 %1$s"
+    },
+    {
+      "name": "scheduled_summary_daily",
+      "value": "每天 %1$s"
+    },
+    {
+      "name": "scheduled_summary_weekdays",
+      "value": "工作日 %1$s"
+    },
+    {
+      "name": "scheduled_summary_weekly",
+      "value": "每週%1$s %2$s"
+    },
+    {
+      "name": "scheduled_summary_interval",
+      "value": "每 %1$d 分鐘"
+    },
+    {
+      "name": "scheduled_summary_cron",
+      "value": "Cron %1$s"
+    },
+    {
+      "name": "fold37_resize",
+      "value": "調整列表寬度"
+    }
+  ]
+}

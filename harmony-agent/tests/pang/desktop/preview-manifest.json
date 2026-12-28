@@ -1,4 +1,6 @@
 [
+  {"file":"desktop-forget.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-schedule-offline.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-controls.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-linked.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-manual.json","page":"pages/FoundationPreview"},

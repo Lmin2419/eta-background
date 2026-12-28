@@ -1,0 +1,430 @@
+{
+  "name": "shell48-language-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-settings-open"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "eta-settings-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-zh-Hans"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language-zh-Hans"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "简体中文"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "chosen-zh-Hans"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-zh-Hant"
+      },
+      "timeout": 15
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "简体中文"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-language-en"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-en"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language-en"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "English"
+      },
+      "timeout": 15
+    },
+    {
+      "back": true,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15,
+      "only": "preview"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-settings-open"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-settings-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "English",
+        "within": {
+          "id": "pang-settings-category-General"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "English"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "Language"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "screenshot": "chosen-en"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-zh-Hant"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language-zh-Hant"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "繁體中文"
+      },
+      "timeout": 15
+    },
+    {
+      "back": true,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15,
+      "only": "preview"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-settings-open"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-settings-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "繁體中文",
+        "within": {
+          "id": "pang-settings-category-General"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "繁體中文"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "語言"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "screenshot": "chosen-zh-Hant"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-zh-Hans"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-language-zh-Hans"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "简体中文"
+      },
+      "timeout": 15
+    },
+    {
+      "back": true,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15,
+      "only": "preview"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-settings-open"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-settings-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "简体中文",
+        "within": {
+          "id": "pang-settings-category-General"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-language-value",
+        "text": "简体中文"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "语言"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "screenshot": "reopened-zh-Hans"
+    }
+  ]
+}

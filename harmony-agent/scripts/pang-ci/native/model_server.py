@@ -31,6 +31,13 @@ def titled(body):
     if '你是对话标题生成器' not in rows or '<conversation_turn>' not in rows: return ''
     return rows.split('User: ', 1)[1].split('\\n', 1)[0]
 CARDS = {
+    "table-48": ["| Team | Count |\n| --- | ---: |\n", "| Gold | 42 |\n| Blue | 13 |"],
+    "code-48": ["```text\n", "copy the entire source\n", "line 48\n```"],
+    "math-48": ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."],
+    "link-48": ["[Inspect reference](https://example.invalid/guide?q=48#part)"],
+    "work-48": ["Recorded final answer."],
+    "stop-48": ["```text\nstored source 48\n```", "\n\nUnexpected late answer."],
+    "lost-48": ["```text\nstored source 48\n```"],
     "paragraphs-48": ["旧版很多段。\n\n" * 750, "旧版很多段。\n\n" * 750, "到此为止"],
     "page-card-47": [
         "```html\n<!doctype html><html><head><title>Sample page</title></head>\n",
@@ -70,11 +77,23 @@ class Handler(BaseHTTPRequestHandler):
         def send(line):
             raw = ('data: ' + line + '\n\n').encode(); self.wfile.write(b'%x\r\n' % len(raw) + raw + b'\r\n'); self.wfile.flush()
         try:
+            if text in ('status-check-48', 'calendar-cancel-48', 'calendar-invalid-48'):
+                status = text == 'status-check-48'
+                params = {} if status else dict(title='Planning 48', start_time='2030-05-10T08:00:00Z',
+                    end_time='2030-05-10T07:00:00Z' if text == 'calendar-invalid-48' else '2030-05-10T09:00:00Z')
+                call = dict(index=0, id='check-'+text, type='function',
+                            function=dict(name='system_status' if status else 'calendar_draft', arguments=json.dumps(params)))
+                send(json.dumps({'choices': [{'delta': {'tool_calls': [call]}, 'finish_reason': 'tool_calls'}]}))
+                send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             if text == 'search-fixture-45':
                 send(json.dumps({'choices': [{'delta': {'tool_calls': [SEARCH]}, 'finish_reason': 'tool_calls'}]})); send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
+            thought = text in ('work-48', 'stop-48', 'lost-48') and not summarizing(body) and not titled(body)
+            if thought:
+                send(json.dumps({'choices': [{'delta': {'reasoning_content': 'Recorded thought 48.'}, 'finish_reason': None}]}))
             for part in ['预览摘要'] if summarizing(body) else [titled(body)] if titled(body) else chunks(text):
+                if thought and text == 'stop-48' and part.startswith('\n\n'): time.sleep(10)
                 time.sleep(pace(text)); send(json.dumps({'choices': [{'delta': {'content': part}, 'finish_reason': None}]}, ensure_ascii=False))
-            if text == BROKEN: self.wfile.write(b'0\r\n\r\n'); return
+            if text == BROKEN or (thought and text == 'lost-48'): self.wfile.write(b'0\r\n\r\n'); return
             send(json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}))
             if usage(text): send(json.dumps({'choices': [], 'usage': usage(text)}))
             send('[DONE]'); self.wfile.write(b'0\r\n\r\n')

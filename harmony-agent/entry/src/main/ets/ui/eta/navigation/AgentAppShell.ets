@@ -6,6 +6,8 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { localPanelDestination, destinationSettingsCategory } from '../../../core/eta/etaShellNavigation';
 import { AppRouteName, encodeRoute } from '../../../core/eta/routes';
 import { EtaPageDefaults as P, EtaProviderDefaults as ProviderMetrics, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { modelCount } from '../../../core/eta/modelPicker';
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { AgentHomeScreen } from '../screens/AgentHomeScreen';
 import { RemoteModelImportSheet } from '../pages/providers/RemoteModelImportSheet';
 import { CommunityCatalogScreen, CommunityCatalogProviderScreen } from '../pages/providers/CommunityCatalogScreens';
@@ -156,6 +158,9 @@ export struct AgentAppShell {
     Stack(){
       Column() {
         AgentTopBar({portrait:this.state.chat.rows.length?this.state.chat.portrait||'':'',onBrowser:()=>this.controller?.toggleBrowser(),conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', contextUsage:this.state.contextUsage, route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy&&!this.state.chat.messageSelection.active,
+          conversationModel:this.state.picker.selectedModel?.displayName||this.state.chat.model,
+          canChooseModel:!this.state.chat.active&&this.state.chat.compaction!=='manual'&&this.state.chat.compaction!=='background'&&modelCount(this.state.picker)>0,
+          onChooseModel:()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();},
           canCompact:this.state.chat.canCompact===true,onCompact:()=>{void this.controller?.compactContext(this.state.chat.id);},
           canSelectMessages:this.state.chat.messageSelection.eligibleIds.length>0&&!this.state.chat.messageSelection.active,
           selectionPageToken:this.state.chat.messageSelection.pageToken,selectionConversationId:this.state.chat.messageSelection.conversationId,

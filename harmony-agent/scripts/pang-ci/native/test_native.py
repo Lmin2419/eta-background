@@ -9,6 +9,25 @@ import drive, model_server, overlay, plan  # noqa: E402
 def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
 
 class Native(unittest.TestCase):
+    def test_home_journey_maps_preview_only_setup_to_real_index(self):
+        wrapper = 'pages/PangCharacterOriginalLayoutPreview'
+        self.assertEqual(drive.device_page({'page': wrapper}), wrapper)
+        self.assertEqual(drive.device_page({'page': 'pages/FoundationPreview'}), 'pages/Index')
+        self.assertEqual(drive.device_page({'page': wrapper, 'devicePage': 'pages/Index'}), 'pages/Index')
+        with self.assertRaises(drive.Stop):
+            drive.device_page({'page': 'pages/FoundationPreview', 'devicePage': wrapper})
+
+    def test_capability_seed_does_not_override_blank_installs_or_open_a_preview(self):
+        self.assertEqual(drive.seed_options({}), '')
+        self.assertEqual(drive.seed_options({'seed':False}), ' --ps pangSeed no')
+        scene={'page':'pages/PangModelPickerProductPreview','devicePage':'pages/Index','reasoningModel':True}
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed reasoning')
+        with self.assertRaises(drive.Stop):
+            drive.seed_options({**scene,'seed':False})
+        with self.assertRaises(drive.Stop):
+            drive.seed_options({'page':scene['page'],'reasoningModel':True})
+
     def test_rects_from_both_engines(self):
         self.assertEqual(drive.rect('10,20,30,40'), [10, 20, 30, 40])
         self.assertEqual(drive.rect('[10.00, 20.00],[40.00,60.00]'), [10, 20, 30, 40]); self.assertEqual(drive.rect(''), [0, 0, 0, 0])
@@ -48,6 +67,18 @@ class Native(unittest.TestCase):
         self.assertEqual(drive.act(phone, {'tap': {'id': 'list'}, 'offset': [20, -40]}, .5), 'uitest uiInput click 190 340')
         with self.assertRaises(drive.Stop): drive.act(phone, {'tap': {'id': 'nothing'}}, .5)
         with self.assertRaises(drive.Stop): drive.act(phone, {'tapAt': [1.2, .5]}, .5)
+    def test_home_events_only_target_this_application(self):
+        prefix = f'aa start -b {drive.APP} -a EntryAbility '
+        for name in ('tasks', 'new_chat'):
+            self.assertEqual(drive.home_want(name), prefix + '--ps pangLaunch ' + name)
+        self.assertEqual(drive.home_want('empty'), prefix + '--action ohos.want.action.sendData')
+        self.assertEqual(drive.home_want('share'), drive.home_want('empty') + ' --ps ohos.want.params.text incoming48')
+        for item in ('', 'voice', 'tasks extra', None, ['share']):
+            with self.assertRaises(drive.Stop):
+                drive.home_want(item)
+        with self.assertRaises(drive.Stop):
+            drive.do(None, {'page': 'pages/PangLaunchHomePreview'}, {'homeWant': 'tasks'}, None)
+
     def test_plan_covers_each_scene_once(self):
         paths = plan.scenes('refs/heads/harmony/pang-claude'); jobs = plan.plan(paths, 6)
         got = [p for j in jobs for v in json.loads(j['runs']).values() for p in v]

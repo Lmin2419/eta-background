@@ -157,6 +157,10 @@
       "value": "Auto-Generate Titles"
     },
     {
+      "name": "eta_select_text",
+      "value": "Select text"
+    },
+    {
       "name": "message_selection_share",
       "value": "Share"
     }

@@ -140,7 +140,10 @@ class Review:
             node = self.p.find(spec)
             if node:
                 x, y, w, h = node['rect']
-                if h >= 16 and 50 < y + h/2 < self.p.height - 24:
+                # The synthetic share bar on the launch fixture covers the
+                # last rows in the tree. Scroll the target above the bar.
+                bottom = self.p.height - (180 if self.p.page == 'pages/PangLaunchHomePreview' else 24)
+                if h >= 16 and 50 < y + h/2 < bottom:
                     return node
             if attempt in (5,9):
                 w, h = self.p.width, self.p.height
@@ -236,6 +239,19 @@ class Review:
                 await self.tap(control_id)
                 await self.find(child)
                 await self.show(label)
+                if label=='SpeechRecognition' and 'SpeechOss' in os.getenv('REVIEW_GROUPS','').split(','):
+                    await self.tap('speech-engine')
+                    await self.tap('speech-engine-file')
+                    await self.find('speech-oss-open')
+                    await self.show('SpeechFile')
+                    await self.tap('speech-oss-open')
+                    await self.find({'text':self.labels['speech_oss_region']})
+                    await self.show('SpeechOss')
+                    await self.tap('speech-oss-save')
+                    await self.find({'id':'speech-oss-feedback','contains':'Bucket / AccessKey'})
+                    await self.show('SpeechOssError')
+                    await self.back()
+                    await self.find('speech-recognition-enabled')
                 await self.back()
                 await self.find(control_id)
         elif page == 'McpServers':
@@ -283,9 +299,42 @@ class Review:
             await self.tap('character-create-empty')
             await self.find('character-name')
             await self.show('CharacterEditor')
+            await self.tap('character-name')
+            await self.p.type('botanist')
+            await self.find({'id':'character-save', 'enabled':True})
+            await self.tap('character-save')
+            await self.find('character-start-chat')
+            await self.show('CharacterDetail')
+            for key, name, control in (
+                ('character_detail_edit_persona','CharacterPersona','character-persona-name'),
+                ('character_memory_title','CharacterMemory','character-notes-content')
+            ):
+                await self.tap({'text':self.labels[key]})
+                await self.find(control)
+                await self.show(name)
+                await self.back()
+                await self.find({'text':self.labels[key]})
             await self.back()
+            await self.find({'a11y':'botanist'})
+            await self.show('CharactersSaved')
         await self.back()
         await self.find(target)
+
+    async def calendar(self):
+        # Use the same dispatch, approval and history as the home flow.
+        # An invalid interval must be rejected before any external handoff.
+        await self.tap('eta-composer')
+        await self.p.type('calendar-invalid-48')
+        await self.tap({'a11y':'发送','enabled':True})
+        await self.find({'contains':'Planning 48'})
+        await self.show('CalendarConfirm')
+        await self.tap({'text':'确认'})
+        await self.find({'contains':'这是预览数据'})
+        await self.tap({'id':'pang-work-process-header','a11y':'展开工作过程'})
+        await self.find({'contains':'日历时间范围无效'})
+        await self.show('CalendarError')
+        await self.tap({'id':'pang-work-process-header','a11y':'收起工作过程'})
+        await self.show('CalendarCollapsed')
 
     async def run(self, groups):
         if self.p.page == 'pages/PangCharacterOriginalLayoutPreview':
@@ -294,6 +343,41 @@ class Review:
         await self.find('eta-composer')
         await asyncio.sleep(2)
         await self.show('Home')
+        if 'Notices' in groups:
+            if self.p.page != 'pages/PangLaunchHomePreview':
+                raise ValueError('notice review requires the synthetic notification service')
+            await self.settings()
+            await self.tap('pang-settings-category-Permissions')
+            await self.tap('pang-settings-row-ui_permission_health_3048bb')
+            key = 'permission-chat-notifications'
+            for page, label in [('NoticeDisabled','pang_chat_notice_preference_off'),
+                                ('NoticeDenied','pang_local_notice_failed'),
+                                ('NoticeEnabled','pang_chat_notice_preference_on'),
+                                ('NoticeOffAgain','pang_chat_notice_preference_off')]:
+                if page != 'NoticeDisabled':
+                    await self.tap(key)
+                await self.find({'text':self.labels[label]})
+                await self.show(page)
+            return
+        if 'Picker' in groups:
+            await self.tap({'a11yContains':self.labels['model_switch_current'].split('%')[0].strip()})
+            await self.find('model-picker-close')
+            full = self.p.page == 'pages/PangModelPickerProductPreview'
+            if full:
+                await self.find('effort-slider')
+                await self.find('model-picker-search')
+            else:
+                await self.find('manage-models')
+            await self.show('ReasoningPicker' if full else 'ModelSheet')
+            await self.tap('model-picker-close')
+            await self.find('eta-composer')
+            await self.p.inspect()
+            if self.p.find({'id':'model-preset-picker-list'}):
+                raise RuntimeError('picker did not close')
+            return
+        if 'Calendar' in groups:
+            await self.calendar()
+            return
         if 'Panels' in groups and self.p.page == 'pages/FoundationPreview':
             await self.tap('pang-attachment-preview-add')
             await self.find('pang-attachment-pick-image')
@@ -442,7 +526,7 @@ async def main(build, mode, out):
     if mode == 'font200' and not os.environ.get('PREVIEW_FONT_200'):
         raise RuntimeError('font200 requires a verified native 2x font configuration')
     fixture = os.getenv('REVIEW_FIXTURE','FoundationPreview')
-    if fixture not in ('FoundationPreview','PangMemoryInAppPreview','PangCharacterOriginalLayoutPreview'):
+    if fixture not in ('FoundationPreview','PangMemoryInAppPreview','PangCharacterOriginalLayoutPreview','PangModelPickerProductPreview','PangLaunchHomePreview'):
         raise ValueError('unknown review fixture')
     p = Recorder(build,'pages/'+fixture,folder,width,height,320,'dark' if mode=='dark' else 'light')
     p.locale = os.getenv('REVIEW_LOCALE', 'zh_CN')

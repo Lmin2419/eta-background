@@ -1,0 +1,100 @@
+{
+  "string": [
+    {
+      "name": "pang_task_issue_load",
+      "value": "Couldn’t load task history. Restart PANG."
+    },
+    {
+      "name": "pang_task_issue_interrupted",
+      "value": "Couldn’t save the task. Execution stopped."
+    },
+    {
+      "name": "pang_task_issue_cancel_alarm",
+      "value": "Couldn’t cancel the previous reminder. Check system notifications."
+    },
+    {
+      "name": "pang_task_issue_create_alarm",
+      "value": "Couldn’t set the next reminder. Check notification permissions."
+    },
+    {
+      "name": "pang_task_issue_no_alarm",
+      "value": "System reminders are unavailable here."
+    },
+    {
+      "name": "pang_task_issue_stop_first",
+      "value": "Stop the task first."
+    },
+    {
+      "name": "pang_task_issue_timeout",
+      "value": "Set the run timeout between 30 and 1800 seconds."
+    },
+    {
+      "name": "pang_task_issue_next",
+      "value": "No future run found. Check the date and quiet hours."
+    },
+    {
+      "name": "pang_task_issue_save",
+      "value": "Couldn’t save the task."
+    },
+    {
+      "name": "pang_task_issue_time",
+      "value": "Enter a time from 00:00 to 23:59."
+    },
+    {
+      "name": "pang_task_issue_cron",
+      "value": "Invalid Cron field."
+    },
+    {
+      "name": "pang_task_issue_cron_range",
+      "value": "Cron field out of range."
+    },
+    {
+      "name": "pang_task_issue_cron_fields",
+      "value": "Enter five Cron fields in order: minute, hour, day, month and weekday."
+    },
+    {
+      "name": "pang_task_issue_quiet",
+      "value": "Check quiet hours and the catch-up window (5 to 1440 minutes)."
+    },
+    {
+      "name": "pang_task_issue_interval",
+      "value": "Set an interval between 5 and 10080 minutes."
+    },
+    {
+      "name": "pang_task_issue_day",
+      "value": "Select at least one day."
+    },
+    {
+      "name": "pang_task_issue_missing_link",
+      "value": "The next task has been deleted."
+    },
+    {
+      "name": "pang_task_issue_cycle",
+      "value": "Task chains can’t contain loops."
+    },
+    {
+      "name": "pang_task_issue_length",
+      "value": "Task chains support up to five steps."
+    },
+    {
+      "name": "pang_task_issue_run_interrupted",
+      "value": "The previous run was interrupted and wasn’t repeated."
+    },
+    {
+      "name": "pang_task_issue_run_skipped",
+      "value": "Skipped due to quiet hours or the catch-up window closing."
+    },
+    {
+      "name": "pang_task_issue_run_timeout",
+      "value": "The run timed out."
+    },
+    {
+      "name": "pang_task_issue_run_stopped",
+      "value": "The run was stopped."
+    },
+    {
+      "name": "pang_task_issue_run_error",
+      "value": "The task failed. Check the model, API key and network."
+    }
+  ]
+}

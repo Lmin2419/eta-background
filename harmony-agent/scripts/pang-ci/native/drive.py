@@ -110,6 +110,24 @@ def listing(nodes):
 
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
+def seed_options(scene):
+    if scene.get('reasoningModel') is True:
+        if not scene.get('seed', True) or device_page(scene) != 'pages/Index':
+            raise Stop('推理示例只用于从正式首页启动且预置示例模型的场景')
+        return ' --ps pangSeed reasoning'
+    return '' if scene.get('seed', True) else ' --ps pangSeed no'
+
+def device_page(scene):
+    # A preview-only setup wrapper can seed an in-memory port. Its journey
+    # must open the real home page on a device, including after force-stop.
+    # Explicit overrides may never redirect a device check to a fixture.
+    override = scene.get('devicePage')
+    if override is not None and override != 'pages/Index':
+        raise Stop('设备入口只能指定正式首页 pages/Index')
+    page = scene['page']
+    return 'pages/Index' if override or page == 'pages/FoundationPreview' else page
+
+
 class Phone:
     """一次性模拟器里的 PANG。"""
     def __init__(self, width, height): self.width, self.height, self.asked, self.pid, self.tree, self.nodes, self.spot, self.field, self.keyboard, self.silent = width, height, 0, '', None, [], None, None, 0, 0
@@ -135,10 +153,9 @@ class Phone:
         out = self.hdc('-t', KEY, 'install', '-r', str(hap), timeout=180)
         if 'successfully' not in out: raise Stop('装不上：' + out[-400:])
     def launch(self, scene, fresh=True):
-        color, page = scene.get('screen', {}).get('color', 'light'), scene['page']
-        page = 'pages/Index' if page == 'pages/FoundationPreview' else page
+        color, page = scene.get('screen', {}).get('color', 'light'), device_page(scene)
         clean = f'bm clean -d -n {APP}; ' if fresh else ''
-        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + ('' if scene.get('seed', True) else ' --ps pangSeed no') + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
+        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + seed_options(scene) + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
         if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
         end = time.time() + 40
         while time.time() < end:
@@ -212,6 +229,20 @@ def act(phone, step, scale):
     return 'uitest uiInput %s %d %d' % ('click' if kind == 'tap' else 'longClick', *phone.spot)
 
 ACTIONS = ('tap', 'longPress', 'swipe', 'back', 'tapAt')
+def home_want(name):
+    # Synthetic OpenHarmony events only. A scene cannot select a target,
+    # enter arbitrary parameters or pass file grants to the installed app.
+    options = {
+        'tasks': '--ps pangLaunch tasks',
+        'new_chat': '--ps pangLaunch new_chat',
+        'share': '--action ohos.want.action.sendData --ps ohos.want.params.text incoming48',
+        'empty': '--action ohos.want.action.sendData',
+    }
+    if not isinstance(name, str) or name not in options:
+        raise Stop('没有此首页启动事件')
+    return f'aa start -b {APP} -a EntryAbility ' + options[name]
+
+
 def do(phone, scene, step, report):
     scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
     if 'wait' in step: time.sleep(step['wait'])
@@ -263,6 +294,15 @@ def do(phone, scene, step, report):
     elif 'key' in step:
         if step['key'] != 'End': raise Stop('不认识的按键')
         phone.look('uitest uiInput keyEvent 2082 >/dev/null; sleep 0.3; ')
+    elif 'homeWant' in step:
+        if device_page(scene) != 'pages/Index':
+            raise Stop('只可从正式首页接收启动事件')
+        command = home_want(step['homeWant'])
+        phone.look()
+        if 'start ability successfully' not in phone.sh(command):
+            raise Stop('无法向 PANG 发送首页启动事件')
+        phone.spot = phone.field = None
+        phone.look()
     elif 'restart' in step: phone.launch(scene, fresh=False)  # 数据留着，进程换新的：重启恢复就看这一步
     elif 'background' in step:  # 回桌面待一会儿再回来，中途不点任何东西
         phone.look(); phone.sh('uitest uiInput keyEvent Home'); time.sleep(float(step['background'])); phone.sh(f'aa start -b {APP} -a EntryAbility'); time.sleep(1.5); phone.look()
@@ -291,8 +331,8 @@ def play(phone, path, out):
     if failure:
         (report / '没走通-界面.txt').write_text('\n'.join(listing(phone.nodes)) + '\n')
         (report / '没走通-日志.txt').write_text('\n'.join(seen) + '\n' + phone.faults() + '\n' + phone.sh('tail -n 200 /data/local/tmp/pang.log'))
-    whole = scene['page'] == 'pages/FoundationPreview'
-    result = {'name': scene['name'], 'page': scene['page'], 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': sum(s.get('only') != 'preview' for s in scene['steps']), 'offscreen': sum(s.get('note') == '在屏幕外' for s in steps), 'covered': sum(s.get('note', '').startswith('被键盘') for s in steps), 'seconds': round(time.time() - began, 1)}
+    whole = scene['page'] == 'pages/FoundationPreview' or scene.get('devicePage') == 'pages/Index'
+    result = {'name': scene['name'], 'page': scene.get('devicePage', scene['page']), 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': sum(s.get('only') != 'preview' for s in scene['steps']), 'offscreen': sum(s.get('note') == '在屏幕外' for s in steps), 'covered': sum(s.get('note', '').startswith('被键盘') for s in steps), 'seconds': round(time.time() - began, 1)}
     (report / 'result.json').write_text(json.dumps({**result, 'detail': steps}, ensure_ascii=False, indent=1))
     print(('PASS ' if result['ok'] else 'FAIL ') + f"{result['kind']} {result['name']} {result['done']}/{result['steps']} {result['seconds']}s  {failure}", flush=True)
     return result

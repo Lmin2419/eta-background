@@ -5,6 +5,18 @@
       "value": "Advanced"
     },
     {
+      "name": "mcp_auth_method",
+      "value": "Sign-in method"
+    },
+    {
+      "name": "mcp_auth_mode_bearer",
+      "value": "Token"
+    },
+    {
+      "name": "mcp_auth_mode_none",
+      "value": "None"
+    },
+    {
       "name": "mcp_auth_mode_oauth",
       "value": "OAuth"
     },
@@ -15,6 +27,10 @@
     {
       "name": "mcp_host_calls_empty",
       "value": "No calls in the last 24 hours"
+    },
+    {
+      "name": "mcp_host_calls_summary",
+      "value": "%1$d in the last 24 hours"
     },
     {
       "name": "mcp_host_copied",
@@ -31,6 +47,10 @@
     {
       "name": "mcp_host_group_connection",
       "value": "Connection"
+    },
+    {
+      "name": "mcp_host_group_security",
+      "value": "Security & activity"
     },
     {
       "name": "mcp_host_group_tiers",
@@ -65,6 +85,10 @@
       "value": "Clients using the old token stop working immediately"
     },
     {
+      "name": "mcp_host_url",
+      "value": "Address"
+    },
+    {
       "name": "mcp_oauth_action_clear",
       "value": "Clear authorization"
     },
@@ -75,6 +99,10 @@
     {
       "name": "mcp_oauth_add_hint",
       "value": "Adding opens your browser to sign in and approve access. Come back to PANG when you're done."
+    },
+    {
+      "name": "mcp_oauth_advanced_options",
+      "value": "Advanced options"
     },
     {
       "name": "mcp_oauth_authorize_and_add",

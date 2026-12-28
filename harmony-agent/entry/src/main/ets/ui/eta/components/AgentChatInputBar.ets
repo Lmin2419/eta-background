@@ -8,6 +8,7 @@ import { productChatModelId, productChatFixtureBadge } from '../../../platform/C
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
+import { homeModelThinking, shortHomePrompt } from '../../../core/pang/shell/homeComposer';
 import { modelCount } from '../../../core/eta/modelPicker';
 import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { AgentModelPicker } from '../../pang/model/AgentModelPicker';
@@ -117,6 +118,34 @@ export struct AgentChatInputBar {
         })
       ))
   }
+  @State private compactPrompt:boolean=true;
+  private home():boolean{
+    return this.state.chat.rows.length===0&&!this.state.chat.active&&!this.state.chat.messageEdit;
+  }
+  private homeThinking():boolean{
+    const selected=this.state.picker.selectedModel;
+    if(!selected)return false;
+    const profile=this.controller?.ports.profiles.document.profiles.find(item=>item.id===selected.providerId);
+    const override=this.controller?.reasoningChoices(this.state.chat.id).override??null;
+    return homeModelThinking(selected,profile,this.state.runtimePreferences,override);
+  }
+  @Builder private modelButton(label:boolean){
+    Button({type:ButtonType.Normal}) {
+      if(label){
+        Text(){
+          Span(this.state.picker.selectedModel?.displayName.trim()||this.state.chat.model)
+          if(this.homeThinking()){Span(' · ');Span($r('app.string.hub_effort_on'))}
+        }.fontSize(F.Footnote1).fontColor($r('app.color.pang_text_secondary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).id('pang-home-model-label')
+      }else{
+        ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
+      }
+    }.constraintSize({minWidth:S.Dp48,maxWidth:'100%',minHeight:S.Dp48})
+      .padding({left:label?S.Dp10:S.Dp0,right:label?S.Dp10:S.Dp0}).backgroundColor($r('app.color.eta_transparent'))
+      .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
+      .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model))
+      .onClick(()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();})
+  }
   @Builder private composer() {
     Column() {
       if(this.state.voice.phase==='prompt'){
@@ -157,10 +186,11 @@ export struct AgentChatInputBar {
         }.width('100%').padding(S.Dp8)
       }
       if(this.state.chat.attachments?.length){ChatAttachmentStrip({controller:this.controller,refs:this.state.chat.attachments||[],draft:true})}
-      TextArea({text:this.text,placeholder:this.state.chat.active?$r('app.string.chat_eta_working'):$r('app.string.chat_input_hint')})
+      TextArea({text:this.text,placeholder:this.state.chat.active?$r('app.string.chat_eta_working'):
+        this.home()&&this.compactPrompt?$r('app.string.layout_home_short_prompt'):$r('app.string.chat_input_hint')})
         .id('eta-composer').fontSize(F.Body1).lineHeight(C.InputLineHeight).fontColor($r('app.color.miuix_on_surface'))
         .placeholderColor($r('app.color.miuix_on_surface_variant_summary')).caretColor($r('app.color.miuix_primary'))
-        .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp40})
+        .minLines(1).maxLines(C.InputMaxLines).constraintSize({minHeight:S.Dp48})
         .padding({left:S.Dp8,right:S.Dp8,top:S.Dp6,bottom:S.Dp6}).backgroundColor($r('app.color.eta_transparent'))
         .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;})
         .onChange((value:string)=>{this.text=value;this.controller?.draft(value);})
@@ -172,15 +202,12 @@ export struct AgentChatInputBar {
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
         else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
-        Blank()
+        if(this.home()&&this.state.picker.selectedModel){
+          Row(){this.modelButton(true)}.layoutWeight(1)
+        }else{Blank()}
         if(this.canConverse()){this.converse()}
         if(canDictate(this.state.voice)&&!this.state.chat.messageEdit){this.microphone()}
-        Button({type:ButtonType.Normal}) {
-          ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
-        }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
-          .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
-          .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model))
-          .onClick(()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();})
+        if(!this.home()||!this.state.picker.selectedModel){this.modelButton(false)}
         if(this.state.chat.active&&this.canSend()) { this.stop() }
         Button({type:ButtonType.Normal}) {
           Stack() {
@@ -212,5 +239,9 @@ export struct AgentChatInputBar {
       .fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({left:S.Dp18,right:S.Dp18,bottom:S.Dp8}).width('100%')}
     if(productChatFixtureBadge(this.state).length>0){Text(productChatFixtureBadge(this.state)).id('eta-fixture-model-badge').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).padding({bottom:S.Dp4})}
     this.composer()
-  }.width('100%')}
+  }.width('100%').onAreaChange((_old,area)=>{
+    const ui=this.getUIContext();
+    const compact=shortHomePrompt(Number(area.width)+2*S.Dp16,ui.px2vp(ui.fp2px(1)));
+    if(this.compactPrompt!==compact)this.compactPrompt=compact;
+  })}
 }

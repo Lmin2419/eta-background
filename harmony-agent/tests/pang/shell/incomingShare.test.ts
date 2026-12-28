@@ -107,3 +107,18 @@ test('system share is declared and routed by both cold and warm UIAbility paths'
   assert.equal(source.split('this.receive(want)').length,3);
   assert.match(source,/isShareAction\(want.action\)[\s\S]*?acceptShare/);
 });
+
+test('a large document share deduplicates grants and reopens every private copy, without sending',async()=>{
+  const f=fixture(),c=await f.open(true);
+  const grants=Array.from({length:132},(_,i)=>({uri:'file://docs/Documents/section-'+i+'.txt'}));
+  assert.ok(await c.receiveShare([...grants,...grants,{text:'review later'}],app));
+  const initial=c.snapshot().chat;
+  assert.equal(initial.attachments?.length,132);
+  assert.equal(f.copies.size,132);
+  const reopened=await f.open();
+  assert.equal(reopened.snapshot().chat.id,initial.id);
+  assert.deepEqual(reopened.snapshot().chat.attachments,initial.attachments);
+  assert.equal((await reopened.previewAttachment(initial.attachments![131])).text,'report contents');
+  assert.doesNotMatch(f.draftData.raw,/file:\/\/|Documents\/section/);
+  assert.equal(f.requests.length,0);
+});
