@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';import {readFileSync,readdirSync} from 'node:fs';import {join} from 'node:path';
 import {EMPTY_SHA256} from '../entry/src/main/ets/core/emptySha256';
-const platform=join(__dirname,'../entry/src/main/ets/platform');
+const platform='entry/src/main/ets/platform';
 test('the empty digest is the real one',()=>assert.equal(EMPTY_SHA256,createHash('sha256').update('').digest('hex')));
 // Md.update 收到空数据会报错。新装的应用记忆是空的，曾经因此永远打不开。
 test('text is hashed in one place that handles empty content',()=>{
