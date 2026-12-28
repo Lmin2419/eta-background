@@ -4,13 +4,14 @@ import { DesktopClient,DeskMessage,DeskState,emptyDesk } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
   workspacePreview } from './desktopInspect';
-import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, projectControls } from './desktopControls';
+import { DeskDraft, DeskHistory, DeskSchedule, checkDraft, readHistory, readSchedule } from './desktopSchedules';
+import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, object, projectControls } from './desktopControls';
 import { DeskQueued,desktopQueue } from './desktopQueue';
 import { previewController } from '../../foundation/previewFixture';
 import { FoundationController } from '../../foundation/controller';
 
 function unavailable():never{throw Error('DESKTOP_PREVIEW_OFFLINE');}
-function item(seq:number,kind:string,text:string,tool='',detail=''):DeskMessage{
+function itemMessage(seq:number,kind:string,text:string,tool='',detail=''):DeskMessage{
   return {seq,kind,text,tool,detail,images:[],metadata:'',truncated:false,failed:false,omitted:0,signal:''};
 }
 
@@ -20,13 +21,16 @@ class LinkedPreview extends DesktopClient {
   private threads=new Map<string,DeskMessage[]>();
   private inbox=new Map<string,DeskQueued[]>();
   private settings=new Map<string,DeskControls>();
+  private tasks=new Map<string,DeskFrame>();
+  private reports=new Map<string,DeskFrame[]>();
+  private firstHistory=true;
   private sequence=0;
   constructor(){
     super({read:unavailable,save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
       codec:{encode:unavailable,decode:unavailable,base64:unavailable,random:unavailable,sha1:unavailable}});
-    this.threads.set('s1',[item(1,'user','检查登录页的空值处理。'),
-      item(2,'tool_result','','read_file','Login.ets · 24'),
-      item(3,'assistant','找到了一个没有处理空值的分支。')]);
+    this.threads.set('s1',[itemMessage(1,'user','检查登录页的空值处理。'),
+      itemMessage(2,'tool_result','','read_file','Login.ets · 24'),
+      itemMessage(3,'assistant','找到了一个没有处理空值的分支。')]);
     this.view={...emptyDesk(),address:'studio.example',latency:18,online:true,
       features:['reading','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows(),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
@@ -56,7 +60,8 @@ class LinkedPreview extends DesktopClient {
   }
   override async pair(code:string):Promise<boolean>{
     if(code)return false;
-    this.threads.clear();this.inbox.clear();this.settings.clear();this.view=emptyDesk();this.publish();
+    this.threads.clear();this.inbox.clear();this.settings.clear();
+    this.tasks.clear();this.reports.clear();this.view=emptyDesk();this.publish();
     return true;
   }
   // Exercise the normal offline action on a lost connection during a refresh.
@@ -64,6 +69,48 @@ class LinkedPreview extends DesktopClient {
   override async schedules():Promise<void>{
     if(!this.view.online)return;
     this.view={...this.view,online:false,error:'network'};this.publish();
+  }
+  private listSchedules():void{
+    this.view.schedules=Array.from(this.tasks.values()).map(readSchedule);
+    this.publish();
+  }
+  override async saveSchedule(draft:DeskDraft,item?:DeskSchedule):Promise<string>{
+    if(!this.view.online)return 'request';
+    const checked=checkDraft(draft,item);
+    if(checked.problem)return checked.problem;
+    const id=item?.id||'task'+(++this.sequence);
+    const previous=this.tasks.get(id);
+    if(item&&previous?.updatedAt!==item.updatedAt)return 'conflict';
+    const fields=checked.fields,rule=object(fields.timing||previous?.rule);
+    this.tasks.set(id,{...previous,...fields,id,kind:rule.kind,rule,
+      scheduledAt:rule.at,updatedAt:String(++this.sequence)});
+    this.listSchedules();
+    return '';
+  }
+  override async scheduleAction(item:DeskSchedule,action:string):Promise<void>{
+    const task=this.tasks.get(item.id);
+    if(!this.view.online||!task||task.updatedAt!==item.updatedAt)return;
+    if(action==='delete'){
+      this.tasks.delete(item.id);this.reports.delete(item.id);
+    }else if(action==='run'){
+      const sessionId=item.sessionId||await this.create();
+      if(!sessionId)return;
+      const deliveredAt=new Date().toISOString(),thread=this.threads.get(sessionId)||[];
+      this.threads.set(sessionId,[...thread,itemMessage(thread.length+1,'user',item.prompt)]);
+      this.view.rows=this.view.rows.map(row=>row.id===sessionId?{...row,title:row.title||item.title,blank:false}:row);
+      const record={messageId:'delivery'+(++this.sequence),prompt:item.prompt,targetSessionId:sessionId,deliveredAt};
+      this.reports.set(item.id,[record,...(this.reports.get(item.id)||[])]);
+      this.tasks.set(item.id,{...task,lastDelivery:record});
+    }else if(action==='pause'||action==='resume'){
+      this.tasks.set(item.id,{...task,status:action==='pause'?'paused':'active',updatedAt:String(++this.sequence)});
+    }
+    this.listSchedules();
+  }
+  override async historyPage(id:string):Promise<DeskHistory|null>{
+    if(!this.view.online||!this.tasks.has(id))return null;
+    // Simulate one failed read before the first successful, empty history.
+    if(this.firstHistory){this.firstHistory=false;return null;}
+    return readHistory({records:this.reports.get(id)||[]});
   }
   override reconnect():void{
     if(!this.view.address)return;
@@ -197,7 +244,7 @@ class LinkedPreview extends DesktopClient {
   }
   private append(kind:string,text:string):void{
     const session=this.view.sessionId,thread=this.threads.get(session)||[];
-    this.threads.set(session,[...thread,item(thread.length+1,kind,text)]);this.publish();
+    this.threads.set(session,[...thread,itemMessage(thread.length+1,kind,text)]);this.publish();
   }
 }
 
