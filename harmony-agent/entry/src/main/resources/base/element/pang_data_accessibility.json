@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "pang_image_ratio",
+      "value": "图片比例 %1$s"
+    },
+    {
+      "name": "pang_image_resolution",
+      "value": "图片分辨率 %1$s"
+    },
+    {
+      "name": "pang_attachment_range",
+      "value": "单元格范围，例如 A1:T8"
+    }
+  ]
+}

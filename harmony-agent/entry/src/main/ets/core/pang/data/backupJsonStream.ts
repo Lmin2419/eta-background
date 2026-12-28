@@ -99,5 +99,10 @@ export class BackupJsonStream {
     }
     if(this.phase==='scan')this.parts.push(chunk.slice(from));
   }
+  /** Empty arrays produce no records, but an inventory must distinguish
+   * an explicit empty array from fields omitted by an older schema. */
+  hasField(name:string,inRoles=false):boolean {
+    return (inRoles?this.roleFields:this.fields).has(name);
+  }
   finish():void{if(this.phase!=='done')invalid();}
 }

@@ -12,7 +12,7 @@ import { zlib } from '@kit.BasicServicesKit';
 import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
 import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
 import { util } from '@kit.ArkTS';
-import { AttachmentKind, AttachmentPage, AttachmentShelf, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
+import { AttachmentKind, AttachmentPage, AttachmentShelf, AttachmentUnavailableError, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
 import { attachmentExt, attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
 
 async function encodePhoto(path:string,budget:number):Promise<string>{
@@ -174,9 +174,14 @@ export class ChatAttachmentStore implements AttachmentShelf {
     }
   }
   async read(owner:string,key:string,offset:number,budget:number,imageLimit:number,query:DocumentQuery={}):Promise<AttachmentPage>{
+    const path=this.path(owner,key);
+    let bytes=0;
     try{
-      const path=this.path(owner,key);
-      const bytes=(await fs.stat(path)).size;
+      const stat=await fs.stat(path);
+      if(!stat.isFile())throw Error('附件不可用');
+      bytes=stat.size;
+    }catch(_){throw new AttachmentUnavailableError('附件不可用，请重新选择');}
+    try{
       if(bytes>MAX_DOCUMENT_BYTES)throw Error('文件过大');
       if(isChatImage(key))return {text:'',image:imageLimit>0?await encodePhoto(path,imageLimit):this.thumbnail(owner,key)};
       const ext=attachmentExt(key),codec=new DocumentCodec();

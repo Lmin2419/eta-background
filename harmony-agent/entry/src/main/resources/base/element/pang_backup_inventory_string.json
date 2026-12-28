@@ -10,7 +10,7 @@
     },
     {
       "name": "pang_backup_inventory_limit",
-      "value": "支持不超过 8 MB 的普通 JSON。压缩包及加密备份不展开、不解密；体检结果不代表备份可以恢复。"
+      "value": "安卓 JSON 备份最大 512 MB，旧版鸿蒙本地备份最大 8 MB。压缩包及加密备份不展开、不解密。体检结果不代表备份可以恢复。"
     },
     {
       "name": "pang_backup_inventory_choose",
@@ -30,7 +30,7 @@
     },
     {
       "name": "pang_backup_inventory_encrypted",
-      "value": "识别到加密备份标记，当前不支持解密。没有读取或验证密码。"
+      "value": "已识别加密备份。请返回数据备份页，选择“导入数据”并输入密码。体检不会验证密码。"
     },
     {
       "name": "pang_backup_inventory_archive",
@@ -38,7 +38,7 @@
     },
     {
       "name": "pang_backup_inventory_too_large",
-      "value": "文件超过 8 MB 的体检上限。"
+      "value": "文件超过体检大小限制。安卓 JSON 备份最大 512 MB，旧版鸿蒙本地备份最大 8 MB。"
     },
     {
       "name": "pang_backup_inventory_unsupported",

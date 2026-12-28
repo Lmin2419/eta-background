@@ -5,6 +5,9 @@ import { createCipheriv, createDecipheriv, randomBytes, pbkdf2Sync, hkdfSync, ra
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SqliteConversationConnection } from '../eta/support/sqliteConversationConnection';
+import type { SqlRow, SqlValue } from '../../entry/src/main/ets/core/eta/storage/sqlConversationDatabase';
+import { backupContainer } from '../../entry/src/main/ets/core/import/backupInventory';
+import { inspectAndroidInventory } from '../../entry/src/main/ets/core/import/streamBackupInventory';
 import { RuntimeConversations, readBackupPayloads } from '../../entry/src/main/ets/core/eta/storage/runtimeConversations';
 import { BackupCrypto, encryptBackup } from '../../entry/src/main/ets/core/pang/data/backupEncryption';
 import { installAndroidBackup, streamAndroidBackup } from '../../entry/src/main/ets/core/pang/data/androidBackup';
@@ -28,12 +31,35 @@ const crypto:BackupCrypto={
     return Buffer.concat([decipher.update(input.subarray(0,-16)),decipher.final()]);
   }
 };
+class PagedConnection extends SqliteConversationConnection {
+  pages=0;
+  queryCommitted(sql:string,values:SqlValue[]):SqlRow[]{
+    if(sql.includes('FROM conversation_messages')){
+      assert.ok(values.length>=1&&values.length<=128);
+      this.pages++;
+    }
+    return this.native.prepare(sql).all(...values).map(row=>({...row})) as SqlRow[];
+  }
+}
 const root=process.argv[2],password='合成测试🪁';
 for(const schema of [1,2,3,4,5,6])for(const encrypted of [false,true]){
   const file='android'+schema+(encrypted?'.enc':'.json');
   const dir=join(root,'restore-'+file);
   mkdirSync(dir);
   const bytes=readFileSync(join(root,file));
+  assert.equal(backupContainer(bytes.subarray(0,8)),encrypted?'encrypted':'json');
+  if(!encrypted){
+    const inspectDecoder=new TextDecoder('utf-8',{fatal:true});
+    const inventory=await inspectAndroidInventory({
+      length:bytes.length,read:async(at,size)=>bytes.subarray(at,at+size)
+    },(part,stream)=>inspectDecoder.decode(part,{stream}),()=>true);
+    assert.equal(inventory?.status,'metadata');
+    if(inventory?.status==='metadata'){
+      assert.equal(inventory.schema,schema);
+      assert.equal(inventory.counts.records,142);
+      assert.equal(inventory.counts.conversations,2);
+    }
+  }
   const decoder=new TextDecoder('utf-8',{fatal:true});
   const images:{from:string;to:string}[]=[];
   let slots=0;
@@ -75,9 +101,15 @@ for(const schema of [1,2,3,4,5,6])for(const encrypted of [false,true]){
       abort(){sql.native.exec('ROLLBACK');}
     },rows));
   }finally{sql.close();}
-  const after=new SqliteConversationConnection(path);
+  const eager=new SqliteConversationConnection(path);
+  const full=await new RuntimeConversations(eager).open(async()=>{throw Error('unexpected fallback');})
+    .finally(()=>eager.close());
+  const after=new PagedConnection(path);
   try{
     const doc=await new RuntimeConversations(after).open(async()=>{throw Error('unexpected fallback');});
+    assert.equal(after.pages,0);
+    assert.deepEqual(JSON.parse(JSON.stringify(doc)),JSON.parse(JSON.stringify(full)));
+    assert.equal(after.pages,3); // 140 rows in one conversation and 2 in another.
     const persisted=await readBackupPayloads(after,'SELECT id,payload FROM documents');
     const profiles=parseProfileDocument(persisted.get('profiles')!);
     assert.equal(profiles.profiles[0].model,'demo');
@@ -96,6 +128,7 @@ for(const schema of [1,2,3,4,5,6])for(const encrypted of [false,true]){
     }
     assert.equal(persisted.get('eta_memory_md'),'备份记忆');
     assert.equal(images.length,schema===6?2:1);
+    for(const item of images)assert.deepEqual(readFileSync(item.to),readFileSync(join(root,'image.png')));
     assert.equal(chat.turns[0].attachments?.length,1);
     if(schema===6){
       assert.equal(chat.pinned,true);

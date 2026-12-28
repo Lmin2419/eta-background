@@ -4,6 +4,7 @@ import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
+import { backupFileName, backupFileSuffixes } from '../core/pang/data/backupFile';
 import { ChildSettings } from '../core/pang/tools/subagents';
 import { ConversationDocument } from '../core/conversations';
 import { ProfileDocument } from '../core/profiles';
@@ -51,7 +52,7 @@ export class HarmonyBackup implements BackupPort {
   async choose():Promise<Uint8Array|null>{
     this.selection=null;this.uri='';this.size=0;
     const options=new picker.DocumentSelectOptions();
-    options.fileSuffixFilters=['.json','.eta-backup'];options.maxSelectNumber=1;
+    options.fileSuffixFilters=backupFileSuffixes();options.maxSelectNumber=1;
     const uris=await new picker.DocumentViewPicker(this.context).select(options);
     if(!uris.length)return null;
     if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
@@ -94,7 +95,7 @@ export class HarmonyBackup implements BackupPort {
   }
   async save(chats:ConversationDocument,profiles:ProfileDocument,password:string,subagents?:ChildSettings):Promise<boolean>{
     const options=new picker.DocumentSaveOptions();
-    options.newFileNames=['PANG-'+Date.now()+'.json'];
+    options.newFileNames=[backupFileName(new Date(),password.length>0)];
     const uris=await new picker.DocumentViewPicker(this.context).save(options);
     if(!uris.length)return false;
     if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');

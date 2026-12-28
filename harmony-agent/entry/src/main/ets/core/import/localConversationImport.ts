@@ -1,6 +1,6 @@
 import { ImportTextPreview } from './conversationPreview';
 
-export interface ImportLimits { conversations: number; turns: number; request: number; reply: number }
+export interface ImportLimits { title?:number; conversations: number; turns: number; request: number; reply: number }
 export interface LocalTextTurn { request: string; reply: string; missingReply: boolean }
 export interface LocalTextConversation { createdAt?:number; updatedAt?:number; title: string; turns: LocalTextTurn[] }
 export function planLocalTextImport(preview: ImportTextPreview, limits: ImportLimits): LocalTextConversation[] {
@@ -9,7 +9,7 @@ export function planLocalTextImport(preview: ImportTextPreview, limits: ImportLi
     throw new Error('没有可导入的文字会话，或超过本地会话数量限制；没有修改历史。');
   const result: LocalTextConversation[]=[];
   for (const c of preview.conversations) {
-    if (typeof c.title!=='string'||!c.title.trim()||c.title.length>80||!Array.isArray(c.messages)||!c.messages.length)
+    if (typeof c.title!=='string'||!c.title.trim()||c.title.length>(limits.title??80)||!Array.isArray(c.messages)||!c.messages.length)
       throw new Error('会话名称或消息不符合本地格式；没有修改历史。');
     const turns: LocalTextTurn[]=[];
     let pending: string|undefined;
@@ -62,4 +62,28 @@ export function selectLocalTextImport(preview: ImportTextPreview, candidateIds: 
     limitations:preview.limitations};
   planLocalTextImport(selected,limits);
   return selected;
+}
+
+/** Pagination only bounds the number of cards ArkUI draws at once.
+ * Selection and the single confirmed commit always span the whole file. */
+export function textPreviewPages(preview:ImportTextPreview,pageSize=50):ImportTextPreview[]{
+  if(!Number.isSafeInteger(pageSize)||pageSize<1||!preview.conversations.length)throw Error('No readable conversations');
+  const pages:ImportTextPreview[]=[];
+  for(let i=0;i<preview.conversations.length;i+=pageSize){
+    const conversations=preview.conversations.slice(i,i+pageSize);
+    pages.push(Object.freeze({source:preview.source,conversations:Object.freeze(conversations),
+      counts:Object.freeze({conversations:conversations.length,messages:conversations.reduce((n,c)=>n+c.messages.length,0),
+        omitted:preview.counts.omitted}),limitations:preview.limitations}));
+  }
+  return pages;
+}
+
+export function combineTextPages(pages:readonly ImportTextPreview[]):ImportTextPreview {
+  const first=pages[0];
+  if(!first||pages.some(p=>p.source!==first.source||!p.conversations.length))throw Error('Invalid preview');
+  if(pages.length===1)return first;
+  const conversations=pages.flatMap(page=>page.conversations);
+  return Object.freeze({source:first.source,conversations:Object.freeze(conversations),
+    counts:Object.freeze({conversations:conversations.length,messages:conversations.reduce((n,c)=>n+c.messages.length,0),
+      omitted:first.counts.omitted}),limitations:first.limitations});
 }
