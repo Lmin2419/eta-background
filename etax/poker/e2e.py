@@ -56,29 +56,41 @@ class Table(Smoke):
         end = time.monotonic() + seconds
         cut = False
         last = None
+        hands = 0
+        kept = 0.0
+        running = True
         while time.monotonic() < end:
             time.sleep(6)
             try:
                 seen = [t for t, _ in self.texts()]
             except Exception:
                 continue
-            state = " / ".join(t for t in seen if re.search(r"\d+ (手|hands)|→|毫秒| ms|胜率|win chance|正在|没|Playing|Opening|could|停下|Stopped", t))
-            if state != last:
-                self.record(state)
+            state = " / ".join(t for t in seen if re.search(r"\d+ 手|Hands:|→|毫秒| ms|胜率|win chance|正在|没|Playing|Opening|could|停下|Stopped", t))
+            hands = max([hands] + [int(n) for n in re.findall(r"(?:Hands: |出手 )(\d+)", state)])
+            if state != last or time.monotonic() - kept > 20:
+                if state != last:
+                    self.record(state)
                 last = state
+                kept = time.monotonic()
                 self.main_frame(f"p{int(seconds - (end - time.monotonic())):04d}")
+            if any(t in ("Start playing", "开始打牌") for t in seen):
+                self.record("stopped by itself")
+                running = False
+                break
             if not cut and GAME in self.shell("sh", "-c", "pidof " + GAME + " >/dev/null && echo " + GAME + " || true"):
                 cut = "deny" in self.network()
                 self.record("network while playing: " + self.network())
         self.record_events()
         check(cut, "the game was never cut off")
-        self.press("停止", "Stop")
+        if running:
+            self.press("停止", "Stop")
         time.sleep(6)
         self.main_frame("stopped")
         self.record("network after: " + self.network())
         self.record("displays: " + str(len(re.findall(r"mDisplayId=", self.shell("dumpsys", "display")))))
         self.record_events()
         check("allow" in self.network(), "the network was not restored")
+        check(hands > 0, "no hand was played")
 
 
 if __name__ == "__main__":
