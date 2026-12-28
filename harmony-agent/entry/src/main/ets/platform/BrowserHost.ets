@@ -73,7 +73,7 @@ export class BrowserHost implements BrowserPort {
       }
       const packer=image.createImagePacker();
       try{
-        const bytes=await packer.packing(pixel,{format:'image/png',quality:90});
+        const bytes=await packer.packToData(pixel,{format:'image/png',quality:90});
         return 'data:image/png;base64,'+new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));
       }finally{await packer.release();}
     }catch(_){
