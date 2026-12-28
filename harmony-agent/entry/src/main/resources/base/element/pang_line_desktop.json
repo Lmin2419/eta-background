@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "desktop_address",
+      "value": "地址"
+    },
+    {
+      "name": "desktop_address_invalid",
+      "value": "请填写类似 https://desk.example.com 的地址"
+    },
+    {
       "name": "desktop_approval_allow",
       "value": "允许一次"
     },
@@ -99,6 +107,10 @@
     {
       "name": "desktop_error_conflict",
       "value": "电脑上刚改过，刷新后再试。"
+    },
+    {
+      "name": "desktop_error_not_queued",
+      "value": "这条消息已经送达，不在队列里了"
     },
     {
       "name": "desktop_error_old_plugin",
@@ -345,6 +357,10 @@
       "value": "正在从电脑加载…"
     },
     {
+      "name": "desktop_manual_title",
+      "value": "手动填写"
+    },
+    {
       "name": "desktop_mark_read",
       "value": "标为已读"
     },
@@ -385,8 +401,16 @@
       "value": "配对码无效"
     },
     {
+      "name": "desktop_paste_pair",
+      "value": "粘贴并连接"
+    },
+    {
       "name": "desktop_permission_dialog_summary",
       "value": "电脑上的 Agent 能做什么、做之前要不要先问你。"
+    },
+    {
+      "name": "desktop_permission_full",
+      "value": "完全访问"
     },
     {
       "name": "desktop_permission_full_confirm",
@@ -787,6 +811,10 @@
     {
       "name": "desktop_team_title",
       "value": "团队看板"
+    },
+    {
+      "name": "desktop_token",
+      "value": "Token"
     },
     {
       "name": "desktop_working_hint",

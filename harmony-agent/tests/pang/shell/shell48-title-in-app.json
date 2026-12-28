@@ -1,0 +1,217 @@
+{
+  "name": "shell48-title-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-drawer-settled"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Conversation"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "启用自动生成标题"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "aux-model",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "aux-model"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "text": "跟随对话模型"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "title-model-cancel"
+    },
+    {
+      "back": true,
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "aux-model",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "text": "启用自动生成标题"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "aux-model",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "title-dependency-disabled"
+    },
+    {
+      "back": true,
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "aux-model",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Conversation"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-conversation_title_settings_title"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "启用自动生成标题"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "aux-model",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "title-disabled-reopened"
+    },
+    {
+      "tap": {
+        "text": "启用自动生成标题"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "aux-model",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "title-after-reopen"
+    }
+  ]
+}

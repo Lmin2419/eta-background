@@ -70,3 +70,19 @@ test('phone operation, trial and run diagnostics stay reachable in their Android
   assert.deepEqual(list[2].sections.map(g=>g.rows),[['pang_local_diag_title','background_diagnostics_title'],['ui_about_version_title','ui_about_github_star_title']]);
   assert.equal(settingsHomeCards(rows)[1][0],'PhoneTasks');
 });
+
+test('SettingsGroup strips whitespace and prioritizes matching titles and translated keywords over category matches',()=>{
+  const labels:Record<string,string>={
+    settings_cat_models:'Search settings',settings_cat_tools:'Tools',
+    ui_model_provider_e8c7f5:'Model providers',settings_words_models:'API Key, OpenAI',
+    route_mcp_servers:'MCP servers',settings_tools_list:'Search tools',mcp_host_title:'Host MCP',
+    settings_words_backup:'Restore',data_backup_title:'Backup'
+  };
+  const available=['ui_model_provider_e8c7f5','route_mcp_servers','settings_tools_list','mcp_host_title'];
+  const rows=(q:string)=>searchSettings(available,q,k=>labels[k]||'').flatMap(c=>c.sections.flatMap(s=>s.rows));
+  assert.deepEqual(rows(' seAR ch '),['settings_tools_list','ui_model_provider_e8c7f5']);
+  assert.deepEqual(rows('M C\tP'),['route_mcp_servers','mcp_host_title']);
+  assert.deepEqual(rows('apikey'),['ui_model_provider_e8c7f5']);
+  assert.deepEqual(rows('restore'),[]);
+  assert.deepEqual(rows('tools'),['settings_tools_list','route_mcp_servers','mcp_host_title']);
+});

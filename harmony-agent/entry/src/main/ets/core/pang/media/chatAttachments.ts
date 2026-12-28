@@ -7,6 +7,8 @@ import { ContentPart } from '../../types';
 import { ChatTools } from '../../foundation/chatTools';
 import { tool,field } from '../../model';
 
+/** File missing or unreadable. Keep a format error distinct from a stale attachment. */
+export class AttachmentUnavailableError extends Error {}
 export type AttachmentKind='image'|'camera'|'file';
 export const MAX_DOCUMENT_BYTES=50*1024*1024;
 import { checkAttachmentKeys,attachmentAlias,attachmentLabel,isChatImage } from './attachmentKeys';

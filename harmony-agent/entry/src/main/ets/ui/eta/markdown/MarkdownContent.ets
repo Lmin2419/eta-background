@@ -22,8 +22,8 @@ export struct MarkdownCopyButton {
   @State private copied:boolean=false;
   private timer:number=-1;
   aboutToDisappear():void {clearTimeout(this.timer);}
-  private copy():void {void copyEtaText(this.text).then(()=>{this.copied=true;clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{});}
-  build(){Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_content_copy')).width(S.Dp14).height(S.Dp14).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_summary'))}.width(S.Dp32).height(S.Dp32).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).accessibilityText(this.copied?$r('app.string.copy_copied'):$r('app.string.copy_code')).onClick(()=>this.copy())}
+  private copy():void {void copyEtaText(this.text).then(()=>{this.copied=true;clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
+  build(){Button({type:ButtonType.Normal}){Image(this.copied?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_content_copy')).width(S.Dp14).height(S.Dp14).fillColor(this.copied?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_summary'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).accessibilityText(this.copied?$r('app.string.copy_copied'):$r('app.string.copy_code')).onClick(()=>this.copy())}
 }
 // One observed slot per block offset: a streamed block keeps its view (and reveal progress) while its
 // content changes in place. Keying the ForEach by offset alone froze each block at its first text.
@@ -158,7 +158,7 @@ struct MarkdownBlockView {
           .fontSize(PangTypography.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
           .textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
         PangCodeCopyButton({text:this.text().text,started:!revealAnimating(this.reveal)||this.startedKeys.includes(this.slot.value.offset)})
-      }.width('100%').constraintSize({minHeight:S.Dp44}).padding({left:S.Dp16,right:S.Dp4})
+      }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp16,right:S.Dp4})
       Divider().strokeWidth(S.Dp0_5).color($r('app.color.pang_outline'))
       Scroll(){
         MarkdownTextView({value:this.ordinaryCodeText(),fontSizeValue:this.tone==='Answer'?F.Fp13:F.Fp12,
@@ -170,8 +170,10 @@ struct MarkdownBlockView {
         Button({type:ButtonType.Normal}){
           Text(this.codeExpanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
             .fontSize(PangTypography.Subhead).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
-        }.width('100%').constraintSize({minHeight:S.Dp44}).padding({top:S.Dp12,bottom:S.Dp12})
-          .backgroundColor($r('app.color.eta_transparent')).onClick(()=>{this.codeExpanded=!this.codeExpanded;})
+        }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp12,bottom:S.Dp12})
+          .backgroundColor($r('app.color.eta_transparent'))
+          .accessibilityText(this.codeExpanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
+          .onClick(()=>{this.codeExpanded=!this.codeExpanded;})
       }
     }.width('100%').backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(PangShapes.Md).clip(true)
   }

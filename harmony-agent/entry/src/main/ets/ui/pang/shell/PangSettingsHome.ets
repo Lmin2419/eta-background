@@ -1,5 +1,6 @@
 // SettingsHome.kt, SettingsCategory.kt, SettingsCategoryRows.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { settingText } from './SettingText';
 import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableShellSettingRows, availableSettingsCategories, settingsHomeCards, searchSettings, localSettingEntryCategory, localSettingEntryIntent } from '../../../core/pang/shell/settingsCategories';
 import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { preferredLanguageChoice, preferredLanguageIndex, languageChoiceAt } from '../../../core/pang/shell/languageSelection';
@@ -13,6 +14,8 @@ import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPref
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
 import { linePageForSettingRow } from '../../../core/pang/base/linePages';
+import { AgentModelOptionUi,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
+import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../../../core/pang/shell/settingsActivity';
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
@@ -33,6 +36,10 @@ export struct PangSettingsHome {
   controller:FoundationController|undefined=undefined;
   @State private localCategory:PangSettingsCategoryKey|''='';
   @State private query:string='';
+  @State private choosing:boolean=false;
+  @State private menuOpen:boolean=false;
+  @State private modelQuery:string='';
+  @State private saveFailed:boolean=false;
   @State private contentWidth:number=360;
   private about:CustomDialogController=new CustomDialogController({builder:ItemDescriptionDialog({title:$r('app.string.eta_port_about_title'),description:$r('app.string.eta_about_details')}),customStyle:true});
   private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
@@ -124,7 +131,7 @@ export struct PangSettingsHome {
     if(intent==='openCategory'&&category!==null)this.open(category);
     else if(intent==='openEntry'&&page!==null)this.controller?.openLinePage(page);
   }
-  private categoryLabel(key:PangSettingsCategoryKey|string):ResourceStr{
+  private categoryLabel(key:PangSettingsCategoryKey|string):Resource{
     switch(key){
       case 'Computer':case 'desktop_title':return $r('app.string.desktop_title');
       case 'Models':case 'settings_cat_models':return $r('app.string.settings_cat_models');
@@ -135,27 +142,26 @@ export struct PangSettingsHome {
       case 'Permissions':case 'settings_cat_permissions':return $r('app.string.settings_cat_permissions');
       case 'General':case 'settings_cat_general':return $r('app.string.settings_cat_general');
       case 'About':case 'settings_cat_about':return $r('app.string.settings_cat_about');
-      default:return '';
+      default:return $r('app.string.action_settings');
     }
   }
-  private localized(key:string):string{
-    const title=this.categoryLabel(key)||this.rowTitle(key);
-    if(typeof title==='string')return title;
-    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(title.id)||'';}catch(_){return '';}
-  }
   private categories():PangSettingsCategory[]{return availableSettingsCategories(this.available());}
-  private filtered():PangSettingsCategory[]{return searchSettings(this.available(),this.query,(key:string)=>this.localized(key));}
+  private filtered():PangSettingsCategory[]{return searchSettings(this.available(),this.query,(key:string)=>settingText(this.getUIContext(),key));}
   private categoryRows(key:PangSettingsCategoryKey|''):PangSettingsCategory[]{return this.categories().filter(category=>category.key===key);}
   private modelName():string{
-    const document=this.controller?.ports.profiles.document;
-    const selected=document?.selectedId;
-    const profile=document?.profiles.find(item=>item.id===selected);
-    return profile?.model||'';
+    // The repository itself isn't observable to ArkUI. Read the published
+    // selection and profile list, including changes within the same provider.
+    const selected=this.state.selectedProviderId;
+    const profile=this.state.providers.find(item=>item.id===selected)??
+      this.controller?.ports.profiles.document.profiles.find(item=>item.id===selected);
+    if(!profile||profile.isEnabled===false)return '';
+    const meta=profile.metadata?.find(item=>item.id===profile.model);
+    return meta?.enabled===false?'':(meta?.name?.trim()||profile.model);
   }
   private providerName():ResourceStr{
-    const document=this.controller?.ports.profiles.document;
-    const selected=document?.selectedId;
-    return document?.profiles.find(item=>item.id===selected)?.name||$r('app.string.hub_me_no_model');
+    const selected=this.state.selectedProviderId;
+    return this.state.providers.find(item=>item.id===selected)?.name||
+      this.controller?.ports.profiles.document.profiles.find(item=>item.id===selected)?.name||$r('app.string.hub_me_no_model');
   }
   private languageName():Resource{
     switch(preferredLanguageChoice(this.state.language)){
@@ -212,7 +218,7 @@ export struct PangSettingsHome {
   }
   private open(key:PangSettingsCategoryKey):void{
     if(this.categories().some(category=>category.key===key)){
-      this.query='';
+      if(this.query.length>0)this.clearSearch();
       if(key==='Computer'){this.controller?.openLinePage('DesktopBridgeSettings');return;}
       if(this.onOpenCategory)this.onOpenCategory(key);else this.localCategory=key;
     }
@@ -256,7 +262,7 @@ export struct PangSettingsHome {
         }
       }.width('100%').constraintSize({minHeight:G.RowMinHeight}).padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Sm})
     }.width('100%').padding(0).backgroundColor($r('app.color.eta_transparent')).id('pang-settings-category-'+key)
-      .accessibilityText(this.localized(key)).onClick(()=>this.open(key))
+      .accessibilityText(this.categoryLabel(key)).onClick(()=>this.open(key))
   }
   @Builder private glyph(source:Resource){
     EtaPreferenceIcon({icon:source,color:$r('app.color.pang_text_secondary')})
@@ -318,16 +324,143 @@ export struct PangSettingsHome {
       EtaPreferenceGroup({content:()=>{this.sectionRows(section.rows)}})
     },(section:PangSettingsSection,index:number)=>category.key+'-'+index)
   }
-  @Builder private home(){
-    Search({value:this.query,placeholder:$r('app.string.hig_settings_search')}).searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill')).onChange((value:string)=>{this.query=value;}).margin({left:G.Lg,right:G.Lg,bottom:G.Lg}).id('pang-settings-search')
-    if(this.query.trim().length===0){
-      // Display only the actual configured default; the existing providers page is the real setup entry.
-      if(this.modelName().length>0){
-        Column({space:G.Xxs}){
-          Text($r('app.string.hub_me_default_model')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')
-          Text(this.modelName()).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
-        }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({left:G.Lg,right:G.Lg,bottom:G.Lg}).alignItems(HorizontalAlign.Start).onClick(()=>this.controller?.navigate('providers'))
+  private activity():SettingsActivity{
+    const host=this.controller;
+    const rows=host&&this.state.search?host.ports.chats.list():this.state.conversations;
+    return settingsActivity(rows,(id:string)=>host?.runtime.active(id)??false,host?.ports.desktop?.snapshot().rows??[]);
+  }
+  private selectedDefault(option:AgentModelOptionUi):boolean{
+    const doc=this.controller?.ports.profiles.document;
+    return doc?.selectedId===option.providerId&&doc?.profiles.find(p=>p.id===option.providerId)?.model===option.modelId;
+  }
+  private async pick(option:AgentModelOptionUi):Promise<void>{
+    if(!this.controller||(!this.choosing&&!this.menuOpen)||this.state.busy)return;
+    this.saveFailed=false;
+    if(await this.controller.chooseSettingsModel(option)){this.choosing=false;this.menuOpen=false;}
+    else this.saveFailed=true;
+  }
+  @Builder private chooserHeading(){
+      Row({space:G.Sm}){
+        Text($r('app.string.hub_me_pick_default_model')).fontSize(T.Headline).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Button($r('app.string.action_cancel')).id('settings-model-close').type(ButtonType.Normal)
+          .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).onClick(()=>{this.choosing=false;this.menuOpen=false;})
+      }.width('100%')
+      if(this.saveFailed){
+        Text($r('app.string.settings_model_save_failed')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
       }
+  }
+  @Builder private modelOption(item:AgentModelOptionUi,label:string){
+              Button({type:ButtonType.Normal}){
+                Row({space:G.Sm}){
+                  Text(label).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+                  if(this.selectedDefault(item)){Image($r('app.media.ic_rounded_check')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')}
+                }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
+              }.enabled(!this.state.busy).width('100%').backgroundColor($r('app.color.eta_transparent')).padding(0)
+                .accessibilityText(label).accessibilitySelected(this.selectedDefault(item))
+                .onClick(()=>{void this.pick(item);})
+  }
+  @Builder private modelMenu(){
+    Column(){
+      this.chooserHeading()
+      Scroll(){
+        Column(){
+          ForEach(this.state.picker.providerGroups,(group:AgentModelProviderGroupUi,index:number)=>{
+            if(index>0){EtaPreferenceDivider()}
+            ForEach(group.models,(item:AgentModelOptionUi)=>{
+              this.modelOption(item,this.state.picker.providerGroups.length>1?group.providerName+' · '+item.displayName:item.displayName)
+            },(item:AgentModelOptionUi)=>JSON.stringify([item.providerId,item.modelId,item.displayName,this.selectedDefault(item)]))
+          },(group:AgentModelProviderGroupUi)=>JSON.stringify([group.providerId,group.providerName,group.models.map((m:AgentModelOptionUi)=>m.id),this.modelName()]))
+        }.width('100%')
+      }.constraintSize({maxHeight:320}).width('100%')
+    }.width(Math.min(360,this.contentWidth-2*G.Lg)).padding({left:G.Lg,right:G.Lg,bottom:G.Sm})
+  }
+  @Builder private defaultModels(){
+    Column({space:G.Sm}){
+      this.chooserHeading()
+        Search({value:this.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')}).id('settings-model-search')
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+          .onChange((value:string)=>{this.modelQuery=value;})
+      if(filterModelGroups(this.state.picker,this.modelQuery).length===0){
+        Text($r('app.string.page_no_matching_model_found_ae7e96')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_secondary'))
+      }
+      List(){
+        ForEach(filterModelGroups(this.state.picker,this.modelQuery),(group:AgentModelProviderGroupUi)=>{
+          if(filterModelGroups(this.state.picker,this.modelQuery).length>1){ListItem(){Text(group.providerName).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).padding({top:G.Md}).width('100%')}}
+          ForEach(group.models,(item:AgentModelOptionUi)=>{
+            ListItem(){
+              this.modelOption(item,item.displayName)
+            }
+          },(item:AgentModelOptionUi)=>JSON.stringify([item.providerId,item.modelId,item.displayName,this.selectedDefault(item)]))
+        },(group:AgentModelProviderGroupUi)=>JSON.stringify([group.providerId,group.providerName,group.models.map((m:AgentModelOptionUi)=>m.id),this.modelName()]))
+      }.layoutWeight(1).width('100%')
+    }.width('100%').height('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
+  }
+  @Builder private activityItem(value:number,label:Resource){
+    if(this.stacked()){
+      Row({space:G.Md}){
+        Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
+        Text(String(value)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+      }.width('100%').padding({left:G.Md,right:G.Md,top:G.Xs,bottom:G.Xs})
+    }else{
+      Column(){
+        Text(String(value)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+        Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+      }.layoutWeight(1)
+    }
+  }
+  @Builder private modelCard(stats:SettingsActivity){
+    Button({type:ButtonType.Normal}){
+      Column({space:G.Md}){
+        Row({space:G.Sm}){
+          Column({space:G.Xxs}){
+            Text($r('app.string.hub_me_default_model')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')
+            Text(this.modelName()||$r('app.string.hub_me_no_model')).id('settings-default-name')
+              .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+              .maxLines(this.stacked()?2:1).textOverflow({overflow:TextOverflow.Ellipsis})
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+          if(modelCount(this.state.picker)>0){
+            Image($r('app.media.ic_chevron_down')).width(18).height(18).fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
+          }
+        }.width('100%')
+        if(stats.today+stats.running+stats.desktop>0){
+          Flex({direction:this.stacked()?FlexDirection.Column:FlexDirection.Row,alignItems:ItemAlign.Center}){
+            this.activityItem(stats.today,$r('app.string.hub_me_today_conversations'))
+            this.activityItem(stats.running,$r('app.string.hub_me_tasks_running'))
+            this.activityItem(stats.desktop,$r('app.string.hub_me_today_desktop'))
+          }.width('100%').padding({top:G.Xs,bottom:G.Xs}).id('settings-activity')
+        }
+      }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
+    }.width('100%').padding(0).borderRadius(SH.Lg).backgroundColor($r('app.color.eta_transparent'))
+      .id('settings-default-model').enabled(this.state.ready&&!this.state.busy&&!!this.controller)
+      .onClick(()=>{
+        const presentation=defaultModelPresentation(modelCount(this.state.picker));
+        if(presentation==='providers'){this.controller?.navigate('providers');return;}
+        this.modelQuery='';this.saveFailed=false;
+        this.menuOpen=presentation==='menu';this.choosing=presentation==='sheet';
+      })
+      .bindPopup(this.menuOpen,{builder:this.modelMenu,placement:Placement.Bottom,enableArrow:false,
+        popupColor:$r('app.color.pang_surface'),onStateChange:(event)=>{this.menuOpen=event.isVisible;}})
+      .bindSheet($$this.choosing,this.defaultModels,{height:SheetSize.MEDIUM,showClose:false,backgroundColor:$r('app.color.pang_surface')})
+  }
+  private clearSearch():void{
+    this.getUIContext().getFocusController().clearFocus();
+    this.query='';
+  }
+  @Builder private home(){
+    Row({space:G.Sm}){
+      Search({value:this.query,placeholder:$r('app.string.hig_settings_search')})
+        .searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+        .onChange((value:string)=>{this.query=value;}).layoutWeight(1).id('pang-settings-search')
+      if(this.query.length>0){
+        Button($r('app.string.action_cancel')).id('pang-settings-cancel-search').type(ButtonType.Normal)
+          .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).padding(0).onClick(()=>this.clearSearch())
+      }
+    }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({left:G.Lg,right:G.Lg}).margin({bottom:G.Lg})
+    if(this.query.trim().length===0){
+      Column(){this.modelCard(this.activity())}.width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Sm})
       ForEach(settingsHomeCards(this.available()),(card:PangSettingsCategoryKey[],index:number)=>{
         Column(){EtaCard({color:$r('app.color.pang_surface'),content:()=>{this.categoryCardRows(card)}})}
           .width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
@@ -338,7 +471,18 @@ export struct PangSettingsHome {
         EtaPreferenceGroupTitle({title:this.categoryLabel(category.key)})
         EtaPreferenceGroup({content:()=>{this.sectionRows(category.sections.flatMap(group=>group.rows))}})
       },(category:PangSettingsCategory)=>category.key+':'+category.sections.map(group=>group.rows.join('/')).join('|'))
-      if(this.filtered().length===0){Text($r('app.string.hub_settings_search_empty')).fontColor($r('app.color.pang_text_secondary')).width('100%').textAlign(TextAlign.Center).padding(G.Xl)}
+      if(this.filtered().length===0){
+        // SettingsScreen.kt and ListEmptyState.kt @ bc970716, quiet pose.
+        Column(){
+          Image($r('app.media.pang_paw')).width(S.Dp56).height(S.Dp56).objectFit(ImageFit.Contain).accessibilityLevel('no')
+          Text($r('app.string.hub_settings_search_empty')).fontSize(T.Headline).fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).margin({top:S.Dp16})
+          Button($r('app.string.eta_clear_search')).id('pang-settings-clear-empty')
+            .accessibilityText($r('app.string.eta_clear_search')).constraintSize({minHeight:S.Dp48})
+            .backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary'))
+            .margin({top:S.Dp20}).onClick(()=>this.clearSearch())
+        }.width('100%').padding({top:S.Dp32,bottom:S.Dp32,left:S.Dp24,right:S.Dp24})
+      }
     }
   }
   @Builder private body(){
@@ -347,5 +491,5 @@ export struct PangSettingsHome {
       else {ForEach(this.categoryRows(this.current()),(category:PangSettingsCategory)=>{this.categorySections(category)},(category:PangSettingsCategory)=>category.key)}
     }.width('100%').onAreaChange((_old,area)=>{const next=Number(area.width);if(Number.isFinite(next)&&next>0&&next!==this.contentWidth)this.contentWidth=next;})
   }
-  build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.ui_set_up_7debf9'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
+  build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.action_settings'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
 }

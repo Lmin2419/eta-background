@@ -2,17 +2,40 @@
 usage: python3 scripts/ui-preview/uitest.py <build out dir> <scenario.json> <report dir>  (normally via run.sh)
 Each step also fails on new ArkTS application errors, JS exceptions or a previewer crash.
 """
-import asyncio, json, os, pathlib, re, signal, socket, subprocess, sys, threading, time
+import asyncio, errno, json, os, pathlib, re, signal, socket, subprocess, sys, threading, time
 from websockets.asyncio.client import connect
 
 ERROR_PATTERNS = [b'FIX THIS APPLICATION ERROR', b'TypeError:', b'ReferenceError:', b'RangeError:', b'SyntaxError:',
                   b'[JsEngine Crash]', b'Uncaught exception', b'Error message:']
 
+def image_endpoint():
+    # PID modulo 200 can connect to a different active renderer while the
+    # inspector keeps reporting the correct tree. Reserve a free TCP port and
+    # keep an abstract Unix socket lease across the handoff to Previewer.
+    # The Linux abstract namespace is shared even by workers with private /tmp.
+    for _ in range(32):
+        lease = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as endpoint:
+            endpoint.bind(('127.0.0.1', 0))
+            port = endpoint.getsockname()[1]
+            try:
+                lease.bind('\0pang-preview-image-%d' % port)
+            except OSError as error:
+                lease.close()
+                if error.errno != errno.EADDRINUSE:
+                    raise
+                continue
+            return port, lease
+    raise RuntimeError('cannot reserve a Previewer image port')
+
+
 class Preview:
+    locale = 'zh_CN'
     def __init__(self, build, page, report, width=1264, height=1848, density=320, color='light'):
         self.build, self.page, self.report = pathlib.Path(build), page, pathlib.Path(report)
         self.width, self.height, self.density, self.color = width, height, density, color
-        self.name, self.port = 'eta-uitest-%d' % os.getpid(), 44700 + os.getpid() % 200
+        self.name = 'eta-uitest-%d' % os.getpid()
+        self.port, self.image_lease = image_endpoint()
         self.clients, self.tree, self.frame, self.frames = {}, None, None, 0
         self.errors, self.stopped, self.crashed = [], threading.Event(), False
         self.tree_event = threading.Event()
@@ -51,7 +74,7 @@ class Preview:
         cmd = [str(bin_dir / 'Previewer'), '-j', os.environ['PREVIEW_ABC_DIR'], '-n', self.name, '-s', self.name,
                '-ts', self.name + '-trace', '-or', str(self.width), str(self.height), '-cr', str(self.width), str(self.height),
                '-device', 'phone', '-shape', 'rect', '-url', self.page, '-pm', 'Stage', '-av', 'ACE_2_0',
-               '-sd', str(self.density), '-l', 'zh_CN', '-cm', self.color, '-o', 'portrait' if self.height > self.width else 'landscape',
+               '-sd', str(self.density), '-l', self.locale, '-cm', self.color, '-o', 'portrait' if self.height > self.width else 'landscape',
                '-sm', 'dynamic', '-lws', str(self.port), '-arp', str(self.build / 'res'),
                '-ljPath', str(self.build / 'loader.json'), '-bn', os.environ.get('PREVIEW_BUNDLE', 'com.example.harmonyagent')]
         env = dict(os.environ, LD_LIBRARY_PATH=os.environ['PREVIEWER_LIBS'] + ':' + str(bin_dir),
@@ -95,7 +118,7 @@ class Preview:
     async def stop(self):
         self.stopped.set()
         if self.proc.poll() is None: os.killpg(self.proc.pid, signal.SIGKILL)
-        self.proc.wait(); self.log.close()
+        self.proc.wait(); self.log.close(); self.image_lease.close()
 
     async def inspect(self):
         self.tree_event.clear(); self.command('inspector')

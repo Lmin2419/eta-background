@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_tool_desc_not_available",
+      "value": "目前裝置暫不支援"
+    },
+    {
+      "name": "pang_tool_desc_web_search",
+      "value": "搜尋公開網頁，傳回標題、連結和摘要"
+    },
+    {
+      "name": "pang_tool_desc_web_fetch",
+      "value": "讀取網頁正文，內容較長時分頁續讀"
+    },
+    {
+      "name": "pang_tool_desc_browser_use",
+      "value": "僅在目前對話開啟瀏覽器後可用。點按、輸入和捲動前需確認"
+    },
+    {
+      "name": "pang_tool_desc_time_now",
+      "value": "查看本機時間和時區"
+    },
+    {
+      "name": "pang_tool_desc_system_status",
+      "value": "查看電量、網路類型和時間"
+    },
+    {
+      "name": "pang_tool_desc_calendar_draft",
+      "value": "開啟系統行事曆，核對行程後自行儲存"
+    },
+    {
+      "name": "pang_tool_desc_set_reminder",
+      "value": "確認後按本機時間設定一次提醒"
+    },
+    {
+      "name": "pang_tool_desc_list_reminders",
+      "value": "確認後查看 PANG 的待辦提醒"
+    },
+    {
+      "name": "pang_tool_desc_cancel_reminder",
+      "value": "確認後撤銷一則 PANG 提醒"
+    },
+    {
+      "name": "pang_tool_desc_file_read",
+      "value": "讀取工作區中的文字檔案"
+    },
+    {
+      "name": "pang_tool_desc_file_write",
+      "value": "確認後建立或覆寫工作區檔案"
+    },
+    {
+      "name": "pang_tool_desc_file_edit",
+      "value": "確認後取代檔案中唯一相符的文字"
+    },
+    {
+      "name": "pang_tool_desc_file_search",
+      "value": "搜尋工作區檔案，傳回相符片段"
+    },
+    {
+      "name": "pang_tool_desc_file_delete",
+      "value": "確認後刪除指定的工作區檔案"
+    },
+    {
+      "name": "pang_tool_local_time",
+      "value": "目前時間"
+    }
+  ]
+}

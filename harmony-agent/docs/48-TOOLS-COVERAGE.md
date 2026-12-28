@@ -1,0 +1,146 @@
+# 工具、模型与安卓测试对照
+
+对照安卓 bc970716 的 app/src/test/kotlin/io/github/mangi/eta/agent。这里记录测试对应关系，云端结果以对应提交的 Harmony Check 为准。
+
+## 对话与工具
+
+- tests/pang/tools/protocolMatrix.test.ts 逐格运行四种协议的文字、图片、单次工具、多轮工具、停止、失败后重试，核对重开。
+- tests/pang/tools/toolRoundTrip.test.ts 与 tests/pang/media/imageGen.test.ts 核对模型发起、步骤卡、审批、回复和重开，以及拒绝、超时、长结果和连续调用。网络和系统端口使用合成数据。
+- tests/pang/tools/browserActionJourney.test.ts 已覆盖有界正文、滚动和同页批量操作。tests/eta/browserActions.test.ts 核对 400 个控件的分页、不同页面、取消和未知结果不重放。
+- tests/pang/tools/chatSkills.test.ts、chatSkillInstaller.test.ts 对六种技能调用核对进行中、结果、应答和重开。启用后仅按需读取已复核的 UTF-8 参考资料，安装默认关闭。
+- tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
+- tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
+
+## 逐组核对
+
+下表按安卓用例名列出对应鸿蒙测试。文件名以 tests/eta 或 tests/pang/tools 为根，缺少同名测试的用例逐项列在后面。相近行为不自动视为通过。
+
+| 安卓目录及测试组 | 鸿蒙同名用例所在文件 | 适用范围 |
+|---|---|---|
+| web/AgentWebToolsTest | agentWebTools.test.ts |  |
+| web/BuiltInWebSearchTest | webSearch.test.ts |  |
+| web/PublicWebSearchTest | webSearch.test.ts |  |
+| web/ScraplingProtocolTest | webFetchUpgrade.test.ts | 鸿蒙同页 ArkWeb 只接收本次请求的完整响应，未启动安卓进程。 |
+| web/ScraplingRuntimeCancellationTest | webFetchUpgrade.test.ts | 鸿蒙取消在读取前检查会话和页面，取消后不再读取。没有安卓工作进程的两个探测操作。 |
+| web/SearchRelevanceTest | webSearch.test.ts |  |
+| web/WebFetchUpgradeTest | webFetchUpgrade.test.ts | 鸿蒙遇验证或拒绝直接报错，不尝试改指纹或越过验证。动态正文限定用户已启用且再次确认的同一网址。 |
+| web/WebHttpTransportTest | webHttpTransport.test.ts |  |
+| web/WebPageContentTest | webPageContent.test.ts |  |
+| web/WebReadQualityTest | webPageContent.test.ts |  |
+| web/WebResponseDecoderTest | webResponseDecoder.test.ts |  |
+| mcp/BackgroundToolResultTest | 待逐项核对 | 手机控制相关用例依交接范围排除。 |
+| mcp/McpOAuthClientTest | mcpOAuthMetadata.test.ts | 仅原生公开客户端、HTTPS 及原生回调。已测服务发现、S256、必填 issuer、重开、刷新、清除。未实现需保密密钥的客户端或安卓回环监听。 |
+| mcp/McpProtocolValidationTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts |  |
+| mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts、mcpRunContext.test.ts | 已测 64 项直连、84 项目录尾部、同名消歧、48 KiB 分页、停止与迟到确认。调用前重查授权，已撤销的配置不再使用。 |
+| mcp/server/McpServerDispatcherTest | mcpDispatcher.test.ts | 客户端和服务端经真实本机回环测试，覆盖新旧协议、分块及跨块 UTF-8。仅启用本机回环地址。 |
+| mcp/server/McpServerForegroundServiceTest | 待逐项核对 | 鸿蒙当前随应用前后台暂停和恢复，不假定等同安卓前台服务。 |
+| mcp/server/McpServerToolPolicyTest | mcpServerToolPolicy.test.ts | 已逐项分类本机对话工具，回环服务只提供状态和时间，随工具开关即时更新并复查。结果保留错误与图片，忽略本地路径，预算同安卓 4 MiB。 |
+| browser/BrowserActionArgumentsTest | browserReceipts.test.ts |  |
+| browser/BrowserActionBatchTest | browserActions.test.ts、browserReceipts.test.ts | 同一可见网页最多 8 步，先验参。写入仍须有效观察及用户确认。未对任意选择器、跨域内容或隐藏页面执行操作。 |
+| browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
+| browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
+| browser/BrowserEngine20Test | 待逐项核对 | toolRoundTrip.test.ts 可测网页打开、读取、输入、点击和网页截图。未等同设备 WebView 全套测试。 |
+| browser/BrowserMergeContractTest | browserActions.test.ts |  |
+| browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
+| browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
+| browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
+| browser/BrowserSessionRegistryTest | browserPanelState.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
+| skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
+| skill/PublicGitHubSkillSourceTest | publicGitHubSkillSource.test.ts | 公开来源用合成响应验证。仅启用 skill-installer 后经确认读取，固定提交，压缩包只在内存中复核，不使用账号。遇到限流直接告知等待时间，不再走其他下载通道。 |
+| skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts | 已测本地包复核和安装。分享链接及带资源的安装包导出另列。 |
+| skill/SkillRecoveryJournalTest | skillRecovery.test.ts、skillResources.test.ts |  |
+| skill/SkillResourceReaderTest | skillResources.test.ts |  |
+| skill/SkillRuntimeTest | skillRetirement.test.ts、skillRuntime.test.ts | 新清单移除旧内置技能时归档原目录，保留同名用户技能。测试使用安卓两项清单验证升级，保留鸿蒙随包交付的三项和原测试。 |
+| skill/SkillTransferImageTest | 待逐项核对 |  |
+
+## 尚缺同名用例或有平台差异
+
+### web/ScraplingRuntimeCancellationTest
+
+- lazilyInitializedAfterOwnerCancellationRejectsBothProbesBeforePreflight
+
+### web/WebFetchUpgradeTest
+
+- challengeSignalUsesCloudflareRouteAndCannotReturnVerificationAsSuccess
+
+### mcp/BackgroundToolResultTest
+
+- feedbackImagesReachTheModelWithoutBecomingCoordinatesOrRawHistoryText
+- engineAndObserverFailureHintsCannotAppearAsSuccessfulCompletion
+- structuredEvidenceAndSpecificEngineCodesArePreserved
+
+### mcp/McpOAuthClientTest
+
+- fullDiscoveryDcrPkceAuthorizationCallRefreshAndRevokeFlow
+- preRegisteredConfidentialClientUsesBasicAuthAndSkipsDcr
+- loopbackReceiverEnforcesRequiredIssuerForRfc9207
+
+### mcp/server/McpServerDispatcherTest
+
+- accessPolicyRejectsBrowsersForeignHostsAndBadTokens
+- lanRequestsMustArriveOnLanInterface
+- repeatedAuthFailuresAreRateLimited
+
+### mcp/server/McpServerForegroundServiceTest
+
+- notificationDisplaysEndpointUrlOpensHostScreenAndExposesStopAction
+- hostLifecycleStartsDedicatedForegroundServiceAndStopsCleanlyWithoutLeakingToken
+
+### browser/BrowserDomScriptsTest
+
+- target resolution does not apply visibility or hit target guards
+
+### browser/BrowserEngine20Test
+
+- compactTreeFormatsMainAndCrossOriginFramesAndRedactsSensitiveFields
+- externalAppSchemeDetectionBlocksThirdPartyAppRedirectsOnly
+- mobileUserAgentNormalizerStripsWebViewToken
+- defaultSessionSnapshotStartsInDesktop1280x800Mode
+- liveViewportSpecMatchesCanvasWidthAndKeepsStandardCssViewport
+- setViewportModeWithoutOpenPageReportsHasPageFalseClearly
+- setOfMarksAndCropOperateOnCopiesWithoutMutatingSourceBitmap
+- nativeKeyCodeMappingCoversCommonNavigationKeys
+- newBrowserActionsValidateArgumentsBeforeTouchingWebView
+- jsConfirmDialogSuspendsAndCanBeResolvedFromUser
+
+### browser/BrowserMergeContractTest
+
+- catalogActionsMatchEngineActionsAndBatchStaysTopLevelOnly
+- batchStepsAcceptSnapshotRefsAndNewEngineActions
+- selectorBasedSnapshotScriptsResolveOpenShadowPaths
+- companionPaneUsesChatAreaWidthSoTheDockedConversationListDoesNotSqueezeChat
+
+### browser/BrowserScreenshotTest
+
+- uncertainActionTimeoutDoesNotStopOrPretendToFinishPendingNavigation
+- offscreenCapturesPreserveRenderingMode
+- failedOffscreenCapturePreservesRenderingMode
+- modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent
+
+### browser/BrowserSessionRegistryTest
+
+- conversationsOwnIndependentPagesAndCancellation
+- memoryPressureKeepsRunningAndAttachedPages
+- deletionWaitsForTheRunAndAttachedPageToRelease
+- attachingAnOffscreenPageRestoresWindowRenderingWithoutReplacingThePage
+- resettingOnePageKeepsOtherPagesCookiesAndSharedCache
+- progressCallbacksCannotFinishOrRestartMainPageLoading
+- cancellingAnAgentWaitingForThePageLockDoesNotExecuteItsAction
+- globalClearingInterruptsNavigationAndResetsEveryPageAndCookie
+- navigationTotalDeadlineStopsOwnedLoadWithoutReplayingIt
+
+### skill/PublicGitHubSkillSourceTest
+
+- download uses fixed commit codeload host and deletes temporary archive
+- download cache rejects directory symlink
+- inspect falls back to git smart http and codeload archive on api rate limit and reuses staged zip
+- close deletes unused staged fallback archive
+- git smart http resolves annotated tag peeled commit and maps 401 to not found
+
+### skill/SkillPackageInstallerTest
+
+- installedSkillExportsWithAssetsAndImportsFromTheReviewedLink
+
+### skill/SkillTransferImageTest
+
+- selectedQrPinsItsLinkAndRejectsOtherPayloads

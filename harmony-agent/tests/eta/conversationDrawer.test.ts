@@ -8,7 +8,7 @@ import { ConversationRepository, conversationContext } from '../../entry/src/mai
 import { DraftRepository } from '../../entry/src/main/ets/core/drafts';
 import { ProfileRepository } from '../../entry/src/main/ets/core/profiles';
 import { groupForDrawer, conversationCaseFold, messageMatchesQuery, messagePage, boundedConversationPreview, PaneDateContext, ConversationSummaryUi } from '../../entry/src/main/ets/core/eta/conversationDrawer';
-import { emptyChatState, agentMessage, userMessage, noticeMessage } from '../../entry/src/main/ets/core/eta/model/conversation';
+import { queuedMessage, emptyChatState, agentMessage, userMessage, noticeMessage } from '../../entry/src/main/ets/core/eta/model/conversation';
 import { ExportLabels } from '../../entry/src/main/ets/core/eta/conversationMarkdownExporter';
 class Storage {raw='';fail=false;async read(){return this.raw;}async write(raw:string){if(this.fail)throw Error('disk full');this.raw=raw;}}
 const labels:ExportLabels={user:'User',assistant:'Assistant',thinking:'Thinking',toolLineFormat:'%s %s',toolsLineFormat:'%s',argumentsFormat:'%s',resultFormat:'%s',imagesFormat:'%d',toolStatusRunning:'Running',toolStatusSuccess:'Success',toolStatusFailed:'Failed',toolStatusUnknown:'Unknown',noticeStopped:'Stopped',noticeEmptyResult:'Empty',noticeModelRetry:'Retry',noticeRuntimeFailed:'Failed',noticeInterrupted:'Interrupted'};
@@ -117,4 +117,51 @@ test('local Markdown export distinguishes unavailable, picker cancellation, fail
  f.c.ports.exportMarkdown=original;assert.equal(await f.c.exportConversation(id),'saved');
  assert.equal(f.exports.length,1);assert.match(f.exports[0].text,/fixture answer/);assert.deepEqual(f.chats.snapshot(),before);
  await f.c.flush();
+});
+
+test('failed conversation deletion keeps the confirmation, draft and queue until retry commits',async()=>{
+ const f=await fixture(),id=f.c.snapshot().chat.id, drafts=f.c.ports.drafts;
+ await turn(f.chats,id,'keep while pending','stored answer');
+ const neighbor=await f.chats.create('profile','chat');
+ await turn(f.chats,neighbor,'neighbor','untouched');
+ drafts.setMessage(id,'keep my edit',23);
+ drafts.setMessage(neighbor,'other draft');
+ drafts.setQueue(id,[queuedMessage('queue-pending','queued text')]);
+ await drafts.flush();
+ f.c.requestPaneMutation(id,'delete');
+ f.storage.fail=true;
+ await f.c.confirmPaneMutation();
+ assert.equal(f.c.snapshot().paneMutation?.id,id);
+ assert.equal(f.chats.get(id)?.turns.length,1);
+ assert.equal(drafts.message(id).text,'keep my edit');
+ assert.equal(drafts.queue(id)[0].content,'queued text');
+ f.storage.fail=false;
+ await f.c.confirmPaneMutation();
+ assert.equal(f.c.snapshot().paneMutation,null);
+ assert.equal(f.chats.get(id),undefined);
+ assert.equal(drafts.editors().some(x=>x.id===id),false);
+ assert.deepEqual(drafts.queue(id),[]);
+ assert.equal(drafts.message(neighbor).text,'other draft');
+ assert.equal(f.chats.get(neighbor)?.turns.length,1);
+});
+
+test('deleting a draft removes its saved viewport, attachment references and queue only for the chosen conversation',async()=>{
+ const storage=new Storage(),d=new DraftRepository(storage);
+ await d.load();
+ d.setMessage('first','temporary draft',88);
+ d.setViewport('first',88,false);
+ d.setAttachments('first',['file-1']);
+ d.setMessage('other','retain this draft',33);
+ d.setQueue('first',[queuedMessage('queue-first','unsent')]);
+ d.setQueue('other',[queuedMessage('queue-next','another')]);
+ await d.flush();
+ assert.equal(d.forgetConversation('first'),true);
+ assert.equal(d.forgetConversation('first'),false);
+ await d.flush();
+ const loaded=new DraftRepository(storage);
+ await loaded.load();
+ assert.equal(loaded.editors().some(x=>x.id==='first'),false);
+ assert.deepEqual(loaded.queue('first'),[]);
+ assert.equal(loaded.message('other').text,'retain this draft');
+ assert.equal(loaded.queue('other')[0].content,'another');
 });

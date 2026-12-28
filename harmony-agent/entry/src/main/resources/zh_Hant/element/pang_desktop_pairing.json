@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_desktop_pin",
+      "value": "憑證指紋"
+    },
+    {
+      "name": "pang_desktop_pin_hint",
+      "value": "請使用部署時提供的 43 位 SHA-256 憑證指紋"
+    },
+    {
+      "name": "pang_desktop_token_hint",
+      "value": "請填寫部署時提供的有效 Token"
+    },
+    {
+      "name": "pang_desktop_paste_failed",
+      "value": "無法貼上配對碼，請在輸入框中手動貼上"
+    },
+    {
+      "name": "pang_desktop_pair_prompt",
+      "value": "請確認這是你的電腦位址"
+    }
+  ]
+}

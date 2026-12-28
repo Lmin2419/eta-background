@@ -3,6 +3,7 @@
 import { localProjectConversationMeta } from '../../eta/presentation/localProjects';
 import { emptyChildDocument } from '../tools/subagents';
 import { ConversationDocument } from '../../conversations';
+import { backupFailure } from './backupFailure';
 import { RestoreRows } from './androidBackup';
 
 export interface RestoreSql {
@@ -59,5 +60,10 @@ export async function swapBackupRows(db:RestoreSql,rows:RestoreRows):Promise<voi
     }
     if(db.replaceConversations)await db.replaceConversations(rows.chats);
     db.finish();
-  }catch(error){db.abort();throw error;}
+  }catch(error){
+    // SQLite can auto-rollback on SQLITE_FULL. A subsequent ROLLBACK must
+    // not replace the actionable error with 'no transaction is active'.
+    try{db.abort();}catch(_){if(backupFailure(error)!=='space')throw Error('BACKUP_CLEANUP_FAILED');}
+    throw error;
+  }
 }

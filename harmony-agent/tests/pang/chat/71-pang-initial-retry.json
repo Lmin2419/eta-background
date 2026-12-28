@@ -1,0 +1,28 @@
+{
+  "name": "71-pang-initial-retry",
+  "page": "pages/PangChatRecoveryPreview",
+  "steps": [
+    {"waitFor": {"text": "会话加载失败"}, "timeout": 20},
+    {"expect": {"text": "Initial load interrupted."}},
+    {"expect": {"id": "pang-conversation-load-retry", "enabled": true, "a11y": "重试"}},
+    {"expectMissing": {"id": "pang-home-greeting"}},
+    {"expectMissing": {"id": "eta-composer"}},
+    {"screenshot": "initial-load-failed"},
+    {"tap": {"text": "关闭"}},
+    {"expectMissing": {"text": "Initial load interrupted."}},
+    {"expect": {"text": "会话加载失败"}},
+    {"expect": {"id": "pang-conversation-load-retry", "enabled": true, "a11y": "重试"}},
+    {"screenshot": "retry-after-dismiss"},
+    {"tap": {"id": "pang-conversation-load-retry", "enabled": true}},
+    {"waitFor": {"id": "pang-home-greeting"}},
+    {"waitFor": {"id": "eta-composer"}},
+    {"expectMissing": {"text": "会话加载失败"}},
+    {"expectMissing": {"id": "pang-conversation-load-retry"}},
+    {"tap": {"id": "eta-composer"}, "expectChange": false},
+    {"type": "recovered"},
+    {"tap": {"a11y": "发送", "enabled": true}},
+    {"waitFor": {"contains": "列表第二项"}, "timeout": 15},
+    {"waitFor": {"a11y": "重新生成", "enabled": true}},
+    {"screenshot": "recovered-and-sent"}
+  ]
+}

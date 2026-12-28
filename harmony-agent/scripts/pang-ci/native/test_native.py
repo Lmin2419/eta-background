@@ -60,6 +60,10 @@ class Native(unittest.TestCase):
         self.addCleanup(server.server_close); self.addCleanup(server.shutdown); model_server.time.sleep = lambda _: None
         ask = lambda text: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions', json.dumps({'stream': True, 'messages': [{'role': 'user', 'content': text}]}).encode())).read().decode()
         self.assertIn('[DONE]', ask('hi')); self.assertNotIn('usage', ask('hi')); self.assertIn('"total_tokens": 15', ask('usage-fixture-40'))
+        streamed = ask('paragraphs-48')
+        self.assertEqual(streamed.count('旧版很多段。'), 1500)
+        self.assertLess(streamed.index('到此为止'), streamed.index('[DONE]'))
+        self.assertNotIn('旧版很多段。', ask('paragraphs-48-other'))
     def test_overlay_fits_the_current_source(self):
         with tempfile.TemporaryDirectory() as folder:
             import shutil; app = Path(folder); shutil.copytree(plan.PROJECT / 'entry/src', app / 'entry/src'); overlay.main(app, HERE / 'overlay'); self.assertIn('示例模型服务', (app / 'entry/src/main/ets/platform/ChatProduct.ets').read_text())

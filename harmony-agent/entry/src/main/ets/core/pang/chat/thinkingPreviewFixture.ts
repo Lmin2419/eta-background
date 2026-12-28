@@ -3,6 +3,7 @@
 import { ConversationRepository } from '../../conversations';
 import { ProfileRepository } from '../../profiles';
 import { DraftRepository } from '../../drafts';
+import { previewPaneDate } from '../../foundation/previewPaneDate';
 import { FoundationController } from '../../foundation/controller';
 import { HttpTransport } from '../../model';
 import { array, object } from '../../eta/protocol/providerTypes';
@@ -56,7 +57,7 @@ export function createThinkingPreviewFixture():ThinkingPreviewFixture{
       }
     };
   };
-  controller=new FoundationController({chats,profiles,drafts,uuid:id,transport,
+  controller=new FoundationController({chats,profiles,drafts,uuid:id,transport,paneDate:previewPaneDate,
     load:async()=>{await profiles.load();await chats.load();await drafts.load();}});
   return {controller,requestCount:()=>calls};
 }
@@ -85,7 +86,7 @@ export function createRecordedLocalTimePreviewFixture():ThinkingPreviewFixture{
   const chats=new ConversationRepository(new ThinkingFixtureMemory(JSON.stringify(fixtureDocument)),id,Date.now,()=>controller?.changed(),2);
   const drafts=new DraftRepository(new ThinkingFixtureMemory());
   const transport=():HttpTransport=>{attempts++;throw Error('Read-only local history fixture rejects all transport');};
-  controller=new FoundationController({chats,profiles,drafts,uuid:id,transport,
+  controller=new FoundationController({chats,profiles,drafts,uuid:id,transport,paneDate:previewPaneDate,
     load:async()=>{await profiles.load();await chats.load();await drafts.load();}});
   return {controller,requestCount:()=>attempts};
 }

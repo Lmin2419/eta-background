@@ -22,5 +22,29 @@
   {
     "file": "shell45-onboarding.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-appearance-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-title-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-default-model-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-background-reply-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-settings-search-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-history-reopen-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

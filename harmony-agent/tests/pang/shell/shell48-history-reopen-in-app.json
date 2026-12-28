@@ -1,0 +1,697 @@
+{
+  "name": "shell48-history-reopen-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local alpha management"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-new"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "local beta separate"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "置顶"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "置顶"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "置顶",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "归档"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "归档"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-archive-entry"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "only": "device",
+      "restart": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-archive-entry"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-history-archive-entry"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "screenshot": "archive-reopened"
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "取消归档"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "取消归档"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-search"
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "置顶",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pang-history-archive-entry"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "longPress": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "重命名"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "重命名"
+      }
+    },
+    {
+      "waitFor": {
+        "placeholder": "对话名称"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "placeholder": "对话名称"
+      },
+      "expectChange": false
+    },
+    {
+      "key": "End"
+    },
+    {
+      "type": " renamed"
+    },
+    {
+      "waitFor": {
+        "type": "TextInput",
+        "text": "local alpha management renamed"
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "rename-before-save"
+    },
+    {
+      "tap": {
+        "text": "保存"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "only": "device",
+      "restart": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "longPress": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "删除"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "删除"
+      },
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "id": "pane-delete-cancel",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "pane-delete-confirm",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "delete-choice"
+    },
+    {
+      "tap": {
+        "id": "pane-delete-cancel"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "pane-delete-confirm"
+      }
+    },
+    {
+      "longPress": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "hold": 1
+    },
+    {
+      "waitFor": {
+        "text": "删除"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "text": "删除"
+      },
+      "expectChange": false
+    },
+    {
+      "waitFor": {
+        "id": "pane-delete-confirm",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pane-delete-confirm",
+        "enabled": true
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "screenshot": "deleted"
+    },
+    {
+      "only": "device",
+      "restart": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-list"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "text": "local alpha management renamed",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "tap": {
+        "text": "local beta separate",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "text": "local beta separate",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "retained-neighbor"
+    }
+  ]
+}

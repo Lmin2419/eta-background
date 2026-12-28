@@ -1,0 +1,235 @@
+{
+  "name": "shell48-default-model-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-drawer-settled"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "settings-default-name",
+        "text": "示例模型"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-home-default"
+    },
+    {
+      "tap": {
+        "id": "settings-default-model",
+        "enabled": true
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "settings-model-close"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-model-open"
+    },
+    {
+      "tap": {
+        "id": "settings-model-close",
+        "enabled": true
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "settings-default-name",
+        "text": "示例模型"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "settings-default-model",
+        "enabled": true
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "settings-model-close"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "text": "示例推理模型"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "settings-default-name",
+        "text": "示例推理模型"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-model-changed"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "default-return-to-sidebar"
+    },
+    {
+      "back": true,
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-drawer-settled"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "id": "settings-default-name",
+        "text": "示例推理模型"
+      },
+      "timeout": 15
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "screenshot": "settings-drawer-settled",
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "settings-default-name",
+        "text": "示例推理模型"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "settings-default-model",
+        "enabled": true
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "settings-model-close"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "text": "示例模型"
+      },
+      "settle": 1.2
+    },
+    {
+      "waitFor": {
+        "id": "settings-default-name",
+        "text": "示例模型"
+      },
+      "timeout": 15
+    }
+  ]
+}

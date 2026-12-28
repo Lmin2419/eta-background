@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "pang_tool_desc_not_available",
+      "value": "Unavailable on this device"
+    },
+    {
+      "name": "pang_tool_desc_web_search",
+      "value": "Search public pages for titles, links and summaries"
+    },
+    {
+      "name": "pang_tool_desc_web_fetch",
+      "value": "Read a web page, continuing in sections for longer articles"
+    },
+    {
+      "name": "pang_tool_desc_browser_use",
+      "value": "Available while the browser is open in this chat. Taps, typing and scrolling require confirmation."
+    },
+    {
+      "name": "pang_tool_desc_time_now",
+      "value": "Check the local time and time zone"
+    },
+    {
+      "name": "pang_tool_desc_system_status",
+      "value": "Check the battery level, network type and time"
+    },
+    {
+      "name": "pang_tool_desc_calendar_draft",
+      "value": "Review and save an event in the system calendar"
+    },
+    {
+      "name": "pang_tool_desc_set_reminder",
+      "value": "Schedule a one-time reminder in local time after confirmation"
+    },
+    {
+      "name": "pang_tool_desc_list_reminders",
+      "value": "Review pending PANG reminders after confirmation"
+    },
+    {
+      "name": "pang_tool_desc_cancel_reminder",
+      "value": "Cancel a PANG reminder after confirmation"
+    },
+    {
+      "name": "pang_tool_desc_file_read",
+      "value": "Read a text file in the workspace"
+    },
+    {
+      "name": "pang_tool_desc_file_write",
+      "value": "Create or overwrite a workspace file after confirmation"
+    },
+    {
+      "name": "pang_tool_desc_file_edit",
+      "value": "Replace a unique text match after confirmation"
+    },
+    {
+      "name": "pang_tool_desc_file_search",
+      "value": "Search workspace files for matching text"
+    },
+    {
+      "name": "pang_tool_desc_file_delete",
+      "value": "Delete a workspace file after confirmation"
+    },
+    {
+      "name": "pang_tool_local_time",
+      "value": "Local time"
+    }
+  ]
+}

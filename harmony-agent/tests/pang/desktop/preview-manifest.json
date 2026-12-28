@@ -1,4 +1,7 @@
 [
+  {"file":"desktop-controls.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-linked.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-manual.json","page":"pages/FoundationPreview"},
   {"file":"desktop-setup.json","page":"pages/FoundationPreview"},
   {"file":"desktop-unconfigured-preview.json","page":"pages/PangDesktopUnconfiguredReferencePreview"},
   {"file":"desktop-grouped-preview.json","page":"pages/PangDesktopGroupedReferencePreview"}

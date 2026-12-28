@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "pang_studio_load",
+      "value": "Could not load image settings or the gallery."
+    },
+    {
+      "name": "pang_studio_unavailable",
+      "value": "The image service is currently unavailable."
+    },
+    {
+      "name": "pang_studio_key",
+      "value": "The API key is invalid."
+    },
+    {
+      "name": "pang_studio_missing",
+      "value": "Enter your image API key. Enter it again when you change the service URL."
+    },
+    {
+      "name": "pang_studio_base",
+      "value": "Enter the HTTPS base URL for the service."
+    },
+    {
+      "name": "pang_studio_model",
+      "value": "Enter a valid model ID."
+    },
+    {
+      "name": "pang_studio_config",
+      "value": "Image settings are invalid."
+    },
+    {
+      "name": "pang_studio_keycleanup",
+      "value": "Could not remove the previous API key."
+    },
+    {
+      "name": "pang_studio_save",
+      "value": "Could not save settings. Check your device’s secure storage."
+    },
+    {
+      "name": "pang_studio_imagecleanup",
+      "value": "Could not remove some image files."
+    },
+    {
+      "name": "pang_studio_credentials",
+      "value": "Save your image service and API key first."
+    },
+    {
+      "name": "pang_studio_prompt",
+      "value": "Enter an image prompt."
+    },
+    {
+      "name": "pang_studio_size",
+      "value": "Check the image size and count."
+    },
+    {
+      "name": "pang_studio_failed",
+      "value": "Could not generate the image. Check the endpoint, API key, reference images and remaining credit."
+    }
+  ]
+}

@@ -8,9 +8,27 @@ export const WORKSPACE_EDIT_BYTES=512*1024;
 export interface WorkspaceFile {name:string;size:number;modifiedAt:number}
 export interface WorkspaceBackend {list():Promise<WorkspaceFile[]>;read(name:string):Promise<string>;write(name:string,text:string):Promise<void>;remove(name:string):Promise<void>}
 export function safeWorkspaceName(value:unknown):string{
-  if(typeof value!=='string'||!value||value.length>128||value==='.'||value==='..'||/[\\/\0\x00-\x1f]/.test(value)||value.startsWith('.'))throw new Error('文件名必须是工作区中的普通文件名，不能包含目录或隐藏路径');
+  if(typeof value!=='string'||!value||utf8Size(value)>255||value==='.'||value==='..'||/[\\/\0\x00-\x1f]/.test(value)||value.startsWith('.'))throw new Error('文件名必须是工作区中的普通文件名，不能包含目录或隐藏路径');
   return value;
 }
+// Android AgentFileReferenceGateway.safeImportName, bc970716. Keep the first
+// 80 UTF-16 units as on Android, without splitting the final surrogate pair.
+export function workspaceImportLabel(displayName:string):string {
+  const clean=displayName.replace(/[\\/\x00-\x1f\x7f-\x9f]/g,'_')
+    .slice(0,80).replace(/[\ud800-\udbff]$/,'');
+  return !clean.trim()||clean==='.'||clean==='..'?'imported-file':clean;
+}
+
+// Android isolates each import in a UUID directory. In the flat workspace
+// avoid hidden files, memory slots and overwriting any existing document.
+export function workspaceImportName(label:string,existing:Set<string>,suffix:string):string {
+  const base=workspaceImportLabel(label).trim();
+  const separate=base.startsWith('.')||/^MEMORY(?:-role-.*)?\.md$/i.test(base)||existing.has(base);
+  const name=safeWorkspaceName(separate?suffix+'-'+base:base);
+  if(existing.has(name))throw Error('Workspace file name conflict');
+  return name;
+}
+
 export const WORKSPACE_TOOLS=[
   tool('file_list','列出用户导入或助手创建的工作区文件，不包含其他应用私有目录。',{},[]),
   tool('file_read','读取工作区文本文件。',{name:field('string','文件名')},['name']),

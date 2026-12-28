@@ -66,6 +66,13 @@ export class DraftRepository {
   setViewport(id:string,scroll:number,followBottom:boolean):void{const m=this.message(id);this.document.messages=this.document.messages.filter(d=>d.id!==id).concat([{...m,scroll:Math.max(0,scroll),followBottom}]);}
   setAttachments(id:string,names:string[]):void{if(names.length>5&&!names.every(n=>typeof n==='string'&&validAttachment(n))||names.some(n=>typeof n!=='string'||n.length>128||/[\\/\0]/.test(n)))throw new Error('附件引用无效');const m=this.message(id);this.document.messages=this.document.messages.filter(d=>d.id!==id).concat([{...m,attachments:names.slice()}]);}
   setProvider(draft:ModelDraft):void{this.keys.set(draft.id,draft.apiKey);this.headers.set(draft.id,{customBody:draft.customBody,modelBodies:draft.modelBodies?.map(row=>({...row})),extraHeaders:{...draft.extraHeaders},headerDrafts:draft.headerDrafts?.map(h=>({...h}))});this.document.providers=this.document.providers.filter(p=>p.id!==draft.id).concat([{...copyModelDraft(draft),apiKey:'',customBody:undefined,modelBodies:undefined,extraHeaders:undefined,headerDrafts:undefined}]);}
+  forgetConversation(id:string):boolean {
+    const previous=this.document.messages.length;
+    this.document.messages=this.document.messages.filter(row=>row.id!==id);
+    const hasQueue=!!this.document.queue?.some(item=>item.owner===id);
+    if(hasQueue)this.setQueue(id,[]);
+    return previous!==this.document.messages.length||hasQueue;
+  }
   removeProvider(id:string):void{this.keys.delete(id);this.headers.delete(id);this.document.providers=this.document.providers.filter(p=>p.id!==id);}
   flush():Promise<void>{if(!this.readable)return Promise.reject(new Error('原草稿损坏，未覆盖；请先导出诊断后恢复'));const raw=JSON.stringify(this.document);const p=this.tail.then(()=>this.storage.write(raw));this.tail=p.catch(()=>{});return p;}
 }

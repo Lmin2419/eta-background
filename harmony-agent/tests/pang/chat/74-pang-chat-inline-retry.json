@@ -1,0 +1,23 @@
+{
+  "name":"74-pang-chat-inline-retry",
+  "page":"pages/FoundationPreview",
+  "steps":[
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"id":"eta-composer"},"expectChange":false},
+    {"type":"743030"},
+    {"tap":{"id":"eta-send","enabled":true}},
+    {"waitFor":{"contains":"服务返回的数据不完整，请检查模型接口再重试。"},"timeout":15},
+    {"expect":{"contains":"Retained incomplete fixture text.","within":{"id":"eta-chat-message-list"}}},
+    {"expect":{"a11y":"重试","enabled":true,"within":{"id":"eta-chat-message-list"}}},
+    {"expectMissing":{"id":"pang-local-task-capsule"}},
+    {"expectMissing":{"text":"Runtime 运行失败"}},
+    {"screenshot":"partial-with-inline-retry"},
+    {"tap":{"a11y":"重试","enabled":true,"within":{"id":"eta-chat-message-list"}}},
+    {"waitFor":{"contains":"服务返回的数据不完整，请检查模型接口再重试。"},"timeout":15},
+    {"expect":{"contains":"Retained incomplete fixture text.","within":{"id":"eta-chat-message-list"}}},
+    {"expect":{"a11y":"重试","enabled":true,"within":{"id":"eta-chat-message-list"}}},
+    {"expectMissing":{"id":"pang-local-task-capsule"}},
+    {"expect":{"id":"eta-composer","text":""}},
+    {"screenshot":"retried-partial"}
+  ]
+}

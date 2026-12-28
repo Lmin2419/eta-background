@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ownsPaneMutation } from '../../../core/eta/etaShellNavigation';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
@@ -29,6 +30,44 @@ struct RenameConversationDialog {
     MiuixDialogActions({confirmText:$r('app.string.action_save'),cancelEnabled:!this.saving,confirmEnabled:!this.saving&&this.text.trim().length>0,onCancel:()=>{this.owner?.dismissPaneMutation();this.controller?.close();},onConfirm:()=>{this.saving=true;void this.owner?.confirmPaneMutation().then(()=>{this.saving=false;if(!this.owner?.snapshot().paneMutation)this.controller?.close();else this.error=this.owner.snapshot().error;});}})
   }}
   build(){EtaDialogContent({title:$r('app.string.conversation_rename_title'),content:() => { this.body(); }})}
+}
+@CustomDialog
+struct DeleteConversationDialog {
+  controller?:CustomDialogController;
+  owner:FoundationController|undefined=undefined;
+  targetId:string='';
+  active:boolean=false;
+  @State private saving:boolean=false;
+  @State private failed:boolean=false;
+  private async confirm():Promise<void>{
+    const owner=this.owner;
+    if(!owner||this.saving)return;
+    const pending=owner.snapshot().paneMutation;
+    if(!pending||pending.kind!=='delete'||pending.id!==this.targetId)return;
+    this.saving=true;
+    await owner.confirmPaneMutation();
+    this.saving=false;
+    if(owner.snapshot().paneMutation?.id===this.targetId)this.failed=true;
+    else this.controller?.close();
+  }
+  @Builder private actions(){
+    Column({space:S.Dp12}){
+      if(this.failed){
+        Text($r('app.string.conversation_delete_save_failed')).fontSize(F.Body2)
+          .fontColor($r('app.color.miuix_error')).id('pane-delete-error')
+      }
+      MiuixDialogActions({cancelId:'pane-delete-cancel',confirmId:'pane-delete-confirm',
+        confirmText:this.active?$r('app.string.conversation_stop_and_delete'):$r('app.string.action_delete'),
+        destructive:true,cancelEnabled:!this.saving,confirmEnabled:!this.saving,
+        onCancel:()=>{this.owner?.dismissPaneMutation();this.controller?.close();},
+        onConfirm:()=>{void this.confirm();}})
+    }
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.conversation_delete_title'),
+      summary:this.active?$r('app.string.conversation_stop_and_delete_message'):$r('app.string.conversation_delete_message'),
+      content:()=>{this.actions();}})
+  }
 }
 // Row is a real component so the native context-menu binding receives its own
 // named, zero-argument @Builder, just like ChatMessageItem's working userMenu.
@@ -98,15 +137,19 @@ export struct ConversationPanePanel {
   onNewHistoryConversation:(()=>void)|undefined=undefined;
   private shown:string='';
   private renameDialog:CustomDialogController|undefined=undefined;
-  aboutToDisappear():void{this.renameDialog?.close();}
+  private deleteDialog:CustomDialogController|undefined=undefined;
+  aboutToDisappear():void{this.renameDialog?.close();this.deleteDialog?.close();}
   private syncDialog():void{
-    const target=this.state.paneMutation;if(!target){this.shown='';return;}
+    const target=this.state.paneMutation;
+    if(!target||!ownsPaneMutation(this.viewMode,this.state.localPanel)){this.shown='';return;}
     const key=target.id+target.kind;if(this.shown===key)return;this.shown=key;
     if(target.kind==='rename'){
       this.renameDialog=new CustomDialogController({builder:RenameConversationDialog({owner:this.controller,initial:target.input}),customStyle:true,cancel:()=>this.controller?.dismissPaneMutation()});this.renameDialog.open();
-    }else this.getUIContext().showAlertDialog({title:$r('app.string.conversation_delete_title'),message:target.active?$r('app.string.conversation_stop_and_delete_message'):$r('app.string.conversation_delete_message'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>this.controller?.dismissPaneMutation()},
-      secondaryButton:{value:target.active?$r('app.string.conversation_stop_and_delete'):$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.controller?.confirmPaneMutation().then(()=>{this.controller?.dismissPaneMutation();});}},cancel:()=>this.controller?.dismissPaneMutation()});
+    }else{
+      this.deleteDialog=new CustomDialogController({builder:DeleteConversationDialog({owner:this.controller,
+        targetId:target.id,active:target.active}),customStyle:true,cancel:()=>this.controller?.dismissPaneMutation()});
+      this.deleteDialog.open();
+    }
   }
   @Builder private section(group:ConversationDrawerGroup){Row(){
     Image($r('app.media.ic_rounded_schedule')).width(M.SectionIconSize).height(M.SectionIconSize).fillColor($r('app.color.miuix_on_surface_variant_actions'))

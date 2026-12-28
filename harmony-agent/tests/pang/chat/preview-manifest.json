@@ -46,5 +46,57 @@
   {
     "file": "68-pang-key-release.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "69-pang-long-reply.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "70-pang-message-revision.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "71-pang-initial-retry.json",
+    "page": "pages/PangChatRecoveryPreview"
+  },
+  {
+    "file": "72-pang-chat-menu-dismiss.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "73-pang-chat-selection-copy.json",
+    "page": "pages/PangSelectionCopyPreview"
+  },
+  {
+    "file": "74-pang-chat-inline-retry.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "75-pang-chat-copy-unavailable.json",
+    "page": "pages/PangSelectionFailurePreview"
+  },
+  {
+    "file": "76-pang-chat-selection-system.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "77-pang-chat-selection-share.json",
+    "page": "pages/PangSelectionCopyPreview"
+  },
+  {
+    "file": "78-pang-chat-delete-user.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "79-pang-chat-delete-assistant.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "80-pang-chat-delete-retry.json",
+    "page": "pages/PangSelectionFailurePreview"
+  },
+  {
+    "file": "81-pang-chat-delete-unmapped.json",
+    "page": "pages/PangThinkingPreview"
   }
 ]

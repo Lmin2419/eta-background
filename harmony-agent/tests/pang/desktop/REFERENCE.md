@@ -1,9 +1,28 @@
-# Desktop UI reference, not a connected desktop feature
+# Desktop reference fixtures and product bridge
 
 Source fixed Android `bc97071646536047e93e2c1f2ca8a19f68e89816`: `ui/screens/desktop/DesktopSessionsScreen.kt` (`DesktopSessionsContent`, `DesktopGroupHeader`, `DesktopSessionLine`, `groupByWorkspace`, `recentSessions`) and `DesktopComponents.kt` (`DesktopConnectionBanner`). The pinned `DesktopScreensRenderTest.kt` supplies harmless synthetic titles and workspace grouping; no paths, protocol messages, credentials or approval tools are copied.
 
-Official artifact 17910641250 SHA256 `98427fb229435c0af1fd0104e65a5a53011bde766026db5378d9858a7fa9e883`, 530 entries CRC checked. `page-DesktopSessions.png` was opened: unconfigured page with large title, settings, dismissible tip, gray status, orange paws, heading, summary and setup action. `desktop-chat-light.png`/`desktop-chat-font200.png` were opened, but actual chat controls are not implemented. The artifact has no connected grouped desktop session screenshot; grouping is sourced from Kotlin and its synthetic fixture, not claimed as a same-scene screenshot comparison.
+Official artifact 17910641250 SHA256 `98427fb229435c0af1fd0104e65a5a53011bde766026db5378d9858a7fa9e883`, 530 entries CRC checked. `page-DesktopSessions.png` was opened: unconfigured page with large title, settings, dismissible tip, gray status, orange paws, heading, summary and setup action. `desktop-chat-light.png`/`desktop-chat-font200.png` were opened, before the product controls landed. The artifact has no connected grouped desktop session screenshot; grouping is sourced from Kotlin and its synthetic fixture, not claimed as a same-scene screenshot comparison.
 
-`PangDesktopReferenceScreen` is **Previewer-only**; the product desktop route and all E1–E8 remain unavailable. The unconfigured comparison preserves the disabled visuals of the setup and settings entries for comparison, not functional buttons. Grouped fixture stays explicitly disconnected and displays fixed synthetic data. Title filtering is local only; actual search-through-messages, real times/status, real refresh, remote navigation/actions and live desktop chat are not implemented. No remote/system API or data is accessed. Actual light/dark/200%/cover screenshot verification remains pending.
+`PangDesktopReferenceScreen` is **Previewer-only**; the product desktop route is implemented separately. The unconfigured comparison preserves the disabled visuals of the setup and settings entries for comparison, not functional buttons. Grouped fixture stays explicitly disconnected and displays fixed synthetic data. Title filtering is local only; the fixture does not exercise search-through-messages, status, refresh or live desktop chat. No remote/system API or data is accessed. Actual light/dark/200%/cover screenshot verification remains pending.
 
 Base can register isolated, test-only preview wrappers (never production main pages): `pages/PangDesktopUnconfiguredReferencePreview.ets` instantiates `PangDesktopReferenceScreen({referenceGrouped:false})`; `pages/PangDesktopGroupedReferencePreview.ets` instantiates it with `referenceGrouped:true`. Both `@Entry @Component` wrappers must call the existing `registerEtaFonts`/fixture dark handling like current dedicated previews. Scenario files in this folder are precise candidate tests; base owns routing and test discovery. No production entry or action registration requested. When native simulator verification is allowed, do not use fixture-only screenshots as real application desktop functionality.
+
+## Product bridge verification
+
+The preview comparison above describes the original isolated reference screen. The current product uses `DesktopPages`, `DesktopClient` and `DesktopLink`. Run the actual plugin and the product core from `harmony-agent/` with Node 22+, OpenSSL, Git and tar.
+
+```sh
+npm ci
+git fetch origin claude/deepseek-mobile-sync-j54ub0
+bash scripts/test-desktop-bridge.sh
+node --import tsx --test tests/pang/desktop/*.test.ts
+```
+
+The script prints the tested revision and extracts its unchanged plugin into a disposable directory. The plugin's server, WebSocket codec, session translator, follow cursor, queue, approvals, schedule and permission handlers are real. A synthetic DSH host provides session events, canned workspace files, in-memory jobs and actions. TLS uses a temporary trusted certificate plus the client's public key pin. The test changes the client's loopback address from 127.0.0.1 to 127.0.0.2 while a prompt is in flight, then stops and restarts the server. It checks exactly-once receipt and no replay. The plugin exposes a single HTTP 401 for a stale code and a revoked token. Both are exercised. This test uses no real account or device and does not verify HarmonyOS radio switching, Asset Store, or native dialogs.
+
+## Connected screen review
+
+The SDK Previewer starts `PangDesktopLinkedPreview.ets` on the regular home screen with sample threads in memory. The wrapper stays out of `main_pages.json` and provides no network or credential access. The scenario `desktop-linked.json` opens the desktop tab, rejects a sample approval, reads a tool result, sends a local draft, revisits the conversation, and opens the schedule list. This path exercises `DesktopPages` and `DesktopSchedules` in the compiled ArkUI runtime.
+
+Check pairing, transport, approval delivery and reconnection separately with the plugin command above. The preview keeps sample state only while that wrapper is alive.

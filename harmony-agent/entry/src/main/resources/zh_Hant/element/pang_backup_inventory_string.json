@@ -10,7 +10,7 @@
     },
     {
       "name": "pang_backup_inventory_limit",
-      "value": "支援不超過 8 MB 的普通 JSON。壓縮檔與加密備份不展開、不解密；檢視結果不代表備份可以還原。"
+      "value": "Android JSON 備份最大 512 MB，舊版鴻蒙本機備份最大 8 MB。壓縮檔與加密備份不展開、不解密。檢視結果不代表備份可以還原。"
     },
     {
       "name": "pang_backup_inventory_choose",
@@ -30,7 +30,7 @@
     },
     {
       "name": "pang_backup_inventory_encrypted",
-      "value": "辨識到加密備份標記，目前不支援解密。沒有讀取或驗證密碼。"
+      "value": "已識別加密備份。請返回資料備份頁，選取「匯入資料」並輸入密碼。檢視不會驗證密碼。"
     },
     {
       "name": "pang_backup_inventory_archive",
@@ -38,7 +38,7 @@
     },
     {
       "name": "pang_backup_inventory_too_large",
-      "value": "檔案超過 8 MB 的檢視上限。"
+      "value": "檔案超過檢視大小上限。Android JSON 備份最大 512 MB，舊版鴻蒙本機備份最大 8 MB。"
     },
     {
       "name": "pang_backup_inventory_unsupported",

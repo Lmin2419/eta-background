@@ -50,6 +50,7 @@ import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from
 import { attachmentExt,validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
 import { ChatTools } from './chatTools';
 import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
+import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion';
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
@@ -57,6 +58,7 @@ import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
+  deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:import('../conversations').ChatSupplement[];
   attachments?:string[];
   id: string; request: string; reply: string; reasoning: string; model: string; status: string; notice: string;
@@ -96,13 +98,16 @@ export interface ShellState {
   mcp:McpUiState;
   memory:MemoryUiState;
   runtimePreferences:RuntimePreferences;
-  catalog:CommunityCatalogState;selectedProviderId:string;language:string; appearance:AppearanceSettings; paneMutation:PaneMutation|null; paneGroups:ConversationDrawerGroup[]; mutation:MessageMutation|null; routes: AppRoute[]; ready: boolean; busy: boolean; error: string; screen: Screen; drawer: boolean; sheet: Sheet; localPanel:PangLocalPanel|null; linePages:PangLinePage[];
+  catalog:CommunityCatalogState;selectedProviderId:string;language:string; appearance:AppearanceSettings; paneMutation:PaneMutation|null; paneGroups:ConversationDrawerGroup[]; mutation:MessageMutation|null; routes: AppRoute[]; ready: boolean; initialLoadFailed:boolean; busy: boolean; error: string; screen: Screen; drawer: boolean; sheet: Sheet; localPanel:PangLocalPanel|null; linePages:PangLinePage[];
   conversations: ConversationSummary[]; search: string; providers: ModelProfile[]; providerSearch: string;
   chat: ChatView; editor: ProviderEditorState; choices: ModelChoice[]; modelQuery: string;
   picker: AgentModelPickerUiState; pickerGroups: AgentModelProviderGroupUi[]; pickerFilter: string | null; pickerPending: string | null; contextUsage: AgentContextUsageUi;
   appVersion: string; diagnostics: DiagnosticView;
 }
 export interface FoundationDependencies {
+  selectionLabels?:{user:string;app:string};
+  copySelectionText?:(text:string)=>Promise<void>;
+  shareSelectionText?:(text:string)=>Promise<void>;
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
   voicePreferences?:VoicePreferencesRepository;
@@ -137,7 +142,7 @@ export interface FoundationDependencies {
   continueCurrentTextInBackground?: boolean;
 }
 export function emptyShellState(): ShellState {
-  return {voice:emptyVoice(),mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, linePages:[], conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
+  return {voice:emptyVoice(),mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, initialLoadFailed:false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, linePages:[], conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
     chat: { queuedMessages:[],messageEdit:null,messageSelection:emptyChatMessageSelection(),id: '', title: '新对话', input: '', inputVersion: 0, rows: [], messages: [], failedRetryNoticeIds:[], model: '', provider: '', profileId: '', active: false, phase: '', error: '', followBottom: true, scroll: 0 },
     editor: { headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[],draft: { id: '', name: '我的模型', baseUrl: '', apiKey: '', model: '', models: [], rememberKey: false, screenshots: false, allowInsecureHttp: false, streaming: true, protocol: 'chat_completions' }, busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' } };
 }
@@ -153,6 +158,7 @@ export class FoundationController {
   private mcpRouteActive=false;
   readonly memory:AgentMemoryUiStore|undefined;
   private ready = false;
+  private initialLoadStarted = false;
   private busy = false;
   private error = '';
   private search = '';
@@ -178,17 +184,18 @@ export class FoundationController {
     const chats=this.ports.chats,id=chats.selectedId,revision=chats.contentRevision;
     const cached=this.projectedChat;
     if(cached&&cached.id===id&&cached.revision===revision)return cached;
-    const value=chats.get(id);
+    const value=chats.get(id,true);
     this.projectedChat={id,revision,value,ordinary:ordinaryFailedRetryHistory(value,id)};
     return this.projectedChat;
   }
   private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
   pageHistory(id:string,earlier:boolean):void{
-    if(!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
+    if(this.savingSelection||!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
       this.runtime.active(id)||this.edits.has(id)||!earlier&&this.localSelection.active())return;
     const count=earlier?this.renderedHistory.count+EtaMessageDefaults.PageSize:EtaMessageDefaults.PageSize;
     if(count===this.renderedHistory.count)return;
     if(earlier)this.localSelection.expectEarlier(id);
+    else this.projectedChat=undefined;
     this.renderedHistory={id,count};
     this.changed();
   }
@@ -268,7 +275,7 @@ export class FoundationController {
     const earlierTurns=this.edits.has(id)?0:Math.max(0,(selected?.turns.length||0)-this.renderedHistory.count);
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
     const rows: MessageRow[] = (presented?.turns || []).map((turn: ChatTurn): MessageRow => ({
-      id: turn.id, request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
+      id: turn.id, ...(turn.deletedUser?{deletedUser:true}:{}),...(turn.deletedAssistant?{deletedAssistant:true}:{}),request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
@@ -307,7 +314,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
@@ -337,13 +344,49 @@ export class FoundationController {
   }
   releaseMessageSelectionPage(owner:number):void{if(this.localSelection.release(owner))this.changed();}
   startMessageSelection(pageToken:number,conversationId:string,firstId?:string):boolean{
-    if(!this.localSelection.start(this.freshMessageSelectionContext(),pageToken,conversationId,firstId))return false;this.changed();return true;
+    if(this.savingSelection||!this.localSelection.start(this.freshMessageSelectionContext(),pageToken,conversationId,firstId))return false;this.changed();return true;
   }
   toggleMessageSelection(pageToken:number,conversationId:string,session:number,id:string):boolean{
-    if(!this.localSelection.toggle(this.freshMessageSelectionContext(),pageToken,conversationId,session,id))return false;this.changed();return true;
+    if(this.savingSelection||!this.localSelection.toggle(this.freshMessageSelectionContext(),pageToken,conversationId,session,id))return false;this.changed();return true;
+  }
+  private savingSelection=false;
+  canDeleteSelectedMessages(id:string):boolean{
+    const current=this.currentChat(),c=current.value;
+    if(!c||!id||id.startsWith('archive-')||id!==current.id||c.mode!=='chat'||c.story||!this.ready||this.busy||
+      this.edits.has(id)||this.runtime.active(id)||this.mutation||this.paneMutation)return false;
+    const phase=this.compactions?.phase(c);
+    return phase!=='manual'&&phase!=='background';
+  }
+  async deleteSelectedMessages(view:ChatMessageSelectionView,revision:number):Promise<DeleteSelectedResult>{
+    const id=view.conversationId;
+    if(this.savingSelection||!this.canDeleteSelectedMessages(id)||this.ports.chats.contentRevision!==revision||
+      !this.localSelection.exactSelection(this.freshMessageSelectionContext(),view))return 'Changed';
+    this.savingSelection=true;
+    try{
+      const result=await this.ports.chats.deleteSelectedMessages(id,view.selectedIds,revision,()=>{
+        const context=this.freshMessageSelectionContext();
+        const phase=this.compactions?.phase(context.conversation??undefined);
+        return phase!=='manual'&&phase!=='background'&&this.localSelection.exactSelection(context,view);
+      });
+      if(result==='Saved'){
+        this.runtime.forget(id);
+        this.messageCache.delete(id);
+        this.localSelection.cancel(this.freshMessageSelectionContext(),id,view.session);
+      }
+      return result;
+    }catch(_){return 'WriteFailed';}
+    finally{this.savingSelection=false;this.changed();}
+  }
+  readSelectedMessageText(view:ChatMessageSelectionView,user:string,app:string):string|null{
+    if(this.savingSelection)return null;
+    const context=this.freshMessageSelectionContext();
+    return this.localSelection.readText(context,view,user,context.conversation?.story?.characterName||app);
+  }
+  completeSelectedMessageText(view:ChatMessageSelectionView):void{
+    if(!this.savingSelection&&this.localSelection.completeText(this.freshMessageSelectionContext(),view))this.changed();
   }
   openSelectedLongImage(pageToken:number,conversationId:string,session:number):boolean{
-    if(!this.localSelection.openPreview(this.freshMessageSelectionContext(),pageToken,conversationId,session))return false;this.changed();return true;
+    if(this.savingSelection||!this.localSelection.openPreview(this.freshMessageSelectionContext(),pageToken,conversationId,session))return false;this.changed();return true;
   }
   readSelectedLongImage(conversationId:string,session:number):ExplicitLongImageSelection|null{
     return this.localSelection.readPreview(this.freshMessageSelectionContext(),conversationId,session);
@@ -353,7 +396,7 @@ export class FoundationController {
     return this.ports.chats.get(conversationId)??null;
   }
   cancelMessageSelection(conversationId:string,session:number):void{
-    if(this.localSelection.cancel(this.freshMessageSelectionContext(),conversationId,session))this.changed();
+    if(!this.savingSelection&&this.localSelection.cancel(this.freshMessageSelectionContext(),conversationId,session))this.changed();
   }
   closeSelectedLongImage(conversationId:string,session:number):void{
     if(this.localSelection.closePreview(this.freshMessageSelectionContext(),conversationId,session))this.changed();
@@ -398,9 +441,20 @@ export class FoundationController {
       if(target.kind==='rename')await this.ports.chats.rename(target.id,this.paneMutation?.input||'');
       else{
         const keys=this.attachmentSet(target.id);
-        this.queueStates.delete(target.id);this.edits.delete(target.id);
-        if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
-        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.ports.subagents?.forget(target.id);await this.forgetAttachments(target.id,keys);
+        // Block the automatic handoff while stopping an active reply. A
+        // failed durable delete must leave both the editor and queue intact.
+        const pending=this.queueStates.get(target.id);
+        this.queueStates.delete(target.id);
+        try{
+          if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
+          await this.ports.chats.remove(target.id);
+        }catch(error){
+          if(pending)this.queueStates.set(target.id,pending);
+          throw error as Error;
+        }
+        this.edits.delete(target.id);
+        this.paneMutation=null;
+        this.runtime.forget(target.id);await this.ports.subagents?.forget(target.id);await this.forgetAttachments(target.id,keys);
         if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');this.inputVersion++;
       }
       this.paneMutation=null;
@@ -429,6 +483,7 @@ export class FoundationController {
   }
   async initialize(): Promise<void> {
     await this.action(async () => {
+      this.initialLoadStarted=true;
       await this.ports.load();
       await this.ports.voicePreferences?.load().catch(()=>{});
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
@@ -541,6 +596,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.savingSelection&&this.localSelection.active())return true;
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
@@ -603,12 +659,9 @@ export class FoundationController {
   }
   private async forgetAttachments(id:string,keys:Set<string>):Promise<void>{
     this.editAttachments.delete(id);
-    if(!this.ports.chats.get(id)&&this.ports.drafts.queue(id).length){
+    if(!this.ports.chats.get(id)){
       this.queueStates.delete(id);
-      this.ports.drafts.setQueue(id,[]);await this.ports.drafts.flush();
-    }
-    if(!this.ports.chats.get(id)&&this.ports.drafts.message(id).attachments?.length){
-      this.ports.drafts.setAttachments(id,[]);await this.ports.drafts.flush();
+      if(this.ports.drafts.forgetConversation(id))await this.ports.drafts.flush();
     }
     await this.discardUnused(id,keys);
   }
@@ -1007,9 +1060,9 @@ export class FoundationController {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
+    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
-    for(const turn of c?.turns||[]){state.history.push(conversationMessage('user',turn.request));if(turn.reply)state.history.push(conversationMessage('assistant',turn.reply));}
+    for(const turn of c?.turns||[]){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;
   }
   private queueState(id:string,state:AgentChatUiState):void {
@@ -1148,14 +1201,18 @@ export class FoundationController {
   }
   removeQueued(id:string):void{if(this.busy||this.localSelection.active()||this.takingSupplement.has(id))return;const conversationId=this.ports.chats.selectedId;const keys=this.queueStates.get(conversationId)?.find(item=>item.id===id)?.attachments||[];this.queueState(conversationId,Queue.remove(this.etaState(conversationId),id));void this.flush();if(keys.length)void this.discardUnused(conversationId,keys);}
   private revisionTarget(id:string,messageId:string,kind:'delete'|'regenerate'):MessageMutation|null{
+    // An answer left after deleting its question must never bind to the
+    // preceding prompt when resolving an edit or regeneration boundary.
+    const stored=this.ports.chats.get(id);
+    if(stored?.turns.some(t=>t.deletedUser&&(messageId===t.id+'-assistant'||messageId===t.id+'-user')))return null;
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return null;
-    const turn=this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
+    const turn=stored?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
     return {conversationId:id,messageId,turnId:turn.id,laterTurns:boundary.laterTurnCount,kind};
   }
   editMessage(messageId:string):void {
     if(this.localSelection.active())return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
-    const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return;
+    const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary||boundary.userMessage.id!==messageId)return;
     this.editAttachments.set(id,this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id)?.attachments?.filter(validAttachment)||[]);
     this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
     this.ports.drafts.setMessage(id,boundary.userMessage.content);this.inputVersion++;this.changed();
@@ -1185,7 +1242,7 @@ export class FoundationController {
     return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
   }
   async requestMessageMutation(messageId:string,kind:'delete'|'regenerate'):Promise<void>{
-    if(this.localSelection.active())return;
+    if(this.localSelection.active()||this.mutation||this.paneMutation)return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
     this.mutation=this.revisionTarget(id,messageId,kind);this.changed();
     if(this.mutation?.kind==='regenerate'&&this.mutation.laterTurns===0)await this.confirmMessageMutation();
@@ -1230,6 +1287,14 @@ export class FoundationController {
       this.changed();return;
     }
     const expected=this.navigation.routes[this.navigation.routes.length-1];const id=await this.community?.importProvider();if(id&&expected?.name===AppRouteName.CommunityCatalogProvider&&this.navigation.routes[this.navigation.routes.length-1]===expected){this.navigation.eta.replace(new AppRoute(AppRouteName.ModelProviderDetail,id));await this.editor.open(id);}this.changed();}
+  async chooseSettingsModel(option:AgentModelOptionUi):Promise<boolean>{
+    return this.action(async()=>{
+      const groups=this.snapshot().picker.providerGroups;
+      if(!groups.some(g=>g.providerId===option.providerId&&g.models.some(m=>m.modelId===option.modelId)))
+        throw Error('模型已移除或未启用，请重新选择');
+      await this.ports.profiles.selectDefaultModel(option.providerId,option.modelId);
+    });
+  }
   async selectDefaultProvider(id:string):Promise<void>{await this.action(async()=>{await this.ports.profiles.select(id);});}
   async removeProviderFromList(id:string):Promise<void>{await this.action(async()=>{await this.ports.profiles.remove(id);this.ports.drafts.removeProvider(id);await this.ports.drafts.flush();});}
   async saveProvider():Promise<void>{const wasNew=!this.editor.state.draft.id;if(await this.editor.save()&&wasNew){

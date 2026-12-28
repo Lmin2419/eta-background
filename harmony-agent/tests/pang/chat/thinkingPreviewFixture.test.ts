@@ -50,3 +50,28 @@ test('dedicated thinking wrapper is excluded from production routes and other pr
   assert.ok(own.includes('createThinkingPreviewFixture()'));assert.ok(own.includes('AgentAppShell({'));
   assert.ok(own.includes('this.fixture.requestCount()'));
 });
+test('a rejected mixed deletion keeps both rows and the draft when reopened from the actual quick drawer',async()=>{
+  const f=createThinkingPreviewFixture(),c=f.controller;
+  await c.initialize();
+  c.draft(THINKING_PREVIEW_TRIGGER);await c.send();await c.runtime.idle();
+  c.draft('draft81');await c.flush();
+  const {chat}=c.snapshot();
+  const owner=c.claimMessageSelectionPage();
+  c.presentMessageSelectionPage(owner,chat.id,0,chat.messages.map(m=>m.id));
+  const question=chat.messages.find(m=>m.kind==='user')!,answer=chat.messages.find(m=>m.kind==='assistant')!;
+  assert.ok(c.startMessageSelection(c.snapshot().chat.messageSelection.pageToken,chat.id,question.id));
+  const view=c.snapshot().chat.messageSelection;
+  assert.ok(c.toggleMessageSelection(view.pageToken,chat.id,view.session,answer.id));
+  assert.equal(await c.deleteSelectedMessages(c.snapshot().chat.messageSelection,c.ports.chats.contentRevision),'Unmapped');
+  assert.deepEqual(c.snapshot().chat.messageSelection.selectedIds,[question.id,answer.id]);
+  c.cancelMessageSelection(chat.id,view.session);
+  await c.newConversation();
+  const entries=c.snapshot().paneGroups.flatMap(group=>group.items).filter(row=>row.title===THINKING_PREVIEW_TRIGGER);
+  assert.deepEqual(entries.map(row=>row.id),[chat.id]);
+  await c.selectConversation(entries[0].id);
+  const resumed=c.snapshot().chat;
+  assert.equal(resumed.input,'draft81');
+  assert.equal(resumed.rows[0].request,THINKING_PREVIEW_TRIGGER);
+  assert.equal(resumed.rows[0].reply,THINKING_PREVIEW_ANSWER);
+  assert.equal(f.requestCount(),1);
+});

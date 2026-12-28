@@ -13,6 +13,7 @@ desktop_err_cert_mismatch_short
 desktop_err_bad_token
 desktop_err_timeout
 desktop_err_request_failed
+desktop_error_not_queued
 desktop_error_old_plugin
 desktop_retry
 desktop_new_session
@@ -44,6 +45,7 @@ desktop_changes_binary
 desktop_changes_oversized
 desktop_changes_coarse
 desktop_diff_truncated
+desktop_permission_full
 desktop_permission_full_confirm_title
 desktop_permission_full_confirm_body
 desktop_permission_full_confirm
@@ -197,3 +199,8 @@ desktop_context_title
 desktop_ledger_title
 desktop_files_binary
 desktop_preview_too_large
+desktop_manual_title
+desktop_address
+desktop_token
+desktop_address_invalid
+desktop_paste_pair

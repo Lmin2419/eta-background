@@ -13,7 +13,7 @@ import { LongImagePaletteInput } from '../ui/pang/data/PangLongImageMemoryPrevie
 @Component
 struct FoundationPreview {
   @State private state: ShellState = emptyShellState();
-  private controller = previewController(false,undefined,async()=>{
+  private controller = previewController(false,undefined,undefined,undefined,async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
     if(!context)throw Error('Bundled catalog unavailable');

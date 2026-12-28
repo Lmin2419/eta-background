@@ -8,6 +8,7 @@ import { SystemNoticeCode } from '../core/eta/model/conversation';
 import { localProjectConversationMeta } from '../core/eta/presentation/localProjects';
 import { parseProfileDocument, ProfileStorage } from '../core/profiles';
 import { BackupDocument } from '../core/backup';
+import { backupFailure } from '../core/pang/data/backupFailure';
 import { RestoreRows } from '../core/pang/data/androidBackup';
 import { RestoreSql, swapBackupRows } from '../core/pang/data/restoreRows';
 import { TaskDocument } from '../core/runtime';
@@ -44,6 +45,14 @@ class HarmonyConversationConnection implements ConversationSqlConnection {
       return [row];
     }
     const result=this.transaction?await this.transaction.querySql(sql,args):await this.db.querySql(sql,args);
+    return this.rows(result);
+  }
+  queryCommitted(sql:string,args:SqlValue[]):SqlRow[]{
+    // A projected page belongs to the last committed WAL snapshot. Do not
+    // observe a temporary replacement or an unfinished writer transaction.
+    return this.rows(this.db.querySqlSync(sql,args));
+  }
+  private rows(result:relationalStore.ResultSet):SqlRow[]{
     try{
       const rows:SqlRow[]=[];
       const names=result.columnNames;
@@ -142,8 +151,14 @@ export class RuntimeDatabase {
       try{
         await swapBackupRows(adapter,rows);
         if(!adapter.replaced)await store.replaceInTransaction(rows.chats);
+        const indexed=await store.stagedView(rows.chats);
         await db.commit();
-      }catch(e){await db.rollback();throw e as Error;}
+        rows.chats.conversations=indexed.conversations;
+      }catch(e){
+        try{await db.rollback();}
+        catch(_){if(backupFailure(e)!=='space')throw Error('BACKUP_CLEANUP_FAILED');}
+        throw e as Error;
+      }
     });
   }
   async restore(backup:BackupDocument,workspaceRoot:string,nextNotificationId:number):Promise<void>{return this.serial(async()=>{

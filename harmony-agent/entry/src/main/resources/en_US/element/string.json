@@ -854,31 +854,31 @@
     },
     {
       "name": "chat_queue_files_only",
-      "value": "[%1$d 个文件]"
+      "value": "[%1$d files]"
     },
     {
       "name": "chat_queue_images_only",
-      "value": "[%1$d 张图片]"
+      "value": "[%1$d images]"
     },
     {
       "name": "chat_queue_interrupting",
-      "value": "插话中"
+      "value": "Steering"
     },
     {
       "name": "chat_queue_remove",
-      "value": "移除排队消息"
+      "value": "Remove queued message"
     },
     {
       "name": "chat_queue_status",
-      "value": "排队中"
+      "value": "Queued"
     },
     {
       "name": "chat_queue_status_count",
-      "value": "排队中 · %1$d"
+      "value": "Queued · %1$d"
     },
     {
       "name": "chat_queue_steer_now",
-      "value": "立即插话发送"
+      "value": "Send now"
     },
     {
       "name": "chat_reasoning_effort",
@@ -1158,111 +1158,111 @@
     },
     {
       "name": "eta_catalog_add",
-      "value": "从目录添加"
+      "value": "Add from catalog"
     },
     {
       "name": "eta_catalog_add_summary",
-      "value": "浏览可用提供商并选择模型"
+      "value": "Browse providers and choose models"
     },
     {
       "name": "eta_catalog_cache",
-      "value": "本地缓存目录"
+      "value": "Cached catalog"
     },
     {
       "name": "eta_catalog_candidates",
-      "value": "模型是社区候选条目"
+      "value": "These models come from the community catalog"
     },
     {
       "name": "eta_catalog_candidates_hint",
-      "value": "能否调用以服务商账号权限和实际接口为准"
+      "value": "Access depends on your provider account and the API."
     },
     {
       "name": "eta_catalog_clear",
-      "value": "清空已选"
+      "value": "Clear selection"
     },
     {
       "name": "eta_catalog_empty",
-      "value": "没有找到匹配的提供商"
+      "value": "No matching providers"
     },
     {
       "name": "eta_catalog_empty_hint",
-      "value": "试试其他名称或地址"
+      "value": "Try a different name or address"
     },
     {
       "name": "eta_catalog_import",
-      "value": "导入（%d）"
+      "value": "Import (%d)"
     },
     {
       "name": "eta_catalog_import_hint",
-      "value": "导入后需填写 API Key 并启用；模型请求将发送到上方 Base URL"
+      "value": "After importing, add your API key and enable the provider. Requests will use the base URL above."
     },
     {
       "name": "eta_catalog_key_hint",
-      "value": "读取目录不会上传PANG的 API Key"
+      "value": "PANG does not send your API key when loading this catalog."
     },
     {
       "name": "eta_catalog_loading",
-      "value": "正在读取本地目录"
+      "value": "Loading local catalog"
     },
     {
       "name": "eta_catalog_missing",
-      "value": "目录暂不可用"
+      "value": "Catalog unavailable"
     },
     {
       "name": "eta_catalog_models_count",
-      "value": "%d 个可导入模型"
+      "value": "Available models (%d)"
     },
     {
       "name": "eta_catalog_models_title",
-      "value": "模型（%d）"
+      "value": "Models (%d)"
     },
     {
       "name": "eta_catalog_online",
-      "value": "在线目录"
+      "value": "Online catalog"
     },
     {
       "name": "eta_catalog_pick",
-      "value": "选择模型"
+      "value": "Choose models"
     },
     {
       "name": "eta_catalog_provider",
-      "value": "提供商"
+      "value": "Provider"
     },
     {
       "name": "eta_catalog_provider_count",
-      "value": "可导入提供商（%d）"
+      "value": "Available providers (%d)"
     },
     {
       "name": "eta_catalog_refresh",
-      "value": "刷新模型目录"
+      "value": "Refresh model catalog"
     },
     {
       "name": "eta_catalog_refreshing",
-      "value": "正在更新在线目录"
+      "value": "Updating online catalog"
     },
     {
       "name": "eta_catalog_search_models",
-      "value": "搜索模型名称或 ID"
+      "value": "Search by model name or ID"
     },
     {
       "name": "eta_catalog_select_visible",
-      "value": "全选当前结果"
+      "value": "Select all results"
     },
     {
       "name": "eta_catalog_selected",
-      "value": "已选 %d / %d 个模型"
+      "value": "Selected %d of %d models"
     },
     {
       "name": "eta_catalog_snapshot",
-      "value": "内置目录快照"
+      "value": "Built-in catalog"
     },
     {
       "name": "eta_catalog_status",
-      "value": "目录状态"
+      "value": "Catalog status"
     },
     {
       "name": "eta_catalog_title",
-      "value": "models.dev 社区目录"
+      "value": "models.dev community catalog"
     },
     {
       "name": "eta_diagnostics_clear",
@@ -1338,27 +1338,27 @@
     },
     {
       "name": "eta_model_context",
-      "value": "上下文窗口"
+      "value": "Context window"
     },
     {
       "name": "eta_model_context_hint",
-      "value": "上下文窗口必须是正整数"
+      "value": "Enter a positive integer for the context window."
     },
     {
       "name": "eta_model_display",
-      "value": "显示名称"
+      "value": "Display name"
     },
     {
       "name": "eta_model_edit",
-      "value": "编辑模型"
+      "value": "Edit model"
     },
     {
       "name": "eta_model_identifier",
-      "value": "模型 ID"
+      "value": "Model ID"
     },
     {
       "name": "eta_model_vision",
-      "value": "图片输入"
+      "value": "Image input"
     },
     {
       "name": "eta_port_about_author",
@@ -1394,11 +1394,11 @@
     },
     {
       "name": "eta_provider_draft_models",
-      "value": "模型变更暂存于当前草稿，保存配置后生效"
+      "value": "Save the provider to apply your model changes."
     },
     {
       "name": "eta_provider_gemini",
-      "value": "新增 Gemini"
+      "value": "Add Gemini"
     },
     {
       "name": "eta_provider_gemini_summary",
@@ -1406,43 +1406,43 @@
     },
     {
       "name": "eta_provider_header_add",
-      "value": "添加请求头"
+      "value": "Add header"
     },
     {
       "name": "eta_provider_header_expand",
-      "value": "展开"
+      "value": "Expand"
     },
     {
       "name": "eta_provider_header_fold",
-      "value": "收起"
+      "value": "Collapse"
     },
     {
       "name": "eta_provider_header_name",
-      "value": "名称"
+      "value": "Name"
     },
     {
       "name": "eta_provider_header_value",
-      "value": "值"
+      "value": "Value"
     },
     {
       "name": "eta_provider_headers",
-      "value": "自定义请求头"
+      "value": "Custom headers"
     },
     {
       "name": "eta_provider_headers_count",
-      "value": "已设置 %d 项"
+      "value": "Configured headers (%d)"
     },
     {
       "name": "eta_provider_headers_none",
-      "value": "未设置"
+      "value": "None"
     },
     {
       "name": "eta_provider_headers_summary",
-      "value": "可覆盖 User-Agent；认证与传输请求头由系统管理。"
+      "value": "You can override User-Agent. The system manages authentication and transport headers."
     },
     {
       "name": "eta_provider_http",
-      "value": "允许 HTTP 服务"
+      "value": "Allow HTTP"
     },
     {
       "name": "eta_provider_responses_api",
@@ -1450,19 +1450,19 @@
     },
     {
       "name": "eta_provider_responses_pending",
-      "value": "Responses API · 鸿蒙版尚未接入"
+      "value": "Responses API"
     },
     {
       "name": "eta_provider_secure_key",
-      "value": "在本机安全保存 Key"
+      "value": "Save API key securely on this device"
     },
     {
       "name": "eta_provider_secure_key_summary",
-      "value": "仅将 Key 保存到系统安全存储；关闭时仅在本次会话中使用"
+      "value": "Uses secure system storage. Turn this off to keep the key for this session only."
     },
     {
       "name": "eta_provider_stream",
-      "value": "流式输出"
+      "value": "Stream responses"
     },
     {
       "name": "eta_provider_type_anthropic",
@@ -1478,31 +1478,31 @@
     },
     {
       "name": "eta_route_character_detail",
-      "value": "角色详情"
+      "value": "Character details"
     },
     {
       "name": "eta_route_character_editor",
-      "value": "编辑角色"
+      "value": "Edit character"
     },
     {
       "name": "eta_route_character_memory",
-      "value": "剧情记忆"
+      "value": "Story memory"
     },
     {
       "name": "eta_route_character_persona",
-      "value": "我的人设"
+      "value": "My persona"
     },
     {
       "name": "eta_route_characters",
-      "value": "角色"
+      "value": "Characters"
     },
     {
       "name": "eta_route_community_catalog",
-      "value": "从目录添加"
+      "value": "Add from catalog"
     },
     {
       "name": "eta_route_community_catalog_provider",
-      "value": "选择模型"
+      "value": "Choose models"
     },
     {
       "name": "eta_route_subagents",
@@ -2110,7 +2110,7 @@
     },
     {
       "name": "location_reason",
-      "value": "用于你开启的持续后台实验模式，低功耗位置更新不保存、不上传"
+      "value": "Low-power location updates support the background mode you enabled. PANG does not store or upload location data."
     },
     {
       "name": "markdown_alert_caution",
@@ -2314,7 +2314,7 @@
     },
     {
       "name": "microphone_reason",
-      "value": "仅在你点击语音输入时录音并转为文字，离开助手即停止。"
+      "value": "Records audio only when you start voice input. Recording stops when you leave the assistant."
     },
     {
       "name": "model_not_selected",
@@ -3610,23 +3610,23 @@
     },
     {
       "name": "speech_gemini_connection_note",
-      "value": "使用 Google AI Studio 的 API Key。自定义地址须支持 Gemini 语音接口，填写服务根地址。"
+      "value": "Use your Google AI Studio API key. For a custom service, enter the root URL of a service that supports the Gemini speech API."
     },
     {
       "name": "speech_gemini_flash",
-      "value": "Gemini 3.8 Flash · 品质优先"
+      "value": "Gemini 3.8 Flash · Higher quality"
     },
     {
       "name": "speech_gemini_flash_lite",
-      "value": "Gemini 3.8 Flash-Lite · 更低延迟"
+      "value": "Gemini 3.8 Flash-Lite · Lower latency"
     },
     {
       "name": "speech_gemini_style",
-      "value": "朗读风格（可选，最多 500 字）"
+      "value": "Speaking style (optional, up to 500 characters)"
     },
     {
       "name": "speech_gemini_voice_note",
-      "value": "音色可用于中文及其他支持的语言。朗读风格可填写“自然、温和，语速稍慢”；留空使用默认风格。也可填写账号已有的音色 ID。"
+      "value": "Voices work in Chinese and other supported languages. Try “Warm and natural, a little slower” or leave the style blank. You can also enter an existing voice ID from your account."
     },
     {
       "name": "speech_group_assistant",
@@ -3674,19 +3674,19 @@
     },
     {
       "name": "speech_minimax_connection_note",
-      "value": "默认连接 MiniMax 中国站。海外账号请填写对应的服务根地址，API Key 须与站点匹配。"
+      "value": "MiniMax uses the China service by default. For an international account, enter the matching service root URL and API key."
     },
     {
       "name": "speech_minimax_hd",
-      "value": "Speech 2.8 HD · 品质优先"
+      "value": "Speech 2.8 HD · Higher quality"
     },
     {
       "name": "speech_minimax_turbo",
-      "value": "Speech 2.8 Turbo · 响应更快"
+      "value": "Speech 2.8 Turbo · Faster response"
     },
     {
       "name": "speech_minimax_voice_note",
-      "value": "预设为普通话音色，也可填写账号已有的系统或自定义音色 ID。"
+      "value": "The presets use Mandarin. You can also enter an existing system or custom voice ID from your account."
     },
     {
       "name": "speech_open_settings",
@@ -3718,7 +3718,7 @@
     },
     {
       "name": "speech_preview_default_text",
-      "value": "你好，我是 PANG。今天下午三点半有一场会议，预计持续 45 分钟。我们也可以用中文聊聊 Android 和 AI。"
+      "value": "Hi, this is PANG. Your meeting starts at 3:30 this afternoon and should take about 45 minutes. We can also talk about Android and AI in Chinese."
     },
     {
       "name": "speech_preview_loading",
@@ -3734,7 +3734,7 @@
     },
     {
       "name": "speech_preview_text",
-      "value": "试听文本（最多 500 字）"
+      "value": "Preview text (up to 500 characters)"
     },
     {
       "name": "speech_preview_voice",
@@ -3762,19 +3762,19 @@
     },
     {
       "name": "speech_recognition_disabled",
-      "value": "已关闭"
+      "value": "Off"
     },
     {
       "name": "speech_recognition_disabled_note",
-      "value": "保存后隐藏聊天和助手浮窗中的麦克风入口。全局唤醒会在入场动画结束后打开文字输入和键盘，可使用输入法自带的语音输入。原服务配置会保留。"
+      "value": "Saving hides the microphone in chat and the assistant overlay. When you summon PANG, the keyboard opens after the animation. Your keyboard can still handle dictation. Service settings are kept."
     },
     {
       "name": "speech_recognition_enabled",
-      "value": "启用语音识别"
+      "value": "Enable speech recognition"
     },
     {
       "name": "speech_recognition_enabled_summary",
-      "value": "使用 PANG 的系统或云端语音输入"
+      "value": "Use system or cloud speech input in PANG"
     },
     {
       "name": "speech_recognition_title",
@@ -3838,7 +3838,7 @@
     },
     {
       "name": "speech_speed",
-      "value": "语速"
+      "value": "Speed"
     },
     {
       "name": "speech_synthesis_title",
@@ -3874,7 +3874,7 @@
     },
     {
       "name": "speech_tts_model",
-      "value": "语音模型"
+      "value": "Voice model"
     },
     {
       "name": "speech_tts_none",
@@ -3886,7 +3886,7 @@
     },
     {
       "name": "speech_tts_service",
-      "value": "播报服务"
+      "value": "Speech service"
     },
     {
       "name": "speech_voice",
@@ -3898,11 +3898,11 @@
     },
     {
       "name": "speech_voice_breezy",
-      "value": "轻松"
+      "value": "Breezy"
     },
     {
       "name": "speech_voice_bright",
-      "value": "明亮"
+      "value": "Bright"
     },
     {
       "name": "speech_voice_custom",
@@ -3978,7 +3978,7 @@
     },
     {
       "name": "speech_voice_firm",
-      "value": "坚定"
+      "value": "Firm"
     },
     {
       "name": "speech_voice_gemini_achernar",
@@ -4018,7 +4018,7 @@
     },
     {
       "name": "speech_voice_informative",
-      "value": "解说"
+      "value": "Informative"
     },
     {
       "name": "speech_voice_male",
@@ -4026,35 +4026,35 @@
     },
     {
       "name": "speech_voice_minimax_elite",
-      "value": "精英青年"
+      "value": "Professional male voice"
     },
     {
       "name": "speech_voice_minimax_executive",
-      "value": "沉稳高管"
+      "value": "Calm executive"
     },
     {
       "name": "speech_voice_minimax_girl",
-      "value": "少女音色"
+      "value": "Youthful female voice"
     },
     {
       "name": "speech_voice_minimax_mature",
-      "value": "成熟女声"
+      "value": "Mature female voice"
     },
     {
       "name": "speech_voice_minimax_news",
-      "value": "新闻女声"
+      "value": "Newsreader"
     },
     {
       "name": "speech_voice_minimax_sweet",
-      "value": "甜美女声"
+      "value": "Sweet female voice"
     },
     {
       "name": "speech_voice_minimax_young",
-      "value": "青涩青年"
+      "value": "Young male voice"
     },
     {
       "name": "speech_voice_minimax_yujie",
-      "value": "御姐音色"
+      "value": "Confident female voice"
     },
     {
       "name": "speech_voice_qwen_bella",
@@ -4126,19 +4126,19 @@
     },
     {
       "name": "speech_voice_soft",
-      "value": "柔和"
+      "value": "Soft"
     },
     {
       "name": "speech_voice_upbeat",
-      "value": "轻快"
+      "value": "Upbeat"
     },
     {
       "name": "speech_voice_warm",
-      "value": "温暖"
+      "value": "Warm"
     },
     {
       "name": "speech_voice_youthful",
-      "value": "年轻"
+      "value": "Youthful"
     },
     {
       "name": "state_accessibility_permissions_f80103",
@@ -4894,11 +4894,11 @@
     },
     {
       "name": "tool_edit_file",
-      "value": "精确编辑文件"
+      "value": "Edit file precisely"
     },
     {
       "name": "tool_edit_file_description",
-      "value": "使用旧文本定位片段，检查匹配和版本后替换。"
+      "value": "Locate a fragment by its old text, check the match and version, then replace it."
     },
     {
       "name": "tool_elapsed_seconds",
@@ -4906,11 +4906,11 @@
     },
     {
       "name": "tool_fetch_url",
-      "value": "读取网页正文"
+      "value": "Read web page"
     },
     {
       "name": "tool_fetch_url_description",
-      "value": "读取网页正文并分页续读，支持内置静态抓取、DeepSeek 或自定义接口，失败时自动回退到本地静态抓取。"
+      "value": "Read web content in sections using local extraction, DeepSeek or a custom service. When remote reading fails, PANG tries local extraction."
     },
     {
       "name": "tool_get_clipboard",
@@ -4926,19 +4926,19 @@
     },
     {
       "name": "tool_glob_files",
-      "value": "按路径查找文件"
+      "value": "Find files by path"
     },
     {
       "name": "tool_glob_files_description",
-      "value": "使用路径模式递归查找文件，支持有界续查。"
+      "value": "Recursively find files by path pattern, with bounded continuation."
     },
     {
       "name": "tool_grep_files",
-      "value": "搜索文件内容"
+      "value": "Search file contents"
     },
     {
       "name": "tool_grep_files_description",
-      "value": "搜索 UTF-8 文本，返回匹配路径、行号与采集范围。"
+      "value": "Search UTF-8 text and return matching paths, line numbers and scanned range."
     },
     {
       "name": "tool_input_text",
@@ -4946,11 +4946,11 @@
     },
     {
       "name": "tool_inspect_app",
-      "value": "检查应用"
+      "value": "Inspect app"
     },
     {
       "name": "tool_inspect_app_description",
-      "value": "查看指定应用的版本、UID、安装信息、启用状态与权限。"
+      "value": "View an app's version, UID, install info, enabled state and permissions."
     },
     {
       "name": "tool_launch_app",
@@ -5078,11 +5078,11 @@
     },
     {
       "name": "tool_stat_file",
-      "value": "查看文件信息"
+      "value": "File info"
     },
     {
       "name": "tool_stat_file_description",
-      "value": "查询 Android 或 Linux 文件的类型、大小和版本。"
+      "value": "Get the type, size and version of an Android or Linux file."
     },
     {
       "name": "tool_status_failed",
@@ -5122,19 +5122,19 @@
     },
     {
       "name": "tool_terminal_daemon",
-      "value": "后台服务"
+      "value": "Background services"
     },
     {
       "name": "tool_terminal_daemon_description",
-      "value": "启动、查看和停止可跨 Agent 任务运行的后台服务"
+      "value": "Start, view and stop background services that outlive agent tasks"
     },
     {
       "name": "tool_terminal_job",
-      "value": "异步命令"
+      "value": "Async commands"
     },
     {
       "name": "tool_terminal_job_description",
-      "value": "启动、查看和停止后台命令；回复结束后继续运行，完成时通知"
+      "value": "Start, view and stop background commands; they keep running after the reply and notify when done"
     },
     {
       "name": "tool_top_memory_apps",
@@ -5646,7 +5646,7 @@
     },
     {
       "name": "tool_ui_user_root_shell_conversational_execution_and_asy_13c2ab",
-      "value": "执行命令或复用持久 Shell 会话"
+      "value": "Run commands or reuse a persistent shell session"
     },
     {
       "name": "tool_ui_view_recently_opened_apps_and_times_bf9d50",
@@ -5702,11 +5702,11 @@
     },
     {
       "name": "tool_web_search",
-      "value": "搜索网页"
+      "value": "Web search"
     },
     {
       "name": "tool_web_search_description",
-      "value": "未使用 Provider 托管搜索时检索公开网页，返回标题、链接与摘要，可在网页工具服务中切换内置、DeepSeek 或自定义接口。"
+      "value": "Search public pages for titles, links and snippets when provider-hosted search is off. Choose built-in, DeepSeek or custom search in Web tools."
     },
     {
       "name": "tool_wifi_credentials",
@@ -6246,7 +6246,7 @@
     },
     {
       "name": "voice_audio_permission",
-      "value": "请在 PANG 应用权限中允许麦克风，然后重新唤醒；点击麦克风可打开设置"
+      "value": "Allow microphone access for PANG, then wake it again. Tap the microphone to open settings"
     },
     {
       "name": "voice_completed",
@@ -6262,7 +6262,7 @@
     },
     {
       "name": "voice_finish_speech",
-      "value": "结束录音并发送"
+      "value": "Stop recording and send"
     },
     {
       "name": "voice_input_hint",
@@ -6314,7 +6314,7 @@
     },
     {
       "name": "voice_no_speech",
-      "value": "没有听清，请点击麦克风重试，或改用键盘输入"
+      "value": "Didn't catch that. Tap the microphone to retry or type instead"
     },
     {
       "name": "voice_processing",
@@ -6378,19 +6378,19 @@
     },
     {
       "name": "voice_use_keyboard",
-      "value": "切换键盘输入"
+      "value": "Use keyboard"
     },
     {
       "name": "web_tools_api_key_optional",
-      "value": "API Key（选填）"
+      "value": "API key (optional)"
     },
     {
       "name": "web_tools_backend_builtin",
-      "value": "内置默认"
+      "value": "Built-in"
     },
     {
       "name": "web_tools_backend_custom",
-      "value": "自定义接口"
+      "value": "Custom API"
     },
     {
       "name": "web_tools_backend_deepseek",
@@ -6398,79 +6398,79 @@
     },
     {
       "name": "web_tools_body_template",
-      "value": "请求体模板 (JSON)"
+      "value": "Request body template (JSON)"
     },
     {
       "name": "web_tools_configure_action",
-      "value": "配置服务"
+      "value": "Configure service"
     },
     {
       "name": "web_tools_content_field",
-      "value": "正文字段路径（留空则直接取响应文本）"
+      "value": "Content field path (leave blank for the response text)"
     },
     {
       "name": "web_tools_credentials_lost",
-      "value": "网页工具凭据无法解密，请重新填写并保存"
+      "value": "Web tool credentials couldn't be decrypted. Enter and save them again"
     },
     {
       "name": "web_tools_custom_fetch_note",
-      "value": "支持 {{url}}、{{raw_url}} 与 {{url_json}} 占位符；远端读取失败时自动回退到本地静态抓取。"
+      "value": "Use {{url}}, {{raw_url}} and {{url_json}} in your template. If remote reading fails, PANG tries local static extraction."
     },
     {
       "name": "web_tools_custom_headers",
-      "value": "自定义请求头（选填，每行 Header: Value）"
+      "value": "Custom headers (optional, one Header: Value per line)"
     },
     {
       "name": "web_tools_custom_search_note",
-      "value": "支持 {{query}}、{{query_json}} 与 {{count}} 占位符；填写 API Key 时默认附加 Bearer 鉴权头。"
+      "value": "Use {{query}}, {{query_json}} and {{count}} in your template. Providing an API key adds a Bearer authorization header by default."
     },
     {
       "name": "web_tools_deepseek_linked_note",
-      "value": "已自动关联 DeepSeek 模型提供商的 API Key；也可在此填写独立密钥覆盖。"
+      "value": "Using the DeepSeek provider key. Enter a separate key to override it."
     },
     {
       "name": "web_tools_deepseek_note",
-      "value": "调用 DeepSeek /v1/tools/search 与 /v1/tools/fetch 接口；留空时将尝试复用 DeepSeek 模型提供商的密钥。"
+      "value": "Uses DeepSeek /v1/tools/search and /v1/tools/fetch. Leave the key blank to use your DeepSeek provider key."
     },
     {
       "name": "web_tools_endpoint_url",
-      "value": "接口地址 (URL)"
+      "value": "Endpoint URL"
     },
     {
       "name": "web_tools_fetch_service",
-      "value": "网页读取"
+      "value": "Web reading"
     },
     {
       "name": "web_tools_group_custom_fetch",
-      "value": "自定义读取"
+      "value": "Custom reading"
     },
     {
       "name": "web_tools_group_custom_search",
-      "value": "自定义搜索"
+      "value": "Custom search"
     },
     {
       "name": "web_tools_group_service",
-      "value": "服务"
+      "value": "Service"
     },
     {
       "name": "web_tools_http_method",
-      "value": "请求方式"
+      "value": "Request method"
     },
     {
       "name": "web_tools_load_failed",
-      "value": "无法读取网页工具设置，请返回重试"
+      "value": "Couldn't load web tool settings. Go back and try again"
     },
     {
       "name": "web_tools_mapping_and_template",
-      "value": "请求模板与响应字段"
+      "value": "Request template and response fields"
     },
     {
       "name": "web_tools_overview_builtin_note",
-      "value": "内置方案免配置开箱即用；切换为 DeepSeek 或自定义接口可获得更佳的检索质量与 Markdown 正文提取。"
+      "value": "Built-in search works without setup. DeepSeek and custom services also support search and Markdown extraction."
     },
     {
       "name": "web_tools_overview_remote_note",
-      "value": "远端网页读取失败时会自动回退到本地静态抓取；同一网页翻页复用当前运行缓存，不重复请求。"
+      "value": "If remote reading fails, PANG tries local static retrieval. Pages from the same URL use cached content during this run."
     },
     {
       "name": "web_tools_overview_resilient_note",
@@ -6478,27 +6478,27 @@
     },
     {
       "name": "web_tools_results_path",
-      "value": "结果数组路径"
+      "value": "Results array path"
     },
     {
       "name": "web_tools_search_service",
-      "value": "网页搜索"
+      "value": "Web search"
     },
     {
       "name": "web_tools_settings_title",
-      "value": "网页搜索与读取"
+      "value": "Web Search and Reading"
     },
     {
       "name": "web_tools_snippet_field",
-      "value": "摘要字段"
+      "value": "Snippet field"
     },
     {
       "name": "web_tools_title_field",
-      "value": "标题字段"
+      "value": "Title field"
     },
     {
       "name": "web_tools_url_field",
-      "value": "链接字段"
+      "value": "URL field"
     },
     {
       "name": "work_analyzing",

@@ -157,14 +157,22 @@ export struct DesktopInspect {
       if(turn.hit>=0){this.note({message:$r('app.string.desktop_ledger_hit',turn.hit)})}
       this.value({label:$r('app.string.desktop_stats_context'),value:turn.peak.toString()})
     },(turn:DeskTurn)=>renderKey(turn.seq,turn))
-    if(this.older>=0){Button($r('app.string.desktop_load_older')).enabled(!this.busy).onClick(()=>{void this.ledger(this.older);})}
+    if(this.older>=0){Button($r('app.string.desktop_load_older'))
+      .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .enabled(!this.busy).onClick(()=>{void this.ledger(this.older);})}
   }
   @Builder private directory(){
     TextInput({text:this.query,placeholder:$r('app.string.desktop_files_search')})
       .onChange((value:string)=>{this.query=value;}).onSubmit(()=>{void this.browse(this.folder,this.query);})
-    Button($r('app.string.desktop_files_search')).enabled(!this.busy).onClick(()=>{void this.browse(this.folder,this.query);})
-    if(this.searched){Button($r('app.string.desktop_files_back')).onClick(()=>{void this.browse(this.folder);})}
-    else if(this.folder){Button($r('app.string.desktop_files_up')).onClick(()=>this.up())}
+    Button($r('app.string.desktop_files_search'))
+      .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
+      .enabled(!this.busy).onClick(()=>{void this.browse(this.folder,this.query);})
+    if(this.searched){Button($r('app.string.desktop_files_back'))
+      .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .onClick(()=>{void this.browse(this.folder);})}
+    else if(this.folder){Button($r('app.string.desktop_files_up'))
+      .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .onClick(()=>this.up())}
     this.note({message:this.folder||$r('app.string.desktop_files_root')})
     if(!this.files.length&&!this.busy){this.note({message:this.searched?$r('app.string.desktop_files_no_match'):$r('app.string.desktop_files_empty')})}
     ForEach(this.files,(file:DeskFile)=>{
@@ -175,29 +183,43 @@ export struct DesktopInspect {
     if(this.clipped){this.note({message:this.searched?$r('app.string.desktop_files_more_matches'):$r('app.string.desktop_files_truncated')})}
   }
   @Builder private preview(){
-    Button($r('app.string.desktop_files_back')).onClick(()=>this.clear())
+    Button($r('app.string.desktop_files_back'))
+      .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .onClick(()=>this.clear())
     this.note({message:this.selected})
     if(this.image){
       Image(this.image).objectFit(ImageFit.Contain).width('100%').aspectRatio(0.8)
       if(this.count){
         Row({space:S.Sm}){
-          Button('‹').enabled(!this.busy&&this.page>1).onClick(()=>{void this.pdfPage(this.page-1);})
+          Button('‹')
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget}).width(S.MinTouchTarget).accessibilityText($r('app.string.doc_previous'))
+            .enabled(!this.busy&&this.page>1).onClick(()=>{void this.pdfPage(this.page-1);})
           this.note({message:$r('app.string.desktop_files_pdf_page',this.page)})
-          Button('›').enabled(!this.busy&&this.page<this.count).onClick(()=>{void this.pdfPage(this.page+1);})
+          Button('›')
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget}).width(S.MinTouchTarget).accessibilityText($r('app.string.doc_next'))
+            .enabled(!this.busy&&this.page<this.count).onClick(()=>{void this.pdfPage(this.page+1);})
         }
       }
     }else if(this.content){
       Text(this.content).fontSize(T.Mono).fontColor($r('app.color.pang_text_primary')).copyOption(CopyOptions.InApp)
     }else if(!this.busy&&!this.failed){this.note({message:$r('app.string.desktop_files_empty_file')})}
     if(this.truncated){this.note({message:'…'})}
-    if(this.next>0){Button($r('app.string.desktop_files_more_lines')).enabled(!this.busy).onClick(()=>{void this.view(this.selected,this.next);})}
+    if(this.next>0){Button($r('app.string.desktop_files_more_lines'))
+      .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .enabled(!this.busy).onClick(()=>{void this.view(this.selected,this.next);})}
   }
   build(){
     Column({space:S.Sm}){
       Flex({wrap:FlexWrap.Wrap}){
-        if(this.features.includes('browse')){Button($r('app.string.desktop_files_title')).onClick(()=>this.show('browse'))}
-        if(this.features.includes('context-breakdown')){Button($r('app.string.desktop_context_title')).onClick(()=>this.show('context'))}
-        if(this.features.includes('ledger')){Button($r('app.string.desktop_ledger_title')).onClick(()=>this.show('ledger'))}
+        if(this.features.includes('browse')){Button($r('app.string.desktop_files_title'))
+          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+          .onClick(()=>this.show('browse'))}
+        if(this.features.includes('context-breakdown')){Button($r('app.string.desktop_context_title'))
+          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+          .onClick(()=>this.show('context'))}
+        if(this.features.includes('ledger')){Button($r('app.string.desktop_ledger_title'))
+          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+          .onClick(()=>this.show('ledger'))}
       }
       if(this.mode==='browse'){
         if(this.selected){this.preview()}else{this.directory()}
