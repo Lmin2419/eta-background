@@ -40,6 +40,8 @@
 
 ## 浏览器调用与网页失败
 
+- webOwnerCancellation.test.ts 对照安卓取消后不能启动预检的要求，在鸿蒙的直接读取、搜索、同页 ArkWeb 读取各入口验证。测试覆盖暂停后关闭、立即停止、迟到的正文、用户确认返回前停止，以及关闭后阻止切换到第二个来源。没有启动安卓工作进程，也没有探测外部站点。
+
 - browserProgress.test.ts 按安卓 progressCallbacksCannotFinishOrRestartMainPageLoading 覆盖进度到 100 和回退，只有主文档完成、失败或用户点击停止才结束加载。停止后迟到的回调不会记为访问成功，原生停止失败可重试。
 - tools48-browser-back.json 按安卓 ui/screens/browser/BrowserBarLayoutTest 的返回行为核对外屏，检查空白页和地址报错后的返回都能退出浏览器。有历史时仍优先返回上一页。地址输入框留足 48vp 触控高度。
 - tools48-browser-companion.json 验证聊天区剩余宽度足够时，浏览器在右边打开。按安卓 AgentChatBody 的计算，聊天区小于 840vp 时改用输入框上方布局。开关、错误提示和关闭后重开从同一个首页进入。

@@ -181,7 +181,7 @@ function failure(provider:string,error:unknown):Attempt{
   return {provider,code:[INVALID,'SEARCH_RESPONSE_TOO_LARGE','SEARCH_ENCODING_ERROR','SEARCH_RATE_LIMITED','SEARCH_CHALLENGE','SEARCH_LOW_RELEVANCE'].includes(message)?message:'WEB_NETWORK_ERROR'};
 }
 
-export async function builtInSearch(transport:WebBackend,query:string,limit:number,control:RunControl):Promise<ToolResult>{
+export async function builtInSearch(transport:WebBackend,query:string,limit:number,control:RunControl,open:()=>boolean=()=>true):Promise<ToolResult>{
   const invalid:ToolResult={ok:false,code:'INVALID_ARGUMENT',message:'查询编码后的网址无效，请缩短 query'};
   let encoded:string;
   try{encoded=encodeURIComponent(query.trim());}catch{return invalid;}
@@ -190,6 +190,8 @@ export async function builtInSearch(transport:WebBackend,query:string,limit:numb
   const attempts:Attempt[]=[];
   for(let i=0;i<urls.length;i++){
     await control.checkpoint();
+    control.check();
+    if(!open())return {ok:false,code:'WEB_CANCELLED'};
     const provider=i===0?BING:DUCK;
     try{
       const accept=i===0?'application/rss+xml, application/xml':'text/html';
