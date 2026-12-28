@@ -1,5 +1,9 @@
 [
   {
+    "file": "tools48-mcp-invalid-port.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "tools48-mcp-host-restart.json",
     "page": "pages/FoundationPreview"
   },

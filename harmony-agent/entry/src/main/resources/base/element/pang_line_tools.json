@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "browser_stage_dialog_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "browser_stage_dialog_confirm",
+      "value": "确定"
+    },
+    {
+      "name": "browser_stage_dialog_title",
+      "value": "网页弹窗"
+    },
+    {
       "name": "desktop_advanced",
       "value": "高级"
     },
@@ -207,6 +219,14 @@
     {
       "name": "tool_generate_image_description",
       "value": "使用已配置的生图模型根据文字描述创作图片，或基于参考图进行图像编辑与风格迁移。"
+    },
+    {
+      "name": "trace_arg_mcp_call_tool",
+      "value": "调用 MCP 工具"
+    },
+    {
+      "name": "trace_arg_mcp_search_tools",
+      "value": "检索 MCP 工具"
     },
     {
       "name": "ui_misc_route_subagents",

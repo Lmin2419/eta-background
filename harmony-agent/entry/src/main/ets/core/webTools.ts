@@ -69,6 +69,7 @@ export class WebTools implements DeviceTools {
     if(backend!=='builtin'){
       const remote=await remoteWeb(this.transport,this.settings,'fetch',url,1,control);
       control.check();
+      if(this.closed)return {ok:false,code:'WEB_CANCELLED'};
       if(remote.ok&&typeof remote.data?.text==='string'){
         const doc=extractWebPage(remote.data.text,'text/markdown',url,false,()=>control.check());
         if(typeof remote.data.title==='string'&&remote.data.title)doc.title=remote.data.title;
@@ -100,6 +101,7 @@ export class WebTools implements DeviceTools {
       return {ok:false,code,message:'网页请求失败，请检查网络和网址',data:e instanceof WebRequestFailure?{host:e.host}:undefined};
     }
     control.check();
+    if(this.closed)return {ok:false,code:'WEB_CANCELLED'};
     const doc=extractWebPage(response.text,response.contentType||'text/plain',response.finalUrl,response.truncated,()=>control.check());
     const problem=webReadProblem(response.status,doc,response.text,response.challengeDetected);
     if(routes&&problem==='WEB_JAVASCRIPT_REQUIRED'&&response.finalUrl===url)
@@ -122,9 +124,15 @@ export class WebTools implements DeviceTools {
   async execute(name:string,args:Record<string,unknown>,control:RunControl):Promise<ToolResult>{
     if(this.closed)return {ok:false,code:'WEB_CANCELLED'};
     await control.checkpoint();
+    // Stop can arrive between the checkpoint resolving and this continuation.
+    control.check();
+    if(this.closed)return {ok:false,code:'WEB_CANCELLED'};
     const unsubscribe=control.onStop(()=>this.transport.cancel());
-    try{return await this.dispatch(name,args,control);}
-    finally{unsubscribe();}
+    try{
+      const result=await this.dispatch(name,args,control);
+      control.check();
+      return this.closed?{ok:false,code:'WEB_CANCELLED'}:result;
+    }finally{unsubscribe();}
   }
   private async dispatch(name:string,args:Record<string,unknown>,control:RunControl):Promise<ToolResult>{
     if(!this.transport.get)throw new Error('网页传输不可用');
@@ -137,7 +145,7 @@ export class WebTools implements DeviceTools {
         return {ok:false,code:'INVALID_ARGUMENT',message:'query 必须为 1 到 2000 个字符的有效文本，max_results 必须为 1 到 10'};
       }
       if(this.settings.search.backend!=='builtin')return remoteWeb(this.transport,this.settings,'search',args.query,limit,control);
-      if(!this.searchUrl)return builtInSearch(this.transport,args.query,limit,control);
+      if(!this.searchUrl)return builtInSearch(this.transport,args.query,limit,control,()=>!this.closed);
       searchLimit=limit;
       // A SearXNG-compatible endpoint configured by the user. No model credentials are sent here.
       const base=publicHttpsUrl(this.searchUrl);if(/[?#]/.test(base))throw new Error('搜索服务地址不能含查询参数');

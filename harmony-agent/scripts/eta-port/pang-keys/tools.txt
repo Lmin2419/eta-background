@@ -55,3 +55,8 @@ skill_transfer_paste
 skill_transfer_link
 skill_transfer_failed
 skill_package_preview
+trace_arg_mcp_search_tools
+trace_arg_mcp_call_tool
+browser_stage_dialog_title
+browser_stage_dialog_cancel
+browser_stage_dialog_confirm

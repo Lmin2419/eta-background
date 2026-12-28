@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "browser_stage_dialog_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "browser_stage_dialog_confirm",
+      "value": "Confirm"
+    },
+    {
+      "name": "browser_stage_dialog_title",
+      "value": "Webpage dialog"
+    },
+    {
       "name": "desktop_advanced",
       "value": "Advanced"
     },
@@ -207,6 +219,14 @@
     {
       "name": "tool_generate_image_description",
       "value": "Create images from a text description with the configured image model, or edit a reference image and transfer its style."
+    },
+    {
+      "name": "trace_arg_mcp_call_tool",
+      "value": "Call MCP tool"
+    },
+    {
+      "name": "trace_arg_mcp_search_tools",
+      "value": "Search MCP tools"
     },
     {
       "name": "ui_misc_route_subagents",

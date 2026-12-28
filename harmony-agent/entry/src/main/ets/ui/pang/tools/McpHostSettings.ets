@@ -94,7 +94,7 @@ export struct McpHostSettings {
       const options=data.getProperty();options.shareOption=pasteboard.ShareOption.LOCALDEVICE;data.setProperty(options);
       await pasteboard.getSystemPasteboard().setData(data);
       this.notice=$r('app.string.mcp_host_copied');
-    }catch(_){this.notice=$r('app.string.speech_save_failed');}
+    }catch(_){this.notice=$r('app.string.pang_mcp_config_copy_failed');}
   }
   @Builder private log(){
     if(!this.calls.length){Text($r('app.string.mcp_host_calls_empty')).id('local-mcp-empty').fontColor($r('app.color.pang_text_secondary'))}
