@@ -26,13 +26,13 @@ export function localChatRecordRenderKey(row:CompletedLocalChatRecord):string {
 /** Latest twenty, known end-time first; missing time is not the current time. A recovery
  * marks interrupted at reopening, not necessarily the actual termination instant. */
 export function completedLocalChatRecords(metadata:LocalChatRecordMetadata[]|null):CompletedLocalChatRecord[]|null {
-  if(!Array.isArray(metadata)||metadata.length>10000)return null;
+  if(!Array.isArray(metadata))return null;
   const rows:CompletedLocalChatRecord[]=[];const seen=new Set<string>();
   for(const m of metadata){
     if(!m||typeof m.mode!=='string'||typeof m.status!=='string')return null;
     if(m.mode!=='chat'||m.status==='running')continue;
     const status=terminal(m.status);if(!status||typeof m.conversationId!=='string'||!m.conversationId||m.conversationId.length>128||
-      typeof m.runId!=='string'||!m.runId||m.runId.length>128||typeof m.title!=='string'||m.title.length>80)return null;
+      typeof m.runId!=='string'||!m.runId||m.runId.length>128||typeof m.title!=='string')return null;
     const end=status==='interrupted'?null:knownTime(m.endedAt),start=knownTime(m.startedAt);
     const elapsed=end!==null&&start!==null&&end>=start&&Number.isSafeInteger(end-start)?end-start:null;
     const row:CompletedLocalChatRecord={conversationId:m.conversationId,runId:m.runId,title:m.title,status,completedAt:end,durationMs:elapsed};

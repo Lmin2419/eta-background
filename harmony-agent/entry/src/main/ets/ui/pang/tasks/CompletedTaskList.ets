@@ -27,7 +27,7 @@ struct CompletedTaskRow {
       Text(this.row.title||$r('app.string.eta_tasks')).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
       this.subtitle()
     }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-  }.width('100%').padding({top:S.Dp12,bottom:S.Dp12}).constraintSize({minHeight:S.Dp44}).enabled(this.rowsEnabled)
+  }.width('100%').padding({top:S.Dp12,bottom:S.Dp12}).constraintSize({minHeight:S.Dp48}).enabled(this.rowsEnabled)
     .onClick(()=>{if(this.rowsEnabled)this.onOpen(this.row);})}
 }
 @Component

@@ -3,5 +3,8 @@
   {"file":"task45-scheduled.json","page":"pages/FoundationPreview"},
   {"file":"task48-cancel-invalid-reopen.json","page":"pages/FoundationPreview"},
   {"file":"task48-personal-in-app.json","page":"pages/PangPersonalRemindersPreview"},
-  {"file":"task48-workspace.json","page":"pages/FoundationPreview"}
+  {"file":"task48-workspace.json","page":"pages/FoundationPreview"},
+  {"file":"task48-completed-history.json","page":"pages/FoundationPreview"},
+  {"file":"task48-capsule-stop.json","page":"pages/FoundationPreview"},
+  {"file":"task48-failed-history.json","page":"pages/FoundationPreview"}
 ]
