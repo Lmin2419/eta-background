@@ -41,7 +41,7 @@ if not sh(f"pidof {pkg}").strip():
         if re.search(r"(DEBUG  |AndroidRuntime|/Qt|/default|ndk_translation|PokerTH|pokerth)", line): say(line[:300])
     raise SystemExit(1)
 sh(f"am force-stop {pkg}")
-path = sh(f"find /data/data/{pkg}/ -name config.xml").split()
+path = sh(f"find /data/data/{pkg}/ /data/local/tmp/play -name config.xml 2>/dev/null").split()
 say("config", path)
 if path:
     raw = adb("exec-out", "cat", path[0]).decode(errors="replace")

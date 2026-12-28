@@ -21,14 +21,10 @@ jobs:
             file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
             sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
             api: 36
-          - name: arm34
+          - name: arm35
             file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
             sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
-            api: 34
-          - name: arm33
-            file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
-            sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
-            api: 33
+            api: 35
           - name: x86
             file: 2.1.8/PokerTH-2.1.8-QML-universal.apk
             sha: a75a13daa1fec6be39cb100fc48613889c64a4379ae845d847a6f5c02bf58800
