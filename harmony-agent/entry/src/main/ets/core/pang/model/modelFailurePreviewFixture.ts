@@ -5,6 +5,7 @@ import { AgentModelFailure } from '../../eta/protocol/agentModelFailure';
 import { array, object } from '../../eta/protocol/providerTypes';
 
 const requests: Record<string, number> = {
+  'limit-48':429,
   'model-failure-402-fixture':402,
   'model-failure-503-fixture':503
 };

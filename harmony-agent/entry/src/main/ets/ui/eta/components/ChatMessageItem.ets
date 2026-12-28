@@ -16,6 +16,7 @@ import { MarkdownBlocks } from '../markdown/MarkdownContent';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography, PangMotion } from '../../../core/eta/pangTokens';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
+import { failureNoticeParts } from '../../../core/pang/chat/terminalModelFailureNotice';
 import { hasRepeatedStopNotice } from '../../../core/pang/chat/stoppedNoticePresentation';
 import { TurnSegment, TurnTextSource } from '../../../core/pang/chat/turnTextSelection';
 import { TurnSelectionContent } from './TurnSelectionContent';
@@ -83,9 +84,36 @@ export struct ChatMessageItem {
   aboutToDisappear():void {this.menuChoice='';this.selectingText=false;clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
-  private noticeDetail():ResourceStr {
-    return hasRepeatedStopNotice(this.message as SystemNoticeMessageUi)?
-      $r('app.string.pang_chat_partial_stop'):this.content();
+  private failureReason(key:string):Resource|undefined {
+    switch(key){
+      case 'limit':return $r('app.string.pang_failure_limit');
+      case 'network':return $r('app.string.pang_failure_network');
+      case 'timeout':return $r('app.string.pang_failure_timeout');
+      case 'outage':return $r('app.string.pang_failure_outage');
+      case 'frame':return $r('app.string.pang_failure_frame');
+      case 'bad_request':return $r('app.string.pang_failure_bad_request');
+      case 'unauthorized':return $r('app.string.pang_failure_unauthorized');
+      case 'billing':return $r('app.string.pang_failure_billing');
+      case 'forbidden':return $r('app.string.pang_failure_forbidden');
+      case 'not_found':return $r('app.string.pang_failure_not_found');
+      case 'too_large':return $r('app.string.pang_failure_too_large');
+      case 'auth':return $r('app.string.pang_failure_auth');
+      case 'context':return $r('app.string.pang_failure_context');
+      default:return undefined;
+    }
+  }
+  private noticeParts():ResourceStr[] {
+    if(hasRepeatedStopNotice(this.message as SystemNoticeMessageUi))return [$r('app.string.pang_chat_partial_stop')];
+    const text=this.content();
+    if(this.message.kind!=='notice'||this.message.code!=='RuntimeFailed')return [text];
+    const parts=failureNoticeParts(text);
+    if(!parts)return [text];
+    const reason=this.failureReason(parts.reason);
+    if(parts.reason&&!reason)return [text];
+    const segments:ResourceStr[]=[$r('app.string.pang_failure_intro')];
+    if(reason)segments.push(' ',reason);
+    if(parts.partial)segments.push(' ',$r('app.string.pang_failure_partial'));
+    return segments;
   }
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
   private timing():string{
@@ -262,8 +290,13 @@ export struct ChatMessageItem {
         Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
       }
       if(this.content()){
-        Text(this.noticeDetail()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
-          .margin({top:this.message.code==='RuntimeFailed'?S.Dp0:S.Dp12})
+        // A failed reply remains readable while the user scrolls. The 48vp
+        // jump button sits 16vp from the right edge, with an 8vp gap.
+        Text(){
+          ForEach(this.noticeParts(),(part:ResourceStr)=>{Span(part)})
+        }.fontSize(this.message.code==='RuntimeFailed'?F.Body2:F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+          .margin({top:this.message.code==='RuntimeFailed'?S.Dp0:S.Dp12,
+            right:this.message.code==='RuntimeFailed'?S.Dp52:S.Dp0})
       }
       if(this.message.code==='RuntimeFailed'&&this.retryConversationId&&this.actionsEnabled){
         Button($r('app.string.action_retry')).constraintSize({minWidth:S.Dp48,minHeight:S.Dp48}).fontSize(F.Body2)

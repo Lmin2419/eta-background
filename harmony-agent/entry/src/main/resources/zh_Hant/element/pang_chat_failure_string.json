@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "pang_failure_intro",
+      "value": "本輪未完成。請檢查連線和設定後再傳送。系統不會自動重複執行。"
+    },
+    {
+      "name": "pang_failure_partial",
+      "value": "已保留收到的部分內容，不代表任務已完成。"
+    },
+    {
+      "name": "pang_failure_limit",
+      "value": "模型介面暫時限流（HTTP 429）。"
+    },
+    {
+      "name": "pang_failure_network",
+      "value": "連線中斷，請檢查網路後重試。"
+    },
+    {
+      "name": "pang_failure_timeout",
+      "value": "模型請求等候逾時（連線或寫入逾時，或讀取回應等候超過 5 分鐘）。"
+    },
+    {
+      "name": "pang_failure_outage",
+      "value": "服務商暫時無法使用，請稍後重試。"
+    },
+    {
+      "name": "pang_failure_frame",
+      "value": "服務傳回的資料不完整，請檢查模型介面再重試。"
+    },
+    {
+      "name": "pang_failure_bad_request",
+      "value": "模型請求參數無效（HTTP 400），請檢查模型設定。"
+    },
+    {
+      "name": "pang_failure_unauthorized",
+      "value": "模型介面驗證失敗（HTTP 401），請檢查 API Key。"
+    },
+    {
+      "name": "pang_failure_billing",
+      "value": "服務商額度不足，請檢查餘額或改用其他模型。"
+    },
+    {
+      "name": "pang_failure_forbidden",
+      "value": "模型介面拒絕存取（HTTP 403），請檢查帳戶與模型權限。"
+    },
+    {
+      "name": "pang_failure_not_found",
+      "value": "找不到模型介面或模型（HTTP 404），請檢查介面位址與模型名稱。"
+    },
+    {
+      "name": "pang_failure_too_large",
+      "value": "請求過大，請縮小圖片或減少附件。"
+    },
+    {
+      "name": "pang_failure_auth",
+      "value": "模型介面驗證失敗，請檢查 API Key。"
+    },
+    {
+      "name": "pang_failure_context",
+      "value": "模型上下文超過容量限制。"
+    }
+  ]
+}

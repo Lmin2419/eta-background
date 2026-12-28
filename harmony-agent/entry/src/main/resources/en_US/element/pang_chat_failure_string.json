@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "pang_failure_intro",
+      "value": "This turn did not finish. Check the connection and settings before sending again. It will not run again automatically."
+    },
+    {
+      "name": "pang_failure_partial",
+      "value": "The partial response was saved. The task may still be incomplete."
+    },
+    {
+      "name": "pang_failure_limit",
+      "value": "The model service is rate limiting requests (HTTP 429)."
+    },
+    {
+      "name": "pang_failure_network",
+      "value": "Connection lost. Check your network and try again."
+    },
+    {
+      "name": "pang_failure_timeout",
+      "value": "The model request timed out while connecting or sending, or after waiting over 5 minutes for a response."
+    },
+    {
+      "name": "pang_failure_outage",
+      "value": "The provider is temporarily unavailable. Try again later."
+    },
+    {
+      "name": "pang_failure_frame",
+      "value": "The provider returned an incomplete response. Check the model endpoint and try again."
+    },
+    {
+      "name": "pang_failure_bad_request",
+      "value": "Invalid request parameters (HTTP 400). Check the model configuration."
+    },
+    {
+      "name": "pang_failure_unauthorized",
+      "value": "Authentication failed (HTTP 401). Check the API key."
+    },
+    {
+      "name": "pang_failure_billing",
+      "value": "The provider quota is exhausted. Check your balance or switch models."
+    },
+    {
+      "name": "pang_failure_forbidden",
+      "value": "Access denied (HTTP 403). Check your account and model permissions."
+    },
+    {
+      "name": "pang_failure_not_found",
+      "value": "Endpoint or model not found (HTTP 404). Check the address and model name."
+    },
+    {
+      "name": "pang_failure_too_large",
+      "value": "The request is too large. Use smaller images or fewer attachments."
+    },
+    {
+      "name": "pang_failure_auth",
+      "value": "Authentication failed. Check the API key."
+    },
+    {
+      "name": "pang_failure_context",
+      "value": "The model’s context window is full."
+    }
+  ]
+}
