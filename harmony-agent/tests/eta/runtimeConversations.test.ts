@@ -324,3 +324,64 @@ test('a 0.9 SQL row that cannot be verified never switches the active table',asy
   assert.equal(retry.legacy.reads,0);
   assert.equal((await sql.query("SELECT payload FROM documents WHERE id='pang_eta_active_v1'"))[0].payload,'1');
 });
+
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { attachmentAlias, attachmentKey } from '../../entry/src/main/ets/core/pang/media/attachmentKeys';
+
+test('0.9 WAL recovery after process death preserves the old rows, archive, attachments and unfinished turn',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'pang-upgrade-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const path=join(root,'assistant.db'),marker=join(root,'inserted');
+  const initial=new RuntimeSql(path);
+  fixture(initial);
+  initial.native.exec('PRAGMA journal_mode=WAL');
+  const empty=chat(0,0),archived=chat(1,127),unfinished=chat(2);
+  archived.archived=true;
+  archived.turns[0].reply='长'.repeat(100000);
+  const key=attachmentKey('00000000-0000-4000-8000-000000000001','导入.md');
+  const dir=join(root,'chat-attachments',archived.id);
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(join(dir,attachmentAlias(key)),'attachment contents');
+  archived.turns[0].attachments=[key];
+  unfinished.turns[0]={...turn(0),status:'running',reply:'上一条已经保存的内容',endedAt:undefined,
+    steps:[{id:'lookup',tool:'web_search',status:'running',startedAt:2}]};
+  const before=[empty,archived,unfinished].map(c=>({id:c.id,payload:JSON.stringify(c)}));
+  const meta=JSON.stringify({version:1,selectedId:unfinished.id});
+  await initial.execute("INSERT INTO documents VALUES('conversation_meta',?)",[meta]);
+  for(const row of before)await initial.execute('INSERT INTO conversations VALUES(?,?)',[row.id,row.payload]);
+  initial.close();
+  const worker=fileURLToPath(new URL('./support/migrationCrash48.ts',import.meta.url));
+  const crash=spawnSync(process.execPath,['--import','tsx',worker,path,marker],{encoding:'utf8',timeout:30000});
+  assert.equal(crash.signal,'SIGKILL',crash.stderr);
+  assert.equal(readFileSync(marker,'utf8'),'64');
+  const sql=new RuntimeSql(path);
+  t.after(()=>sql.close());
+  const assertOriginal=async()=>{
+    assert.deepEqual(await sql.query('SELECT id,payload FROM conversations ORDER BY rowid'),before);
+    assert.equal((await sql.query("SELECT payload FROM documents WHERE id='conversation_meta'"))[0].payload,meta);
+  };
+  await assertOriginal();
+  assert.deepEqual(await sql.query('SELECT id FROM eta_conversations'),[]);
+  assert.deepEqual(await sql.query("SELECT id FROM documents WHERE id='pang_eta_active_v1'"),[]);
+  const {repo,legacy}=fixture(sql);
+  assert.equal(await repo.load(),1);
+  assert.equal(legacy.reads,0);
+  assert.equal(repo.get(empty.id)?.turns.length,0);
+  assert.equal(repo.get(archived.id)?.archived,true);
+  assert.equal(repo.get(archived.id)?.turns[0].reply,archived.turns[0].reply);
+  const restored=repo.get(archived.id)!.turns[0].attachments![0];
+  assert.equal(restored,key);
+  assert.equal(readFileSync(join(dir,attachmentAlias(restored)),'utf8'),'attachment contents');
+  assert.equal(repo.selectedId,unfinished.id);
+  const partial=repo.get(unfinished.id)!.turns[0];
+  assert.equal(partial.reply,unfinished.turns[0].reply);
+  assert.equal(partial.status,'interrupted');
+  assert.equal(partial.steps[0].status,'interrupted');
+  const next=fixture(sql);
+  assert.equal(await next.repo.load(),0);
+  assert.deepEqual(next.repo.snapshot(),repo.snapshot());
+  assert.equal((await sql.query('SELECT COUNT(*) AS n FROM pang_turns'))[0].n,128);
+  await assertOriginal();
+});
