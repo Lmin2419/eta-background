@@ -24,3 +24,11 @@ D5 follows section 6 of docs/45-HANDOVER.md. The three scheduled pages now have 
 `task48-personal-in-app.json` 从首页任务进入，复用正式 `PersonalReminders`，仅将发布、读取和撤销替换为本地内存驱动。覆盖取消新建、无效日期、放弃确认、确认设置、页面重开、放弃撤销、确认撤销与再次重开。原 `FoundationPreview` 未接入此驱动，工具能力断言保持不变。
 
 `tests/device/tasks/task48-personal-device-draft.json` 从安装包首页到同一确认界面，放弃后重启进程，核对没有写入草稿。实际发布使用原 `ScheduledReminder` 和系统授权，不在自动化里操作授权窗口。预览结果不能证明实机权限、后台投递和锁屏提醒。
+
+### D5 第二轮对图
+
+`AgentAppRoot.kt` 第 1912 行将任务页、定时任务列表和详情放在任务工作区，编辑器仍占整页。`AdaptiveWorkspace.kt` 第 32 至 42 行给出两个断点。600 vp 起显示任务列表，840 vp 起另有 80 vp 竖栏。左侧默认宽 312 vp，拖动范围 280 至 360 vp，右侧至少 320 vp。任务线沿用现有 `workspacePaneSizes` 和布局偏好，首页已有的竖栏只保留一份。`task48-workspace.json` 在 840 vp 验证左侧列表、右侧详情、编辑器、竖栏返回聊天和再次打开任务。
+
+四档第一轮对比同一编辑器提交前后的界面树。名称、指令、排期类型和时间输入框在外屏、内屏及深色下各下移 35 px，在双倍字号下各下移 70 px。校验提示改用页面现成的浮层插槽，增加关闭按钮，原有空表单错误和取消检查仍在。
+
+定时任务的日期、Cron、链路、权限、存储和历史失败信息按已知原因匹配三语资源。未知错误不会展示平台的原始内部文本。完成记录始终显示原模型内容，即便文字刚好和旧的报错相同。加载旧记录无需改写用户数据。

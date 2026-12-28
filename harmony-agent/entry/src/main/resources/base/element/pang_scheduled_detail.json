@@ -55,6 +55,10 @@
     {
       "name": "scheduled_summary_cron",
       "value": "Cron %1$s"
+    },
+    {
+      "name": "fold37_resize",
+      "value": "调整列表宽度"
     }
   ]
 }
