@@ -90,5 +90,9 @@
   {
     "file": "model44-picker-original-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model48-protocols-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
