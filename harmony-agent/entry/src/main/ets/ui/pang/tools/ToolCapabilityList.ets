@@ -7,58 +7,11 @@ import { EtaPreferenceRow } from '../../eta/components/EtaPreferenceRow';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 
-class ToolLabel {
-  readonly title:Resource;
-  readonly summary:Resource;
-  readonly icon:Resource;
-  constructor(title:Resource,summary:Resource,icon:Resource){
-    this.title=title;this.summary=summary;this.icon=icon;
-  }
-}
-function toolLabel(name:string):ToolLabel {
-  switch(name){
-    case 'web_search': return new ToolLabel($r('app.string.tool_web_search'),
-      $r('app.string.pang_tool_desc_web_search'),$r('app.media.ic_rounded_search'));
-    case 'web_fetch': return new ToolLabel($r('app.string.tool_fetch_url'),
-      $r('app.string.pang_tool_desc_web_fetch'),$r('app.media.ic_rounded_language'));
-    case 'browser_use': return new ToolLabel($r('app.string.tool_ui_agent_browser_a66bd5'),
-      $r('app.string.pang_tool_desc_browser_use'),$r('app.media.ic_rounded_web_asset'));
-    case 'time_now': return new ToolLabel($r('app.string.pang_tool_local_time'),
-      $r('app.string.pang_tool_desc_time_now'),$r('app.media.ic_rounded_schedule'));
-    case 'system_status': return new ToolLabel($r('app.string.tool_device_status'),
-      $r('app.string.pang_tool_desc_system_status'),$r('app.media.ic_rounded_info'));
-    case 'calendar_draft': return new ToolLabel($r('app.string.tool_ui_calendar_events_970349'),
-      $r('app.string.pang_tool_desc_calendar_draft'),$r('app.media.ic_rounded_calendar_month'));
-    case 'set_reminder': return new ToolLabel($r('app.string.port_reminder_create'),
-      $r('app.string.pang_tool_desc_set_reminder'),$r('app.media.ic_rounded_alarm'));
-    case 'list_reminders': return new ToolLabel($r('app.string.port_reminder_list'),
-      $r('app.string.pang_tool_desc_list_reminders'),$r('app.media.ic_rounded_checklist'));
-    case 'cancel_reminder': return new ToolLabel($r('app.string.port_reminder_cancel'),
-      $r('app.string.pang_tool_desc_cancel_reminder'),$r('app.media.ic_rounded_notifications'));
-    case 'generate_image': return new ToolLabel($r('app.string.tool_generate_image'),
-      $r('app.string.tool_generate_image_description'),$r('app.media.ic_rounded_image'));
-    case 'memory_get': return new ToolLabel($r('app.string.tool_ui_read_memory_979135'),
-      $r('app.string.tool_ui_paged_to_read_or_retrieve_long_term_memory_in_me_88afc4'),$r('app.media.ic_rounded_menu_book'));
-    case 'memory_write': return new ToolLabel($r('app.string.tool_ui_organize_memory_2b08eb'),
-      $r('app.string.tool_ui_partially_update_append_or_clear_long_term_memor_c1bab6'),$r('app.media.ic_rounded_edit_note'));
-    case 'character_memory_get': return new ToolLabel($r('app.string.ui_misc_tool_character_memory_get'),
-      $r('app.string.ui_misc_tool_character_memory_get_desc'),$r('app.media.ic_rounded_notes'));
-    case 'character_memory_write': return new ToolLabel($r('app.string.ui_misc_tool_character_memory_write'),
-      $r('app.string.ui_misc_tool_character_memory_write_desc'),$r('app.media.ic_rounded_edit_note'));
-    case 'file_list': return new ToolLabel($r('app.string.tool_list_directory'),
-      $r('app.string.tool_ui_list_directory_contents_feff30'),$r('app.media.ic_rounded_folder_open'));
-    case 'file_read': return new ToolLabel($r('app.string.tool_read_file'),
-      $r('app.string.pang_tool_desc_file_read'),$r('app.media.ic_rounded_insert_drive_file'));
-    case 'file_write': return new ToolLabel($r('app.string.tool_write_file'),
-      $r('app.string.pang_tool_desc_file_write'),$r('app.media.ic_rounded_edit_note'));
-    case 'file_edit': return new ToolLabel($r('app.string.tool_edit_file'),
-      $r('app.string.pang_tool_desc_file_edit'),$r('app.media.ic_rounded_edit'));
-    case 'file_search': return new ToolLabel($r('app.string.tool_grep_files'),
-      $r('app.string.pang_tool_desc_file_search'),$r('app.media.ic_rounded_manage_search'));
-    case 'file_delete': return new ToolLabel($r('app.string.action_delete'),
-      $r('app.string.pang_tool_desc_file_delete'),$r('app.media.ic_rounded_delete_outline'));
-    default: throw Error('Missing tool label: '+name);
-  }
+export interface ToolLabel {
+  name:string;
+  title:Resource;
+  summary:Resource;
+  icon:Resource;
 }
 function groupTitle(id:ToolGroupId):Resource{
   switch(id){
@@ -73,6 +26,7 @@ function groupTitle(id:ToolGroupId):Resource{
 
 @Component
 struct ToolCard {
+  label:ToolLabel={name:'web_search',title:$r('app.string.tool_web_search'),summary:$r('app.string.pang_tool_desc_web_search'),icon:$r('app.media.ic_rounded_search')};
   entry:ToolEntry={name:'web_search',available:true};
   @Prop checked:boolean=false;
   @Prop isEnabled:boolean=true;
@@ -84,7 +38,7 @@ struct ToolCard {
     }
   }
   @Builder private start(){
-    EtaPreferenceIcon({icon:toolLabel(this.entry.name).icon,optical:true,isEnabled:this.isEnabled,
+    EtaPreferenceIcon({icon:this.label.icon,optical:true,isEnabled:this.isEnabled,
       color:$r('app.color.miuix_on_surface_variant_summary')})
   }
   @Builder private end(){
@@ -95,8 +49,8 @@ struct ToolCard {
       .onChange((v:boolean)=>{this.change(v);})
   }
   build(){
-    EtaPreferenceRow({controlId:'tool-'+this.entry.name,title:toolLabel(this.entry.name).title,
-      summary:this.entry.available?toolLabel(this.entry.name).summary:$r('app.string.pang_tool_desc_not_available'),
+    EtaPreferenceRow({controlId:'tool-'+this.entry.name,title:this.label.title,
+      summary:this.entry.available?this.label.summary:$r('app.string.pang_tool_desc_not_available'),
       hasLeading:true,startAction:()=>{this.start();},hasActions:true,endActions:()=>{this.end();},
       isEnabled:this.isEnabled,onAction:()=>{this.change(!this.checked);}})
       .accessibilityRole(AccessibilityRoleType.SWITCH).accessibilityChecked(this.checked)
@@ -105,6 +59,12 @@ struct ToolCard {
 
 @Component
 export struct ToolCapabilityList {
+  labels:ToolLabel[]=[];
+  private lookup(name:string):ToolLabel{
+    const label=this.labels.find((item:ToolLabel)=>item.name===name);
+    if(!label)throw Error('Missing tool label: '+name);
+    return label;
+  }
   device:ToolAvailability={images:false,reminders:false,memory:false,roles:false,workspace:false};
   @Prop disabled:string[]=[];
   @Prop lost:boolean=false;
@@ -125,7 +85,7 @@ export struct ToolCapabilityList {
     Column(){
       ForEach(group.entries,(entry:ToolEntry,index:number)=>{
         if(index>0){EtaPreferenceDivider()}
-        ToolCard({entry,checked:entry.available&&!this.disabled.includes(entry.name)&&
+        ToolCard({entry,label:this.lookup(entry.name),checked:entry.available&&!this.disabled.includes(entry.name)&&
           !(this.lost&&(entry.name==='web_fetch'||entry.name==='web_search')),
           isEnabled:entry.available&&!this.lost,onChange:(v:boolean)=>{this.change(entry.name,v);}})
       },(entry:ToolEntry)=>entry.name)
