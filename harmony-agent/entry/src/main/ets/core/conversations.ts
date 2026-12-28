@@ -1,6 +1,7 @@
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { copyTurnView, requestPreview } from './eta/storage/runtimeMessagePages';
+import { selectedMessageDeletion,DeleteSelectedResult } from './pang/data/selectedMessageDeletion';
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from './eta/context/agentContextSession';
 import { AgentContextSnapshot, SystemNoticeCode } from './eta/model/conversation';
@@ -23,6 +24,9 @@ export interface ChatStep { id: string; tool: string; status: StepStatus; starte
 export interface ContextUsageSource {profileId:string;contextWindow:number|null}
 export interface ChatSupplement { id:string; text:string }
 export interface ChatTurn {
+  // SQLite retains a private metadata anchor for an unpaired message. These
+  // flags distinguish intentional absence from an incomplete/empty response.
+  deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:ChatSupplement[];
   id: string; request: string; reply: string; status: TurnStatus; mode: ConversationMode;
   modelLabel: string; startedAt: number; endedAt?: number; steps: ChatStep[]; notice: string; reasoning?:string;revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource;
@@ -121,7 +125,13 @@ export function parseConversationValue(value:unknown):ConversationDocument {
           return {id:uniqueId(item.id,ids),text:string(item.text)};
         });
       }
-      turns.push({...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
+      if(t.deletedUser!==undefined||t.deletedAssistant!==undefined){
+        if(t.deletedUser!==undefined&&t.deletedUser!==true||t.deletedAssistant!==undefined&&t.deletedAssistant!==true||
+          t.deletedUser&&t.deletedAssistant||t.mode!=='chat'||t.status!=='completed'||steps.length||
+          t.deletedUser&&(t.request!==''||!t.reply||supplements?.length||Array.isArray(t.attachments)&&t.attachments.length)||
+          t.deletedAssistant&&(t.reply!==''||!t.request||t.reasoning||t.usage||t.contextUsageSource))throw Error('消息缺失标记与内容不符');
+      }
+      turns.push({...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),...(supplements?{supplements}:{}),...(t.contextUsageSource!==undefined?{contextUsageSource:parseContextUsageSource(t.contextUsageSource)}:{}),id:uniqueId(t.id,turnIds),request:string(t.request),reply:string(t.reply),status:t.status as TurnStatus,
         mode:mode(t.mode),modelLabel:string(t.modelLabel),startedAt:time(t.startedAt),endedAt:t.endedAt===undefined?undefined:time(t.endedAt),steps,notice:string(t.notice),reasoning:t.reasoning===undefined?'':string(t.reasoning),revisionOf:t.revisionOf===undefined?'':string(t.revisionOf,128),...(t.usage===undefined?{}:{usage:usageOf(t.usage)}),contextNote:t.contextNote===undefined?'':string(t.contextNote),attachments:Array.isArray(t.attachments)?t.attachments.map(n=>string(n,128)).slice(0,t.attachments.every(n=>typeof n==='string'&&validAttachment(n))?t.attachments.length:5):[]});
     }
     if(c.reasoningOverride!==undefined&&(!REASONING_EFFORTS.includes(c.reasoningOverride as ReasoningEffort)||!c.profileId||!c.preferredModel))throw Error('会话思考档位无效，已保留原文件');
@@ -148,7 +158,10 @@ export function conversationContext(conversation:Conversation,contextWindow:numb
     const request=[turn.request,...(turn.supplements||[]).map(item=>item.text)].join('\n');
     const cost=request.length+reply.length;
     if (contextWindow!==null && size+cost>contextWindow) break;
-    pairs.push([{role:'user',content:request},{role:'assistant',content:reply}]);size+=cost;
+    const messages:Message[]=[];
+    if(!turn.deletedUser)messages.push({role:'user',content:request});
+    if(!turn.deletedAssistant)messages.push({role:'assistant',content:reply});
+    pairs.push(messages);size+=cost;
   }
   return {messages:pairs.reverse().flat(),omittedTurns:completed.length-pairs.length};
 }
@@ -520,6 +533,25 @@ export class ConversationRepository {
       await this.commit(next);return {turnId,context};
     });
   }
+  /** Only explicit speaker IDs may be erased. This operation does not revise,
+   * truncate, retitle or reorder later turns. The repository publishes after
+   * the same transaction has committed the rows, checkpoint and journal. */
+  async deleteSelectedMessages(id:string,ids:readonly string[],expectedRevision:number,
+    stillPresented:()=>boolean):Promise<DeleteSelectedResult>{
+    const requested=ids.slice();
+    return this.queue(async()=>{
+      this.requireLoaded();
+      if(id!==this.selectedId||expectedRevision!==this.contentRevision||!stillPresented())return 'Changed';
+      const next=this.edit(id),c=this.find(next,id);
+      const revised=selectedMessageDeletion(c,requested);
+      if(!revised)return 'Unmapped';
+      c.turns=revised.turns;
+      if(revised.checkpoint)c.modelCheckpoint=revised.checkpoint;
+      else delete c.modelCheckpoint;
+      try{await this.commit(next);}catch(_){return 'WriteFailed';}
+      return 'Saved';
+    });
+  }
   async truncateFrom(id:string,turnId:string):Promise<void>{
     return this.queue(async()=>{this.requireLoaded();const next=this.edit(id),c=this.find(next,id);this.idle(c);
       const index=c.turns.findIndex(t=>t.id===turnId);if(index<0)throw new Error('要删除的轮次不存在');
@@ -591,7 +623,8 @@ export class ConversationRepository {
     const c=this.get(id);if(!c) throw new Error('会话不存在');this.idle(c);
     const lines=['# '+c.title,'','导出时间：'+new Date(this.now()).toISOString(),'','步骤记录不包含原始页面、截图或工具参数。模型回复可能包含它引用的页面内容。',''];
     for(const t of c.turns) {
-      lines.push('## 用户', '', t.request, '', '## 助手 · '+statusLabel(t.status), '', t.reply||'（没有完整回复）', '');
+      if(!t.deletedUser)lines.push('## 用户', '', t.request, '');
+      if(!t.deletedAssistant)lines.push('## 助手 · '+statusLabel(t.status), '', t.reply||'（没有完整回复）', '');
       if(t.notice) lines.push('说明：'+t.notice,'');
       if(t.steps.length) {lines.push('### 执行步骤','');for(const s of t.steps) lines.push('- '+TOOL_LABELS[s.tool]+'：'+({running:'进行中',completed:'执行返回',failed:'失败',interrupted:'结果未确认'}[s.status]));lines.push('');}
       lines.push('模型：'+t.modelLabel+'；模式：'+(t.mode==='chat'?'聊天':'操作手机'),'');

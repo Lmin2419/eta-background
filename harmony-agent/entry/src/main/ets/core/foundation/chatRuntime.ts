@@ -150,7 +150,8 @@ export class FoundationChatRuntime {
         const base=enabled&&this.children?this.children.connect(conversationId,snapshot,this.profiles,
           ()=>new LifecycleTextTransport(this.transport(),()=>this.foreground),
           ()=>conversation.turns.filter(t=>t.status==='completed').flatMap(t=>[
-            {role:'user',content:t.request},{role:'assistant',content:t.reply}
+            ...(t.deletedUser?[]:[{role:'user' as const,content:t.request}]),
+            ...(t.deletedAssistant?[]:[{role:'assistant' as const,content:t.reply}])
           ]),local):local;
         const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         if (stopped) throw new Error('CANCELLED');

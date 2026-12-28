@@ -93,11 +93,11 @@ function checkpoint(chat:Conversation,raw:string):void{
     !['user','assistant'].includes(m.role)||m.contentJson||m.toolCallId||m.toolCallsJson||m.reasoningContent))invalid();
   const sourceTurnIds=chat.turns.map(t=>t.id);
   const snapshot=contextSnapshot(sourceTurnIds[sourceTurnIds.length-1],messages);
-  snapshot.coveredUserTurns=sourceTurnIds.length;
+  snapshot.coveredUserTurns=chat.turns.filter(turn=>!turn.deletedUser).length;
   snapshot.consumedUserTurns=messages.filter(m=>m.role==='user').length;
-  if(snapshot.consumedUserTurns>sourceTurnIds.length)invalid();
+  if(snapshot.consumedUserTurns>snapshot.coveredUserTurns)invalid();
   chat.modelCheckpoint=parseLegacyCheckpoint({version:1,sourceTurnIds,
-    omittedTurns:sourceTurnIds.length-snapshot.consumedUserTurns,snapshot:encodeContextSnapshot(snapshot)});
+    omittedTurns:snapshot.coveredUserTurns-snapshot.consumedUserTurns,snapshot:encodeContextSnapshot(snapshot)});
 }
 
 class Stage {

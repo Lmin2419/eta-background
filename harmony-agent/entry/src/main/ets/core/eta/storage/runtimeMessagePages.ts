@@ -10,7 +10,7 @@ type Query = (sql:string,args:SqlValue[])=>SqlRow[];
 interface Page { conversation:string; index:number; ids:string[] }
 interface Cell { stored:string; resolved?:string }
 interface Body { field:BodyField; read:()=>string }
-interface IndexedTurn { metadata:ChatTurn; fields:Body[] }
+interface IndexedTurn { metadata:ChatTurn; fields:Body[]; replyPreview?:()=>string }
 const indexed=new WeakMap<ChatTurn,IndexedTurn>();
 
 // The repository keeps the turn identities, journal, flags and request previews.
@@ -33,13 +33,20 @@ export function copyTurnView(turn:ChatTurn,copy:(source:ChatTurn)=>ChatTurn,mode
   const entry=indexed.get(turn);
   if(!entry)return copy(turn);
   const result=copy(entry.metadata);
-  if(mode==='owner')indexed.set(result,{metadata:{...result},fields:entry.fields});
+  if(mode==='owner')indexed.set(result,{metadata:{...result},fields:entry.fields,replyPreview:entry.replyPreview});
   for(const field of entry.fields)bind(result,field,mode==='presented');
   return result;
 }
 export function requestPreview(turn:ChatTurn|undefined):string {
   if(!turn)return '';
-  return (indexed.get(turn)?.metadata??turn).request.slice(0,100);
+  const entry=indexed.get(turn);
+  if(!turn.deletedUser)return (entry?.metadata??turn).request.slice(0,100);
+  if(entry?.replyPreview)return entry.replyPreview();
+  // Match SQLite substr's code-point semantics without copying an arbitrarily
+  // long answer or splitting a surrogate pair at the preview boundary.
+  let preview='',count=0;
+  for(const rune of turn.reply){if(count++===100)break;preview+=rune;}
+  return preview;
 }
 
 /** One cache per open database snapshot. Per-conversation page keys contain
@@ -55,6 +62,22 @@ export class RuntimeMessagePages {
     if(!entry){
       entry={metadata:{...turn},fields:[]};
       indexed.set(turn,entry);
+    }
+    if(field==='reply'&&turn.deletedUser){
+      // For the last unpaired answer only. Avoid reading all of its chunks
+      // merely to show the drawer, and leave ordinary cold startup untouched.
+      let cached:string|undefined;
+      entry.replyPreview=():string=>{
+        if(cached!==undefined)return cached;
+        const rows=this.query(
+          "SELECT CASE WHEN substr(content,1,?)=? THEN (SELECT substr(k.content,1,100) FROM agent_text_chunks k "+
+          "WHERE k.ownerTable='conversation_messages' AND k.ownerId=m.id AND k.field='content' AND k.chunkIndex=0) "+
+          "ELSE substr(content,1,100) END AS preview FROM conversation_messages m WHERE id=? AND type='assistant'",
+          [REFERENCE_PREFIX.length,REFERENCE_PREFIX,id]);
+        if(rows.length!==1||typeof rows[0].preview!=='string')throw Error('会话消息已更新，请重新打开');
+        cached=rows[0].preview;
+        return cached;
+      };
     }
     const index=Math.floor(sortIndex/MESSAGE_PAGE_SIZE);
     if(this.page?.conversation!==conversation||this.page.index!==index)this.page={conversation,index,ids:[]};

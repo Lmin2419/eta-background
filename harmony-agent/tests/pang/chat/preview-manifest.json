@@ -82,5 +82,13 @@
   {
     "file": "77-pang-chat-selection-share.json",
     "page": "pages/PangSelectionCopyPreview"
+  },
+  {
+    "file": "78-pang-chat-delete-user.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "79-pang-chat-delete-assistant.json",
+    "page": "pages/FoundationPreview"
   }
 ]

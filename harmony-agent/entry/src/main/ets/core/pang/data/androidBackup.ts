@@ -118,8 +118,16 @@ export function appendBackupMessages(messages:JsonObject[],created:number,result
   for(const message of messages){
     const type=text(message.type).toLowerCase(),content=text(message.content);
     let turn=result[result.length-1];
-    if(type==='user'||!turn){
+    // Android rows are individual speakers. Preserve a gap when a reply
+    // immediately follows a different turn whose question was not deleted.
+    // The explicit marker on our own exported row prevents accidental folding
+    // into a preceding answer even when there are several orphaned messages.
+    const singleAnswer=type==='assistant'&&!!content&&(!turn||turn.deletedAssistant||/^pang-single-assistant-[0-9]+$/.test(text(message.id)));
+    const singleQuestion=type==='user'&&!!content&&/^pang-single-user-[0-9]+$/.test(text(message.id));
+    if(type==='user'||!turn||singleAnswer){
       turn={id:text(message.id),request:'',reply:'',modelLabel:'',status:'completed',startedAt:created,endedAt:created,steps:[],notice:'',mode:'chat'};
+      if(singleAnswer)turn.deletedUser=true;
+      if(singleQuestion)turn.deletedAssistant=true;
       result.push(turn);
     }
     if(type==='user')turn.request=content;
@@ -327,17 +335,17 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
   let messages=0;
   for(const c of chats.conversations){
     let sortIndex=0;
-    const append=(type:string,content:string,fields:JsonObject={}):Promise<void>=>{
+    const append=(type:string,content:string,fields:JsonObject={},single=false):Promise<void>=>{
       const index=messages++;
-      return out.write((index?',':'')+JSON.stringify({id:'message_'+index,conversationId:c.id,sortIndex:sortIndex++,type,content,...fields}));
+      return out.write((index?',':'')+JSON.stringify({id:single?'pang-single-'+type+'-'+index:'message_'+index,conversationId:c.id,sortIndex:sortIndex++,type,content,...fields}));
     };
     for(const t of c.turns){
       const images:string[]=[];
       if(out.image)for(const key of t.attachments||[])if(isChatImage(key))images.push(await out.image(c.id,key,false));
-      await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)});
+      if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
       if(t.reasoning)await append('thinking',t.reasoning);
       for(const step of t.steps)await append('tool','',{toolName:step.tool,toolStatus:step.status,resultSummary:step.detail});
-      if(t.reply)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output});
+      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output},!!t.deletedUser);
       if(t.notice)await append('system',t.notice);
     }
   }

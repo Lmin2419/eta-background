@@ -1,6 +1,15 @@
 {
   "plural": [
     {
+      "name": "chat_delete_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "從本對話與模型歷史中刪除選取的 %1$d 則訊息？其他訊息與既有分支會保留。"
+        }
+      ]
+    },
+    {
       "name": "message_selection_copied",
       "value": [
         {
