@@ -194,10 +194,24 @@ test('legacy automatic title state, first-turn revision and failed durable renam
   const t=await repo.begin(id,'新会话','model','','chat','first-run');
   await repo.finish(id,t.turnId,'completed','done');
   await repo.begin(id,'Edited first message','model','','chat','second-run',t.turnId);
-  assert.equal(repo.get(id)?.title,'新会话');
+  // 安卓 AgentAppState.kt:2233：改写第一句话时，自动来的标题马上换成新的这句。
+  assert.equal(repo.get(id)?.title,'Edited first message');
   const invalid=JSON.parse(storage.raw);invalid.conversations[0].manualTitle='yes';storage.raw=JSON.stringify(invalid);
   const restored=new ConversationRepository(storage,()=> 'unused');await assert.rejects(()=>restored.load());
   assert.equal(storage.raw,JSON.stringify(invalid));
+});
+
+test('rewriting the first message replaces only an automatic title',async()=>{
+  const {repo,id}=await setup();
+  const first=await repo.begin(id,'plan a trip','model','','chat','r1');await repo.finish(id,first.turnId,'completed','ok');
+  await repo.applyGeneratedTitle(id,first.turnId,'plan a trip','Trip plan',()=>true);
+  const again=await repo.begin(id,'plan a trip','model','','chat','r2',first.turnId);await repo.finish(id,again.turnId,'completed','ok');
+  assert.equal(repo.get(id)?.title,'Trip plan'); // 只是重试，标题不动
+  const edited=await repo.begin(id,'plan a meal','model','','chat','r3',again.turnId);await repo.finish(id,edited.turnId,'completed','ok');
+  assert.equal(repo.get(id)?.title,'plan a meal');
+  await repo.rename(id,'My own name');
+  await repo.begin(id,'plan a party','model','','chat','r4',edited.turnId);
+  assert.equal(repo.get(id)?.title,'My own name');
 });
 
 test('long provider model identifiers survive selection, a turn, and reopening without truncation',async()=>{

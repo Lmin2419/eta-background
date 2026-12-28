@@ -5,7 +5,7 @@ import { ModelDraft, copyModelDraft, emptyModelDraft } from './modelForm';
 
 export interface EditorDraft {retained?:true;id:string;text:string;scroll:number;followBottom?:boolean;attachments?:string[]}
 interface PendingDraft { owner:string; id:string; text:string; attachments?:string[] }
-interface DraftDocument {version:1;queue?:PendingDraft[];messages:EditorDraft[];providers:ModelDraft[]}
+interface DraftDocument {version:1;current?:string;queue?:PendingDraft[];messages:EditorDraft[];providers:ModelDraft[]}
 /** Provider secrets are never written to ordinary draft storage. */
 export class DraftRepository {
   private document:DraftDocument={version:1,messages:[],providers:[]};
@@ -39,7 +39,7 @@ export class DraftRepository {
         ids.add(item.id);
       }
     }
-    this.document={version:1,queue:data.queue,messages:data.messages,providers:data.providers.map(p=>({...emptyModelDraft(),...p,customBody:undefined,modelBodies:undefined,apiKey:'',rememberKey:Boolean(p.rememberKey)}))};
+    this.document={version:1,...(typeof data.current==='string'?{current:data.current}:{}),queue:data.queue,messages:data.messages,providers:data.providers.map(p=>({...emptyModelDraft(),...p,customBody:undefined,modelBodies:undefined,apiKey:'',rememberKey:Boolean(p.rememberKey)}))};
     this.readable=true;
   }
   queue(owner:string):QueuedMessageUi[]{
@@ -74,5 +74,13 @@ export class DraftRepository {
     return previous!==this.document.messages.length||hasQueue;
   }
   removeProvider(id:string):void{this.keys.delete(id);this.headers.delete(id);this.document.providers=this.document.providers.filter(p=>p.id!==id);}
+  /** 记下用户正停在哪个对话。没发过消息的新对话不进记录，重开后靠它找回打了一半的字。 */
+  showing(id:string):boolean{if(!id||this.document.current===id)return false;this.document.current=id;return true;}
+  /** 上次停在一个没存过的新对话，而且打了字：重开后把字搬进新开的那个。 */
+  unsent(saved:readonly string[]):EditorDraft|undefined{
+    const id=this.document.current;
+    return id&&!saved.includes(id)?this.document.messages.find(d=>d.id===id&&!!d.text.trim()):undefined;
+  }
+  carry(from:string,to:string):void{for(const d of this.document.messages)if(d.id===from)d.id=to;this.showing(to);}
   flush():Promise<void>{if(!this.readable)return Promise.reject(new Error('原草稿损坏，未覆盖；请先导出诊断后恢复'));const raw=JSON.stringify(this.document);const p=this.tail.then(()=>this.storage.write(raw));this.tail=p.catch(()=>{});return p;}
 }

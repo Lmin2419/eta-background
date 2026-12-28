@@ -199,6 +199,8 @@ export class ConversationRepository {
   /** In-memory identity of the committed document, independent of wall clock. */
   get contentRevision():number{return this.committedRevision;}
   private skipEmpty=false;
+  /** 标题是模型起的（不是用户改的）。和安卓一样只记在内存里。 */
+  private generatedTitles=new Set<string>();
   private hasAttachments:(id:string)=>boolean=()=>false;
   useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
@@ -507,7 +509,7 @@ export class ConversationRepository {
       this.requireLoaded();const next=this.edit(id),chat=next.conversations.find(c=>c.id===id);
       if(!chat||chat.manualTitle||chat.title!==expected||chat.turns[0]?.id!==first||chat.turns[0].status!=='completed'||!title.trim()||!allowed())return;
       chat.title=title.trim().slice(0,40);
-      await this.commit(next);
+      await this.commit(next);this.generatedTitles.add(id);
     });
   }
   async rename(id:string,title:string):Promise<void> {
@@ -545,7 +547,11 @@ export class ConversationRepository {
       const next=this.edit(id),c=this.find(next,id);this.idle(c);
       if(runId && c.turns.some(t=>t.id===runId))throw new Error('运行已经接纳，拒绝重复执行');
       // Revision and admission are one durable write. A failed write leaves the old history intact.
-      if(reviseFromTurnId){const index=c.turns.findIndex(t=>t.id===reviseFromTurnId);if(index<0)throw new Error('要修订的轮次不存在');c.turns=c.turns.slice(0,index);}
+      if(reviseFromTurnId){const index=c.turns.findIndex(t=>t.id===reviseFromTurnId);if(index<0)throw new Error('要修订的轮次不存在');
+        // 改写第一句话：标题如果是自动来的，马上换成新的这句，之后再重新起。
+        const old=c.turns[index].request;
+        if(index===0&&old!==request.trim()&&!c.manualTitle&&!c.story&&(c.title===localConversationTitle(old)||this.generatedTitles.has(id))){c.title=localConversationTitle(request);this.generatedTitles.delete(id);}
+        c.turns=c.turns.slice(0,index);}
       const context=conversationContext(c,contextWindow===undefined&&this.storage.writeChanges?null:contextWindow),turnId=runId||this.id(),now=this.now();
       if(c.turns.some(t=>t.id===turnId))throw new Error('运行已经接纳，拒绝重复执行');
       c.turns.push({id:turnId,request:request.trim(),reply:'',status:'running',mode:requestedMode,modelLabel,startedAt:now,steps:[],notice:'',...(attachments.length?{attachments:attachments.slice()}:{}),...(reviseFromTurnId?{revisionOf:reviseFromTurnId}:{})});

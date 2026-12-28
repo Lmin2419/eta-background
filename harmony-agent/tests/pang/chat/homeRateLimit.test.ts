@@ -41,7 +41,7 @@ test('B7 a 429 is distinct from billing, provider details stay private and cance
   assert.doesNotMatch(JSON.stringify(restored),/模型接口暂时限流|SYNTHETIC PRIVATE BODY MUST NOT DISPLAY/);
   assert.deepEqual(restored.failedRetryNoticeIds,[]);
   assert.equal(restored.input,'');
-  assert.equal(restored.title,prompt);
+  assert.equal(restored.title,'limit-48-retry'); // 改写第一句话，自动来的标题跟着换（安卓 AgentAppState.kt:2233）
 });
 test('B7 native and preview only select the synthetic 429 for the final exact prompt',()=>{
   const root=fileURLToPath(new URL('../../../scripts/pang-ci/native/',import.meta.url));

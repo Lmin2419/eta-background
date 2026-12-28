@@ -488,14 +488,22 @@ export class FoundationController {
     this.busy = true; this.error = ''; this.changed();
     try { await work(); return true; }
     catch (e) { this.error = e instanceof Error ? e.message : '操作未完成'; this.log('ui', '操作未完成', this.error); return false; }
-    finally { this.busy = false; this.changed(); }
+    finally {
+      this.busy = false; this.changed();
+      // 换了对话就记下来，重开时不会翻出用户已经放下的草稿。
+      if (this.ready && this.ports.drafts.showing(this.ports.chats.selectedId)) void this.flush();
+    }
   }
   async initialize(): Promise<void> {
     await this.action(async () => {
       this.initialLoadStarted=true;
       await this.ports.load();
       await this.ports.voicePreferences?.load().catch(()=>{});
-      if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
+      const unsent=this.ready?undefined:this.ports.drafts.unsent(this.ports.chats.conversationIds());
+      if (unsent||!this.ports.chats.selectedId) {
+        const opened=await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
+        if(unsent)this.ports.drafts.carry(unsent.id,opened);
+      }
       if(!this.ready)for(const chatId of this.ports.chats.conversationIds()){
         const restored=this.ports.drafts.queue(chatId).filter(item=>!this.ports.chats.hasRun(chatId,item.id));
         if(restored.length){
@@ -935,6 +943,7 @@ export class FoundationController {
     clearTimeout(this.draftTimer);
     if (!this.isForeground) try { await this.runtime.checkpointActive(); }
     catch (_) { this.log('storage', '后台回复保存未完成'); }
+    this.ports.drafts.showing(this.ports.chats.selectedId);
     try { await this.ports.drafts.flush(); } catch (e) { this.error = '草稿保存失败：' + (e as Error).message; this.log('storage', '草稿保存失败', (e as Error).message); this.changed(); }
   }
   async selectConversation(id: string): Promise<void> {

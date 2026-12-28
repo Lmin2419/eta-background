@@ -189,3 +189,23 @@ test('verified notification selects its conversation and closes pane without sta
   assert.equal(c.snapshot().chat.id,first); assert.equal(c.snapshot().chat.input,'retained');
   assert.equal(c.runtime.active(),false); await c.flush();
 });
+
+test('text typed in a new chat that was never sent is still there after a cold start', async () => {
+  const f = await fixture(); f.chats.useEtaEmptyConversationPolicy();
+  await f.controller.newConversation(); f.controller.draft('half a thought'); await f.controller.flush();
+  let next = 100;
+  const open = async () => {
+    const chats = new ConversationRepository(f.chatStorage, () => 'z' + ++next), drafts = new DraftRepository(f.draftStorage);
+    chats.useEtaEmptyConversationPolicy();
+    // 没发过消息的新对话不进记录，重开后编号是新的。
+    f.chatStorage.raw = '';
+    const controller = new FoundationController({ chats, drafts, profiles: f.profiles, transport: basicIo, uuid: () => 'y' + ++next, load: async () => { await chats.load(); await drafts.load(); } });
+    await controller.initialize(); return { controller, chats, drafts };
+  };
+  const again = await open();
+  assert.equal(again.drafts.message(again.chats.selectedId).text, 'half a thought');
+  // 用户放下这份草稿另开一个之后，重开不能再翻出来。
+  await again.controller.newConversation(); await again.controller.flush();
+  const third = await open();
+  assert.equal(third.drafts.message(third.chats.selectedId).text, '');
+});

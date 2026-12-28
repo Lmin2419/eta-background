@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/model/ConversationTitleGenerator.kt
 // and data/repository/RuntimeConfigRepository.kt @ bc970716. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { ConversationRepository, redactSecrets } from '../../conversations';
+import { localConversationTitle } from '../../eta/presentation/localConversationTitle';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../../profiles';
 import { HttpTransport, OpenAIClient, ModelSettings } from '../../model';
 import { RuntimePreferences, RuntimePreferencesRepository } from '../../eta/runtimePreferences';
@@ -67,7 +68,10 @@ export class ConversationTitles {
   async generate(id:string):Promise<void>{
     const chat=this.chats.get(id),prefs=this.preferences.snapshot();
     if(!chat||chat.manualTitle||chat.turns.length!==1||chat.turns[0].status!=='completed'||prefs.titleEnabled===false)return;
-    const turn=chat.turns[0],snippet=titleSnippet(turn.request,turn.reply);
+    const turn=chat.turns[0];
+    // 已经起过标题的不再重起，只重试回答时标题不变。
+    if(chat.title!==(chat.story?.characterName||localConversationTitle(turn.request)))return;
+    const snippet=titleSnippet(turn.request,turn.reply);
     const models=auxiliaryModels(this.profiles.document.profiles);
     const target=models.find(m=>m.key===prefs.titleModel)||models.find(m=>m.profile.id===chat.profileId&&m.model===turn.modelLabel);
     if(!target||!snippet)return;

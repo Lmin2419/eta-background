@@ -207,8 +207,12 @@ class Phone:
         try: return own_popups(json.loads(out[out.index('{'):]), (self.width, self.height - self.keyboard))
         except ValueError: raise Stop('读不到最前面的窗口，停手') from None
     def hide_keyboard(self):
-        if self.keyboard: self.look('uitest uiInput keyEvent Back >/dev/null; sleep 0.6; ')
-        if self.keyboard: raise Stop('键盘收不起来')
+        # 菜单刚关掉时键盘会晚一点自己回来，所以收完要再看一眼。
+        for _ in range(3):
+            if self.keyboard: self.look('uitest uiInput keyEvent Back >/dev/null; sleep 0.6; ')
+            self.look('sleep 0.8; ')
+            if not self.keyboard: return
+        raise Stop('键盘收不起来')
     def shot(self, target):
         self.sh('rm -f /data/local/tmp/pang.jpeg; snapshot_display -f /data/local/tmp/pang.jpeg'); self.hdc('-t', KEY, 'file', 'recv', '/data/local/tmp/pang.jpeg', str(target))
     def errors(self): return [line[:400] for line in self.sh(f'hilog -x -P {self.pid} > /data/local/tmp/pang.log; grep -aE "FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:" /data/local/tmp/pang.log | head -5').splitlines() if CRASH.search(line)]
