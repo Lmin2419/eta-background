@@ -184,6 +184,11 @@ class MainActivity : ComponentActivity() {
                             launchRequests = launchRequests.copy(islandCalibration = false)
                             intent?.action = null
                         },
+                        openPoker = launchRequests.poker,
+                        onPokerOpened = {
+                            launchRequests = launchRequests.copy(poker = false)
+                            intent?.action = null
+                        },
                         onMcpServerHostOpened = {
                             launchRequests = launchRequests.copy(mcpServerHost = false)
                             intent?.action = null
@@ -322,6 +327,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_COMMON_TASK_ID = "io.github.mangi.eta.extra.COMMON_TASK_ID"
         const val EXTRA_COMMON_TASK_TOKEN = "io.github.mangi.eta.extra.COMMON_TASK_TOKEN"
         const val ACTION_OPEN_ISLAND_CALIBRATION = "io.github.mangi.eta.action.OPEN_ISLAND_CALIBRATION"
+        const val ACTION_OPEN_POKER = "io.github.mangi.eta.action.OPEN_POKER"
         const val ACTION_OPEN_MCP_SERVER_HOST = "io.github.mangi.eta.action.OPEN_MCP_SERVER_HOST"
         /** 运行浮层的结果卡片回到本体：App 发起的 run 带会话 ID，直接打开该会话。 */
         const val ACTION_NEW_CHAT = "io.github.mangi.eta.action.NEW_CHAT"

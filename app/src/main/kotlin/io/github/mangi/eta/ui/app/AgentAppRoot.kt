@@ -39,6 +39,8 @@ import io.github.mangi.eta.ui.app.hub.ProjectsHubTab
 import io.github.mangi.eta.ui.app.hub.SettingsHomeActions
 import io.github.mangi.eta.ui.app.hub.SettingsHomeState
 import io.github.mangi.eta.ui.app.hub.SettingsSearchScreen
+import io.github.mangi.eta.ui.components.rememberPhoneSystem
+import io.github.mangi.eta.ui.screens.poker.PokerIcon
 import io.github.mangi.eta.ui.components.ChatFindHeader
 import io.github.mangi.eta.ui.components.ChatFindState
 import io.github.mangi.eta.ui.components.ChatScrollEdgeTail
@@ -223,6 +225,8 @@ fun AgentAppRoot(
     openMcpServerHost: Boolean = false,
     openIslandCalibration: Boolean = false,
     onIslandCalibrationOpened: () -> Unit = {},
+    openPoker: Boolean = false,
+    onPokerOpened: () -> Unit = {},
     onTerminalOpened: () -> Unit = {},
     onSpeechSettingsOpened: () -> Unit = {},
     onMcpServerHostOpened: () -> Unit = {},
@@ -289,6 +293,12 @@ fun AgentAppRoot(
         if (openIslandCalibration) {
             if (backStack.lastOrNull() != AppRoute.IslandCalibration) backStack.add(AppRoute.IslandCalibration)
             onIslandCalibrationOpened()
+        }
+    }
+    LaunchedEffect(openPoker) {
+        if (openPoker) {
+            if (backStack.lastOrNull() != AppRoute.Poker) backStack.add(AppRoute.Poker)
+            onPokerOpened()
         }
     }
     val navigator = remember(backStack) { AgentNavigator(backStack) }
@@ -897,6 +907,7 @@ fun AgentAppRoot(
                 PangSidebarEntry(icon, label, tab, open)
             }
             val sym = EtaSymbols
+            val phoneIsHarmony = rememberPhoneSystem().harmony
             val sidebarEntries = buildList {
                 if (HubTab.Projects !in hubBarTabs) add(entry(sym.Folder, stringResource(R.string.hub_tab_projects), HubTab.Projects) {
                     hubDrawerOpen = false; hubTab = HubTab.Chat; hubManage.value = true })
@@ -914,6 +925,8 @@ fun AgentAppRoot(
                 add(entry(sym.Contacts, stringResource(R.string.hub_tab_characters), HubTab.Characters) { openTabOr(HubTab.Characters) { pushRoute(AppRoute.Characters) } })
                 add(entry(sym.Terminal, stringResource(R.string.hub_tab_terminal), HubTab.Terminal) { openTabOr(HubTab.Terminal) { pushRoute(AppRoute.Terminal) } })
                 add(entry(sym.Language, stringResource(R.string.eta_browser), null) { hubDrawerOpen = false; openConversationBrowser() })
+                // 后台屏在鸿蒙的卓易通里开不了，那边不放这个入口。
+                if (!phoneIsHarmony) add(entry(PokerIcon, stringResource(R.string.poker_title), null) { hubDrawerOpen = false; pushRoute(AppRoute.Poker) })
                 add(entry(sym.Link, stringResource(R.string.hub_me_mcp), null) { hubDrawerOpen = false; pushRoute(AppRoute.McpServers) })
                 add(entry(sym.Memory, stringResource(R.string.hub_me_models), null) { hubDrawerOpen = false; pushRoute(AppRoute.ModelProviders) })
             }

@@ -28,6 +28,7 @@ internal data class MainActivityLaunchRequests(
     val commonTask: CommonTaskLaunchRequest? = null,
     val mcpServerHost: Boolean = false,
     val islandCalibration: Boolean = false,
+    val poker: Boolean = false,
 ) {
     fun accept(intent: Intent?): MainActivityLaunchRequests = when (intent?.action) {
         MainActivity.ACTION_NEW_CHAT -> MainActivityLaunchRequests(
@@ -36,6 +37,7 @@ internal data class MainActivityLaunchRequests(
         MainActivity.ACTION_OPEN_TERMINAL -> copy(newChat = false, terminal = true, commonTask = null)
         MainActivity.ACTION_OPEN_MCP_SERVER_HOST -> copy(newChat = false, mcpServerHost = true, commonTask = null)
         MainActivity.ACTION_OPEN_ISLAND_CALIBRATION -> copy(newChat = false, islandCalibration = true, commonTask = null)
+        MainActivity.ACTION_OPEN_POKER -> copy(newChat = false, poker = true, commonTask = null)
         MainActivity.ACTION_RUN_COMMON_TASK -> {
             val id = intent.nonBlankExtra(MainActivity.EXTRA_COMMON_TASK_ID)?.takeIf { it.length <= 64 }
             val token = intent.nonBlankExtra(MainActivity.EXTRA_COMMON_TASK_TOKEN)?.takeIf { it.length in 32..64 }
@@ -103,6 +105,7 @@ internal data class MainActivityLaunchRequests(
             putString("common_task_request_id", commonTask?.requestId)
             putBoolean("mcp_server_host", mcpServerHost)
             putBoolean("island_calibration", islandCalibration)
+            putBoolean("poker", poker)
         })
     }
 
@@ -147,6 +150,7 @@ internal data class MainActivityLaunchRequests(
                 } else null,
                 mcpServerHost = saved.getBoolean("mcp_server_host"),
                 islandCalibration = saved.getBoolean("island_calibration"),
+                poker = saved.getBoolean("poker"),
             )
         }
     }

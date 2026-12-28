@@ -1,0 +1,88 @@
+package io.github.mangi.eta.agent.poker
+
+import kotlin.random.Random
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class PokerPlayerTest {
+    private class Desk(var picture: PokerPicture) : PokerScreen {
+        val taps = mutableListOf<Pair<Int, Int>>()
+        var online = false
+        var onTap: (Int, Int) -> Unit = { _, _ -> }
+        private var shown: PokerPicture? = null
+        override fun look(): TableFrame? = if (shown === picture) null else { shown = picture; picture.frame() }
+        override fun tap(x: Int, y: Int) { taps += x to y; onTap(x, y) }
+        override fun offline() = !online
+    }
+
+    private class TimeUp : Exception()
+
+    /** 用假时钟打一段时间。画面在 [change] 里按时间换。 */
+    private fun play(desk: Desk, forMs: Long, scores: MutableList<PokerScore> = mutableListOf(), change: (Long) -> Unit = {}) {
+        var now = 0L
+        val player = PokerPlayer(desk, { PokerStyle.STEADY }, { scores += it }, Random(7), { now }, games = 300, pause = {
+            now += it
+            change(now)
+            if (now >= forMs) throw TimeUp()
+        })
+        try { runBlocking { player.play() } } catch (_: TimeUp) { }
+    }
+
+    private infix fun Pair<Int, Int>.on(box: TableBox) = first in box.left..box.right && second in box.top..box.bottom
+
+    @Test fun foldsRubbishAndTapsAgainWhenTheTapWasLost() {
+        val picture = PokerPicture().hole("2s 7d").pot(300, 200).stack(4000).turn(400)
+        val desk = Desk(picture)
+        play(desk, 1_000)
+        assertEquals(1, desk.taps.size)
+        assertTrue(desk.taps[0] on picture.fold)
+        val again = Desk(picture)
+        val scores = mutableListOf<PokerScore>()
+        val next = PokerPicture().hole("As Ad").pot(30, 0).stack(4000)
+        play(again, 6_000, scores) { if (it > 2_500) again.picture = next } // 第一下没点上，过一会儿再点一次
+        assertEquals(2, again.taps.size)
+        assertEquals(2, scores.last().hands)
+    }
+
+    @Test fun picksASizeBeforeRaising() {
+        val picture = PokerPicture().hole("As Ad").pot(100, 40).stack(4000).turn(40)
+        val desk = Desk(picture)
+        play(desk, 500)
+        assertEquals(2, desk.taps.size)
+        assertTrue(desk.taps[0].second < picture.fold.top && desk.taps[0].second > picture.fold.top - 40 * picture.scale)
+        assertTrue(desk.taps[1] on picture.raise)
+    }
+
+    /** 对手刚加注时游戏会把跟注按钮锁一秒：等它亮起来，不能因为点不了就弃牌。 */
+    @Test fun waitsForALockedCallButton() {
+        val locked = PokerPicture().hole("As Ad").pot(100, 40).stack(4000).turn(40).lockCall()
+        val desk = Desk(locked)
+        val ready = PokerPicture().hole("As Ad").pot(100, 40).stack(4000).turn(40)
+        play(desk, 1_800) { now -> if (now > 1_000) { assertTrue(desk.picture === ready || desk.taps.isEmpty()); desk.picture = ready } }
+        assertTrue(desk.taps.isNotEmpty() && desk.taps.none { it on locked.fold })
+    }
+
+    @Test fun walksFromTheMenuIntoALocalGame() {
+        val menu = PokerPicture().menu()
+        for (row in 0..5) menu.button(30f, 380f + row * 56, 350f)
+        val desk = Desk(menu)
+        val local = PokerPicture().menu().button(12f, 700f, 190f).button(210f, 700f, 190f)
+        desk.onTap = { _, _ -> desk.picture = if (desk.picture === menu) local else PokerPicture().hole("9s 9d").pot(30, 0).stack(5000) }
+        val scores = mutableListOf<PokerScore>()
+        play(desk, 4_000, scores)
+        assertEquals(2, desk.taps.size)
+        assertEquals(listOf(1, 1, 5000), scores.last().let { listOf(it.games, it.hands, it.stack) })
+    }
+
+    @Test fun stopsTheMomentTheGameIsOnline() = stopsWith(PokerTrouble.NETWORK, Desk(PokerPicture().pot(30, 0)).apply { online = true })
+
+    @Test fun givesUpWhenNoTableCanBeFound() = stopsWith(PokerTrouble.LOST, Desk(PokerPicture().menu()))
+
+    private fun stopsWith(trouble: PokerTrouble, desk: Desk) {
+        try { play(desk, 90_000); fail("应当停下") } catch (stopped: PokerStopped) { assertEquals(trouble, stopped.trouble) }
+        assertTrue(desk.taps.isEmpty())
+    }
+}

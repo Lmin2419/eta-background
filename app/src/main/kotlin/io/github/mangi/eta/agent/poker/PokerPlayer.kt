@@ -9,7 +9,7 @@ import kotlinx.coroutines.ensureActive
 /** 打不下去的原因，页面按它说人话。 */
 internal enum class PokerTrouble { NOT_INSTALLED, NO_BACKGROUND, NETWORK, BUSY, TAKEN_OVER, NO_PICTURE, LOST }
 
-internal class PokerStopped(val trouble: PokerTrouble, detail: String = "") : Exception("${trouble.name} $detail".trim())
+internal class PokerStopped(val trouble: PokerTrouble, val detail: String = "") : Exception("${trouble.name} $detail".trim())
 
 /** 打牌用到的那块屏。App 里接后台屏，单测和云端实测各有一份。 */
 internal interface PokerScreen {
@@ -48,6 +48,7 @@ internal class PokerPlayer(
     private val random: Random = Random.Default,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val games: Int = 6_000,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     private data class Spot(val hole: List<Card>, val board: List<Card>, val toCall: Int?, val pot: Int?)
 
@@ -71,28 +72,37 @@ internal class PokerPlayer(
             }
             frame = screen.look() ?: frame
             val looked = clock()
-            if (frame == null) { delay(IDLE_MS); continue }
+            if (frame == null) { pause(IDLE_MS); continue }
             val table = PokerTableReader.read(frame)
             val read = clock()
             if (table.onTable) seenTableAt = read
             when {
-                table.nextHand != null -> { tap(table.nextHand); delay(LOBBY_MS) }
+                table.nextHand != null -> { tap(table.nextHand); pause(LOBBY_MS) }
                 table.myTurn && table.hole.size == 2 -> {
                     notice(table)
                     if (ready(table, read)) act(table, frame, looked - began, read - looked)
                 }
-                read - lobbyAt > LOBBY_MS -> {
-                    if (table.onTable) notice(table)
-                    lobbyAt = read
+                table.onTable && table.hole.size == 2 -> notice(table)
+                read >= lobbyAt -> {
+                    lobbyAt = read + LOBBY_MS
                     val next = PokerLobby.next(frame)
                     if (next != null) {
                         tap(next.box)
-                        if (next.newGame) { lastHole = emptyList(); score = score.copy(games = score.games + 1, startStack = null, stack = null); onScore(score) }
+                        // 开一局要载入一会儿，别在载入时又点一次。
+                        if (next.newGame) { lobbyAt = read + LOADING_MS; newGame() }
                     } else if (read - seenTableAt > LOST_MS) throw PokerStopped(PokerTrouble.LOST)
                 }
             }
-            delay(IDLE_MS)
+            pause(IDLE_MS)
         }
+    }
+
+    /** 上一局打过牌才算换了一局；设置页点第二下「开始」不算。 */
+    private fun newGame() {
+        if (score.games > 0 && score.stack == null) return
+        lastHole = emptyList()
+        score = score.copy(games = score.games + 1, startStack = null, stack = null)
+        onScore(score)
     }
 
     /** 该不该现在就动手：刚点过的等它生效；公共牌还在翻、跟注按钮被游戏锁住时等一下，等久了就按看到的打。 */
@@ -115,7 +125,7 @@ internal class PokerPlayer(
             PokerMove.RAISE -> table.raise
             PokerMove.ALL_IN -> PokerControls.allIn(frame, table)
         } ?: table.call ?: table.fold ?: return
-        if (size != null) { tap(size); delay(SIZE_MS) }
+        if (size != null) { tap(size); pause(SIZE_MS) }
         tap(target)
         actedAt = clock()
         acted = Spot(table.hole, table.board, table.toCall, table.pot)
@@ -126,9 +136,9 @@ internal class PokerPlayer(
     }
 
     private fun decide(table: PokerTable): PokerDecision {
-        val pot = table.pot ?: 0
-        // 跟注金额认不出来时，当成一个底池那么大的下注，宁可少跟。
-        val toCall = table.toCall ?: maxOf(pot, 40)
+        // 跟注金额认不出来时，当成一个底池那么大的下注，宁可少跟；底池认不出来时按跟注的两倍估。
+        val toCall = table.toCall ?: maxOf(table.pot ?: 0, 40)
+        val pot = table.pot ?: (toCall * 2)
         val stack = table.stack ?: score.stack ?: maxOf(toCall * 4, 1_000)
         // 公共牌没认全就不主动加码。
         val spot = PokerSpot(table.hole, table.board, table.opponents ?: DEFAULT_OPPONENTS, pot, toCall, stack,
@@ -151,6 +161,7 @@ internal class PokerPlayer(
         const val IDLE_MS = 50L
         const val SIZE_MS = 90L
         const val LOBBY_MS = 900L
+        const val LOADING_MS = 3_000L
         const val TAP_WAIT_MS = 1_500L
         const val UNSURE_MS = 1_300L
         const val NETWORK_CHECK_MS = 5_000L

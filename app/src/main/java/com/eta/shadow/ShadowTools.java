@@ -346,6 +346,7 @@ public final class ShadowTools {
         for (String k : new String[]{"width", "height", "density"}) {
             if (a.has(k)) req.put(k, a.optInt(k, 0));
         }
+        if (a.optBoolean("offline", false)) req.put("offline", true); // 先断这个应用的网再开，断不掉就不开
         // ④: 没显式指定就让隐藏虚拟屏匹配手机当前分辨率/密度，避免引擎用默认值跟实机对不上
         fillDeviceMetrics(req, a);
         // the engine decides: reuse this package's session, or give it a display of its
@@ -605,6 +606,14 @@ public final class ShadowTools {
                 .put("package", pkg).put("owner", owner);
         return new ShadowTools("user-preview").send(ENGINE_PORT, request.toString(),
                 "preview_input".equals(command) ? 35000 : "preview_foreground".equals(command) ? 6000 : 3000);
+    }
+
+    /**
+     * 自己盯着画面看结果的快循环（德州模式）用：开屏、取帧、点一下，一问一答，
+     * 不走模型工具那一层的观察、等待和提示。不对模型开放。
+     */
+    public JSONObject direct(String command, JSONObject arguments) throws Exception {
+        return new JSONObject("launch".equals(command) ? open(arguments) : eng(command, arguments));
     }
 
     public void keepAlive() {

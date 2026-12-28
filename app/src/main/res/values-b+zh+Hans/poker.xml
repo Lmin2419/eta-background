@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="poker_title">德州扑克</string>
+    <string name="poker_start">开始打牌</string>
+    <string name="poker_stop">停止</string>
+    <string name="poker_idle">PANG 会在后台屏打开 PokerTH，和游戏自带的电脑对手打。打牌时手机照常用。</string>
+    <string name="poker_opening">正在开桌…</string>
+    <string name="poker_playing">正在打牌</string>
+    <string name="poker_style">打法</string>
+    <string name="poker_style_steady">稳健</string>
+    <string name="poker_style_balanced">均衡</string>
+    <string name="poker_style_aggressive">激进</string>
+    <string name="poker_style_steady_note">只玩好牌，不吓唬人，没把握就弃牌。</string>
+    <string name="poker_style_balanced_note">有好牌就加注，偶尔吓唬一下对手。</string>
+    <string name="poker_style_aggressive_note">玩得多、下得大、吓唬得多，输赢起伏也大。</string>
+    <string name="poker_style_live">打牌途中也能换，下一次出手就生效。</string>
+    <string name="poker_record">这一场</string>
+    <string name="poker_hands">打了几手</string>
+    <string name="poker_hands_value">%1$d 手 · 出手 %2$d 次</string>
+    <string name="poker_chips">筹码</string>
+    <string name="poker_chips_value">%1$d → %2$d</string>
+    <string name="poker_last">刚才那一手</string>
+    <string name="poker_last_value">%1$s · 胜率 %2$d%% · %3$s</string>
+    <string name="poker_speed">速度</string>
+    <string name="poker_speed_value">平均 %1$d 毫秒，最慢 %2$d 毫秒。刚才：看画面 %3$d、认牌 %4$d、算牌 %5$d、点击 %6$d 毫秒。</string>
+    <string name="poker_move_fold">弃牌</string>
+    <string name="poker_move_check">过牌</string>
+    <string name="poker_move_call">跟注</string>
+    <string name="poker_move_raise">加注</string>
+    <string name="poker_move_all_in">全下</string>
+    <string name="poker_prepare">开始之前</string>
+    <string name="poker_game">PokerTH 2.1.12</string>
+    <string name="poker_game_installed">已安装</string>
+    <string name="poker_game_download">还没安装。点这里打开官方下载页，下 arm64-v8a 那个。</string>
+    <string name="poker_background">后台屏</string>
+    <string name="poker_background_note">需要 Root 或无线调试。点这里检查权限。</string>
+    <string name="poker_offline_note">开局前 PANG 会先断掉这款游戏的网，打完再恢复，所以只会和电脑对手打。系统不支持只断一个应用时，先开飞行模式再开始。打牌不用大模型，不花额度。</string>
+    <string name="poker_trouble_not_installed">还没安装 PokerTH。</string>
+    <string name="poker_trouble_background">后台屏没打开。检查权限后再试。</string>
+    <string name="poker_trouble_network">没能断开这款游戏的网，所以没有继续打。打开飞行模式、关掉 Wi-Fi 后再开始。</string>
+    <string name="poker_trouble_busy">别的任务正在用 PokerTH，等它结束再试。</string>
+    <string name="poker_trouble_taken_over">游戏离开了后台屏，已停止打牌。</string>
+    <string name="poker_trouble_picture">一直读不到游戏画面，已停止打牌。</string>
+    <string name="poker_trouble_lost">没找到牌桌。先自己打开 PokerTH，关掉弹出的提示，再试一次。</string>
+    <string name="poker_notice_title">正在打德州扑克</string>
+    <string name="poker_notice_text">%1$d 手 · 筹码 %2$d</string>
+</resources>

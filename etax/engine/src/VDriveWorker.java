@@ -1085,6 +1085,7 @@ class VDriveWorker implements VDrive.Worker {
             case "launch": return launch(req);
             case "tap": return tap(req);
             case "quicktap": return quickTap(req);
+            case "offline_state": return new JSONObject().put("ok", true).put("offline", VDrive.offline.holds(launchedPkg));
             case "press": return press(req);
             case "drag": return drag(req);
             case "swipe": return swipe(req);
@@ -2577,6 +2578,9 @@ class VDriveWorker implements VDrive.Worker {
         int quality = req.optInt("quality", 80);
 
         if (fr.image == null) return fail("NO_FRAME", "display has not produced a frame yet; retry in ~100ms");
+        // 画面没变就不再压一次图：盯着牌桌看的快循环一秒要问十几次。
+        if (inline && req.optString("since").equals(sdid + ":" + fr.receivedAt + ":" + frameOk))
+            return new JSONObject().put("ok", true).put("unchanged", true);
         DisplayGeometry geometry = geometry(sdid);
         if (fr.geometry == null || !geometry.matches(fr.geometry.json())) {
             fr.close(); lastScreenshot = null;

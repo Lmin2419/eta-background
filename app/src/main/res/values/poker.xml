@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="poker_title">Texas Hold’em</string>
+    <string name="poker_start">Start playing</string>
+    <string name="poker_stop">Stop</string>
+    <string name="poker_idle">PANG opens PokerTH on a background screen and plays against its computer opponents. You can keep using the phone.</string>
+    <string name="poker_opening">Opening the table…</string>
+    <string name="poker_playing">Playing</string>
+    <string name="poker_style">Playing style</string>
+    <string name="poker_style_steady">Steady</string>
+    <string name="poker_style_balanced">Balanced</string>
+    <string name="poker_style_aggressive">Aggressive</string>
+    <string name="poker_style_steady_note">Plays few hands, never bluffs and folds when unsure.</string>
+    <string name="poker_style_balanced_note">Bets good hands and bluffs now and then.</string>
+    <string name="poker_style_aggressive_note">Plays more hands, bets bigger and bluffs more. Wins and losses swing more.</string>
+    <string name="poker_style_live">You can change this mid-game. It applies from the next move.</string>
+    <string name="poker_record">This session</string>
+    <string name="poker_hands">Hands played</string>
+    <string name="poker_hands_value">%1$d hands · %2$d decisions</string>
+    <string name="poker_chips">Chips</string>
+    <string name="poker_chips_value">%1$d → %2$d</string>
+    <string name="poker_last">Last move</string>
+    <string name="poker_last_value">%1$s · win chance %2$d%% · %3$s</string>
+    <string name="poker_speed">Speed</string>
+    <string name="poker_speed_value">Average %1$d ms, slowest %2$d ms. Last move: look %3$d, read cards %4$d, think %5$d, tap %6$d ms.</string>
+    <string name="poker_move_fold">folded</string>
+    <string name="poker_move_check">checked</string>
+    <string name="poker_move_call">called</string>
+    <string name="poker_move_raise">raised</string>
+    <string name="poker_move_all_in">went all in</string>
+    <string name="poker_prepare">Before you start</string>
+    <string name="poker_game">PokerTH 2.1.12</string>
+    <string name="poker_game_installed">Installed</string>
+    <string name="poker_game_download">Not installed. Tap to open the official download page and get the arm64-v8a file.</string>
+    <string name="poker_background">Background screen</string>
+    <string name="poker_background_note">Needs root or wireless debugging. Tap to check permissions.</string>
+    <string name="poker_offline_note">PANG cuts this game’s network before opening it and restores it afterwards, so it only ever plays the computer. If your system cannot cut one app off, turn on airplane mode first. No AI model is used and nothing is charged.</string>
+    <string name="poker_trouble_not_installed">PokerTH is not installed.</string>
+    <string name="poker_trouble_background">The background screen could not open. Check permissions and try again.</string>
+    <string name="poker_trouble_network">The game’s network could not be cut, so PANG did not play. Turn on airplane mode, turn off Wi-Fi, then start again.</string>
+    <string name="poker_trouble_busy">Another task is using PokerTH. Try again when it finishes.</string>
+    <string name="poker_trouble_taken_over">The game left the background screen, so playing stopped.</string>
+    <string name="poker_trouble_picture">The game screen could not be read, so playing stopped.</string>
+    <string name="poker_trouble_lost">PANG could not find the table. Open PokerTH once, close any pop-up, then try again.</string>
+    <string name="poker_notice_title">Playing Texas Hold’em</string>
+    <string name="poker_notice_text">%1$d hands · %2$d chips</string>
+</resources>

@@ -40,7 +40,13 @@ public class OfflineGuardTest {
         OfflineGuard guard = new OfflineGuard(phone, marker(), () -> false);
         assertTrue(guard.cut(GAME));
         assertTrue(phone.chain && phone.denied.contains(GAME));
+        assertTrue(guard.holds(GAME));
+        assertFalse(guard.holds("com.other.app"));
+        phone.denied.clear(); // 用户或别的工具把网打开了
+        assertFalse(guard.holds(GAME));
+        phone.denied.add(GAME);
         guard.restore();
+        assertFalse(guard.holds(GAME));
         assertFalse(phone.chain || phone.denied.contains(GAME) || Files.exists(marker()));
         int before = phone.commands.size();
         guard.restore();

@@ -5,8 +5,8 @@ import java.nio.file.*;
 /**
  * 打开应用之前先断掉「这一个应用」的网，会话结束再恢复；断不掉就不让它启动。
  *
- * 安卓 13 起系统有按应用的断网开关（connectivity 的 chain3），shell 和 Root 都能用，重启手机自动失效。
- * 更老的系统只有 Root 能做，用 iptables。断了谁的网写在一个小文件里：引擎中途被杀，下次启动先恢复。
+ * 安卓 15、16 实测系统有按应用的断网开关（connectivity 的 chain3），shell 和 Root 都能用，重启手机自动失效。
+ * 没有这个开关的系统（实测安卓 14 就没有）只有 Root 能做，用 iptables。断了谁的网写在一个小文件里：引擎中途被杀，下次启动先恢复。
  */
 final class OfflineGuard {
     interface Shell { String run(String command) throws Exception; }
@@ -46,6 +46,14 @@ final class OfflineGuard {
         if (isCut(pkg, chain)) return true;
         restore();
         return false;
+    }
+
+    /** 现在是不是还断着这个应用的网。 */
+    synchronized boolean holds(String pkg) throws Exception {
+        String[] saved;
+        try { saved = new String(Files.readAllBytes(marker), StandardCharsets.UTF_8).trim().split(" "); }
+        catch (IOException none) { return false; }
+        return saved.length == 2 && saved[0].equals(pkg) && isCut(pkg, !saved[1].equals("iptables"));
     }
 
     private boolean isCut(String pkg, boolean chain) throws Exception {

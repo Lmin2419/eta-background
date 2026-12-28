@@ -281,7 +281,7 @@ class ScreenMatrixTest {
         val catalog = CommunityCatalogRepository.loadLocal(app).providers.first()
         val routes = listOf(AppRoute.Home, AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
             AppRoute.ModelProviders, AppRoute.CommunityCatalog, AppRoute.ModelPresets, AppRoute.ConversationTitleSettings,
-            AppRoute.ContextCompactionSettings, AppRoute.IslandCalibration, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings,
+            AppRoute.ContextCompactionSettings, AppRoute.IslandCalibration, AppRoute.Poker, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings,
             AppRoute.Tools, AppRoute.WebToolsSettings, AppRoute.McpServers, AppRoute.Subagents, AppRoute.SystemEnhance,
             AppRoute.Permissions, AppRoute.ActionSafety, AppRoute.ActionTimeline, AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics,
             AppRoute.Usage, AppRoute.DataBackup, AppRoute.SpeechSettings, AppRoute.SpeechRecognition, AppRoute.SpeechSynthesis,

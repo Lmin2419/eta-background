@@ -321,7 +321,8 @@ internal class BackgroundScreenTools(
         private val observationPool = Executors.newCachedThreadPool { runnable ->
             Thread(runnable, "eta-screen-observe").apply { isDaemon = true }
         }
-        private val sharedLeases = ScreenLeaseRegistry()
+        /** 整个 App 共用一份：聊天任务和德州模式不会同时占用同一个应用。 */
+        internal val sharedLeases = ScreenLeaseRegistry()
         private val maintenance = Executors.newScheduledThreadPool(3) { runnable ->
             Thread(runnable, "eta-screen-maintenance").apply { isDaemon = true }
         }

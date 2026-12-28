@@ -110,7 +110,7 @@ open class PageCrawlTest {
         AppRoute.ModelProviderNew(NewProviderType.Anthropic), AppRoute.ModelProviderNew(NewProviderType.Gemini),
         AppRoute.ModelProviderNew(NewProviderType.Custom),
         AppRoute.CommunityCatalog, AppRoute.ModelPresets, AppRoute.ConversationTitleSettings,
-        AppRoute.ContextCompactionSettings, AppRoute.IslandCalibration, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings)
+        AppRoute.ContextCompactionSettings, AppRoute.IslandCalibration, AppRoute.Poker, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings)
 
     @Test fun detailsWithLocalContent() {
         val app = RuntimeEnvironment.getApplication()
