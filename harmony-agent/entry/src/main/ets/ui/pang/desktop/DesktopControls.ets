@@ -1,4 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/DesktopSessionControls.kt @ bc97071
+import { EtaTextButton } from '../../eta/components/EtaControls';
+import { EtaDialogContent } from '../../eta/components/EtaDialogs';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
@@ -6,6 +8,29 @@ import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermis
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { renderKey } from '../../../core/eta/renderKey';
+
+@CustomDialog
+struct DesktopControlDialog {
+  controller?:CustomDialogController;
+  permission:boolean=false;
+  confirm:()=>void=()=>{};
+  @Builder private actions(){
+    Column({space:S.Sm}){
+      EtaTextButton({text:this.permission?$r('app.string.desktop_permission_full_confirm'):$r('app.string.desktop_goal_clear'),
+        controlId:'desktop-change-confirm',destructive:true,fill:true,
+        onAction:():void=>{this.controller?.close();this.confirm();}})
+      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'desktop-change-cancel',fill:true,
+        onAction:():void=>{this.controller?.close();}})
+    }.width('100%')
+  }
+  build(){
+    EtaDialogContent({
+      title:this.permission?$r('app.string.desktop_permission_full_confirm_title'):$r('app.string.desktop_goal_clear_confirm_title'),
+      summary:this.permission?$r('app.string.desktop_permission_full_confirm_body'):$r('app.string.desktop_goal_clear_confirm_body'),
+      content:()=>{this.actions();}
+    }).margin(S.Lg)
+  }
+}
 
 interface ControlCaption {value:ResourceStr}
 interface ControlToggle {label:Resource;value:boolean;pending:boolean;action:(on:boolean)=>void}
@@ -25,27 +50,31 @@ export struct DesktopControls {
   @State private gap:boolean=false;
   private poll:number=-1;
   private generation:number=0;
+  private changeDialog:CustomDialogController|undefined;
 
   aboutToAppear():void{if(this.features.includes('jobs'))void this.client?.jobs();}
-  aboutToDisappear():void{clearTimeout(this.poll);this.generation++;}
+  aboutToDisappear():void{
+    this.changeDialog?.close();this.changeDialog=undefined;
+    clearTimeout(this.poll);this.generation++;
+  }
   private selectPermission(value:string):void{
     if(!needsPermissionConfirmation(value)){void this.client?.permission(value);return;}
-    const id=this.client?.snapshot().sessionId;
-    this.getUIContext().showAlertDialog({
-      title:$r('app.string.desktop_permission_full_confirm_title'),message:$r('app.string.desktop_permission_full_confirm_body'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.desktop_permission_full_confirm'),fontColor:$r('app.color.miuix_error'),
-        action:()=>{if(id&&this.client?.snapshot().sessionId===id)void this.client?.permission(value,true);}}
-    });
+    this.confirmChange(value);
   }
-  private clearGoal():void{
-    const id=this.client?.snapshot().sessionId;
-    this.getUIContext().showAlertDialog({
-      title:$r('app.string.desktop_goal_clear_confirm_title'),message:$r('app.string.desktop_goal_clear_confirm_body'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.desktop_goal_clear'),fontColor:$r('app.color.miuix_error'),
-        action:()=>{if(id&&this.client?.snapshot().sessionId===id)void this.client?.goal('clear');}}
+  private confirmChange(preset?:string):void{
+    const client=this.client,id=client?.snapshot().sessionId;
+    if(!client||!id||!this.ready)return;
+    // The sheet owns its confirmation. Cancelling leaves the user on the
+    // same controls and cannot dismiss the sheet underneath the dialog.
+    this.changeDialog=new CustomDialogController({
+      builder:DesktopControlDialog({permission:preset!==undefined,confirm:():void=>{
+        if(this.client!==client||!this.ready||client.snapshot().sessionId!==id)return;
+        if(preset!==undefined)void client.permission(preset,true);
+        else void client.goal('clear');
+      }}),
+      customStyle:true,closeAnimation:{duration:0}
     });
+    this.changeDialog.open();
   }
   private async saveGoal():Promise<void>{
     const action=this.controls.goal&&this.controls.goal.phase!=='complete'?'edit':'create';
@@ -141,7 +170,7 @@ export struct DesktopControls {
           .onClick(()=>{this.editing=true;this.objective=this.controls.goal?.objective||'';})
         Button($r('app.string.desktop_goal_clear'))
           .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.miuix_error')).constraintSize({minHeight:S.MinTouchTarget})
-          .onClick(()=>this.clearGoal())
+          .onClick(()=>this.confirmChange())
       }.enabled(this.ready)
     }else{
       this.caption({value:$r('app.string.desktop_goal_summary')})
