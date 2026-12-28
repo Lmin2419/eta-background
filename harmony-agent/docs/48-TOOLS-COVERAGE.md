@@ -11,12 +11,26 @@
 - tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
+## 用户技能分享
+
+- skillTransfer.test.ts 按安卓上限验证 12 KiB 的离线链接、规范编码、二进制资源和审批前后的目录。设置页只对用户审核过、完整保留的单技能包提供复制链接。仓库安装、旧版只留文本的技能和含未审核文件的压缩包没有分享入口。
+- tools48-skill-link.json 从首页进入技能管理，验证粘贴、错误反馈、取消、重开和返回。链接来自输入框，不后台读取剪贴板。大包导出和系统二维码图片选择尚未接入。安卓 CharacterQr 使用 ZXing。公开 OpenHarmony API 26 的 QRCode 组件只负责显示，超过 512 个字符会直接截断。当前不生成不完整的二维码，也未引入新的解码依赖。
+
 ## 从首页进入 MCP
 
 - tools48-mcp-confirm.json 通过工具与扩展进入本地服务，核对启用前后端口及敏感操作的可用性、重置确认取消、两次返回重开。仅监听回环的正式实现另有自动测试。
 - tools48-mcp-saved.json 通过内存中的真实 MCP 客户端和服务端保存两项工具并进入详情，切换服务器，返回重开，取消删除。
 - tools48-mcp-refresh.json 与 mcpSavedRefresh.test.ts 从停用的空目录进入，点击刷新工具，再次进入后核对列表。刷新不自动启用服务器和工具，断网保留旧目录。预览只用内存数据，未连接外部服务器。
 - tools48-mcp-add.json 与 mcpAdd.test.ts 在新增页切换不需要、令牌和浏览器授权。名称和地址在切换时保留，未选令牌时不发送已填的令牌。检查地址报错、取消后清空、发现工具、保存和重开。预览只在内存中发现示例目录，浏览器授权在正式应用使用系统入口。原生公开客户端的高级选项仅提供客户端 ID。
+
+## 浏览器调用与网页失败
+
+- browserContracts.test.ts 核对滚动后面的无效点击坐标会在第一步之前拒绝，审批和网页脚本均不触发。取消旧页面的读取时，停止余下操作，下一页仍能读取。
+- 同一文件覆盖主文档加载失败、迟到的旧页面与子资源报错、同网址重试。ArkWeb 回调只在当前主文档失败时显示提示，失败后的结束回调不会把错误页保存为最近站点。
+
+## 原生接口异常
+
+- nativeToolErrors.test.ts 以离线替身触发 ArkWeb 导航、脚本、截图、像素释放，以及技能文件打开、读取、短读和关闭失败。核对错误不带文件 URI、脚本参数或网页正文，切换面板或旋转后不展示旧截图，关闭旧视图不会影响当前页面。模拟接口测试不替代手机上的真实浏览器和文件选择器。
 
 ## 逐组核对
 
@@ -47,14 +61,14 @@
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
 | browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
 | browser/BrowserEngine20Test | 待逐项核对 | toolRoundTrip.test.ts 可测网页打开、读取、输入、点击和网页截图。未等同设备 WebView 全套测试。 |
-| browser/BrowserMergeContractTest | browserActions.test.ts |  |
+| browser/BrowserMergeContractTest | browserActions.test.ts、browserContracts.test.ts | 核对八种单步的实际注册和逐步验参，拒绝批中再嵌套批。顶层采用独立的 browser_batch 接口。 |
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
 | browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
 | browser/BrowserSessionRegistryTest | browserPanelState.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
 | skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
 | skill/PublicGitHubSkillSourceTest | publicGitHubSkillSource.test.ts | 公开来源用合成响应验证。仅启用 skill-installer 后经确认读取，固定提交，压缩包只在内存中复核，不使用账号。遇到限流直接告知等待时间，不再走其他下载通道。 |
-| skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts | 已测本地包复核和安装。分享链接及带资源的安装包导出另列。 |
+| skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts、skillTransfer.test.ts | 已测本地包审核、重开、离线链接分享、带资源的安装包转存和导入。 |
 | skill/SkillRecoveryJournalTest | skillRecovery.test.ts、skillResources.test.ts |  |
 | skill/SkillResourceReaderTest | skillResources.test.ts |  |
 | skill/SkillRuntimeTest | skillRetirement.test.ts、skillRuntime.test.ts | 新清单移除旧内置技能时归档原目录，保留同名用户技能。测试使用安卓两项清单验证升级，保留鸿蒙随包交付的三项和原测试。 |
@@ -112,7 +126,6 @@
 
 ### browser/BrowserMergeContractTest
 
-- catalogActionsMatchEngineActionsAndBatchStaysTopLevelOnly
 - batchStepsAcceptSnapshotRefsAndNewEngineActions
 - selectorBasedSnapshotScriptsResolveOpenShadowPaths
 - companionPaneUsesChatAreaWidthSoTheDockedConversationListDoesNotSqueezeChat
@@ -143,10 +156,6 @@
 - inspect falls back to git smart http and codeload archive on api rate limit and reuses staged zip
 - close deletes unused staged fallback archive
 - git smart http resolves annotated tag peeled commit and maps 401 to not found
-
-### skill/SkillPackageInstallerTest
-
-- installedSkillExportsWithAssetsAndImportsFromTheReviewedLink
 
 ### skill/SkillTransferImageTest
 

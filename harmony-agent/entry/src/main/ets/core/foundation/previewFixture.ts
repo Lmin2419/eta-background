@@ -5,6 +5,7 @@ import { WorkspaceFiles } from '../pang/tools/workspaceFiles';
 import { Subagents } from '../pang/tools/subagents';
 import {CloudSpeechStore} from '../speech/cloudSpeech';
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
+import { UserSkills } from '../pang/tools/userSkills';
 import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
@@ -183,6 +184,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
+    userSkills:new UserSkills(memory(),async()=>null),
     images:previewImageStudio(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),
     workspace:new WorkspaceFiles({

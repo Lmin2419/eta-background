@@ -35,11 +35,18 @@ export class BrowserHost implements BrowserPort {
   invalidate():void{this.revision++;this.tools.invalidate();}
   async navigate(url:string):Promise<void>{
     if(!this.ready())throw new Error('浏览器已关闭');
-    this.invalidate();this.controller.loadUrl(url);
+    this.invalidate();
+    try{this.controller.loadUrl(url);}
+    catch(_){throw new Error('BROWSER_NAVIGATION_FAILED');}
   }
   async snapshot():Promise<string>{
     const expected=this.revision;
     return captureVisiblePage(()=>this.capture(),()=>this.ready()&&this.revision===expected);
+  }
+  private async releasePixel(pixel?:image.PixelMap):Promise<void>{
+    if(!pixel)return;
+    try{await pixel.release();}
+    catch(_){/* Late callbacks can refer to a pixel map already released by ArkWeb. */}
   }
   private async capture():Promise<string|null>{
     const pixel=await new Promise<image.PixelMap>((resolve,reject)=>{
@@ -48,12 +55,12 @@ export class BrowserHost implements BrowserPort {
       try{
         this.controller.webPageSnapshot({id:util.generateRandomUUID(),size:{width:this.width+'px',height:this.height+'px'}},(error,result)=>{
           clearTimeout(timer);
-          if(settled){void result?.imagePixelMap?.release();return;}
+          if(settled){void this.releasePixel(result?.imagePixelMap);return;}
           settled=true;
-          if(error||!result.status||!result.imagePixelMap){void result?.imagePixelMap?.release();reject(new Error('网页截图不可用'));}
+          if(error||!result?.status||!result.imagePixelMap){void this.releasePixel(result?.imagePixelMap);reject(new Error('网页截图不可用'));}
           else resolve(result.imagePixelMap);
         });
-      }catch(e){clearTimeout(timer);settled=true;reject(e as Error);}
+      }catch(_){clearTimeout(timer);settled=true;reject(new Error('BROWSER_CAPTURE_FAILED'));}
     });
     try{
       const info=await pixel.getImageInfo();
@@ -69,11 +76,20 @@ export class BrowserHost implements BrowserPort {
         const bytes=await packer.packToData(pixel,{format:'image/png',quality:90});
         return 'data:image/png;base64,'+new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));
       }finally{await packer.release();}
-    }finally{await pixel.release();}
+    }catch(_){
+      throw new Error('BROWSER_CAPTURE_FAILED');
+    }finally{await this.releasePixel(pixel);}
   }
   async script(code:string):Promise<string>{
     if(!this.ready())throw new Error('浏览器不可用');
-    const revision=this.revision,result=await this.controller.runJavaScript(code);
+    const revision=this.revision;
+    let result:string;
+    try{result=await this.controller.runJavaScript(code);}
+    catch(_){
+      // ArkWeb may include script arguments or page text in an exception.
+      // A failed action is never replayed by the host.
+      throw new Error('BROWSER_ACTION_FAILED');
+    }
     if(!this.ready()||revision!==this.revision)throw new Error('浏览器已关闭或网页已变化');
     return result;
   }

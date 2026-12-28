@@ -50,3 +50,8 @@ mcp_auth_method
 mcp_auth_mode_none
 mcp_auth_mode_bearer
 mcp_oauth_advanced_options
+skill_transfer_share
+skill_transfer_paste
+skill_transfer_link
+skill_transfer_failed
+skill_package_preview

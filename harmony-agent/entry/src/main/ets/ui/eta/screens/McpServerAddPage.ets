@@ -3,7 +3,7 @@
 import { FoundationController } from '../../../core/foundation/controller';
 import { McpUiState, emptyMcpState } from '../../../core/eta/mcp/mcpUiStore';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
-import { MiuixDialogActions } from '../components/EtaDialogs';
+import { EtaTextButton } from '../components/EtaControls';
 import { EtaArrowPreference } from '../components/EtaPreferenceRow';
 import { MiuixBackButton } from '../components/MiuixBackButton';
 import { mcpNotice } from './McpDialogs';
@@ -65,7 +65,7 @@ export struct McpServerAddPage {
     Stack({ alignContent: Alignment.Start }) {
       TextInput({ text: this.value(kind) }).id('mcp-add-' + kind).width('100%')
         .constraintSize({ minHeight: S.Dp56 }).padding({ left: S.Dp16, right: S.Dp16 })
-        .backgroundColor($r('app.color.miuix_surface_container_high')).borderRadius(S.Dp16)
+        .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(S.Dp16)
         .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body1)
         .type(kind === 'token' ? InputType.Password : kind === 'url' ? InputType.URL : InputType.Normal)
         .enabled(!this.view.working).enableAutoFill(false).showPasswordIcon(false)
@@ -86,7 +86,7 @@ export struct McpServerAddPage {
       .enabled(!this.view.working).accessibilityText(label).accessibilitySelected(this.mode === mode)
       .onClick(() => {
         this.mode = mode;
-        this.owner?.mcp?.dismissNotice();
+        this.edited = true;
       })
   }
 
@@ -99,7 +99,7 @@ export struct McpServerAddPage {
         this.segment($r('app.string.mcp_auth_mode_none'), 'none')
         this.segment($r('app.string.mcp_auth_mode_bearer'), 'bearer')
         this.segment($r('app.string.mcp_auth_mode_oauth'), 'oauth')
-      }.padding(S.Dp4).width('100%').backgroundColor($r('app.color.miuix_surface_container_high')).borderRadius(S.Dp24)
+      }.padding(S.Dp4).width('100%').backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(S.Dp24)
     }.width('100%')
     if (this.mode === 'bearer') {
       this.field($r('app.string.mcp_bearer_token'), 'token')
@@ -112,7 +112,7 @@ export struct McpServerAddPage {
       if (this.expanded) {
         TextInput({ placeholder: $r('app.string.mcp_oauth_client_id_optional'), text: this.clientId })
           .id('mcp-add-client').width('100%').constraintSize({ minHeight: S.Dp56 }).borderRadius(S.Dp16)
-          .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_high'))
+          .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary_variant'))
           .enabled(!this.view.working).enableAutoFill(false).onChange((value: string) => { this.clientId = value; })
       }
     }
@@ -136,11 +136,17 @@ export struct McpServerAddPage {
           }
         }.width('100%').padding({ left: S.Dp16, right: S.Dp16 })
       }.width('100%').flexShrink(1).scrollBar(BarState.Auto)
-      MiuixDialogActions({
-        confirmId: 'mcp-add-confirm', cancelId: 'mcp-add-cancel', confirmText: this.actionTitle(),
-        confirmEnabled: !this.view.working && (this.mode !== 'oauth' || this.owner?.mcp?.supportsOAuth === true),
-        onCancel: () => { this.owner?.mcp?.dismiss(); }, onConfirm: () => this.confirm()
-      }).padding(S.Dp16)
+      Row({ space: S.Dp8 }) {
+        EtaTextButton({
+          controlId: 'mcp-add-cancel', text: $r('app.string.action_cancel'), fill: true,
+          onAction: () => { this.owner?.mcp?.dismiss(); }
+        }).layoutWeight(1)
+        EtaTextButton({
+          controlId: 'mcp-add-confirm', text: this.actionTitle(), fill: true, primary: true,
+          isEnabled: !this.view.working && (this.mode !== 'oauth' || this.owner?.mcp?.supportsOAuth === true),
+          onAction: () => this.confirm()
+        }).layoutWeight(1)
+      }.width('100%').padding(S.Dp16)
     }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
   }
 }
