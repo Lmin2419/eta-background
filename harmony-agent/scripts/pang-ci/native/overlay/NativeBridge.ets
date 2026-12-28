@@ -11,6 +11,7 @@ import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
 export class NativeBridge {
   static seed: boolean = true;
+  static syntheticProfiles: boolean = false;
   static reasoningModel: boolean = false;
   static old: boolean = false;
   private static page: string = 'pages/Index';
@@ -26,6 +27,7 @@ export class NativeBridge {
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
     NativeBridge.old = want.parameters?.pangOld === 'yes';
     NativeBridge.seed = want.parameters?.pangSeed !== 'no';
+    NativeBridge.syntheticProfiles = want.parameters?.pangSeed === 'syntheticProfiles';
     NativeBridge.reasoningModel = want.parameters?.pangSeed === 'reasoning';
     // 场景按中文写；用户在应用里自己选过语言就不动。
     try {

@@ -70,6 +70,7 @@ export struct ProviderConnectionFields {
         Divider().color($r('app.color.eta_preference_divider'))
         Row({space:S.Dp12}){
           Text($r('app.string.eta_provider_api_key')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
+            .id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty')
           TextInput({text:this.typedKey.show(this.state.editor.draft.apiKey)}).type(InputType.Password).showPasswordIcon(true)
             .caretColor($r('app.color.pang_text_primary'))
             .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
@@ -85,7 +86,8 @@ export struct ProviderConnectionFields {
       EtaSwitchPreference({title:$r('app.string.eta_provider_http'),checked:this.state.editor.draft.allowInsecureHttp,
         isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('allowInsecureHttp',v)})
       EtaPreferenceDivider({hasLeading:false})
-      EtaSwitchPreference({title:$r('app.string.eta_provider_secure_key'),summary:$r('app.string.eta_provider_secure_key_summary'),
+      EtaSwitchPreference({controlId:this.state.editor.draft.rememberKey?'provider-key-secure':'provider-key-session',
+        title:$r('app.string.eta_provider_secure_key'),summary:$r('app.string.eta_provider_secure_key_summary'),
         checked:this.state.editor.draft.rememberKey,isEnabled:!this.state.editor.busy,
         onCheckedChange:(v:boolean)=>this.controller?.editor.flag('rememberKey',v)})
     }

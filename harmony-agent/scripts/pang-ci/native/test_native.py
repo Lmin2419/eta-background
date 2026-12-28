@@ -17,6 +17,21 @@ class Native(unittest.TestCase):
         with self.assertRaises(drive.Stop):
             drive.device_page({'page': 'pages/FoundationPreview', 'devicePage': wrapper})
 
+    def test_profile_seed_is_once_only_and_never_includes_an_input_value(self):
+        scene={'page':'pages/PangSecureProfilePreview','devicePage':'pages/Index','syntheticProfileKeys':True}
+        self.assertEqual(drive.device_page(scene),'pages/Index')
+        self.assertEqual(drive.seed_options(scene),' --ps pangSeed syntheticProfiles')
+        self.assertEqual(drive.seed_options(scene,False),' --ps pangSeed no')
+        for override in ({'seed':False},{'page':'pages/FoundationPreview'},{'devicePage':None},{'reasoningModel':True}):
+            with self.assertRaises(drive.Stop): drive.seed_options({**scene,**override})
+        import uuid
+        text=uuid.uuid4().hex
+        child=node('Text','1,1,80,40',content=text,accessibilityText=text,placeholder=text)
+        entries=drive.flatten(node('TextInput','1,1,90,50',[child],text=text,id='provider-api-key'),(300,300))
+        self.assertTrue(entries[1]['text']==text)
+        self.assertTrue(entries[0]['text']==text)
+        self.assertFalse(text in ''.join(drive.listing(entries)))
+
     def test_capability_seed_does_not_override_blank_installs_or_open_a_preview(self):
         self.assertEqual(drive.seed_options({}), '')
         self.assertEqual(drive.seed_options({'seed':False}), ' --ps pangSeed no')

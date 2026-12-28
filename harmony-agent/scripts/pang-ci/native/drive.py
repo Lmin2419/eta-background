@@ -28,7 +28,7 @@ def clear(opacity):
 
 def flatten(tree, screen):
     found = []
-    def walk(node):
+    def walk(node, sensitive=False):
         if not isinstance(node, dict): return
         attrs = node.get('$attrs') or {}
         if not isinstance(attrs, dict): attrs = {}
@@ -37,13 +37,15 @@ def flatten(tree, screen):
         found.append({'type': node.get('$type'), 'id': attrs.get('id', '') or '', 'text': text if isinstance(text, str) else '',
                       'placeholder': attrs.get('placeholder', '') or '', 'a11y': attrs.get('accessibilityText', '') or '',
                       'rect': rect(node.get('$rect')), 'enabled': attrs.get('enabled', True) not in (False, 'false'), 'attrs': attrs})
+        sensitive = sensitive or found[-1]['id'] == 'provider-api-key'
+        if sensitive: found[-1]['sensitive'] = True
         if attrs.get('visibility') in HIDDEN: return
         children = node.get('$children') or []
         if node.get('$type') == 'Navigation':
             # 推入的新页盖住下面的页，下面的仍报告可见。
             pages = [c for c in children if isinstance(c, dict) and c.get('$type') == 'NavDestination' and (c.get('$attrs') or {}).get('visibility') not in HIDDEN]
             if pages: children = pages[-1:]
-        for child in children: walk(child)
+        for child in children: walk(child, sensitive)
     walk(tree)
     for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
     return found
@@ -58,11 +60,13 @@ def own_popups(layout, screen):
     front = [w for w in windows if w['attributes'].get('focused') == 'true']
     if not front or any(w['attributes']['bundleName'] != APP for w in front): raise Stop('最前面不是 PANG，停手')
     own = [w for w in windows if w['attributes']['bundleName'] == APP]; main = min(int(w['attributes']['hostWindowId']) for w in own); found = []
-    def walk(node):
+    def walk(node, sensitive=False):
         a = node.get('attributes') or {}
         found.append({'type': a.get('type'), 'id': a.get('id') or '', 'text': a.get('text') or '', 'placeholder': a.get('hint') or '', 'a11y': a.get('description') or '',
                       'rect': rect(a.get('bounds')), 'enabled': a.get('enabled') != 'false', 'attrs': {}})
-        for child in node.get('children') or []: walk(child)
+        sensitive = sensitive or found[-1]['id'] == 'provider-api-key'
+        if sensitive: found[-1]['sensitive'] = True
+        for child in node.get('children') or []: walk(child, sensitive)
     for w in own:
         if int(w['attributes']['hostWindowId']) != main: walk(w)
     for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
@@ -103,6 +107,8 @@ def listing(nodes):
     lines = []
     for n in nodes:
         if n['rect'][2] <= 0 or n['rect'][3] <= 0 or not (n['id'] or n['text'] or n['a11y'] or n['placeholder'] or n['type'] in INTERACTIVE): continue
+        if n.get('sensitive') or n['id'] == 'provider-api-key':
+            n = dict(n, text='••••' if n['text'] else '', a11y='', placeholder='')
         row = ' | '.join([n['type'] or '?', 'id=' + n['id'] if n['id'] else '', repr(n['text'][:40]) if n['text'] else '', 'a11y=' + n['a11y'] if n['a11y'] else '',
                           'placeholder=' + n['placeholder'] if n['placeholder'] else '', '' if n['enabled'] else 'disabled', '%d,%d %dx%d' % tuple(n['rect'])])
         if row not in lines: lines.append(row)
@@ -110,7 +116,13 @@ def listing(nodes):
 
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
-def seed_options(scene):
+def seed_options(scene, fresh=True):
+    if scene.get('syntheticProfileKeys') is True:
+        if not scene.get('seed', True) or scene.get('reasoningModel') or device_page(scene) != 'pages/Index' or scene['page'] != 'pages/PangSecureProfilePreview':
+            raise Stop('安全存储样本只能从独立验收应用的正式首页启动')
+        # No value is ever passed to the driver. Only the first, clean installation
+        # generates temporary inputs inside the app, never a process restart.
+        return ' --ps pangSeed syntheticProfiles' if fresh else ' --ps pangSeed no'
     if scene.get('reasoningModel') is True:
         if not scene.get('seed', True) or device_page(scene) != 'pages/Index':
             raise Stop('推理示例只用于从正式首页启动且预置示例模型的场景')
@@ -155,7 +167,7 @@ class Phone:
     def launch(self, scene, fresh=True):
         color, page = scene.get('screen', {}).get('color', 'light'), device_page(scene)
         clean = f'bm clean -d -n {APP}; ' if fresh else ''
-        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + seed_options(scene) + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
+        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + seed_options(scene, fresh) + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
         if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
         end = time.time() + 40
         while time.time() < end:

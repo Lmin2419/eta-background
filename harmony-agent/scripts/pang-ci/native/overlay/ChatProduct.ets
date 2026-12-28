@@ -1,4 +1,5 @@
 // 原生验收专用（只进一次性目录里的安装包）：走产品真的 HTTP，只在空白安装时放一个指向本机假服务的示例模型。
+import { util } from '@kit.ArkTS';
 import { HarmonyHttpTransport } from './ModelHttp';
 import { HttpTransport } from '../core/model';
 import { ModelProfile, ProfileRepository } from '../core/profiles';
@@ -15,9 +16,18 @@ export async function prepareProductChat(profiles:ProfileRepository,_chats:Conve
     sample.metadata=[{id:sample.model,name:sample.model,source:'custom',reasoning:true,
       reasoningCapabilities:{supportedEfforts:['low','medium','high'],canDisable:true}}];
   }
+  if(NativeBridge.syntheticProfiles){
+    sample.baseUrl='https://preview.invalid/v1';sample.allowInsecureHttp=false;
+    const overflow:ModelProfile={...sample,name:'超长测试服务',baseUrl:'https://overflow.invalid/v1'};
+    const transient=await profiles.save(overflow,'',false);
+    transient.id='oversize';
+    profiles.rememberSessionKey(transient.id,transient.baseUrl,util.generateRandomUUID().repeat(29));
+  }
   const saved=await profiles.save(sample,'',false);
   saved.id='preview';
-  await profiles.reorder(['preview',...profiles.document.profiles.filter(p=>p.id!=='preview').map(p=>p.id)]);await profiles.select('preview');
+  if(NativeBridge.syntheticProfiles)profiles.rememberSessionKey(saved.id,saved.baseUrl,util.generateRandomUUID());
+  const first=NativeBridge.syntheticProfiles?['preview','oversize']:['preview'];
+  await profiles.reorder([...first,...profiles.document.profiles.filter(p=>!first.includes(p.id)).map(p=>p.id)]);await profiles.select('preview');
 }
 export type ProductChatStage='LOAD_START'|'DIAGNOSTICS_READY'|'PREFERENCES_READY'|'PROFILES_READY'|'CATALOG_READY'|'CONVERSATIONS_READY'|'FIXTURE_PREPARED'|'DRAFTS_READY'|'LEDGER_READY'|'LOAD_OK'|'LOAD_FAILED';
 export function recordProductChatStage(_stage:ProductChatStage):void{}

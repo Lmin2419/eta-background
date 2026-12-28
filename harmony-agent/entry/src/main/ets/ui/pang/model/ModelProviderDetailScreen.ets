@@ -1,3 +1,4 @@
+import { providerStatusText } from './ProviderStatus';
 import { customBodyError } from '../../../core/pang/model/customBody';
 import { ProviderCustomBody } from './ProviderCustomBody';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderDetailScreen.kt @ bc970716.
@@ -6,6 +7,7 @@ import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { ProviderSection } from '../../eta/pages/providers/ProviderComponents';
+import { EtaDialogContent } from '../../eta/components/EtaDialogs';
 import { ProviderConnectionFields } from './ProviderConnectionFields';
 import { ProviderHeadersEditor } from '../../eta/pages/providers/ProviderHeadersEditor';
 import { ProviderModelsTab } from '../../eta/pages/providers/ProviderModelsTab';
@@ -20,8 +22,28 @@ import { EtaPageDefaults as P } from '../../../core/eta/tokens';
 import { PANG_BUILTIN_PROVIDERS } from '../../../core/eta/builtinProviders';
 import { modelEndpoint } from '../../../core/model';
 import { implementedProtocol } from '../../../core/eta/protocol/foundationProviderBridge';
+@CustomDialog
+struct RemoveProviderDialog {
+  controller?:CustomDialogController;
+  @Prop name:string='';
+  onRemove:()=>void=()=>{};
+  @Builder private actions(){
+    Row({space:S.Dp8}){
+      EtaTextButton({controlId:'provider-delete-cancel',fill:true,text:$r('app.string.action_cancel'),
+        onAction:():void=>{this.controller?.close();}}).layoutWeight(1)
+      EtaTextButton({controlId:'provider-delete-confirm',fill:true,destructive:true,text:$r('app.string.ui_delete_3755f5'),
+        onAction:():void=>{this.controller?.close();this.onRemove();}}).layoutWeight(1)
+    }.width('100%')
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.ui_remove_provider_9f848f'),
+      summary:$r('app.string.provider_delete_summary',this.name),content:()=>{this.actions();}}).margin(S.Dp24)
+  }
+}
+
 @Component
 export struct ModelProviderDetailScreen {
+  private removeDialog:CustomDialogController|undefined=undefined;
   private typedPrompt:TypedText=new TypedText();
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
@@ -30,7 +52,17 @@ export struct ModelProviderDetailScreen {
     if(this.state.editor.busy||!this.state.editor.draft.name.trim()||customBodyError(this.state.editor.draft.customBody||''))return false;
     try{modelEndpoint(this.state.editor.draft);return true;}catch(_){return false;}
   }
-  private remove():void{const id=this.state.editor.draft.id;this.getUIContext().showAlertDialog({title:$r('app.string.ui_remove_provider_9f848f'),message:$r('app.string.provider_delete_summary',this.state.editor.draft.name),primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},secondaryButton:{value:$r('app.string.ui_delete_3755f5'),fontColor:$r('app.color.miuix_error'),action:()=>{if(id===this.state.editor.draft.id)void this.controller?.deleteProvider();}}});}
+  private remove():void{
+    const id=this.state.editor.draft.id;
+    if(!id||this.state.editor.busy||this.state.editor.draft.isBuiltIn)return;
+    this.removeDialog=new CustomDialogController({builder:RemoveProviderDialog({
+      name:this.state.editor.draft.name,onRemove:()=>{
+        if(!this.state.editor.busy&&!this.state.editor.draft.isBuiltIn&&id===this.state.editor.draft.id){
+          void this.controller?.deleteProvider();
+        }
+      }}),customStyle:true});
+    this.removeDialog.open();
+  }
   private reset():void{
     const id=this.state.editor.draft.id;
     const persisted=this.state.providers.find(provider=>provider.id===id);
@@ -53,15 +85,37 @@ export struct ModelProviderDetailScreen {
   @Builder private preferences(){Column(){
     EtaSwitchPreference({title:$r('app.string.ui_enable_this_provider_683a76'),checked:this.state.editor.draft.isEnabled!==false,isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('isEnabled',v)});EtaPreferenceDivider({hasLeading:false})
     Column(){
-      TextArea({text:this.typedPrompt.show(this.state.editor.draft.systemPrompt||''),placeholder:$r('app.string.ui_system_prompt_word_193981')}).height(S.Dp120).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(!this.state.editor.busy).onChange((v:string)=>this.controller?.editor.text('systemPrompt',this.typedPrompt.typed(v)))
+      TextArea({text:this.typedPrompt.show(this.state.editor.draft.systemPrompt||''),placeholder:$r('app.string.ui_system_prompt_word_193981')})
+        .id('provider-system-prompt').accessibilityText($r('app.string.ui_system_prompt_word_193981'))
+        .height(S.Dp120).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(!this.state.editor.busy).onChange((v:string)=>this.controller?.editor.text('systemPrompt',this.typedPrompt.typed(v)))
       Text($r('app.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp8})
     }.padding(S.Dp16)
     EtaPreferenceDivider({hasLeading:false})
     EtaSwitchPreference({title:$r('app.string.eta_provider_stream'),checked:this.state.editor.draft.protocol!=='chat_completions'||this.state.editor.draft.streaming,isEnabled:!this.state.editor.busy&&this.state.editor.draft.protocol==='chat_completions',onCheckedChange:(v:boolean)=>this.controller?.editor.flag('streaming',v)})
   }}
   @Builder private status(){
-    if(this.state.editor.error){Text(this.state.editor.error).fontSize(F.Footnote1).fontColor($r('app.color.miuix_error')).width('100%').padding(S.Dp16)}
-    if(this.state.editor.message){Text(this.state.editor.message).fontSize(F.Footnote1).fontColor($r('app.color.eta_status_success')).width('100%').padding(S.Dp16)}
+    // Keep a line for the saved state. Longer diagnostics wrap in full.
+    Text(providerStatusText(this.state.editor.error||this.state.editor.message||' '))
+      .fontSize(F.Footnote1).fontColor(this.state.editor.error?$r('app.color.miuix_error'):$r('app.color.eta_status_success'))
+      .textAlign(TextAlign.Center).width('100%').padding({top:S.Dp8,left:S.Dp16,right:S.Dp16})
+  }
+  @Builder private savedActions(){
+    Column(){
+      EtaTextButton({controlId:'provider-save-existing',fill:true,
+        text:this.state.editor.busy?$r('app.string.page_saving_d70d42'):$r('app.string.page_save_configuration_817af1'),
+        primary:true,isEnabled:!this.state.editor.busy&&!customBodyError(this.state.editor.draft.customBody||''),onAction:()=>{void this.controller?.saveProvider();}})
+      this.status()
+      Button({type:ButtonType.Normal}){
+        Text(this.state.editor.draft.isBuiltIn?$r('app.string.page_reset_built_in_configuration_35b6ec'):$r('app.string.page_remove_provider_9f848f'))
+          .fontSize(F.Headline1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_error'))
+          .width('100%').textAlign(TextAlign.Center)
+      }.id(this.state.editor.draft.isBuiltIn?'provider-reset-built-in':'provider-delete')
+        .width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp14,bottom:S.Dp14,left:S.Dp16,right:S.Dp16})
+        .backgroundColor($r('app.color.miuix_surface')).borderRadius(S.Dp16)
+        .accessibilityText(this.state.editor.draft.isBuiltIn?$r('app.string.page_reset_built_in_configuration_35b6ec'):$r('app.string.page_remove_provider_9f848f'))
+        .enabled(!this.state.editor.busy).margin({top:S.Dp12})
+        .onClick(()=>{if(this.state.editor.draft.isBuiltIn)this.reset();else this.remove();})
+    }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})
   }
   @Builder private config(){Column(){
     ProviderSection({title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
@@ -70,10 +124,7 @@ export struct ModelProviderDetailScreen {
       canRevert:this.controller?.editor.canRevertRequestBody()===true,revert:()=>this.controller?.editor.revertRequestBody(),
       change:(v:string)=>this.controller?.editor.text('customBody',v)}).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8})
     ProviderSection({title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
-    if(this.state.editor.draft.id){EtaTextButton({controlId:'provider-save-existing',text:this.state.editor.busy?$r('app.string.page_saving_d70d42'):this.state.editor.draft.id?$r('app.string.page_save_configuration_817af1'):$r('app.string.page_create_fcbd09'),primary:true,isEnabled:!this.state.editor.busy&&!customBodyError(this.state.editor.draft.customBody||''),onAction:()=>{void this.controller?.saveProvider();}}).width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})}
-    this.status()
-    if(this.state.editor.draft.isBuiltIn){EtaTextButton({controlId:'provider-reset-built-in',text:$r('app.string.page_reset_built_in_configuration_35b6ec'),isEnabled:!this.state.editor.busy,onAction:()=>this.reset()}).width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})}
-    else if(this.state.editor.draft.id){EtaTextButton({controlId:'provider-delete',text:$r('app.string.page_remove_provider_9f848f'),destructive:true,isEnabled:!this.state.editor.busy,onAction:()=>this.remove()}).width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})}
+    if(this.state.editor.draft.id){this.savedActions()}else{this.status()}
     Blank().height(S.Dp24)
   }.width('100%')}
   @Builder private tabs(){

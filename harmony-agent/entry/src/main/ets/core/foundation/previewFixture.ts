@@ -15,7 +15,7 @@ import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
 import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS } from '../conversations';
 import { DraftRepository } from '../drafts';
-import { ProfileRepository } from '../profiles';
+import { ProfileRepository,SecretStorage } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
 import { ScheduledTasks, textTaskRunner } from '../pang/tasks/scheduledTasks';
 import { previewImageStudio } from '../pang/media/imagePreview';
@@ -98,6 +98,7 @@ export function previewTerminalChunk(body:string):string{
 /** Preview-only data and transport. The production entry does not import this module. */
 export interface PreviewServices {
   beforeLoad?:()=>void;
+  profileSecrets?:SecretStorage;
   beforeChatWrite?:(document:string)=>void;
   readCatalog?:()=>Promise<string>;
   mcpTransport?:()=>McpTransport;
@@ -117,7 +118,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     chatData.write=async(document:string)=>{beforeChatWrite(document);await write(document);};
   }
   const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
-  const profiles = new ProfileRepository(profileData, { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
+  const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
   const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {

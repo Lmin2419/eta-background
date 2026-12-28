@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "pang_profile_saved",
+      "value": "已儲存服務"
+    },
+    {
+      "name": "pang_profile_key_too_long",
+      "value": "安全儲存的 API Key 不能超過 1024 位元組，可關閉儲存密鑰"
+    },
+    {
+      "name": "pang_profile_headers_too_long",
+      "value": "自訂請求標頭合計超過安全儲存 1024 位元組上限，請精簡後儲存"
+    },
+    {
+      "name": "pang_profile_key_write_failed",
+      "value": "無法寫入系統安全儲存，密鑰未儲存。可關閉儲存密鑰後重試"
+    },
+    {
+      "name": "pang_profile_key_read_failed",
+      "value": "無法讀取已儲存的密鑰，請重新輸入。原設定尚未變更"
+    },
+    {
+      "name": "pang_profile_key_cleanup_failed",
+      "value": "設定已更新，但無法清除舊密鑰。解除安裝應用程式可清除其安全儲存"
+    }
+  ]
+}
