@@ -177,3 +177,13 @@
 - 从会话加载报错页关闭反馈后仍能重试。技能读取子资源，首次安装绑定预览审阅的内容，清理目录数量限制。
 - 提交 `bcf69e79d`、`c2aa80324`、`6deca38d8`、`41b2bb1b8`。
 - [chat 线 52251709819](https://github.com/Lmin2419/eta-background/actions/runs/52251709819) 和 [tools 线 52253455696](https://github.com/Lmin2419/eta-background/actions/runs/52253455696) 全绿。合入集成候选 `059035d78`。
+
+### 标题、搜索清除、浏览器和附件
+- 设置空搜索可清除并返回分类，标题随滚动连续变化，文本附件面板支持滚动及 48 vp 操作区。浏览器回执按会话和当前页面检查。
+- 提交 `9195ffda8`、`5be44a82b`、`ec64fd11e`、`3c7b79b2f`，集成候选 `81ef21484`。
+- 子线 [shell](https://github.com/Lmin2419/eta-background/actions/runs/52254004704)、[浏览器](https://github.com/Lmin2419/eta-background/actions/runs/52254329860)、[附件](https://github.com/Lmin2419/eta-background/actions/runs/52255947856)、[MCP](https://github.com/Lmin2419/eta-background/actions/runs/52256435667) 均通过。前一轮 [base](https://github.com/Lmin2419/eta-background/actions/runs/52254628828/job/161593703651) 编包前下载三次中断，已合入 [续传改进](https://github.com/Lmin2419/eta-background/actions/runs/52256045495)。
+
+### 工作区导入、逐页对图
+- 安卓 AgentFileReferenceGateway 保留前 80 个 UTF-16 单元，去掉额外的 5 件、后 72 字符和 128 字符限制。写失败清除临时文件，文件名按系统字节数检查。逐页对照见 [48-VISUAL](48-VISUAL.md)。
+- 工作区提交 `883a422c7`。采集器修正录帧文件和索引相差一帧的问题，二次确认切页已停稳。
+- 本机工作区、备份及扩展相关 40 项通过。ArkTS 0 错、283 条警告。云端等待前一轮结束。无真机文件选择器验收结果。

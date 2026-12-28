@@ -71,7 +71,7 @@ class Recorder(Preview):
         if value and os.getenv('REVIEW_FRAMES') == '1':
             folder = self.report / 'frames'
             folder.mkdir(exist_ok=True)
-            (folder/f'{self.frames:06}-{time.monotonic_ns()}.jpg').write_bytes(value)
+            (folder/f'{self.frames + 1:06}-{time.monotonic_ns()}.jpg').write_bytes(value)
 
 
 class Review:
@@ -84,7 +84,12 @@ class Review:
     async def show(self, name):
         # The inspector and the video socket run independently. Drain any
         # transition frames before saving; never accept a missing screenshot.
-        await asyncio.sleep(2.5 if self.p.width > 1200 else 1.45)
+        if name in ('Tasks', 'Sidebar', 'Settings', 'Home'):
+            # A previous tab can have a final pending frame when the inspector
+            # already reports the destination. Wait for the new route to paint.
+            await asyncio.sleep(4.5)
+        else:
+            await asyncio.sleep(2.5 if self.p.width > 1200 else 1.45)
         for _ in range(18):
             frame = self.p.frames
             if self.p.frame and name == 'Home':
@@ -111,6 +116,16 @@ class Review:
         await self.p.inspect()
         if not self.p.frame or self.p.crashed or self.p.errors:
             raise RuntimeError(self.p.errors[:1] or 'missing rendered frame')
+        # inspect() can itself take long enough to receive a late transition.
+        # Only save the last stable picture, never an earlier frame number.
+        if name in ('Home','Tasks','Sidebar','Settings','Projects','DesktopSessions'):
+            for _ in range(6):
+                last = self.p.frames
+                await asyncio.sleep(1.5)
+                if last == self.p.frames and self.p.frame != self.before:
+                    break
+            else:
+                raise RuntimeError('route still rendering '+name)
         self.p.screenshot(name)
         self.results[name] = {'state':'captured','frame':self.p.frames}
         print(name, 'captured', flush=True)
