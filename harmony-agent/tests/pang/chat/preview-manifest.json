@@ -134,5 +134,9 @@
   {
     "file": "90-pang-home-title-picker.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "91-pang-home-read-work.json",
+    "page": "pages/FoundationPreview"
   }
 ]

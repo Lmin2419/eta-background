@@ -71,10 +71,11 @@ struct TimelineEntryView {
   controller:FoundationController|undefined=undefined;
   @ObjectLink item:TimelineItem;
   @Prop activeWork:string='';
+  onUserExpansion:(key:string,expanded:boolean)=>void=()=>{};
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,onUserExpansion:this.onUserExpansion,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
 }
 @Component
 export struct AgentChatBody {
@@ -102,7 +103,9 @@ export struct AgentChatBody {
   private firstIndex:number=0;
   private lastIndex:number=0;
   private dragging:boolean=false;
-  private atBottom:boolean=false;
+  @State private atBottom:boolean=false;
+  private readingWork:string='';
+  private readingTurn:string='';
   private mounted:boolean=false;
   private lastFollow:boolean=true;
   private lastMessageCount:number=0;
@@ -146,7 +149,11 @@ export struct AgentChatBody {
   private refresh(newPages:boolean=false):void {
     if(!this.mounted)return;
     const switched=this.identity!==this.chat.id;
-    if(switched){this.pendingReply='';this.rememberViewport();this.store.clear();this.pages.clear();this.identity=this.chat.id;this.limit=C.PageSize;this.anchored=this.chat.followBottom;this.paging=undefined;this.entries=[];}
+    if(switched){this.pendingReply='';this.rememberViewport();this.readingWork='';this.store.clear();this.pages.clear();this.identity=this.chat.id;this.limit=C.PageSize;this.anchored=this.chat.followBottom;this.paging=undefined;this.entries=[];}
+    if(this.readingWork&&this.readingTurn!==this.tailTurn()){
+      this.readingWork='';
+      this.anchored=this.chat.followBottom;
+    }
     if(switched||this.lastFollow!==this.chat.followBottom)this.anchored=this.chat.followBottom;
     this.lastFollow=this.chat.followBottom;
     if(!switched&&!this.anchored&&this.chat.messages.length>this.lastMessageCount)this.limit+=this.chat.messages.length-this.lastMessageCount;
@@ -199,7 +206,31 @@ export struct AgentChatBody {
     else return false;
     return true;
   }
+  private tailTurn():string {return this.chat.rows[this.chat.rows.length-1]?.id||'';}
+  private workExpansion(key:string,expanded:boolean):void {
+    if(!this.mounted||!this.entries.some(e=>e.kind==='work'&&e.key===key))return;
+    if(expanded){
+      if(!this.anchored&&!this.readingWork)return;
+      this.readingWork=key;this.readingTurn=this.tailTurn();
+      this.anchored=false;
+      this.frames?.stop();
+    }else if(this.readingWork===key){
+      this.readingWork='';
+      // A collapsed work card may fit again. Let reach-end resume in that
+      // case, without pulling the reader past text that just arrived.
+      this.anchored=this.atBottom;
+      if(this.anchored)this.frames?.start();
+      else this.rememberViewport();
+    }
+  }
+  private contentResized():void {
+    if(this.anchored)this.frames?.start();
+    else if(this.readingWork){
+      try{this.atBottom=this.scroller.isAtEnd();}catch(_){}
+    }
+  }
   private returnToBottom():void {
+    this.readingWork='';
     // scrollToIndex may not fire onScrollStop when the sentinel is already
     // in view. Persist the user's intent before a selection or layout refresh.
     this.anchored=true;this.atBottom=true;this.lastFollow=true;
@@ -207,7 +238,7 @@ export struct AgentChatBody {
     this.rememberViewport();
     this.frames?.start();
   }
-  private rememberViewport():void {try{this.controller?.viewport(this.identity,this.scroller.currentOffset().yOffset,this.anchored);}catch(_){}}
+  private rememberViewport():void {try{this.controller?.viewport(this.identity,this.scroller.currentOffset().yOffset,this.anchored||!!this.readingWork);}catch(_){}}
   private retryConversationFor(item:TimelineItem):string{
     if(!this.failedRetryAllowed||!this.controller||this.chat.messageSelection.active||this.chat.active||this.chat.messageEdit||item.data.kind!=='message')return '';
     const message=item.data.message;
@@ -226,18 +257,19 @@ export struct AgentChatBody {
     // message and never changes when a request starts or finishes.
     List({scroller:this.scroller,initialIndex:this.anchored?this.entries.length+(this.earlier?1:0):0}){
       if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).accessibilityText($r('app.string.conversation_retry_earlier_messages')).constraintSize({minHeight:S.Dp48}).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
-      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.mutationPending&&!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
+      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,onUserExpansion:(key:string,expanded:boolean)=>this.workExpansion(key,expanded),actionsEnabled:!this.mutationPending&&!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>this.contentResized())}},(item:TimelineItem)=>item.data.key)
       ListItem(){Row(){}.width('100%').height(S.Dp1)}
     }.width('100%').height('100%').contentStartOffset(S.Dp40).padding({bottom:S.Dp16}).scrollBar(BarState.Auto).maintainVisibleContentPosition(true).id('eta-chat-message-list')
-      .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);if(this.anchored)this.frames?.start();})
+      .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);this.contentResized();})
       .onScrollIndex((start:number,end:number)=>{this.firstIndex=start;this.lastIndex=end;this.paging?.maybeLoad(this.viewport());})
       .onWillScroll((offset:number,state:ScrollState,source:ScrollSource)=>{
         const user=source===ScrollSource.DRAG||source===ScrollSource.FLING;
+        if(user&&offset!==S.Dp0)this.readingWork='';
         if(user&&offset<S.Dp0){this.anchored=false;this.atBottom=false;this.frames?.stop();}
         this.paging?.onPreScroll(-offset,user,this.viewport());return {offsetRemain:offset};
       })
       .onTouch((event:TouchEvent)=>{this.dragging=event.type===TouchType.Down||event.type===TouchType.Move;if(!this.dragging&&this.anchored)this.frames?.start();})
-      .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging,true);})
+      .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging&&!this.readingWork,true,!!this.readingWork);})
       .onDidScroll((offset:number)=>{if(offset<S.Dp0)this.atBottom=false;this.paging?.onPostScroll(-offset,this.viewport());})
       .onScrollStop(()=>{this.dragging=false;this.paging?.notifyViewport(this.viewport());this.rememberViewport();})
     if(!this.anchored&&!this.atBottom){Button({type:ButtonType.Circle}){Image($r('app.media.ic_rounded_arrow_downward')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.miuix_surface_container_high')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')}).margin({bottom:S.Dp12}).accessibilityText($r('app.string.ui_back_to_bottom_32282e')).onClick(()=>this.returnToBottom())}

@@ -129,6 +129,7 @@ export struct AgentWorkProcess {
   @State private steps:WorkStepSlot[]=[];
   @Prop active:boolean=false;
   @Prop identity:string='';
+  onUserExpansion:(key:string,expanded:boolean)=>void=()=>{};
   store:MarkdownRenderStore|undefined=undefined;
   @State private expansionRevision:number=0;
   @State private localExpanded:boolean=false;
@@ -154,6 +155,8 @@ export struct AgentWorkProcess {
   }
   private expanded():boolean {return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(false)??this.localExpanded);}
   private toggle():void{
+    // Notify before layout grows. Replaying saved steps must not pause a stream.
+    this.onUserExpansion(this.identity,!this.expanded());
     if(this.store)this.store.get(this.identity).toggleWork(false);else this.localExpanded=!this.localExpanded;
     this.expansionRevision++;
   }

@@ -14,6 +14,11 @@ export function smoothBottomFollowStep(distancePx: number, elapsedSeconds: numbe
   const eased = distancePx * (1 - Math.exp(-seconds / 0.085));
   return Math.min(distancePx, Math.min(Math.max(eased, 0.5), 720 * density * seconds));
 }
-export function resolveKeepBottomAnchored(current: boolean, isUserDragging: boolean, isAtBottom: boolean): boolean { return isUserDragging ? isAtBottom : isAtBottom ? true : current; }
+export function resolveKeepBottomAnchored(current: boolean, isUserDragging: boolean, isAtBottom: boolean,
+  suppressAutoReanchor: boolean = false): boolean {
+  if (isUserDragging) return isAtBottom;
+  if (suppressAutoReanchor) return current;
+  return isAtBottom || current;
+}
 export function resolveBottomFollowEnabled(isStreaming: boolean, keepBottomAnchored: boolean, isUserDragging: boolean, isBottomSettling: boolean = false): boolean { return (isStreaming || isBottomSettling) && keepBottomAnchored && !isUserDragging; }
 export function shouldRequestInitialBottom(isStreaming: boolean, keepBottomAnchored: boolean, isUserDragging: boolean): boolean { return isStreaming && keepBottomAnchored && !isUserDragging; }
