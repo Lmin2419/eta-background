@@ -9,10 +9,19 @@ import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
 @Component
 struct SkillDescriptionRow {
   @Prop item:SkillDirectoryItem={id:'',name:'',description:''};
+  @Prop isBundled:boolean=false;
   @State private menuVisible:boolean=false;
   private descriptionDialog?:CustomDialogController;
   aboutToDisappear():void{this.descriptionDialog?.close();}
-  private description():ResourceStr{return this.item.description.trim()?this.item.description:$r('app.string.skills_no_description');}
+  private description():ResourceStr{
+    // Only translate the packaged catalog. Preserve installed and user metadata verbatim.
+    if(this.isBundled){
+      if(this.item.id==='self-improving-agent')return $r('app.string.pang_skill_improvement_description');
+      if(this.item.id==='skill-creator')return $r('app.string.pang_skill_creator_description');
+      if(this.item.id==='skill-installer')return $r('app.string.pang_skill_installer_description');
+    }
+    return this.item.description.trim()?this.item.description:$r('app.string.skills_no_description');
+  }
   private showDescription():void{
     this.menuVisible=false;
     this.descriptionDialog=new CustomDialogController({builder:ItemDescriptionDialog({title:this.item.name,description:this.description()}),customStyle:true,closeAnimation:{duration:0}});
@@ -54,7 +63,7 @@ export struct SkillDirectory {
   @Builder private installedRows(items:SkillDirectoryItem[]){
     ForEach(items,(item:SkillDirectoryItem,index:number)=>{
       if(index>0){EtaPreferenceDivider({hasLeading:false})}
-      SkillDescriptionRow({item:item})
+      SkillDescriptionRow({item:item,isBundled:this.bundled!==null})
     },(item:SkillDirectoryItem,index:number)=>renderKey(item.id,item)+String(index>0))
   }
   @Builder private removedRows(items:SkillDirectoryItem[]){

@@ -1,12 +1,13 @@
 """Pair Android references with actual Previewer screenshots, retaining all missing cells.
 
-Usage: python3 scripts/ui-preview/compare-pages.py ANDROID CAPTURES OUTPUT
+Usage: python3 scripts/ui-preview/compare-pages.py ANDROID CAPTURES OUTPUT [--components ARCHIVE_ROOT]
 CAPTURES/{cover,unfolded,dark,font200}/PageName.jpg. Requires Pillow.
 The per-page report distinguishes exact variants, ordinary Android reference
 fallbacks and missing pairs. It never declares visual review or test success.
 """
 import argparse
 import csv
+import json
 import shutil
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -42,9 +43,34 @@ STATE_REFERENCES = {
     'ScheduledTaskDetailBottom':'ScheduledTaskDetail', 'ScheduledTaskEditCancelled':'ScheduledTaskDetail',
     'ScheduledTaskReopened':'ScheduledTaskDetail', 'ScheduledTaskEditSaved':'ScheduledTaskEditor',
     'ScheduledTaskEditingExisting':'ScheduledTaskEditor', 'ScheduledTaskEditorError':'ScheduledTaskEditor',
-    'ScheduledTaskSaved':'ScheduledTasks', 'DesktopSchedulesEmpty':'DesktopSchedules',
+    'ScheduledTasksCancelled':'ScheduledTasks', 'ScheduledTaskSaved':'ScheduledTasks', 'DesktopSchedulesEmpty':'DesktopSchedules',
     'DesktopBridgeReopen':'DesktopBridgeSettings', 'DesktopBridgeManual':'DesktopBridgeSettings',
     'DesktopBridgeInvalid':'DesktopBridgeSettings', 'DesktopLinked':'DesktopSessions',
+    **{name:'desktop-chat' for name in (
+        'DesktopFiles','DesktopEmptyFile','DesktopEmptyFolder','DesktopFileNoMatch',
+        'DesktopFilePreview','DesktopFileSearch','DesktopFileUnavailable','DesktopClearGoalDialog',
+        'DesktopGoalActive','DesktopGoalPaused','DesktopGoalReopen','DesktopJobOutput',
+        'DesktopPermissionOptions','DesktopTeamBoard','DesktopTeamBoardReopen')},
+    **{name:'DesktopSchedules' for name in (
+        'DesktopScheduleDeleteDialog', 'DesktopScheduleDelivery', 'DesktopScheduleHistoryEmpty',
+        'DesktopScheduleHistoryFailed', 'DesktopScheduleInvalid', 'DesktopSchedulePaused',
+        'DesktopScheduleReopen', 'DesktopScheduleSaved', 'BeforeSave16', 'BeforeSave27',
+        'BeforeSave43', 'DesktopScheduleWorkdays', 'DesktopScheduleHourly', 'DesktopScheduleDailyInterval',
+        'DesktopWeekdays','DesktopNoWeekdays','DesktopWeekdaysReopen')},
+    **{name:'DesktopSessions' for name in (
+        'DesktopSessionMenu','DesktopSessionRename','DesktopSessionArchived',
+        'DesktopWorkspaceExpanded','DesktopSearchEmpty','DesktopContentMatch')},
+    'DesktopApprovalAccepted':'desktop-chat',
+    **{name:'SpeechSettings' for name in (
+        'SpeechInitial','SpeechContinuousOn','SpeechContinuousOff','SpeechContinuousReopened','SpeechDisabledReopened')},
+    'SpeechSynthesisDraft':'SpeechSynthesis', 'SpeechSynthesisSaved':'SpeechSynthesis',
+    **{name:'hub-home-compose' for name in (
+        'DraftAfterTabs','DraftReopened','HomeBefore','HomeLabelReady','HomeLabelBack',
+        'HomeThinking','HomeThinkingReady','HomeThinkingBack')},
+    'HomeLabelPicker':'panel-model','HomeThinkingPicker':'panel-model',
+    'FreshSettings':'Settings', 'SettingsUnmatched':'SettingsSearchEmpty',
+    'MemoryUnsaved':'Memory', 'MemorySavedDialog':'Memory',
+    'MemorySaved':'Memory', 'MemoryClearCancel':'Memory', 'MemoryReopened':'Memory',
     'DesktopChatReopen':'desktop-chat', 'CharactersSaved':'Characters', 'WorkspaceDraft':'Workspace',
     'ToolsOff':'Tools', 'ToolsAll':'Tools', 'ToolsReopen':'Tools',
     'SelectionOne':'home-multiselect', 'SelectionEmpty':'home-multiselect',
@@ -107,15 +133,39 @@ STATE_REFERENCES = {
         'ToolReopened', 'ToolResult', 'WorkCollapsed', 'WorkReading', 'WorkReturned',
         'cancel-restored-draft', 'only-revised-answer-remains', 'retained-partial',
         'retained-partial-before', 'retained-retry', 'revised-and-regenerated', 'stopped',
-        'svg-card', 'web-card')},
+        'svg-card', 'web-card', 'svg-expanded', 'web-expanded')},
 
+    'SpeechSpeedMenu':'SpeechSynthesis', 'SpeechSpeedSaved':'SpeechSynthesis',
+    'SpeechSpeedReopened':'SpeechSynthesis',
     'NoticeDisabled':'Permissions', 'NoticeDenied':'Permissions',
     'NoticeEnabled':'Permissions', 'NoticeOffAgain':'Permissions',
     'McpRefreshed':'mcp-oauth-detail', 'McpRefreshReopen':'mcp-oauth-detail',
 }
 
 
-def reference(folder, page, mode):
+def component_references(root, manifest=None):
+    if root is None:
+        return {}
+    root = root.resolve()
+    manifest = manifest or Path(__file__).with_name('component-references.json')
+    refs = {}
+    for group in json.loads(manifest.read_text(encoding='utf-8'))['groups']:
+        images = group['images']
+        if set(images) != set(MODES):
+            raise ValueError('Incomplete display variants')
+        for mode, name in images.items():
+            image = (root / name).resolve()
+            if (Path(name).is_absolute() or not image.is_relative_to(root) or
+                    image.suffix.lower() != '.png' or not image.is_file()):
+                raise ValueError(f'Invalid component reference {name}')
+            for page in group['pages']:
+                if (page, mode) in refs:
+                    raise ValueError(f'Duplicate component reference {page} {mode}')
+                refs[page, mode] = image
+    return refs
+
+
+def reference(folder, page, mode, components=None):
     stem = REFERENCES.get(page, page)
     if page.startswith('Category-'):
         stem = 'settings-cat-' + page.split('-', 1)[1]
@@ -124,6 +174,10 @@ def reference(folder, page, mode):
         match = folder / f'{name}-{mode}.png'
         if match.is_file():
             return match, True
+    # Components can illustrate the same UI in a different state or viewport.
+    # Never use them in place of a full direct variant or label them exact.
+    if components and (page, mode) in components:
+        return components[page, mode], False
     for name in (stem+'-light', 'page-'+page, 'k10-'+page+'-light', stem):
         match = folder / (name+'.png')
         if match.is_file():
@@ -153,7 +207,8 @@ def pair(left, right, output, mode, exact):
         sheet.save(output, quality=93, subsampling=0)
 
 
-def compare(android, captures, output):
+def compare(android, captures, output, components=None):
+    refs = component_references(components)
     pages = sorted({p.stem for mode in MODES for p in (captures/mode).glob('*.jpg')} |
                    {p.stem[5:] for p in android.glob('page-*.png')})
     if not pages or not any(any((captures/mode).glob('*.jpg')) for mode in MODES):
@@ -168,7 +223,7 @@ def compare(android, captures, output):
             for mode in MODES:
                 file = captures/mode/(page+'.jpg')
                 dest = output/page/(mode+'.jpg')
-                ref, exact = reference(android, page, mode)
+                ref, exact = reference(android, page, mode, refs)
                 match = 'exact' if exact else 'reference-only'
                 unpaired = ''
                 if not file.is_file():
@@ -181,7 +236,10 @@ def compare(android, captures, output):
                     unpaired = str(raw.relative_to(output))
                 else:
                     pair(ref, file, dest, mode, exact)
-                writer.writerow((page, mode, ref.name if ref else '', file.name if file.is_file() else '',
+                source = ref.name if ref else ''
+                if ref and ref == refs.get((page, mode)):
+                    source = ref.relative_to(components.resolve()).as_posix()
+                writer.writerow((page, mode, source, file.name if file.is_file() else '',
                                  match, str(dest.relative_to(output)) if file.is_file() and ref else '', unpaired))
 
 
@@ -189,5 +247,6 @@ if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
     for name in ('android', 'captures', 'output'):
         args.add_argument(name, type=Path)
+    args.add_argument('--components', type=Path, help='Root of optional Android component archive')
     a = args.parse_args()
-    compare(a.android, a.captures, a.output)
+    compare(a.android, a.captures, a.output, a.components)

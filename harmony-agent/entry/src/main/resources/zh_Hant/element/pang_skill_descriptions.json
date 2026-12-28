@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "pang_skill_improvement_description",
+      "value": "記錄重要錯誤、使用者的更正和可重複使用的做法，整理成日後能查閱的經驗。"
+    },
+    {
+      "name": "pang_skill_creator_description",
+      "value": "依照使用者要求建立新技能，或改善現有技能。"
+    },
+    {
+      "name": "pang_skill_installer_description",
+      "value": "從精選目錄或公開 GitHub 儲存庫尋找及安裝技能。只在使用者明確要求列出、安裝、更新技能或呼叫 $skill-installer 時使用。"
+    }
+  ]
+}
