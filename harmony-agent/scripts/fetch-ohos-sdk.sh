@@ -38,21 +38,7 @@ echo "Downloading $URL (3.4 GB, only the ArkTS and toolchains parts are kept)…
 # curl cannot resume a pipe. Retain only this invocation's partial file,
 # resume interrupted reads, and verify the whole pinned archive before tar.
 ARCHIVE="$WORK/sdk.tar.gz"
-for attempt in 1 2 3 4; do
-  if curl -fsSL --connect-timeout 30 --max-time 900 --continue-at - --output "$ARCHIVE" "$URL"; then
-    break
-  else
-    rc=$?
-  fi
-  if [ "$attempt" = 4 ]; then exit "$rc"; fi
-  case "$rc" in
-    33) rm -f "$ARCHIVE" ;; # Mirror did not accept a Range request.
-    5|6|7|16|18|22|28|35|52|55|56|92) ;;
-    *) exit "$rc" ;;
-  esac
-  echo "SDK transfer interrupted (curl $rc), retrying after attempt $attempt" >&2
-  sleep 5
-done
+bash "$(dirname "$0")/download-sdk.sh" "$URL" "$ARCHIVE" 4
 ACTUAL="$(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
 if [ "$ACTUAL" != "$SHA256" ]; then
   echo "SHA-256 mismatch: expected $SHA256, got $ACTUAL" >&2
