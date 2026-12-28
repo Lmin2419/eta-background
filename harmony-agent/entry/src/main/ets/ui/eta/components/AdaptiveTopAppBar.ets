@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AdaptiveTopAppBar.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { MiuixTopBarDefaults as T, EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
 import { PangTypography as F } from '../../../core/eta/pangTokens';
 import { titleCollapse, smallTitleOpacity, largeTitleOpacity } from '../../../core/eta/adaptivePageLayout';
 import { EmptyEtaSlot } from './EtaCard';

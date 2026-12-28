@@ -25,3 +25,14 @@ export function smallTitleOpacity(fraction: number): number {
 export function largeTitleOpacity(fraction: number): number {
   return 1 - Math.min(1, Math.max(0, fraction * 1.8));
 }
+
+export class PangTopBarDefaults {
+  static readonly TitlePadding: number = 16;
+  static readonly NavigationIconPadding: number = 8;
+  static readonly ActionIconPadding: number = 8;
+  static readonly CollapsedHeight: number = 56;
+  static readonly LargeTitleTopPadding: number = 8;
+  static readonly LargeTitleBottomPadding: number = 16;
+  static readonly SmallTitleTranslation: number = 10;
+  static readonly LineDuration: number = 180;
+}

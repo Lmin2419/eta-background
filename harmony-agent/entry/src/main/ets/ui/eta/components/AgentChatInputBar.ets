@@ -64,7 +64,7 @@ export struct AgentChatInputBar {
     Button({type:ButtonType.Normal}) {
       Stack(){Image($r('app.media.pang_native_stop')).width(C.StopIconSize).height(C.StopIconSize).fillColor($r('app.color.miuix_on_surface'))}
         .width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize).backgroundColor($r('app.color.miuix_surface_container_high'))
-    }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+    }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityText($r('app.string.chat_stop')).onClick(()=>this.controller?.stop())
   }
   private recording():boolean {
@@ -87,7 +87,7 @@ export struct AgentChatInputBar {
     Button({type:ButtonType.Normal}){
       Image($r('app.media.ic_rounded_record_voice_over')).width(C.ActionIconSize).height(C.ActionIconSize)
         .fillColor($r('app.color.miuix_on_surface'))
-    }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+    }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .id('pang-start-voice-chat').accessibilityText($r('app.string.voice38_continuous'))
       .enabled(!this.state.busy).onClick(()=>this.controller?.startVoiceConversation())
   }
@@ -95,12 +95,12 @@ export struct AgentChatInputBar {
     Button({type:ButtonType.Normal}){
       Image($r('app.media.ic_rounded_mic')).width(C.ActionIconSize).height(C.ActionIconSize)
         .fillColor(this.recording()?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
-    }.id('pang-dictate').width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+    }.id('pang-dictate').width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityText(this.recording()?$r('app.string.speech_dictation_finish'):$r('app.string.speech_dictation'))
       .onTouch((event:TouchEvent)=>{
         if(!this.holdingMic)return;
         const touch=event.changedTouches[0];
-        if(event.type===TouchType.Cancel||(touch&&(touch.x<0||touch.y<0||touch.x>C.ActionSize||touch.y>C.ActionSize))){
+        if(event.type===TouchType.Cancel||(touch&&(touch.x<0||touch.y<0||touch.x>S.Dp48||touch.y>S.Dp48))){
           this.holdingMic=false;this.controller?.voice.stop();
         }
       })
@@ -168,7 +168,7 @@ export struct AgentChatInputBar {
         if(this.state.chat.messageEdit) {
           Button({type:ButtonType.Normal}) {
             Image($r('app.media.ic_rounded_close')).width(C.ActionIconSize).height(C.ActionIconSize).fillColor($r('app.color.miuix_on_surface'))
-          }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+          }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .accessibilityText($r('app.string.ui_cancel_edit_c698df')).onClick(()=>this.controller?.cancelMessageEdit())
         }
         else { SelectedTextAttachmentButton({owner:this.state.chat.id,controller:this.controller}) }
@@ -177,7 +177,7 @@ export struct AgentChatInputBar {
         if(canDictate(this.state.voice)&&!this.state.chat.messageEdit){this.microphone()}
         Button({type:ButtonType.Normal}) {
           ModelBrandMark({modelId:this.state.picker.selectedModel?.modelId||'',sourceType:this.state.picker.selectedModel?.providerSourceType||'custom'})
-        }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+        }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(!this.state.chat.active&&!this.state.busy&&modelCount(this.state.picker)>0)
           .id(productChatModelId(this.state)).accessibilityText($r('app.string.model_switch_current',this.state.chat.model))
           .onClick(()=>{hideKeyboard(this.getUIContext());this.controller?.chooseModel();})
@@ -189,7 +189,7 @@ export struct AgentChatInputBar {
               .fillColor(this.primaryStop()?$r('app.color.miuix_surface'):this.canSend()?$r('app.color.miuix_on_primary'):$r('app.color.miuix_on_surface_variant_actions'))
           }.width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize)
             .backgroundColor(this.primaryStop()?$r('app.color.miuix_on_surface'):this.canSend()?$r('app.color.miuix_primary'):$r('app.color.miuix_surface_container_high'))
-        }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+        }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
           .enabled(this.primaryStop()||(!this.state.busy&&this.canSend()))
           .id(this.primaryStop()?'eta-stop':(!this.state.busy&&this.canSend()?'eta-send':'eta-send-disabled'))
           .accessibilityText(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send'))
