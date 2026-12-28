@@ -28,7 +28,7 @@
 | web/WebReadQualityTest | webPageContent.test.ts |  |
 | web/WebResponseDecoderTest | webResponseDecoder.test.ts |  |
 | mcp/BackgroundToolResultTest | 待逐项核对 | 手机控制相关用例依交接范围排除。 |
-| mcp/McpOAuthClientTest | 待逐项核对 | mcpOAuth.test.ts 已测授权、重开、刷新、清除和状态不符。尚缺完整服务发现等对照。 |
+| mcp/McpOAuthClientTest | mcpOAuthMetadata.test.ts | 仅原生公开客户端、HTTPS 及原生回调。已测服务发现、S256、必填 issuer、重开、刷新、清除。未实现需保密密钥的客户端或安卓回环监听。 |
 | mcp/McpProtocolValidationTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts |  |
 | mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts、mcpRunContext.test.ts | 已测 64 项直连、84 项目录尾部、同名消歧、48 KiB 分页、停止与迟到确认。调用前重查授权，已撤销的配置不再使用。 |
 | mcp/server/McpServerDispatcherTest | mcpDispatcher.test.ts | 客户端和服务端经真实本机回环测试，覆盖新旧协议、分块及跨块 UTF-8。仅启用本机回环地址。 |
@@ -72,8 +72,6 @@
 
 - fullDiscoveryDcrPkceAuthorizationCallRefreshAndRevokeFlow
 - preRegisteredConfidentialClientUsesBasicAuthAndSkipsDcr
-- discoveryUrlsAndSecurityChecksFollowMcpSpec
-- rejectsServerWithoutPkceS256Support
 - loopbackReceiverEnforcesRequiredIssuerForRfc9207
 
 ### mcp/server/McpServerDispatcherTest

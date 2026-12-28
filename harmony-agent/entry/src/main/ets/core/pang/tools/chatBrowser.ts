@@ -14,6 +14,13 @@ export function browserAddress(input:string):string{
     throw Error('需要公开 HTTPS 网页地址');
   return addr;
 }
+// Only ArkWeb's empty document and the same public HTTPS addresses accepted on entry
+// are valid navigation destinations. Never hand a non-web scheme to another app.
+export function browserNavigationAllowed(url:string):boolean{
+  if(url==='about:blank')return true;
+  if(!url.startsWith('https://'))return false;
+  try{browserAddress(url);return true;}catch{return false;}
+}
 export function rememberSite(sites:string[],url:string):string[]{
   const origin=browserAddress(url).split('/').slice(0,3).join('/');
   return [...sites.filter(s=>s!==origin),origin].slice(-6);
