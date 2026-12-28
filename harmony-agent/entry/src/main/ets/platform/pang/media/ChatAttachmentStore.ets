@@ -111,7 +111,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
   private async selectedUris(kind:AttachmentKind,capture:string):Promise<string[]>{
     if(kind==='file'){
       const options=new picker.DocumentSelectOptions();
-      options.maxSelectNumber=100;
+      // DocumentSelectOptions defaults to unlimited on our API 23+ targets.
       return new picker.DocumentViewPicker(this.context).select(options);
     }
     if(kind==='image'){
