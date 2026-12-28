@@ -39,6 +39,8 @@ class Preview:
         self.clients, self.tree, self.frame, self.frames = {}, None, None, 0
         self.errors, self.stopped, self.crashed = [], threading.Event(), False
         self.tree_event = threading.Event()
+        self.pointer_event = threading.Event()
+        self.pointer_pending, self.pointer_accepted = None, False
 
     # Unix sockets the previewer connects to for commands and responses.
     def listen(self, suffix):
@@ -59,6 +61,8 @@ class Preview:
                         item = json.loads(part)
                         if item.get('command') == 'inspector':
                             self.tree = json.loads(item['result']); self.tree_event.set()
+                        elif item.get('command') in ('MousePress', 'MouseRelease'):
+                            self.pointer_reply(item['command'], item.get('result'))
                     except (ValueError, KeyError): pass
         threading.Thread(target=read, daemon=True).start()
         return s
@@ -201,10 +205,36 @@ class Preview:
     def center(self, node, offset=(0, 0)):
         return int(node['rect'][0] + node['rect'][2] / 2 + offset[0]), int(node['rect'][1] + node['rect'][3] / 2 + offset[1])
 
+    def pointer_reply(self, name, result):
+        if name == self.pointer_pending:
+            self.pointer_accepted = result is True
+            self.pointer_event.set()
+
+    async def pointer(self, name, point):
+        # A busy renderer may process several socket writes in a single frame.
+        # Count hold time from Previewer's receipt of the corresponding
+        # pointer event. An unrelated inspector update is not an acknowledgement.
+        self.pointer_event.clear()
+        self.pointer_pending, self.pointer_accepted = name, False
+        try:
+            self.command(name, point)
+            if not await asyncio.to_thread(self.pointer_event.wait, 2.5):
+                raise RuntimeError(name + ' did not answer')
+            if not self.pointer_accepted:
+                raise RuntimeError(name + ' rejected by Previewer')
+        finally:
+            self.pointer_pending = None
+
     async def long_press(self, node, hold, offset=(0, 0)):
         x, y = self.center(node, offset)
-        self.command('MousePress', {'x': x, 'y': y}); await asyncio.sleep(hold)
-        self.command('MouseRelease', {'x': x, 'y': y})
+        point = {'x': x, 'y': y}
+        try:
+            await self.pointer('MousePress', point)
+            # Also let ArkUI consume the touch before timing the long press.
+            await self.inspect()
+            await asyncio.sleep(hold)
+        finally:
+            await self.pointer('MouseRelease', point)
 
     async def swipe(self, x1, y1, x2, y2, duration=0.3):
         steps = 12
@@ -217,8 +247,15 @@ class Preview:
     async def tap(self, node, offset=(0, 0)):
         # Inspector rects are "x,y,width,height" in pixels; offset moves the point from the center, in pixels.
         x, y = self.center(node, offset)
-        self.command('MousePress', {'x': int(x), 'y': int(y)}); await asyncio.sleep(0.06)
-        self.command('MouseRelease', {'x': int(x), 'y': int(y)})
+        point = {'x': x, 'y': y}
+        # The socket write can finish while the SDK is still building the
+        # previous tree. Time the original 60 ms from the press receipt and
+        # require a release receipt before testing the result. Never replay.
+        try:
+            await self.pointer('MousePress', point)
+            await asyncio.sleep(0.06)
+        finally:
+            await self.pointer('MouseRelease', point)
 
     # The previewer's input-method path does not reach text fields, so letters are sent as hardware
     # key presses (KEYCODE_A = 2017 ... KEYCODE_Z, KEYCODE_0 = 2000 ..., SPACE = 2050). ASCII only.
