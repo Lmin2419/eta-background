@@ -261,3 +261,5 @@ Android long IDs import, selection, project, model, checkpoint and image OK
 这里没有更改模型上下文范围。未设上下文窗口且需要回放全部记录时，模型仍需读所选会话的历史。首开仍为每轮保留元数据、工具记录和简短预览。上述 0 页只指这 12 次进度更新额外访问的正文，不包括打开会话、上翻和发送时的读取。
 
 使用 `node --import tsx --test --test-concurrency=1 tests/eta/{runtimeConversations,runtimeStreamingWrites,runtimePagedEdit}.test.ts tests/pang/chat/{chatToolSteps,conversationPane,failedNoticeRetry,selectedDeletion,selectionLocale,selectionText,selectionViewport}.test.ts`，45 项全过。新回归另查了提交失败、独立视图改动、结束回复、收回上翻记录再上翻、切换后重开以及恢复同名会话和轮次。那次 12 次更新额外读取 0 页，耗时 245.7 毫秒。
+
+云端第 52290489885 次检查发现，展示缓存直接访问仓库内部状态，绕过了仓库的 `get()` 入口。原有 `chatPaging47.test.ts` 要求重命名和恢复后分别重新读取一次。现在每次内容版本变化仍经过 `get()`，只让同一展示窗口复用未变化的轮次。这个测试和 `tests/eta/{*runtime*,*Runtime*}.test.ts` 共同执行，48 项通过。此轮 12 次更新的额外正文读取为 0 页，共 168.6 毫秒。连续 50 次追加绑定 258,225 字节，正文读取和删除均为 0。

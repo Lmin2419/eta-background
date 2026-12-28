@@ -237,9 +237,9 @@ export class ConversationRepository {
     return c?{profileId:c.profileId,preferredModel:c.preferredModel}:undefined;
   }
   get selectedId():string {return this.state.selectedId;}
-  get(id:string,presented=false):Conversation|undefined {
+  get(id:string,presented=false,shown?:WeakMap<ChatTurn,ChatTurn>):Conversation|undefined {
     const c=this.state.conversations.find(c=>c.id===id);
-    return c?copyChat(c,presented?'presented':'view'):undefined;
+    return c?copyChat(c,presented?'presented':'view',presented?shown:undefined):undefined;
   }
   /** One read-only presentation per selected history window. The repository
    * replaces edited turns on commit, so identity retains only untouched
@@ -247,10 +247,7 @@ export class ConversationRepository {
    * Editing, retry, export and ordinary get() always take separate copies. */
   createChatView(id:string):()=>Conversation|undefined {
     const shown=new WeakMap<ChatTurn,ChatTurn>();
-    return ()=>{
-      const c=this.state.conversations.find(chat=>chat.id===id);
-      return c?copyChat(c,'presented',shown):undefined;
-    };
+    return ()=>this.get(id,true,shown);
   }
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();
