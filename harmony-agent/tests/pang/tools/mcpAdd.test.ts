@@ -4,7 +4,7 @@ import {previewController} from '../../../entry/src/main/ets/core/foundation/pre
 import {previewMcpCatalog} from '../../../entry/src/main/ets/core/pang/tools/savedMcpPreview';
 
 async function settings(){
-  const c=previewController(false,undefined,previewMcpCatalog);
+  const c=previewController(false,undefined,{mcpTransport:previewMcpCatalog});
   await c.initialize();
   c.navigate('settings');
   c.openSettingsCategory('Tools');
