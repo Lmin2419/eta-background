@@ -84,6 +84,7 @@ export struct ScheduledPages{
     this.busy=true;this.error='';
     try{
       if(this.argument&&!this.current()){this.error=$r('app.string.port_task_removed');return;}
+      if(!this.task.name.trim()||!this.task.prompt.trim()){this.error=$r('app.string.pang_scheduled_missing_fields');return;}
       if(this.modelIndex()<0){this.error=$r('app.string.port_task_add_model');return;}
       if(this.plan.kind==='once')this.plan.once=parseDateTime(this.once);
       else if(this.plan.kind==='interval')this.plan.interval=Number(this.interval);
