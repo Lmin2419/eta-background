@@ -3,7 +3,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { AgentModelOptionUi } from '../../../core/eta/modelPicker';
+import { EtaChoiceChip } from '../../eta/components/EtaSmallComponents';
+import { AgentModelOptionUi, AgentModelProviderGroupUi } from '../../../core/eta/modelPicker';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { pickerShowsSearch, pickerCapabilities, pickerEffortLevels, commitPickerEffort, SliderChoice, EffortSnapshot } from '../../../core/pang/model/modelPickerPresentation';
 import { modelBrandResource } from '../../eta/components/ModelBrandResources';
@@ -67,8 +68,9 @@ export struct AgentModelPicker {
     }
     const key=JSON.stringify(entries);
     if(key!==this.entriesKey) {this.entriesKey=key;this.dataSource.replace(entries);}
-    if(this.queryKey!==this.state.modelQuery){
-      this.queryKey=this.state.modelQuery;try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
+    const queryKey=JSON.stringify([this.state.modelQuery,this.state.pickerFilter]);
+    if(this.queryKey!==queryKey){
+      this.queryKey=queryKey;try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
     }
   }
   private presetOption(preset:ModelPreset):AgentModelOptionUi|null{return this.controller?.localPresetModel(preset,this.state.picker)||null;}
@@ -295,11 +297,25 @@ export struct AgentModelPicker {
         TextInput({text:this.typedQuery.show(this.state.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')})
           .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
           .backgroundColor($r('app.color.pang_surface_sunken')).caretColor($r('app.color.pang_accent'))
+          .id('model-picker-search').accessibilityText($r('app.string.ui_search_model_df5586'))
           .onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
           .margin({bottom:S.Dp8})
+        if(this.state.picker.providerGroups.length>1){
+          Scroll(){
+            Row({space:S.Dp8}){
+              EtaChoiceChip({text:$r('app.string.model_picker_filter_all'),selected:this.state.pickerFilter===null,
+                onAction:()=>this.controller?.filterPickerProvider(null)})
+              ForEach(this.state.picker.providerGroups.slice(),(group:AgentModelProviderGroupUi)=>{
+                EtaChoiceChip({text:group.providerName,selected:this.state.pickerFilter===group.providerId,
+                  onAction:()=>this.controller?.filterPickerProvider(group.providerId)})
+                  .id('model-picker-filter-'+group.providerId)
+              },(group:AgentModelProviderGroupUi)=>renderKey(group.providerId,group.providerName))
+            }.padding({left:S.Dp12,right:S.Dp12})
+          }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).margin({bottom:S.Dp6})
+        }
       }
       List({scroller:this.scroller}){
-        if(!this.state.modelQuery.trim()){
+        if(!this.state.modelQuery.trim()&&this.state.pickerFilter===null){
           if(this.levels.length>1){ListItem(){this.slider()}}
           ForEach(this.presets,(preset:ModelPreset,index:number)=>{
             ListItem(){this.presetRow(preset,index,this.state.chat.id)}
