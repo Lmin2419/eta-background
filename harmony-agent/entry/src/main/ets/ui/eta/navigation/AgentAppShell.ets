@@ -175,8 +175,9 @@ export struct AgentAppShell {
         Flex({direction:this.state.browserOpen&&this.browserWidthVp>0?FlexDirection.RowReverse:FlexDirection.Column,
           alignItems:ItemAlign.Stretch}){
           if(this.state.browserOpen){
-            BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()})
-              .id(this.browserWidthVp>0?'pang-browser-companion':'pang-browser-inline')
+            Column(){
+              BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()})
+            }.id(this.browserWidthVp>0?'pang-browser-companion':'pang-browser-inline')
               .width(this.browserWidthVp>0?this.browserWidthVp:'100%')
               .height(this.browserWidthVp>0?'100%':(this.keyboardVisible?'30%':'44%')).flexShrink(0)
           }
