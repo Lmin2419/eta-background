@@ -3,7 +3,7 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { BrowserNavigation } from '../core/eta/browser/browserPanelState';
 import { BrowserHost } from '../platform/BrowserHost';
-import { browserAddress,rememberSite } from '../core/pang/tools/chatBrowser';
+import { browserAddress,browserNavigationAllowed,rememberSite } from '../core/pang/tools/chatBrowser';
 import { TypedText } from '../core/eta/typedText';
 
 @Component
@@ -93,13 +93,15 @@ export struct BrowserPanel {
         })
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch(()=>this.host.invalidate())
-        // Some ArkWeb runtimes expose only the API 8 callback. Apply the same
-        // navigation policy to both its URL and request variants.
+        // The SDK 26 Previewer has no onLoadIntercept method. Keep the URL
+        // callback on every runtime and enforce one policy for both data shapes.
         .onUrlLoadIntercept((event)=>{
           const data=event?.data;
-          const url=typeof data==='string'?data:data?.getRequestUrl()||'';
-          if(url==='about:blank')return false;
-          try{browserAddress(url);return !url.startsWith('https://');}catch(_){this.failed=true;return true;}
+          let url='';
+          try{url=typeof data==='string'?data:data?.getRequestUrl()||'';}catch(_){this.failed=true;return true;}
+          if(browserNavigationAllowed(url))return false;
+          this.failed=true;
+          return true;
         })
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }
