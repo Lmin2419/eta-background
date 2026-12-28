@@ -56,7 +56,7 @@ class Table(Smoke):
         end = time.monotonic() + seconds
         cut = False
         last = None
-        hands = 0
+        hands = moves = 0
         kept = 0.0
         running = True
         while time.monotonic() < end:
@@ -66,7 +66,8 @@ class Table(Smoke):
             except Exception:
                 continue
             state = " / ".join(t for t in seen if re.search(r"\d+ 手|Hands:|→|毫秒| ms|胜率|win chance|正在|没|Playing|Opening|could|停下|Stopped", t))
-            hands = max([hands] + [int(n) for n in re.findall(r"(?:Hands: |出手 )(\d+)", state)])
+            hands = max([hands] + [int(n) for n in re.findall(r"(?:Hands: )?(\d+)(?: 手| · Decisions)", state)])
+            moves = max([moves] + [int(n) for n in re.findall(r"(?:Decisions: |出手 )(\d+)", state)])
             if state != last or time.monotonic() - kept > 20:
                 if state != last:
                     self.record(state)
@@ -91,6 +92,7 @@ class Table(Smoke):
         self.record_events()
         check("allow" in self.network(), "the network was not restored")
         check(hands > 0, "no hand was played")
+        check(moves > 0, "no move was made")
 
 
 if __name__ == "__main__":
