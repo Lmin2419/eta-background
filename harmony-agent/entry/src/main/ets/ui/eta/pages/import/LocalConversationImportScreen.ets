@@ -55,7 +55,9 @@ export struct LocalConversationImportScreen {
     this.selecting=true;
     try{
       const testInput=this.controller?.ports.testOnlyLocalImportInput;
+      const textDocument=this.controller?.ports.backup?.previewTextDocument;
       const raw=!archive&&testInput?await testInput(format,()=>this.current(token)):
+        !archive&&format==='pang'&&textDocument?await textDocument():
         await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token),archive,format);
       if(!this.current(token))return;
       if(raw===null){this.status=$r('app.string.pang_import_cancelled');return;}

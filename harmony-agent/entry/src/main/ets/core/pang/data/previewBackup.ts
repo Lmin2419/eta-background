@@ -1,6 +1,8 @@
 // FoundationPreview only. No picker, filesystem, credentials or network access.
 // Uses the same v6 codec and installation checks as a user-selected local file.
 import type { ProfileStorage, SecretStorage } from '../../profiles';
+import { PangTextReader } from '../../import/pangTextReader';
+import { utf8Size } from '../../eta/searchSuggestionsBudget';
 import { BackupPort, installAndroidBackup, writeAndroidBackup } from './androidBackup';
 
 export function previewBackup(chats:ProfileStorage,profiles:ProfileStorage,drafts:ProfileStorage):BackupPort{
@@ -11,6 +13,13 @@ export function previewBackup(chats:ProfileStorage,profiles:ProfileStorage,draft
   const secrets:SecretStorage={async get(k){return values.get(k)||'';},async put(k,v){values.set(k,v);},async remove(k){values.delete(k);}};
   return {
     protectedExport:false,
+    async previewTextDocument(){
+      // The text importer and full restore share one selected file. Give
+      // the same bytes to the production v6 reader, including invalid input.
+      const reader=new PangTextReader();
+      await reader.feed(file,utf8Size(file));
+      return reader.pages();
+    },
     async choose(){
       selected=new Uint8Array(file.slice(0,8).split('').map(c=>c.charCodeAt(0)));
       return selected;

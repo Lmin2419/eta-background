@@ -9,6 +9,7 @@ import { ProfileDocument, ModelProfile, parseProfileDocument, SecretStorage } fr
 import { mergeBuiltinProviders } from '../../eta/builtinProviders';
 import { modelEndpoint } from '../../model';
 import { parseMetadata, safeHeaders } from '../../modelMetadata';
+import type { ImportTextPreview } from '../../import/conversationPreview';
 import { restoreInventory, BackupInventory } from '../../import/backupInventory';
 import { parseBoundedLocalJson, exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
 import { MAX_BACKUP_BYTES } from './backupEncryption';
@@ -47,6 +48,8 @@ export interface BackupPlan {
 export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; preserveMemory?:boolean; roles?:string; subagents?:ChildSettings;}
 export interface BackupPort {
   protectedExport?:boolean;
+  /** Previewer only. The system file picker is unavailable there. */
+  previewTextDocument?:()=>Promise<ImportTextPreview[]>;
   choose():Promise<Uint8Array|null>;
   open?(bytes:Uint8Array,password:string):Promise<string>;
   preview?(bytes:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>;
