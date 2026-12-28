@@ -663,3 +663,28 @@ test('backup errors distinguish authentication, format, version, changed files, 
   assert.equal(backupFailure(Error('BACKUP_CLEANUP_FAILED')),'cleanup');
   assert.equal(backupFailure(Error('private path')),'unknown');
 });
+
+test('home preview port opens a damaged file, exports actual rows and installs the previously selected backup',async()=>{
+  const controller=previewController();
+  await controller.initialize();
+  const port=controller.ports.backup!,chats=controller.ports.chats;
+  assert.equal(port.protectedExport,false);
+  const invalid=await port.choose();
+  assert.ok(invalid);
+  const raw=await port.open!(invalid,'');
+  assert.throws(()=>prepareAndroidBackup(raw,()=>randomBytes(8).toString('hex')),error=>backupFailure(error)==='format');
+  const id=chats.selectedId;
+  const run=await chats.begin(id,'backup sample','demo','preview','chat');
+  await chats.finish(id,run.turnId,'completed','保存的回复');
+  assert.equal(await port.save(chats.snapshot(),controller.ports.profiles.document,'',controller.ports.subagents!.snapshot()),true);
+  const saved=await port.choose();
+  assert.ok(saved);
+  const source=await port.open!(saved,'');
+  const plan=prepareAndroidBackup(source,()=>randomBytes(8).toString('hex'));
+  assert.equal(plan.chats.conversations[0].turns[0].reply,'保存的回复');
+  await chats.rename(id,'变更后的标题');
+  controller.navigate('settings');controller.openSettingsCategory('About');controller.openLinePage('DataBackup');
+  await controller.applyAndroidBackup(plan);
+  assert.equal(chats.get(id)?.title,'backup sample');
+  assert.equal(chats.get(id)?.turns[0].reply,'保存的回复');
+});

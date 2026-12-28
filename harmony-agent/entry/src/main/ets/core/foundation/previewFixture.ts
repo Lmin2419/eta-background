@@ -6,6 +6,7 @@ import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
+import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
 import { ConversationRepository } from '../conversations';
 import { DraftRepository } from '../drafts';
@@ -81,9 +82,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   let counter = 0;
   let roleCounter=0;
   const memory = (initial = '') => { let raw = initial; return { read: async () => raw, write: async (value: string) => { raw = value; } }; };
-  const profiles = new ProfileRepository(memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] })), { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
+  const chatData=memory(),draftData=memory();
+  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
+  const profiles = new ProfileRepository(profileData, { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
-  const chats = new ConversationRepository(memory(), () => 'c' + ++counter, Date.now, () => controller?.changed(), 2), drafts = new DraftRepository(memory());
+  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), 2), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {
     let cancelled = false;
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
@@ -136,6 +139,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     toolSettings:new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter),
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),
+    backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
     chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'),device:{
       invalidate(){},
