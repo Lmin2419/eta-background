@@ -52,6 +52,8 @@
 
 ## 原生接口异常
 
+- modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent 复用安卓 1700 × 2600 视口和红色方块坐标。使用合成像素与返回 PNG 的 ImageKit 替身，经鸿蒙可见面板的模型调用链，逐行检查预览缩放和释放前后两份截图。没有调用真机 ImageKit，也没有复现安卓后台页面 JPEG 编码。
+
 - browserAwait.test.ts 通过用户允许的本地模拟页面和真实动作等待期限，检查迟到回调、对话暂停后取消及取消中的截图，未访问外部网页。
 - nativeToolErrors.test.ts 以离线替身触发 ArkWeb 导航、脚本、截图、像素释放，以及技能文件打开、读取、短读和关闭失败。核对错误不带文件 URI、脚本参数或网页正文，切换面板或旋转后不展示旧截图，关闭旧视图不会影响当前页面。模拟接口测试不替代手机上的真实浏览器和文件选择器。
 
@@ -156,7 +158,6 @@
 
 - offscreenCapturesPreserveRenderingMode
 - failedOffscreenCapturePreservesRenderingMode
-- modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent
 
 ### browser/BrowserSessionRegistryTest
 

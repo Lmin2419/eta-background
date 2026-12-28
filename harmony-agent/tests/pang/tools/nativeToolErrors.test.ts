@@ -5,6 +5,10 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {transpileModule,ModuleKind,ScriptTarget} from 'typescript';
+import {deflateSync,inflateSync} from 'node:zlib';
+import {crc32} from '../../../entry/src/main/ets/core/backup';
+import {BrowserTools} from '../../../entry/src/main/ets/core/browser';
+import {RunControl} from '../../../entry/src/main/ets/core/types';
 import * as panel from '../../../entry/src/main/ets/core/eta/browser/browserPanelState';
 import {SKILL_LIMITS} from '../../../entry/src/main/ets/core/eta/skills/skillTypes';
 
@@ -186,4 +190,94 @@ test('ArkWeb keeps the original viewport and pixel map while a folded layout rep
   host.release('page');
   await assert.rejects(host.snapshot(),/关闭/);
   assert.equal(requests.length,1);
+});
+
+// Android BrowserScreenshotTest @ bc970716 uses this exact viewport and RGBA pattern.
+// Here the visible canvas itself is the preview. Only the explicitly requested model
+// image crosses the adapter. No second off-screen browser or JPEG thumbnail is used.
+function pngChunk(kind:string,body:Buffer):Buffer{
+  const chunk=Buffer.alloc(body.length+12);
+  chunk.writeUInt32BE(body.length);
+  chunk.write(kind,4,4,'ascii');
+  body.copy(chunk,8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4,-4)),chunk.length-4);
+  return chunk;
+}
+function screenshotPng(width:number,height:number,rgba:Buffer):Buffer{
+  const header=Buffer.alloc(13);
+  header.writeUInt32BE(width);header.writeUInt32BE(height,4);
+  header.set([8,6],8); // 8 bits per channel, RGBA.
+  const stride=width*4;
+  const rows=Buffer.alloc((stride+1)*height);
+  for(let y=0;y<height;y++)rgba.copy(rows,y*(stride+1)+1,y*stride,(y+1)*stride);
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),pngChunk('IHDR',header),
+    pngChunk('IDAT',deflateSync(rows)),pngChunk('IEND',Buffer.alloc(0))]);
+}
+test('modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent',async()=>{
+  const width=1700,height=2600,stride=width*4;
+  const background=Buffer.from([64,128,192,128]);
+  const red=Buffer.from([255,0,0,255]);
+  const original=Buffer.alloc(stride*height,background);
+  for(let y=100;y<200;y++)original.fill(red,y*stride+100*4,y*stride+200*4);
+  let draws=0,encoded=0,released=0,closed=0;
+  function draw(){
+    draws++;
+    const rgba=Buffer.from(original);
+    return {
+      rgba,getImageInfo:async()=>({pixelFormat:9,size:{width,height}}),
+      getBytesNumberPerRow:()=>stride,getPixelBytesNumber:()=>rgba.length,
+      readPixelsToBuffer:async(out:ArrayBuffer)=>{new Uint8Array(out).set(rgba);},
+      release:async()=>{rgba.fill(0);released++;}
+    };
+  }
+  class Controller {
+    static enableWholeWebPageDrawing(){}
+    webPageSnapshot({size}:{size:{width:string;height:string}},callback:(error:null,value:object)=>void){
+      assert.equal(size.width,'1700px');assert.equal(size.height,'2600px');
+      callback(null,{status:true,imagePixelMap:draw()});
+    }
+  }
+  const {BrowserHost}=adapter<{BrowserHost:new()=>Host&{tools:BrowserTools;setViewport(w:number,h:number):void}}>('BrowserHost',{
+    '@kit.ArkWeb':{webview:{WebviewController:Controller}},
+    '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',
+      Base64Helper:class{encodeToStringSync(value:Uint8Array){return Buffer.from(value).toString('base64');}}}},
+    '@kit.ImageKit':{image:{PixelMapFormat:{RGBA_8888:9},createImagePacker:()=>({
+      packToData:async(pixel:ReturnType<typeof draw>,settings:{format:string})=>{
+        assert.equal(settings.format,'image/png');
+        assert.ok(pixel.rgba.equals(original));
+        encoded++;
+        return Uint8Array.from(screenshotPng(width,height,pixel.rgba)).buffer;
+      },release:async()=>{closed++;}
+    })}},
+    '../core/browser':{BrowserTools},'../core/eta/browser/browserPanelState':panel
+  });
+  const host=new BrowserHost();
+  host.activate('visible');
+  host.attached=true;
+  host.setViewport(width,height);
+  const capture=async()=>{
+    const result=await host.tools.execute('browser_snapshot',{},new RunControl());
+    assert.equal(result.ok,true);assert.equal(result.images?.length,1);
+    const url=result.images?.[0].image_url?.url;
+    assert.ok(url?.startsWith('data:image/png;base64,'));
+    return url;
+  };
+  const first=await capture();
+  assert.ok(first);
+  host.setViewport(420,720);
+  assert.deepEqual([draws,encoded,released,closed],[1,1,1,1]);
+  const png=Buffer.from(first.slice('data:image/png;base64,'.length),'base64');
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[width,height]);
+  assert.equal(png.toString('ascii',37,41),'IDAT');
+  const bytes=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  assert.equal(bytes.length,(stride+1)*height);
+  const row=(y:number)=>bytes.subarray(y*(stride+1)+1,(y+1)*(stride+1));
+  assert.ok(row(150).subarray(600,604).equals(red));
+  assert.ok(row(20).subarray(80,84).equals(background));
+  for(let y=0;y<height;y++)assert.ok(row(y).equals(original.subarray(y*stride,(y+1)*stride)),'row '+y);
+  host.setViewport(width,height);
+  assert.equal(await capture(),first);
+  assert.deepEqual([draws,encoded,released,closed],[2,2,2,2]);
+  host.release('visible');
 });
