@@ -248,6 +248,15 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
   return {inventory,chats,profiles,memory,roles,notebook:notes,secrets,subagents,skipped};
 }
 
+/** Pending previews only. Clear provider material before any asynchronous
+ * file cleanup. A second attempt touches only paths the first could not remove. */
+export async function discardBackupPreview(plan:BackupPlan):Promise<void>{
+  plan.secrets.clear();
+  if(!plan.files)return;
+  try{await plan.files.discard();}
+  catch(_){await plan.files.discard();}
+}
+
 export async function installAndroidBackup(plan:BackupPlan,store:SecretStorage,commit:(rows:RestoreRows)=>Promise<void>):Promise<void>{
   const written:string[]=[];
   try{

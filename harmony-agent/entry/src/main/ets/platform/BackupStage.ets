@@ -9,6 +9,7 @@ import { MAX_DOCUMENT_BYTES } from '../core/pang/media/chatAttachments';
 import { BackupSource, MAX_BACKUP_BYTES } from '../core/pang/data/backupEncryption';
 import { MAX_AVATAR_BYTES, validAvatarPng } from '../core/pang/data/backupImage';
 import { BackupMedia, BackupOutput } from '../core/pang/data/androidBackup';
+import { backupFailure } from '../core/pang/data/backupFailure';
 import { BackupJournal } from '../core/pang/data/streamingRestore';
 
 export async function readBackupSpan(fd:number,offset:number,size:number):Promise<Uint8Array>{
@@ -16,7 +17,12 @@ export async function readBackupSpan(fd:number,offset:number,size:number):Promis
   let at=0;
   while(at<size){
     const chunk=at===0?result.buffer:new ArrayBuffer(size-at);
-    const n=await fs.read(fd,chunk,{offset:offset+at});
+    let n:number;
+    try{n=await fs.read(fd,chunk,{offset:offset+at});}
+    catch(error){
+      if(backupFailure(error)==='space')throw error as Error;
+      throw Error('BACKUP_READ');
+    }
     if(n<=0||at+n>size)throw Error('BACKUP_READ');
     if(at>0)result.set(new Uint8Array(chunk,0,n),at);
     at+=n;
@@ -27,7 +33,12 @@ export async function readBackupSpan(fd:number,offset:number,size:number):Promis
 export async function appendBytes(fd:number,data:Uint8Array):Promise<void>{
   let at=0;
   while(at<data.length){
-    const n=await fs.write(fd,data.buffer.slice(data.byteOffset+at,data.byteOffset+data.length));
+    let n:number;
+    try{n=await fs.write(fd,data.buffer.slice(data.byteOffset+at,data.byteOffset+data.length));}
+    catch(error){
+      if(backupFailure(error)==='space')throw error as Error;
+      throw Error('BACKUP_WRITE');
+    }
     if(n<=0||n>data.length-at)throw Error('BACKUP_WRITE');
     at+=n;
   }
@@ -168,6 +179,13 @@ export class PrivateBackupExport implements BackupOutput {
   }
   async image(owner:string,key:string,avatar:boolean):Promise<string>{
     const entry=new PrivateFile(this.context,owner,key);
+    try{return await this.encodeImage(entry,avatar);}
+    catch(error){
+      if(backupFailure(error)==='space')throw error as Error;
+      throw Error('BACKUP_IMAGE');
+    }
+  }
+  private async encodeImage(entry:PrivateFile,avatar:boolean):Promise<string>{
     const file=await fs.open(entry.finalPath,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     let bytes:Uint8Array;
     try{

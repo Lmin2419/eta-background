@@ -119,6 +119,18 @@
     {
       "name": "pang_backup_busy",
       "value": "请等待当前任务完成后再恢复。"
+    },
+    {
+      "name": "pang_backup_cancel_cleanup_failed",
+      "value": "已取消恢复，原记录未改动。部分临时图片仍留在应用缓存中。"
+    },
+    {
+      "name": "pang_backup_image_failed",
+      "value": "有图片无法读取或转换，未生成备份。请检查聊天附件和角色头像后重试。"
+    },
+    {
+      "name": "pang_backup_attachment_exists",
+      "value": "已有同名附件，未覆盖原文件。请重新选择备份再试。"
     }
   ]
 }
