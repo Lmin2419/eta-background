@@ -1,5 +1,13 @@
 [
   {
+    "file": "tools48-file-restart.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools48-web-browser-restart.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "tools48-switch-touch.json",
     "page": "pages/FoundationPreview"
   },
