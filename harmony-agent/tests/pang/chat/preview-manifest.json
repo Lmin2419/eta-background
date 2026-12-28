@@ -62,5 +62,73 @@
   {
     "file": "72-pang-chat-menu-dismiss.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "73-pang-chat-selection-copy.json",
+    "page": "pages/PangSelectionCopyPreview"
+  },
+  {
+    "file": "74-pang-chat-inline-retry.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "75-pang-chat-copy-unavailable.json",
+    "page": "pages/PangSelectionFailurePreview"
+  },
+  {
+    "file": "76-pang-chat-selection-system.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "77-pang-chat-selection-share.json",
+    "page": "pages/PangSelectionCopyPreview"
+  },
+  {
+    "file": "78-pang-chat-delete-user.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "79-pang-chat-delete-assistant.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "80-pang-chat-delete-retry.json",
+    "page": "pages/PangSelectionFailurePreview"
+  },
+  {
+    "file": "81-pang-chat-delete-unmapped.json",
+    "page": "pages/PangThinkingPreview"
+  },
+  {
+    "file": "82-pang-home-table-copy.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "83-pang-home-code-copy.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "84-pang-home-math-copy.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "85-pang-home-link-confirm.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "86-pang-home-thinking-reopen.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "87-pang-home-tool-reopen.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "88-pang-home-stop-before-complete.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "89-pang-home-broken-after-thinking.json",
+    "page": "pages/FoundationPreview"
   }
 ]

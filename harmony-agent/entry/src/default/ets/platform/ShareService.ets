@@ -8,3 +8,9 @@ export async function showPngShare(context:common.UIAbilityContext,uri:string):P
   const sheet=new systemShare.ShareController(data);
   await sheet.show(context,{selectionMode:systemShare.SelectionMode.SINGLE,previewMode:systemShare.SharePreviewMode.DETAIL});
 }
+
+export async function showTextShare(context:common.UIAbilityContext,text:string):Promise<void>{
+  const data=new systemShare.SharedData({utd:uniformTypeDescriptor.UniformDataType.PLAIN_TEXT,content:text});
+  const sheet=new systemShare.ShareController(data);
+  await sheet.show(context,{selectionMode:systemShare.SelectionMode.SINGLE,previewMode:systemShare.SharePreviewMode.DETAIL});
+}

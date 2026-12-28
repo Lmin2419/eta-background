@@ -5,6 +5,22 @@
       "value": "Speed Under Replies"
     },
     {
+      "name": "chat_delete_changed",
+      "value": "This chat changed. Review your selection and try again."
+    },
+    {
+      "name": "chat_delete_selected",
+      "value": "Delete selected messages"
+    },
+    {
+      "name": "chat_delete_unmapped",
+      "value": "These messages cannot be matched individually to the saved model history. Your selection has been kept."
+    },
+    {
+      "name": "chat_delete_write_failed",
+      "value": "Could not save the deletion. Your selection is ready to retry."
+    },
+    {
       "name": "compaction_marker_done",
       "value": "Context compacted"
     },
@@ -139,6 +155,10 @@
     {
       "name": "conversation_title_settings_title",
       "value": "Auto-Generate Titles"
+    },
+    {
+      "name": "message_selection_share",
+      "value": "Share"
     }
   ]
 }

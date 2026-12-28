@@ -50,6 +50,7 @@ import { AttachmentKind,AttachmentPage,AttachmentShelf,prepareAttachments } from
 import { attachmentExt,validAttachment,attachmentLabel,isChatImage,checkAttachmentKeys } from '../pang/media/attachmentKeys';
 import { ChatTools } from './chatTools';
 import { PresentedChatSelection, ChatMessageSelectionView, emptyChatMessageSelection } from '../pang/data/presentedChatSelection';
+import type { DeleteSelectedResult } from '../pang/data/selectedMessageDeletion';
 import type { LocalMessageSelectionContext } from '../pang/data/localMessageSelection';
 import type { ExplicitLongImageSelection } from '../pang/data/selectedLongImageText';
 import { AgentModelPickerUiState, AgentModelProviderGroupUi, AgentModelOptionUi, AgentContextUsageUi, ModelPickerSession, projectModelPicker, filterModelGroups, modelCount } from '../eta/modelPicker';
@@ -57,6 +58,7 @@ import { foundationPickerProviders } from '../eta/foundationModelPicker';
 import { DiagnosticArea, DiagnosticEnvironment, DiagnosticFact, DiagnosticLog, diagnosticReport, emptyEnvironment, environmentFacts, formatEvent } from '../diagnostics';
 
 export interface MessageRow {
+  deletedUser?:boolean;deletedAssistant?:boolean;
   supplements?:import('../conversations').ChatSupplement[];
   attachments?:string[];
   id: string; request: string; reply: string; reasoning: string; model: string; status: string; notice: string;
@@ -103,6 +105,9 @@ export interface ShellState {
   appVersion: string; diagnostics: DiagnosticView;
 }
 export interface FoundationDependencies {
+  selectionLabels?:{user:string;app:string};
+  copySelectionText?:(text:string)=>Promise<void>;
+  shareSelectionText?:(text:string)=>Promise<void>;
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
   voicePreferences?:VoicePreferencesRepository;
@@ -185,7 +190,7 @@ export class FoundationController {
   }
   private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
   pageHistory(id:string,earlier:boolean):void{
-    if(!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
+    if(this.savingSelection||!id||id!==this.ports.chats.selectedId||id!==this.renderedHistory.id||
       this.runtime.active(id)||this.edits.has(id)||!earlier&&this.localSelection.active())return;
     const count=earlier?this.renderedHistory.count+EtaMessageDefaults.PageSize:EtaMessageDefaults.PageSize;
     if(count===this.renderedHistory.count)return;
@@ -252,7 +257,7 @@ export class FoundationController {
     const earlierTurns=this.edits.has(id)?0:Math.max(0,(selected?.turns.length||0)-this.renderedHistory.count);
     const presented=selected&&earlierTurns?{...selected,turns:selected.turns.slice(earlierTurns)}:selected;
     const rows: MessageRow[] = (presented?.turns || []).map((turn: ChatTurn): MessageRow => ({
-      id: turn.id, request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
+      id: turn.id, ...(turn.deletedUser?{deletedUser:true}:{}),...(turn.deletedAssistant?{deletedAssistant:true}:{}),request: turn.request, supplements:turn.supplements?.map(s=>({...s})), attachments:turn.attachments?.filter(validAttachment), reply: activity?.id === turn.id && activity.reply ? activity.reply : turn.reply,
       reasoning: activity?.id === turn.id && activity.reasoning ? activity.reasoning : turn.reasoning || '',
       resultStatus:turn.status, model: turn.modelLabel, status: activity?.id === turn.id && activity.active ? activity.phase : statusLabel(turn.status),
       notice: activity?.id === turn.id && activity.active && activity.error ? activity.error : turn.notice, active: turn.status === 'running',
@@ -321,13 +326,49 @@ export class FoundationController {
   }
   releaseMessageSelectionPage(owner:number):void{if(this.localSelection.release(owner))this.changed();}
   startMessageSelection(pageToken:number,conversationId:string,firstId?:string):boolean{
-    if(!this.localSelection.start(this.freshMessageSelectionContext(),pageToken,conversationId,firstId))return false;this.changed();return true;
+    if(this.savingSelection||!this.localSelection.start(this.freshMessageSelectionContext(),pageToken,conversationId,firstId))return false;this.changed();return true;
   }
   toggleMessageSelection(pageToken:number,conversationId:string,session:number,id:string):boolean{
-    if(!this.localSelection.toggle(this.freshMessageSelectionContext(),pageToken,conversationId,session,id))return false;this.changed();return true;
+    if(this.savingSelection||!this.localSelection.toggle(this.freshMessageSelectionContext(),pageToken,conversationId,session,id))return false;this.changed();return true;
+  }
+  private savingSelection=false;
+  canDeleteSelectedMessages(id:string):boolean{
+    const current=this.currentChat(),c=current.value;
+    if(!c||!id||id.startsWith('archive-')||id!==current.id||c.mode!=='chat'||c.story||!this.ready||this.busy||
+      this.edits.has(id)||this.runtime.active(id)||this.mutation||this.paneMutation)return false;
+    const phase=this.compactions?.phase(c);
+    return phase!=='manual'&&phase!=='background';
+  }
+  async deleteSelectedMessages(view:ChatMessageSelectionView,revision:number):Promise<DeleteSelectedResult>{
+    const id=view.conversationId;
+    if(this.savingSelection||!this.canDeleteSelectedMessages(id)||this.ports.chats.contentRevision!==revision||
+      !this.localSelection.exactSelection(this.freshMessageSelectionContext(),view))return 'Changed';
+    this.savingSelection=true;
+    try{
+      const result=await this.ports.chats.deleteSelectedMessages(id,view.selectedIds,revision,()=>{
+        const context=this.freshMessageSelectionContext();
+        const phase=this.compactions?.phase(context.conversation??undefined);
+        return phase!=='manual'&&phase!=='background'&&this.localSelection.exactSelection(context,view);
+      });
+      if(result==='Saved'){
+        this.runtime.forget(id);
+        this.messageCache.delete(id);
+        this.localSelection.cancel(this.freshMessageSelectionContext(),id,view.session);
+      }
+      return result;
+    }catch(_){return 'WriteFailed';}
+    finally{this.savingSelection=false;this.changed();}
+  }
+  readSelectedMessageText(view:ChatMessageSelectionView,user:string,app:string):string|null{
+    if(this.savingSelection)return null;
+    const context=this.freshMessageSelectionContext();
+    return this.localSelection.readText(context,view,user,context.conversation?.story?.characterName||app);
+  }
+  completeSelectedMessageText(view:ChatMessageSelectionView):void{
+    if(!this.savingSelection&&this.localSelection.completeText(this.freshMessageSelectionContext(),view))this.changed();
   }
   openSelectedLongImage(pageToken:number,conversationId:string,session:number):boolean{
-    if(!this.localSelection.openPreview(this.freshMessageSelectionContext(),pageToken,conversationId,session))return false;this.changed();return true;
+    if(this.savingSelection||!this.localSelection.openPreview(this.freshMessageSelectionContext(),pageToken,conversationId,session))return false;this.changed();return true;
   }
   readSelectedLongImage(conversationId:string,session:number):ExplicitLongImageSelection|null{
     return this.localSelection.readPreview(this.freshMessageSelectionContext(),conversationId,session);
@@ -337,7 +378,7 @@ export class FoundationController {
     return this.ports.chats.get(conversationId)??null;
   }
   cancelMessageSelection(conversationId:string,session:number):void{
-    if(this.localSelection.cancel(this.freshMessageSelectionContext(),conversationId,session))this.changed();
+    if(!this.savingSelection&&this.localSelection.cancel(this.freshMessageSelectionContext(),conversationId,session))this.changed();
   }
   closeSelectedLongImage(conversationId:string,session:number):void{
     if(this.localSelection.closePreview(this.freshMessageSelectionContext(),conversationId,session))this.changed();
@@ -526,6 +567,7 @@ export class FoundationController {
     this.navigate('localRoles');return this.navigation.screen==='localRoles';
   }
   back(): boolean {
+    if(this.savingSelection&&this.localSelection.active())return true;
     if(this.browserAvailable(this.ports.chats.selectedId)){this.toggleBrowser();return true;}
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     if(this.navigation.sheet==='none'&&this.navigation.linePages.size>0){
@@ -992,9 +1034,9 @@ export class FoundationController {
     const c=this.ports.chats.get(id),state=emptyChatState();
     state.input=this.ports.drafts.message(id).text;state.isStreaming=this.runtime.active(id);
     state.queuedMessages=this.queueStates.get(id)||[];state.messageEdit=this.edits.get(id)||null;
-    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
+    const rows:MessageRow[]=(c?.turns||[]).map(t=>({id:t.id,...(t.deletedUser?{deletedUser:true}:{}),...(t.deletedAssistant?{deletedAssistant:true}:{}),request:t.request,reply:t.reply,reasoning:t.reasoning||'',model:t.modelLabel,status:t.status,notice:t.notice,active:t.status==='running',resultStatus:t.status,usage:turnUsage(t),elapsedMs:turnElapsedMs(t)}));
     state.messages=foundationChatMessages(rows);
-    for(const turn of c?.turns||[]){state.history.push(conversationMessage('user',turn.request));if(turn.reply)state.history.push(conversationMessage('assistant',turn.reply));}
+    for(const turn of c?.turns||[]){if(!turn.deletedUser)state.history.push(conversationMessage('user',turn.request));if(turn.reply&&!turn.deletedAssistant)state.history.push(conversationMessage('assistant',turn.reply));}
     state.journal=state.history;return state;
   }
   private queueState(id:string,state:AgentChatUiState):void {
@@ -1133,14 +1175,18 @@ export class FoundationController {
   }
   removeQueued(id:string):void{if(this.busy||this.localSelection.active()||this.takingSupplement.has(id))return;const conversationId=this.ports.chats.selectedId;const keys=this.queueStates.get(conversationId)?.find(item=>item.id===id)?.attachments||[];this.queueState(conversationId,Queue.remove(this.etaState(conversationId),id));void this.flush();if(keys.length)void this.discardUnused(conversationId,keys);}
   private revisionTarget(id:string,messageId:string,kind:'delete'|'regenerate'):MessageMutation|null{
+    // An answer left after deleting its question must never bind to the
+    // preceding prompt when resolving an edit or regeneration boundary.
+    const stored=this.ports.chats.get(id);
+    if(stored?.turns.some(t=>t.deletedUser&&(messageId===t.id+'-assistant'||messageId===t.id+'-user')))return null;
     const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return null;
-    const turn=this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
+    const turn=stored?.turns.find(t=>t.id+'-user'===boundary.userMessage.id);if(!turn)return null;
     return {conversationId:id,messageId,turnId:turn.id,laterTurns:boundary.laterTurnCount,kind};
   }
   editMessage(messageId:string):void {
     if(this.localSelection.active())return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
-    const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary)return;
+    const boundary=Revision.boundary(this.etaState(id),messageId);if(!boundary||boundary.userMessage.id!==messageId)return;
     this.editAttachments.set(id,this.ports.chats.get(id)?.turns.find(t=>t.id+'-user'===boundary.userMessage.id)?.attachments?.filter(validAttachment)||[]);
     this.edits.set(id,{targetMessageId:boundary.userMessage.id,previousInput:this.ports.drafts.message(id).text,previousImages:[],previousFileReferences:[],hasLaterTurns:boundary.laterTurnCount>0,preserveFollowingMessages:false});
     this.ports.drafts.setMessage(id,boundary.userMessage.content);this.inputVersion++;this.changed();

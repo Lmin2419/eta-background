@@ -5,8 +5,13 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs,fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
-import { showPngShare } from '../../../default/ets/platform/ShareService';
+import { showPngShare,showTextShare } from '../../../default/ets/platform/ShareService';
 import { ImageOutputPort,LongImageBitmap } from '../core/pang/data/longImageOutput';
+
+// Present a system chooser. Only the person using it chooses a destination.
+export function shareSelectionText(context:common.UIAbilityContext,text:string):Promise<void>{
+  return showTextShare(context,text);
+}
 
 const SHARE_EXPIRY=30*60*1000;
 async function encodePng(bitmap:LongImageBitmap):Promise<ArrayBuffer>{

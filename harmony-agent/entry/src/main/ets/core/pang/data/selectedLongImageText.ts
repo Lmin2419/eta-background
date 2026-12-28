@@ -5,7 +5,7 @@ import type { Conversation, ChatTurn } from '../../conversations';
 import { AgentFileReferencePromptCodec } from '../../eta/model/agentFileReferencePrompt';
 export interface ExplicitLongImageSelection { conversationId:string; messageIds:readonly string[] }
 export interface LongImageTextBlock { speaker:'user'|'assistant';text:string }
-// ConversationLongImage.render @ bc970716, shared by the picker and renderer.
+// These are ConversationLongImage.render budgets, not MessageSelection text limits.
 export const ARTICLE_LIMITS={blocks:2000,characters:300_000,blockCharacters:100_000,pages:300};
 const {blocks:MAX_BLOCKS,characters:MAX_INPUT_CHARS,blockCharacters:MAX_BLOCK_CHARS}=ARTICLE_LIMITS;
 const HEADER='# Files mentioned by the user:';
@@ -18,7 +18,14 @@ function terminal(turn:ChatTurn):boolean{return turn.mode==='chat'&&(turn.status
  * are unavailable rather than pretending image omission counts or reading paths.
  * Literal user-authored text stays uninterpreted; internal reference metadata is stripped. */
 export function projectSelectedLongImageText(conversation:Conversation|null,selection:ExplicitLongImageSelection):LongImageTextBlock[]|null {
-  if(!conversation||conversation.mode!=='chat'||!selection||selection.conversationId!==conversation.id||!Array.isArray(selection.messageIds)||!selection.messageIds.length||selection.messageIds.length>MAX_BLOCKS)return null;
+  return selectedBlocks(conversation,selection,true);
+}
+/** Android selectionPlainText does not inherit bitmap or article budgets. */
+export function projectSelectedChatText(conversation:Conversation|null,selection:ExplicitLongImageSelection):LongImageTextBlock[]|null {
+  return selectedBlocks(conversation,selection,false);
+}
+function selectedBlocks(conversation:Conversation|null,selection:ExplicitLongImageSelection,image:boolean):LongImageTextBlock[]|null {
+  if(!conversation||conversation.mode!=='chat'||!selection||selection.conversationId!==conversation.id||!Array.isArray(selection.messageIds)||!selection.messageIds.length||(image&&selection.messageIds.length>MAX_BLOCKS))return null;
   const requested=new Set<string>();for(const id of selection.messageIds){if(typeof id!=='string'||!id||requested.has(id))return null;requested.add(id);}
   const found=new Set<string>(),blocks:LongImageTextBlock[]=[];let length=0;
   for(const turn of conversation.turns){
@@ -27,7 +34,7 @@ export function projectSelectedLongImageText(conversation:Conversation|null,sele
       const id=speaker==='user'?userId:assistantId;if(!requested.has(id))continue;
       if(found.has(id)||!terminal(turn)||(turn.attachments?.length??0)>0)return null;found.add(id);
       let text=speaker==='user'?turn.request:turn.reply;
-      if(typeof text!=='string'||text.length>MAX_BLOCK_CHARS)return null;
+      if(typeof text!=='string'||(image&&text.length>MAX_BLOCK_CHARS))return null;
       if(speaker==='user'){
         const parsed=AgentFileReferencePromptCodec.parse(text);
         if(envelope(text)&&parsed.references.length===0)return null;
@@ -35,8 +42,8 @@ export function projectSelectedLongImageText(conversation:Conversation|null,sele
       }
       // Malformed or nested envelope (including an assistant echo) is not text
       // eligible for this narrow projection. Do not emit internal path headers.
-      if(envelope(text)||!text.trim()||text.length>MAX_BLOCK_CHARS)return null;
-      length+=text.length;if(length>MAX_INPUT_CHARS)return null;
+      if(envelope(text)||!text.trim()||(image&&text.length>MAX_BLOCK_CHARS))return null;
+      length+=text.length;if(image&&length>MAX_INPUT_CHARS)return null;
       blocks.push({speaker,text});
     }
   }

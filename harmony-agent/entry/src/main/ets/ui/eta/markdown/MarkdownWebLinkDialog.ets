@@ -2,6 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // User sees the full destination before requesting a system web handoff.
 import { EtaComponentSizes as S,MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { EtaTextButton } from '../components/EtaControls';
 import { EtaDialogContent,MiuixDialogActions } from '../components/EtaDialogs';
 
 @CustomDialog
@@ -21,5 +22,18 @@ export struct MarkdownWebLinkDialog{
   }
   build(){
     EtaDialogContent({title:$r('app.string.browser_open_external'),content:()=>{this.body();}}).margin(S.Dp24)
+  }
+}
+
+@CustomDialog
+export struct MarkdownWebLinkFailureDialog {
+  controller?:CustomDialogController;
+  onClose:()=>void=()=>{};
+  @Builder private body(){
+    EtaTextButton({controlId:'pang-markdown-link-failure-close',text:$r('app.string.action_close'),
+      fill:true,onAction:this.onClose})
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.search_open_failed'),content:()=>{this.body();}}).margin(S.Dp24)
   }
 }

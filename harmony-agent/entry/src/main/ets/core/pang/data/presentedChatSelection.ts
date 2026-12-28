@@ -1,8 +1,8 @@
 // App-owned presented chat page receipt; adapted from Android MessageSelection and ChatHistoryPaging @ bc970716.
 // Holds only the rendered message IDs, never a message body. The controller supplies live source.
 import { AgentChatMessageUi } from '../../eta/model/conversation';
-import { LocalMessageSelection, LocalMessageSelectionContext, LocalMessageSelectionSnapshot, eligibleLocalMessageIds } from './localMessageSelection';
-import { ExplicitLongImageSelection, ARTICLE_LIMITS } from './selectedLongImageText';
+import { LocalMessageSelection, LocalMessageSelectionContext, LocalMessageSelectionSnapshot, eligibleLocalMessageIds, plainTextSelection } from './localMessageSelection';
+import { ExplicitLongImageSelection, projectSelectedChatText } from './selectedLongImageText';
 
 interface PageReceipt { conversationId:string; start:number; ids:readonly string[] }
 interface EligibilityCache {receipt:PageReceipt;revision:number;id:string;length:number;eligibleIds:readonly string[]}
@@ -21,7 +21,7 @@ export class PresentedChatSelection {
   private ownerEpoch=0;
   private pageToken=0;
   private receipt:PageReceipt|null=null;
-  private selection=new LocalMessageSelection(ARTICLE_LIMITS);
+  private selection=new LocalMessageSelection(plainTextSelection);
   private eligibility:EligibilityCache|null=null;
   private prepending:PageReceipt|null=null;
   /** Preserve the exact already-presented suffix while a new history page
@@ -71,7 +71,7 @@ export class PresentedChatSelection {
       eligibleIds=prior!.eligibleIds;
     }else{
       const scoped=this.scope(context);if(this.selection.sync(scoped))this.pageToken++;
-      eligibleIds=hit?prior!.eligibleIds:eligibleLocalMessageIds(scoped,ARTICLE_LIMITS);
+      eligibleIds=hit?prior!.eligibleIds:eligibleLocalMessageIds(scoped,plainTextSelection);
       if(canCache&&!hit&&r&&typeof revision==='number')this.eligibility={receipt:r,revision,id:context.selectedConversationId,length:context.visibleMessages.length,eligibleIds};
     }
     const state=this.selection.snapshot();
@@ -89,6 +89,30 @@ export class PresentedChatSelection {
   }
   toggle(context:LocalMessageSelectionContext,token:number,conversationId:string,session:number,id:string):boolean{
     const scoped=this.matches(context,token,conversationId);return !!scoped&&this.selection.toggle(scoped,conversationId,session,id);
+  }
+  // Recheck the mounted page and exact checked rows immediately before
+  // copy/share. A stale action must not export a later selection.
+  private selected(context:LocalMessageSelectionContext,view:ChatMessageSelectionView):LocalMessageSelectionContext|null{
+    const scoped=this.matches(context,view.pageToken,view.conversationId);
+    const now=this.selection.snapshot();
+    return scoped&&now.active&&view.active&&!view.previewOpen&&!now.previewOpen&&now.session===view.session&&
+      now.conversationId===view.conversationId&&now.selectedIds.length>0&&now.selectedIds.length===view.selectedIds.length&&
+      now.selectedIds.every((id,i)=>id===view.selectedIds[i])?scoped:null;
+  }
+  exactSelection(context:LocalMessageSelectionContext,view:ChatMessageSelectionView):boolean{
+    return !!this.selected(context,view);
+  }
+  readText(context:LocalMessageSelectionContext,view:ChatMessageSelectionView,user:string,assistant:string):string|null{
+    const scoped=this.selected(context,view);
+    if(!scoped||!user.trim()||!assistant.trim())return null;
+    const blocks=projectSelectedChatText(scoped.conversation,{conversationId:view.conversationId,messageIds:view.selectedIds});
+    if(!blocks)return null;
+    // MessageSelection.kt @ bc970716: durable order, blank line between
+    // speakers, user file-reference envelopes removed by the projector.
+    return blocks.map(block=>(block.speaker==='user'?user:assistant)+'：'+block.text.trim()).join('\n\n');
+  }
+  completeText(context:LocalMessageSelectionContext,view:ChatMessageSelectionView):boolean{
+    return this.selected(context,view)!==null&&this.selection.clear();
   }
   openPreview(context:LocalMessageSelectionContext,token:number,conversationId:string,session:number):boolean{
     const scoped=this.matches(context,token,conversationId);return !!scoped&&!!this.selection.openPreview(scoped,conversationId,session);
