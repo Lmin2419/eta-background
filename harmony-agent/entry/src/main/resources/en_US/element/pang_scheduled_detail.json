@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "scheduled_detail_section_config",
+      "value": "Prompt & configuration"
+    },
+    {
+      "name": "scheduled_detail_field_notify_session",
+      "value": "Notifications & session"
+    },
+    {
+      "name": "scheduled_detail_field_capabilities",
+      "value": "Capabilities"
+    },
+    {
+      "name": "scheduled_action_stop_summary",
+      "value": "Stop this run"
+    },
+    {
+      "name": "pang_schedule_run_summary",
+      "value": "Run once in the foreground without changing the schedule or applying quiet hours."
+    },
+    {
+      "name": "pang_scheduled_with_alarm",
+      "value": "System reminder set. Results stay with this task."
+    },
+    {
+      "name": "pang_scheduled_no_alarm",
+      "value": "No system reminder set. Results stay with this task."
+    },
+    {
+      "name": "pang_scheduled_foreground_text",
+      "value": "Text only in the foreground, up to %1$d seconds."
+    },
+    {
+      "name": "scheduled_summary_once",
+      "value": "Once at %1$s"
+    },
+    {
+      "name": "scheduled_summary_daily",
+      "value": "Daily at %1$s"
+    },
+    {
+      "name": "scheduled_summary_weekdays",
+      "value": "Weekdays at %1$s"
+    },
+    {
+      "name": "scheduled_summary_weekly",
+      "value": "Weekly on %1$s at %2$s"
+    },
+    {
+      "name": "scheduled_summary_interval",
+      "value": "Every %1$d minutes"
+    },
+    {
+      "name": "scheduled_summary_cron",
+      "value": "Cron %1$s"
+    }
+  ]
+}
