@@ -26,5 +26,9 @@
   {
     "file": "tools45-workspace.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools48-workspace-full.json",
+    "page": "pages/FoundationPreview"
   }
 ]
