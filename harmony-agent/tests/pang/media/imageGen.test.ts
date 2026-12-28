@@ -173,3 +173,24 @@ test('multi-reference edits only read private aliases from the current chat, inc
  await assert.rejects(reopened.generate({prompt:'edit',reference_images:Array(9).fill(mine.id)},'a','third'));
  assert.equal(hits,1);
 });
+
+import { readFileSync } from 'node:fs';
+import { STUDIO_FAILURES } from '../../../entry/src/main/ets/core/pang/media/imageGen';
+
+test('every image settings and gallery failure has a label in all locales, not a raw exception in the view',()=>{
+  const base=new URL('../../../entry/src/main/',import.meta.url);
+  const ui=readFileSync(new URL('ets/ui/pang/media/ImageGenPages.ets',base),'utf8');
+  assert.doesNotMatch(ui,/this\.error=\(e as Error\)\.message|Text\(this\.error\|\|this\.data\.error/);
+  for(const locale of ['base','zh_Hant','en_US']){
+    const rows=JSON.parse(readFileSync(new URL('resources/'+locale+'/element/pang_studio_errors.json',base),'utf8')).string;
+    assert.equal(rows.length,Object.keys(STUDIO_FAILURES).length);
+    for(const [kind,source] of Object.entries(STUDIO_FAILURES)){
+      const key='pang_studio_'+kind.toLowerCase();
+      assert.ok(ui.includes("case STUDIO_FAILURES."+kind+":return $r('app.string."+key+"');"));
+      const value=rows.find((row:{name:string})=>row.name===key)?.value;
+      assert.ok(value?.trim());
+      if(locale==='base')assert.equal(value,source);
+      if(locale==='en_US')assert.doesNotMatch(value,/[\u3400-\u9fff]/);
+    }
+  }
+});

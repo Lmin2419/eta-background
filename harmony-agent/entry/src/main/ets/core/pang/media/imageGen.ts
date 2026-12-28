@@ -10,6 +10,24 @@ import { object } from '../../eta/protocol/providerTypes';
 import { exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
 
 // ImageGenClients.kt / GeneratedImageStore.kt @ bc970716.
+// Stable categories for localized UI. Never render an arbitrary service or filesystem exception.
+export const STUDIO_FAILURES={
+  load:'无法载入生图设置与图库',
+  unavailable:'生图服务暂不可用',
+  key:'密钥无效',
+  missing:'请先填写生图密钥，更改服务地址后需重新填写',
+  base:'请填写 HTTPS 服务根地址',
+  model:'请填写有效模型 ID',
+  config:'生图配置无效',
+  keyCleanup:'旧密钥未能清理',
+  save:'未能保存配置，请检查设备安全存储',
+  imageCleanup:'部分图片文件未能清理',
+  credentials:'请先保存生图服务与密钥',
+  prompt:'请输入生图提示词',
+  size:'请检查图片尺寸或数量',
+  failed:'生图失败，请检查接口、密钥、参考图片和剩余额度'
+};
+
 export const IMAGE_RESPONSE_BYTES=48*1024*1024;
 export const IMAGE_DOWNLOAD_BYTES=32*1024*1024;
 export const IMAGE_REFERENCE_BYTES=4*1024*1024;
@@ -70,8 +88,8 @@ function input(config:ImageConfig,args:Record<string,unknown>,owned:(id:string)=
   const prompt=typeof args.prompt==='string'?args.prompt.trim():'';
   const ratio=args.aspect_ratio&&args.aspect_ratio!=='auto'?String(args.aspect_ratio):config.ratio;
   const resolution=String(args.resolution||config.resolution),count=Number(args.count??1);
-  if(!prompt)throw Error('请输入生图提示词');
-  if(!RATIOS.includes(ratio)||!RESOLUTIONS.includes(resolution)||!Number.isInteger(count)||count<1||count>4)throw Error('请检查图片尺寸或数量');
+  if(!prompt)throw Error(STUDIO_FAILURES.prompt);
+  if(!RATIOS.includes(ratio)||!RESOLUTIONS.includes(resolution)||!Number.isInteger(count)||count<1||count>4)throw Error(STUDIO_FAILURES.size);
   const refs=args.reference_images??[];
   if(!Array.isArray(refs)||refs.length>referenceLimit(config))throw Error('请检查模型支持的参考图数量');
   if(refs.some(r=>typeof r!=='string'||(!['latest_user_image','latest_generated_image'].includes(r)&&!owned(r))))
@@ -100,7 +118,7 @@ export function imageRequest(c:ImageConfig,key:string,r:ImageInput,images:string
   const reference=refs[0]||'';
   const model=c.model,prompt=r.prompt,ratio=r.ratio;
   const headers:Record<string,string>={'Content-Type':'application/json'};
-  if(!key.trim()||/[\u0000-\u001f]/.test(key))throw Error('密钥无效');
+  if(!key.trim()||/[\u0000-\u001f]/.test(key))throw Error(STUDIO_FAILURES.key);
   if(c.backend==='gemini')headers['x-goog-api-key']=key;else headers.Authorization='Bearer '+key;
   const square=ratio==='1:1',landscape=['16:9','3:2','4:3'].includes(ratio);
   let body:Record<string,unknown>={model,prompt},path='/images/generations',edit:string|undefined;
@@ -177,9 +195,9 @@ export function validImageDownload(url:string):boolean{
 }
 function settings(raw:ImageConfig):ImageConfig{
   const baseUrl=safeChatBaseUrl(raw.baseUrl),model=raw.model.trim();
-  if(!baseUrl||/\/(?:generations|edits|interactions)$/.test(baseUrl))throw Error('请填写 HTTPS 服务根地址');
-  if(!model||/[\u0000-\u001f]/.test(model))throw Error('请填写有效模型 ID');
-  if(!IMAGE_PRESETS.some(p=>p.backend===raw.backend)||!RATIOS.includes(raw.ratio)||!RESOLUTIONS.includes(raw.resolution))throw Error('生图配置无效');
+  if(!baseUrl||/\/(?:generations|edits|interactions)$/.test(baseUrl))throw Error(STUDIO_FAILURES.base);
+  if(!model||/[\u0000-\u001f]/.test(model))throw Error(STUDIO_FAILURES.model);
+  if(!IMAGE_PRESETS.some(p=>p.backend===raw.backend)||!RATIOS.includes(raw.ratio)||!RESOLUTIONS.includes(raw.resolution))throw Error(STUDIO_FAILURES.config);
   return {backend:raw.backend,baseUrl,model,enabled:raw.enabled===true,ratio:raw.ratio,resolution:raw.resolution};
 }
 export class ImageStudio{
@@ -221,7 +239,7 @@ export class ImageStudio{
         });
       }
       this.state.loaded=true;
-    }catch(_){this.state.error='无法载入生图设置与图库';}
+    }catch(_){this.state.error=STUDIO_FAILURES.load;}
     this.changed();
   }
   draft(backend:Backend):ImageDraft{
@@ -229,16 +247,16 @@ export class ImageStudio{
     return slot?{...slot.config,hasKey:!!slot.ref,key:''}:preset(IMAGE_PRESETS.findIndex(p=>p.backend===backend));
   }
   private start():void{
-    if(!this.state.loaded||this.state.busy)throw Error('生图服务暂不可用');
+    if(!this.state.loaded||this.state.busy)throw Error(STUDIO_FAILURES.unavailable);
     this.state.busy=true;this.state.error='';this.changed();
   }
   private end():void{this.state.busy=false;this.control=undefined;this.changed();}
   async save(draft:ImageDraft,clearKey=false):Promise<void>{
     const config=settings(draft),old=this.slots.get(config.backend);
     const key=draft.key.trim();
-    if(key.length>1024||/[\r\n\0]/.test(key))throw Error('密钥无效');
+    if(key.length>1024||/[\r\n\0]/.test(key))throw Error(STUDIO_FAILURES.key);
     let ref=old?.config.baseUrl===config.baseUrl&&!clearKey?old.ref:'';
-    if(!ref&&!key&&config.enabled)throw Error('请先填写生图密钥，更改服务地址后需重新填写');
+    if(!ref&&!key&&config.enabled)throw Error(STUDIO_FAILURES.missing);
     this.start();
     let fresh='';
     try{
@@ -246,8 +264,8 @@ export class ImageStudio{
       const slots=new Map(this.slots);slots.set(config.backend,{config,ref});
       await this.store.write(this.serialize(config.backend,slots,this.state.gallery));
       this.slots=slots;this.state.settings=this.draft(config.backend);this.revision++;
-      if(old?.ref&&old.ref!==ref)await this.secrets.remove(old.ref).catch(()=>{this.state.error='旧密钥未能清理';});
-    }catch(_){if(fresh)await this.secrets.remove(fresh).catch(()=>{});throw Error('未能保存配置，请检查设备安全存储');}
+      if(old?.ref&&old.ref!==ref)await this.secrets.remove(old.ref).catch(()=>{this.state.error=STUDIO_FAILURES.keyCleanup;});
+    }catch(_){if(fresh)await this.secrets.remove(fresh).catch(()=>{});throw Error(STUDIO_FAILURES.save);}
     finally{this.end();}
   }
   cancel():void{if(this.control){this.control.stop();this.files.cancel();}}
@@ -257,7 +275,7 @@ export class ImageStudio{
       const kept=this.state.gallery.filter(v=>!ids.includes(v.id)),deleted=this.state.gallery.filter(v=>ids.includes(v.id));
       await this.store.write(this.serialize(this.state.settings.backend,this.slots,kept));
       this.state.gallery=kept;
-      for(const entry of deleted)await this.files.remove(entry.id).catch(()=>{this.state.error='部分图片文件未能清理';});
+      for(const entry of deleted)await this.files.remove(entry.id).catch(()=>{this.state.error=STUDIO_FAILURES.imageCleanup;});
     }finally{this.end();}
   }
   async export(id:string):Promise<boolean>{
@@ -266,7 +284,7 @@ export class ImageStudio{
   }
   async generate(args:Record<string,unknown>,owner='',turn='',userImage?:()=>Promise<string>,control=new RunControl()):Promise<ImageEntry[]>{
     const config=this.state.settings,slot=this.slots.get(config.backend);
-    if(!slot?.ref)throw Error('请先保存生图服务与密钥');
+    if(!slot?.ref)throw Error(STUDIO_FAILURES.credentials);
     const request=input(config,args,id=>!!owner&&this.state.gallery.some(v=>v.owner===owner&&v.id===id));
     this.start();this.control=control;
     const timer=setInterval(()=>{if(control.cancelled)this.files.cancel();},250);
@@ -314,7 +332,7 @@ export class ImageStudio{
       this.state.gallery=gallery;return made;
     }catch(_){
       for(const id of staged)await this.files.remove(id).catch(()=>{});
-      control.check();throw Error('生图失败，请检查接口、密钥、参考图片和剩余额度');
+      control.check();throw Error(STUDIO_FAILURES.failed);
     }finally{clearInterval(timer);this.end();}
   }
   tools(owner:string,turn:()=>string,approve:ApproveTool,visible:()=>boolean,userImage:()=>Promise<string>):ChatTools{
