@@ -49,15 +49,16 @@ class PreviewBuilder {
   private inspected = 0;
   private omitted = 0;
   constructor(private readonly source: ConversationImportSource,readonly framed=false) {}
-  get maxText():number {return this.framed?EXTERNAL_LIMITS.textChars:MAX_TEXT;}
-  get maxMessages():number {return this.framed?EXTERNAL_LIMITS.messages:MAX_MESSAGES;}
+  get fromBackupStream():boolean {return this.framed&&this.source==='pang';}
+  get maxText():number {return this.fromBackupStream?Number.MAX_SAFE_INTEGER:this.framed?EXTERNAL_LIMITS.textChars:MAX_TEXT;}
+  get maxMessages():number {return this.fromBackupStream?Number.MAX_SAFE_INTEGER:this.framed?EXTERNAL_LIMITS.messages:MAX_MESSAGES;}
   get maxParts():number {return this.framed?Number.MAX_SAFE_INTEGER:300;}
-  inspect(n = 1): void { this.inspected += n; if (this.inspected > MAX_MESSAGES) fail(); }
+  inspect(n = 1): void { this.inspected += n; if (this.inspected > this.maxMessages) fail(); }
   skip(n = 1): void { this.omitted += n; }
   message(role: ImportedTextRole, value: string, order: number): ImportTextMessage | undefined {
     if (!value.trim()) { this.skip(); return undefined; }
     this.totalChars += value.length; this.totalMessages++;
-    if (value.length > this.maxText || this.totalChars > MAX_TOTAL_TEXT || this.totalMessages > MAX_MESSAGES) return fail();
+    if (value.length > this.maxText || (!this.framed && this.totalChars > MAX_TOTAL_TEXT) || this.totalMessages > this.maxMessages) return fail();
     return Object.freeze({role, text: value, sourceOrder: order});
   }
   add(name: string, messages: ImportTextMessage[]): void {
@@ -146,28 +147,29 @@ function pang(raw: unknown, b: PreviewBuilder): void {
   const doc = obj(raw);
   if (doc.format !== 'eta-backup' || doc.schemaVersion !== 6) return fail();
   const ids = new Set<string>(), messageIds = new Set<string>();
+  const idLimit=b.fromBackupStream?Number.MAX_SAFE_INTEGER:200;
   const conversations = new Map<string, { name: string; deleted: boolean; rows: PangMessage[]; orders: Set<number> }>();
-  for (const value of list(doc.conversations, MAX_CONVERSATIONS)) {
-    const row = obj(value), id = unique(ids, row.id);
+  for (const value of list(doc.conversations, b.fromBackupStream?Number.MAX_SAFE_INTEGER:MAX_CONVERSATIONS)) {
+    const row = obj(value), id = unique(ids, row.id,idLimit);
     if (row.deleted_at !== undefined && row.deleted_at !== null &&
       (typeof row.deleted_at !== 'number' || !Number.isSafeInteger(row.deleted_at) || row.deleted_at < 0)) return fail();
-    conversations.set(id, {name: title(row.title), deleted: row.deleted_at !== null && row.deleted_at !== undefined, rows: [], orders: new Set<number>()});
+    conversations.set(id, {name: title(row.title,b.fromBackupStream?Number.MAX_SAFE_INTEGER:1000), deleted: row.deleted_at !== null && row.deleted_at !== undefined, rows: [], orders: new Set<number>()});
   }
-  const rows = list(doc.messages, MAX_MESSAGES); b.inspect(rows.length);
+  const rows = list(doc.messages, b.maxMessages); b.inspect(rows.length);
   for (const value of rows) {
-    const row = obj(value), id = unique(messageIds, row.id), owner = conversations.get(identifier(row.conversationId));
+    const row = obj(value), id = unique(messageIds, row.id,idLimit), owner = conversations.get(identifier(row.conversationId,idLimit));
     if (!owner || typeof row.sortIndex !== 'number' || !Number.isSafeInteger(row.sortIndex) ||
       row.sortIndex < 0 || owner.orders.has(row.sortIndex) || typeof row.type !== 'string') return fail();
     owner.orders.add(row.sortIndex);
     if (owner.deleted || (row.type !== 'user' && row.type !== 'assistant')) { b.skip(); continue; }
-    owner.rows.push({id, order: row.sortIndex, role: row.type, content: text(row.content)});
+    owner.rows.push({id, order: row.sortIndex, role: row.type, content: text(row.content,b.maxText)});
   }
   for (const c of conversations.values()) {
     if (c.deleted) { b.skip(); continue; }
     const messages: ImportTextMessage[] = [];
     c.rows.sort((a,z) => a.order-z.order);
     for (const row of c.rows) {
-      const m = b.message(row.role === 'user' ? 'user' : 'assistant', text(row.content), row.order);
+      const m = b.message(row.role === 'user' ? 'user' : 'assistant', text(row.content,b.maxText), row.order);
       if (m) messages.push(m);
     }
     b.add(c.name, messages);
@@ -189,5 +191,12 @@ export function previewSelectedConversationJson(raw: string, source: Conversatio
 export function previewExternalChat(value:unknown,source:'chatgpt'|'claude'):ImportTextPreview {
   const builder=new PreviewBuilder(source,true);
   if(source==='chatgpt')chatgpt([value],builder);else claude([value],builder);
+  return builder.finish();
+}
+
+/** Metadata and text only, after the Android backup stream framed each row. */
+export function previewPangRows(format:unknown,schemaVersion:unknown,conversations:JsonObject[],messages:JsonObject[]):ImportTextPreview {
+  const builder=new PreviewBuilder('pang',true);
+  pang({format,schemaVersion,conversations,messages},builder);
   return builder.finish();
 }

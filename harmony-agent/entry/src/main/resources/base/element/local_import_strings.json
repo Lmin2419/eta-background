@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_import_intro",
-      "value": "选择一个本地 JSON 文件。ChatGPT 和 Claude 的 JSON 或 ZIP 最大 512 MB，解压后也不能超过 512 MB。PANG 文字预览最大 8 MB，大文件请用“导入数据”。这里只导入用户和助手的文字，不导入附件、工具、配置、密钥或后台任务，不会自动发送。"
+      "value": "选择一个本地 JSON 文件。ChatGPT 和 Claude 也支持 ZIP。文件和解压后的内容都不能超过 512 MB。加密备份请用“导入数据”。这里只导入用户和助手的文字，不导入附件、工具、配置、密钥或后台任务，不会自动发送。"
     },
     {
       "name": "pang_import_choose",
@@ -54,7 +54,11 @@
     },
     {
       "name": "pang_import_preview_hint",
-      "value": "只读预览：显示前 50 个会话的标题与首条文字开头。不包含完整正文或非文字内容。"
+      "value": "只读预览显示会话标题和首条文字开头。翻页会保留选择，确认后导入所有已选会话的完整文字。"
+    },
+    {
+      "name": "pang_import_selected_all_pages",
+      "value": "所有页面共选中 %1$d / %2$d 个会话"
     }
   ]
 }

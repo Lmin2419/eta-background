@@ -5,7 +5,7 @@ import { common } from '@kit.AbilityKit';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { ETA_TEXT_IMPORT } from '../../../../core/conversations';
 import { ConversationImportSource, ImportTextPreview, ImportTextConversation, previewSelectedConversationJson } from '../../../../core/import/conversationPreview';
-import { planLocalTextImport, selectLocalTextImport } from '../../../../core/import/localConversationImport';
+import { combineTextPages, planLocalTextImport, selectLocalTextImport } from '../../../../core/import/localConversationImport';
 import { externalChatPages } from '../../../../core/import/externalChatArchive';
 import { chooseLocalConversationJson } from '../../../../platform/LocalConversationJsonPicker';
 import { EtaComponentSizes as S } from '../../../../core/eta/tokens';
@@ -60,7 +60,7 @@ export struct LocalConversationImportScreen {
       if(!this.current(token))return;
       if(raw===null){this.status=$r('app.string.pang_import_cancelled');return;}
       this.batches=typeof raw!=='string'?raw:format==='pang'?[previewSelectedConversationJson(raw,format)]:externalChatPages(raw,format,ETA_TEXT_IMPORT);
-      const preview=this.batches[0];
+      const preview=combineTextPages(this.batches);
       this.preview=preview;
       try{planLocalTextImport(preview,ETA_TEXT_IMPORT);this.selectedIds=preview.conversations.map(c=>c.candidateId);this.eligible=true;}
       catch(_){this.problem=$r('app.string.pang_import_incompatible');}
@@ -71,8 +71,8 @@ export struct LocalConversationImportScreen {
   private changeBatch(index:number):void{
     const preview=this.batches[index];
     if(!preview||this.selecting||this.saving||this.disposed)return;
-    this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;this.problem='';
-    this.batch=index;this.preview=preview;this.selectedIds=preview.conversations.map(c=>c.candidateId);
+    this.generation++;this.selectionRevision++;this.confirmedPreview=undefined;
+    this.batch=index;
   }
   private setSelected(id:string,checked:boolean):void{
     if(!this.preview||!this.eligible||this.selecting||this.saving||!this.preview.conversations.some(c=>c.candidateId===id))return;
@@ -167,6 +167,10 @@ export struct LocalConversationImportScreen {
             EtaTextButton({controlId:'pang-import-next',text:$r('app.string.doc_next'),isEnabled:this.batch+1<this.batches.length&&!this.saving,
               onAction:()=>this.changeBatch(this.batch+1)})
           }.width('100%').justifyContent(FlexAlign.Center)
+          if(this.eligible){
+            Text($r('app.string.pang_import_selected_all_pages',this.selectedIds.length,this.preview.counts.conversations))
+              .fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).width('100%')
+          }
         }
         Text($r('app.string.pang_import_summary',this.preview.counts.conversations,this.preview.counts.messages,this.preview.counts.omitted))
           .fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).width('100%')
@@ -175,7 +179,7 @@ export struct LocalConversationImportScreen {
           EtaTextButton({controlId:'pang-import-select-all-none',text:this.selectedIds.length===this.preview.conversations.length?$r('app.string.page_select_none_ba20eb'):$r('app.string.page_select_all_3e44b2'),
             isEnabled:!this.selecting&&!this.saving,onAction:()=>this.toggleAll()})
         }
-        ForEach(this.preview.conversations.slice(),(c:ImportTextConversation)=>{this.card(c)},(c:ImportTextConversation)=>c.candidateId+'-'+this.generation)
+        ForEach(this.batches[this.batch].conversations.slice(),(c:ImportTextConversation)=>{this.card(c)},(c:ImportTextConversation)=>c.candidateId+'-'+this.generation)
         Button({type:ButtonType.Normal}){
           Text($r('app.string.pang_import_append')).fontSize(T.Body).textAlign(TextAlign.Center)
             .fontColor(this.eligible&&this.selectedIds.length>0&&!this.selecting&&!this.saving&&this.state.ready&&!this.state.busy?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_tertiary'))

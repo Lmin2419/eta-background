@@ -4,7 +4,7 @@ import { visitZipMembers } from '../eta/skills/skillZip';
 import { exceedsLocalJsonByteLimit } from './boundedLocalJson';
 import { ImportTextPreview,ImportTextConversation,previewExternalChat } from './conversationPreview';
 import { EXTERNAL_LIMITS, ExternalChatFrames } from './externalChatReader';
-import { ImportLimits,planLocalTextImport } from './localConversationImport';
+import { ImportLimits,planLocalTextImport,textPreviewPages } from './localConversationImport';
 
 export const CHAT_ARCHIVE_BYTES=EXTERNAL_LIMITS.bytes;
 export interface ExternalChatCodec {
@@ -87,16 +87,9 @@ export class ExternalChatSelection {
   }
 
   pages():ImportTextPreview[]{
-    if(!this.records.length||this.limits.conversations<1)throw Error('No readable conversations');
-    const pages:ImportTextPreview[]=[];
-    const size=Math.min(50,this.limits.conversations);
-    for(let i=0;i<this.records.length;i+=size){
-      const conversations=this.records.slice(i,i+size);
-      pages.push(Object.freeze({source:this.source,conversations:Object.freeze(conversations),
-        counts:Object.freeze({conversations:conversations.length,messages:conversations.reduce((n,c)=>n+c.messages.length,0),omitted:this.omitted}),
-        limitations:Object.freeze(['只导入已选文字会话。'])}));
-    }
-    return pages;
+    const counts={conversations:this.records.length,messages:this.records.reduce((n,c)=>n+c.messages.length,0),omitted:this.omitted};
+    return textPreviewPages({source:this.source,conversations:this.records,counts,limitations:Object.freeze(['只导入已选文字会话。'])},
+      Math.min(50,this.limits.conversations));
   }
 }
 

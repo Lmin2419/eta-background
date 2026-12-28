@@ -4,13 +4,14 @@ import { picker, fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { ConversationImportSource, ImportTextPreview } from '../core/import/conversationPreview';
+import { PangTextReader } from '../core/import/pangTextReader';
+import { MAX_BACKUP_BYTES } from '../core/pang/data/backupEncryption';
 import { ETA_TEXT_IMPORT } from '../core/conversations';
 import { CHAT_ARCHIVE_BYTES,externalArchivePages,ExternalChatSelection } from '../core/import/externalChatArchive';
 import { DocumentCodec } from './pang/media/ChatAttachmentStore';
 
-const PANG_TEXT_PREVIEW_BYTES=8_000_000;
 export async function chooseLocalConversationJson(context:common.UIAbilityContext,
-  stillCurrent:()=>boolean,archive:boolean,source:ConversationImportSource):Promise<string|ImportTextPreview[]|null> {
+  stillCurrent:()=>boolean,archive:boolean,source:ConversationImportSource):Promise<ImportTextPreview[]|null> {
   const options=new picker.DocumentSelectOptions();
   options.maxSelectNumber=1;
   options.fileSuffixFilters=archive?['.zip']:['.json'];
@@ -21,11 +22,13 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
   const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
   try{
     const before=await fs.stat(file.fd),size=before.size;
-    if(!before.isFile()||!Number.isSafeInteger(size)||size<=0||size>(source==='pang'?PANG_TEXT_PREVIEW_BYTES:CHAT_ARCHIVE_BYTES))throw new Error('文件为空或过大。');
+    if(!before.isFile()||!Number.isSafeInteger(size)||size<=0||size>(source==='pang'?MAX_BACKUP_BYTES:CHAT_ARCHIVE_BYTES))throw new Error('文件为空或过大。');
+    if(archive&&source==='pang')throw Error('INVALID_BACKUP');
+    const pang=source==='pang'?new PangTextReader():undefined;
     const selection=!archive&&source!=='pang'?new ExternalChatSelection(source,ETA_TEXT_IMPORT):undefined;
     const reader=selection?.framer();
     const decoder=util.TextDecoder.create('utf-8',{fatal:true});
-    const bytes=new Uint8Array(reader?0:size);
+    const bytes=new Uint8Array(reader||pang?0:size);
     let at=0;
     while(at<size){
       if(!stillCurrent())return null;
@@ -33,7 +36,8 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
       const n=await fs.read(file.fd,buffer,{offset:at});
       if(n<=0||n>buffer.byteLength)throw new Error('文件读取不完整。');
       const part=new Uint8Array(buffer,0,n);
-      if(reader)reader.feed(decoder.decodeToString(part,{stream:at+n<size}));
+      if(pang)await pang.feed(decoder.decodeToString(part,{stream:at+n<size}),n);
+      else if(reader)reader.feed(decoder.decodeToString(part,{stream:at+n<size}));
       else bytes.set(part,at);
       at+=n;
     }
@@ -42,7 +46,10 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
     if(!stillCurrent())return null;
     const decode=(data:Uint8Array):string=>util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(data);
     if(reader&&selection){reader.finish();return selection.pages();}
-    if(source==='pang')return decode(bytes);
+    if(source==='pang'){
+      if(!pang)throw Error('INVALID_BACKUP');
+      return pang.pages();
+    }
     const codec=new DocumentCodec();
     const member=(data:Uint8Array,consume:(text:string)=>void):void=>{
       const utf8=util.TextDecoder.create('utf-8',{fatal:true});
