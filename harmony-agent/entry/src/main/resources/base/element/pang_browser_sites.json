@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "pang_browser_sites_hint",
+      "value": "仅显示本对话访问过的站点"
+    },
+    {
+      "name": "pang_browser_clear_sites",
+      "value": "清空本对话的站点列表"
+    },
+    {
+      "name": "pang_browser_clear_sites_hint",
+      "value": "仅删除本对话的站点快捷方式，其他对话和网页数据将保留。"
+    },
+    {
+      "name": "pang_browser_sites_unavailable",
+      "value": "暂时无法保存本对话的站点"
+    }
+  ]
+}
