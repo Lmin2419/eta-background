@@ -1,0 +1,589 @@
+{
+  "name": "model48-protocols-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-add-custom"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-name"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-anthropic"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-responses"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-chat_completions"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-gemini"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-protocol-menu"
+    },
+    {
+      "back": true,
+      "settle": 2
+    },
+    {
+      "expectMissing": {
+        "id": "provider-protocol-gemini"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-name"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-anthropic"
+      },
+      "timeout": 18
+    },
+    {
+      "wait": 1
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-anthropic"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "Anthropic Messages"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-protocol-anthropic"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-anthropic"
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-responses"
+      },
+      "timeout": 18
+    },
+    {
+      "wait": 1
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-responses"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "OpenAI Responses"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-protocol-responses"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-responses"
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-chat_completions"
+      },
+      "timeout": 18
+    },
+    {
+      "wait": 1
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-chat_completions"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "OpenAI Chat Completions"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-protocol-chat_completions"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-chat_completions"
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-gemini"
+      },
+      "timeout": 18
+    },
+    {
+      "wait": 1
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-gemini"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "Gemini Interactions"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-protocol-gemini"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-gemini"
+    },
+    {
+      "tap": {
+        "id": "provider-name"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "cancelled48"
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "cancelled48"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-base-url"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "invalid"
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "invalid"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-invalid-endpoint"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "text": "cancelled48"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-add-custom"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-name"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": false
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-protocol"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-responses"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-protocol-responses"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "OpenAI Responses"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-name"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "responses48"
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "responses48"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-base-url"
+      },
+      "settle": 2.1,
+      "expectChange": false
+    },
+    {
+      "type": "https://example.invalid/v1"
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://example.invalid/v1"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-save-new",
+        "enabled": true
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "id": "provider-save-new"
+      },
+      "settle": 2.1
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "responses48"
+      },
+      "timeout": 18
+    },
+    {
+      "expectMissing": {
+        "id": "provider-save-new"
+      }
+    },
+    {
+      "screenshot": "provider-saved-detail"
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      },
+      "settle": 2
+    },
+    {
+      "waitFor": {
+        "text": "responses48"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-saved"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      },
+      "settle": 1.7,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 18
+    },
+    {
+      "tap": {
+        "text": "responses48"
+      },
+      "settle": 2
+    },
+    {
+      "waitFor": {
+        "id": "provider-name",
+        "text": "responses48"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-protocol-value",
+        "text": "OpenAI Responses"
+      },
+      "timeout": 18
+    },
+    {
+      "waitFor": {
+        "id": "provider-base-url",
+        "text": "https://example.invalid/v1"
+      },
+      "timeout": 18
+    },
+    {
+      "screenshot": "provider-reopened"
+    }
+  ]
+}
