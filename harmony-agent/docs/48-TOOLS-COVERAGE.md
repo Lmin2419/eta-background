@@ -6,6 +6,7 @@
 
 - tests/pang/tools/protocolMatrix.test.ts 逐格运行四种协议的文字、图片、单次工具、多轮工具、停止、失败后重试，核对重开。
 - tests/pang/tools/toolRoundTrip.test.ts 与 tests/pang/media/imageGen.test.ts 核对模型发起、步骤卡、审批、回复和重开，以及拒绝、超时、长结果和连续调用。网络和系统端口使用合成数据。
+- tests/pang/tools/chatSkills.test.ts、chatSkillInstaller.test.ts 对六种技能调用核对进行中、结果、应答和重开。启用后仅按需读取已复核的 UTF-8 参考资料，安装默认关闭。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
 ## 逐组核对
@@ -42,8 +43,8 @@
 | browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
 | browser/BrowserSessionRegistryTest | browserPanelState.test.ts | chatBrowser.test.ts 已测当前可见面板及最近站点。未等同安卓多会话注册表。 |
-| skill/GitHubSkillRepositoryParserTest | 待逐项核对 |  |
-| skill/PublicGitHubSkillSourceTest | 待逐项核对 | 本地 Skill 确认页只读取用户选择的 ZIP，未请求外部账号或下载真实仓库。 |
+| skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
+| skill/PublicGitHubSkillSourceTest | publicGitHubSkillSource.test.ts | 公开来源用合成响应验证。仅启用 skill-installer 后经确认读取，固定提交，压缩包只在内存中复核，不使用账号。遇到限流直接告知等待时间，不再走其他下载通道。 |
 | skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts | 已测本地包复核和安装。分享链接及带资源的安装包导出另列。 |
 | skill/SkillRecoveryJournalTest | skillRecovery.test.ts、skillResources.test.ts |  |
 | skill/SkillResourceReaderTest | skillResources.test.ts |  |
@@ -144,26 +145,12 @@
 - globalClearingInterruptsNavigationAndResetsEveryPageAndCookie
 - navigationTotalDeadlineStopsOwnedLoadWithoutReplayingIt
 
-### skill/GitHubSkillRepositoryParserTest
-
-- parses slug and repository URLs
-- parses tree and skill blob URLs into explicit candidate root
-- explicit values fill missing URL fields but cannot contradict them
-- rejects non GitHub hosts credentials ports and traversal
-- repository root has no implicit ref or path
-- slash refs are accepted only when structurally safe
-
 ### skill/PublicGitHubSkillSourceTest
 
-- inspection pins ref to commit tree and filters candidates by prefix
 - download uses fixed commit codeload host and deletes temporary archive
-- redirects are rejected instead of following an untrusted host
-- download skips redundant commit api call when ref is already a commit sha
 - download cache rejects directory symlink
 - inspect falls back to git smart http and codeload archive on api rate limit and reuses staged zip
 - close deletes unused staged fallback archive
-- inspect revalidates commit metadata with etag 304 and reuses immutable tree cache
-- rate limit error reports reset wait time and distinguishes non rate limit 403
 - git smart http resolves annotated tag peeled commit and maps 401 to not found
 
 ### skill/SkillPackageInstallerTest

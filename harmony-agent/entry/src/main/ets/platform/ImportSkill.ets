@@ -1,8 +1,13 @@
+import { util } from '@kit.ArkTS';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs,picker } from '@kit.CoreFileKit';
 import { SKILL_LIMITS } from '../core/eta/skills/skillTypes';
 import { readSkill,ImportedSkill } from '../core/pang/tools/userSkills';
 import { DocumentCodec } from './pang/media/ChatAttachmentStore';
+
+export class SkillCodec extends DocumentCodec {
+  decode(bytes:Uint8Array):string{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(bytes);}
+}
 
 export async function importSkill(context:common.UIAbilityContext):Promise<ImportedSkill|null>{
   const options=new picker.DocumentSelectOptions();
@@ -21,6 +26,6 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
       if(!n||pos+n>size)throw Error('READ_ERROR');
       bytes.set(new Uint8Array(chunk,0,n),pos);pos+=n;
     }
-    return await readSkill(bytes,new DocumentCodec(),true);
+    return await readSkill(bytes,new SkillCodec(),true);
   }finally{await fs.close(file);}
 }

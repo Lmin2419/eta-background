@@ -25,6 +25,7 @@ export function toolOutcome(name:string,result:import('./types').ToolResult):str
 }
 
 const chatTools = new Set(['memory_get','memory_write','character_memory_get','character_memory_write','read_file','web_fetch','web_search','calendar_draft','system_status','file_list',
+  'skills_list_curated','skills_inspect_github','skills_install_from_github',
   'skills_list','skills_read','skills_read_resource',
   'time_now','set_reminder','list_reminders','cancel_reminder','generate_image','subagent',
   'browser_open','browser_read','browser_snapshot','browser_input','browser_click',

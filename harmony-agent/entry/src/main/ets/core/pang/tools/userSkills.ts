@@ -1,4 +1,4 @@
-// Single user-selected Android Skill archive. No extraction, background fetch, or script execution.
+// Reviewed Skill documents and text references only. No file extraction or script execution.
 import { visitZipMembers } from '../../eta/skills/skillZip';
 import { validSkillId,SKILL_LIMITS } from '../../eta/skills/skillTypes';
 import { parseSkillText,validateSkillText } from '../../eta/skills/skillParser';
@@ -29,10 +29,17 @@ function validReferences(item:ImportedSkill):boolean{
 // Non-interactive callers get names only. The review UI shows all selected reference
 // texts before allowing them to be saved, and never injects them into guidance.
 export async function readSkill(bytes:Uint8Array,codec:SkillInput,reviewReferences=false):Promise<ImportedSkill>{
-  const found:ImportedSkill[]=[],paths:string[]=[],texts=new Map<string,string>();
-  let base='';
-  await visitZipMembers(bytes,b=>codec.decode(b),(b,size)=>codec.inflateRaw(b,size),SKILL_LIMITS,()=>false,async()=>{},async(path,folder,data)=>{
+  const selected=await readSelectedSkills(bytes,codec,undefined,reviewReferences,()=>false);
+  return selected[0];
+}
+
+export async function readSelectedSkills(bytes:Uint8Array,codec:SkillInput,roots:string[]|undefined,
+  reviewReferences:boolean,cancelled:()=>boolean):Promise<ImportedSkill[]>{
+  const found=new Map<string,ImportedSkill>(),paths:string[]=[],texts=new Map<string,string>();
+  const selected=roots?.map(root=>skillResourcePath(root)+'/');
+  await visitZipMembers(bytes,b=>codec.decode(b),(b,size)=>codec.inflateRaw(b,size),SKILL_LIMITS,cancelled,async()=>{},async(path,folder,data)=>{
     if(folder)return;
+    if(selected&&!selected.some(root=>path===root+'SKILL.md'||path.startsWith(root+'references/')))return;
     paths.push(path);
     if(reviewReferences&&/(^|\/)references\//.test(path)&&data.length<=SKILL_LIMITS.maxSkillFileBytes){
       try{
@@ -41,19 +48,25 @@ export async function readSkill(bytes:Uint8Array,codec:SkillInput,reviewReferenc
       }catch{/* Do not expose binary references to chat. */}
     }
     if(path.split('/').pop()!=='SKILL.md')return;
-    if(data.length>SKILL_LIMITS.maxSkillFileBytes||found.length)throw Error('INVALID_SKILL_PACKAGE');
+    const base=path.slice(0,-'SKILL.md'.length);
+    if(selected&&!selected.includes(base))return;
+    if(data.length>SKILL_LIMITS.maxSkillFileBytes||!selected&&found.size)throw Error('INVALID_SKILL_PACKAGE');
     const raw=codec.decode(data).replace(/\r\n/g,'\n'),parsed=parseSkillText(raw);
     const {name,description}=validateSkillText(raw),id=name;
-    base=path.slice(0,-'SKILL.md'.length);
     if(!parsed.body||BUILTIN_SKILLS.some(s=>s.id===id))throw Error('INVALID_SKILL');
-    found.push({id,name,description,instructions:parsed.body,active:false});
+    found.set(base,{id,name,description,instructions:parsed.body,active:false});
   });
-  if(found.length!==1)throw Error('INVALID_SKILL_PACKAGE');
-  const references=referenceNames(paths,base);
-  if(references.length)found[0].loadedReferences=references;
-  const reviewed=references.filter(path=>texts.has(base+path)).map(path=>({path,content:texts.get(base+path)!}));
-  if(reviewed.length)found[0].references=reviewed;
-  return found[0];
+  if(!found.size||found.size!==(selected?.length??1))throw Error('INVALID_SKILL_PACKAGE');
+  const items=(selected||Array.from(found.keys())).map(base=>{
+    const item=found.get(base)!;
+    const references=referenceNames(paths,base);
+    if(references.length)item.loadedReferences=references;
+    const reviewed=references.filter(path=>texts.has(base+path)).map(path=>({path,content:texts.get(base+path)!}));
+    if(reviewed.length)item.references=reviewed;
+    return item;
+  });
+  if(new Set(items.map(item=>item.id)).size!==items.length)throw Error('DUPLICATE_SKILL_ID');
+  return items;
 }
 export class UserSkills {
   private current:ImportedSkill[]=[];
@@ -71,6 +84,18 @@ export class UserSkills {
   }
   list():ImportedSkill[]{return this.current.map(clone);}
   guidance():string{return this.current.filter(i=>i.active).map(i=>'<skill id="'+i.id+'">\n'+i.instructions+'\n</skill>').join('\n\n');}
+  async installReviewed(items:ImportedSkill[],version:number,replaceId?:string):Promise<void>{
+    if(this.busy||version!==this.generation)throw Error('SKILL_CHANGED');
+    if(!items.length||new Set(items.map(item=>item.id)).size!==items.length||items.some(item=>
+      !validSkillId(item.id)||item.id!==item.name||!validReferences(item)||BUILTIN_SKILLS.some(b=>b.id===item.id)))throw Error('INVALID_SKILL');
+    const conflicts=items.filter(item=>this.current.some(row=>row.id===item.id));
+    if(replaceId?(items.length!==1||conflicts[0]?.id!==replaceId):conflicts.length>0)throw Error('SKILL_CONFLICT');
+    this.busy=true;
+    try{
+      const next=this.current.filter(row=>row.id!==replaceId).concat(items.map(item=>({...clone(item),active:false})));
+      await this.storage.write(JSON.stringify(next));this.current=next;this.generation++;
+    }finally{this.busy=false;}
+  }
   async change(id:string,value:ImportedSkill|boolean|null):Promise<void>{
     if(this.busy||!validSkillId(id)||BUILTIN_SKILLS.some(b=>b.id===id))throw Error('INVALID_SKILL');
     if(value&&typeof value==='object'&&(value.id!==id||!validReferences(value)))throw Error('MISMATCH');
