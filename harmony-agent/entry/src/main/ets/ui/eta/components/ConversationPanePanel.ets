@@ -84,8 +84,8 @@ struct ConversationPaneRow {
     if(!owner||!owner.canExportConversation()||this.busy)return;
     this.getUIContext().showAlertDialog({title:$r('app.string.pang_markdown_export_title'),
       message:$r('app.string.pang_markdown_export_confirm',title),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.pang_markdown_export_choose'),action:()=>{
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.pang_markdown_export_choose'),fontColor:$r('app.color.miuix_primary'),action:()=>{
         void owner.exportConversation(id).then(status=>{
           const message=status==='saved'?$r('app.string.pang_markdown_export_saved'):status==='cancelled'?$r('app.string.pang_markdown_export_cancelled'):
             status==='unavailable'?$r('app.string.pang_markdown_export_unavailable'):$r('app.string.pang_markdown_export_failed');

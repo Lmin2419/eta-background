@@ -40,7 +40,8 @@ test('dedicated fixture is not in the production entry or generic preview and or
  assert.equal((JSON.parse(src('resources/base/profile/main_pages.json')).src as string[]).includes('pages/PangLocalLibraryPreview'),false);
  const dialog=src('ets/ui/eta/components/ConversationPanePanel.ets');
  assert.match(dialog,/showAlertDialog\(\{title:\$r\('app\.string\.pang_markdown_export_title'\)/);
- assert.match(dialog,/primaryButton:\{value:\$r\('app\.string\.action_cancel'\),action:\(\)=>\{\}\}/);
+ assert.match(dialog,/primaryButton:\{value:\$r\('app\.string\.action_cancel'\),fontColor:\$r\('app\.color\.pang_text_primary'\),action:\(\)=>\{\}\}/);
+ assert.match(dialog,/secondaryButton:\{value:\$r\('app\.string\.pang_markdown_export_choose'\),fontColor:\$r\('app\.color\.miuix_primary'\),action:\(\)=>\{/);
  assert.match(dialog,/void owner\.exportConversation\(id\)/);
  const native=src('ets/platform/EtaConversations.ets');
  assert.match(native,/new picker\.DocumentViewPicker\(this\.context\)\.save/);

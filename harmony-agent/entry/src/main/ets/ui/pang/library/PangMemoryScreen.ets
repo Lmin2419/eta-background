@@ -41,14 +41,14 @@ export struct PangMemoryScreen {
    finally{if(token===this.generation)this.finishing=false;}
  }
  private noticeResource(notice:MemoryNotice):Resource{switch(notice){case 'load_failed':return $r('app.string.state_ui_failed_to_read_memory_please_try_again_later_caeaa6');case 'toggle_failed':return $r('app.string.state_ui_memory_switch_failed_to_save_83b5d6');case 'saved':return $r('app.string.state_ui_memory_saved_a2c61c');case 'cleared':return $r('app.string.state_ui_memory_cleared_b415bb');case 'clear_failed':return $r('app.string.state_ui_memory_clearing_failed_7f0aba');case 'too_large':return $r('app.string.memory_over_limit');default:return $r('app.string.state_ui_memory_save_failed_1f501e');}}
- private refresh():void{const memory=this.state.memory;if(memory.mode==='preview'&&memory.draft!==this.parsed){this.parsed=memory.draft;const cached=staticMarkdownDocumentCache.get(memory.draft,defaultInlineStyle);this.blocks=(cached||staticMarkdownDocumentCache.parse(memory.draft,defaultInlineStyle)).blocks;}if(memory.notice!==this.lastNotice){this.lastNotice=memory.notice;if(memory.notice)this.getUIContext().showAlertDialog({title:$r('app.string.ui_memory_b55ff5'),message:this.noticeResource(memory.notice),confirm:{value:$r('app.string.ui_knew_cb63c6'),action:()=>this.controller?.memory?.dismissNotice()},cancel:()=>this.controller?.memory?.dismissNotice()});}}
+ private refresh():void{const memory=this.state.memory;if(memory.mode==='preview'&&memory.draft!==this.parsed){this.parsed=memory.draft;const cached=staticMarkdownDocumentCache.get(memory.draft,defaultInlineStyle);this.blocks=(cached||staticMarkdownDocumentCache.parse(memory.draft,defaultInlineStyle)).blocks;}if(memory.notice!==this.lastNotice){this.lastNotice=memory.notice;if(memory.notice)this.getUIContext().showAlertDialog({title:$r('app.string.ui_memory_b55ff5'),message:this.noticeResource(memory.notice),confirm:{value:$r('app.string.ui_knew_cb63c6'),fontColor:$r('app.color.miuix_primary'),action:()=>this.controller?.memory?.dismissNotice()},cancel:()=>this.controller?.memory?.dismissNotice()});}}
  @State private confirmingClear:boolean=false;
  private clear():void{
    if(this.confirmingClear)return;
    this.confirmingClear=true;
    this.getUIContext().showAlertDialog({
      cancel:()=>{this.confirmingClear=false;},
-     title:$r('app.string.ui_clear_all_memory_a43bd3'),message:$r('app.string.ui_the_entire_contents_of_memory_md_will_be_deleted_and_83a8ac'),primaryButton:{value:$r('app.string.action_cancel'),action:()=>{this.confirmingClear=false;}},
+     title:$r('app.string.ui_clear_all_memory_a43bd3'),message:$r('app.string.ui_the_entire_contents_of_memory_md_will_be_deleted_and_83a8ac'),primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{this.confirmingClear=false;}},
      secondaryButton:{value:$r('app.string.memory_clear'),fontColor:$r('app.color.miuix_error'),action:()=>{
        this.confirmingClear=false;void this.controller?.memory?.clear();
      }}

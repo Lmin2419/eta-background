@@ -56,8 +56,8 @@ export struct DesktopPairingCard {
       // the parsed host before passing it to the same pinned client.
       this.error='';
       this.getUIContext().showAlertDialog({title:$r('app.string.pang_desktop_pair_prompt'),message:pair.address.authority,
-        primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-        secondaryButton:{value:$r('app.string.desktop_pair'),action:()=>{
+        primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+        secondaryButton:{value:$r('app.string.desktop_pair'),fontColor:$r('app.color.miuix_primary'),action:()=>{
           if(version===this.version)void this.pair(text);
         }}});
     }catch(_){if(version===this.version)this.error=$r('app.string.pang_desktop_paste_failed');}

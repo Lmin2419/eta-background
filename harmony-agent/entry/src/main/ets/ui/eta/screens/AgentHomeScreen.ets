@@ -37,7 +37,7 @@ export struct AgentHomeScreen {
       deleting?$r('app.plural.conversation_delete_later_turns').id:$r('app.plural.conversation_regenerate_later_turns').id,target.laterTurns,target.laterTurns):
       deleting?$r('app.string.conversation_delete_message_body'):$r('app.string.conversation_regenerate_current_turn');
     this.getUIContext().showAlertDialog({title:deleting?$r('app.string.conversation_delete_message_title'):$r('app.string.conversation_regenerate_title'),message:summary,
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>this.controller?.dismissMessageMutation()},
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>this.controller?.dismissMessageMutation()},
       secondaryButton:{value:deleting?$r('app.string.action_delete'):$r('app.string.action_regenerate'),fontColor:deleting?$r('app.color.miuix_error'):$r('app.color.miuix_primary'),action:()=>{void this.controller?.confirmMessageMutation();}},
       cancel:()=>this.controller?.dismissMessageMutation()});
   }

@@ -109,8 +109,8 @@ export struct LocalConversationImportScreen {
     this.confirmedPreview=preview;this.confirmedRevision=this.selectionRevision;
     this.getUIContext().showAlertDialog({title:$r('app.string.pang_import_confirm_title'),
       message:$r('app.string.pang_import_confirm_message',preview.counts.conversations),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.pang_import_append'),action:()=>{void this.save(token,preview);}}});
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.pang_import_append'),fontColor:$r('app.color.miuix_primary'),action:()=>{void this.save(token,preview);}}});
   }
   @Builder private sourceButton(value:ConversationImportSource,label:ResourceStr){
     Button({type:ButtonType.Normal}){
