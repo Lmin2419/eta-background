@@ -219,7 +219,7 @@ export class FoundationController {
       return !!draft.attachments?.some(validAttachment)||!!(draft.retained&&draft.text);
     });
     this.mcp=ports.mcp&&ports.mcpTransport?new McpUiStore(ports.mcp,ports.mcpTransport,()=>this.changed()):undefined;
-    this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
+    this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed(),(stage,detail)=>this.log('storage',stage,detail)):undefined;
     this.editor = new ProviderEditor(ports.profiles, ports.drafts, () => ports.transport(), () => this.changed());
     this.community=ports.communityCatalog?new CommunityCatalogStore(ports.communityCatalog,async draft=>(await ports.profiles.save(draft,'',false)).id,()=>this.changed()):undefined;
     this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>({

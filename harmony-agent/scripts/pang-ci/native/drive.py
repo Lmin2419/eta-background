@@ -375,6 +375,7 @@ def main(root, size, scenes):
     try:
         for scene in scenes: results.append(play(phone, scene, out))
     except Dead as gone: print(f'停止：{gone}，还剩 {len(scenes) - len(results)} 个场景没跑', flush=True); scenes = [*scenes, None]
+    (root / 'report' / f'probe-{size}.txt').write_text(phone.sh(f'cat {FILES}/pang-probe.txt'))
     (root / 'report' / f'results-{size}.json').write_text(json.dumps(results, ensure_ascii=False, indent=1))
     return len(results) == len(scenes) and all(r['ok'] for r in results)
 

@@ -3,9 +3,11 @@
 import { common, ConfigurationConstant, Want } from '@kit.AbilityKit';
 import { KeyboardAvoidMode, UIContext, window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
+import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { i18n } from '@kit.LocalizationKit';
 import { relationalStore } from '@kit.ArkData';
+import { BusinessError } from '@kit.BasicServicesKit';
 
 import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
 
@@ -22,6 +24,7 @@ export class NativeBridge {
 
   static launched(context: common.UIAbilityContext, want: Want): void {
     NativeBridge.filesDir = context.filesDir;
+    void NativeBridge.probe(context.filesDir);
     const page = want.parameters?.pangPage;
     if (typeof page === 'string' && page.startsWith('pages/')) NativeBridge.page = page;
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
@@ -38,6 +41,27 @@ export class NativeBridge {
         fileIo.writeSync(file.fd, now); fileIo.closeSync(file);
       }
       if (fileIo.readTextSync(kept) === now) context.getApplicationContext().setLanguage('zh-Hans-CN');
+    } catch (_) {}
+  }
+  /** 预览里试不出来的：系统接口碰到空内容会怎样。只写一次，跑完由验收脚本收走。 */
+  private static async probe(dir: string): Promise<void> {
+    const lines: string[] = [];
+    const say = (name: string, error: Error): void => { lines.push(name + ' 报错 ' + (error as BusinessError).code + ' ' + error.message); };
+    try {
+      const empty: Uint8Array | undefined = new util.TextEncoder().encodeInto('');
+      lines.push('encodeInto 空文字 ' + (empty === undefined ? '返回 undefined' : '长度 ' + empty.length));
+    } catch (error) { say('encodeInto 空文字', error as Error); }
+    try {
+      const digest = cryptoFramework.createMd('SHA256');
+      await digest.update({ data: new Uint8Array(0) });
+      lines.push('Md.update 空数据 可以，结果长度 ' + (await digest.digest()).data.length);
+    } catch (error) { say('Md.update 空数据', error as Error); }
+    try {
+      lines.push('decodeToString 空数据 长度 ' + util.TextDecoder.create('utf-8').decodeToString(new Uint8Array(0)).length);
+    } catch (error) { say('decodeToString 空数据', error as Error); }
+    try {
+      const file = fileIo.openSync(dir + '/pang-probe.txt', fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+      fileIo.writeSync(file.fd, lines.join('\n') + '\n'); fileIo.closeSync(file);
     } catch (_) {}
   }
   /** 照 0.9 的写法放三条编好的老对话，看新版打开时搬不搬得过来。已经有对话记录就不放。 */

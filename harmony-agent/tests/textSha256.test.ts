@@ -8,5 +8,5 @@ test('text is hashed in one place that handles empty content',()=>{
   const own=readdirSync(platform).filter(f=>f.endsWith('.ets')&&f!=='TextSha256.ets')
     .filter(f=>/createMd\('SHA256'\)[\s\S]{0,120}update\(\{ ?data: ?(?:new util\.TextEncoder|this\.encode)/.test(readFileSync(join(platform,f),'utf8')));
   assert.deepEqual(own,['McpAuthorization.ets']); // PKCE 的校验串最少 43 个字，不会是空的
-  assert.match(readFileSync(join(platform,'TextSha256.ets'),'utf8'),/if \(!data\.length\) return EMPTY_SHA256;/);
+  assert.match(readFileSync(join(platform,'TextSha256.ets'),'utf8'),/if \(!text\) return EMPTY_SHA256;[^\n]*\n\s*const data = /);
 });

@@ -19,3 +19,9 @@ test('Done does not replace discard, clear or existing local persistence paths',
  // Caller only reaches clear after explicit actual confirmation; no Done or mode switch calls it.
  await f.ui.clear();assert.equal(f.data.raw,'');assert.equal(memoryDoneSaved(f.ui.snapshot()),false);assert.equal(f.ui.snapshot().notice,'cleared');
 });
+test('a memory that cannot be read tells local diagnostics why, without its content',async()=>{
+ const seen:string[]=[],broken=async():Promise<string>=>{throw Object.assign(Error('Parameter error.'),{code:401});};
+ const data=new Store();data.raw='PRIVATE NOTE';
+ const ui=new AgentMemoryUiStore(new AgentMemoryRepository(data,broken,new Store()),()=>{},(stage,detail)=>seen.push(stage+'：'+detail));
+ await ui.refresh(null);assert.equal(ui.snapshot().notice,'load_failed');assert.deepEqual(seen,['读取记忆失败：401 Parameter error.']);
+});
