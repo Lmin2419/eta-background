@@ -187,3 +187,23 @@
 - 安卓 AgentFileReferenceGateway 保留前 80 个 UTF-16 单元，去掉额外的 5 件、后 72 字符和 128 字符限制。写失败清除临时文件，文件名按系统字节数检查。逐页对照见 [48-VISUAL](48-VISUAL.md)。
 - 工作区提交 `883a422c7`。采集器修正录帧文件和索引相差一帧的问题，二次确认切页已停稳。
 - 本机工作区、备份及扩展相关 40 项通过。ArkTS 0 错、283 条警告。云端等待前一轮结束。无真机文件选择器验收结果。
+
+### 资源、三语与采集
+- 修复英文兼容文案、繁体模型说明和并行预览端口抢占。三语检查读各自的资源目录，保留必须显示的版权及原语言名。
+- 提交 `9b426a5c8`、`de039f1ed`。工作区导入和首批逐页对照的上一条也已获得云端结果。
+- [三语](https://github.com/Lmin2419/eta-background/actions/runs/52261256939)、[并行采集](https://github.com/Lmin2419/eta-background/actions/runs/52262583951)、[工作区及对图](https://github.com/Lmin2419/eta-background/actions/runs/52260322181) 均通过。单页预览没有覆盖全部系统字体与读屏服务。
+
+### 首页默认模型和后台回复
+- 从侧栏设置选择默认模型，同时记住提供商与模型，未选择时可取消。补了进行中回复、停止保留和重进场景。按安卓 RegenerateMenuLimit 区分锚点菜单和可搜索面板。
+- 提交 `78efc39d3`、`30f711301`。零活动时隐藏统计。1 到 8 项用菜单，9 项以上展示完整模型列表。
+- [首页和后台脚本](https://github.com/Lmin2419/eta-background/actions/runs/52262583951) 云端通过。菜单改版在本机重跑 33 和 25 个预览步骤通过，另有设备步骤。[菜单云端](https://github.com/Lmin2419/eta-background/actions/runs/52264589628) 待确认。
+
+### 集成发现的图库回归
+- 长回复默认定位到最底部后，题干在可视区上方。场景上翻看题干，再下翻核对末尾。保留原断言和等待条件。
+- 问题版本 `480ccebce`，修复 `25d19f296`，已进 `0a01348ea`。同批包括 `8f2782d1b` 聊天多选和 `490fc4587` 工具更新。
+- [失败步骤](https://github.com/Lmin2419/eta-background/actions/runs/52260378303/job/161613008885)、[数据线通过](https://github.com/Lmin2419/eta-background/actions/runs/52260980538/job/161614567457)、[多选通过](https://github.com/Lmin2419/eta-background/actions/runs/52261826783)、[工具通过](https://github.com/Lmin2419/eta-background/actions/runs/52262065390)。[新一轮集成](https://github.com/Lmin2419/eta-background/actions/runs/52263575151) 已启动。
+
+### 备份弹窗和工具开关
+- 备份入口及密码面板补了取消、两次密码不同和重开。预留提示行，避免报错时挪动表单。工具按组显示开启数，开关同步影响调度。
+- 备份 `0927d83c5`、`3778aca91`，工具 `a70c93930`。工具原有四个记忆入口继续由 ToolPreferences 直接注册。
+- [备份入口](https://github.com/Lmin2419/eta-background/actions/runs/52261990057)、[密码提示](https://github.com/Lmin2419/eta-background/actions/runs/52263580711)、[工具](https://github.com/Lmin2419/eta-background/actions/runs/52263595147) 均通过。真系统键盘和文件选择器待装机。
