@@ -193,10 +193,13 @@ export struct ScheduledPages{
     }.width('100%').constraintSize({minHeight:G.RowWithSummaryMinHeight})
       .padding({left:G.Lg,right:G.Lg,top:G.Md,bottom:G.Md})
   }
+  @Builder private actionIcon(icon:Resource){
+    EtaPreferenceIcon({icon:icon})
+  }
   @Builder private detailControls(t:ScheduledTask){
     EtaSwitchPreference({controlId:'scheduled-enabled',title:this.scheduleTitle(t),summary:this.next(t),
       checked:t.enabled,isEnabled:!this.busy&&this.data.active!==t.id,hasLeading:true,
-      startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.pang_symbol_schedule')})},
+      startAction:()=>{this.actionIcon($r('app.media.pang_symbol_schedule'))},
       onCheckedChange:(enabled:boolean)=>{void this.toggle(t,enabled);}})
     if(t.then){
       EtaPreferenceDivider()
@@ -207,7 +210,7 @@ export struct ScheduledPages{
     EtaArrowPreference({controlId:'scheduled-run',isEnabled:!this.busy&&(!this.data.active||this.data.active===t.id),
       title:this.data.active===t.id?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now'),
       summary:this.data.active===t.id?$r('app.string.scheduled_action_stop_summary'):$r('app.string.pang_schedule_run_summary'),
-      hasLeading:true,startAction:()=>{EtaPreferenceIcon({icon:this.data.active===t.id?$r('app.media.ic_rounded_stop'):$r('app.media.ic_rounded_play_arrow')})},
+      hasLeading:true,startAction:()=>{this.actionIcon(this.data.active===t.id?$r('app.media.ic_rounded_stop'):$r('app.media.ic_rounded_play_arrow'))},
       onAction:()=>{
         if(this.data.active===t.id)this.controller?.ports.scheduled?.stop();
         else this.controller?.ports.scheduled?.run(t.id).catch(()=>{this.error=$r('app.string.port_task_log_failed');});
