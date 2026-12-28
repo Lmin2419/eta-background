@@ -22,6 +22,7 @@ REFERENCES = {
     'DataBackup':'backup-encryption', 'BackupEncryption':'backup-password', 'BackupPassword':'backup-password',
     'DesktopChat':'desktop-chat', 'Replying':'capsule-thinking',
     'Selection':'home-multiselect', 'ReplyingAfter':'capsule-thinking', 'HubHome':'hub-home-compose',
+    'ReplyText':'selection-panel', 'ReplyTextReopened':'selection-panel',
     'AfterSelection':'home-chat', 'FinishedAfter':'home-chat',
     'SettingsSearchCleared':'settings-home', 'LocalDiagnostics':'local-crash-diagnostics',
     'MoreMenu':'hub-home-actions', 'MemoryEditor':'MemoryEditor',
@@ -32,6 +33,9 @@ REFERENCES = {
 # particular action. Show it as a structural reference only, even where
 # the display mode matches. Never use it to certify the missing state.
 STATE_REFERENCES = {
+    'ReplyCopyAll':'selection-panel', 'ReplyCopyOnly':'selection-panel',
+    **{name:'hub-projects' for name in (
+        'ProjectBlank','ProjectCreated','ProjectDraft','ProjectUndo','ProjectReopened','ProjectRemove')},
     'McpServerAdd':'mcp-oauth-add', 'McpSavedList':'mcp-oauth-list',
     'McpServerDetailReopen':'mcp-oauth-detail', 'McpDeleteConfirm':'mcp-oauth-detail',
     'SpeechOssError':'page-SpeechOss', 'SpeechFile':'page-SpeechRecognition',
@@ -48,6 +52,66 @@ STATE_REFERENCES = {
     'SelectionAnswer':'home-multiselect', 'SelectionDeleteConfirm':'home-multiselect',
     'SelectionDeleteUnmapped':'home-multiselect', 'SelectionDeleteWriteFailed':'home-multiselect',
     'BackupPlain':'DataBackup', 'BackupInventory':'DataBackup',
+    'Heading':'home-chat', 'HeadingChanged':'home-chat', 'HeadingReopened':'home-chat',
+    'ReasoningPicker':'panel-model', 'HeadingPicker':'panel-model', 'DesktopScheduleRestored':'DesktopSchedules',
+    'DesktopForgetDialog':'DesktopBridgeSettings', 'DesktopForgotten':'DesktopSessions',
+    'DesktopForgottenReopen':'DesktopBridgeSettings', 'DesktopRetry':'DesktopBridgeSettings',
+    'ScheduledTaskResized':'ScheduledTaskDetail', 'ScheduledTaskResizeRetained':'ScheduledTaskDetail',
+    'ScheduledTaskErrorDismissed':'ScheduledTaskEditor',
+    'McpServerAddAdvanced':'mcp-oauth-add', 'McpServerAddBearer':'mcp-oauth-add',
+    'McpServerAddInvalid':'mcp-oauth-add', 'McpServerAddNone':'mcp-oauth-add',
+    'McpServerAddReopen':'mcp-oauth-add', 'McpHostSecurity':'McpServers',
+    'LoadError':'home-new', 'Recovered':'home-chat',
+    'WorkspaceHome':'wide-home-chat', 'WorkspaceHomeDraft':'wide-home-chat',
+    'WorkspaceSettings':'Settings','WorkspaceSettingsAbout':'Category-About',
+    'WorkspaceSettingsModels':'Category-Models','WorkspaceSettingsProvider':'ModelProviders',
+    'WorkspaceSettingsReopened':'Settings',
+    'WorkspaceEditCanceled':'wide-home-chat', 'WorkspaceEditFailure':'wide-home-chat',
+    'WorkspaceEditResent':'wide-home-chat', 'WorkspaceEditReopened':'wide-home-chat',
+    'WorkspaceHeading':'wide-home-chat', 'WorkspaceHeadingChanged':'wide-home-chat',
+    'WorkspaceHeadingPicker':'panel-model', 'WorkspaceHeadingReopened':'wide-home-chat',
+    'WorkspaceLongReply':'wide-home-chat', 'WorkspaceLongOlder':'wide-home-chat',
+    'WorkspaceLongSelected':'wide-home-chat', 'WorkspaceLongReopened':'wide-home-chat',
+    **{name:'Category-Models' for name in (
+        'effort-initial', 'effort-choices', 'effort-high', 'effort-off',
+        'completion-enabled', 'completion-disabled', 'completion-reopened')},
+
+    'McpCallsEmpty':'McpServers', 'McpRotateConfirm':'McpServers', 'McpServerHost':'McpServers',
+    'McpServerReopen':'McpServers', 'McpServerRunning':'McpServers',
+    'BrowserEmpty':'Browser', 'BrowserError':'Browser', 'BrowserReopen':'Browser',
+    'SkillDescription':'Skills', 'SkillManage':'Skills', 'SkillMenu':'Skills',
+    'SettingsSearchCleared':'Settings', 'Import':'DataBackup', 'MemoryEditor':'Memory',
+    'InterfaceScaleDialog':'AppearanceSettings', 'ThemeMenu':'AppearanceSettings',
+    'DesktopApproval':'desktop-chat', 'DesktopControls':'desktop-chat',
+    'DesktopNewChat':'desktop-chat', 'DesktopMessageQueued':'desktop-chat',
+    'DesktopQueueReopen':'desktop-chat', 'DesktopSteering':'desktop-chat',
+    'DesktopContextUsage':'desktop-chat','DesktopTurnTiming':'desktop-chat',
+    'DesktopTurnTimingReopen':'desktop-chat',
+    'DesktopScheduleDraft':'DesktopSchedules', 'DesktopToolResult':'desktop-chat',
+    'TitleModelSheet':'panel-model', 'WorkHistory':'hub-sidebar',
+    'SelectionAfterUnmapped':'home-multiselect', 'SelectionBefore':'home-multiselect',
+    'SelectionDeleteConfirmBefore':'home-multiselect', 'SelectionDeleteConfirmOldLayout':'home-multiselect',
+    'SelectionDeleteWriteFailedBefore':'home-multiselect', 'SelectionEmptyBefore':'home-multiselect',
+    'SelectionOneOldLayout':'home-multiselect',
+    # These are chat states. Android only provides the surrounding conversation,
+    # not the exact transcript, prompt or error dialog. Never label them exact.
+    **{name:'home-chat' for name in (
+        'LongOlder', 'LongReopened', 'LongReply', 'LongSelected', 'ReplyTextMenu',
+        'BubbleMenu', 'SelectFragment', 'SelectFragmentReopen',
+        'Http402', 'Http503', 'PartialDisconnect', 'BrokenMarkdown', 'BrokenThought',
+        'AnswerRemoved', 'AnswerRemovedRetry', 'CalendarCollapsed', 'CalendarConfirm', 'CalendarError',
+        'CodeCopy', 'CodeReopened', 'DeleteCancelled', 'DeleteDialog', 'Editing', 'FormulaCopy',
+        'FormulaReopened', 'LinkReopened', 'LinkUnavailable', 'LiveSearch', 'MarkdownLink',
+        'MessageMenu', 'QuestionRemoved', 'Retry', 'StoppedMarkdown', 'StoppedThought',
+        'TableCopy', 'TableReopened', 'Thinking', 'ThinkingReopened', 'ToolBottom', 'ToolQuestion',
+        'ToolReopened', 'ToolResult', 'WorkCollapsed', 'WorkReading', 'WorkReturned',
+        'cancel-restored-draft', 'only-revised-answer-remains', 'retained-partial',
+        'retained-partial-before', 'retained-retry', 'revised-and-regenerated', 'stopped',
+        'svg-card', 'web-card')},
+
+    'NoticeDisabled':'Permissions', 'NoticeDenied':'Permissions',
+    'NoticeEnabled':'Permissions', 'NoticeOffAgain':'Permissions',
+    'McpRefreshed':'mcp-oauth-detail', 'McpRefreshReopen':'mcp-oauth-detail',
 }
 
 
@@ -64,7 +128,7 @@ def reference(folder, page, mode):
         match = folder / (name+'.png')
         if match.is_file():
             return match, False
-    base = STATE_REFERENCES.get(page)
+    base = 'ScheduledTasks' if page.startswith('Reminder-') else STATE_REFERENCES.get(page)
     if base:
         parent, _ = reference(folder, base, mode)
         return parent, False
