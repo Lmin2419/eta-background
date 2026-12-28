@@ -44,6 +44,7 @@ export struct DesktopPages {
   private timer:number=-1;
   private scroller:Scroller=new Scroller();
   private unsubscribe:(()=>void)|undefined;
+  private get canPair():boolean{return !this.desk.loading&&this.pairing.trim().length>0;}
   private get client():DesktopClient|undefined{return this.controller?.ports.desktop;}
   aboutToAppear():void{
     if(this.name==='DesktopChat')this.client?.select(this.argument);
@@ -192,7 +193,9 @@ export struct DesktopPages {
       TextInput({text:this.pairing,placeholder:$r('app.string.desktop_pairing_code')}).id('desktop-code')
         .type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
         .onChange((text:string)=>{this.pairing=text;this.invalid=false;this.unavailable=false;})
-      Button($r('app.string.desktop_pair')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).id('desktop-pair').width('100%').height(S.MinTouchTarget)
+      Button($r('app.string.desktop_pair')).id('desktop-pair').width('100%').height(S.MinTouchTarget)
+        .backgroundColor(this.canPair?$r('app.color.pang_accent'):$r('app.color.miuix_secondary'))
+        .fontColor(this.canPair?$r('app.color.pang_on_accent'):$r('app.color.pang_text_secondary'))
         .enabled(!this.desk.loading&&this.pairing.trim().length>0).onClick(()=>{void this.pair();})
       if(this.desk.address){
         Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))

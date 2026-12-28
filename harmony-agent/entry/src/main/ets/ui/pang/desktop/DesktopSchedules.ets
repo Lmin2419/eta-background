@@ -94,7 +94,7 @@ export struct DesktopSchedules {
   @Builder private choice(model:ScheduleChoice){
     Button(model.label).height(S.MinTouchTarget).fontSize(T.Footnote).margin(2)
       .backgroundColor(model.selected?$r('app.color.pang_accent'):$r('app.color.pang_surface_sunken'))
-      .fontColor(model.selected?Color.White:$r('app.color.pang_text_primary')).onClick(model.choose)
+      .fontColor(model.selected?$r('app.color.pang_on_accent'):$r('app.color.pang_text_primary')).onClick(model.choose)
   }
   @Builder private timing(){
     this.caption({label:$r('app.string.desktop_schedule_when')})
@@ -168,8 +168,12 @@ export struct DesktopSchedules {
     this.targets()
     if(this.issue){Text(this.problem(this.issue)).fontColor($r('app.color.miuix_error'))}
     Row({space:S.Md}){
-      Button($r('app.string.action_cancel')).onClick(()=>{this.editing=false;})
-      Button($r('app.string.action_save')).enabled(this.ready).id('desktop-schedule-save').onClick(()=>{void this.save();})
+      Button($r('app.string.action_cancel'))
+        .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+        .onClick(()=>{this.editing=false;})
+      Button($r('app.string.action_save'))
+        .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
+        .enabled(this.ready).id('desktop-schedule-save').onClick(()=>{void this.save();})
     }
   }
   @Builder private records(item:DeskSchedule){
@@ -177,9 +181,13 @@ export struct DesktopSchedules {
     ForEach(this.deliveries,(entry:DeskDelivery)=>{
       this.caption({label:this.moment(entry.when)})
       if(entry.prompt){this.caption({label:entry.prompt})}
-      Button($r('app.string.desktop_schedule_open_session')).onClick(()=>this.open(entry.sessionId))
+      Button($r('app.string.desktop_schedule_open_session'))
+        .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+        .onClick(()=>this.open(entry.sessionId))
     },(entry:DeskDelivery)=>renderKey(entry.id,entry))
-    if(this.next){Button($r('app.string.desktop_load_older')).enabled(!this.loading).onClick(()=>{void this.history(item.id,true);})}
+    if(this.next){Button($r('app.string.desktop_load_older'))
+      .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .enabled(!this.loading).onClick(()=>{void this.history(item.id,true);})}
     else if(this.pruned){this.caption({label:$r('app.string.desktop_schedule_history_pruned')})}
     if(this.loading){this.caption({label:$r('app.string.desktop_loading')})}
   }
@@ -226,8 +234,12 @@ export struct DesktopSchedules {
         else{
           if(this.desk.error){this.caption({label:this.problem(this.desk.requestError)})}
           Row({space:S.Md}){
-            Button($r('app.string.desktop_schedule_new')).id('desktop-schedule-create').onClick(()=>this.begin())
-            Button($r('app.string.desktop_refresh')).onClick(()=>{void this.client?.schedules();})
+            Button($r('app.string.desktop_schedule_new'))
+              .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
+              .id('desktop-schedule-create').onClick(()=>this.begin())
+            Button($r('app.string.desktop_refresh'))
+              .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+              .onClick(()=>{void this.client?.schedules();})
           }
           if(!this.desk.scheduleReady){this.caption({label:$r('app.string.desktop_loading')})}
           else if(!this.desk.schedules.length){this.caption({label:$r('app.string.desktop_schedule_empty_summary')})}
