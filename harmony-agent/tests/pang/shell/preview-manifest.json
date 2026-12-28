@@ -62,5 +62,13 @@
   {
     "file": "shell48-calendar-invalid-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-launcher-in-app.json",
+    "page": "pages/PangLaunchHomePreview"
+  },
+  {
+    "file": "shell48-share-in-app.json",
+    "page": "pages/PangLaunchHomePreview"
   }
 ]

@@ -222,6 +222,20 @@ def act(phone, step, scale):
     return 'uitest uiInput %s %d %d' % ('click' if kind == 'tap' else 'longClick', *phone.spot)
 
 ACTIONS = ('tap', 'longPress', 'swipe', 'back', 'tapAt')
+def home_want(name):
+    # Synthetic OpenHarmony events only. A scene cannot select a target,
+    # enter arbitrary parameters or pass file grants to the installed app.
+    options = {
+        'tasks': '--ps pangLaunch tasks',
+        'new_chat': '--ps pangLaunch new_chat',
+        'share': '--action ohos.want.action.sendData --ps ohos.want.params.text incoming48',
+        'empty': '--action ohos.want.action.sendData',
+    }
+    if not isinstance(name, str) or name not in options:
+        raise Stop('没有此首页启动事件')
+    return f'aa start -b {APP} -a EntryAbility ' + options[name]
+
+
 def do(phone, scene, step, report):
     scale = 160 / scene.get('screen', {}).get('density', 320)  # 场景里的偏移按预览的 2 倍密度写，模拟器是 1 倍
     if 'wait' in step: time.sleep(step['wait'])
@@ -273,6 +287,15 @@ def do(phone, scene, step, report):
     elif 'key' in step:
         if step['key'] != 'End': raise Stop('不认识的按键')
         phone.look('uitest uiInput keyEvent 2082 >/dev/null; sleep 0.3; ')
+    elif 'homeWant' in step:
+        if device_page(scene) != 'pages/Index':
+            raise Stop('只可从正式首页接收启动事件')
+        command = home_want(step['homeWant'])
+        phone.look()
+        if 'start ability successfully' not in phone.sh(command):
+            raise Stop('无法向 PANG 发送首页启动事件')
+        phone.spot = phone.field = None
+        phone.look()
     elif 'restart' in step: phone.launch(scene, fresh=False)  # 数据留着，进程换新的：重启恢复就看这一步
     elif 'background' in step:  # 回桌面待一会儿再回来，中途不点任何东西
         phone.look(); phone.sh('uitest uiInput keyEvent Home'); time.sleep(float(step['background'])); phone.sh(f'aa start -b {APP} -a EntryAbility'); time.sleep(1.5); phone.look()
