@@ -119,8 +119,17 @@ class LinkedPreview extends DesktopClient {
   override async mark(id:string,unread:boolean):Promise<void>{
     this.view.rows=this.view.rows.map(row=>row.id===id?{...row,unread}:row);this.publish();
   }
-  override async search(query:string):Promise<DesktopReferenceRow[]>{
-    return this.view.rows.filter(row=>row.title.toLowerCase().includes(query.toLowerCase()));
+  override async searchSessions(query:string):Promise<DesktopReferenceRow[]|null>{
+    if(!this.view.online)return null;
+    const needle=query.trim().toLowerCase();
+    const results:DesktopReferenceRow[]=[];
+    for(const row of this.view.rows){
+      const thread=this.threads.get(row.id)||[];
+      const match=thread.find(item=>(item.text||item.detail).toLowerCase().includes(needle));
+      if(match)results.push({...row,title:row.title+' · '+(match.text||match.detail)});
+      else if(row.title.toLowerCase().includes(needle))results.push(row);
+    }
+    return results;
   }
   override async answer(id:string,allow:boolean):Promise<void>{
     const session=this.view.sessionId;

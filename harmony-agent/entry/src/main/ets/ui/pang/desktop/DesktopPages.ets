@@ -3,6 +3,7 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
+import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../../../core/pang/desktop/desktopSessionSearch';
 import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
 import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopControls } from './DesktopControls';
@@ -41,8 +42,8 @@ export struct DesktopPages {
   private forgetDialog:CustomDialogController|undefined;
   private request:number=0;
   private toggled:string[]=[];
-  private hits:DesktopReferenceRow[]=[];
-  private timer:number=-1;
+  @State private searchState:DesktopSearchState={pending:false,failed:false,hits:[]};
+  private sessionSearch:DesktopSessionSearch=new DesktopSessionSearch();
   private scroller:Scroller=new Scroller();
   private unsubscribe:(()=>void)|undefined;
   private client():DesktopClient|undefined{return this.controller?.ports.desktop;}
@@ -53,31 +54,30 @@ export struct DesktopPages {
       if(!next)return;
       const scroll=this.name==='DesktopChat'&&(!this.desk.loaded||this.desk.live!==next.live||
         this.desk.items[this.desk.items.length-1]?.seq!==next.items[next.items.length-1]?.seq);
+      const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
       this.desk=next;
-      if(this.name==='DesktopSessions')this.refresh();
+      if(this.name==='DesktopSessions'){
+        if(changedConnection&&this.query.trim())this.search(this.query);
+        else this.refresh();
+      }
       if(scroll)setTimeout(()=>{if(this.unsubscribe)this.scroller.scrollEdge(Edge.Bottom);},30);
     });
   }
   aboutToDisappear():void{
     this.forgetDialog?.close();this.forgetDialog=undefined;
-    this.unsubscribe?.();this.unsubscribe=undefined;clearTimeout(this.timer);this.photos=[];this.request++;
+    this.unsubscribe?.();this.unsubscribe=undefined;this.sessionSearch.clear();this.photos=[];this.request++;
     if(this.name==='DesktopChat'&&this.client()?.snapshot().sessionId===this.argument)this.client()?.select('');
   }
   private refresh():void{
     const projected=projectDesktopReference(this.desk.rows,this.desk.workspaces,this.query,this.toggled);
-    const local=projected.results;
-    if(projected.searching)projected.results=local.concat(this.hits.filter(hit=>!local.some(row=>row.id===hit.id)));
+    if(projected.searching)projected.results=mergeSessionHits(this.desk.rows,projected.results,this.searchState.hits);
     this.projected=projected;
   }
   private search(text:string):void{
-    clearTimeout(this.timer);
-    this.query=text;this.hits=[];this.refresh();
-    if(!text.trim())return;
-    this.timer=setTimeout(()=>{
-      this.client()?.search(text).then((rows:DesktopReferenceRow[])=>{
-        if(this.unsubscribe&&this.query===text){this.hits=rows;this.refresh();}
-      });
-    },350);
+    this.query=text;
+    const client=this.client();
+    this.sessionSearch.run(text,this.desk.online,async(query:string)=>client?await client.searchSessions(query):null,
+      (state:DesktopSearchState)=>{this.searchState=state;this.refresh();});
   }
   private toggle(key:string):void{this.toggled=toggleDesktopReferenceGroup(this.toggled,key);this.refresh();}
   private configure():void{this.controller?.openLinePage('DesktopBridgeSettings');}
@@ -261,7 +261,16 @@ export struct DesktopPages {
   }
   @Builder private grouped(){
     if(this.projected.searching){
-      if(this.projected.results.length===0){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{this.search('');})}
+      if(this.searchState.failed){
+        Row({space:S.Sm}){
+          Text($r('app.string.desktop_err_request_failed')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error')).layoutWeight(1)
+          Button($r('app.string.action_retry')).id('desktop-search-retry').constraintSize({minHeight:S.MinTouchTarget})
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).onClick(()=>this.search(this.query))
+        }.width('100%').padding(S.Md)
+      }
+      if(!this.projected.results.length&&this.searchState.pending){
+        Text($r('app.string.desktop_loading')).id('desktop-search-pending').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).padding(S.Md)
+      }else if(this.projected.results.length===0&&!this.searchState.failed){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{this.search('');})}
       else{ForEach(this.projected.results,(row:DesktopReferenceRow)=>{this.resultRow(row,'search')},(row:DesktopReferenceRow)=>renderKey(row.id,row))}
     }else{
       ForEach(this.projected.groups,(group:DesktopReferenceGroup)=>{

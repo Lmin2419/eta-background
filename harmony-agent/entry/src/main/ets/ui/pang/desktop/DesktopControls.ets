@@ -99,7 +99,8 @@ export struct DesktopControls {
         .responseRegion({x:(C.SwitchWidth-S.MinTouchTarget)/2,y:(C.SwitchHeight-S.MinTouchTarget)/2,
           width:S.MinTouchTarget,height:S.MinTouchTarget})
         .selectedColor($r('app.color.eta_status_success')).switchPointColor(Color.White)
-        .backgroundColor($r('app.color.miuix_secondary_variant')).enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
+        .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight/2)
+        .enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
   }
   @Builder private permissionSection(){
