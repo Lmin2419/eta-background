@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "completion_review_setting",
+      "value": "Self-Check Before Answering"
+    },
+    {
+      "name": "completion_review_setting_summary",
+      "value": "If a step failed, checks it once more before answering"
+    },
+    {
       "name": "context_usage_ring",
       "value": "Context %1$d%% used"
     },
@@ -683,14 +691,6 @@
     {
       "name": "sidebar_view_all",
       "value": "View all"
-    },
-    {
-      "name": "completion_review_setting",
-      "value": "Self-Check Before Answering"
-    },
-    {
-      "name": "completion_review_setting_summary",
-      "value": "If a step failed, checks it once more before answering"
     }
   ]
 }

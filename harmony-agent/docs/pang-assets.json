@@ -89,6 +89,8 @@
         "voice_running_tool"
       ],
       "newShellKeys": [
+        "completion_review_setting",
+        "completion_review_setting_summary",
         "context_usage_ring",
         "eta_clear_search",
         "eta_good_afternoon",
@@ -543,6 +545,8 @@
         "web_tools_url_field"
       ],
       "newShellKeys": [
+        "completion_review_setting",
+        "completion_review_setting_summary",
         "context_usage_ring",
         "eta_clear_search",
         "eta_good_afternoon",
@@ -892,6 +896,8 @@
         "voice_running_tool"
       ],
       "newShellKeys": [
+        "completion_review_setting",
+        "completion_review_setting_summary",
         "context_usage_ring",
         "eta_clear_search",
         "eta_good_afternoon",
