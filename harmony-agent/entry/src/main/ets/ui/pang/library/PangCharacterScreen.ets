@@ -52,7 +52,8 @@ export struct PangCharacterScreen {
  private portraitId:string='';
  private savingPortrait:boolean=false;
  private startPortrait():void{
-   this.portraitId=this.selected?.id||this.repository?.reserveId()||'';
+   // A cancelled, untouched editor must not consume an identifier.
+   this.portraitId=this.selected?.id||'';
    this.portraitKey=this.selected?.avatarKey||'';
  }
  private thumbnail(id:string,key:string|undefined):string{
@@ -68,10 +69,12 @@ export struct PangCharacterScreen {
    this.portraitKey=key;
  }
  private async pickPortrait():Promise<void>{
-   const shelf=this.controller?.ports.attachments,id=this.portraitId,token=this.generation;
-   if(this.busy||!this.editing||!id||!shelf?.portrait)return;
+   const shelf=this.controller?.ports.attachments,token=this.generation;
+   if(this.busy||!this.editing||!this.repository||!shelf?.portrait)return;
    this.busy=true;this.notice=null;
    try{
+     if(!this.portraitId)this.portraitId=this.repository.reserveId();
+     const id=this.portraitId;
      const key=await shelf.portrait('role_'+id);
      if(!key)return;
      if(token!==this.generation||id!==this.portraitId||!this.editing||!this.activeRoute){

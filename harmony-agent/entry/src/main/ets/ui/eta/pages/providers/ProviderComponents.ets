@@ -45,7 +45,8 @@ export struct ProviderTextField {
   onChange:(value:string)=>void=()=>{};
   build(){Column({space:S.Dp4}){
     Text(this.label).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%')
-    TextInput({text:this.typedValue.show(this.value),placeholder:this.label}).type(this.secret?InputType.Password:InputType.Normal).showPasswordIcon(true)
+    TextInput({text:this.typedValue.show(this.value),placeholder:this.label})
+      .id('provider-field-'+(typeof this.label==='string'?this.label:String(this.label.id))).type(this.secret?InputType.Password:InputType.Normal).showPasswordIcon(true)
       .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(this.isEnabled).onChange((value:string)=>this.onChange(this.typedValue.typed(value)))
   }.width('100%')}
 }
