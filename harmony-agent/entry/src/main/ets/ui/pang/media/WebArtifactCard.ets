@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/artifact/{ArtifactCard,ArtifactWebActivity}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { EtaTextButton } from '../../eta/components/EtaControls';
 import { util } from '@kit.ArkTS';
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
@@ -118,10 +119,10 @@ export struct WebArtifactCard {
       Row({space:S.Md}){
         Text(this.title()).layoutWeight(1).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
           .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-        Button($r('app.string.artifact_close')).onClick(()=>{this.visible=false;}).id('artifact-close')
+        EtaTextButton({text:$r('app.string.artifact_close'),controlId:'artifact-close',onAction:()=>{this.visible=false;}})
       }.width('100%').padding(S.Md)
       if(this.stopped){
-        Button($r('app.string.artifact_retry')).onClick(()=>{this.stopped=false;})
+        EtaTextButton({text:$r('app.string.artifact_retry'),onAction:()=>{this.stopped=false;}})
       }else{
         LocalArtifactWeb({body:this.body,language:this.language,failed:()=>{this.stopped=true;}}).layoutWeight(1)
       }
@@ -134,6 +135,7 @@ export struct WebArtifactCard {
       Text(this.label()).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
       Row({space:S.Md}){
         Button($r('app.string.artifact_open')).height(S.MinTouchTarget).id('artifact-open')
+          .fontSize(T.Callout).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
           .onClick(()=>{this.stopped=false;this.visible=true;})
           .bindContentCover(this.visible,this.viewer,{enableSafeArea:true,onDisappear:()=>{this.visible=false;}})
         Button(this.expanded?$r('app.string.artifact_hide'):$r('app.string.artifact_source'))

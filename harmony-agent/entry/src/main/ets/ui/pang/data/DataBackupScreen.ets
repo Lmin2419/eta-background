@@ -8,6 +8,7 @@ import { BackupInventory } from '../../../core/import/backupInventory';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangSpacing as S } from '../../../core/eta/pangTokens';
+import { MiuixDialogActions } from '../../eta/components/EtaDialogs';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference, EtaPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceGroup, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
@@ -212,24 +213,26 @@ export struct DataBackupScreen {
     }else{
       if(this.section==='protect'){Text($r('app.string.backup_password_keep')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
       TextInput({text:this.password,placeholder:$r('app.string.backup_password')}).type(InputType.Password)
-        .id('pang-backup-password').onChange((value:string)=>{this.password=value;})
+        .id('pang-backup-password').accessibilityText($r('app.string.backup_password')).onChange((value:string)=>{this.password=value;})
       if(this.section==='protect'){
         TextInput({text:this.repeat,placeholder:$r('app.string.backup_password_repeat')}).type(InputType.Password)
-          .id('pang-backup-repeat').onChange((value:string)=>{this.repeat=value;})
-        if(this.repeat&&this.repeat!==this.password){Text($r('app.string.backup_password_mismatch')).fontSize(T.Footnote)}
+          .id('pang-backup-repeat').accessibilityText($r('app.string.backup_password_repeat')).onChange((value:string)=>{this.repeat=value;})
+        if(this.repeat&&this.repeat!==this.password){Text($r('app.string.backup_password_mismatch')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error'))}
       }
     }
     if(this.section==='protect'||this.section==='plain'){
       Text($r('app.string.pang_export_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
     }
-    Row({space:S.Md}){
-      Button($r('app.string.action_cancel')).layoutWeight(1).onClick(()=>this.back())
-      Button(this.section==='plain'||this.section==='protect'?$r('app.string.action_export'):this.section==='unlock'?$r('app.string.action_confirm'):$r('app.string.action_import'))
-        .layoutWeight(1).id('pang-backup-accept').enabled(!!this.controller?.ports.backup&&
-          (this.section!=='protect'||this.controller?.ports.backup?.protectedExport!==false)&&
-          (this.section==='confirm'||this.section==='plain'||(this.password.length>0&&(this.section==='unlock'||this.password===this.repeat))))
-        .onClick(()=>{if(this.section==='unlock')void this.inspect(false);else void this.commit();})
-    }
+    MiuixDialogActions({
+      confirmId:'pang-backup-accept',cancelId:'pang-backup-cancel',
+      confirmText:this.section==='plain'||this.section==='protect'?$r('app.string.action_export'):
+        this.section==='unlock'?$r('app.string.action_confirm'):$r('app.string.action_import'),
+      confirmEnabled:!!this.controller?.ports.backup&&
+        (this.section!=='protect'||this.controller?.ports.backup?.protectedExport!==false)&&
+        (this.section==='confirm'||this.section==='plain'||(this.password.length>0&&(this.section==='unlock'||this.password===this.repeat))),
+      destructive:this.section==='confirm',onCancel:()=>this.back(),
+      onConfirm:()=>{if(this.section==='unlock')void this.inspect(false);else void this.commit();}
+    })
   }
   // ArkUI requires custom component construction inside a compiled @Builder,
   // as in ModelPresetsScreen and PangSettingsHome; ordinary nested callbacks
