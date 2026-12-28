@@ -47,3 +47,18 @@ export class VoicePreferencesRepository {
     return operation;
   }
 }
+
+// ui/voice/SpeechTtsProviderFields.kt @ bc97071. Preserve a previously
+// saved non-preset value, including speeds written by the old slider.
+export function speechSpeedChoices(current:number):number[]{
+  const rates=[0.5,0.75,1,1.25,1.5,2];
+  if(Number.isFinite(current)&&current>=0.5&&current<=2&&!rates.includes(current)){
+    rates.push(current);
+    rates.sort((left:number,right:number)=>left-right);
+  }
+  return rates;
+}
+
+export function speechSpeedLabel(speed:number):string{
+  return (Number.isInteger(speed)?speed.toFixed(1):String(speed))+'×';
+}

@@ -8,7 +8,7 @@ import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
 import { VoiceDevice,VoiceStatus } from '../../../entry/src/main/ets/core/speech/voiceSession';
 
 import { readableAnswer } from '../../../entry/src/main/ets/core/speech/readableAnswer';
-import { VoicePreferencesRepository,voiceDefaults } from '../../../entry/src/main/ets/core/speech/voicePreferences';
+import { VoicePreferencesRepository,voiceDefaults,speechSpeedChoices,speechSpeedLabel } from '../../../entry/src/main/ets/core/speech/voicePreferences';
 import { speechChunks } from '../../../entry/src/main/ets/core/audio';
 
 class FakeDevice implements VoiceDevice {
@@ -241,4 +241,12 @@ test('the desktop voice action waits for a visible user tap even on warm launch 
   c.dictate();await spin();assert.equal(voice.starts,1);assert.equal(c.snapshot().voice.phase,'listening');
   assert.ok(await c.launchFromDesktop('recent',first));assert.equal(c.snapshot().voice.phase,'idle');
   assert.equal(c.snapshot().chat.rows[0].reply,'answer');assert.equal(bodies.length,1);
+});
+
+test('Android speed choices are ordered, preserve legacy settings and never round quarter speeds',()=>{
+  const defaults=[0.5,0.75,1,1.25,1.5,2];
+  for(const speed of defaults)assert.deepEqual(speechSpeedChoices(speed),defaults);
+  assert.deepEqual(speechSpeedChoices(1.3),[0.5,0.75,1,1.25,1.3,1.5,2]);
+  assert.deepEqual(defaults.map(speechSpeedLabel),['0.5×','0.75×','1.0×','1.25×','1.5×','2.0×']);
+  for(const speed of [NaN,0.25,Infinity,3])assert.deepEqual(speechSpeedChoices(speed),defaults);
 });
