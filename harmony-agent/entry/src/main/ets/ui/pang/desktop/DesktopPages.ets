@@ -197,7 +197,7 @@ export struct DesktopPages {
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
       }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface'))
-        .enabled(!this.desk.pending).accessibilityText($r('app.string.desktop_new_session'))
+        .enabled(!this.desk.pending).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
         .onClick(()=>{void this.create();})
     }
     Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
@@ -527,7 +527,7 @@ export struct DesktopPages {
           if(this.desk.running&&!this.draft.trim()&&!this.photos.length){
             Button($r('app.string.action_stop')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client()?.cancel();})
           }else{
-            Button($r('app.string.chat_send')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
+            Button($r('app.string.chat_send')).id('desktop-send').backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
               .onClick(()=>{void this.send();})
           }
         }.width('100%').padding(S.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface'))
