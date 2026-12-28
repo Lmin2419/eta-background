@@ -16,8 +16,6 @@ export struct AdaptiveTopAppBar {
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam bottomContent: () => void = EmptyEtaSlot;
   @State private expansion: number = F.Title1;
-  @State private navigationWidth: number = S.Dp0;
-  @State private actionsWidth: number = S.Dp0;
   private fraction(): number { return this.expansion > 0 ? Math.min(1, Math.max(0, this.scrollOffset / this.expansion)) : 0; }
   private smallVisible(): boolean { return this.wide || this.compact || this.fraction() * T.TitleFadeMultiplier >= 1; }
   build() {
@@ -25,20 +23,16 @@ export struct AdaptiveTopAppBar {
       Stack({ alignContent: Alignment.TopStart }) {
         Row() {
           Row() { this.navigationIcon() }.padding({ left: T.NavigationIconPadding })
-            .onAreaChange((_old, area) => { this.navigationWidth = Number(area.width); })
-          Blank()
+          Text(this.title).fontSize(F.Title3).fontWeight(FontWeight.Medium).maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.miuix_on_background'))
+            .textAlign(TextAlign.Center).layoutWeight(1).height(T.SmallTopAppBarCenterHeight)
+            .padding({ left: S.Dp4, right: S.Dp4 })
+            .opacity(this.smallVisible() ? 1 : 0)
+            .translate({ y: this.smallVisible() ? S.Dp0 : T.SmallTitleTranslation })
+            .animation({ curve: curves.springMotion(this.smallVisible() ? T.TitleShowResponse : T.TitleHideResponse, T.TitleDamping) })
+            .hitTestBehavior(HitTestMode.None)
           Row() { this.actions() }.padding({ right: T.ActionIconPadding })
-            .onAreaChange((_old, area) => { this.actionsWidth = Number(area.width); })
         }.width('100%').height(T.CollapsedHeight)
-        Text(this.title).fontSize(F.Title3).fontWeight(FontWeight.Medium).maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.miuix_on_background'))
-          .textAlign(TextAlign.Center).width('100%').height(T.SmallTopAppBarCenterHeight)
-          .padding({ left: Math.max(this.navigationWidth, this.actionsWidth) + T.TitlePadding,
-            right: Math.max(this.navigationWidth, this.actionsWidth) + T.TitlePadding })
-          .opacity(this.smallVisible() ? 1 : 0)
-          .translate({ y: this.smallVisible() ? S.Dp0 : T.SmallTitleTranslation })
-          .animation({ curve: curves.springMotion(this.smallVisible() ? T.TitleShowResponse : T.TitleHideResponse, T.TitleDamping) })
-          .hitTestBehavior(HitTestMode.None)
         if (!this.wide && !this.compact) {
           Text(this.title).fontSize(F.Title1).fontWeight(FontWeight.Normal)
             .fontColor($r('app.color.miuix_on_background')).width('100%')

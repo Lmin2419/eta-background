@@ -54,9 +54,15 @@ export struct DataBackupScreen {
   private back():void{
     if(!this.consumeChildBack())this.controller?.back();
   }
+  private canOpen(section:DataBackupSection):boolean{
+    return this.state.ready&&!this.state.busy&&!this.working&&this.section==='home'&&
+      (section!=='import'||!!this.controller?.ports.chats.selectedId);
+  }
   private open(section:DataBackupSection):void{
-    if(!this.active()||!this.state.ready||this.state.busy||this.section!=='home')return;
-    if(section==='import'&&!this.controller?.ports.chats.selectedId)return;
+    if(!this.active())return;
+    if(!this.canOpen(section)){
+      this.notice=$r('app.string.data_backup_failed');return;
+    }
     this.notice='';this.skipped=[];this.section=section;
   }
   private attachImportBack(check:()=>boolean):()=>void{
@@ -221,21 +227,19 @@ export struct DataBackupScreen {
   // otherwise execute struct classes as functions in the preview/runtime.
   @Builder private rows(){
     EtaArrowPreference({controlId:'pang-backup-protect',title:$r('app.string.backup_encrypted_export'),
-      summary:$r('app.string.backup_encrypted_export_summary'),onAction:()=>this.open('protect')})
+      summary:$r('app.string.backup_encrypted_export_summary'),isEnabled:this.canOpen('protect'),onAction:()=>this.open('protect')})
     EtaPreferenceDivider()
     EtaArrowPreference({controlId:'pang-backup-plain',title:$r('app.string.data_backup_export'),
-      summary:$r('app.string.data_backup_export_summary'),onAction:()=>this.open('plain')})
+      summary:$r('app.string.data_backup_export_summary'),isEnabled:this.canOpen('plain'),onAction:()=>this.open('plain')})
     EtaPreferenceDivider()
     EtaArrowPreference({controlId:'pang-backup-open',title:$r('app.string.data_backup_import'),
-      summary:$r('app.string.data_backup_import_summary'),isEnabled:!!this.controller?.ports.backup,onAction:()=>{void this.inspect(true);}})
+      summary:$r('app.string.data_backup_import_summary'),isEnabled:this.canOpen('home')&&!!this.controller?.ports.backup,onAction:()=>{void this.inspect(true);}})
     EtaPreferenceDivider()
     EtaArrowPreference({controlId:'pang-data-backup-inventory',title:$r('app.string.pang_backup_inventory_title'),
-      summary:$r('app.string.pang_backup_inventory_scope'),onAction:()=>this.open('inventory')})
-    if(this.controller?.ports.chats.selectedId){
-      EtaPreferenceDivider()
+      summary:$r('app.string.pang_backup_inventory_scope'),isEnabled:this.canOpen('inventory'),onAction:()=>this.open('inventory')})
+    EtaPreferenceDivider()
       EtaArrowPreference({controlId:'pang-data-backup-import',title:$r('app.string.pang_import_title'),
-        summary:$r('app.string.pang_import_intro'),onAction:()=>this.open('import')})
-    }
+        summary:$r('app.string.pang_import_intro'),isEnabled:this.canOpen('import'),onAction:()=>this.open('import')})
   }
   @Builder private content(){
     Column({space:S.Md}){

@@ -285,7 +285,7 @@ export struct ModelProviderListScreen {
     Column({space:S.Dp12}){
       Text(this.sections().searching?$r('app.string.provider_no_matches'):$r('app.string.provider_empty'))
         .fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-      Button(this.sections().searching?$r('app.string.eta_clear_search'):$r('app.string.catalog_add_from_catalog'))
+      Button(this.sections().searching?$r('app.string.eta_clear_search'):$r('app.string.catalog_add_from_catalog')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48})
         .onClick(()=>{if(this.sections().searching)this.query='';else this.controller?.openLinePage('CommunityCatalog');})
     }.width('100%').padding(S.Dp24)
   }

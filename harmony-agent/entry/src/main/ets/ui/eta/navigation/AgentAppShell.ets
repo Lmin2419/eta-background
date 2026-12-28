@@ -173,13 +173,15 @@ export struct AgentAppShell {
           BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()}).height(this.keyboardVisible?'30%':'44%')
         }
         if(this.state.chat.compaction){ContextCompactionNotice({state:this.state,controller:this.controller})}
-        PangTaskCapsule({ view: localTasksFor(this.controller, this.state),
-          action:capsuleAction(this.state,localTasksFor(this.controller,this.state)),
-          onAct:(action:CapsuleAction)=>{if(this.controller)void performCapsuleAction(this.controller,action);},
-          onOpen: () => { this.controller?.navigate('tasks'); } })
-        PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
-        Column() {
+        Stack({alignContent:Alignment.Top}) {
           AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
+          Column() {
+            PangTaskCapsule({ view: localTasksFor(this.controller, this.state),
+              action:capsuleAction(this.state,localTasksFor(this.controller,this.state)),
+              onAct:(action:CapsuleAction)=>{if(this.controller)void performCapsuleAction(this.controller,action);},
+              onOpen: () => { this.controller?.navigate('tasks'); } })
+            PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
+          }.hitTestBehavior(HitTestMode.Transparent)
         }.width('100%').layoutWeight(1)
       }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background')).enabled(!this.state.chat.messageSelection.previewOpen)
       if(this.state.chat.messageSelection.previewOpen){
