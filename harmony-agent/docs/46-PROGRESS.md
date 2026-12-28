@@ -171,3 +171,13 @@
 - 已合入通过子分支检查的首批修复。三个预览分片和整包下载公开 SDK 时收到提前结束的响应，解包失败，尚未更新交付分支。
 - 集成 `64c96e74a`，下载续传修复 `2e4adff62`、`84f0cb553`，不改变固定校验值。
 - [base 线 52250191598](https://github.com/Lmin2419/eta-background/actions/runs/52250191598) 未通过。另用本地 HTTP 服务检查中断续传、拒绝区间时重新下载、损坏内容拒绝解包。
+
+### 原五条预览逐条查验
+- [本地记忆](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406520)、[记忆生命周期](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406498)、[上下文](https://github.com/Lmin2419/eta-background/actions/runs/52249070720/job/161581142613)、[目录](https://github.com/Lmin2419/eta-background/actions/runs/52252822049/job/161588959550)、[排队](https://github.com/Lmin2419/eta-background/actions/runs/52251272561/job/161584011538) 均已在云端分片明细中出现 pass。
+- 核查提交 `057d02330`、`cd1082444`、`c082defdf`、`d9b655688`。案例仍保留。
+- 同时查到 [角色](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406507)、[收藏](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406493)、[提供商](https://github.com/Lmin2419/eta-background/actions/runs/52252822049/job/161588959550)、[外屏提供商](https://github.com/Lmin2419/eta-background/actions/runs/52249070720/job/161581142555) 通过。各条分片通过不等于所在整版通过，52249070720 另有分片下载中断。
+
+### 初次加载失败重试和技能资源
+- 从会话加载报错页关闭反馈后仍能重试。技能读取子资源，首次安装绑定预览审阅的内容，清理目录数量限制。
+- 提交 `bcf69e79d`、`c2aa80324`、`6deca38d8`、`41b2bb1b8`。
+- [chat 线 52251709819](https://github.com/Lmin2419/eta-background/actions/runs/52251709819) 和 [tools 线 52253455696](https://github.com/Lmin2419/eta-background/actions/runs/52253455696) 全绿。合入集成候选 `059035d78`。
