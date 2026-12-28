@@ -6,8 +6,8 @@ import org.junit.Test
 import kotlin.random.Random
 
 class PokerBrainTest {
-    private fun spot(hole: String, board: String = "", opponents: Int = 2, pot: Int = 60, toCall: Int = 0, stack: Int = 2_000) =
-        PokerSpot(Card.parse(hole), Card.parse(board), opponents, pot, toCall, stack)
+    private fun spot(hole: String, board: String = "", opponents: Int = 2, pot: Int = 60, toCall: Int = 0, stack: Int = 2_000, bigBlind: Int = 20) =
+        PokerSpot(Card.parse(hole), Card.parse(board), opponents, pot, toCall, stack, bigBlind = bigBlind)
 
     @Test fun winRatesMatchPublishedNumbers() {
         fun rate(hole: String, opponents: Int) = PokerOdds.winRate(Card.parse(hole), emptyList(), opponents, games = 60_000, random = Random(7))
@@ -45,6 +45,16 @@ class PokerBrainTest {
             assertTrue(PokerBrain.decide(spot("As Ah", "Ad 7c 2s"), style, Random(1)).move in listOf(PokerMove.RAISE, PokerMove.ALL_IN))
             assertEquals(PokerMove.FOLD, PokerBrain.decide(spot("7s 2h", "Ad Kc Qs", pot = 300, toCall = 200), style, Random(1)).move)
             assertEquals(PokerMove.FOLD, PokerBrain.decide(spot("7s 2h", toCall = 100, pot = 130), style, Random(1)).move)
+        }
+    }
+
+    /** 筹码见底还一口一口地弃，只会被盲注磨光；底池够大时，剩一点也该跟。 */
+    @Test fun aShortStackGoesAllInInsteadOfBleedingAway() {
+        PokerStyle.entries.forEach { style ->
+            assertEquals("$style", PokerMove.ALL_IN, PokerBrain.decide(spot("Js Th", opponents = 1, pot = 300, toCall = 100, stack = 200, bigBlind = 200), style, Random(1)).move)
+            assertEquals("$style", PokerMove.ALL_IN, PokerBrain.decide(spot("As Kd", opponents = 3, pot = 300, toCall = 200, stack = 1_200, bigBlind = 200), style, Random(1)).move)
+            assertEquals("$style", PokerMove.FOLD, PokerBrain.decide(spot("7s 2h", opponents = 3, pot = 300, toCall = 200, stack = 1_200, bigBlind = 200), style, Random(1)).move)
+            assertEquals("$style", PokerMove.CALL, PokerBrain.decide(spot("Qh Tc", "As 9c 9h 7d", opponents = 1, pot = 1_860, toCall = 400, stack = 400, bigBlind = 100), style, Random(1)).move)
         }
     }
 

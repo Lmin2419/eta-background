@@ -167,6 +167,13 @@ class MainActivityLaunchRequestsTest {
     }
 
     @Test
+    fun `点打牌通知会打开德州页，重建后还在`() {
+        val opened = MainActivityLaunchRequests().accept(Intent(MainActivity.ACTION_OPEN_POKER))
+        assertEquals(MainActivityLaunchRequests(poker = true), opened)
+        assertEquals(opened, MainActivityLaunchRequests.restore(savedState(opened), null))
+    }
+
+    @Test
     fun `无效会话参数不会产生跳转`() {
         assertEquals(
             MainActivityLaunchRequests(),

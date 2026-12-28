@@ -72,7 +72,7 @@ internal fun PokerScreen(
             EtaPreferenceGroup(modifier = side.padding(top = 8.dp, bottom = 12.dp)) {
                 EtaPreference(
                     title = when (state.phase) {
-                        PokerPhase.IDLE -> stringResource(R.string.poker_title)
+                        PokerPhase.IDLE -> stringResource(if (state.trouble == null) R.string.poker_ready else R.string.poker_stopped)
                         PokerPhase.OPENING -> stringResource(R.string.poker_opening)
                         PokerPhase.PLAYING -> stringResource(R.string.poker_playing)
                     },
@@ -88,6 +88,7 @@ internal fun PokerScreen(
                 kind = if (running) EtaButtonKind.Tonal else EtaButtonKind.Primary,
             )
         }
+        if (state.score.hands > 0) item(key = "record") { PokerRecord(state.score) }
         item(key = "style") {
             EtaPreferenceGroupTitle(stringResource(R.string.poker_style))
             EtaSegmented(
@@ -102,7 +103,6 @@ internal fun PokerScreen(
                 PokerStyle.AGGRESSIVE -> R.string.poker_style_aggressive_note
             }) + "\n" + stringResource(R.string.poker_style_live))
         }
-        if (state.score.hands > 0) item(key = "record") { PokerRecord(state.score) }
         item(key = "prepare") {
             EtaPreferenceGroupTitle(stringResource(R.string.poker_prepare))
             EtaPreferenceGroup(modifier = side) {

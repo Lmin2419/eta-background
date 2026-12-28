@@ -48,13 +48,14 @@ internal data class PokerTable(
 /** 只认 PokerTH 2.1.x 竖屏牌桌。纯计算，不碰安卓接口，单测可以直接喂画面。 */
 internal object PokerTableReader {
     private const val WHITE = 226
+    /** 牌背那圈白边只有两三个像素宽，压缩后会发灰，放宽一些才不断开。 */
+    private const val RIM = 190
     private const val CARD_LIMIT = 0.20
     private const val DIGIT_LIMIT = 0.24
 
     fun read(frame: TableFrame): PokerTable {
         val buttons = buttons(frame)
-        val blocks = blocks(frame)
-        val cards = blocks.cards
+        val cards = cards(frame)
         val (holeBoxes, boardBoxes) = split(frame, cards)
         val hole = holeBoxes.mapNotNull { card(frame, it) }
         val board = boardBoxes.mapNotNull { card(frame, it) }
@@ -74,32 +75,40 @@ internal object PokerTableReader {
             raiseTo = raiseLabel?.amount,
             pot = pot(frame),
             stack = holeBoxes.takeIf { it.size == 2 }?.let { stack(frame, it) },
-            opponents = opponents(frame, blocks.backs),
+            opponents = opponents(frame),
             boardUnsure = known.isEmpty() && cards.any { it !in holeBoxes },
         )
     }
 
     // ---- 牌 ----
 
-    /** [cards] 是翻开的牌；[backs] 是对手没弃的牌背（只有一圈白边，弃了会变暗，白边就没了）。 */
-    class Blocks(val cards: List<TableBox>, val backs: List<TableBox>)
+    /** 翻开的牌：白底，字只占一小块。 */
+    fun cards(frame: TableFrame): List<TableBox> = blocks(frame, WHITE) { _, filled -> filled >= 0.55 }
 
-    fun cards(frame: TableFrame): List<TableBox> = blocks(frame).cards
-
-    private fun opponents(frame: TableFrame, backs: List<TableBox>): Int? =
-        backs.count { it.bottom < frame.height * 0.45f }.takeIf { it > 0 }?.let { (it + 1) / 2 }
+    /** 还没弃牌的对手：满桌数亮着的牌背（白边里是红条纹），两张算一个人。弃了会变暗，白边就没了。 */
+    private fun opponents(frame: TableFrame): Int? {
+        val backs = blocks(frame, RIM) { box, _ ->
+            var red = 0
+            var all = 0
+            for (y in box.top until box.bottom step 2) for (x in box.left until box.right step 2) {
+                all++
+                if (frame.red(x, y) > 130 && frame.green(x, y) < 120 && frame.blue(x, y) < 120) red++
+            }
+            red > all * 0.2
+        }
+        return backs.size.takeIf { it > 0 }?.let { (it + 1) / 2 }
+    }
 
     /** 找白色圆角竖长方块。隔一个像素看一次，够快也够准。 */
-    fun blocks(frame: TableFrame): Blocks {
+    private fun blocks(frame: TableFrame, white: Int, wanted: (box: TableBox, filled: Double) -> Boolean): List<TableBox> {
         val step = max(1, (frame.scale / 2).toInt())
         val columns = frame.width / step
         val rows = frame.height / step
         val seen = BooleanArray(columns * rows)
         val queue = IntArray(columns * rows)
         val found = mutableListOf<TableBox>()
-        val backs = mutableListOf<TableBox>()
         for (start in seen.indices) {
-            if (seen[start] || frame.low(start % columns * step, start / columns * step) < WHITE) continue
+            if (seen[start] || frame.low(start % columns * step, start / columns * step) < white) continue
             var head = 0
             var tail = 0
             queue[tail++] = start
@@ -115,7 +124,7 @@ internal object PokerTableReader {
                     val ny = y + (if (side == 2) 1 else if (side == 3) -1 else 0)
                     if (nx !in 0 until columns || ny !in 0 until rows) continue
                     val next = ny * columns + nx
-                    if (seen[next] || frame.low(nx * step, ny * step) < WHITE) continue
+                    if (seen[next] || frame.low(nx * step, ny * step) < white) continue
                     seen[next] = true
                     queue[tail++] = next
                 }
@@ -124,10 +133,10 @@ internal object PokerTableReader {
             val h = (bottom - top + 1) * step
             val filled = tail.toDouble() * step * step / (w * h)
             if (w < 16 * frame.scale || w > frame.width / 4 || h.toDouble() / w !in 1.25..1.56) continue
-            val into = if (filled >= 0.55) found else if (filled < 0.42) backs else continue
-            into += TableBox(left * step, top * step, min(frame.width, (right + 1) * step), min(frame.height, (bottom + 1) * step))
+            val box = TableBox(left * step, top * step, min(frame.width, (right + 1) * step), min(frame.height, (bottom + 1) * step))
+            if (wanted(box, filled)) found += box
         }
-        return Blocks(found, backs)
+        return found
     }
 
     /** 自己的两张在最下面那一排，公共牌在中间那一排（至少三张）。 */
@@ -220,7 +229,7 @@ internal object PokerTableReader {
         val area = TableBox(button.left + button.width / 12, button.top + button.height / 12, button.right - button.width / 12, button.bottom - button.height / 12)
         val ink = { x: Int, y: Int -> (frame.low(x, y) - 70) / 170f }
         val lines = lines(area, ink)
-        return Label(lines.size, lines.lastOrNull()?.takeIf { lines.size == 2 }?.let { amount(it, ink) })
+        return Label(lines.size, lines.lastOrNull()?.takeIf { lines.size == 2 }?.let { amount(frame, it, ink) })
     }
 
     /** 左上角两行绿字：前几轮的底池 + 这一轮已经下的注。 */
@@ -232,8 +241,8 @@ internal object PokerTableReader {
         }
         val lines = lines(TableBox(0, 0, frame.width * 2 / 5, frame.height / 6), ink).filter { it.height >= 6 * frame.scale }
         if (lines.size < 2) return null
-        val total = amount(lines[0], ink) ?: return null
-        return amount(lines[1], ink)?.let { total + it }
+        val total = amount(frame, lines[0], ink) ?: return null
+        return amount(frame, lines[1], ink)?.let { total + it }
     }
 
     /** 自己牌下面那行金色的字。 */
@@ -242,7 +251,7 @@ internal object PokerTableReader {
         val bottom = hole.maxOf { it.bottom }
         val area = TableBox(hole[0].left, bottom + 1, min(frame.width, hole[1].right + hole[1].width / 20),
             min(frame.height, bottom + (hole[0].height * 0.62f).toInt()))
-        return lines(area, ink).filter { it.height >= 6 * frame.scale }.firstNotNullOfOrNull { amount(it, ink) }
+        return lines(area, ink).filter { it.height >= 6 * frame.scale }.firstNotNullOfOrNull { amount(frame, it, ink) }
     }
 
     private fun lines(area: TableBox, ink: (Int, Int) -> Float): List<TableBox> {
@@ -260,8 +269,11 @@ internal object PokerTableReader {
     }
 
     /** 从「$」后面开始的数字；有一个字认不准就整个不要，免得把 1000 看成 100。 */
-    private fun amount(line: TableBox, raw: (Int, Int) -> Float): Int? {
-        val ink = level(line, raw)
+    private fun amount(frame: TableFrame, found: TableBox, raw: (Int, Int) -> Float): Int? {
+        // 细体「$」上下的小尖很淡，分行时会被裁掉，样子就对不上了：先放宽一点，每个字自己会收紧。
+        val slack = max(2, found.height / 6)
+        val line = found.copy(top = max(0, found.top - slack), bottom = min(frame.height, found.bottom + slack))
+        val ink = level(found, raw)
         val parts = mutableListOf<TableBox>()
         var start = -1
         for (x in line.left..line.right) {

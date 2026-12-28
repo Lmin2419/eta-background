@@ -34,6 +34,22 @@ class PokerTableReaderTest {
         assertNull(menu.pot)
     }
 
+    /** 对手坐满一圈，上下都要数；弃了牌的不算。 */
+    @Test fun countsEveryRivalStillHoldingCards() {
+        val picture = PokerPicture().hole("As Td").pot(30, 0).turn(20)
+        assertNull(read(picture).opponents)
+        picture.rival(200f, 110f).rival(50f, 190f).rival(340f, 190f, folded = true).rival(50f, 530f).rival(340f, 530f, folded = true).rival(340f, 625f)
+        assertEquals(4, read(picture).opponents)
+        assertEquals(2, read(picture).hole.size)
+    }
+
+    @Test fun onlyTheFinishedPopupOffersAnotherGame() {
+        val table = PokerPicture().hole("As Td").pot(300, 0).stack(0)
+        assertNull(PokerLobby.finished(table.frame()))
+        assertNull(PokerLobby.finished(PokerPicture().hole("As Td").pot(300, 0).turn(20).frame()))
+        assertTrue(PokerLobby.finished(table.finished().frame())!!.centerX > 412)
+    }
+
     /** 少看一张公共牌会算错胜率：位置对不上就说「没认全」，不能当成翻牌圈。 */
     @Test fun aHalfDealtBoardIsReportedAsUnsure() {
         val table = read(PokerPicture().hole("As Td").board("2h 7c").turn(0))

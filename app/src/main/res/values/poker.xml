@@ -3,6 +3,8 @@
     <string name="poker_title">Texas Hold’em</string>
     <string name="poker_start">Start playing</string>
     <string name="poker_stop">Stop</string>
+    <string name="poker_ready">Not playing</string>
+    <string name="poker_stopped">Stopped</string>
     <string name="poker_idle">PANG opens PokerTH on a background screen and plays against its computer opponents. You can keep using the phone.</string>
     <string name="poker_opening">Opening the table…</string>
     <string name="poker_playing">Playing</string>
@@ -31,7 +33,7 @@
     <string name="poker_prepare">Before you start</string>
     <string name="poker_game">PokerTH 2.1.12</string>
     <string name="poker_game_installed">Installed</string>
-    <string name="poker_game_download">Not installed. Tap to open the official download page and get the arm64-v8a file.</string>
+    <string name="poker_game_download">Not installed. Tap to open the official download page and pick the file with arm64-v8a in its name.</string>
     <string name="poker_background">Background screen</string>
     <string name="poker_background_note">Needs root or wireless debugging. Tap to check permissions.</string>
     <string name="poker_offline_note">PANG cuts this game’s network before opening it and restores it afterwards, so it only ever plays the computer. If your system cannot cut one app off, turn on airplane mode first. No AI model is used and nothing is charged.</string>

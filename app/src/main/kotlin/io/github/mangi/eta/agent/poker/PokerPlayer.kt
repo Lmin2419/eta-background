@@ -57,6 +57,8 @@ internal class PokerPlayer(
     private var acted: Spot? = null
     private var actedAt = 0L
     private var waitingSince = 0L
+    /** 最近几手看到的「最少要加多少」，最小的那个就是大盲注。 */
+    private val steps = ArrayDeque<Int>()
 
     suspend fun play() {
         var checkedAt = clock()
@@ -82,7 +84,15 @@ internal class PokerPlayer(
                     notice(table)
                     if (ready(table, read)) act(table, frame, looked - began, read - looked)
                 }
-                table.onTable && table.hole.size == 2 -> notice(table)
+                table.onTable && table.hole.size == 2 -> {
+                    notice(table)
+                    // 一局打完，牌桌还在弹窗底下。
+                    if (read >= lobbyAt) PokerLobby.finished(frame)?.let { again ->
+                        tap(again)
+                        lobbyAt = read + LOADING_MS
+                        newGame()
+                    }
+                }
                 read >= lobbyAt -> {
                     lobbyAt = read + LOBBY_MS
                     val next = PokerLobby.next(frame)
@@ -101,6 +111,7 @@ internal class PokerPlayer(
     private fun newGame() {
         if (score.games > 0 && score.stack == null) return
         lastHole = emptyList()
+        steps.clear()
         score = score.copy(games = score.games + 1, startStack = null, stack = null)
         onScore(score)
     }
@@ -140,9 +151,11 @@ internal class PokerPlayer(
         val toCall = table.toCall ?: maxOf(table.pot ?: 0, 40)
         val pot = table.pot ?: (toCall * 2)
         val stack = table.stack ?: score.stack ?: maxOf(toCall * 4, 1_000)
+        val least = if (table.raiseTo != null && table.toCall != null && table.raiseTo < stack) table.raiseTo - table.toCall else 0
+        if (least > 0) { steps.addLast(least); if (steps.size > 6) steps.removeFirst() }
         // 公共牌没认全就不主动加码。
         val spot = PokerSpot(table.hole, table.board, table.opponents ?: DEFAULT_OPPONENTS, pot, toCall, stack,
-            canRaise = table.raise != null && !table.boardUnsure)
+            canRaise = table.raise != null && !table.boardUnsure, bigBlind = steps.minOrNull() ?: 20)
         return PokerBrain.decide(spot, style(), random, games)
     }
 
@@ -198,11 +211,17 @@ internal object PokerLobby {
         val column = buttons.groupBy { it.left / (4 * frame.scale).toInt() to it.width / (6 * frame.scale).toInt() }.values.maxByOrNull { it.size }
         if (column != null && column.size >= 5) return Next(column.sortedBy { it.top }[1], false)
         // 本地牌局设置页、一局结束的弹窗：并排两个，右边那个是「开始」「再来一局」。
-        val pair = buttons.groupBy { it.centerY / (6 * frame.scale).toInt() }.values.lastOrNull { row ->
-            row.size == 2 && abs(row[0].width - row[1].width) < 6 * frame.scale
-        } ?: return null
-        return Next(pair.maxBy { it.left }, true)
+        return pair(frame, buttons.filter { it.bottom < frame.height * 0.92f })?.let { Next(it, true) }
     }
+
+    /** 牌桌上盖着「一局结束」的弹窗时，返回「再来一局」。弹窗在屏幕正中，下面的加注按钮不算。 */
+    fun finished(frame: TableFrame): TableBox? =
+        pair(frame, buttons(frame).filter { it.top > frame.height * 0.35f && it.bottom < frame.height * 0.7f })
+
+    private fun pair(frame: TableFrame, buttons: List<TableBox>): TableBox? =
+        buttons.groupBy { it.centerY / (6 * frame.scale).toInt() }.values.lastOrNull { row ->
+            row.size == 2 && abs(row[0].width - row[1].width) < 6 * frame.scale
+        }?.maxBy { it.left }
 
     /** 描边的宽按钮：上下两条等长的细线，中间隔着一个按钮的高度。 */
     fun buttons(frame: TableFrame): List<TableBox> {

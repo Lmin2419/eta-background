@@ -3,6 +3,8 @@
     <string name="poker_title">德州扑克</string>
     <string name="poker_start">开始打牌</string>
     <string name="poker_stop">停止</string>
+    <string name="poker_ready">没在打牌</string>
+    <string name="poker_stopped">已停下</string>
     <string name="poker_idle">PANG 会在后台屏打开 PokerTH，和游戏自带的电脑对手打。打牌时手机照常用。</string>
     <string name="poker_opening">正在开桌…</string>
     <string name="poker_playing">正在打牌</string>
@@ -31,7 +33,7 @@
     <string name="poker_prepare">开始之前</string>
     <string name="poker_game">PokerTH 2.1.12</string>
     <string name="poker_game_installed">已安装</string>
-    <string name="poker_game_download">还没安装。点这里打开官方下载页，下 arm64-v8a 那个。</string>
+    <string name="poker_game_download">还没安装。点这里打开官方下载页，选文件名带 arm64-v8a 的。</string>
     <string name="poker_background">后台屏</string>
     <string name="poker_background_note">需要 Root 或无线调试。点这里检查权限。</string>
     <string name="poker_offline_note">开局前 PANG 会先断掉这款游戏的网，打完再恢复，所以只会和电脑对手打。系统不支持只断一个应用时，先开飞行模式再开始。打牌不用大模型，不花额度。</string>

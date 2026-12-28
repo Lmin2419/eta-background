@@ -16,10 +16,12 @@ internal enum class PokerStyle(
     val betSize: Double,
     /** 胜率到多少才敢全下。 */
     val allInAt: Double,
+    /** 筹码见底时，胜率达到平均份额的多少倍就全下。 */
+    val shoveAt: Double,
 ) {
-    STEADY(0.07, 1.65, 0.20f, 0.0, 0.5, 0.80),
-    BALANCED(0.03, 1.40, 0.32f, 0.05, 0.66, 0.70),
-    AGGRESSIVE(-0.01, 1.18, 0.50f, 0.14, 1.0, 0.60),
+    STEADY(0.07, 1.65, 0.20f, 0.0, 0.5, 0.80, 1.25),
+    BALANCED(0.03, 1.40, 0.32f, 0.05, 0.66, 0.70, 1.10),
+    AGGRESSIVE(-0.01, 1.18, 0.50f, 0.14, 1.0, 0.60, 0.95),
 }
 
 /** 轮到自己时桌上的样子。金额都是筹码。 */
@@ -41,6 +43,11 @@ internal enum class PokerMove { FOLD, CHECK, CALL, RAISE, ALL_IN }
 internal data class PokerDecision(val move: PokerMove, val winRate: Double, val needed: Double, val raiseBy: Int = 0)
 
 internal object PokerBrain {
+    /** 剩几个大盲以内就别再小口小口地输：要么全下要么弃。 */
+    private const val SHORT_BLINDS = 8
+    /** 只剩这么点时，够本就上，等不起了。 */
+    private const val LAST_BLINDS = 3
+
     fun decide(spot: PokerSpot, style: PokerStyle, random: Random = Random.Default, games: Int = 6_000): PokerDecision {
         val opponents = spot.opponents.coerceIn(1, 9)
         val call = spot.toCall.coerceIn(0, spot.stack)
@@ -59,26 +66,41 @@ internal object PokerBrain {
         val edge = win / fair
         val needed = if (call == 0) 0.0 else call.toDouble() / (spot.pot + call)
         fun result(move: PokerMove, amount: Int = 0) = PokerDecision(move, win, needed, amount)
+        // 押上大半身家时多留一点余地，越稳健留得越多；但底池够大时该跟还是要跟。
+        val worthIt = win >= needed + style.callMargin + if (call > spot.stack * 0.4) (style.allInAt - 0.6) * 0.3 else 0.0
         fun bet(): PokerDecision {
             val size = (spot.pot * style.betSize).toInt().coerceAtLeast(spot.bigBlind * 2)
             // 剩下的筹码已经不够再下一次，干脆全下；胜率不够就只跟。
             return when {
-                !spot.canRaise || call >= spot.stack ->
-                    if (win >= style.allInAt || win >= needed + style.callMargin) result(PokerMove.CALL) else result(PokerMove.FOLD)
-                size + call >= spot.stack * 0.6 ->
-                    if (win >= style.allInAt) result(PokerMove.ALL_IN) else if (call == 0) result(PokerMove.CHECK) else result(PokerMove.CALL)
+                !spot.canRaise || call >= spot.stack -> result(if (win >= style.allInAt || worthIt) PokerMove.CALL else PokerMove.FOLD)
+                size + call >= spot.stack * 0.6 -> when {
+                    win >= style.allInAt -> result(PokerMove.ALL_IN)
+                    call == 0 -> result(PokerMove.CHECK)
+                    else -> result(if (worthIt) PokerMove.CALL else PokerMove.FOLD)
+                }
                 else -> result(PokerMove.RAISE, size)
             }
         }
 
         if (spot.board.isEmpty()) {
+            if (spot.stack + call <= spot.bigBlind * SHORT_BLINDS) {
+                val push = if (spot.canRaise && call < spot.stack) PokerMove.ALL_IN else PokerMove.CALL
+                return when {
+                    spot.stack <= spot.bigBlind * LAST_BLINDS && win >= needed && edge >= 0.65 -> result(push)
+                    edge >= style.shoveAt * (if (call > spot.bigBlind) 1.1 else 1.0) -> result(push)
+                    call == 0 -> result(PokerMove.CHECK)
+                    else -> result(PokerMove.FOLD)
+                }
+            }
             val standing = PokerOdds.standing(spot.hole)
             val raised = call > spot.bigBlind
-            val limit = if (raised) style.openRange * 0.55f else style.openRange
+            // 人越少，平常牌越值得玩。
+            val company = when (opponents) { 1 -> 2.2f; 2 -> 1.6f; 3 -> 1.25f; in 4..6 -> 1f; else -> 0.8f }
+            val limit = style.openRange * company * if (raised) 0.55f else 1f
             return when {
                 standing <= limit * 0.4f && edge >= style.raiseAt * 0.85 -> bet()
                 call == 0 -> result(PokerMove.CHECK)
-                standing <= limit && win >= needed && (call <= spot.stack * 0.25 || win >= style.allInAt) -> result(PokerMove.CALL)
+                standing <= limit && win >= needed && (call <= spot.stack * 0.25 || worthIt) -> result(PokerMove.CALL)
                 win >= needed + style.callMargin + 0.12 && call <= spot.stack * 0.1 -> result(PokerMove.CALL)
                 else -> result(PokerMove.FOLD)
             }
@@ -89,9 +111,7 @@ internal object PokerBrain {
             call == 0 ->
                 if (opponents <= 2 && style.bluff > 0 && spot.canRaise && random.nextDouble() < style.bluff) bet()
                 else result(PokerMove.CHECK)
-            // 要押上一大半身家时，光「够本」不行。
-            call > spot.stack * 0.5 -> if (win >= maxOf(needed + style.callMargin, style.allInAt - 0.15)) result(PokerMove.CALL) else result(PokerMove.FOLD)
-            win >= needed + style.callMargin -> result(PokerMove.CALL)
+            worthIt -> result(PokerMove.CALL)
             else -> result(PokerMove.FOLD)
         }
     }

@@ -49,6 +49,26 @@ internal class PokerPicture(val scale: Float = 2f, private val wide: Float = 412
     fun stack(amount: Int) = apply { money(amount, 192f, 826f, 11f, rgb(227, 200, 0)) }
     fun pot(total: Int, bets: Int) = apply { money(total, 60f, 8f, 10f, rgb(153, 213, 0)); money(bets, 60f, 24f, 8.5f, rgb(122, 168, 0)) }
 
+    /** 对手的两张牌背：白边里是红条纹；[folded] 的会变暗。 */
+    fun rival(x: Float, y: Float, folded: Boolean = false) = apply {
+        for (i in 0..1) {
+            val back = box(x + i * 29f, y, 24f, 34f)
+            val rim = (2 * scale).toInt()
+            val paper = if (folded) rgb(88, 115, 92) else rgb(236, 236, 240)
+            val stripe = if (folded) rgb(110, 70, 20) else rgb(190, 45, 25)
+            for (py in back.top until back.bottom) for (px in back.left until back.right) {
+                val edge = minOf(px - back.left, back.right - 1 - px, py - back.top, back.bottom - 1 - py)
+                pixels[py * width + px] = if (edge < rim) paper else if (edge < rim * 2 || (px + py) / rim % 3 == 0) stripe else paper
+            }
+        }
+    }
+
+    /** 一局打完，牌桌上盖着「回主菜单 / 再来一局」。 */
+    fun finished() = apply {
+        fill(box(30f, 385f, 350f, 145f)) { rgb(29, 34, 43) }
+        button(50f, 463f, 148f); button(210f, 463f, 148f)
+    }
+
     /** 三个动作按钮全亮；[toCall] 是 0 时中间那个只有一行字（过牌）。 */
     fun turn(toCall: Int) = apply {
         fun gradient(box: TableBox, top: Triple<Int, Int, Int>, bottom: Triple<Int, Int, Int>) = fill(box) { y ->

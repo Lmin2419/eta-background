@@ -77,6 +77,17 @@ class PokerPlayerTest {
         assertEquals(listOf(1, 1, 5000), scores.last().let { listOf(it.games, it.hands, it.stack) })
     }
 
+    /** 输光或赢光以后，弹窗盖在牌桌上面：手牌还看得见，也要认出来接着打下一局。 */
+    @Test fun startsAnotherGameFromThePopupOverTheTable() {
+        val desk = Desk(PokerPicture().hole("5c Kh").pot(800, 0).stack(0).finished())
+        desk.onTap = { _, _ -> desk.picture = PokerPicture().hole("9s 9d").pot(30, 0).stack(1000) }
+        val scores = mutableListOf<PokerScore>()
+        play(desk, 6_000, scores)
+        assertEquals(1, desk.taps.size)
+        assertTrue(desk.taps[0].first > 412)
+        assertEquals(listOf(2, 1000), scores.last().let { listOf(it.games, it.stack) })
+    }
+
     @Test fun stopsTheMomentTheGameIsOnline() = stopsWith(PokerTrouble.NETWORK, Desk(PokerPicture().pot(30, 0)).apply { online = true })
 
     @Test fun givesUpWhenNoTableCanBeFound() = stopsWith(PokerTrouble.LOST, Desk(PokerPicture().menu()))
