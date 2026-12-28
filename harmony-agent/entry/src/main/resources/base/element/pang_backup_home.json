@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_inventory_row_summary",
+      "value": "只检查文件结构和记录数量"
+    },
+    {
+      "name": "pang_import_row_summary",
+      "value": "从 PANG、ChatGPT 或 Claude 的 JSON 或 ZIP 文件导入文字"
+    }
+  ]
+}
