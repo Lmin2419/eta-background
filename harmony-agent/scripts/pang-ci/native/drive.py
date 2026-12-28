@@ -138,7 +138,7 @@ class Phone:
         color, page = scene.get('screen', {}).get('color', 'light'), scene['page']
         page = 'pages/Index' if page == 'pages/FoundationPreview' else page
         clean = f'bm clean -d -n {APP}; ' if fresh else ''
-        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + ('' if scene.get('seed', True) else ' --ps pangSeed no'))
+        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + ('' if scene.get('seed', True) else ' --ps pangSeed no') + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
         if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
         end = time.time() + 40
         while time.time() < end:

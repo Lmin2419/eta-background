@@ -1,0 +1,20 @@
+{"name": "device-upgrade-keeps-old-chats", "page": "pages/FoundationPreview", "old": true, "steps": [
+  {"waitFor": {"id": "eta-composer"}, "timeout": 30},
+  {"screenshot": "after-upgrade"},
+  {"tap": {"a11y": "会话历史"}},
+  {"waitFor": {"text": "旧版第一条", "within": {"id": "pang-sidebar-list"}}, "timeout": 10},
+  {"expect": {"text": "旧版很长的一条", "within": {"id": "pang-sidebar-list"}}},
+  {"expectMissing": {"text": "旧版归档的一条"}},
+  {"screenshot": "old-chats-in-sidebar"},
+  {"tap": {"text": "旧版第一条", "within": {"id": "pang-sidebar-list"}}},
+  {"waitFor": {"contains": "旧回答二"}, "timeout": 10},
+  {"expect": {"contains": "旧问题一"}},
+  {"expect": {"contains": "旧回答一"}},
+  {"restart": true},
+  {"waitFor": {"id": "eta-composer"}, "timeout": 30},
+  {"tap": {"a11y": "会话历史"}},
+  {"waitFor": {"text": "旧版很长的一条", "within": {"id": "pang-sidebar-list"}}, "timeout": 10},
+  {"tap": {"text": "旧版很长的一条", "within": {"id": "pang-sidebar-list"}}},
+  {"waitFor": {"contains": "旧长问题"}, "timeout": 15},
+  {"screenshot": "long-old-chat-after-restart"}
+]}

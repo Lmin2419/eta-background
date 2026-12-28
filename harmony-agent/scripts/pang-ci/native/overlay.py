@@ -24,6 +24,9 @@ def main(app, overlay):
     output = main_dir / 'ets/platform/ShareDevice.ets'
     output.write_text(once(output.read_text(), "from '../../../default/ets/platform/ShareService'",
                           "from '../../../emulator/ets/platform/ShareService'"))
+    storage = main_dir / 'ets/platform/RuntimeStorage.ets'
+    tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"
+    storage.write_text("import { NativeBridge } from './NativeBridge';\n" + once(storage.read_text(), tasks, tasks + '    await NativeBridge.oldChats(db);\n'))
     module = main_dir / 'module.json5'
     module.write_text(once(module.read_text(), '"phone",', '"default",'))  # 公开模拟器的设备类型叫 default
     pages = main_dir / 'resources/base/profile/main_pages.json'
