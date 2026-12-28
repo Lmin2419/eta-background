@@ -25,6 +25,7 @@ export struct DesktopPages {
   @State private draft:string='';
   @State private pairing:string='';
   @State private invalid:boolean=false;
+  @State private unavailable:boolean=false;
   @State private projected:DesktopReferenceProjection=projectDesktopReference([],[],'',[]);
   @State private showControls:boolean=false;
   @State private readId:string='';
@@ -81,7 +82,9 @@ export struct DesktopPages {
   private async pair():Promise<void>{
     this.invalid=!desktopPair(this.pairing);
     if(this.invalid)return;
-    if(await this.client?.pair(this.pairing))this.pairing='';
+    const client=this.client;
+    if(!client){this.unavailable=true;return;}
+    if(await client.pair(this.pairing))this.pairing='';
   }
   private forget():void{
     this.getUIContext().showAlertDialog({title:$r('app.string.desktop_forget'),message:this.desk.address,
@@ -151,11 +154,11 @@ export struct DesktopPages {
   private statusLabel():ResourceStr{
     if(this.invalid||this.desk.error==='pair')return $r('app.string.desktop_pairing_invalid');
     if(this.desk.error==='certificate')return $r('app.string.desktop_err_cert_mismatch_short');
-    if(this.desk.error==='auth')return $r('app.string.desktop_err_bad_token',401);
+    if(this.desk.error==='auth')return $r('app.string.desktop_pair_again');
     if(this.desk.error==='timeout')return $r('app.string.desktop_err_timeout');
     if(this.desk.error==='protocol')return $r('app.string.desktop_error_old_plugin');
     if(this.desk.error==='large')return $r('app.string.desktop_files_too_large');
-    if(this.desk.error==='network')return $r('app.string.desktop_err_disconnected');
+    if(this.unavailable||this.desk.error==='network')return $r('app.string.desktop_err_disconnected');
     if(this.desk.error==='request'&&this.desk.requestError==='not-queued')return $r('app.string.desktop_error_not_queued');
     if(this.desk.error)return $r('app.string.desktop_err_request_failed');
     if(this.desk.online)return $r('app.string.desktop_state_connected',this.desk.address,this.desk.latency);
@@ -188,7 +191,7 @@ export struct DesktopPages {
       Text($r('app.string.desktop_pairing_hint')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
       TextInput({text:this.pairing,placeholder:$r('app.string.desktop_pairing_code')}).id('desktop-code')
         .type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
-        .onChange((text:string)=>{this.pairing=text;this.invalid=false;})
+        .onChange((text:string)=>{this.pairing=text;this.invalid=false;this.unavailable=false;})
       Button($r('app.string.desktop_pair')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).id('desktop-pair').width('100%').height(S.MinTouchTarget)
         .enabled(!this.desk.loading&&this.pairing.trim().length>0).onClick(()=>{void this.pair();})
       if(this.desk.address){
