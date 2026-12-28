@@ -33,6 +33,30 @@ export function weekdayName(day:number,locale?:string,style:'narrow'|'long'|'sho
   return new Intl.DateTimeFormat(locale,{weekday:style}).format(new Date(2024,0,day));
 }
 
+// DesktopSessionsScreen counts every active item, including ones without a
+// next delivery. A missing or malformed date is not a time to show the user.
+export interface ScheduleEntry {active:number;next:string}
+export function scheduleEntry(items:DeskSchedule[]):ScheduleEntry{
+  let active=0,next='',earliest=Number.POSITIVE_INFINITY;
+  for(const item of items){
+    if(item.status!=='active')continue;
+    active++;
+    const at=Date.parse(item.scheduledAt);
+    if(at<earliest){earliest=at;next=item.scheduledAt;}
+  }
+  return {active,next};
+}
+
+// DesktopScheduleText.ordered. The screen provides the active/paused/ended
+// section order. Do not rearrange the plugin snapshot or drop untimed rows.
+export function scheduleSection(items:DeskSchedule[],status:string):DeskSchedule[]{
+  return items.filter(i=>i.status===status).sort((left,right)=>{
+    const a=left.scheduledAt||'~',b=right.scheduledAt||'~';
+    if(a!==b)return a<b?-1:1;
+    return left.title===right.title?0:left.title<right.title?-1:1;
+  });
+}
+
 export interface ScheduleMoment {offset:number;text:string}
 export function scheduleMoment(stamp:string,locale:string,now=Date.now()):ScheduleMoment|null{
   const at=new Date(stamp),today=new Date(now);

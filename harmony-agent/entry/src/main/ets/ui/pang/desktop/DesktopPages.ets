@@ -5,6 +5,8 @@ import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, 
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
 import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../../../core/pang/desktop/desktopSessionSearch';
 import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
+import { scheduleEntry } from '../../../core/pang/desktop/desktopSchedules';
+import { scheduleDateText } from './DesktopScheduleText';
 import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopControls } from './DesktopControls';
 import { DesktopSessionMenu } from './DesktopSessionMenu';
@@ -323,15 +325,10 @@ export struct DesktopPages {
   private scheduleSummary():ResourceStr{
     if(!this.desk.scheduleReady)return $r('app.string.desktop_schedule_entry_summary');
     if(!this.desk.schedules.length)return $r('app.string.desktop_schedule_entry_empty');
-    let active=0,next='';
-    for(let index=0;index<this.desk.schedules.length;index++){
-      const item=this.desk.schedules[index];
-      if(item.status!=='active')continue;
-      active++;
-      if(item.scheduledAt&&(!next||item.scheduledAt<next))next=item.scheduledAt;
-    }
-    if(next)return $r('app.string.desktop_schedule_entry_next',active,new Date(next).toLocaleString());
-    return $r('app.string.desktop_schedule_entry_count',active);
+    const entry=scheduleEntry(this.desk.schedules);
+    const next=scheduleDateText(this.getUIContext(),entry.next);
+    if(next)return $r('app.string.desktop_schedule_entry_next',entry.active,next);
+    return $r('app.string.desktop_schedule_entry_count',entry.active);
   }
   @Builder private sessions(){
     Column(){

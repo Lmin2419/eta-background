@@ -1,7 +1,7 @@
 // EtaWeekdayPicker and DesktopScheduleText @ bc970716
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {scheduleMoment,weekdayName} from '../../../entry/src/main/ets/core/pang/desktop/desktopSchedules';
+import {readSchedule,scheduleEntry,scheduleSection,scheduleMoment,weekdayName} from '../../../entry/src/main/ets/core/pang/desktop/desktopSchedules';
 
 test('the selected app language controls all seven circles, accessible names and schedule summaries',()=>{
   for(const [locale,symbols,first,last,summary] of [
@@ -31,4 +31,25 @@ test('today, tomorrow and yesterday follow the local civil date even around midn
     assert.deepEqual(scheduleMoment(later,locale,now),{offset:2,text:'1月3日 13:05'});
   }
   assert.equal(scheduleMoment('unavailable','en',now),null);
+});
+
+test('the desktop landing card counts active schedules but only shows a valid next delivery',()=>{
+  const row=(status:string,scheduledAt:string)=>readSchedule({status,scheduledAt});
+  const empty=row('active',''),invalid=row('active','bad date');
+  const stopped=row('paused','2026-01-02T09:00:00Z'),ended=row('ended','2026-01-03T09:00:00Z');
+  const next=row('active','2026-01-04T09:00:00Z'),later=row('active','2026-01-05T09:00:00Z');
+  assert.deepEqual(scheduleEntry([]),{active:0,next:''});
+  assert.deepEqual(scheduleEntry([stopped,ended,empty,invalid]),{active:2,next:''});
+  assert.deepEqual(scheduleEntry([later,invalid,next,ended,stopped,empty]),{active:4,next:next.scheduledAt});
+});
+
+test('delivery order is by time then title within each section, without mutating the source',()=>{
+  const row=(title:string,status:string,scheduledAt:string)=>readSchedule({title,status,scheduledAt});
+  const rows=[row('missing','active',''),row('last','active','2026-01-05T02:00:00Z'),
+    row('paused','paused','2026-01-02T09:00:00Z'),row('beta','active','2026-01-04T09:00:00Z'),
+    row('alpha','active','2026-01-04T09:00:00Z')];
+  assert.deepEqual(scheduleSection(rows,'active').map(item=>item.title),['alpha','beta','last','missing']);
+  assert.deepEqual(scheduleSection(rows,'paused').map(item=>item.title),['paused']);
+  assert.deepEqual(scheduleSection(rows,'ended'),[]);
+  assert.deepEqual(rows.map(item=>item.title),['missing','last','paused','beta','alpha']);
 });
