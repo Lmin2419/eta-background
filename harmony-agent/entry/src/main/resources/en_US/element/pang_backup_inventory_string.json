@@ -10,7 +10,7 @@
     },
     {
       "name": "pang_backup_inventory_limit",
-      "value": "Supports plain JSON up to 8 MB. Archives and encrypted backups are not expanded or decrypted. Inventory results do not prove restore compatibility."
+      "value": "Android JSON backups can be up to 512 MB. Older local Harmony backups can be up to 8 MB. Inventory leaves archives and encrypted files unopened. A successful check does not guarantee a full restore."
     },
     {
       "name": "pang_backup_inventory_choose",
@@ -30,7 +30,7 @@
     },
     {
       "name": "pang_backup_inventory_encrypted",
-      "value": "Encrypted-backup signature detected. Decryption is unsupported; no password was read or verified."
+      "value": "Encrypted backup detected. Go back and choose “Import data” to enter your password. Inventory does not verify passwords."
     },
     {
       "name": "pang_backup_inventory_archive",
@@ -38,7 +38,7 @@
     },
     {
       "name": "pang_backup_inventory_too_large",
-      "value": "The file exceeds the 8 MB inventory limit."
+      "value": "The file exceeds the inventory limit of 512 MB for Android JSON backups or 8 MB for older local Harmony backups."
     },
     {
       "name": "pang_backup_inventory_unsupported",
