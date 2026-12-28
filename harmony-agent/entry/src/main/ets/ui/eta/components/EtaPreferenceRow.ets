@@ -4,6 +4,21 @@ import { EtaPreferenceDefaults as P, EtaComponentSizes as S, EtaComponentBehavio
 import { measurePreferenceRow } from '../../../core/eta/etaPreferenceRowLayout';
 import { EmptyEtaSlot } from './EtaCard';
 
+// A recognizer with an empty action can still win against the row's tap,
+// e.g. while the host is rendering another window. Register long press
+// only for rows with an action, such as removing a model provider.
+class PreferenceLongPress implements GestureModifier {
+  private action: (() => void) | undefined;
+  constructor(action: (() => void) | undefined) { this.action = action; }
+
+  applyGesture(event: UIGestureEvent): void {
+    event.removeGestureByTag('pang-preference-long-press');
+    if (this.action) {
+      event.addGesture(new LongPressGestureHandler().tag('pang-preference-long-press').onAction(() => { this.action?.(); }));
+    }
+  }
+}
+
 @Component
 export struct EtaPreferenceRow {
   @Prop controlId: string = '';
@@ -20,7 +35,7 @@ export struct EtaPreferenceRow {
   @BuilderParam bottomAction: () => void = EmptyEtaSlot;
   @BuilderParam titleAction: () => void = EmptyEtaSlot;
   onAction: () => void = () => {};
-  onLongClick: () => void = () => {};
+  onLongClick: (() => void) | undefined = undefined;
   @State private leadingWidth: number = S.Dp0;
   @State private availableWidth: number = S.Dp0;
   @State private pressed: boolean = false;
@@ -68,7 +83,7 @@ export struct EtaPreferenceRow {
         else if (event.type === TouchType.Up || event.type === TouchType.Cancel) this.pressed = false;
       })
       .onClick(() => { if (this.isEnabled) this.onAction(); })
-      .gesture(LongPressGesture().onAction(() => { if (this.isEnabled) this.onLongClick(); }))
+      .gestureModifier(new PreferenceLongPress(this.isEnabled ? this.onLongClick : undefined))
   }
 }
 @Component
@@ -81,7 +96,7 @@ export struct EtaPreference {
   @BuilderParam startAction: () => void = EmptyEtaSlot;
   @BuilderParam bottomAction: () => void = EmptyEtaSlot;
   onAction: () => void = () => {};
-  onLongClick: () => void = () => {};
+  onLongClick: (() => void) | undefined = undefined;
   build() {
     EtaPreferenceRow({ title: this.title, summary: this.summary, isEnabled: this.isEnabled,
       hasLeading: this.hasLeading, hasBottom: this.hasBottom,

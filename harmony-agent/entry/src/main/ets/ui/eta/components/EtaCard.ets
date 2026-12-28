@@ -18,7 +18,6 @@ export struct EtaCard {
   @Prop insidePadding: number = S.Dp0;
   @Prop color: ResourceColor = $r('app.color.miuix_surface_container');
   onAction: () => void = () => {};
-  onLongClick: () => void = () => {};
 
   @Builder private pressOverlay() {
     if (this.holding || (this.showIndication && this.pressed)) {
@@ -37,8 +36,5 @@ export struct EtaCard {
         else if (event.type === TouchType.Up || event.type === TouchType.Cancel) this.pressed = false;
       })
       .onClick(() => { if (this.isEnabled && this.clickable) { this.onAction(); } })
-      .gesture(LongPressGesture().onAction(() => {
-        if (this.isEnabled && this.clickable) this.onLongClick();
-      }))
   }
 }
