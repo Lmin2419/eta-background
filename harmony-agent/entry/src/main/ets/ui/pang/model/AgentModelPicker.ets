@@ -25,6 +25,9 @@ class PickerEntry {
 @Component
 export struct AgentModelPicker {
   @State private searchFocused:boolean=false;
+  // HomeConversationTopBar.ModelPanel uses the intrinsic body height.
+  // In a standalone picker the containing view still owns the height.
+  @Prop fitSheet:boolean=false;
   private typedQuery:TypedText=new TypedText();
   @Prop @Watch('sync') state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
@@ -370,7 +373,7 @@ export struct AgentModelPicker {
             .id('manage-models').enabled(!this.state.busy&&!this.state.chat.active&&!this.saving)
             .onClick(()=>this.manage())
         }
-      }.id('model-preset-picker-list').width('100%').layoutWeight(1).scrollBar(BarState.Auto)
-    }.width('100%').height('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16})
+      }.id('model-preset-picker-list').width('100%').layoutWeight(this.fitSheet?0:1).scrollBar(BarState.Auto)
+    }.width('100%').height(this.fitSheet?'auto':'100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16})
   }
 }
