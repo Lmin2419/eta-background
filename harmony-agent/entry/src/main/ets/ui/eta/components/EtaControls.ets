@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaControls.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { PangSpacing as G } from '../../../core/eta/pangTokens';
 import { EtaControlDefaults as C, MiuixButtonDefaults as B, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -27,7 +28,7 @@ export struct EtaTextButton {
   build() {
     Button({ type: ButtonType.Normal }) {
       Text(this.text).fontSize(F.Button).fontColor(this.foreground()).textAlign(TextAlign.Center)
-    }.constraintSize({ minWidth: B.MinWidth, minHeight: C.ButtonMinHeight }).borderRadius(C.ButtonCornerRadius)
+    }.constraintSize({ minWidth: Math.max(B.MinWidth, G.MinTouchTarget), minHeight: Math.max(C.ButtonMinHeight, G.MinTouchTarget) }).borderRadius(C.ButtonCornerRadius)
       .padding({ left: C.ButtonPadding.horizontal, right: C.ButtonPadding.horizontal,
         top: C.ButtonPadding.vertical, bottom: C.ButtonPadding.vertical })
       .backgroundColor(this.containerColor()).enabled(this.isEnabled)
@@ -44,6 +45,9 @@ export struct EtaSwitch {
   build() {
     Toggle({ type: ToggleType.Switch, isOn: this.checked })
       .width(C.SwitchWidth).height(C.SwitchHeight).enabled(this.isEnabled)
+      // Keep the Android track at 44 x 24 inside its 52 vp preference row.
+      .responseRegion({ x:(C.SwitchWidth-G.MinTouchTarget)/2, y:(C.SwitchHeight-G.MinTouchTarget)/2,
+        width:G.MinTouchTarget, height:G.MinTouchTarget })
       .selectedColor((this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary'))).switchPointColor($r('app.color.miuix_on_primary'))
       .backgroundColor($r('app.color.miuix_secondary_variant'))
       .onChange((checked: boolean) => { if (this.isEnabled && checked !== this.checked) { this.onCheckedChange(checked); EtaHaptics.perform(checked ? EtaHaptic.ToggleOn : EtaHaptic.ToggleOff); } })
