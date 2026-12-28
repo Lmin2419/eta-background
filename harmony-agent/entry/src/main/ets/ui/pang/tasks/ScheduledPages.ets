@@ -30,6 +30,7 @@ export struct ScheduledPages{
   @State private end:string='07:30';
   @State private windowMinutes:string='180';
   @State private error:ResourceStr='';
+  @State private reminderError:ResourceStr='';
   @State private busy:boolean=false;
   @State private dismissedNotice:string='';
   @State private models:ModelOption[]=[];
@@ -153,19 +154,25 @@ export struct ScheduledPages{
   }
   @Builder private warning(){
     // Keep the fields under the user's fingers stationary, even after a failed
-    // save at the bottom of a long editor. This slot is outside the Scroll.
-    if(this.error!==''||(this.data.error!==''&&this.data.error!==this.dismissedNotice)){
+    // save at the bottom of a long editor. A full-height warning container
+    // would intercept taps on the form and the back button behind it.
+    if(this.reminderError!==''||this.error!==''||(this.data.error!==''&&this.data.error!==this.dismissedNotice)){
       Column(){
         Row({space:G.Sm}){
-          Text(this.error||schedulerWarning(this.data.error)).fontSize(T.Subhead).fontColor($r('app.color.miuix_error')).layoutWeight(1).id('scheduled-error')
+          Text(this.reminderError||this.error||schedulerWarning(this.data.error))
+            .fontSize(T.Subhead).fontColor($r('app.color.miuix_error')).layoutWeight(1)
+            .id(this.reminderError!==''?'reminder-error':'scheduled-error')
           Button({type:ButtonType.Circle}){
             Image($r('app.media.ic_rounded_close')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
           }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
-            .accessibilityText($r('app.string.action_close')).id('scheduled-error-close')
-            .onClick(()=>{this.error='';this.dismissedNotice=this.data.error;})
+            .accessibilityText($r('app.string.action_close')).id(this.reminderError!==''?'reminder-error-close':'scheduled-error-close')
+            .onClick(()=>{
+              if(this.reminderError!=='')this.reminderError='';
+              else{this.error='';this.dismissedNotice=this.data.error;}
+            })
         }.width('100%').constraintSize({maxWidth:G.ConversationMaxWidth}).padding({left:G.Lg,right:G.Xs,top:G.Xs,bottom:G.Xs})
           .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
-      }.width('100%').height('100%').justifyContent(FlexAlign.End).padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
+      }.width('100%').position({left:0,bottom:0}).padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
     }
   }
   @Builder private limitations(){
@@ -180,7 +187,7 @@ export struct ScheduledPages{
       }.layoutWeight(1).onClick(()=>this.controller?.openLinePage('ScheduledTaskDetail',task.id))
       Toggle({type:ToggleType.Switch,isOn:task.enabled}).accessibilityText(task.name)
         .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
-        .width(C.SwitchWidth).height(C.SwitchHeight).backgroundColor($r('app.color.miuix_secondary_variant'))
+        .width(C.SwitchWidth).height(C.SwitchHeight).borderRadius(C.SwitchHeight/2).backgroundColor($r('app.color.miuix_secondary_variant'))
         .responseRegion({x:(C.SwitchWidth-G.MinTouchTarget)/2,y:(C.SwitchHeight-G.MinTouchTarget)/2,width:G.MinTouchTarget,height:G.MinTouchTarget}).enabled(!this.busy&&this.data.active!==task.id)
         .onChange((v:boolean)=>{void this.toggle(task,v);})
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
@@ -193,7 +200,9 @@ export struct ScheduledPages{
         .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
     }
     ForEach(this.data.tasks,(t:ScheduledTask)=>{this.row(t)},(t:ScheduledTask)=>renderKey(t.id,t))
-    if(this.controller?.ports.reminders){PersonalReminderBox({service:this.controller?.ports.reminders})}
+    if(this.controller?.ports.reminders){
+      PersonalReminderBox({service:this.controller?.ports.reminders,onWarning:(message:ResourceStr)=>{this.reminderError=message;}})
+    }
     this.limitations()
   }
   @Builder private record(r:TaskRecord){
@@ -278,7 +287,7 @@ export struct ScheduledPages{
       Text(title).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       Toggle({type:ToggleType.Switch,isOn:value}).accessibilityText(title)
         .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
-        .width(C.SwitchWidth).height(C.SwitchHeight).backgroundColor($r('app.color.miuix_secondary_variant'))
+        .width(C.SwitchWidth).height(C.SwitchHeight).borderRadius(C.SwitchHeight/2).backgroundColor($r('app.color.miuix_secondary_variant'))
         .responseRegion({x:(C.SwitchWidth-G.MinTouchTarget)/2,y:(C.SwitchHeight-G.MinTouchTarget)/2,width:G.MinTouchTarget,height:G.MinTouchTarget})
         .onChange(change)
     }.width('100%').constraintSize({minHeight:G.MinTouchTarget})
