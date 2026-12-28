@@ -63,6 +63,7 @@ internal class PokerPlayer(
     suspend fun play() {
         var checkedAt = clock()
         var seenTableAt = clock()
+        var movedAt = clock()
         var lobbyAt = 0L
         var frame: TableFrame? = null
         while (true) {
@@ -72,8 +73,11 @@ internal class PokerPlayer(
                 checkedAt = began
                 if (!screen.offline()) throw PokerStopped(PokerTrouble.NETWORK)
             }
-            frame = screen.look() ?: frame
+            val fresh = screen.look()
             val looked = clock()
+            if (fresh != null) { frame = fresh; movedAt = looked }
+            // 牌桌上一直有东西在动。画面停住这么久，或者一直没进牌桌，都不能再写「正在打牌」。
+            if (looked - movedAt > STILL_MS || looked - seenTableAt > LOST_MS) throw PokerStopped(PokerTrouble.LOST)
             if (frame == null) { pause(IDLE_MS); continue }
             val table = PokerTableReader.read(frame)
             val read = clock()
@@ -100,7 +104,7 @@ internal class PokerPlayer(
                         tap(next.box)
                         // 开一局要载入一会儿，别在载入时又点一次。
                         if (next.newGame) { lobbyAt = read + LOADING_MS; newGame() }
-                    } else if (read - seenTableAt > LOST_MS) throw PokerStopped(PokerTrouble.LOST)
+                    }
                 }
             }
             pause(IDLE_MS)
@@ -179,6 +183,7 @@ internal class PokerPlayer(
         const val UNSURE_MS = 1_300L
         const val NETWORK_CHECK_MS = 5_000L
         const val LOST_MS = 60_000L
+        const val STILL_MS = 90_000L
         const val DEFAULT_OPPONENTS = 3
     }
 }

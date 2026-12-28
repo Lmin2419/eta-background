@@ -3,7 +3,9 @@ package io.github.mangi.eta.agent.poker
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
 import android.util.Base64
+import androidx.core.graphics.scale
 import com.eta.shadow.ShadowTools
 import io.github.mangi.eta.agent.runtime.BackgroundScreenTools
 import io.github.mangi.eta.agent.runtime.ScreenLeaseRegistry
@@ -23,7 +25,23 @@ internal class EnginePokerScreen private constructor(
     private var cutByEngine = true
     private var frameId = ""
 
+    /** 给页面看的小图，一秒最多两张；只在内存里，不落盘。 */
+    var onPicture: (Bitmap) -> Unit = {}
+    private var waiting: Bitmap? = null
+    private var sharedAt = 0L
+
+    private fun share() {
+        val picture = waiting ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (now - sharedAt < SHARE_MS) return
+        sharedAt = now
+        waiting = null
+        onPicture(picture.scale(picture.width / 2, picture.height / 2))
+        picture.recycle()
+    }
+
     override fun look(): TableFrame? {
+        share()
         val shot = ask("shot", JSONObject().put("inline", true).put("scale", 1.0).put("format", "jpeg")
             .put("quality", 92).put("since", frameId))
         if (shot == null || shot.optBoolean("unchanged")) return null
@@ -34,7 +52,8 @@ internal class EnginePokerScreen private constructor(
         val pixels = IntArray(picture.width * picture.height)
         picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
         val frame = TableFrame(picture.width, picture.height, DENSITY / 160f, pixels)
-        picture.recycle()
+        waiting?.recycle()
+        waiting = picture
         return frame
     }
 
@@ -87,6 +106,7 @@ internal class EnginePokerScreen private constructor(
         const val WIDTH = 824
         const val HEIGHT = 1832
         const val DENSITY = 320
+        private const val SHARE_MS = 500L
 
         fun open(context: Context): EnginePokerScreen {
             val id = "poker:${UUID.randomUUID()}"

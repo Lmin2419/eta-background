@@ -94,5 +94,6 @@ internal class PokerPicture(val scale: Float = 2f, private val wide: Float = 412
         fill(box(x + w / 2 - 30, y + 18, 60f, 12f)) { if (light) rgb(57, 65, 80) else rgb(205, 211, 224) }
     }
 
-    fun menu() = apply { fill(box(0f, 0f, wide, tall)) { rgb(29, 34, 43) } }
+    /** 左下角那块红，是菜单背景里的筹码：以前会被当成「弃牌」。 */
+    fun menu() = apply { fill(box(0f, 0f, wide, tall)) { rgb(29, 34, 43) }; fill(box(8f, 828f, 60f, 77f)) { rgb(150, 24, 20) } }
 }

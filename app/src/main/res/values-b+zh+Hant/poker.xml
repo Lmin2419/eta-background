@@ -30,6 +30,9 @@
     <string name="poker_move_call">跟注</string>
     <string name="poker_move_raise">加注</string>
     <string name="poker_move_all_in">全下</string>
+    <string name="poker_picture">牌桌畫面</string>
+    <string name="poker_picture_live">PANG 現在看到的畫面。</string>
+    <string name="poker_picture_last">停下前最後看到的畫面。總是卡在這裡的話，把這一頁截圖發來就能查。</string>
     <string name="poker_prepare">開始之前</string>
     <string name="poker_game">PokerTH 2.1.12</string>
     <string name="poker_game_installed">已安裝</string>

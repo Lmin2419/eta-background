@@ -92,8 +92,11 @@ class PokerPlayerTest {
 
     @Test fun givesUpWhenNoTableCanBeFound() = stopsWith(PokerTrouble.LOST, Desk(PokerPicture().menu()))
 
+    /** 牌桌卡死不动（没轮到自己），也不能一直写着「正在打牌」。 */
+    @Test fun givesUpWhenThePictureNeverChanges() = stopsWith(PokerTrouble.LOST, Desk(PokerPicture().hole("9s 9d").pot(30, 0).stack(5000)))
+
     private fun stopsWith(trouble: PokerTrouble, desk: Desk) {
-        try { play(desk, 90_000); fail("应当停下") } catch (stopped: PokerStopped) { assertEquals(trouble, stopped.trouble) }
+        try { play(desk, 120_000); fail("应当停下") } catch (stopped: PokerStopped) { assertEquals(trouble, stopped.trouble) }
         assertTrue(desk.taps.isEmpty())
     }
 }

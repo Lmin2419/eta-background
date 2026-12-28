@@ -80,5 +80,11 @@ class PokerTableReaderTest {
         }
     }
 
+    @Test fun redInTheMenuBackgroundIsNotAFoldButton() {
+        val table = PokerTableReader.read(PokerPicture().menu().frame())
+        assertNull(table.fold)
+        assertFalse(table.onTable)
+    }
+
     private fun text(card: Card) = "${"23456789TJQKA"[card.rank]}${"shdc"[card.suit]}"
 }

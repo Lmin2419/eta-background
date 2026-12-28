@@ -2,8 +2,15 @@ package io.github.mangi.eta.ui.screens.poker
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,8 +18,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.group
@@ -25,7 +34,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.poker.PokerMove
 import io.github.mangi.eta.agent.poker.PokerPhase
-import io.github.mangi.eta.agent.poker.PokerScore
 import io.github.mangi.eta.agent.poker.PokerSession
 import io.github.mangi.eta.agent.poker.PokerState
 import io.github.mangi.eta.agent.poker.PokerStyle
@@ -40,6 +48,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
+import io.github.mangi.eta.ui.theme.EtaShapes
 
 /** 德州扑克：开始、打法三档、这一场的战绩和每一步用时、开局前要准备什么。 */
 @Composable
@@ -88,7 +97,7 @@ internal fun PokerScreen(
                 kind = if (running) EtaButtonKind.Tonal else EtaButtonKind.Primary,
             )
         }
-        if (state.score.hands > 0) item(key = "record") { PokerRecord(state.score) }
+        if (state.score.hands > 0 || state.picture != null) item(key = "record") { PokerRecord(state) }
         item(key = "style") {
             EtaPreferenceGroupTitle(stringResource(R.string.poker_style))
             EtaSegmented(
@@ -115,16 +124,44 @@ internal fun PokerScreen(
     }
 }
 
+/** 左边是 PANG 看到的牌桌，右边是战绩；太窄就上下排。 */
 @Composable
-private fun PokerRecord(score: PokerScore) {
+private fun PokerRecord(state: PokerState) {
     EtaPreferenceGroupTitle(stringResource(R.string.poker_record))
     EtaPreferenceGroup {
+        BoxWithConstraints {
+            val picture = state.picture
+            if (picture == null) PokerNumbers(state)
+            else if (maxWidth < 300.dp) Column {
+                PokerPicture(picture, Modifier.padding(start = 16.dp, top = 16.dp).width(132.dp))
+                PokerNumbers(state)
+            } else Row {
+                PokerPicture(picture, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp).width(148.dp))
+                PokerNumbers(state, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PokerPicture(picture: Bitmap, modifier: Modifier) = Image(
+    picture.asImageBitmap(), stringResource(R.string.poker_picture),
+    modifier.aspectRatio(picture.width / picture.height.toFloat()).clip(EtaShapes.radiusSm),
+)
+
+@Composable
+private fun PokerNumbers(state: PokerState, modifier: Modifier = Modifier) {
+    val score = state.score
+    Column(modifier) {
+        if (state.picture != null && (score.hands == 0 || state.trouble != null)) EtaPreference(title = stringResource(R.string.poker_picture),
+            summary = stringResource(if (state.trouble == null) R.string.poker_picture_live else R.string.poker_picture_last))
+        if (score.hands == 0) return@Column
         EtaPreference(title = stringResource(R.string.poker_hands), summary = stringResource(R.string.poker_hands_value, score.hands, score.decisions))
         val from = score.startStack
         val now = score.stack
         if (from != null && now != null)
             EtaPreference(title = stringResource(R.string.poker_chips), summary = stringResource(R.string.poker_chips_value, from, now))
-        val step = score.last ?: return@EtaPreferenceGroup
+        val step = score.last ?: return@Column
         val cards = step.table.hole.joinToString(" ") + if (step.table.board.isEmpty()) "" else " | " + step.table.board.joinToString(" ")
         EtaPreference(title = stringResource(R.string.poker_last), summary = stringResource(R.string.poker_last_value,
             cards, (step.decision.winRate * 100).toInt(), stringResource(moveText(step.decision.move))))

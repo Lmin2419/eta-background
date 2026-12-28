@@ -30,6 +30,9 @@
     <string name="poker_move_call">called</string>
     <string name="poker_move_raise">raised</string>
     <string name="poker_move_all_in">went all in</string>
+    <string name="poker_picture">The table</string>
+    <string name="poker_picture_live">What PANG sees right now.</string>
+    <string name="poker_picture_last">The last thing PANG saw. If this keeps happening, send a screenshot of this page.</string>
     <string name="poker_prepare">Before you start</string>
     <string name="poker_game">PokerTH 2.1.12</string>
     <string name="poker_game_installed">Installed</string>

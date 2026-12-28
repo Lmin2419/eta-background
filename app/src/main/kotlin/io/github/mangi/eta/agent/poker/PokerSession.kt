@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.poker
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import androidx.core.content.edit
 import com.eta.shadow.Engine
@@ -22,6 +23,8 @@ internal data class PokerState(
     val trouble: PokerTrouble? = null,
     /** 引擎给的具体原因，只在本机显示。 */
     val detail: String = "",
+    /** 最近看到的牌桌小图。打不下去时留着最后一张，自己点停止就清掉。 */
+    val picture: Bitmap? = null,
 )
 
 /** 德州模式全 App 只有一桌。页面看 [state]，真正打牌在 [PokerService] 里。 */
@@ -49,7 +52,7 @@ internal object PokerSession {
     fun start(context: Context) {
         if (state.value.phase != PokerPhase.IDLE) return
         if (!installed(context)) { stopped(PokerTrouble.NOT_INSTALLED); return }
-        mutable.update { it.copy(phase = PokerPhase.OPENING, score = PokerScore(), trouble = null, detail = "") }
+        mutable.update { it.copy(phase = PokerPhase.OPENING, score = PokerScore(), trouble = null, detail = "", picture = null) }
         if (!PokerService.start(context)) stopped(PokerTrouble.NO_BACKGROUND)
     }
 
@@ -63,6 +66,7 @@ internal object PokerSession {
                 throw PokerStopped(PokerTrouble.NO_BACKGROUND, Engine.reasonHint())
             open(context).use { screen ->
                 mutable.update { it.copy(phase = PokerPhase.PLAYING) }
+                screen.onPicture = { picture -> mutable.update { it.copy(picture = picture) } }
                 PokerPlayer(screen, { state.value.style }, { score -> mutable.update { it.copy(score = score) } }).play()
             }
         } catch (stopped: PokerStopped) {
@@ -78,7 +82,7 @@ internal object PokerSession {
     }
 
     private fun stopped(trouble: PokerTrouble?, detail: String = "") =
-        mutable.update { it.copy(phase = PokerPhase.IDLE, trouble = trouble, detail = detail) }
+        mutable.update { it.copy(phase = PokerPhase.IDLE, trouble = trouble, detail = detail, picture = it.picture.takeIf { _ -> trouble != null }) }
 
     /** 整机都没有网（飞行模式且没连 Wi-Fi）。系统不支持只断一个应用时，用这个代替。 */
     fun phoneOffline(context: Context): Boolean =

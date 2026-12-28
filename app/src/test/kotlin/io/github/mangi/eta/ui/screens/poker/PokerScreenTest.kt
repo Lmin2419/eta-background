@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.screens.poker
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -68,7 +69,8 @@ class PokerScreenTest {
         val table = PokerTable(Card.parse("As Kd"), Card.parse("2h 7c Kc"), true, null, null, null, null, 40, 80, 160, 5400, 3)
         val step = PokerStep(table, PokerDecision(PokerMove.RAISE, 0.71, 0.2, 80), null, 12, 14, 6, 190)
         val score = PokerScore(games = 1, hands = 12, decisions = 17, startStack = 5000, stack = 5400, last = step, totalMs = 2040, slowestMs = 279)
-        show("playing", PokerState(PokerPhase.PLAYING, PokerStyle.STEADY, score), installed = true) { seen, tap ->
+        val picture = Bitmap.createBitmap(412, 916, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF14603C.toInt()) }
+        show("playing", PokerState(PokerPhase.PLAYING, PokerStyle.STEADY, score, picture = picture), installed = true) { seen, tap ->
             seen.has(R.string.poker_playing)
             seen.has(R.string.poker_hands_value, 12, 17)
             seen.has(R.string.poker_chips_value, 5000, 5400)
@@ -76,6 +78,15 @@ class PokerScreenTest {
             tap(app.getString(R.string.poker_stop))
         }
         assertEquals(listOf("stop"), events)
+    }
+
+    /** 打不下去时留着最后看到的画面，好知道卡在哪一步。 */
+    @Test fun keepsTheLastPictureWhenItGetsStuck() {
+        val picture = Bitmap.createBitmap(412, 916, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF14603C.toInt()) }
+        show("stuck", PokerState(trouble = PokerTrouble.LOST, picture = picture), installed = true) { seen, _ ->
+            seen.has(R.string.poker_trouble_lost)
+            seen.has(R.string.poker_picture_last)
+        }
     }
 
     @Test fun saysWhyItStopped() = PokerTrouble.entries.forEach { trouble ->

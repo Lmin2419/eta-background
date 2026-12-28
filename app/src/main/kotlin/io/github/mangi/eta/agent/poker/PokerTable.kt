@@ -217,7 +217,11 @@ internal object PokerTableReader {
             val end = at(2, Tint.BLUE)
             if (wide != null && end != null) return Buttons(null, null, null, TableBox(wide.box.left, wide.box.top, end.box.right, wide.box.bottom))
         }
-        return Buttons(first, at(1, Tint.BLUE), at(2, Tint.GREEN), null)
+        val call = at(1, Tint.BLUE)
+        val raise = at(2, Tint.GREEN)
+        // 菜单的背景里也有大块红色。真按钮旁边一定有一样高的邻居。
+        val beside = first != null && listOfNotNull(call, raise).any { abs(it.box.top - first.box.top) < 4 * frame.scale }
+        return if (beside) Buttons(first, call, raise, null) else Buttons(null, null, null, null)
     }
 
     // ---- 数字 ----

@@ -5,6 +5,7 @@ import android.app.Notification
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
+import android.os.SystemClock
 import android.util.Base64
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.ScreenLeaseRegistry
@@ -83,11 +84,16 @@ class EnginePokerScreenTest {
             else ok().put("image", Base64.encodeToString(jpeg, Base64.NO_WRAP)).put("frameId", "f1")
         }
         val screen = open()
+        val shown = mutableListOf<Bitmap>()
+        screen.onPicture = { shown += it }
         val frame = screen.look()!!
         assertEquals(listOf(824, 1832), listOf(frame.width, frame.height))
         assertEquals(2f, frame.scale)
         assertTrue(frame.green(400, 900) in 150..170 && frame.red(400, 900) in 25..40)
+        // 页面拿到的是缩小一半的图；画面停住时，最后一张也要送到。
+        SystemClock.setCurrentTimeMillis(SystemClock.elapsedRealtime() + 1_000)
         assertNull(screen.look())
+        assertEquals(listOf(412 to 916), shown.map { it.width to it.height })
         screen.close()
     }
 
