@@ -48,7 +48,19 @@ CARDS = {
         "<circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"teal\"/></svg>\n```"
     ]
 }
+def compaction_answer(text): return 'History '+text+'. '+('Keep this original answer. '*7).strip()
+def compaction_fixture(body):
+    if not summarizing(body): return ''
+    rows = str(body['messages'][-1].get('content', '')).splitlines()
+    if not rows or rows[0] != '待整理的历史：': return ''
+    try: tail = json.loads(rows[-1])
+    except ValueError: return ''
+    if not isinstance(tail, dict) or tail.get('role') != 'assistant': return ''
+    for kind in ('stop','error'):
+        if tail.get('content') == compaction_answer('compact-'+kind+'-48'): return kind
+    return ''
 def chunks(text):
+    if text in ('compact-stop-48','compact-error-48','compact-save-48'): return [compaction_answer(text)]
     if text in CARDS: return CARDS[text]
     if text == BROKEN: return ['Retained incomplete fixture text.']
     if text == 'cite-fixture-45': return [CITATION]
@@ -84,6 +96,10 @@ class Handler(BaseHTTPRequestHandler):
                 call = dict(index=0, id='check-'+text, type='function',
                             function=dict(name='system_status' if status else 'calendar_draft', arguments=json.dumps(params)))
                 send(json.dumps({'choices': [{'delta': {'tool_calls': [call]}, 'finish_reason': 'tool_calls'}]}))
+                send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
+            compact = compaction_fixture(body)
+            if compact == 'stop': time.sleep(15)
+            if compact == 'error':
                 send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             if text == 'search-fixture-45':
                 send(json.dumps({'choices': [{'delta': {'tool_calls': [SEARCH]}, 'finish_reason': 'tool_calls'}]})); send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
