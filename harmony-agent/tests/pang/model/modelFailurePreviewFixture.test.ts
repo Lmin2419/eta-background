@@ -28,3 +28,19 @@ test('incomplete Previewer fixture emits ordinary partial chunk and never a term
   assert.equal(previewOrdinaryHttpFailure(body),null);
   assert.equal(previewOrdinaryIncompleteChunk(JSON.stringify({messages:[{role:'user',content:'743030'},{role:'user',content:'later'}]})),null);
 });
+
+test('the home tool set can exercise HTTP and interrupted replies, without triggering on other requests',()=>{
+  const tools=['web_search','system_status','calendar_draft'].map(name=>({type:'function',function:{name}}));
+  const body=(content:string,definitions:object[],role='user')=>JSON.stringify({messages:[{role,content}],tools:definitions});
+  const billing='model-failure-402-fixture';
+  assert.equal(previewOrdinaryHttpFailure(body(billing,tools))?.code,'HTTP_402');
+  assert.equal(previewOrdinaryHttpFailure(body('model-failure-503-fixture',tools.slice().reverse()))?.code,'HTTP_503');
+  assert.match(previewOrdinaryIncompleteChunk(body('743030',tools))||'',/Retained incomplete fixture text/);
+  for(const invalid of [tools.slice(1),[...tools,tools[0]],[tools[0],tools[1],tools[1]],
+    [tools[0],tools[1],{type:'function',function:{name:'read_web_page'}}],
+    [tools[0],tools[1],{type:'other',function:{name:'calendar_draft'}}]]){
+    assert.equal(previewOrdinaryHttpFailure(body(billing,invalid)),null);
+    assert.equal(previewOrdinaryIncompleteChunk(body('743030',invalid)),null);
+  }
+  assert.equal(previewOrdinaryHttpFailure(body(billing,tools,'tool')),null);
+});
