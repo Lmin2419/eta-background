@@ -288,3 +288,37 @@ Android long IDs import, selection, project, model, checkpoint and image OK
 使用 `node --import tsx --test --test-concurrency=1 tests/eta/{runtimeConversations,runtimeStreamingWrites,runtimePagedEdit}.test.ts tests/pang/chat/{chatToolSteps,conversationPane,failedNoticeRetry,selectedDeletion,selectionLocale,selectionText,selectionViewport}.test.ts`，45 项全过。新回归另查了提交失败、独立视图改动、结束回复、收回上翻记录再上翻、切换后重开以及恢复同名会话和轮次。那次 12 次更新额外读取 0 页，耗时 245.7 毫秒。
 
 云端第 52290489885 次检查发现，展示缓存直接访问仓库内部状态，绕过了仓库的 `get()` 入口。原有 `chatPaging47.test.ts` 要求重命名和恢复后分别重新读取一次。现在每次内容版本变化仍经过 `get()`，只让同一展示窗口复用未变化的轮次。这个测试和 `tests/eta/{*runtime*,*Runtime*}.test.ts` 共同执行，48 项通过。此轮 12 次更新的额外正文读取为 0 页，共 168.6 毫秒。连续 50 次追加绑定 258,225 字节，正文读取和删除均为 0。
+
+## 分页迁移的提交边界
+
+前面的第 64 轮中断用例没有提供 `queryCommitted`，验证的是兼容整份会话的分支。保留该测试，在 `tests/eta/runtimeConversations.test.ts` 中另建三份独立 SQLite 文件库，提供与安装版相同的分页入口。子进程使用 `tests/eta/support/pagedMigrationCrash48.ts`，在指定事件后写下事件名、已插入轮数及激活标记写入状态，再给自身发送 SIGKILL。没有执行关闭、回滚或善后逻辑。
+
+每份 0.9 结构样本有 130 个会话，旧表的 128 行分页边界落在空会话与最后一个对话之间。归档会话有 129 轮，第 65 轮含 10 万字回复、推理文字和附件。最后一条会话是当前选中项，包含已写入一部分的回答和仍在执行的步骤。附件是磁盘上的 UTF-8 文件，带换行和表情。
+
+| 强制终止时机 | 重开前新表会话数和轮数 | 重开前激活标记 | 第一次、第二次重开各恢复的未完成回复数 |
+| --- | --- | --- | --- |
+| 第 64 轮插入后 | 0、0 | 无 | 1、0 |
+| 130 轮全部通过校验，已写标记，尚未提交 | 0、0 | 无 | 1、0 |
+| 提交返回后，尚未整理中断状态 | 130、130 | 有 | 1、0 |
+
+每次重开使用新连接，核对 `foreign_key_check`、原表逐行 JSON、原选中项、原附件字节。启动时未读归档会话正文和任何正文分块。主动读该轮后才查询分块，正文、推理和附件引用与原件一致。未完成回答和步骤都转为已中断。两次装载的完整会话文档相同，没有回退到整库旧接口。
+
+两轮联测各通过 112 项，均无跳过。下表来自同一命令中的另一个大库样本，即 500 会话、单会话 2,000 轮和 10 万字回复。单位为毫秒。与前述测量口径一致，使用共享机器上的 Node 与 SQLite，未计入 ArkUI 渲染。
+
+| 轮次 | 索引 | 打开含索引 | 切换 | 上翻 | 跨块搜索 | 连续 12 次生成已上翻的首页状态 | 50 次增量写入 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 一 | 273.7 | 317.0 | 23.1 | 59.0 | 278.8 | 95.1 | 1061.2 |
+| 二 | 391.4 | 445.3 | 39.0 | 55.0 | 487.6 | 285.9 | 614.8 |
+
+两轮连续 12 次更新均额外读取 0 页正文。两轮 50 次增量保存均绑定 258,225 个 UTF-8 字节，各写入 50 块，正文读取和旧块删除均为 0。SQL 语句参数的字节数不能推断文件系统的真实写入量。
+
+复测命令如下。
+
+```bash
+node --import tsx --test --test-concurrency=1 \
+  tests/eta/{runtimeConversations,runtimeStreamingWrites,runtimePagedEdit,conversationSqlMigration,conversationStorageBoundaries,agentConversationStore}.test.ts \
+  tests/pang/chat/selectedDeletion.test.ts \
+  tests/pang/data/{androidBackup,platformBackupResources}.test.ts
+```
+
+这些结果覆盖 SQL 提交前后崩溃。仍无真机上由旧版应用产生的文档、照片、缺失文件和中断记录的升级结果，也未在安装包中强杀进程、测量系统 RDB 连接和首帧代价。设备脚本使用独立样本，不能代替这些实测。
