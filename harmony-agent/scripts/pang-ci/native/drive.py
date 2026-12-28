@@ -110,6 +110,13 @@ def listing(nodes):
 
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
+def seed_options(scene):
+    if scene.get('reasoningModel') is True:
+        if not scene.get('seed', True) or device_page(scene) != 'pages/Index':
+            raise Stop('推理示例只用于从正式首页启动且预置示例模型的场景')
+        return ' --ps pangSeed reasoning'
+    return '' if scene.get('seed', True) else ' --ps pangSeed no'
+
 def device_page(scene):
     # A preview-only setup wrapper can seed an in-memory port. Its journey
     # must open the real home page on a device, including after force-stop.
@@ -148,7 +155,7 @@ class Phone:
     def launch(self, scene, fresh=True):
         color, page = scene.get('screen', {}).get('color', 'light'), device_page(scene)
         clean = f'bm clean -d -n {APP}; ' if fresh else ''
-        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + ('' if scene.get('seed', True) else ' --ps pangSeed no') + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
+        out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + seed_options(scene) + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
         if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
         end = time.time() + 40
         while time.time() < end:
