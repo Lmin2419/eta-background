@@ -6,6 +6,26 @@ import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
 import { registerEtaFonts } from '../platform/EtaFonts';
 import { LongImagePaletteInput } from '../ui/pang/data/PangLongImageMemoryPreview';
 
+import { installPreviewSystemTools } from '../core/foundation/previewSystemTools';
+import { EtaDialogContent, MiuixDialogActions } from '../ui/eta/components/EtaDialogs';
+
+@CustomDialog
+struct PreviewCalendarConfirmation {
+  controller?:CustomDialogController;
+  label:string='';
+  details:string='';
+  decide:(yes:boolean)=>void=()=>{};
+  @Builder private actions(){
+    Column({space:12}){
+      Text(this.details).fontColor($r('app.color.miuix_on_surface'))
+      MiuixDialogActions({confirmText:$r('app.string.action_confirm'),
+        onCancel:()=>{this.controller?.close();this.decide(false);},
+        onConfirm:()=>{this.controller?.close();this.decide(true);}})
+    }
+  }
+  build(){EtaDialogContent({title:this.label,content:()=>{this.actions();}})}
+}
+
 /** DevEco preview and headless UI tests (tests/ui): the production Eta shell with in-memory data and a fake model. Not in main_pages.json. */
 @Entry
 @Component
@@ -13,13 +33,30 @@ struct FoundationPreview {
   @State private state: ShellState = emptyShellState();
   private controller = previewController();
   private unsubscribe: (() => void) | undefined;
+  private prompt:CustomDialogController|undefined=undefined;
+  private decision:((yes:boolean)=>void)|undefined=undefined;
+  private finishDecision(yes:boolean):void{
+    const done=this.decision;
+    this.decision=undefined;this.prompt=undefined;done?.(yes);
+  }
+  private ask(label:string,args:Object):Promise<boolean>{
+    if(this.decision)return Promise.resolve(false);
+    return new Promise<boolean>((resolve)=>{
+      this.decision=resolve;
+      this.prompt=new CustomDialogController({builder:PreviewCalendarConfirmation({
+        label:label,details:JSON.stringify(args,null,2),decide:(yes:boolean)=>{this.finishDecision(yes);}}),
+        customStyle:true,cancel:()=>{this.finishDecision(false);}});
+      this.prompt.open();
+    });
+  }
   aboutToAppear(): void {
+    installPreviewSystemTools(this.controller,(label:string,args:Object):Promise<boolean>=>this.ask(label,args));
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme', false);
     this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.snapshot(); });
     void this.controller.initialize();
   }
-  aboutToDisappear(): void { this.unsubscribe?.(); }
+  aboutToDisappear(): void { this.prompt?.close();this.finishDecision(false);this.unsubscribe?.(); }
   onBackPress(): boolean { return this.controller.back(); }
   // Dedicated Previewer synthetic input, exact light tokens from existing bitmap fixture.
   private longImagePalette():LongImagePaletteInput{return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我'};}

@@ -1,14 +1,28 @@
 import { DeviceTools, RunControl, ToolResult } from './types';
 import { tool, field } from './model';
 import { KnownApp } from './extensions';
-export interface SystemPort {status():Promise<string>;contact():Promise<string>;calendar(title:string,start:number,end:number):Promise<number>;location():Promise<string>;foreground():boolean}
+// A step is persisted with the conversation. Only a validated percentage
+// belongs in the card, never the raw platform response or network metadata.
+export function batterySummary(raw:string,label:string):string{
+  try{
+    const record=JSON.parse(raw) as Record<string,unknown>;
+    const percent=record?.batteryPercent;
+    if(typeof percent==='number'&&Number.isInteger(percent)&&percent>=0&&percent<=100)return label+' '+percent+'%';
+  }catch(_){}
+  return '';
+}
+export interface SystemPort {batteryLabel?:string;status():Promise<string>;contact():Promise<string>;calendar(title:string,start:number,end:number):Promise<number>;location():Promise<string>;foreground():boolean}
 export const SYSTEM_TOOLS=[tool('system_status','读取本机电量、网络类型与时间，不读取设备唯一标识。',{},[]),tool('contact_pick','请用户通过系统选择器主动选择一个联系人，不读取完整通讯录。',{},[]),tool('calendar_draft','打开系统日历编辑页供用户核对并保存；只在前台使用。',{title:field('string','事件标题'),start_time:field('string','包含时区的 ISO 开始时间'),end_time:field('string','包含时区的 ISO 结束时间')},['title','start_time','end_time']),tool('location_once','用户开启系统工具后，按需申请一次大致位置授权；不持续定位。',{},[])];
 export const APP_TOOLS=[tool('apps_list','列出用户维护的已知应用入口；未核验条目不能视为已安装。',{},[])];
 export class SystemTools implements DeviceTools{
  constructor(private port:SystemPort,private apps:KnownApp[]){}invalidate():void{}
  async execute(name:string,args:Record<string,unknown>,control:RunControl):Promise<ToolResult>{
   await control.checkpoint();if(name==='apps_list')return {ok:true,data:{apps:this.apps}};
-  if(name==='system_status'){const data=await this.port.status();control.check();return {ok:true,data:{status:data}};}
+  if(name==='system_status'){
+    const status=await this.port.status();control.check();
+    const message=batterySummary(status,this.port.batteryLabel||'🔋');
+    return message?{ok:true,message,data:{status}}:{ok:true,data:{status}};
+  }
   if(!this.port.foreground())throw new Error('此系统选择器或位置授权需返回助手前台后使用');
   if(name==='contact_pick'){const data=await this.port.contact();control.check();return {ok:true,data:{selected:data,source:'用户主动选择的联系人'}};}
   if(name==='location_once'){const data=await this.port.location();control.check();return {ok:true,data:{location:data}};}

@@ -1,0 +1,288 @@
+{
+  "name": "shell48-calendar-invalid-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "calendar-invalid-48"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "text": "打开系统日历编辑日程"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "Planning 48"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "calendar-ask"
+    },
+    {
+      "tap": {
+        "text": "确认"
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "日历事件"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "日历时间范围无效"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "contains": "fixture-private"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "日历事件"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "日历事件"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "日历时间范围无效"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "system-detail"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "日历事件"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "calendar-invalid-48",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-new"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "id": "pang-work-process-header"
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-sidebar-view-all"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-sidebar-view-all"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-history-list"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "calendar-invalid-48",
+        "within": {
+          "id": "pang-history-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "contains": "calendar-invalid-48",
+        "within": {
+          "id": "pang-history-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "pang-work-process-header"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "日历事件"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "日历时间范围无效"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "contains": "fixture-private"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "日历事件"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "展开工作过程"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "日历事件"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "contains": "日历时间范围无效"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "system-reopened"
+    },
+    {
+      "tap": {
+        "id": "pang-work-process-header",
+        "a11y": "收起工作过程"
+      }
+    },
+    {
+      "expectMissing": {
+        "text": "日历事件"
+      }
+    }
+  ]
+}

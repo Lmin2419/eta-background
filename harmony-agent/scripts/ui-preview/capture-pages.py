@@ -236,6 +236,19 @@ class Review:
                 await self.tap(control_id)
                 await self.find(child)
                 await self.show(label)
+                if label=='SpeechRecognition' and 'SpeechOss' in os.getenv('REVIEW_GROUPS','').split(','):
+                    await self.tap('speech-engine')
+                    await self.tap('speech-engine-file')
+                    await self.find('speech-oss-open')
+                    await self.show('SpeechFile')
+                    await self.tap('speech-oss-open')
+                    await self.find({'text':self.labels['speech_oss_region']})
+                    await self.show('SpeechOss')
+                    await self.tap('speech-oss-save')
+                    await self.find({'id':'speech-oss-feedback','contains':'Bucket / AccessKey'})
+                    await self.show('SpeechOssError')
+                    await self.back()
+                    await self.find('speech-recognition-enabled')
                 await self.back()
                 await self.find(control_id)
         elif page == 'McpServers':
@@ -304,6 +317,22 @@ class Review:
         await self.back()
         await self.find(target)
 
+    async def calendar(self):
+        # Use the same dispatch, approval and history as the home flow.
+        # An invalid interval must be rejected before any external handoff.
+        await self.tap('eta-composer')
+        await self.p.type('calendar-invalid-48')
+        await self.tap({'a11y':'发送','enabled':True})
+        await self.find({'contains':'Planning 48'})
+        await self.show('CalendarConfirm')
+        await self.tap({'text':'确认'})
+        await self.find({'contains':'这是预览数据'})
+        await self.tap({'id':'pang-work-process-header','a11y':'展开工作过程'})
+        await self.find({'contains':'日历时间范围无效'})
+        await self.show('CalendarError')
+        await self.tap({'id':'pang-work-process-header','a11y':'收起工作过程'})
+        await self.show('CalendarCollapsed')
+
     async def run(self, groups):
         if self.p.page == 'pages/PangCharacterOriginalLayoutPreview':
             await self.tap({'a11y':self.labels['action_back']})
@@ -311,6 +340,9 @@ class Review:
         await self.find('eta-composer')
         await asyncio.sleep(2)
         await self.show('Home')
+        if 'Calendar' in groups:
+            await self.calendar()
+            return
         if 'Panels' in groups and self.p.page == 'pages/FoundationPreview':
             await self.tap('pang-attachment-preview-add')
             await self.find('pang-attachment-pick-image')

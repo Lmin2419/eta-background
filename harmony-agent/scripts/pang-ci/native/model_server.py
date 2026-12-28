@@ -70,6 +70,14 @@ class Handler(BaseHTTPRequestHandler):
         def send(line):
             raw = ('data: ' + line + '\n\n').encode(); self.wfile.write(b'%x\r\n' % len(raw) + raw + b'\r\n'); self.wfile.flush()
         try:
+            if text in ('status-check-48', 'calendar-cancel-48', 'calendar-invalid-48'):
+                status = text == 'status-check-48'
+                params = {} if status else dict(title='Planning 48', start_time='2030-05-10T08:00:00Z',
+                    end_time='2030-05-10T07:00:00Z' if text == 'calendar-invalid-48' else '2030-05-10T09:00:00Z')
+                call = dict(index=0, id='check-'+text, type='function',
+                            function=dict(name='system_status' if status else 'calendar_draft', arguments=json.dumps(params)))
+                send(json.dumps({'choices': [{'delta': {'tool_calls': [call]}, 'finish_reason': 'tool_calls'}]}))
+                send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             if text == 'search-fixture-45':
                 send(json.dumps({'choices': [{'delta': {'tool_calls': [SEARCH]}, 'finish_reason': 'tool_calls'}]})); send('[DONE]'); self.wfile.write(b'0\r\n\r\n'); return
             for part in ['预览摘要'] if summarizing(body) else [titled(body)] if titled(body) else chunks(text):

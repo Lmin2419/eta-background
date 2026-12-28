@@ -17,6 +17,7 @@ import { previewImageStudio } from '../pang/media/imagePreview';
 import { FoundationController } from './controller';
 import { ModelPresetRepository } from '../pang/model/modelPresets';
 import { PangLocalRoleRepository } from '../role/localRoleLibrary';
+import { previewSystemCall } from './previewSystemTools';
 import { WEB_TOOLS } from '../webTools';
 import { HttpTransport } from '../model';
 import { array, object } from '../eta/protocol/providerTypes';
@@ -94,6 +95,11 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       stream: async (_url, _headers, _body, chunk) => {
         const messages=array(object(JSON.parse(_body))?.messages);
         const last=object(messages[messages.length-1]);
+        if(last?.role==='user'){
+          const payload=typeof last.content==='string'?last.content:object(array(last.content)[0])?.text;
+          const systemCall=typeof payload==='string'?previewSystemCall(payload):'';
+          if(systemCall){chunk(systemCall);return;}
+        }
         if(last?.role==='user'&&(last.content==='search-fixture-45'||object(array(last.content)[0])?.text==='search-fixture-45')){
           const call={index:0,id:'fixture-45',type:'function',function:{name:'web_search',arguments:JSON.stringify({query:'Fixture weather'})}};
           chunk('data: '+JSON.stringify({choices:[{delta:{tool_calls:[call]},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n');
