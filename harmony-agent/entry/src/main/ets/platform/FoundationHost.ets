@@ -1,6 +1,9 @@
 import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
-import { importSkill } from './ImportSkill';
+import { importSkill,SkillCodec } from './ImportSkill';
+import { PublicSkillNetwork } from './SkillNetwork';
+import { PublicGitHubSkillSource } from '../core/eta/skills/publicGitHubSkillSource';
+import { chatSkillInstaller } from '../core/pang/tools/chatSkillInstaller';
 import { LocalMcp } from '../core/pang/tools/localMcp';
 import { LocalMcpSocket } from './LocalMcpSocket';
 import { chatBrowser } from '../core/pang/tools/chatBrowser';
@@ -141,6 +144,10 @@ export class FoundationHost {
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>approveFor(id,label,args);
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
         const extra:ChatTools[]=[remote,chatSkills(activeSkills,userSkills)];
+        if(activeSkills.snapshot().includes('skill-installer')){
+          extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork()),
+            new SkillCodec(),approve,visible));
+        }
         extra.push(images.tools(id,():string=>{
           const turns=chats.get(id)?.turns;
           return turns?.length?turns[turns.length-1].id:'';
