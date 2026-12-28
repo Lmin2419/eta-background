@@ -288,7 +288,8 @@ export struct PangSettingsHome {
     }
   }
   @Builder private effortRow(choices:ReasoningEffort[]){
-    EtaDropdownPreference({controlId:'pang-settings-default-effort',title:$r('app.string.settings_default_reasoning_effort'),
+    EtaDropdownPreference({controlId:'pang-settings-default-effort',separateValue:this.getUIContext().fp2px(1)>this.getUIContext().vp2px(1)*1.3,
+      title:$r('app.string.settings_default_reasoning_effort'),
       isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_psychology'))},
       items:choices.map((e:ReasoningEffort)=>new EtaDropdownItem(e,this.effortLabel(e))),
       selectedIndex:this.state.ready?(this.controller?.defaultEffortChoices().index??-1):-1,
