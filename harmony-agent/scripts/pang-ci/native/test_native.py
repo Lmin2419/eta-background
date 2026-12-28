@@ -55,6 +55,14 @@ class Native(unittest.TestCase):
         self.assertIsNone(drive.find(nodes, {'id': 'below'})); self.assertIsNone(drive.find(nodes, {'text': '藏起来'}))
         hit = drive.find(nodes, {'a11y': '去', 'enabled': True, 'within': {'id': 'row'}}); self.assertEqual(drive.center(hit), (330, 150))
         self.assertIsNone(drive.find(nodes, {'text': '走', 'type': 'Text'}))
+    def test_things_scrolled_out_of_their_box_cannot_be_tapped(self):
+        # 面板里的会话滑在框外，那个位置上其实是「取消」。
+        tree = node('root', '[0,0],[400,800]', [node('Scroll', '[0,100],[400,400]', [node('Button', '[0,450],[200,500]', label='会话'), node('Button', '[0,380],[200,430]', label='半露')], id='form'),
+                                                node('Button', '[0,440],[200,500]', label='取消')])
+        nodes = drive.flatten(tree, (400, 800))
+        self.assertIsNone(drive.find(nodes, {'text': '会话'}, True)); hidden = drive.find(nodes, {'text': '会话'}); self.assertFalse(drive.visible(hidden))
+        self.assertEqual(tuple(hidden['box']), (0, 100, 400, 300)); self.assertEqual(drive.center(drive.find(nodes, {'text': '半露'}, True)), (100, 390))
+        self.assertTrue(drive.visible({'seen': hidden['drawn']}))  # 「不该还在」仍然看得到它
     def test_transparent_things_do_not_count(self):
         tree = node('root', '[0,0],[400,800]', [node('Text', '[0,0],[20,20]', content='1.', opacity='0.000000'), node('Text', '[0,30],[20,50]', content='2.', opacity=1), node('Row', '[0,60],[90,90]', [node('Text', '[0,60],[20,80]', content='里面')], opacity=0)])
         nodes = drive.flatten(tree, (400, 800))

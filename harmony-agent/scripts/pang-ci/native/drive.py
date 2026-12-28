@@ -26,9 +26,11 @@ def clear(opacity):
     try: return float(opacity) < 0.01
     except (TypeError, ValueError): return False
 
+SCROLLERS = ('Scroll', 'List', 'Grid', 'WaterFlow')
+
 def flatten(tree, screen):
     found = []
-    def walk(node, sensitive=False):
+    def walk(node, sensitive=False, clip=(0, 0, *screen)):
         if not isinstance(node, dict): return
         attrs = node.get('$attrs') or {}
         if not isinstance(attrs, dict): attrs = {}
@@ -40,14 +42,18 @@ def flatten(tree, screen):
         sensitive = sensitive or found[-1]['id'] == 'provider-api-key'
         if sensitive: found[-1]['sensitive'] = True
         if attrs.get('visibility') in HIDDEN: return
+        # 能滚的框里，滑出框的部分看不见也点不到：点它的位置，点中的是框外的别的东西。
+        found[-1]['box'] = clip; found[-1]['seen'] = overlap(found[-1]['rect'], clip)
+        if node.get('$type') in SCROLLERS and visible(found[-1]): clip = tuple(found[-1]['seen'])
         children = node.get('$children') or []
         if node.get('$type') == 'Navigation':
             # 推入的新页盖住下面的页，下面的仍报告可见。
             pages = [c for c in children if isinstance(c, dict) and c.get('$type') == 'NavDestination' and (c.get('$attrs') or {}).get('visibility') not in HIDDEN]
             if pages: children = pages[-1:]
-        for child in children: walk(child, sensitive)
+        for child in children: walk(child, sensitive, clip)
     walk(tree)
-    for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
+    for node in found:
+        node['drawn'] = overlap(node['rect'], [0, 0, *screen]); node.setdefault('seen', node['drawn']); node.setdefault('box', (0, 0, *screen))
     return found
 
 def own_popups(layout, screen):
@@ -69,7 +75,7 @@ def own_popups(layout, screen):
         for child in node.get('children') or []: walk(child, sensitive)
     for w in own:
         if int(w['attributes']['hostWindowId']) != main: walk(w)
-    for node in found: node['seen'] = overlap(node['rect'], [0, 0, *screen])
+    for node in found: node['seen'] = node['drawn'] = overlap(node['rect'], [0, 0, *screen]); node['box'] = (0, 0, *screen)
     return found
 
 def same_id(real, wanted):
@@ -272,7 +278,8 @@ def do(phone, scene, step, report):
             time.sleep(0.2)
     elif 'expectMissing' in step:
         time.sleep(0.4); phone.look()
-        if find(phone.nodes, step['expectMissing'], True): raise Stop('不该还在：' + json.dumps(step['expectMissing'], ensure_ascii=False))
+        # 「不该还在」从严：只是被框裁掉、其实还画着的，也算还在。
+        if find([dict(n, seen=n['drawn']) for n in phone.nodes], step['expectMissing'], True): raise Stop('不该还在：' + json.dumps(step['expectMissing'], ensure_ascii=False))
     elif any(k in step for k in ACTIONS):
         phone.look(); target = step.get('tap') or step.get('longPress')
         for _ in range(8):  # 侧栏、面板还在滑进来时等一等，最多两秒
@@ -325,12 +332,16 @@ def do(phone, scene, step, report):
         target = step['scrollTo']; phone.look()
         for _ in range(14):
             if find(phone.nodes, target, True): return ''
-            node = find(phone.nodes, target); x, y = phone.width / 2, phone.height * 0.55; dx, dy = 0, -1
+            node = find(phone.nodes, target) or find(phone.nodes, {k: v for k, v in target.items() if k != 'within'})
+            holder = find(phone.nodes, target['within'], True) if 'within' in target else None
+            box = node['box'] if node else holder['seen'] if holder else (0, 0, phone.width, phone.height)  # 在它自己的框里滑，不碰框外的按钮
+            whole = tuple(box) == (0, 0, phone.width, phone.height)
+            x, y = box[0] + box[2] / 2, box[1] + box[3] * (0.55 if whole else 0.5); dx, dy = 0, -1
             if node:
                 left, top, w, h = node['rect']; cx, cy = left + w / 2, top + h / 2
-                if (cx < 0 or cx > phone.width) and 0 < cy < phone.height: x, y, dx, dy = phone.width / 2, cy, (1 if cx < 0 else -1), 0
-                elif cy < 0: dy = 1
-            span = (phone.width if dx else phone.height) * 0.18
+                if (cx < box[0] or cx > box[0] + box[2]) and box[1] < cy < box[1] + box[3]: y, dx, dy = cy, (1 if cx < box[0] else -1), 0
+                elif cy < box[1]: dy = 1
+            span = (box[2] if dx else box[3]) * (0.18 if whole else 0.3)
             phone.look('uitest uiInput swipe %d %d %d %d 900 >/dev/null; sleep 0.9; ' % (x - dx * span, y - dy * span, x + dx * span, y + dy * span))
         raise Stop('滑了很多次还是看不到：' + json.dumps(target, ensure_ascii=False))
     elif 'restart' in step: phone.launch(scene, fresh=False)  # 数据留着，进程换新的：重启恢复就看这一步
