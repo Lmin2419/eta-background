@@ -135,6 +135,25 @@ export class ProfileRepository {
       await this.metadata.write(durableProfiles(next));this.document=next;
     }finally{release?.();this.busy=false;}
   }
+  // Persist the provider and model together. Editing a default never rotates
+  // credentials or overwrites an explicit per-conversation model choice.
+  async selectDefaultModel(id:string,model:string):Promise<void>{
+    if(this.busy)throw Error('模型配置正在保存');
+    const current=this.document.profiles.find(p=>p.id===id);
+    if(!current||current.isEnabled===false)throw Error('提供商未启用');
+    const catalog=modelCatalog(current.models,current.model);
+    if(!catalog.includes(model)||current.metadata?.find(m=>m.id===model)?.enabled===false)
+      throw Error('模型已移除或未启用，请重新选择');
+    if(this.document.selectedId===id&&current.model===model)return;
+    const release=this.gate?.enter();
+    this.busy=true;
+    try{
+      const profiles=this.document.profiles.map(p=>p===current?{...p,model,models:catalog}:p);
+      const next={...this.document,profiles,selectedId:id};
+      await this.metadata.write(durableProfiles(next));
+      this.document=next;
+    }finally{release?.();this.busy=false;}
+  }
   async select(id:string):Promise<void>{if(this.busy)throw Error('模型配置正在保存');const profile=this.document.profiles.find(p=>p.id===id);if(!profile||profile.isEnabled===false)throw Error('提供商未启用');this.busy=true;try{const next={...this.document,selectedId:id};await this.metadata.write(durableProfiles(next));this.document=next;}finally{this.busy=false;}}
   async remove(id: string): Promise<void> {const release=this.gate?.enter();try{await this.removeUnlocked(id);}finally{release?.();}}
   private async removeUnlocked(id: string): Promise<void> {

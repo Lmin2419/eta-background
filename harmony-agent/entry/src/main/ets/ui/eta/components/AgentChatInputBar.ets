@@ -195,7 +195,7 @@ export struct AgentChatInputBar {
           .accessibilityText(this.primaryStop()?$r('app.string.chat_stop'):$r('app.string.chat_send'))
           .gesture(GestureGroup(GestureMode.Exclusive,
             LongPressGesture().onAction(()=>{if(this.state.chat.active&&this.canSend()&&!this.state.busy){EtaHaptics.perform(EtaHaptic.LongPress);this.send(true);}}),
-            TapGesture().onAction(()=>{if(this.primaryStop())this.controller?.stop();else if(!this.state.busy)this.send();})
+            TapGesture().onAction(()=>{if(this.primaryStop())this.controller?.stop();else if(!this.state.busy&&this.canSend())this.send();})
           ))
       }.width('100%')
     }.width('100%').padding({left:S.Dp6,right:S.Dp6,top:S.Dp4,bottom:S.Dp4})

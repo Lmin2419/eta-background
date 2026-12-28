@@ -13,6 +13,8 @@ import { EtaPreferenceGroup, EtaPreferenceGroupTitle, EtaPreferenceIcon, EtaPref
 import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
 import { linePageForSettingRow } from '../../../core/pang/base/linePages';
+import { AgentModelOptionUi,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
+import { SettingsActivity,settingsActivity } from '../../../core/pang/shell/settingsActivity';
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
@@ -33,6 +35,9 @@ export struct PangSettingsHome {
   controller:FoundationController|undefined=undefined;
   @State private localCategory:PangSettingsCategoryKey|''='';
   @State private query:string='';
+  @State private choosing:boolean=false;
+  @State private modelQuery:string='';
+  @State private saveFailed:boolean=false;
   @State private contentWidth:number=360;
   private about:CustomDialogController=new CustomDialogController({builder:ItemDescriptionDialog({title:$r('app.string.eta_port_about_title'),description:$r('app.string.eta_about_details')}),customStyle:true});
   private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
@@ -147,15 +152,19 @@ export struct PangSettingsHome {
   private filtered():PangSettingsCategory[]{return searchSettings(this.available(),this.query,(key:string)=>this.localized(key));}
   private categoryRows(key:PangSettingsCategoryKey|''):PangSettingsCategory[]{return this.categories().filter(category=>category.key===key);}
   private modelName():string{
-    const document=this.controller?.ports.profiles.document;
-    const selected=document?.selectedId;
-    const profile=document?.profiles.find(item=>item.id===selected);
-    return profile?.model||'';
+    // The repository itself isn't observable to ArkUI. Read the published
+    // selection and profile list, including changes within the same provider.
+    const selected=this.state.selectedProviderId;
+    const profile=this.state.providers.find(item=>item.id===selected)??
+      this.controller?.ports.profiles.document.profiles.find(item=>item.id===selected);
+    if(!profile||profile.isEnabled===false)return '';
+    const meta=profile.metadata?.find(item=>item.id===profile.model);
+    return meta?.enabled===false?'':(meta?.name?.trim()||profile.model);
   }
   private providerName():ResourceStr{
-    const document=this.controller?.ports.profiles.document;
-    const selected=document?.selectedId;
-    return document?.profiles.find(item=>item.id===selected)?.name||$r('app.string.hub_me_no_model');
+    const selected=this.state.selectedProviderId;
+    return this.state.providers.find(item=>item.id===selected)?.name||
+      this.controller?.ports.profiles.document.profiles.find(item=>item.id===selected)?.name||$r('app.string.hub_me_no_model');
   }
   private languageName():Resource{
     switch(preferredLanguageChoice(this.state.language)){
@@ -318,16 +327,107 @@ export struct PangSettingsHome {
       EtaPreferenceGroup({content:()=>{this.sectionRows(section.rows)}})
     },(section:PangSettingsSection,index:number)=>category.key+'-'+index)
   }
+  private activity():SettingsActivity{
+    const host=this.controller;
+    const rows=host&&this.state.search?host.ports.chats.list():this.state.conversations;
+    return settingsActivity(rows,(id:string)=>host?.runtime.active(id)??false,host?.ports.desktop?.snapshot().rows??[]);
+  }
+  private selectedDefault(option:AgentModelOptionUi):boolean{
+    const doc=this.controller?.ports.profiles.document;
+    return doc?.selectedId===option.providerId&&doc?.profiles.find(p=>p.id===option.providerId)?.model===option.modelId;
+  }
+  private async pick(option:AgentModelOptionUi):Promise<void>{
+    if(!this.controller||!this.choosing||this.state.busy)return;
+    this.saveFailed=false;
+    if(await this.controller.chooseSettingsModel(option))this.choosing=false;
+    else this.saveFailed=true;
+  }
+  @Builder private defaultModels(){
+    Column({space:G.Sm}){
+      Row({space:G.Sm}){
+        Text($r('app.string.hub_me_pick_default_model')).fontSize(T.Headline).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+        Button($r('app.string.action_cancel')).id('settings-model-close').type(ButtonType.Normal)
+          .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).onClick(()=>{this.choosing=false;})
+      }.width('100%')
+      if(modelCount(this.state.picker)>5){
+        Search({value:this.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')}).id('settings-model-search')
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+          .onChange((value:string)=>{this.modelQuery=value;})
+      }
+      if(this.saveFailed){
+        Text($r('app.string.settings_model_save_failed')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+      }
+      if(filterModelGroups(this.state.picker,this.modelQuery).length===0){
+        Text($r('app.string.page_no_matching_model_found_ae7e96')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_secondary'))
+      }
+      List(){
+        ForEach(filterModelGroups(this.state.picker,this.modelQuery),(group:AgentModelProviderGroupUi)=>{
+          ListItem(){Text(group.providerName).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).padding({top:G.Md}).width('100%')}
+          ForEach(group.models,(item:AgentModelOptionUi)=>{
+            ListItem(){
+              Button({type:ButtonType.Normal}){
+                Row({space:G.Sm}){
+                  Text(item.displayName).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+                  if(this.selectedDefault(item)){Image($r('app.media.ic_rounded_check')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')}
+                }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
+              }.enabled(!this.state.busy).width('100%').backgroundColor($r('app.color.eta_transparent')).padding(0)
+                .accessibilityText(item.displayName).accessibilitySelected(this.selectedDefault(item))
+                .onClick(()=>{void this.pick(item);})
+            }
+          },(item:AgentModelOptionUi)=>JSON.stringify([item.providerId,item.modelId,item.displayName,this.selectedDefault(item)]))
+        },(group:AgentModelProviderGroupUi)=>JSON.stringify([group.providerId,group.providerName,group.models.map((m:AgentModelOptionUi)=>m.id),this.modelName()]))
+      }.layoutWeight(1).width('100%')
+    }.width('100%').height('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
+  }
+  @Builder private activityItem(value:number,label:Resource){
+    if(this.stacked()){
+      Row({space:G.Md}){
+        Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
+        Text(String(value)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+      }.width('100%').padding({left:G.Md,right:G.Md,top:G.Xs,bottom:G.Xs})
+    }else{
+      Column(){
+        Text(String(value)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
+        Text(label).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+      }.layoutWeight(1)
+    }
+  }
+  @Builder private modelCard(stats:SettingsActivity){
+    Button({type:ButtonType.Normal}){
+      Column({space:G.Md}){
+        Row({space:G.Sm}){
+          Column({space:G.Xxs}){
+            Text($r('app.string.hub_me_default_model')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')
+            Text(this.modelName()||$r('app.string.hub_me_no_model')).id('settings-default-name')
+              .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
+              .maxLines(this.stacked()?2:1).textOverflow({overflow:TextOverflow.Ellipsis})
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+          if(modelCount(this.state.picker)>0){
+            Image($r('app.media.ic_chevron_down')).width(18).height(18).fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no')
+          }
+        }.width('100%')
+        if(stats.today+stats.running+stats.desktop>0){
+          Flex({direction:this.stacked()?FlexDirection.Column:FlexDirection.Row,alignItems:ItemAlign.Center}){
+            this.activityItem(stats.today,$r('app.string.hub_me_today_conversations'))
+            this.activityItem(stats.running,$r('app.string.hub_me_tasks_running'))
+            this.activityItem(stats.desktop,$r('app.string.hub_me_today_desktop'))
+          }.width('100%').padding({top:G.Xs,bottom:G.Xs}).id('settings-activity')
+        }
+      }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
+    }.width('100%').padding(0).borderRadius(SH.Lg).backgroundColor($r('app.color.eta_transparent'))
+      .id('settings-default-model').enabled(this.state.ready&&!this.state.busy&&!!this.controller)
+      .onClick(()=>{
+        if(modelCount(this.state.picker)===0){this.controller?.navigate('providers');return;}
+        this.modelQuery='';this.saveFailed=false;this.choosing=true;
+      })
+      .bindSheet($$this.choosing,this.defaultModels,{height:SheetSize.MEDIUM,showClose:false,backgroundColor:$r('app.color.pang_surface')})
+  }
   @Builder private home(){
     Search({value:this.query,placeholder:$r('app.string.hig_settings_search')}).searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill')).onChange((value:string)=>{this.query=value;}).margin({left:G.Lg,right:G.Lg,bottom:G.Lg}).id('pang-settings-search')
     if(this.query.trim().length===0){
-      // Display only the actual configured default; the existing providers page is the real setup entry.
-      if(this.modelName().length>0){
-        Column({space:G.Xxs}){
-          Text($r('app.string.hub_me_default_model')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).width('100%')
-          Text(this.modelName()).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
-        }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({left:G.Lg,right:G.Lg,bottom:G.Lg}).alignItems(HorizontalAlign.Start).onClick(()=>this.controller?.navigate('providers'))
-      }
+      Column(){this.modelCard(this.activity())}.width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Sm})
       ForEach(settingsHomeCards(this.available()),(card:PangSettingsCategoryKey[],index:number)=>{
         Column(){EtaCard({color:$r('app.color.pang_surface'),content:()=>{this.categoryCardRows(card)}})}
           .width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
