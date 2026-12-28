@@ -28,7 +28,7 @@ export struct AdaptiveTopAppBar {
       Stack({ alignContent: Alignment.TopStart }) {
         Row() {
           Row() { this.navigationIcon() }.padding({ left: T.NavigationIconPadding })
-          Text(this.title).fontSize(F.Headline).fontWeight(FontWeight.W600).maxLines(1)
+          Text(this.title).fontSize(F.Headline).fontWeight(600).maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.pang_text_primary'))
             .textAlign(TextAlign.Center).layoutWeight(1).padding({ left: S.Dp8, right: S.Dp8 })
             .opacity(smallTitleOpacity(this.fraction()))
@@ -39,7 +39,7 @@ export struct AdaptiveTopAppBar {
             .constraintSize({ minWidth: T.CollapsedHeight, maxWidth: '45%' }).justifyContent(FlexAlign.End)
         }.width('100%').height(T.CollapsedHeight)
         if (!this.wide && !this.compact) {
-          Text(this.title).fontSize(F.LargeTitle).lineHeight(F.LargeTitleLineHeight + 'fp').fontWeight(FontWeight.W600)
+          Text(this.title).fontSize(F.LargeTitle).lineHeight(F.LargeTitleLineHeight + 'fp').fontWeight(600)
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontColor($r('app.color.pang_text_primary')).width('100%')
             .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,
