@@ -122,5 +122,13 @@
   {
     "file": "87-pang-home-tool-reopen.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "88-pang-home-stop-before-complete.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "89-pang-home-broken-after-thinking.json",
+    "page": "pages/FoundationPreview"
   }
 ]

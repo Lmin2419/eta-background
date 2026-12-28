@@ -41,6 +41,8 @@ export function previewReplyChunks(body:string):string[] {
     if(command==='code-48')return ["```text\n", "copy the entire source\n", "line 48\n```"];
     if(command==='math-48')return ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."];
     if(command==='link-48')return ["[Inspect reference](https://example.invalid/guide?q=48#part)"];
+    if(command==='stop-48')return ["```text\nstored source 48\n```", "\n\nUnexpected late answer."];
+    if(command==='lost-48')return ["```text\nstored source 48\n```"];
     if(command==='work-48')return ["Recorded final answer."];
     if(command==='paragraphs-48')return [
       '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
@@ -125,13 +127,19 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         const incomplete=previewOrdinaryIncompleteChunk(_body);
         if(incomplete){chunk(incomplete);return;}
         const parts=array(last?.content),one=parts.length===1?object(parts[0]):null;
-        if(last?.role==='user'&&(last.content==='work-48'||one?.type==='text'&&one.text==='work-48')){
+        const prompt=last?.role==='user'?(one?.type==='text'?one.text:last.content):null;
+        if(prompt==='work-48'||prompt==='stop-48'||prompt==='lost-48'){
           chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
         }
         for (const text of previewReplyChunks(_body)) {
+          // Keep the second delta pending while the user stops generation.
+          if(prompt==='stop-48'&&text.startsWith('\n\n')){
+            for(let i=0;i<40&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+          }
           await new Promise(resolve => setTimeout(resolve, 300)); if (cancelled) throw new Error('CANCELLED');
           chunk('data: ' + JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] }) + '\n\n');
         }
+        if(prompt==='lost-48')return;
         chunk(previewTerminalChunk(_body));
       }
     };
