@@ -1,5 +1,6 @@
 // Previewer cannot deliver OS Wants. Keep the event sources outside the
 // application shell and route each event to the normal cold/warm handlers.
+import { preparePreviewNotices } from '../core/foundation/previewNotices';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
@@ -16,7 +17,7 @@ struct PangLaunchHomePreview {
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme', false);
     this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.snapshot(); });
-    void this.controller.initialize();
+    void preparePreviewNotices(this.controller).then(() => this.controller.initialize());
   }
   aboutToDisappear(): void { this.unsubscribe?.(); }
   onBackPress(): boolean { return this.controller.back(); }
