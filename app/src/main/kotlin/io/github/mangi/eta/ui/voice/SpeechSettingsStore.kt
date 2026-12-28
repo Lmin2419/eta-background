@@ -91,6 +91,8 @@ internal class SpeechSettingsStore(
     init {
         scope.launch {
             try {
+                // 上一页退出时的修改可能还在写，先读会看到旧值，再改别的还会把旧值存回去。
+                leaving?.join()
                 settings = SpeechSettingsRepository.settings()
                 val providers = ProviderRepository.allProviders()
                 boundInputs = providers.flatMap { boundSpeechChoices(it, false) }
@@ -154,7 +156,9 @@ internal class SpeechSettingsStore(
         val withCredentials = credentialsEdited
         if (runCatching { validator() }.isFailure) return
         dirty = false
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val previous = leaving
+        leaving = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            previous?.join()
             runCatching {
                 if (withCredentials) SpeechSettingsRepository.saveCredentials(context, secrets)
                 SpeechSettingsRepository.save(config)
@@ -276,5 +280,8 @@ internal class SpeechSettingsStore(
 
     private companion object {
         const val AUTOSAVE_DELAY_MS = 600L
+
+        /** 最近一次退出页面时的写盘。只在主线程读写。 */
+        var leaving: Job? = null
     }
 }
