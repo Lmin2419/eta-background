@@ -7,7 +7,7 @@
 | 项 | 功能 | 首页场景 | 其他入口或安装版 | 含重启的文件 |
 |---|---|---|---|---|
 | A1 | 首页、底栏四格、侧栏 | `01-home`、`30-pang-local-hub-tabs`、`50-pang41-sidebar-history` | — | — |
-| A2 | 会话列表：搜索、置顶、重命名、归档、删除 | `38-pang-conversation-management`、`50-pang41-sidebar-history` | — | — |
+| A2 | 会话列表：搜索、置顶、重命名、归档、删除 | `38-pang-conversation-management`、`50-pang41-sidebar-history`、`shell48-history-reopen-in-app` | — | `shell48-history-reopen-in-app` |
 | A3 | 流式回复、停止和断线保留 | `03-compose-send`、`15-stop` | `61-pang-partial-disconnect` | — |
 | A4 | Markdown 表格、代码、公式、链接 | — | `54-pang-code-viewport`、`62-pang-markdown-link-confirm`、`63-pang-math-operator-spacing` | — |
 | A5 | 思考和工具过程折叠卡 | `64-pang-chat-tool` | `52-pang-recorded-thinking` | — |

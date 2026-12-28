@@ -42,5 +42,9 @@
   {
     "file": "shell48-settings-search-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-history-reopen-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
