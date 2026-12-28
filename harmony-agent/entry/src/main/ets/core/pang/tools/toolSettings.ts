@@ -67,6 +67,7 @@ export class ToolSettingsStore {
   get webEnabled():boolean{
     return !this.credentialsLost&&(!this.current.disabled.includes('web_search')||!this.current.disabled.includes('web_fetch'));
   }
+  disabledTools():string[]{return [...this.current.disabled];}
   snapshot():ToolSettings{return copy(this.current);}
   runtime():ToolSettings{
     const copy=this.snapshot();
