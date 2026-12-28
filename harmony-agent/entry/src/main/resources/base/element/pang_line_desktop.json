@@ -89,6 +89,22 @@
       "value": "改动太多，只显示了一部分"
     },
     {
+      "name": "desktop_duration_h",
+      "value": "%1$d小时%2$d分"
+    },
+    {
+      "name": "desktop_duration_m",
+      "value": "%1$d分%2$d秒"
+    },
+    {
+      "name": "desktop_duration_ms",
+      "value": "%1$d毫秒"
+    },
+    {
+      "name": "desktop_duration_s",
+      "value": "%1$s秒"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Token 不正确（HTTP %1$d）"
     },
@@ -761,6 +777,10 @@
       "value": "会话设置"
     },
     {
+      "name": "desktop_stat_time",
+      "value": "耗时"
+    },
+    {
       "name": "desktop_state_connected",
       "value": "%1$s · %2$d ms"
     },
@@ -771,6 +791,10 @@
     {
       "name": "desktop_state_refused",
       "value": "连接被拒绝：%1$s"
+    },
+    {
+      "name": "desktop_stats_cache_hit_label",
+      "value": "缓存命中"
     },
     {
       "name": "desktop_stats_cache_read",

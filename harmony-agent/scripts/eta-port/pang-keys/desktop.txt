@@ -223,3 +223,9 @@ desktop_when_tomorrow
 desktop_when_yesterday
 speech_list_separator
 desktop_models
+desktop_stat_time
+desktop_stats_cache_hit_label
+desktop_duration_ms
+desktop_duration_s
+desktop_duration_m
+desktop_duration_h

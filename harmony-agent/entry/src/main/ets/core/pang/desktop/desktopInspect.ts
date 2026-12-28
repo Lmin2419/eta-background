@@ -31,6 +31,25 @@ export function usageProjection(old:DeskUsage,frame:DeskFrame):DeskUsage{
   }
   return state;
 }
+// DesktopChatProjector and DesktopTokenTotals use Kotlin round (ties to even).
+function nearestEven(value:number):number{
+  const lower=Math.floor(value);
+  return value-lower===0.5&&lower%2===0?lower:Math.round(value);
+}
+export function compactDesktopCount(value:number):string{
+  if(value>=1000000)return nearestEven(value/100000)/10+'M';
+  if(value>=1000)return nearestEven(value/100)/10+'k';
+  return String(value);
+}
+export function sessionTokens(usage:DeskUsage):string{
+  const total=usage.uncached+usage.cacheRead+usage.cacheWrite+usage.output;
+  return total>0?compactDesktopCount(total):'—';
+}
+export function cacheHit(usage:DeskUsage):string{
+  const input=usage.uncached+usage.cacheRead+usage.cacheWrite;
+  return input>0?nearestEven(usage.cacheRead*100/input)+'%':'—';
+}
+export function elapsedSeconds(ms:number):string{return String(nearestEven(ms/100)/10);}
 export interface DeskTurn {
   seq:number;turn:number;prompt:string;scheduled:boolean;wall:number;steps:number;model:number;tools:number;calls:number;
   first:number;speed:number;input:number;output:number;hit:number;peak:number;
