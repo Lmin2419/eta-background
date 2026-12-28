@@ -34,6 +34,7 @@ export struct ScheduledPages{
   @State private busy:boolean=false;
   @State private dismissedNotice:string='';
   @State private models:ModelOption[]=[];
+  @State private modelPickerOpen:boolean=false;
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     const service=this.controller?.ports.scheduled;
@@ -292,20 +293,36 @@ export struct ScheduledPages{
         .onChange(change)
     }.width('100%').constraintSize({minHeight:G.MinTouchTarget})
   }
+  @Builder private modelChoices(){
+    Menu(){
+      ForEach(this.models,(option:ModelOption,index:number)=>{
+        MenuItem({content:option.label}).id('scheduled-model-'+index).selected(index===this.modelIndex())
+          .accessibilityText(option.label)
+          .onClick(()=>{
+            this.modelPickerOpen=false;
+            this.task.profileId=option.id;
+            this.task.model=option.model;
+          })
+      },(option:ModelOption)=>renderKey(option.id,option.model))
+    }
+  }
   @Builder private editor(){
     Column({space:10}){
       this.label($r('app.string.scheduled_editor_name_label'))
       TextInput({text:this.task.name,placeholder:$r('app.string.scheduled_editor_name_label')}).maxLength(80).id('scheduled-name').accessibilityText($r('app.string.scheduled_editor_name_label'))
         .onChange((v:string)=>{this.task.name=v;this.error='';})
       this.label($r('app.string.scheduled_field_prompt'))
-      TextArea({text:this.task.prompt,placeholder:$r('app.string.scheduled_ed_prompt_label')}).height(100).maxLength(8000).id('scheduled-prompt').accessibilityText($r('app.string.scheduled_field_prompt'))
+      TextArea({text:this.task.prompt,placeholder:$r('app.string.scheduled_ed_prompt_label')}).height('100fp').constraintSize({minHeight:100}).maxLength(8000).id('scheduled-prompt').accessibilityText($r('app.string.scheduled_field_prompt'))
         .onChange((v:string)=>{this.task.prompt=v;this.error='';})
-      this.label($r('app.string.scheduled_field_model'))
       if(this.models.length){
-        Select(this.models.map((m:ModelOption):SelectOption=>{return {value:m.label};}))
-          .selected(this.modelIndex()).value(this.models[this.modelIndex()]?.label||$r('app.string.port_model_choose')).width('100%')
-          .onSelect((i:number)=>{this.task.profileId=this.models[i].id;this.task.model=this.models[i].model;})
-      }else{this.note($r('app.string.port_model_enable'))}
+        EtaArrowPreference({controlId:'scheduled-model',title:$r('app.string.scheduled_field_model'),
+          summary:this.models[this.modelIndex()]?.label||$r('app.string.port_model_choose'),holding:this.modelPickerOpen,
+          onAction:()=>{this.modelPickerOpen=!this.modelPickerOpen;}})
+          .bindMenu(this.modelPickerOpen,this.modelChoices,{onDisappear:()=>{this.modelPickerOpen=false;}})
+      }else{
+        this.label($r('app.string.scheduled_field_model'))
+        this.note($r('app.string.port_model_enable'))
+      }
     }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     Column({space:10}){
       this.toggleField($r('app.string.scheduled_detail_enable_schedule_title'),this.task.enabled,(v:boolean)=>{this.task.enabled=v;})
