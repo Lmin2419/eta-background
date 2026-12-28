@@ -23,6 +23,11 @@
 - tools48-mcp-refresh.json 与 mcpSavedRefresh.test.ts 从停用的空目录进入，点击刷新工具，再次进入后核对列表。刷新不自动启用服务器和工具，断网保留旧目录。预览只用内存数据，未连接外部服务器。
 - tools48-mcp-add.json 与 mcpAdd.test.ts 在新增页切换不需要、令牌和浏览器授权。名称和地址在切换时保留，未选令牌时不发送已填的令牌。检查地址报错、取消后清空、发现工具、保存和重开。预览只在内存中发现示例目录，浏览器授权在正式应用使用系统入口。原生公开客户端的高级选项仅提供客户端 ID。
 
+## 浏览器调用与网页失败
+
+- browserContracts.test.ts 核对滚动后面的无效点击坐标会在第一步之前拒绝，审批和网页脚本均不触发。取消旧页面的读取时，停止余下操作，下一页仍能读取。
+- 同一文件覆盖主文档加载失败、迟到的旧页面与子资源报错、同网址重试。ArkWeb 回调只在当前主文档失败时显示提示，失败后的结束回调不会把错误页保存为最近站点。
+
 ## 原生接口异常
 
 - nativeToolErrors.test.ts 以离线替身触发 ArkWeb 导航、脚本、截图、像素释放，以及技能文件打开、读取、短读和关闭失败。核对错误不带文件 URI、脚本参数或网页正文，切换面板或旋转后不展示旧截图，关闭旧视图不会影响当前页面。模拟接口测试不替代手机上的真实浏览器和文件选择器。
@@ -56,7 +61,7 @@
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
 | browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
 | browser/BrowserEngine20Test | 待逐项核对 | toolRoundTrip.test.ts 可测网页打开、读取、输入、点击和网页截图。未等同设备 WebView 全套测试。 |
-| browser/BrowserMergeContractTest | browserActions.test.ts |  |
+| browser/BrowserMergeContractTest | browserActions.test.ts、browserContracts.test.ts | 核对八种单步的实际注册和逐步验参，拒绝批中再嵌套批。顶层采用独立的 browser_batch 接口。 |
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
 | browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
@@ -121,7 +126,6 @@
 
 ### browser/BrowserMergeContractTest
 
-- catalogActionsMatchEngineActionsAndBatchStaysTopLevelOnly
 - batchStepsAcceptSnapshotRefsAndNewEngineActions
 - selectorBasedSnapshotScriptsResolveOpenShadowPaths
 - companionPaneUsesChatAreaWidthSoTheDockedConversationListDoesNotSqueezeChat

@@ -63,6 +63,15 @@ export struct BrowserPanel {
       this.host.controller.loadUrl(this.url);
     }catch(_){this.failed=true;}
   }
+  private loadFailed(request:WebResourceRequest|undefined):void{
+    if(!request||!this.host.ready())return;
+    try{
+      if(!this.navigation.fail(request.getRequestUrl(),request.isMainFrame()))return;
+    }catch(_){return;}
+    this.host.invalidate();
+    this.loading=false;
+    this.failed=true;
+  }
   private loaded(url:string):void{
     if(!this.host.ready()||!url)return;
     try{
@@ -86,14 +95,17 @@ export struct BrowserPanel {
     Column(){
       Row(){
         this.icon($r('app.media.ic_rounded_arrow_back'),$r('app.string.browser_back'),'browser-back',()=>{
-          this.host.invalidate();if(this.host.controller.accessBackward())this.host.controller.backward();
+          this.host.invalidate();
+          try{if(this.host.controller.accessBackward())this.host.controller.backward();}
+          catch(_){this.failed=true;}
         })
         TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
           .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);this.failed=false;})
           .onSubmit(()=>this.open(this.url))
         Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').onClick(()=>this.open(this.url))
         this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
-          this.host.invalidate();this.host.controller.refresh();
+          this.host.invalidate();
+          try{this.host.controller.refresh();}catch(_){this.failed=true;}
         })
         this.icon($r('app.media.ic_rounded_close'),$r('app.string.browser_close_page'),'browser-close',this.onClose)
       }.width('100%')
@@ -129,9 +141,12 @@ export struct BrowserPanel {
         .onPageBegin((event)=>{
           if(this.host.ready()){
             this.navigation.begin(event?.url||'');
+            if(event?.url&&event.url!=='about:blank')this.failed=false;
             this.loading=true;this.host.invalidate();
           }
         })
+        .onErrorReceive((event)=>this.loadFailed(event?.request))
+        .onHttpErrorReceive((event)=>this.loadFailed(event?.request))
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch(()=>this.host.invalidate())
         // The SDK 26 Previewer has no onLoadIntercept method. Keep the URL

@@ -1,6 +1,7 @@
 // Ported from agent/browser/BrowserActionBatch.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import {RunControl,ToolResult} from '../../types';
+import {invalidBrowserArgument} from '../../browser';
 import {limitBrowserPayload} from './browserPayload';
 
 export interface PageStep extends Record<string,unknown> {action:string;}
@@ -18,7 +19,7 @@ export function pageSteps(value:unknown):PageStep[]{
     if(!actions.includes(step.action))return invalid();
     if(['click','type','fill'].includes(step.action)){
       if(!integer(step.node_id,0,7999)||typeof step.observation_id!=='string'||!step.observation_id.trim())return invalid();
-      if(step.action!=='click'&&typeof step.text!=='string')return invalid();
+      if(invalidBrowserArgument(step.action==='click'?'browser_click':'browser_input',step))return invalid();
     }
     if(step.action==='scroll'){
       if(typeof step.direction!=='string'||!['down','up'].includes(step.direction)||!integer(step.amount??600,1,2147483647))return invalid();

@@ -20,9 +20,18 @@ export class BrowserPanels<T> {
 }
 export class BrowserNavigation {
   private pending='';
-  begin(url:string):void{this.pending=url;}
+  private failed='';
+  begin(url:string):void{this.pending=url;this.failed='';}
+  fail(url:string,mainFrame:boolean):boolean{
+    if(!mainFrame||!url||url!==this.pending)return false;
+    this.pending='';
+    this.failed=url;
+    return true;
+  }
   end(url:string,current:string):boolean{
-    if(!url||url!==current||this.pending&&url!==this.pending)return false;
+    // ArkWeb can report onPageEnd for an error document. Never record it as
+    // a successful visit or let an earlier page replace the failed address.
+    if(!url||this.failed||url!==current||this.pending&&url!==this.pending)return false;
     this.pending='';
     return true;
   }
