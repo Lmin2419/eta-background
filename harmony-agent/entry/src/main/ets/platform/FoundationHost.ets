@@ -48,7 +48,7 @@ import { productTools, ApproveTool } from '../core/foundation/productTools';
 import { ChatTools } from '../core/foundation/chatTools';
 import { mcpChatTools } from '../core/eta/mcp/mcpChatTools';
 import { display, window } from '@kit.ArkUI';
-import { ConversationRepository } from '../core/conversations';
+import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS } from '../core/conversations';
 import { DraftRepository } from '../core/drafts';
 import { ImageStudioPort } from './pang/media/ImageStudioPort';
 import { ImageStudio } from '../core/pang/media/imageGen';
@@ -90,7 +90,7 @@ export class FoundationHost {
     const diagnostics = new DiagnosticLog(new DatabaseDocumentStorage(db, 'diagnostics'));
     this.diagnostics = diagnostics;
     const uuid = (): string => util.generateRandomUUID();
-    const chats = new ConversationRepository(new DatabaseConversationStorage(db, context.filesDir), uuid, Date.now, (): void => { this.controller?.changed(); }, 2);
+    const chats = new ConversationRepository(new DatabaseConversationStorage(db, context.filesDir), uuid, Date.now, (): void => { this.controller?.changed(); }, MAX_ACTIVE_CHAT_RUNS);
     const profiles = new ProfileRepository(new DatabaseProfileStorage(db, context.filesDir), new AssetSecretStorage(), uuid);
     this.runtimePreferences=new RuntimePreferencesRepository(new DatabaseDocumentStorage(db,'eta_runtime_preferences'),()=>this.controller?.changed());
     const drafts = new DraftRepository(new DatabaseDocumentStorage(db, 'drafts'));
