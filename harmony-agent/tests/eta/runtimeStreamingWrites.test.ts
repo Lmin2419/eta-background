@@ -11,6 +11,10 @@ import { CHUNK_CHARS } from '../../entry/src/main/ets/core/eta/storage/chunkedTe
 import type { SqlRow, SqlValue } from '../../entry/src/main/ets/core/eta/storage/sqlConversationDatabase';
 import { SqliteConversationConnection } from './support/sqliteConversationConnection';
 
+import { DraftRepository } from '../../entry/src/main/ets/core/drafts';
+import { ProfileRepository } from '../../entry/src/main/ets/core/profiles';
+import { FoundationController } from '../../entry/src/main/ets/core/foundation/controller';
+
 class MeasuredSql extends SqliteConversationConnection {
   bodyReads=0;
   chunks:number[]=[];
@@ -180,4 +184,74 @@ test('missing chunk, same-size replacement and shortening use the full value and
   const after=new MeasuredSql(path);
   try{assert.equal((await open(after)).get('c0')!.turns.at(-1)!.reply,short);}
   finally{after.close();}
+});
+
+test('a projected history page survives new streamed commits and releases earlier bodies when collapsed',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'pang-stream-view-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const path=join(root,'assistant.db');
+  await seed(path,500);
+  const sql=new MeasuredSql(path);
+  try{
+    const repo=await open(sql);
+    const scratch={read:async()=>'',write:async()=>{}};
+    const profiles=new ProfileRepository(scratch,{get:async()=>'',put:async()=>{},remove:async()=>{}},()=> 'p');
+    const controller=new FoundationController({chats:repo,profiles,drafts:new DraftRepository(scratch),
+      load:async()=>{},uuid:()=> 'test',transport:()=>{throw Error('no network');}});
+    await controller.initialize();
+    assert.equal(controller.snapshot().chat.rows[0].id,'t1872');
+    controller.pageHistory('c0',true);
+    assert.equal(controller.snapshot().chat.rows[0].id,'t1744');
+    await repo.begin('c0','下一问','demo','p','chat','active','',[],32000);
+    const initial=controller.snapshot().chat.rows;
+    assert.equal(initial.length,256);
+    assert.equal(initial.at(-1)!.id,'active');
+    const reply='答'.repeat(100000);
+    await repo.progress('c0','active',reply);
+    assert.equal(controller.snapshot().chat.rows.at(-1)!.reply,reply);
+    sql.reset();
+    let elapsed=0;
+    for(let i=0;i<12;i++){
+      const text=reply+i;
+      await repo.progress('c0','active',text);
+      const start=performance.now();
+      const chat=controller.snapshot().chat;
+      elapsed+=performance.now()-start;
+      assert.equal(chat.rows.length,256);
+      assert.equal(chat.rows[0].reply,'文'.repeat(1000)+'1745');
+      assert.equal(chat.rows.at(-1)!.reply,text);
+    }
+    t.diagnostic('SQLite 12 projected updates: body reads='+sql.bodyReads+' total projection ms='+elapsed.toFixed(1));
+    assert.equal(sql.bodyReads,0);
+    sql.failCommit=true;
+    await assert.rejects(repo.progress('c0','active','未提交'),/Injected commit failure/);
+    sql.failCommit=false;
+    assert.equal(controller.snapshot().chat.rows.at(-1)!.reply,reply+'11');
+    const separate=repo.get('c0',true)!;
+    separate.turns[1745].reply='视图外部修改';
+    await repo.finish('c0','active','completed',reply+'完成');
+    assert.equal(controller.snapshot().chat.rows[0].reply,'文'.repeat(1000)+'1745');
+    assert.equal(sql.bodyReads,0);
+    assert.equal(controller.snapshot().chat.rows.at(-1)!.reply,reply+'完成');
+    controller.pageHistory('c0',false);
+    assert.equal(controller.snapshot().chat.rows.length,128);
+    sql.reset();
+    controller.pageHistory('c0',true);
+    assert.equal(controller.snapshot().chat.rows.length,256);
+    assert.ok(sql.bodyReads>0);
+    await repo.select('c1');
+    assert.equal(controller.snapshot().chat.rows.length,1);
+    await repo.select('c0');
+    assert.equal(controller.snapshot().chat.rows.length,128);
+    assert.equal(controller.snapshot().chat.rows.at(-1)!.reply,reply+'完成');
+    // Restoring a different conversation with the same IDs must never
+    // revive the previous in-memory view.
+    const replacement=repo.get('c1')!;
+    replacement.id='c0';
+    replacement.turns[0].id='active';
+    replacement.turns[0].reply='备份中的同名轮次';
+    repo.acceptDocument({version:1,selectedId:'c0',conversations:[replacement]});
+    const restored=controller.snapshot().chat.rows;
+    assert.equal(restored.length,1);
+    assert.equal(restored[0].reply,'备份中的同名轮次');
+  }finally{sql.close();}
 });

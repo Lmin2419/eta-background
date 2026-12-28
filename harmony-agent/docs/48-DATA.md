@@ -244,3 +244,22 @@ Android long IDs import, selection, project, model, checkpoint and image OK
 测试另有表情跨块、推理和回复同时追加、提交失败再试、重开核对、损坏一块后从完整的运行态内容重写。首版优化在普通短文本替换时也复用了相同的轮次元数据，导致原有第 153 行断连注入没有触发。随后将复用限定到核对过的长文本分块追加，普通替换保留完整提交，另加修订时必须写回轮次元数据的断言。
 
 按相同的 50 次追加回归，修正短文本写入后为 407.7 毫秒、0 次整份分块删除、50 个写入块、258,225 个字节。联跑 `tests/eta/{runtimeConversations,runtimeStreamingWrites,runtimePagedEdit,conversationSqlMigration,conversationStorageBoundaries,agentConversationStore}.test.ts`、`tests/pang/chat/selectedDeletion.test.ts` 和 `tests/pang/data/{androidBackup,platformBackupResources}.test.ts`，108 项全过，包含原断连测试。字节边界的 `fa03f4270` 云端 [52286641197](https://github.com/Lmin2419/eta-background/actions/runs/52286641197) 也已全绿。
+
+## 上翻后连续保存，首页是否重复读正文
+
+在 `709ae67db` 确认了另一处开销。初次呈现时，首页只访问当前窗口内的正文。但只要保存一条新进度，`FoundationController.currentChat()` 就会根据新修订号重新复制 2,000 轮的元数据和读取器，之前在 UI 中已读出的字符串随之丢失。上翻一页展示 256 轮时，需要约五页消息，超过最近三页的数据库缓存。下一次更新会重读全部五页。
+
+改后每个打开的历史窗口只持有一份读取器，按仓库的轮次对象复用未变视图。编辑或修订时仓库替换对应的轮次对象，已变轮次无法命中旧副本。切换会话或收回上翻记录时丢弃读取器。编辑、重试、导出及普通 `get()` 仍使用独立副本。
+
+对同一个测试场景，依次运行三次旧版和三次新版。每次重新建库并关闭后重开，从首页首批 128 轮上翻一页，以 32,000 的上下文窗口发起新一轮，写入 10 万字回复。此后每次保存进度都重新生成首页，连续 12 次检查前方旧消息和当前回复。计时只覆盖 `controller.snapshot()`，没有把建库、提交、ArkUI 画面绘制或模型执行计入。以下是共享主机上的 Node 与 SQLite 观测值。
+
+| 版本 | 三次各自读正文页数 | 12 次生成首页状态的合计毫秒 | 中位数 |
+| --- | --- | --- | ---: |
+| `709ae67db` | 60、60、60 | 2584.1、2255.6、2534.6 | 2534.6 |
+| 复用当前窗口未变的轮次 | 0、0、0 | 254.0、258.9、360.7 | 258.9 |
+
+这里没有更改模型上下文范围。未设上下文窗口且需要回放全部记录时，模型仍需读所选会话的历史。首开仍为每轮保留元数据、工具记录和简短预览。上述 0 页只指这 12 次进度更新额外访问的正文，不包括打开会话、上翻和发送时的读取。
+
+使用 `node --import tsx --test --test-concurrency=1 tests/eta/{runtimeConversations,runtimeStreamingWrites,runtimePagedEdit}.test.ts tests/pang/chat/{chatToolSteps,conversationPane,failedNoticeRetry,selectedDeletion,selectionLocale,selectionText,selectionViewport}.test.ts`，45 项全过。新回归另查了提交失败、独立视图改动、结束回复、收回上翻记录再上翻、切换后重开以及恢复同名会话和轮次。那次 12 次更新额外读取 0 页，耗时 245.7 毫秒。
+
+云端第 52290489885 次检查发现，展示缓存直接访问仓库内部状态，绕过了仓库的 `get()` 入口。原有 `chatPaging47.test.ts` 要求重命名和恢复后分别重新读取一次。现在每次内容版本变化仍经过 `get()`，只让同一展示窗口复用未变化的轮次。这个测试和 `tests/eta/{*runtime*,*Runtime*}.test.ts` 共同执行，48 项通过。此轮 12 次更新的额外正文读取为 0 页，共 168.6 毫秒。连续 50 次追加绑定 258,225 字节，正文读取和删除均为 0。
