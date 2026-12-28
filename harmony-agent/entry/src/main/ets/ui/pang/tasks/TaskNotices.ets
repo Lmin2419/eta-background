@@ -1,0 +1,45 @@
+import { ScheduleNotice, scheduleNotice, historyNotice } from '../../../core/pang/tasks/scheduleNotice';
+import { TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
+
+function label(issue:ScheduleNotice):Resource{
+  switch(issue){
+    case 'availability':return $r('app.string.port_task_missing');
+    case 'removed':return $r('app.string.port_task_removed');
+    case 'name_prompt':return $r('app.string.pang_scheduled_missing_fields');
+    case 'model':return $r('app.string.port_task_add_model');
+    case 'date':return $r('app.string.pang_reminder_invalid_time');
+    case 'future':return $r('app.string.pang_reminder_past');
+    case 'rejected':return $r('app.string.pang_reminder_rejected');
+    case 'permission':return $r('app.string.pang_reminder_disabled');
+    case 'load':return $r('app.string.pang_task_issue_load');
+    case 'interrupted':return $r('app.string.pang_task_issue_interrupted');
+    case 'cancel_alarm':return $r('app.string.pang_task_issue_cancel_alarm');
+    case 'create_alarm':return $r('app.string.pang_task_issue_create_alarm');
+    case 'no_alarm':return $r('app.string.pang_task_issue_no_alarm');
+    case 'stop_first':return $r('app.string.pang_task_issue_stop_first');
+    case 'timeout':return $r('app.string.pang_task_issue_timeout');
+    case 'next':return $r('app.string.pang_task_issue_next');
+    case 'save':return $r('app.string.pang_task_issue_save');
+    case 'time':return $r('app.string.pang_task_issue_time');
+    case 'cron':return $r('app.string.pang_task_issue_cron');
+    case 'cron_range':return $r('app.string.pang_task_issue_cron_range');
+    case 'cron_fields':return $r('app.string.pang_task_issue_cron_fields');
+    case 'quiet':return $r('app.string.pang_task_issue_quiet');
+    case 'interval':return $r('app.string.pang_task_issue_interval');
+    case 'day':return $r('app.string.pang_task_issue_day');
+    case 'missing_link':return $r('app.string.pang_task_issue_missing_link');
+    case 'cycle':return $r('app.string.pang_task_issue_cycle');
+    case 'length':return $r('app.string.pang_task_issue_length');
+    case 'run_interrupted':return $r('app.string.pang_task_issue_run_interrupted');
+    case 'run_skipped':return $r('app.string.pang_task_issue_run_skipped');
+    case 'run_timeout':return $r('app.string.pang_task_issue_run_timeout');
+    case 'run_stopped':return $r('app.string.pang_task_issue_run_stopped');
+    case 'run_error':return $r('app.string.pang_task_issue_run_error');
+    default:return $r('app.string.pang_task_issue_save');
+  }
+}
+export function schedulerWarning(message:string):Resource{return label(scheduleNotice(message));}
+export function taskRecordText(record:TaskRecord):ResourceStr{
+  const notice=historyNotice(record);
+  return notice?label(notice):record.output||record.summary;
+}

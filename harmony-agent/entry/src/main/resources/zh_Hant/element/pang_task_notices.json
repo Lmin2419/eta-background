@@ -1,0 +1,100 @@
+{
+  "string": [
+    {
+      "name": "pang_task_issue_load",
+      "value": "任務記錄載入失敗，請重新啟動"
+    },
+    {
+      "name": "pang_task_issue_interrupted",
+      "value": "任務儲存失敗，未繼續執行"
+    },
+    {
+      "name": "pang_task_issue_cancel_alarm",
+      "value": "未能撤銷舊系統提醒，請檢查系統通知"
+    },
+    {
+      "name": "pang_task_issue_create_alarm",
+      "value": "下次系統提醒設定失敗，請檢查通知權限"
+    },
+    {
+      "name": "pang_task_issue_no_alarm",
+      "value": "此環境不支援系統提醒"
+    },
+    {
+      "name": "pang_task_issue_stop_first",
+      "value": "請先停止任務"
+    },
+    {
+      "name": "pang_task_issue_timeout",
+      "value": "最長執行時間為 30 至 1800 秒"
+    },
+    {
+      "name": "pang_task_issue_next",
+      "value": "沒有未來的執行時間，請檢查日期與勿擾時段"
+    },
+    {
+      "name": "pang_task_issue_save",
+      "value": "任務儲存失敗"
+    },
+    {
+      "name": "pang_task_issue_time",
+      "value": "時間請填 00:00 到 23:59"
+    },
+    {
+      "name": "pang_task_issue_cron",
+      "value": "Cron 欄位無效"
+    },
+    {
+      "name": "pang_task_issue_cron_range",
+      "value": "Cron 欄位超出範圍"
+    },
+    {
+      "name": "pang_task_issue_cron_fields",
+      "value": "Cron 需要 5 段，按分、時、日、月、週填寫"
+    },
+    {
+      "name": "pang_task_issue_quiet",
+      "value": "請檢查勿擾時間和補跑視窗（5 至 1440 分鐘）"
+    },
+    {
+      "name": "pang_task_issue_interval",
+      "value": "間隔須為 5 至 10080 分鐘"
+    },
+    {
+      "name": "pang_task_issue_day",
+      "value": "請至少選擇一天"
+    },
+    {
+      "name": "pang_task_issue_missing_link",
+      "value": "後續任務已刪除"
+    },
+    {
+      "name": "pang_task_issue_cycle",
+      "value": "不能讓任務循環執行"
+    },
+    {
+      "name": "pang_task_issue_length",
+      "value": "一條任務鏈最多 5 步"
+    },
+    {
+      "name": "pang_task_issue_run_interrupted",
+      "value": "上次執行被中斷，未重複執行"
+    },
+    {
+      "name": "pang_task_issue_run_skipped",
+      "value": "錯過補跑視窗或處於勿擾時段"
+    },
+    {
+      "name": "pang_task_issue_run_timeout",
+      "value": "執行逾時"
+    },
+    {
+      "name": "pang_task_issue_run_stopped",
+      "value": "執行已停止"
+    },
+    {
+      "name": "pang_task_issue_run_error",
+      "value": "任務執行失敗，請檢查模型、金鑰和網路"
+    }
+  ]
+}

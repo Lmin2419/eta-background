@@ -3,7 +3,9 @@
 import { FoundationController } from '../../../core/foundation/controller';
 import { ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
 import { Schedule, triggers, dateLabel, timeLabel, parseTime, parseDateTime } from '../../../core/pang/tasks/schedule';
+import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { PangShapes as R, PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
+import { schedulerWarning,taskRecordText } from './TaskNotices';
 import { PersonalReminderBox } from './PersonalReminderBox';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
@@ -29,12 +31,16 @@ export struct ScheduledPages{
   @State private windowMinutes:string='180';
   @State private error:ResourceStr='';
   @State private busy:boolean=false;
+  @State private dismissedNotice:string='';
   @State private models:ModelOption[]=[];
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     const service=this.controller?.ports.scheduled;
     if(!service){this.error=$r('app.string.port_task_missing');return;}
-    this.unsubscribe=service.observe(()=>{this.data=service.snapshot();});
+    this.unsubscribe=service.observe(()=>{
+      this.data=service.snapshot();
+      if(this.data.error!==this.dismissedNotice)this.dismissedNotice='';
+    });
     if(this.name!=='ScheduledTaskEditor')return;
     const profiles=this.controller?.ports.profiles.document;
     const options:ModelOption[]=[];
@@ -121,13 +127,13 @@ export struct ScheduledPages{
       this.task.timeout=Number(this.timeout);this.task.schedule=this.plan;
       await this.controller.ports.scheduled.save(this.task);
       if(this.unsubscribe)this.controller.back();
-    }catch(e){this.error=(e as Error).message;}
+    }catch(e){this.error=schedulerWarning(e instanceof Error?e.message:'');}
     finally{this.busy=false;}
   }
   private async toggle(task:ScheduledTask,on:boolean):Promise<void>{
     if(this.busy)return;this.busy=true;this.error='';
     try{await this.controller?.ports.scheduled?.toggle(task.id,on);}
-    catch(e){this.error=(e as Error).message;}finally{this.busy=false;}
+    catch(e){this.error=schedulerWarning(e instanceof Error?e.message:'');}finally{this.busy=false;}
   }
   private async remove():Promise<void>{
     this.busy=true;
@@ -146,8 +152,20 @@ export struct ScheduledPages{
     Text(value).fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).fontColor($r('app.color.pang_text_secondary')).width('100%')
   }
   @Builder private warning(){
-    if(this.error||this.data.error){
-      Text(this.error||this.data.error).fontSize(T.Subhead).fontColor($r('app.color.miuix_error')).width('100%').id('scheduled-error')
+    // Keep the fields under the user's fingers stationary, even after a failed
+    // save at the bottom of a long editor. This slot is outside the Scroll.
+    if(this.error!==''||(this.data.error!==''&&this.data.error!==this.dismissedNotice)){
+      Column(){
+        Row({space:G.Sm}){
+          Text(this.error||schedulerWarning(this.data.error)).fontSize(T.Subhead).fontColor($r('app.color.miuix_error')).layoutWeight(1).id('scheduled-error')
+          Button({type:ButtonType.Circle}){
+            Image($r('app.media.ic_rounded_close')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
+          }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+            .accessibilityText($r('app.string.action_close')).id('scheduled-error-close')
+            .onClick(()=>{this.error='';this.dismissedNotice=this.data.error;})
+        }.width('100%').constraintSize({maxWidth:G.ConversationMaxWidth}).padding({left:G.Lg,right:G.Xs,top:G.Xs,bottom:G.Xs})
+          .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md)
+      }.width('100%').height('100%').justifyContent(FlexAlign.End).padding({left:G.Lg,right:G.Lg,bottom:G.Lg})
     }
   }
   @Builder private limitations(){
@@ -160,7 +178,10 @@ export struct ScheduledPages{
         this.note(this.scheduleTitle(task))
         this.note(this.next(task))
       }.layoutWeight(1).onClick(()=>this.controller?.openLinePage('ScheduledTaskDetail',task.id))
-      Toggle({type:ToggleType.Switch,isOn:task.enabled}).accessibilityText(task.name).constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget}).enabled(!this.busy&&this.data.active!==task.id)
+      Toggle({type:ToggleType.Switch,isOn:task.enabled}).accessibilityText(task.name)
+        .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
+        .width(C.SwitchWidth).height(C.SwitchHeight).backgroundColor($r('app.color.miuix_secondary_variant'))
+        .responseRegion({x:(C.SwitchWidth-G.MinTouchTarget)/2,y:(C.SwitchHeight-G.MinTouchTarget)/2,width:G.MinTouchTarget,height:G.MinTouchTarget}).enabled(!this.busy&&this.data.active!==task.id)
         .onChange((v:boolean)=>{void this.toggle(task,v);})
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
   }
@@ -178,7 +199,7 @@ export struct ScheduledPages{
   @Builder private record(r:TaskRecord){
     Column({space:8}){
       this.note(this.status(r))
-      if(r.output||r.summary){Text(r.output||r.summary).fontSize(T.Callout).width('100%').copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_primary'))}
+      if(r.output||r.summary){Text(taskRecordText(r)).fontSize(T.Callout).width('100%').copyOption(CopyOptions.InApp).fontColor($r('app.color.pang_text_primary'))}
     }.width('100%').padding(G.Lg).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
       .margin({bottom:G.Lg})
   }
@@ -252,20 +273,24 @@ export struct ScheduledPages{
         .enabled(!this.busy&&this.data.active!==t.id).onClick(()=>this.confirmRemove(t))
     }.padding({left:G.Lg,right:G.Lg,bottom:G.Lg}).width('100%')
   }
-  @Builder private toggleField(title:ResourceStr,value:boolean,change:(v:boolean)=>void){
+  @Builder private toggleField(title:Resource,value:boolean,change:(v:boolean)=>void){
     Row(){
       Text(title).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-      Toggle({type:ToggleType.Switch,isOn:value}).onChange(change)
-    }.width('100%').height(48)
+      Toggle({type:ToggleType.Switch,isOn:value}).accessibilityText(title)
+        .selectedColor($r('app.color.eta_settings_primary')).switchPointColor($r('app.color.miuix_on_primary'))
+        .width(C.SwitchWidth).height(C.SwitchHeight).backgroundColor($r('app.color.miuix_secondary_variant'))
+        .responseRegion({x:(C.SwitchWidth-G.MinTouchTarget)/2,y:(C.SwitchHeight-G.MinTouchTarget)/2,width:G.MinTouchTarget,height:G.MinTouchTarget})
+        .onChange(change)
+    }.width('100%').constraintSize({minHeight:G.MinTouchTarget})
   }
   @Builder private editor(){
     Column({space:10}){
       this.label($r('app.string.scheduled_editor_name_label'))
       TextInput({text:this.task.name,placeholder:$r('app.string.scheduled_editor_name_label')}).maxLength(80).id('scheduled-name').accessibilityText($r('app.string.scheduled_editor_name_label'))
-        .onChange((v:string)=>{this.task.name=v;})
+        .onChange((v:string)=>{this.task.name=v;this.error='';})
       this.label($r('app.string.scheduled_field_prompt'))
       TextArea({text:this.task.prompt,placeholder:$r('app.string.scheduled_ed_prompt_label')}).height(100).maxLength(8000).id('scheduled-prompt').accessibilityText($r('app.string.scheduled_field_prompt'))
-        .onChange((v:string)=>{this.task.prompt=v;})
+        .onChange((v:string)=>{this.task.prompt=v;this.error='';})
       this.label($r('app.string.scheduled_field_model'))
       if(this.models.length){
         Select(this.models.map((m:ModelOption):SelectOption=>{return {value:m.label};}))
@@ -348,7 +373,6 @@ export struct ScheduledPages{
   }
   @Builder private body(){
     Column(){
-      this.warning()
       Column({space:this.name==='ScheduledTaskDetail'?0:G.Md}){
           if(this.name==='ScheduledTasks'){this.list()}
           else if(this.name==='ScheduledTaskEditor'){this.editor()}
@@ -364,6 +388,6 @@ export struct ScheduledPages{
   build(){
     MiuixScaffoldPage({title:this.name==='ScheduledTasks'?$r('app.string.route_scheduled_tasks'):this.name==='ScheduledTaskDetail'?this.current()?.name||$r('app.string.route_scheduled_task_detail'):
       this.argument?$r('app.string.route_scheduled_task_edit'):$r('app.string.route_scheduled_task_new'),compactTitle:this.name==='ScheduledTaskDetail',pageColor:$r('app.color.pang_grouped_canvas'),
-      onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();}})
+      onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();},overlayContent:()=>{this.warning();}})
   }
 }

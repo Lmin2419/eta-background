@@ -44,6 +44,21 @@
       "screenshot": "empty-editor-validation"
     },
     {
+      "tap": {
+        "id": "scheduled-error-close"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "scheduled-error"
+      }
+    },
+    {
+      "expect": {
+        "id": "scheduled-name"
+      }
+    },
+    {
       "back": true
     },
     {
