@@ -1,6 +1,7 @@
 // Ported from ui/screens/desktop/DesktopBridgeSettingsScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { pasteboard } from '@kit.BasicServicesKit';
+import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { desktopPair } from '../../../core/pang/desktop/desktopSocket';
 import { manualPair } from '../../../core/pang/desktop/manualPair';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
@@ -21,7 +22,7 @@ export struct DesktopPairingCard {
   }
   aboutToDisappear():void{this.clear();}
   private edited():void{this.version++;this.error='';}
-  private toggleManual():void{this.clear();this.manual=!this.manual;}
+  private toggleManual():void{hideKeyboard(this.getUIContext());this.clear();this.manual=!this.manual;}
   private ready():boolean{
     return !this.loading&&(this.manual?!!(this.address.trim()&&this.pin.trim()&&this.token.trim()):!!this.code.trim());
   }
@@ -33,6 +34,7 @@ export struct DesktopPairingCard {
     if(await this.submit(code)&&version===this.version){this.clear();this.manual=false;}
   }
   private enter():void{
+    hideKeyboard(this.getUIContext());
     if(!this.manual){void this.pair(this.code);return;}
     const result=manualPair(this.address,this.pin,this.token);
     if(result.error==='address')this.error=$r('app.string.desktop_address_invalid');
@@ -43,6 +45,7 @@ export struct DesktopPairingCard {
   private async paste(result:PasteButtonOnClickResult):Promise<void>{
     if(this.loading)return;
     if(result!==PasteButtonOnClickResult.SUCCESS){this.error=$r('app.string.pang_desktop_paste_failed');return;}
+    hideKeyboard(this.getUIContext());
     const version=++this.version;
     try{
       const text=(await pasteboard.getSystemPasteboard().getData()).getPrimaryText();
