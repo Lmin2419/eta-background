@@ -41,10 +41,14 @@ export class ImageStudioPort implements ImagePort {
       if(wire.edit){
         wire.headers['Content-Type']='multipart/form-data';options.multiFormDataList=await this.edit(wire);
       }else options.extraData=JSON.stringify(wire.body);
+      // Preparing multipart data yields to the UI and can race a stop action.
+      if(this.active!==req)throw Error('image request cancelled');
       const response=await req.request(wire.url,options);
+      if(this.active!==req)throw Error('image request cancelled');
       if(response.responseCode!==200)throw Error('image request failed');
       return response.result as string;
-    }finally{if(this.active===req){req.destroy();this.active=undefined;}}
+    }catch(_){throw Error('image request failed');}
+    finally{if(this.active===req){req.destroy();this.active=undefined;}}
   }
   async download(url:string):Promise<string>{
     if(deviceInfo.sdkApiVersion<23||!validImageDownload(url))throw Error('invalid url');
@@ -53,30 +57,46 @@ export class ImageStudioPort implements ImagePort {
       const response=await req.request(url,{method:http.RequestMethod.GET,header:{Accept:'image/*'},
         usingCache:false,maxRedirects:0,maxLimit:MAX_BYTES,connectTimeout:15000,readTimeout:60000,
         expectDataType:http.HttpDataType.ARRAY_BUFFER});
-      if(response.responseCode!==200)throw Error('download failed');
+      if(this.active!==req||response.responseCode!==200)throw Error('download failed');
       return await new util.Base64Helper().encodeToString(new Uint8Array(response.result as ArrayBuffer));
-    }finally{if(this.active===req){req.destroy();this.active=undefined;}}
+    }catch(_){throw Error('download failed');}
+    finally{if(this.active===req){req.destroy();this.active=undefined;}}
   }
   private async write(path:string,bytes:ArrayBuffer):Promise<void>{
-    const file=await fs.open(path,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
     try{
-      let offset=0;while(offset<bytes.byteLength){
-        const count=await fs.write(file.fd,bytes.slice(offset));
-        if(count<=0)throw Error('image write failed');
-        offset+=count;
-      }
-      await fs.fsync(file.fd);
-    }finally{await fs.close(file);}
+      const mode=fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC;
+      const file=await fs.open(path,path.startsWith('file://')?mode:mode|fs.OpenMode.NOFOLLOW);
+      try{
+        let offset=0;
+        while(offset<bytes.byteLength){
+          const count=await fs.write(file.fd,bytes.slice(offset));
+          if(count<=0||count>bytes.byteLength-offset)throw Error('image write failed');
+          offset+=count;
+        }
+        await fs.fsync(file.fd);
+      }finally{await fs.close(file);}
+    }catch(_){throw Error('image write failed');}
   }
   private async read(id:string):Promise<ArrayBuffer>{
-    const file=await fs.open(this.path(id),fs.OpenMode.READ_ONLY);
     try{
-      const stat=await fs.stat(file.fd);
-      if(!stat.isFile()||!stat.size||stat.size>MAX_BYTES*2)throw Error('invalid file');
-      const bytes=new ArrayBuffer(stat.size);
-      if(await fs.read(file.fd,bytes)!==stat.size)throw Error('image read failed');
-      return bytes;
-    }finally{await fs.close(file);}
+      const file=await fs.open(this.path(id),fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+      try{
+        const stat=await fs.stat(file.fd);
+        if(!stat.isFile()||stat.size<=0||stat.size>MAX_BYTES*2)throw Error('invalid file');
+        const bytes=new Uint8Array(stat.size);
+        const chunk=new ArrayBuffer(Math.min(stat.size,256*1024));
+        let offset=0;
+        while(offset<stat.size){
+          const n=await fs.read(file.fd,chunk);
+          if(n<=0||n>stat.size-offset)throw Error('image read failed');
+          bytes.set(new Uint8Array(chunk,0,n),offset);
+          offset+=n;
+        }
+        // Never export a prefix if the file changed between stat and the last read.
+        if(await fs.read(file.fd,chunk)!==0)throw Error('image changed');
+        return bytes.buffer as ArrayBuffer;
+      }finally{await fs.close(file);}
+    }catch(_){throw Error('image read failed');}
   }
   async save(id:string,data:string):Promise<image.Size>{
     if(data.length>Math.ceil(MAX_BYTES/3)*4)throw Error('image too large');
@@ -98,7 +118,8 @@ export class ImageStudioPort implements ImagePort {
         }finally{await packer.release();}
       }finally{await pixels.release();}
       return size;
-    }finally{await source.release();}
+    }catch(_){throw Error('image save failed');}
+    finally{await source.release();}
   }
   async prepareReference(url:string):Promise<string>{
     const helper=new util.Base64Helper();
@@ -122,12 +143,16 @@ export class ImageStudioPort implements ImagePort {
         }
         throw Error('reference too large');
       }finally{await pixels.release();}
-    }finally{await source.release();}
+    }catch(_){throw Error('image reference failed');}
+    finally{await source.release();}
   }
   async reference(id:string):Promise<string>{
     return 'data:image/png;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(await this.read(id)));
   }
-  async remove(id:string):Promise<void>{await fs.unlink(this.path(id));}
+  async remove(id:string):Promise<void>{
+    try{await fs.unlink(this.path(id));}
+    catch(_){throw Error('image removal failed');}
+  }
   async export(id:string):Promise<boolean>{
     const uris=await new picker.DocumentViewPicker(this.context).save({newFileNames:['PANG-'+id+'.png'],fileSuffixChoices:['PNG|.png']});
     if(!uris?.length)return false;
