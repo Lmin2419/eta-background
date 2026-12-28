@@ -26,6 +26,7 @@
 
 ## 浏览器调用与网页失败
 
+- browserProgress.test.ts 按安卓 progressCallbacksCannotFinishOrRestartMainPageLoading 覆盖进度到 100 和回退，只有主文档完成、失败或用户点击停止才结束加载。停止后迟到的回调不会记为访问成功，原生停止失败可重试。
 - tools48-browser-back.json 按安卓 ui/screens/browser/BrowserBarLayoutTest 的返回行为核对外屏，检查空白页和地址报错后的返回都能退出浏览器。有历史时仍优先返回上一页。地址输入框留足 48vp 触控高度。
 - tools48-browser-companion.json 验证聊天区剩余宽度足够时，浏览器在右边打开。按安卓 AgentChatBody 的计算，聊天区小于 840vp 时改用输入框上方布局。开关、错误提示和关闭后重开从同一个首页进入。
 - browserContracts.test.ts 核对滚动后面的无效点击坐标会在第一步之前拒绝，审批和网页脚本均不触发。取消旧页面的读取时，停止余下操作，下一页仍能读取。
@@ -69,7 +70,7 @@
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
 | browser/BrowserScreenshotTest | browserPanelState.test.ts、browserAwait.test.ts、nativeToolErrors.test.ts | 真实等待 8 秒超时，网页继续加载，不重放动作。折叠瞬间若画布宽高四舍五入为 0，保留原视口，不用无效尺寸截图。 |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
-| browser/BrowserSessionRegistryTest | browserPanelState.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
+| browser/BrowserSessionRegistryTest | browserPanelState.test.ts、browserProgress.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
 | skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
 | skill/PublicGitHubSkillSourceTest | publicGitHubSkillSource.test.ts | 公开来源用合成响应验证。仅启用 skill-installer 后经确认读取，固定提交，压缩包只在内存中复核，不使用账号。遇到限流直接告知等待时间，不再走其他下载通道。 |
 | skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts、skillTransfer.test.ts | 已测本地包审核、重开、离线链接分享、带资源的安装包转存和导入。 |
@@ -146,7 +147,6 @@
 - deletionWaitsForTheRunAndAttachedPageToRelease
 - attachingAnOffscreenPageRestoresWindowRenderingWithoutReplacingThePage
 - resettingOnePageKeepsOtherPagesCookiesAndSharedCache
-- progressCallbacksCannotFinishOrRestartMainPageLoading
 - cancellingAnAgentWaitingForThePageLockDoesNotExecuteItsAction
 - globalClearingInterruptsNavigationAndResetsEveryPageAndCookie
 - navigationTotalDeadlineStopsOwnedLoadWithoutReplayingIt
