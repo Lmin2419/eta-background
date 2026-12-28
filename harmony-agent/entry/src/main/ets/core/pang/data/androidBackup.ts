@@ -46,6 +46,7 @@ export interface BackupPlan {
 }
 export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; preserveMemory?:boolean; roles?:string; subagents?:ChildSettings;}
 export interface BackupPort {
+  protectedExport?:boolean;
   choose():Promise<Uint8Array|null>;
   open?(bytes:Uint8Array,password:string):Promise<string>;
   preview?(bytes:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>;

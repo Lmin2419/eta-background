@@ -38,5 +38,21 @@
   {
     "file": "local-import-subset-preview.json",
     "page": "pages/PangLocalLibraryPreview"
+  },
+  {
+    "file": "data48-backup-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data48-image-settings-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data48-attachment-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data48-gallery-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

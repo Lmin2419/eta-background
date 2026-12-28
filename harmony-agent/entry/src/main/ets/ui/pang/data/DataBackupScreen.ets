@@ -226,6 +226,7 @@ export struct DataBackupScreen {
       Button($r('app.string.action_cancel')).layoutWeight(1).onClick(()=>this.back())
       Button(this.section==='plain'||this.section==='protect'?$r('app.string.action_export'):this.section==='unlock'?$r('app.string.action_confirm'):$r('app.string.action_import'))
         .layoutWeight(1).id('pang-backup-accept').enabled(!!this.controller?.ports.backup&&
+          (this.section!=='protect'||this.controller?.ports.backup?.protectedExport!==false)&&
           (this.section==='confirm'||this.section==='plain'||(this.password.length>0&&(this.section==='unlock'||this.password===this.repeat))))
         .onClick(()=>{if(this.section==='unlock')void this.inspect(false);else void this.commit();})
     }
