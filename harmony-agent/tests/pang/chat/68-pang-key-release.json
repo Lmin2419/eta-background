@@ -1,0 +1,14 @@
+{
+  "name": "68-pang-key-release",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {"waitFor": {"id": "eta-composer"}, "timeout": 20},
+    {"tap": {"id": "eta-composer"}, "expectChange": false},
+    {"type": "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz", "delay": 0.03},
+    {"expect": {"id": "eta-composer", "text": "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"}},
+    {"key": "End"},
+    {"type": ":foo_bar"},
+    {"expect": {"id": "eta-composer", "text": "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz:foo_bar"}},
+    {"screenshot": "released-keys"}
+  ]
+}

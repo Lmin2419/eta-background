@@ -20,3 +20,37 @@ extern "C" bool preview_execute(void* vm, const unsigned char* data, int size, c
     }
     return original(vm, data, size, path, merged);
 }
+
+// SDK 26's Linux KeyboardHelper opens an X display for every CapsLock/NumLock
+// query and never closes it. After ~64 letters Xvfb rejects new clients and
+// the previewer interprets the error (-1) as an active CapsLock. Use the same
+// XKB indicator lookup, sharing one display per input thread. Shift and all
+// actual key presses still go through the SDK. libide_util already links X11.
+struct _XDisplay;
+struct _XkbIndicatorMapRec;
+extern "C" {
+_XDisplay* XOpenDisplay(const char*);
+int XCloseDisplay(_XDisplay*);
+unsigned long XInternAtom(_XDisplay*, const char*, int);
+int XkbGetNamedIndicator(_XDisplay*, unsigned long, int*, int*, _XkbIndicatorMapRec*, int*);
+}
+namespace {
+struct KeyboardDisplay {
+    _XDisplay* display = XOpenDisplay(nullptr);
+    ~KeyboardDisplay() { if (display) XCloseDisplay(display); }
+};
+}
+class KeyboardHelper {
+public:
+    static short GetKeyStateByKeyName(const std::string& key);
+};
+short KeyboardHelper::GetKeyStateByKeyName(const std::string& key) {
+    const char* indicator = key == "CapsLock" ? "Caps Lock" : key == "NumLock" ? "Num Lock" : nullptr;
+    if (!indicator) return -1;
+    static thread_local KeyboardDisplay keyboard;
+    if (!keyboard.display) return -1;
+    const auto atom = XInternAtom(keyboard.display, indicator, 0);
+    int state = 0;
+    XkbGetNamedIndicator(keyboard.display, atom, nullptr, &state, nullptr, nullptr);
+    return state != 0;
+}

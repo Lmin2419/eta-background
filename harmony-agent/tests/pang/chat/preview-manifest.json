@@ -42,5 +42,9 @@
   {
     "file": "67-pang-compact.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "68-pang-key-release.json",
+    "page": "pages/FoundationPreview"
   }
 ]
