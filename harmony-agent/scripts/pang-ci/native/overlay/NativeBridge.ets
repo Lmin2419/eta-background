@@ -7,6 +7,8 @@ import { fileIo } from '@kit.CoreFileKit';
 import { i18n } from '@kit.LocalizationKit';
 import { relationalStore } from '@kit.ArkData';
 
+import { wordPreviewBase64 } from '../core/pang/media/wordPreviewFixture';
+
 export class NativeBridge {
   static seed: boolean = true;
   static old: boolean = false;
@@ -55,8 +57,8 @@ export class NativeBridge {
     fileIo.mkdirSync(directory, true);
     const alias = '00000000-0000-4000-8000-00000000000';
     const readme = alias + '1.txt', missing = alias + '2.txt', preview = alias + '3.png', broken = alias + '4.txt';
-    const save = (name: string, bytes: Uint8Array): void => {
-      const file = fileIo.openSync(directory + '/' + name,
+    const save = (name: string, bytes: Uint8Array, folder: string = directory): void => {
+      const file = fileIo.openSync(folder + '/' + name,
         fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC | fileIo.OpenMode.NOFOLLOW);
       try {
         if (fileIo.writeSync(file.fd, bytes.buffer) !== bytes.byteLength) throw Error('旧版附件写入不完整');
@@ -73,6 +75,20 @@ export class NativeBridge {
     const turn = `{"id":"t7","request":"读取附件","reply":"中断前保留的回答","status":"running","mode":"chat","modelLabel":"示例模型","startedAt":${at},"steps":[],"notice":"","reasoning":"","revisionOf":"","contextNote":"","attachments":${keys}}`;
     const chat = `{"id":"old-media","title":"旧版附件恢复","createdAt":${at},"updatedAt":${at},"profileId":"","mode":"chat","turns":[${turn}]}`;
     await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', ['old-media', chat]);
+    // Independent legacy conversations keep the original image, text and missing-file fixture intact.
+    const word = new util.Base64Helper().decodeSync(wordPreviewBase64);
+    for (let i = 0; i < 2; i++) {
+      const id = 'old-word-' + i, title = i === 0 ? '旧版分页文档' : '旧版损坏文档';
+      const folder = NativeBridge.filesDir + '/chat-attachments/' + id;
+      fileIo.mkdirSync(folder, true);
+      const aliasName = alias + String(5 + i) + '.docx';
+      save(aliasName, i === 0 ? word : word.slice(0, 12), folder);
+      const ref = aliasName + (i === 0 ? '~pages.docx' : '~bad.docx');
+      const time = at - 1000 * (i + 1);
+      const message = `{"id":"word-${i}","request":"${title}","reply":"文档已附上","status":"completed","mode":"chat","modelLabel":"示例模型","startedAt":${time},"endedAt":${time + 500},"steps":[],"notice":"","reasoning":"","revisionOf":"","contextNote":"","attachments":["${ref}"]}`;
+      const payload = `{"id":"${id}","title":"${title}","createdAt":${time},"updatedAt":${time},"profileId":"","mode":"chat","turns":[${message}]}`;
+      await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', [id, payload]);
+    }
     await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"old-media"}']);
   }
   static content(): string { return NativeBridge.page; }
