@@ -62,16 +62,22 @@ interface CompletedSection { rows:CompletedLocalChatRecord[]|null; }
 @Component
 export struct TasksScreen {
   @Prop shell: ShellState = emptyShellState();
-  @Prop view: LocalTaskView = unavailableLocalTaskView();
+  @Prop @Watch('trackActive') view: LocalTaskView = unavailableLocalTaskView();
   @Prop blurEnabled: boolean = true;
   @Prop progressiveBlur: boolean = false;
   controller: FoundationController | undefined = undefined;
   onBack: () => void = () => {};
   @State private notice: ResourceStr = '';
   @State private tab: 'running'|'completed' = 'running';
+  // A disappearing Stop button must not put a different command under a finger.
+  // The schedule action in the toolbar remains available throughout.
+  @State private sawActivity: boolean = false;
   private generation: number = 0;
+  private trackActive(): void {
+    if (this.view.availability === 'active') this.sawActivity = true;
+  }
 
-  aboutToAppear(): void { this.generation++; this.notice = ''; }
+  aboutToAppear(): void { this.generation++; this.notice = ''; this.sawActivity = this.view.availability === 'active'; }
   aboutToDisappear(): void { this.generation++; }
 
   private async open(row: LocalTaskRow): Promise<void> {
@@ -110,7 +116,7 @@ export struct TasksScreen {
         .fontWeight(this.tab===value?FontWeight.Medium:FontWeight.Normal).textAlign(TextAlign.Center)
     }.id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp48})
       .backgroundColor(this.tab===value?$r('app.color.pang_surface_raised'):Color.Transparent).borderRadius(S.Dp24)
-      .accessibilitySelected(this.tab===value).accessibilityText(label).onClick(()=>{this.tab=value;this.notice='';})
+      .accessibilitySelected(this.tab===value).accessibilityText(label).onClick(()=>{this.tab=value;this.notice='';this.sawActivity=this.view.availability==='active';})
   }
   @Builder private runningContent() {
     Column({ space: S.Dp12 }) {
@@ -124,10 +130,12 @@ export struct TasksScreen {
           Image($r('app.media.pang_paw')).width(S.Dp48).height(S.Dp48).accessibilityLevel('no')
           Text($r('app.string.pang_tasks_idle')).fontSize(F.Headline1)
             .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
-          Button($r('app.string.route_scheduled_task_new')).id('tasks-create-schedule')
-            .constraintSize({minHeight:S.Dp48}).enabled(!!this.controller?.ports.scheduled)
-            .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
-            .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
+          if (!this.sawActivity) {
+            Button($r('app.string.route_scheduled_task_new')).id('tasks-create-schedule')
+              .constraintSize({minHeight:S.Dp48}).enabled(!!this.controller?.ports.scheduled)
+              .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
+              .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
+          }
         }.width('100%').padding({top:S.Dp32,bottom:S.Dp32})
       } else if (this.view.availability === 'unmapped') {
         Text($r('app.string.pang_tasks_unmapped')).fontSize(F.Body1)

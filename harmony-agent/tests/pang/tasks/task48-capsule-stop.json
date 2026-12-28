@@ -16,6 +16,8 @@
     {"waitFor":{"text":"打开对话","enabled":true},"timeout":20},
     {"tap":{"text":"停止当前回复","enabled":true},"settle":0.1},
     {"waitFor":{"text":"当前没有本应用正在运行的聊天回复。"},"timeout":20},
+    {"expectMissing":{"id":"tasks-create-schedule"}},
+    {"waitFor":{"id":"tasks-schedule","enabled":true},"timeout":20},
     {"screenshot":"cancelled-task-center"},
     {"back":true},
     {"waitFor":{"id":"eta-composer"},"timeout":20},
