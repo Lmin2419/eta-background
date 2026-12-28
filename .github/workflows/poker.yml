@@ -17,12 +17,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: arm
+          - name: arm36
             file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
             sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
+            api: 36
+          - name: arm34
+            file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
+            sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
+            api: 34
+          - name: arm33
+            file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
+            sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
+            api: 33
+          - name: arm31
+            file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
+            sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
+            api: 31
           - name: x86
             file: 2.1.8/PokerTH-2.1.8-QML-universal.apk
             sha: a75a13daa1fec6be39cb100fc48613889c64a4379ae845d847a6f5c02bf58800
+            api: 36
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -42,7 +56,7 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/game.apk" "https://downloads.sourceforge.net/project/pokerth/pokerth/${{ matrix.file }}"
           echo "${{ matrix.sha }}  $RUNNER_TEMP/game.apk" | sha256sum -c -
           wait
-      - run: GAME_APK="$RUNNER_TEMP/game.apk" bash etax/poker/recon.sh
+      - run: API=${{ matrix.api }} GAME_APK="$RUNNER_TEMP/game.apk" bash etax/poker/recon.sh
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:

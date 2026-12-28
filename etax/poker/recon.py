@@ -35,6 +35,11 @@ def tap_word(pattern, tag, tries=4):
 def launch():
     sh(f"monkey -p {pkg} -c android.intent.category.LAUNCHER 1"); time.sleep(14)
 launch(); im = shot("first"); say([w[0] for w in words(im)])
+if not sh(f"pidof {pkg}").strip():
+    say("game is not running")
+    for line in sh("logcat -d -v brief *:W").splitlines():
+        if re.search(r"(DEBUG|AndroidRuntime|Qt|berberis|ndk_translation|libc|linker|PokerTH|pokerth)", line): say(line[:300])
+    raise SystemExit(1)
 sh(f"am force-stop {pkg}")
 path = sh(f"find /data/data/{pkg}/ -name config.xml").split()
 say("config", path)

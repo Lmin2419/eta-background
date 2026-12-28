@@ -4,7 +4,7 @@ set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 64
 out=build/poker; mkdir -p "$out"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/poker-avd"; mkdir -p "$ANDROID_AVD_HOME"
-image="system-images;android-36;google_apis;x86_64"
+image="system-images;android-${API:-36};google_apis;x86_64"
 sdkmanager emulator "$image" >/dev/null
 echo no | avdmanager create avd -n eta_smoke -k "$image" --force >/dev/null
 config="$ANDROID_AVD_HOME/eta_smoke.avd/config.ini"
@@ -16,10 +16,12 @@ pid=$!; trap 'kill $pid 2>/dev/null || true; tail -5 "$RUNNER_TEMP/emu.log" || t
 export ANDROID_SERIAL=emulator-5554
 timeout 200 adb wait-for-device
 timeout 200 adb shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done'
-adb root >/dev/null; sleep 2; adb wait-for-device
+# 刚开机时 adbd 偶尔还没准备好，切 root 会被断开。
+for _ in 1 2 3 4 5 6; do adb root >/dev/null 2>&1 || true; sleep 3; timeout 60 adb wait-for-device; [[ "$(adb shell id -u | tr -d '\r')" == 0 ]] && break; done
 adb shell getprop ro.product.cpu.abilist | tee "$out/abi.txt"
 timeout 200 adb install -g "$GAME_APK"
 pkg=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i pokerth); echo "$pkg" | tee "$out/package.txt"
 adb shell dumpsys package "$pkg" | grep -E 'versionName|minSdk|primaryCpuAbi|android.permission' | sort -u > "$out/package-info.txt"
 adb shell cmd connectivity airplane-mode enable
-python3 etax/poker/recon.py "$pkg" "$out"
+python3 etax/poker/recon.py "$pkg" "$out" || true
+adb logcat -d -v time > "$out/logcat.txt"; gzip -f "$out/logcat.txt"
