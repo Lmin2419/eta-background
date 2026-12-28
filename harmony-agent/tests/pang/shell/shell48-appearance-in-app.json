@@ -1,0 +1,322 @@
+{
+  "name": "shell48-appearance-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-drawer-settled"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "zzzzz"
+    },
+    {
+      "waitFor": {
+        "text": "没有找到相关设置"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "screenshot": "settings-no-result-again"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-clear-empty"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "text": "没有找到相关设置"
+      }
+    },
+    {
+      "screenshot": "settings-search-cleared"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "zzzzz"
+    },
+    {
+      "waitFor": {
+        "text": "没有找到相关设置"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "screenshot": "settings-no-result-again"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "settings-drawer-settled"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "eta-appearance-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-interface-scale-value"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-interface-scale-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-interface-scale-input"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "scale-edit-cancel"
+    },
+    {
+      "tap": {
+        "id": "pang-interface-scale-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-interface-scale-value",
+        "text": "100%"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-interface-scale-slider"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-interface-scale-value",
+        "text": "95%"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "pang-appearance-theme"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "深色"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "theme-choices"
+    },
+    {
+      "tap": {
+        "text": "深色"
+      }
+    },
+    {
+      "wait": 1
+    },
+    {
+      "waitFor": {
+        "text": "深色"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "dark-scale"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "eta-appearance-open"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-interface-scale-value",
+        "text": "95%"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "深色"
+      },
+      "timeout": 15
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-search"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-General"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-appearance-open"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "eta-appearance-open"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-interface-scale-value"
+      },
+      "timeout": 15,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-interface-scale-value",
+        "text": "95%"
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "text": "深色"
+      },
+      "timeout": 15
+    },
+    {
+      "screenshot": "appearance-reopened"
+    }
+  ]
+}

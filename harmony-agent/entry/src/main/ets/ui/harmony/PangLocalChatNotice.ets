@@ -39,23 +39,23 @@ export struct PangLocalChatNotice {
   }
   build() {
     if (this.visible && this.shell.screen === 'chat' && !this.shell.drawer &&
-        this.shell.sheet === 'none' && this.shell.chat.active) {
-      Row({space:S.Dp8}){
-        if(this.preview||this.failed||this.working||this.optedIn){
-          Text(this.text()).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).flexShrink(1)
-        }
-        Button(this.toggleText()).fontSize(F.Body2).fontColor($r('app.color.pang_text_primary'))
-          .id('pang-local-notice-toggle').accessibilityText(this.toggleText())
-          .enabled(this.toggleEnabled()).constraintSize({minHeight:S.Dp48})
-          .backgroundColor($r('app.color.miuix_secondary'))
+        this.shell.sheet === 'none' && this.shell.chat.active && this.shell.chat.queuedMessages.length===0) {
+      Row(){
+        Button({type:ButtonType.Normal}){
+          Text(this.preview||this.failed||this.working||this.optedIn?this.text():this.toggleText())
+            .fontSize(F.Footnote1).fontColor($r('app.color.pang_text_primary'))
+            .textAlign(TextAlign.Center).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+        }.id('pang-local-notice-toggle').accessibilityText(this.toggleText())
+          .enabled(this.toggleEnabled()).layoutWeight(1).height(S.Dp48).padding({left:S.Dp4,right:S.Dp4})
+          .borderRadius(S.Dp24).backgroundColor($r('app.color.pang_surface_sunken'))
           .onClick(()=>this.toggle())
         Button({type:ButtonType.Normal}){
           Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20)
             .fillColor($r('app.color.pang_text_secondary'))
         }.width(S.Dp48).height(S.Dp48).padding(0).backgroundColor($r('app.color.eta_transparent'))
           .accessibilityText($r('app.string.action_cancel')).onClick(()=>{this.visible=false;})
-      }.constraintSize({maxWidth:'94%'}).padding({left:S.Dp8}).borderRadius(S.Dp24)
-        .backgroundColor($r('app.color.miuix_surface_container_high')).margin({top:S.Dp4})
+      }.width('54%').constraintSize({maxWidth:220}).borderRadius(S.Dp24)
+        .backgroundColor($r('app.color.pang_surface_raised'))
     }
   }
 }

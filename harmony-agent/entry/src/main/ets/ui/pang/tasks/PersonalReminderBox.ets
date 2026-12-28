@@ -55,7 +55,7 @@ export struct PersonalReminderBox{
         Text($r('app.string.port_reminders')).layoutWeight(1).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
         Button($r('app.string.port_refresh')).fontSize(T.Subhead).fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent)
           .enabled(!this.busy).onClick(()=>{void this.refresh();})
-        Button(this.expanded?$r('app.string.action_cancel'):$r('app.string.port_add')).fontSize(T.Subhead).id('reminder-new')
+        Button(this.expanded?$r('app.string.action_cancel'):$r('app.string.port_add')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).fontSize(T.Subhead).id('reminder-new')
           .enabled(!this.busy).onClick(()=>{this.expanded=!this.expanded;this.error='';})
       }.width('100%')
       if(this.expanded){
@@ -63,7 +63,7 @@ export struct PersonalReminderBox{
         TextInput({text:this.when,placeholder:'YYYY-MM-DD HH:mm'}).id('reminder-time').onChange((v:string)=>{this.when=v;})
         Text($r('app.string.port_reminder_privacy'))
           .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
-        Button($r('app.string.port_reminder_set')).id('reminder-save').width('100%').enabled(!this.busy&&this.title.trim().length>0)
+        Button($r('app.string.port_reminder_set')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('reminder-save').width('100%').enabled(!this.busy&&this.title.trim().length>0)
           .onClick(()=>{void this.save();})
       }
       if(this.error){Text(this.error).fontSize(T.Subhead).fontColor($r('app.color.miuix_error')).width('100%')}

@@ -7,6 +7,7 @@ fallbacks and missing pairs. It never declares visual review or test success.
 """
 import argparse
 import csv
+import shutil
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -15,10 +16,13 @@ REFERENCES = {
     'Home':'home-new', 'Chat':'home-chat', 'Sidebar':'hub-sidebar',
     'Projects':'hub-projects', 'ModelSheet':'panel-model', 'AttachmentSheet':'panel-add',
     'Settings':'settings-home', 'SettingsSearch':'settings-search-controls',
+    'SettingsSearchEmpty':'settings-search-no-theme', 'GlobalSearch':'global-search',
+    'AppearanceSettings':'appearance', 'Import':'LocalConversationImport',
     'Characters':'role-grid', 'Usage':'usage', 'ModelPresets':'model-presets',
-    'BackupEncryption':'backup-encryption', 'BackupPassword':'backup-password',
+    'BackupEncryption':'backup-password', 'BackupPassword':'backup-password',
     'DesktopChat':'desktop-chat', 'Replying':'capsule-thinking',
-    'Selection':'home-multiselect',
+    'Selection':'home-multiselect', 'ReplyingAfter':'capsule-thinking', 'HubHome':'hub-home-compose',
+    'SelectionEmpty':'selection-panel', 'MoreMenu':'hub-home-actions', 'MemoryEditor':'MemoryEditor',
 }
 
 
@@ -26,7 +30,8 @@ def reference(folder, page, mode):
     stem = REFERENCES.get(page, page)
     if page.startswith('Category-'):
         stem = 'settings-cat-' + page.split('-', 1)[1]
-    for name in dict.fromkeys(('k10-'+page, 'review37-'+page, stem, page)):
+    alternates = {'Sidebar': 'sidebar-empty38', 'Settings': 'refine37-settings'}
+    for name in dict.fromkeys(('k10-'+page, 'review37-'+page, alternates.get(page,stem), stem, page)):
         match = folder / f'{name}-{mode}.png'
         if match.is_file():
             return match, True
@@ -58,26 +63,33 @@ def pair(left, right, output, mode, exact):
 def compare(android, captures, output):
     pages = sorted({p.stem for mode in MODES for p in (captures/mode).glob('*.jpg')} |
                    {p.stem[5:] for p in android.glob('page-*.png')})
-    if not pages or not any((captures/mode).is_dir() for mode in MODES):
+    if not pages or not any(any((captures/mode).glob('*.jpg')) for mode in MODES):
         raise SystemExit('No page inventory or capture directory')
     output.mkdir(parents=True, exist_ok=True)
+    if (output/'index.csv').exists():
+        raise SystemExit('Use a fresh output directory to avoid mixing reviews')
     with (output/'index.csv').open('w', encoding='utf-8-sig', newline='') as index:
         writer = csv.writer(index)
-        writer.writerow(('page', 'mode', 'android', 'harmony', 'match', 'pair'))
+        writer.writerow(('page', 'mode', 'android', 'harmony', 'match', 'pair', 'harmony_only'))
         for page in pages:
             for mode in MODES:
                 file = captures/mode/(page+'.jpg')
                 dest = output/page/(mode+'.jpg')
                 ref, exact = reference(android, page, mode)
                 match = 'exact' if exact else 'reference-only'
+                unpaired = ''
                 if not file.is_file():
                     match = 'no-capture'
                 elif not ref:
                     match = 'no-reference'
+                    raw = output/'harmony-only'/mode/file.name
+                    raw.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(file, raw)
+                    unpaired = str(raw.relative_to(output))
                 else:
                     pair(ref, file, dest, mode, exact)
                 writer.writerow((page, mode, ref.name if ref else '', file.name if file.is_file() else '',
-                                 match, str(dest.relative_to(output)) if file.is_file() and ref else ''))
+                                 match, str(dest.relative_to(output)) if file.is_file() and ref else '', unpaired))
 
 
 if __name__ == '__main__':

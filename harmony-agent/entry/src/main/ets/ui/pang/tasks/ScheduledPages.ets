@@ -143,7 +143,7 @@ export struct ScheduledPages{
     Text($r('app.string.scheduled_all_tasks',this.data.tasks.filter((t:ScheduledTask)=>t.enabled).length,this.data.tasks.length))
       .fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%').id('scheduled-count')
     if(this.data.tasks.length===0&&this.data.loaded){
-      Button($r('app.string.route_scheduled_task_new')).id('scheduled-first').height(48).width('100%')
+      Button($r('app.string.route_scheduled_task_new')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).id('scheduled-first').height(48).width('100%')
         .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
     }
     ForEach(this.data.tasks,(t:ScheduledTask)=>{this.row(t)},(t:ScheduledTask)=>renderKey(t.id,t))
@@ -164,7 +164,7 @@ export struct ScheduledPages{
       this.note(t.model)
       if(t.then){this.note($r('app.string.port_task_then',this.data.tasks.find((item:ScheduledTask)=>item.id===t.then)?.name||''))}
     }.width('100%').padding(16).backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
-    Button(this.data.active===t.id?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now'))
+    Button(this.data.active===t.id?$r('app.string.scheduled_action_stop'):$r('app.string.scheduled_action_run_now')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
       .enabled(!this.busy&&(!this.data.active||this.data.active===t.id)).id('scheduled-run').height(48).width('100%')
       .onClick(()=>{
         if(this.data.active===t.id)this.controller?.ports.scheduled?.stop();
@@ -257,7 +257,7 @@ export struct ScheduledPages{
   }
   @Builder private actions(){
     if(this.name==='ScheduledTasks'){
-      Button('+').width(48).height(44).fontSize(T.Title2).fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent)
+      Button('+').width(48).height(48).fontSize(T.Title2).fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent)
         .accessibilityText($r('app.string.route_scheduled_task_new')).id('scheduled-new').enabled(this.data.loaded)
         .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
     }else if(this.name==='ScheduledTaskDetail'){

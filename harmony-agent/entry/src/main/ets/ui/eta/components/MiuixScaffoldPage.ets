@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/MiuixScaffoldPage.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { EtaPageDefaults as P, EtaComponentSizes as S, MiuixTopBarDefaults as T } from '../../../core/eta/tokens';
+import { EtaPageDefaults as P, EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
 import { EtaBlurDefaults as B } from '../../../core/eta/tokens';
 import { progressiveTopStops } from '../../../core/eta/progressiveBlur';
 import { isShortPageWindow } from '../../../core/eta/adaptivePageLayout';

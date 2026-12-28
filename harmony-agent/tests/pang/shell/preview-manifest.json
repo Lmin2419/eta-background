@@ -22,5 +22,13 @@
   {
     "file": "shell45-onboarding.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-appearance-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-title-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
