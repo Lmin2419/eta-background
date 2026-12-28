@@ -4,6 +4,7 @@ import { FoundationController } from '../../../core/foundation/controller';
 import { SpeechEngine, CloudAccount, cloudReady } from '../../../core/speech/cloudSpeech';
 import { SpeechField } from './SpeechOssScreen';
 import { EtaOverlayDropdownPreference, EtaDropdownItem } from '../../eta/components/EtaDropdownPreference';
+import { speechSpeedChoices, speechSpeedLabel } from '../../../core/speech/voicePreferences';
 import { VoiceState, emptyVoice } from '../../../core/speech/voiceSession';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
@@ -27,6 +28,8 @@ export struct SpeechSettingsScreen {
   private change:number=0;
   @State private synthesis:boolean=false;
   @State private speed:number=1;
+  private speeds:number[]=speechSpeedChoices(1);
+  private speedItems:EtaDropdownItem[]=[];
   @State private sample:string='';
   @State private result:string='';
   @State private saving:boolean=false;
@@ -39,6 +42,9 @@ export struct SpeechSettingsScreen {
     if(this.route==='SpeechRecognition'&&this.controller?.ports.cloudSpeech)void this.loadAccount();
     this.synthesis=pref.synthesis;
     this.speed=pref.speed;
+    this.speeds=speechSpeedChoices(pref.speed);
+    this.speedItems=this.speeds.map((speed:number):EtaDropdownItem=>
+      new EtaDropdownItem(String(speed),speechSpeedLabel(speed)));
     try{this.sample=this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.speech_preview_default_text').id)||'';}catch(_){}
   }
   aboutToDisappear():void{this.disposed=true;this.change++;this.keyText='';}
@@ -207,19 +213,19 @@ export struct SpeechSettingsScreen {
   }
   @Builder private sampleFields(){
     Column(){
-      Row({space:S.Dp8}){
-        Text($r('app.string.speech_speed')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
-        Slider({value:this.speed,min:0.5,max:2,step:0.1}).layoutWeight(1).height(48)
-          .id('speech-speed').accessibilityText($r('app.string.speech_speed'))
-          .onChange((value:number)=>{this.speed=value;this.feedback=0;})
-        Text(this.speed.toFixed(1)+'×').id('speech-speed-value').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'))
-      }.width('100%')
+      EtaOverlayDropdownPreference({controlId:'speech-speed',title:$r('app.string.speech_speed'),
+        items:this.speedItems,selectedIndex:this.speeds.indexOf(this.speed),
+        onSelectedIndexChange:(i:number)=>{
+          if(i>=0&&i<this.speeds.length&&this.speed!==this.speeds[i]){
+            this.modified();this.speed=this.speeds[i];
+          }
+        }})
       if(this.voice.available){
         TextArea({text:this.sample,placeholder:$r('app.string.speech_preview_text')}).id('speech-sample')
           .accessibilityText($r('app.string.speech_preview_text')).maxLength(500).minLines(2).maxLines(5)
-          .onChange((text:string)=>{this.sample=text;})
+          .margin({left:S.Dp16,right:S.Dp16,bottom:S.Dp16}).onChange((text:string)=>{this.sample=text;})
       }
-    }.width('100%').padding(S.Dp16)
+    }.width('100%')
   }
   @Builder private content(){
     Column(){
