@@ -469,6 +469,11 @@ export struct DesktopPages {
       }.width('100%').padding(S.Md)
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }
+  // An inline component in a scaffold slot is emitted as a direct class
+  // call by the SDK. A named builder keeps it in the ArkUI component tree.
+  @Builder private schedulesPage(){
+    DesktopSchedules({client:this.client(),desk:this.desk,open:(id:string)=>this.open(id)})
+  }
   build(){
     Stack(){
       if(this.name==='DesktopSessions'){
@@ -476,7 +481,7 @@ export struct DesktopPages {
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
       }else if(this.name==='DesktopSchedules'){
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
-          content:()=>{DesktopSchedules({client:this.client(),desk:this.desk,open:(id:string)=>this.open(id)})}})
+          content:()=>{this.schedulesPage()}})
       }else if(this.name==='DesktopBridgeSettings'){
         MiuixScaffoldPage({title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           content:()=>{this.settings()}})

@@ -20,3 +20,9 @@ node --import tsx --test tests/pang/desktop/*.test.ts
 ```
 
 The script prints the tested revision and extracts its unchanged plugin into a disposable directory. The plugin's server, WebSocket codec, session translator, follow cursor, queue, approvals, schedule and permission handlers are real. A synthetic DSH host provides session events, canned workspace files, in-memory jobs and actions. TLS uses a temporary trusted certificate plus the client's public key pin. The test changes the client's loopback address from 127.0.0.1 to 127.0.0.2 while a prompt is in flight, then stops and restarts the server. It checks exactly-once receipt and no replay. The plugin exposes a single HTTP 401 for a stale code and a revoked token. Both are exercised. This test uses no real account or device and does not verify HarmonyOS radio switching, Asset Store, or native dialogs.
+
+## Connected screen review
+
+The SDK Previewer starts `PangDesktopLinkedPreview.ets` on the regular home screen with sample threads in memory. The wrapper stays out of `main_pages.json` and provides no network or credential access. The scenario `desktop-linked.json` opens the desktop tab, rejects a sample approval, reads a tool result, sends a local draft, revisits the conversation, and opens the schedule list. This path exercises `DesktopPages` and `DesktopSchedules` in the compiled ArkUI runtime.
+
+Check pairing, transport, approval delivery and reconnection separately with the plugin command above. The preview keeps sample state only while that wrapper is alive.
