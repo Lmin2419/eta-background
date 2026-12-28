@@ -9,23 +9,30 @@ import { DesktopAddress,DesktopCodec,DesktopTls } from '../core/pang/desktop/des
 import { DesktopClient,DesktopPorts } from '../core/pang/desktop/desktopClient';
 
 class DesktopEncoding implements DesktopCodec {
-  random(size:number):Uint8Array{return cryptoFramework.createRandom().generateRandomSync(size).data;}
+  random(size:number):Uint8Array{
+    try{return cryptoFramework.createRandom().generateRandomSync(size).data;}
+    catch(_){throw new Error('desktop-codec');}
+  }
   encode(text:string):Uint8Array{return new util.TextEncoder().encodeInto(text);}
   decode(data:Uint8Array):string{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(data);}
   base64(bytes:Uint8Array):string{return new util.Base64Helper().encodeToStringSync(bytes);}
   async sha1(bytes:Uint8Array):Promise<Uint8Array>{
-    const hash=cryptoFramework.createMd('SHA1'); // RFC 6455 handshake challenge
-    await hash.update({data:bytes});
-    return (await hash.digest()).data;
+    try{
+      const hash=cryptoFramework.createMd('SHA1'); // RFC 6455 handshake challenge
+      await hash.update({data:bytes});
+      return (await hash.digest()).data;
+    }catch(_){throw new Error('desktop-codec');}
   }
 }
 async function fingerprint(leaf:cert.X509Cert):Promise<string>{
   const now=new Date().toISOString().slice(0,19).replace(/[-T:]/g,'')+'Z';
-  leaf.checkValidityWithDate(now);
-  const hash=cryptoFramework.createMd('SHA256');
-  await hash.update(leaf.getPublicKey().getEncoded());
-  return new util.Base64Helper().encodeToStringSync((await hash.digest()).data)
-    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  try{
+    leaf.checkValidityWithDate(now);
+    const hash=cryptoFramework.createMd('SHA256');
+    await hash.update(leaf.getPublicKey().getEncoded());
+    return new util.Base64Helper().encodeToStringSync((await hash.digest()).data)
+      .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }catch(_){throw new Error('certificate');}
 }
 
 /** API 26 validates the pairing SPKI before accepting a self-signed leaf as a TLS trust anchor.
@@ -106,7 +113,8 @@ class DesktopPlatform implements DesktopPorts {
       record.set(asset.Tag.SYNC_TYPE,asset.SyncType.NEVER);
       record.set(asset.Tag.CONFLICT_RESOLUTION,asset.ConflictResolution.OVERWRITE);
       await asset.add(record);
-    }finally{data.fill(0);}
+    }catch(_){throw new Error('storage');}
+    finally{data.fill(0);}
   }
   async read():Promise<string>{
     const query=this.query();

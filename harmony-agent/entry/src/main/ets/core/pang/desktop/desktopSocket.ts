@@ -128,6 +128,9 @@ export class DesktopSocket {
           headers.get('sec-websocket-accept')!==this.expected||headers.has('sec-websocket-extensions'))throw new Error('upgrade');
         this.input=this.input.subarray(end+4);
         this.phase='connected';this.ready();
+        // The first client write may fail synchronously inside ready().
+        // A closed transport must not acquire another idle timer.
+        if(this.phase!=='connected')return;
       }
       this.deadline(this.idle);
       while(this.phase==='connected'&&this.input.length>=2){
