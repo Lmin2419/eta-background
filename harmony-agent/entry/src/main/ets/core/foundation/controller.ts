@@ -250,6 +250,15 @@ export class FoundationController {
     view.catalog.catalog=null;
     return view;
   }
+  // The selected provider can itself have hundreds of rows. ArkUI copies
+  // @Prop recursively on every checkbox change. Transfer only the identity
+  // and header fields to the shell. The lazy data source owns the rows.
+  shellProperties():ShellState{
+    const view=this.uiSnapshot();
+    const provider=view.catalog.selection;
+    if(provider)view.catalog.selection={...provider,models:[]};
+    return view;
+  }
   snapshot(): ShellState {
     const current=this.currentChat(),selected=current.value,id=selected?.id||'';
     const draft = this.ports.drafts.message(id), activity = this.runtime.activity(id), choice = this.selection(id,selected);
