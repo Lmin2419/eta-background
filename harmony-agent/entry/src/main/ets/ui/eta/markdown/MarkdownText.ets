@@ -12,7 +12,7 @@ import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { openEtaLink,copyEtaText } from '../../../platform/EtaTextActions';
 import { CitationHost,parseDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { visibleMarkdownWebLink,currentMarkdownWebLink } from '../../../core/pang/chat/markdownWebLink';
-import { MarkdownWebLinkDialog } from './MarkdownWebLinkDialog';
+import { MarkdownWebLinkDialog, MarkdownWebLinkFailureDialog } from './MarkdownWebLinkDialog';
 class MarkdownRevealNode implements RevealNode {
   private notify:()=>void;
   constructor(notify:()=>void){this.notify=notify;}
@@ -75,9 +75,11 @@ export struct MarkdownTextView {
       const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
       await openEtaLink(context,destination);
     }catch(_){
-      if(this.onScreen&&this.linkGeneration===generation)
-        this.getUIContext().showAlertDialog({message:$r('app.string.search_open_failed'),
-          confirm:{value:$r('app.string.action_close'),action:()=>{}}});
+      if(!this.onScreen||this.linkGeneration!==generation||this.linkDialog)return;
+      this.linkDialog=new CustomDialogController({builder:MarkdownWebLinkFailureDialog({
+        onClose:()=>this.dismissLink(generation)}),
+        customStyle:true,cancel:()=>this.dismissLink(generation,false)});
+      this.linkDialog.open();
     }
   }
   @Consume('pangCitationHost') private citations:CitationHost={open:(_link:string):void=>{}};
