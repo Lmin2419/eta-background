@@ -152,12 +152,19 @@ class Phone:
     def look(self, before='', first=False):
         """可选先做一个动作，再让 PANG 写出当前界面树。"""
         self.asked += 1; ask, tree = f'{FILES}/pang-native-ask', f'{FILES}/pang-native-tree-{self.asked}'
-        out = self.sh(f'{before}rm -f {FILES}/pang-native-tree-*; echo {self.asked} > {ask}; chmod 666 {ask}; i=0; while [ ! -f {tree} ] && [ $i -lt 100 ]; do sleep 0.03; i=$((i+1)); done; echo "pid $(pidof {APP})"; cat {tree}')
+        out = self.sh(f'{before}rm -f {FILES}/pang-native-tree-*; echo {self.asked} > {ask}; chmod 666 {ask}; i=0; while [ ! -f {tree} ] && [ $i -lt 100 ]; do sleep 0.03; i=$((i+1)); done; echo "pid $(pidof {APP})"; cat {tree} 2>/dev/null')
         split = re.search(r'\n(front|away) (\d+)\n', out)
         head, body = (out[:split.start()], out[split.end():]) if split else (out, '')
         self.keyboard = int(split[2]) if split else 0
         pid = (re.search(r'pid (\d*)\s*$', head) or ['', ''])[1]
         if not first and pid != self.pid: raise Stop('PANG 闪退了')
+        if not first and not split:  # 进程还在，只是 3 秒没回应：再等等，量出卡了多久。照样算没走通。
+            since = time.time() - 3
+            while time.time() - since < 30:
+                if self.sh(f'ls {tree} 2>/dev/null').strip(): raise Stop(f'界面卡住约 {time.time() - since:.0f} 秒才有回应')
+                if self.sh(f'pidof {APP}').strip() != self.pid: raise Stop(f'界面卡住约 {time.time() - since:.0f} 秒后，PANG 被系统关掉了')
+                time.sleep(0.5)
+            raise Stop('界面卡住 30 秒还没有回应')
         try: self.tree = json.loads(body)
         except ValueError: raise Stop('PANG 没有回应（界面卡住或还没画出来）：' + out[-300:]) from None
         # 键盘盖住的那一截算看不见。
@@ -176,7 +183,7 @@ class Phone:
     def shot(self, target):
         self.sh('rm -f /data/local/tmp/pang.jpeg; snapshot_display -f /data/local/tmp/pang.jpeg'); self.hdc('-t', KEY, 'file', 'recv', '/data/local/tmp/pang.jpeg', str(target))
     def errors(self): return [line[:400] for line in self.sh(f'hilog -x -P {self.pid} > /data/local/tmp/pang.log; grep -aE "FIX THIS APPLICATION ERROR|JsEngine Crash|Uncaught exception|Error message:" /data/local/tmp/pang.log | head -5').splitlines() if CRASH.search(line)]
-    def faults(self): return self.sh(f'ls -t /data/log/faultlog/faultlogger 2>/dev/null | grep {APP} | head -3')
+    def faults(self): return self.sh(f'cd /data/log/faultlog/faultlogger 2>/dev/null && for f in $(ls -t *{APP}* 2>/dev/null | head -2); do echo $f; head -n 45 $f; done')
 
 def act(phone, step, scale):
     """把一步变成一条真的输入命令。"""
