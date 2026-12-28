@@ -67,6 +67,14 @@
     {
       "name": "pang_local_notice_refresh",
       "value": "检查通知状态"
+    },
+    {
+      "name": "pang_chat_notice_preference_on",
+      "value": "已开启"
+    },
+    {
+      "name": "pang_chat_notice_preference_off",
+      "value": "已关闭"
     }
   ]
 }

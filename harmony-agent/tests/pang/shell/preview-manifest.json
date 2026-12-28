@@ -70,5 +70,9 @@
   {
     "file": "shell48-share-in-app.json",
     "page": "pages/PangLaunchHomePreview"
+  },
+  {
+    "file": "shell48-notice-settings-in-app.json",
+    "page": "pages/PangLaunchHomePreview"
   }
 ]
