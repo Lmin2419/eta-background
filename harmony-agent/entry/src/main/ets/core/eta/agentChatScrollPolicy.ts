@@ -26,6 +26,6 @@ export function shouldRequestInitialBottom(isStreaming: boolean, keepBottomAncho
 // A reply may finish before the reader returns. Keep its indicator until
 // the tail is visible or automatic following resumes, within this chat only.
 export function resolveBottomUnread(previous: boolean, isStreaming: boolean, keepBottomAnchored: boolean,
-  isAtBottom: boolean): boolean {
-  return !keepBottomAnchored && !isAtBottom && (previous || isStreaming);
+  isAtBottom: boolean, grewDuringReading: boolean = false): boolean {
+  return !keepBottomAnchored && !isAtBottom && (previous || isStreaming || grewDuringReading);
 }

@@ -150,5 +150,9 @@
   {
     "file": "94-pang-home-wide-long.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "95-pang-home-reply-text.json",
+    "page": "pages/FoundationPreview"
   }
 ]

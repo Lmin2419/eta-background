@@ -157,8 +157,20 @@
       "value": "自動產生對話標題"
     },
     {
+      "name": "eta_copy_all",
+      "value": "複製全部"
+    },
+    {
+      "name": "eta_copy_answer_only",
+      "value": "只複製回答"
+    },
+    {
       "name": "eta_select_text",
       "value": "選取文字"
+    },
+    {
+      "name": "eta_turn_thinking_label",
+      "value": "思考"
     },
     {
       "name": "message_selection_share",

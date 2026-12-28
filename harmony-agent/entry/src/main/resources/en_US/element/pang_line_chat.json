@@ -157,8 +157,20 @@
       "value": "Auto-Generate Titles"
     },
     {
+      "name": "eta_copy_all",
+      "value": "Copy all"
+    },
+    {
+      "name": "eta_copy_answer_only",
+      "value": "Copy answer only"
+    },
+    {
       "name": "eta_select_text",
       "value": "Select text"
+    },
+    {
+      "name": "eta_turn_thinking_label",
+      "value": "Thinking"
     },
     {
       "name": "message_selection_share",

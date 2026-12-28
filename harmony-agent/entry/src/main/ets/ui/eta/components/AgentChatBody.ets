@@ -14,6 +14,7 @@ import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRenderin
 import { EtaMessageDefaults as C, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { parseEtaMarkdown } from '../../../platform/EtaMarkdownParser';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
+import { TurnTextSource, turnSegments } from '../../../core/pang/chat/turnTextSelection';
 import { ChatMessageItem } from './ChatMessageItem';
 import { AgentWorkProcess } from './AgentWorkProcess';
 import { inlineFailureId } from '../../../core/tasks/localTaskView';
@@ -84,6 +85,9 @@ export struct AgentChatBody {
   @Prop mutationPending:boolean=false;
   @Prop @Watch('updateTurnStats') showTurnStats:boolean=true;
   controller:FoundationController|undefined=undefined;
+  @Provide('pangTurnTextSource') private turnTextSource:TurnTextSource={
+    read:(id:string,content:string)=>turnSegments(this.chat.messages,id,content)
+  };
   @State @Watch('bottomChanged') private anchored:boolean=true;
   @State private earlier:boolean=false;
   @State private activeWork:string='';
@@ -107,6 +111,7 @@ export struct AgentChatBody {
   @State private unreadBelow:boolean=false;
   private readingWork:string='';
   private readingTurn:string='';
+  private readingStartLength:number=-1;
   private mounted:boolean=false;
   private lastFollow:boolean=true;
   private lastMessageCount:number=0;
@@ -148,7 +153,11 @@ export struct AgentChatBody {
     if(this.pages.update(id,blocks))this.refresh(true);
   }
   private bottomChanged():void {
-    const unread=resolveBottomUnread(this.unreadBelow,this.chat.active,this.anchored,this.atBottom);
+    // The list can overflow on the layout pass *after* a final stream chunk.
+    // Only count growth since the reader actually opened this work card.
+    const grew=!!this.readingWork&&this.readingStartLength>=0&&
+      (this.chat.rows[this.chat.rows.length-1]?.reply.length||0)>this.readingStartLength;
+    const unread=resolveBottomUnread(this.unreadBelow,this.chat.active,this.anchored,this.atBottom,grew);
     if(unread!==this.unreadBelow)this.unreadBelow=unread;
   }
   private refresh(newPages:boolean=false):void {
@@ -219,6 +228,7 @@ export struct AgentChatBody {
     if(expanded){
       if(!this.anchored&&!this.readingWork)return;
       this.readingWork=key;this.readingTurn=this.tailTurn();
+      this.readingStartLength=this.chat.active?(this.chat.rows[this.chat.rows.length-1]?.reply.length||0):-1;
       this.anchored=false;
       this.frames?.stop();
     }else if(this.readingWork===key){
