@@ -542,3 +542,32 @@ test('streamed SQL migration verifies each conversation before setting the activ
   assert.equal((await sql.query('SELECT id FROM conversations')).length,3);
   assert.equal((await sql.query('SELECT id FROM eta_conversations')).length,0);
 });
+
+test('Android manual rename and role titles preserve complete names across 80 UTF-16 units and chunk boundaries',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'pang-titles-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const path=join(root,'assistant.db');
+  const characterName='角'.repeat(79)+'😀保留完整名称';
+  const title='名'.repeat(79)+'😀'+'长'.repeat(20000)+'结束';
+  const first=new PagedSql(path);
+  let id='';
+  try{
+    const {repo}=fixture(first);
+    await repo.load();
+    id=await repo.create('p','chat',{characterId:'sample',characterName,cardSnapshotJson:'{}',userName:'用户',userDescription:''});
+    assert.equal(repo.get(id)?.title,characterName);
+    await repo.rename('c0','  '+title+'  ');
+    await assert.rejects(repo.rename('c0','  '),/不能为空/);
+    assert.equal(repo.get('c0')?.title,title);
+    assert.equal(repo.get('c0')?.manualTitle,true);
+  }finally{first.close();}
+  const after=new PagedSql(path);
+  try{
+    const {repo}=fixture(after);
+    await repo.load();
+    assert.equal(repo.get(id)?.title,characterName);
+    assert.equal(repo.get('c0')?.title,title);
+    assert.equal(repo.get('c0')?.manualTitle,true);
+    assert.equal(repo.list('结束')[0].id,'c0');
+    assert.equal(after.bodyPages.length,0);
+  }finally{after.close();}
+});
