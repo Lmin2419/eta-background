@@ -25,6 +25,7 @@ export struct ChatAttachmentStrip {
   @State private rangeText:string='';
   @State private sheetMenu:boolean=false;
   private generation:number=0;
+  private readonly documentScroll:Scroller=new Scroller();
   aboutToDisappear():void{this.close();}
   private refsChanged():void{if(this.selected&&!this.refs.includes(this.selected))this.close();}
   private close():void{this.generation++;this.visibleSheet=false;this.selected='';this.page={text:''};this.offsets=[];this.rangeText='';this.sheetMenu=false;}
@@ -35,7 +36,9 @@ export struct ChatAttachmentStrip {
       const current=offsets[offsets.length-1];
       const page=await this.controller?.previewAttachment(key,current.offset,{page:current.page,sheet:current.sheet,range:current.range});
       if(!page)throw new AttachmentUnavailableError();
-      if(generation===this.generation){this.page=page;this.offsets=offsets;this.rangeText=current.range||'';}
+      if(generation===this.generation){
+        if(this.offsets.length&&!this.page.opaque&&!this.page.image&&!this.problem)this.documentScroll.scrollEdge(Edge.Top);
+        this.page=page;this.offsets=offsets;this.rangeText=current.range||'';}
     }catch(error){
       if(generation===this.generation)this.problem=error instanceof AttachmentUnavailableError?$r('app.string.doc_unavailable'):
         this.offsets.length?$r('app.string.doc_range'):$r('app.string.doc_invalid');
@@ -93,13 +96,19 @@ export struct ChatAttachmentStrip {
         }
       })
   }
+  @Builder private positionLabel(){
+    Text(this.pagePosition()).id('attachment-page-position').fontSize(F.Footnote1)
+      .fontColor($r('app.color.miuix_on_surface_variant_summary')).textAlign(TextAlign.Center).layoutWeight(1)
+  }
   @Builder private preview(){
     Column({space:S.Dp12}){
       Row(){
+        Text(attachmentLabel(this.selected)).fontSize(F.Headline1).fontWeight(FontWeight.Medium).maxLines(1)
+          .textOverflow({overflow:TextOverflow.Ellipsis}).ellipsisMode(EllipsisMode.CENTER).layoutWeight(1)
+          .fontColor($r('app.color.miuix_on_surface'))
         EtaTextButton({text:$r('app.string.action_close'),controlId:'pang-attachment-close',onAction:()=>this.close()})
-        Text(attachmentLabel(this.selected)).fontSize(F.Body1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1).padding(S.Dp8).fontColor($r('app.color.miuix_on_surface'))
       }.width('100%')
-      if(this.loading){LoadingProgress().width(S.Dp48).height(S.Dp48).accessibilityText($r('app.string.doc_reading'))}
+      if(this.loading&&!this.offsets.length){LoadingProgress().width(S.Dp48).height(S.Dp48).accessibilityText($r('app.string.doc_reading'))}
       else if(this.problem){
         Text(this.problem).fontColor($r('app.color.miuix_error'))
         if(this.offsets.length){EtaTextButton({text:$r('app.string.doc_previous'),onAction:()=>{this.problem=null;}})}
@@ -107,26 +116,29 @@ export struct ChatAttachmentStrip {
       else if(this.page.image){
         this.imagePage(this.page.image)
         if(this.page.unit==='Page'){
-          Text(this.pagePosition()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          Row({space:S.Dp12}){
-            EtaTextButton({text:$r('app.string.doc_previous'),isEnabled:(this.page.page||1)>1,
+          Row({space:S.Dp4}){
+            EtaTextButton({text:$r('app.string.doc_previous'),isEnabled:!this.loading&&(this.page.page||1)>1,
               onAction:()=>{void this.readPage(this.selected,[{offset:0,page:(this.page.page||1)-1}]);}})
+            this.positionLabel()
             EtaTextButton({text:$r('app.string.doc_next'),controlId:'attachment-pdf-next',
-              isEnabled:(this.page.page||1)<(this.page.count||0),onAction:()=>{void this.readPage(this.selected,[{offset:0,page:(this.page.page||1)+1}]);}})
-          }
+              isEnabled:!this.loading&&(this.page.page||1)<(this.page.count||0),onAction:()=>{void this.readPage(this.selected,[{offset:0,page:(this.page.page||1)+1}]);}})
+          }.width('100%')
         }
       }else if(this.page.opaque){
         Text(['doc','xls','ppt'].includes(attachmentExt(this.selected))?$r('app.string.doc_legacy'):$r('app.string.doc_attached')).fontColor($r('app.color.miuix_on_surface'))
         Text(String(this.page.bytes||0)+' B').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       }else{
         if(this.page.unit==='Row'){this.tableControls()}
-        if(this.page.count){Text(this.pagePosition()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}
-        Scroll(){Text(this.page.text).id('pang-attachment-page').width('100%').fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)}.layoutWeight(1)
-        Row({space:S.Dp12}){
-          EtaTextButton({text:$r('app.string.doc_previous'),isEnabled:this.offsets.length>1,
+        Scroll(this.documentScroll){
+          Text(this.page.text).id('pang-attachment-page').width('100%').fontSize(F.Body1)
+            .fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+        }.align(Alignment.TopStart).width('100%').layoutWeight(1)
+        Row({space:S.Dp4}){
+          EtaTextButton({text:$r('app.string.doc_previous'),controlId:'attachment-previous',isEnabled:!this.loading&&this.offsets.length>1,
             onAction:()=>{void this.readPage(this.selected,this.offsets.slice(0,-1));}})
-          EtaTextButton({text:$r('app.string.doc_next'),controlId:'attachment-advance',isEnabled:this.canAdvance(),onAction:()=>this.advance()})
-        }
+          if(this.page.count){this.positionLabel()}else{Blank()}
+          EtaTextButton({text:$r('app.string.doc_next'),controlId:'attachment-advance',isEnabled:!this.loading&&this.canAdvance(),onAction:()=>this.advance()})
+        }.width('100%')
       }
     }.width('100%').height('100%').padding(S.Dp16)
   }
@@ -145,19 +157,22 @@ export struct ChatAttachmentStrip {
         ForEach(this.refs,(key:string)=>{
           Stack({alignContent:Alignment.TopEnd}){
             if(isChatImage(key)){
+              // Reserve a separate tap target. A 48vp overlay would remove a 64vp image on a centre tap.
               Image(this.controller?.attachmentThumbnail(key)||'').width(S.Dp64).height(S.Dp64).borderRadius(S.Dp12).objectFit(ImageFit.Cover)
+                .margin({right:this.draft?S.Dp48:S.Dp0})
                 .accessibilityText(attachmentLabel(key)).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }else{
               Row({space:S.Dp6}){
                 Image($r('app.media.pang_symbol_description')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_primary'))
                 Text(attachmentLabel(key)).fontSize(F.Body2).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis}).constraintSize({maxWidth:S.Dp120}).fontColor($r('app.color.miuix_on_surface'))
               }.accessibilityGroup(true).accessibilityText(attachmentLabel(key))
-                .padding({left:S.Dp12,right:this.draft?S.Dp24:S.Dp12}).height(S.Dp64).borderRadius(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
+                .padding({left:S.Dp12,right:this.draft?S.Dp48:S.Dp12}).height(S.Dp64).borderRadius(S.Dp12).backgroundColor($r('app.color.miuix_surface_container_high')).onClick(()=>{void this.readPage(key,[{offset:0,page:1}]);})
             }
             if(this.draft){
               Button({type:ButtonType.Circle}){
-                Image($r('app.media.pang_symbol_close')).width(S.Dp14).height(S.Dp14).fillColor($r('app.color.miuix_on_surface'))
-              }.width(S.Dp24).height(S.Dp24).padding(S.Dp0).backgroundColor($r('app.color.miuix_surface')).accessibilityText($r('app.string.action_remove')).accessibilityDescription(attachmentLabel(key)).onClick(()=>{void this.controller?.removeAttachment(key);})
+                Image($r('app.media.pang_symbol_close')).width(S.Dp24).height(S.Dp24).padding(S.Dp4)
+                  .fillColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface')).borderRadius(S.Dp12)
+              }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_remove')).accessibilityDescription(attachmentLabel(key)).onClick(()=>{void this.controller?.removeAttachment(key);})
             }
           }
         },(key:string)=>key)
