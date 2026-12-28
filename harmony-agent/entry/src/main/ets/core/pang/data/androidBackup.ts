@@ -12,6 +12,7 @@ import { parseMetadata, safeHeaders } from '../../modelMetadata';
 import type { ImportTextPreview } from '../../import/conversationPreview';
 import { restoreInventory, BackupInventory } from '../../import/backupInventory';
 import { parseBoundedLocalJson, exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
+import { BackupRecordIds } from './backupRecordIds';
 import { MAX_BACKUP_BYTES } from './backupEncryption';
 import { ChildSettings, childDefaults, efforts } from '../tools/subagents';
 import { isChatImage } from '../media/attachmentKeys';
@@ -184,6 +185,11 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
   if(exceedsLocalJsonByteLimit(raw,MAX_BACKUP_BYTES))invalid();
   const doc=row(parseBoundedLocalJson(raw,raw.length,128)),memory=text(doc.memoryMd);
   const inventory=restoreInventory(doc);
+  const local=new BackupRecordIds();
+  for(const key of ['conversationGroups','conversations','messages','contextCheckpoints','providers'])
+    for(const record of array(doc[key]))local.translate(key,row(record));
+  local.translate('header',doc);
+  if(doc.conversationState!=null)local.translate('conversationState',row(doc.conversationState));
   if(utf8Size(memory)>1024*1024)invalid();
   const now=time(doc.exportedAt,0),secrets=new Map<string,string>(),models=new Map<string,{id:string;model:string}>();
   const imported=array(doc.providers).map(row).sort((a,b)=>integer(row(a.provider).sortOrder,0)-integer(row(b.provider).sortOrder,0))

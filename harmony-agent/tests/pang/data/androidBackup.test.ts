@@ -791,3 +791,67 @@ test('EtaBackupRepository clears old-version and archived pins and retains nonar
     }
   }
 });
+
+test('long Android record IDs retain selection, group, checkpoint, image and messages when local aliases collide',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-android-record-ids-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const d=sample(),owner='会话/'.repeat(120),group='项目'.repeat(135);
+  const providerId='服务'.repeat(120),modelId='行'.repeat(221);
+  const historyJson=JSON.stringify([{role:'user',content:'q'},{role:'assistant',content:'kept checkpoint'}]);
+  const messages=[
+    {conversationId:owner,id:'问'.repeat(230),type:'user',sortIndex:0,content:'question',imagesJson:JSON.stringify([tinyPng])},
+    {conversationId:owner,id:'restored_message_1',type:'user',sortIndex:1,content:'second'},
+    {conversationId:owner,id:'工'.repeat(180),type:'tool',sortIndex:2,content:'tool result',toolName:'web_search'},
+    {conversationId:owner,id:'答'.repeat(300),type:'assistant',sortIndex:3,content:'answer'},
+    {conversationId:'restored_chat_1',id:'other',type:'user',sortIndex:0,content:'archived'}];
+  // Deliberately put messages and checkpoint before the owning chat.
+  const doc={messages,contextCheckpoints:[{conversationId:owner,historyJson}],
+    format:d.format,schemaVersion:6,exportedAt:123,conversationState:{id:'main',selectedConversationId:owner},
+    conversations:[{...d.conversations[0],id:owner,group_id:group,modelId},{...d.conversations[1],id:'restored_chat_1',group_id:'restored_project_1'}],
+    conversationGroups:[{...d.conversationGroups[0],id:group},{...d.conversationGroups[0],id:'restored_project_1',name:'Second',sort_order:1}],
+    providers:[{provider:{...d.providers[0].provider,id:providerId},models:[{...d.providers[0].models[0],id:modelId,providerId}]}],
+    subagentSettings:{modelId},selectedModelId:modelId,selectedProviderId:providerId};
+  const raw=JSON.stringify(doc);
+  const fixture=streamFixture(new TextEncoder().encode(raw),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  assert.deepEqual(plan.skipped,[]);
+  assert.equal(plan.inventory.counts.records,5);
+  const whole=prepareAndroidBackup(raw,()=>randomBytes(8).toString('hex'));
+  for(const loaded of [whole,plan]){
+    const chosen=loaded.profiles.profiles.find(p=>p.id===loaded.profiles.selectedId)!;
+    assert.equal(chosen.name,'Demo');
+    assert.equal(chosen.model,'demo');
+    assert.equal(loaded.subagents?.profile,chosen.id);
+    assert.equal(loaded.subagents?.model,'demo');
+  }
+  const h=harness();
+  try{
+    await installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(h.sql,rows));
+    const docs=await h.sql.rows('SELECT * FROM documents'),rows=await h.sql.rows('SELECT * FROM conversations');
+    const reopened=parseConversationDocument(JSON.stringify({...JSON.parse(docs.get('conversation_meta')!),
+      conversations:Array.from(rows.values(),raw=>JSON.parse(raw))}));
+    for(const parsed of [whole.chats,reopened]){
+      assert.equal(parsed.conversations.length,2);
+      const chat=parsed.conversations.find(c=>c.title==='Test')!,other=parsed.conversations.find(c=>c.title==='Archived')!;
+      assert.match(chat.id,/^[A-Za-z0-9_-]{1,128}$/);
+      assert.equal(parsed.selectedId,chat.id);
+      assert.equal(chat.profileId,plan.profiles.selectedId);
+      assert.equal(chat.preferredModel,'demo');
+      assert.notEqual(chat.id,other.id);
+      assert.notEqual(chat.projectId,other.projectId);
+      assert.equal(parsed.projects?.find(p=>p.id===chat.projectId)?.name,'Project');
+      assert.equal(parsed.projects?.find(p=>p.id===other.projectId)?.name,'Second');
+      assert.deepEqual(chat.turns.map(turn=>turn.request),['question','second']);
+      assert.notEqual(chat.turns[0].id,chat.turns[1].id);
+      assert.equal(chat.turns[1].steps[0].detail,'tool result');
+      assert.equal(chat.turns[1].reply,'answer');
+      assert.equal(other.turns[0].request,'archived');
+    }
+    const selected=reopened.conversations.find(c=>c.id===reopened.selectedId)!;
+    assert.equal(restoredCheckpointContext(selected)?.messages[1].content,'kept checkpoint');
+    const alias=attachmentAlias(selected.turns[0].attachments![0]);
+    assert.equal(readFileSync(join(dir,selected.id+'_'+alias)).toString('base64'),tinyPng);
+    assert.throws(()=>prepareAndroidBackup(JSON.stringify({...doc,messages:[...messages,{...messages[0],sortIndex:4}]}),()=>''));
+    assert.throws(()=>prepareAndroidBackup(JSON.stringify({...doc,conversationState:{id:'main',selectedConversationId:owner+'x'}}),()=>''));
+  }finally{h.db.close();}
+});

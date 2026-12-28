@@ -15,6 +15,7 @@ import { notebook, parseStory } from '../library/story';
 import { attachmentKey } from '../media/attachmentKeys';
 import { BackupIssue, BackupMedia, BackupPlan, SkipKind, androidPinDate, appendBackupMessages, backupProfiles, backupProvider, backupSubagents } from './androidBackup';
 import { MAX_AVATAR_BYTES } from './backupImage';
+import { BackupRecordIds } from './backupRecordIds';
 import { BackupJsonStream } from './backupJsonStream';
 import { BackupCrypto, BackupSource, readBackup } from './backupEncryption';
 
@@ -40,7 +41,7 @@ function invalid():never{throw Error('INVALID_BACKUP');}
 function str(value:unknown,otherwise=''):string{return value==null?otherwise:typeof value==='string'?value:invalid();}
 function id(value:unknown):string{
   const key=str(value);
-  return key.trim()&&key.length<=128?key:invalid();
+  return key.trim()?key:invalid();
 }
 function time(value:unknown,fallback=0):number{
   return value==null?fallback:typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:invalid();
@@ -101,6 +102,7 @@ function checkpoint(chat:Conversation,raw:string):void{
 
 class Stage {
   private header:JsonObject={};
+  private local=new BackupRecordIds();
   private messages=new Map<string,Slot[]>();
   private positions=new Map<string,Set<number>>();
   private messageIds=new Set<string>();
@@ -140,10 +142,11 @@ class Stage {
       }
       return;
     }
+    if(r)this.local.translate(key,r);
     switch(key){
       case 'messages':{
         if(!r||typeof r.conversationId!=='string'||!r.conversationId.trim()||typeof r.id!=='string'||!r.id.trim()||
-          r.id.length>128||typeof r.type!=='string'||!r.type||typeof r.content!=='string'||typeof r.sortIndex!=='number'||
+          typeof r.type!=='string'||!r.type||typeof r.content!=='string'||typeof r.sortIndex!=='number'||
           !Number.isSafeInteger(r.sortIndex)||r.sortIndex<0){this.skip('message',idx);return;}
         const owner=r.conversationId,orders=this.positions.get(owner)||new Set<number>();
         if(this.messageIds.has(r.id)||orders.has(r.sortIndex)){this.skip('message',idx);return;}
@@ -386,6 +389,7 @@ class Stage {
        (h.selectedModelId!=null&&typeof h.selectedModelId!=='string')){
       this.skip('selection',1);delete h.selectedProviderId;delete h.selectedModelId;
     }
+    this.local.translate('header',h);
     const imported=this.profiles(),profiles=backupProfiles(h,imported,this.secrets),projects=this.projects(schema,now);
     const chats=await this.chats(now,projects,profiles.selectedId,schema);
     const inventory:BackupInventory={status:'metadata',source:'pang',schema,counts:{
