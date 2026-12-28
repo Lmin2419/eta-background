@@ -1,0 +1,8 @@
+{
+  "color": [
+    { "name": "pang_desktop_tile_blue", "value": "#FF3B82F6" },
+    { "name": "pang_desktop_tile_violet", "value": "#FF8B5CF6" },
+    { "name": "pang_desktop_tile_orange", "value": "#FFF08C00" },
+    { "name": "pang_desktop_tile_green", "value": "#FF16A34A" }
+  ]
+}

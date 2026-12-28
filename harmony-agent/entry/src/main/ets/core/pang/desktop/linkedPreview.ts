@@ -1,5 +1,6 @@
 // Test fixture for PangDesktopLinkedPreview only. No device, socket, credentials,
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
+import { canChangeSession,SessionChange } from './desktopSessionChange';
 import { DesktopClient,DeskMessage,DeskState,emptyDesk } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
@@ -32,8 +33,8 @@ class LinkedPreview extends DesktopClient {
       itemMessage(2,'tool_result','','read_file','Login.ets · 24'),
       itemMessage(3,'assistant','找到了一个没有处理空值的分支。')]);
     this.view={...emptyDesk(),address:'studio.example',latency:18,online:true,
-      features:['reading','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
-      rows:desktopReferenceRows(),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
+      features:['reading','pin','archive','titles','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
+      rows:desktopReferenceRows().map(row=>({...row,updatedAt:Date.now()-(510-row.updatedAt)*60000})),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
   }
   override observe(fn:()=>void):()=>void{
@@ -116,6 +117,18 @@ class LinkedPreview extends DesktopClient {
     if(!this.view.address)return;
     this.view={...this.view,online:true,error:''};this.publish();
   }
+  override async changeSession(id:string,action:SessionChange,title=''):Promise<boolean>{
+    const row=this.view.rows.find(item=>item.id===id);
+    if(!this.view.online||!row||!canChangeSession(row,this.view.features,action,title))return false;
+    const next={...row};
+    if(action==='rename')next.title=title.trim();
+    else if(action==='pin'||action==='unpin')next.pinned=action==='pin';
+    else{next.archived=action==='archive';next.pinned=false;}
+    this.view.rows=this.view.rows.map(current=>current.id===id?next:current);
+    if(this.view.sessionId===id)this.view.title=next.title;
+    this.publish();
+    return true;
+  }
   override async mark(id:string,unread:boolean):Promise<void>{
     this.view.rows=this.view.rows.map(row=>row.id===id?{...row,unread}:row);this.publish();
   }
@@ -126,7 +139,7 @@ class LinkedPreview extends DesktopClient {
     for(const row of this.view.rows){
       const thread=this.threads.get(row.id)||[];
       const match=thread.find(item=>(item.text||item.detail).toLowerCase().includes(needle));
-      if(match)results.push({...row,title:row.title+' · '+(match.text||match.detail)});
+      if(match)results.push({...row,snippet:match.text||match.detail});
       else if(row.title.toLowerCase().includes(needle))results.push(row);
     }
     return results;

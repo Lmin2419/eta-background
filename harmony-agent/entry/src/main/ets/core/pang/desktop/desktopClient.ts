@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/remote/{DesktopBridgeClient,DesktopBridgeProtocol,DesktopSessionState,DesktopDesk}.kt @ bc97071
 import { DesktopReferenceRow, DesktopReferenceWorkspace } from './desktopReference';
+import { canChangeSession, SessionChange } from './desktopSessionChange';
 import { DesktopCodec, DesktopError, DesktopSocket, DesktopTls, desktopPair } from './desktopSocket';
 
 import {DeskControls, DeskFrame, DeskJobOutput, deskJob, emptyControls, list, needsPermissionConfirmation,
@@ -268,7 +269,9 @@ export class DesktopClient {
     this.emit();
   }
   async search(query:string):Promise<DesktopReferenceRow[]>{
-    return await this.searchSessions(query)||[];
+    return (await this.searchSessions(query)||[]).map(row=>({
+      ...row,title:[row.title,row.snippet].filter(Boolean).join(' · ')
+    }));
   }
   async searchSessions(query:string):Promise<DesktopReferenceRow[]|null>{
     if(!query.trim())return [];
@@ -278,7 +281,7 @@ export class DesktopClient {
     const result:DesktopReferenceRow[]=[];
     for(const item of list(data.items)){
       const r=rows.find(x=>x.id===item.sessionId&&!x.subagent&&!x.blank);
-      if(r)result.push({...r,title:[r.title,str(item.snippet)].filter(Boolean).join(' · ')});
+      if(r)result.push({...r,snippet:str(item.snippet)});
     }
     return result;
   }
@@ -292,6 +295,27 @@ export class DesktopClient {
       if(item.manual===true)this.manual.add(id);else this.manual.delete(id);
       if(this.state.loaded&&this.followed===id)this.acknowledge(id);
     }
+  }
+  async changeSession(sessionId:string,action:SessionChange,title=''):Promise<boolean>{
+    const target=this.state.rows.find(row=>row.id===sessionId);
+    if(!canChangeSession(target,this.state.features,action,title))return false;
+    const next=title.trim();
+    const data=await this.mutate('sessions.'+action,action==='rename'?{sessionId,title:next}:{sessionId});
+    if(!data)return false;
+    const row=this.state.rows.find(item=>item.id===sessionId);
+    if(!row)return false;
+    if(action==='rename'){
+      row.title=next;
+      if(this.state.sessionId===sessionId)this.state.title=next;
+    }else{
+      // Pin and archive live in the desktop registry. A response or push
+      // may update both flags, so never just invert the old local bit.
+      if(typeof data.archived!=='boolean'||typeof data.pinned!=='boolean')return false;
+      row.archived=data.archived;
+      row.pinned=!row.archived&&data.pinned;
+    }
+    this.emit();
+    return true;
   }
   async mark(sessionId:string,unread:boolean):Promise<void>{
     if(!this.readingEnabled||!this.online||!this.state.rows.some(row=>row.id===sessionId))return;

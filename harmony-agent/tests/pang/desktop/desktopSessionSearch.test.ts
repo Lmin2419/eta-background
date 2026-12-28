@@ -76,3 +76,16 @@ test('content hits merge by id and activity while preserving current status and 
   assert.equal(merged[0].unread,false);
   assert.equal(old.unread,true);
 });
+
+test('the session title and content excerpt are separate when the hit arrives after a rename',async t=>{
+  const peer=new DeskPeer();
+  t.after(()=>peer.client.stop());
+  peer.reply=frame=>frame.op==='sessions.search'?{items:[{sessionId:'desk',snippet:'matching line'}]}:undefined;
+  const client=await peer.open();
+  const hits=await client.searchSessions('matching');
+  assert.deepEqual(hits?.map(row=>[row.title,row.snippet]),[['test','matching line']]);
+  peer.push({t:'projection',sessionId:'desk',title:'New title'});
+  const result=mergeSessionHits(client.snapshot().rows,[],hits!);
+  assert.deepEqual(result.map(row=>[row.title,row.snippet]),[['New title','matching line']]);
+  assert.equal((await client.search('matching'))[0].title,'New title · matching line');
+});

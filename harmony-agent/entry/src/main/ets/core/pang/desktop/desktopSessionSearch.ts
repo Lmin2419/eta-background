@@ -33,9 +33,12 @@ export class DesktopSessionSearch {
 export function mergeSessionHits(rows:DesktopReferenceRow[],titles:DesktopReferenceRow[],hits:DesktopReferenceRow[]):DesktopReferenceRow[]{
   // A result may arrive just after a list update. Keep current unread and
   // activity flags and never resurrect a removed or hidden conversation.
-  const matches=new Map(titles.map(row=>[row.id,row.title] as const));
-  for(const hit of hits)matches.set(hit.id,hit.title);
+  const matches=new Map(titles.map(row=>[row.id,row] as const));
+  for(const hit of hits)matches.set(hit.id,hit);
   return rows.filter(row=>!row.subagent&&!row.blank&&matches.has(row.id))
-    .map(row=>({...row,title:matches.get(row.id)||row.title}))
+    .map(row=>{
+      const hit=matches.get(row.id);
+      return {...row,title:hit?.snippet?row.title:hit?.title||row.title,snippet:hit?.snippet};
+    })
     .sort((a,b)=>b.updatedAt-a.updatedAt);
 }

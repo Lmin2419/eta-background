@@ -30,6 +30,14 @@ desktop_working_hint
 desktop_full_result_title
 desktop_offline_hint
 desktop_mark_unread
+desktop_session_actions
+desktop_pin
+desktop_unpin
+desktop_rename
+desktop_rename_save
+desktop_archive
+desktop_unarchive
+desktop_pinned
 desktop_mark_read
 desktop_files_title
 desktop_files_too_large

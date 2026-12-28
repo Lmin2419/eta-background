@@ -21,6 +21,10 @@
       "value": "Allow %1$s?"
     },
     {
+      "name": "desktop_archive",
+      "value": "Archive"
+    },
+    {
       "name": "desktop_changes_binary",
       "value": "Binary file, not shown"
     },
@@ -433,6 +437,14 @@
       "value": "This computer has no permission presets to switch."
     },
     {
+      "name": "desktop_pin",
+      "value": "Pin"
+    },
+    {
+      "name": "desktop_pinned",
+      "value": "Pinned"
+    },
+    {
       "name": "desktop_plan_mode",
       "value": "Plan mode"
     },
@@ -455,6 +467,14 @@
     {
       "name": "desktop_refresh",
       "value": "Refresh"
+    },
+    {
+      "name": "desktop_rename",
+      "value": "Rename"
+    },
+    {
+      "name": "desktop_rename_save",
+      "value": "Save"
     },
     {
       "name": "desktop_retry",
@@ -729,6 +749,10 @@
       "value": "Send to"
     },
     {
+      "name": "desktop_session_actions",
+      "value": "Session actions"
+    },
+    {
       "name": "desktop_session_settings",
       "value": "Session settings"
     },
@@ -827,6 +851,14 @@
     {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_unarchive",
+      "value": "Unarchive"
+    },
+    {
+      "name": "desktop_unpin",
+      "value": "Unpin"
     },
     {
       "name": "desktop_working_hint",
