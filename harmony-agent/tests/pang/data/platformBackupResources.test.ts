@@ -356,3 +356,160 @@ test('export never clears preexisting or independently changed content and remov
     assert.deepEqual(output,fault==='outside'?[1,2,3,4,76]:['ok','truncate'].includes(fault)?[1,2,3,4]:initial,fault);
   }
 });
+
+test('reading native document pages never leaks a cursor, returns partial text or exposes failure details',async()=>{
+  for(const phase of ['open','query','advance','value','length','close','next query']){
+    let cursors=0,closed=0;
+    const fail=()=>{throw Error('sensitive database content');};
+    const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){
+      if(phase==='open')fail();
+      return {
+        async executeSql(){},
+        async querySql(){
+          if(phase==='query'||cursors>0)fail();
+          cursors++;
+          return {
+            goToFirstRow(){if(phase==='advance')fail();return true;},
+            getString(){if(phase==='value')fail();return 'first page';},
+            getLong(){if(phase==='length')fail();return phase==='next query'?20000:10;},
+            close(){closed++;if(phase==='close')fail();}
+          };
+        }
+      };
+    }};
+    const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
+    await assert.rejects(new api.RuntimeDatabase(context).read('drafts'),e=>e instanceof Error&&
+      !e.message.includes('sensitive')&&backupFailure(e)===(phase==='close'?'cleanup':'read'),phase);
+    assert.equal(closed,cursors);
+    assert.equal(cursors,['open','query'].includes(phase)?0:1);
+  }
+});
+
+test('legacy provider files are absent only when access reports absent, and failures cannot initialize a blank document',async()=>{
+  for(const phase of ['missing','access','read','empty']){
+    let writes=0,reads=0;
+    const db={async read(){return '';},async write(){writes++;}};
+    const fileIo={
+      accessSync(){if(phase==='access')throw Error('private metadata');return phase!=='missing';},
+      readTextSync(){reads++;if(phase==='read')throw Error('private metadata');return '';}
+    };
+    const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{},'@kit.CoreFileKit':{fileIo}});
+    const read=new api.DatabaseProfileStorage(db,context.filesDir).read();
+    if(phase==='missing')assert.equal(await read,'');
+    else if(phase==='empty')await assert.rejects(read);
+    else await assert.rejects(read,e=>backupFailure(e)==='read');
+    assert.equal(writes,0);
+    assert.equal(reads,['empty','read'].includes(phase)?1:0);
+  }
+});
+
+test('native task documents keep more than 5000 events, including their original timestamps after reopening',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'task-events-')),path=join(dir,'assistant.db');
+  let sql=new DatabaseSync(path);
+  try{
+    const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+      async executeSql(statement:string,args:(string|number)[]=[]){sql.prepare(statement).run(...args);},
+      beginTransaction(){sql.exec('BEGIN');},commit(){sql.exec('COMMIT');},rollBack(){sql.exec('ROLLBACK');}
+    };}};
+    const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
+    const doc=(seq:number)=>JSON.stringify({tasks:[{id:'run',seq,state:'active',phase:'reply',reason:'',updatedAt:seq+1000}]});
+    const db=new api.RuntimeDatabase(context);
+    await db.write('tasks',doc(1));
+    sql.exec("WITH RECURSIVE n(x) AS (SELECT 2 UNION ALL SELECT x+1 FROM n WHERE x<5000) "+
+      "INSERT INTO task_events SELECT 'run',x,'active','reply','',x+1000 FROM n");
+    await db.write('tasks',doc(5001));
+    await db.write('tasks',doc(5001));
+    sql.close();sql=new DatabaseSync(path);
+    const rows=sql.prepare('SELECT seq,at FROM task_events ORDER BY seq').all();
+    assert.equal(rows.length,5001);
+    rows.forEach((row,index)=>{assert.equal(row.seq,index+1);assert.equal(row.at,index+1001);});
+    assert.equal(sql.prepare("SELECT payload FROM documents WHERE id='tasks'").get()?.payload,doc(5001));
+  }finally{sql.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('document transaction failures preserve committed data, distinguish rollback from full disk and permit retry',async()=>{
+  for(const target of ['begin','write','commit','rollback','full']){
+    const sql=new DatabaseSync(':memory:');
+    let phase='',rollbacks=0;
+    try{
+      const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+        async executeSql(statement:string,args:string[]=[]){
+          sql.prepare(statement).run(...args);
+          if(phase==='full'){
+            sql.exec('ROLLBACK');
+            throw Object.assign(Error('directory'),{code:14800029});
+          }
+          if(phase==='write'||phase==='rollback')throw Error('statement');
+        },
+        beginTransaction(){if(phase==='begin')throw Error('busy');sql.exec('BEGIN');},
+        commit(){if(phase==='commit')throw Error('commit');sql.exec('COMMIT');},
+        rollBack(){rollbacks++;sql.exec('ROLLBACK');if(phase==='rollback')throw Error('rollback');}
+      };}};
+      const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
+      const db=new api.RuntimeDatabase(context);
+      const current=()=>sql.prepare("SELECT payload FROM documents WHERE id='drafts'").get()?.payload;
+      await db.write('drafts','original');
+      phase=target;
+      await assert.rejects(db.write('drafts','replacement'),e=>
+        backupFailure(e)===(phase==='full'?'space':phase==='rollback'?'cleanup':'write'),target);
+      assert.equal(current(),'original');
+      assert.equal(rollbacks,target==='begin'?0:1);
+      phase='';
+      await db.write('drafts','retry');
+      assert.equal(current(),'retry');
+    }finally{sql.close();}
+  }
+});
+
+test('conversation adapters release both pooled and transaction cursors and retain failed commits for rollback',async()=>{
+  type Connection=import('../../../entry/src/main/ets/core/eta/storage/sqlConversationDatabase').ConversationSqlConnection;
+  let phase='',opened=0,closed=0,rollbacks=0;
+  const fail=()=>{throw Error('private SQL statement');};
+  function cursor(){
+    if(phase==='query')fail();
+    opened++;
+    let first=true;
+    return {columnNames:['value'],goToNextRow(){if(phase==='advance')fail();const result=first;first=false;return result;},
+      getValue(){if(phase==='value')fail();return 'read';},close(){closed++;if(phase==='close')fail();}};
+  }
+  const tx={async querySql(){return cursor();},async execute(){if(phase==='write')fail();},
+    async commit(){if(phase==='commit')fail();},async rollback(){rollbacks++;if(phase==='rollback')fail();}};
+  const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+    async executeSql(){},async querySql(){return cursor();},querySqlSync:cursor,
+    async createTransaction(){if(phase==='begin')fail();return tx;}
+  };}};
+  let current:Connection|undefined;
+  const api=adapter<{RuntimeDatabase:new(context:object)=>{readConversationDocument(folder:string):Promise<unknown>}}>('RuntimeStorage',{
+    '@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{},
+    '../core/eta/storage/runtimeConversations':{RuntimeConversations:class{
+      constructor(conn:Connection){current=conn;}
+      async open(){return {};}
+    }}
+  });
+  await new api.RuntimeDatabase(context).readConversationDocument(context.filesDir);
+  const connection=current;
+  assert.ok(connection?.queryCommitted);
+  const readFault=(e:unknown)=>backupFailure(e)===(phase==='close'?'cleanup':'read');
+  for(phase of ['query','advance','value','close']){
+    await assert.rejects(connection.query('select'),readFault);
+    assert.throws(()=>connection.queryCommitted!('select',[]),readFault);
+    await connection.begin();
+    await assert.rejects(connection.query('select'),readFault);
+    await connection.rollback();
+    assert.equal(opened,closed);
+  }
+  assert.equal(opened,9);
+  assert.equal(rollbacks,4);
+  phase='begin';
+  await assert.rejects(connection.begin(),e=>backupFailure(e)==='write');
+  phase='write';await connection.begin();
+  await assert.rejects(connection.execute('update'),e=>backupFailure(e)==='write');
+  await connection.rollback();
+  phase='commit';await connection.begin();
+  await assert.rejects(connection.commit(),e=>backupFailure(e)==='write');
+  await connection.rollback();
+  assert.equal(rollbacks,6);
+  phase='rollback';await connection.begin();
+  await assert.rejects(connection.rollback(),e=>backupFailure(e)==='cleanup');
+  assert.equal(rollbacks,7);
+});
