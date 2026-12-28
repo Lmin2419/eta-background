@@ -32,6 +32,8 @@ export class LocalMcp {
   private visible=true;
   private generation=0;
   private writes=Promise.resolve();
+  private listener=Promise.resolve();
+  private configuration=Promise.resolve();
   private sessions=new Map<string,number>();
   constructor(private storage:ProfileStorage,private secrets:SecretStorage,private random:()=>string,private socket:LocalSocket,
     private status:()=>Promise<string>,private now:()=>number=Date.now,
@@ -44,10 +46,17 @@ export class LocalMcp {
     const task=this.writes.then(async()=>{const doc=fn(this.doc);await this.storage.write(JSON.stringify(doc));this.doc=doc;});
     this.writes=task.catch(()=>{});return task;
   }
+  // ArkTS can notify foreground while the previous close or bind is still
+  // pending. Keep one listener transition in flight, even after an I/O failure.
+  private ordered(action:()=>Promise<void>):Promise<void>{
+    const task=this.listener.then(action);
+    this.listener=task.catch(()=>{});
+    return task;
+  }
   private async stop():Promise<void>{
     ++this.generation;this.sessions.clear();this.token='';
     const old=this.binding;this.binding=undefined;
-    if(old)await old.close();
+    await this.ordered(async()=>{if(old)await old.close();});
   }
   async load():Promise<void>{
     const raw=await this.storage.read();if(!raw)return;
@@ -58,11 +67,19 @@ export class LocalMcp {
   }
   async foreground(visible:boolean):Promise<void>{
     this.visible=visible;
-    if(!visible)await this.stop();else await this.start();
+    if(!visible){await this.stop();return;}
+    // A settings change first releases the old port, then saves the selected
+    // port. Resuming between those steps must not open the old listener.
+    await this.configuration;
+    await this.start();
   }
   private async start():Promise<void>{
     if(!this.visible||!this.doc.enabled||this.binding)return;
     const generation=++this.generation;
+    await this.ordered(()=>this.listen(generation));
+  }
+  private async listen(generation:number):Promise<void>{
+    if(generation!==this.generation||!this.visible||!this.doc.enabled||this.binding)return;
     const token=await this.secrets.get(this.doc.alias);
     if(!token||token.length<32)throw Error('MISSING_TOKEN');
     if(generation!==this.generation)return;
@@ -72,6 +89,11 @@ export class LocalMcp {
   }
   async configure(enabled:boolean,port:number,rotate=false):Promise<void>{
     if(!Number.isInteger(port)||port<1024||port>65535)throw Error('INVALID_PORT');
+    const change=this.configuration.then(()=>this.applyConfig(enabled,port,rotate));
+    this.configuration=change.catch(()=>{});
+    await change;
+  }
+  private async applyConfig(enabled:boolean,port:number,rotate:boolean):Promise<void>{
     await this.stop();
     const old=this.doc.alias;
     const alias=rotate||(enabled&&!old)?'pang-local-mcp-'+this.random():old;

@@ -29,6 +29,7 @@ interface Host {
 }
 test('ArkWeb errors discard native payloads, avoid replay and release every image on capture failure',async()=>{
   let loads=0,scripts=0,releases=0,packerClosed=0;
+  const formats:string[]=[];
   const fail=()=>{throw Error('private fixture detail');};
   class Controller {
     static enableWholeWebPageDrawing(){}
@@ -45,7 +46,8 @@ test('ArkWeb errors discard native payloads, avoid replay and release every imag
     '@kit.ArkWeb':{webview:{WebviewController:Controller}},
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview'}},
     '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
-      packing:async()=>fail(),release:async()=>{packerClosed++;}
+      packToData:async(_pixel:object,options:{format:string})=>{formats.push(options.format);fail();},
+      release:async()=>{packerClosed++;}
     })}},
     '../core/browser':{BrowserTools:class {invalidate(){}}},
     '../core/eta/browser/browserPanelState':panel
@@ -58,6 +60,7 @@ test('ArkWeb errors discard native payloads, avoid replay and release every imag
   await assert.rejects(host.snapshot(),{message:'BROWSER_CAPTURE_FAILED'});
   host.release('fixture');
   assert.deepEqual([loads,scripts,releases,packerClosed],[1,1,1,1]);
+  assert.deepEqual(formats,['image/png']);
 });
 
 for(const stage of ['open','stat','read','close','short'] as const){
@@ -86,7 +89,8 @@ for(const stage of ['open','stat','read','close','short'] as const){
 
 test('visible ArkWeb capture starts at 1280x800 then follows the active canvas without mixing owners',async()=>{
   const requests:{width:string;height:string}[]=[];
-  let releaseCount=0;
+  let releaseCount=0,packersReleased=0;
+  const formats:string[]=[];
   let finish:()=>void=()=>assert.fail('missing capture');
   class Controller {
     static enableWholeWebPageDrawing(){}
@@ -102,7 +106,10 @@ test('visible ArkWeb capture starts at 1280x800 then follows the active canvas w
     '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',
       Base64Helper:class{encodeToStringSync(){return 'fixture';}}}},
     '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
-      packing:async()=>new ArrayBuffer(1),release:async()=>{}
+      packToData:async(_pixel:object,options:{format:string})=>{
+        formats.push(options.format);
+        return new ArrayBuffer(1);
+      },release:async()=>{packersReleased++;}
     })}},
     '../core/browser':{BrowserTools:class {invalidate(){}}},
     '../core/eta/browser/browserPanelState':panel
@@ -128,5 +135,55 @@ test('visible ArkWeb capture starts at 1280x800 then follows the active canvas w
     ['1280px','800px'],['420px','720px'],['780px','664px']
   ]);
   assert.equal(releaseCount,3);
+  assert.equal(packersReleased,3);
+  assert.deepEqual(formats,['image/png','image/png','image/png']);
   next.release('next');
+});
+
+test('ArkWeb keeps the original viewport and pixel map while a folded layout reports a transient subpixel size',async()=>{
+  const requests:string[]=[];
+  let releases=0,encodes=0,packersReleased=0;
+  const viewport={width:1700,height:2600};
+  const pixel={
+    getImageInfo:async()=>({pixelFormat:9,size:viewport}),
+    release:async()=>{releases++;}
+  };
+  class Controller {
+    static enableWholeWebPageDrawing(){}
+    webPageSnapshot({size}:{size:{width:string;height:string}},callback:(error:null,value:object)=>void){
+      requests.push(size.width+' x '+size.height);
+      callback(null,{status:true,imagePixelMap:pixel});
+    }
+  }
+  const {BrowserHost}=adapter<{BrowserHost:new()=>Host&{setViewport(w:number,h:number):void}}>('BrowserHost',{
+    '@kit.ArkWeb':{webview:{WebviewController:Controller}},
+    '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',
+      Base64Helper:class{encodeToStringSync(value:Uint8Array){return Buffer.from(value).toString('base64');}}}},
+    '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
+      packToData:async(source:object,settings:{format:string})=>{
+        assert.equal(source,pixel);
+        assert.equal(settings.format,'image/png');
+        encodes++;
+        return Uint8Array.of(64,128,192,128).buffer;
+      },release:async()=>{packersReleased++;}
+    })}},
+    '../core/browser':{BrowserTools:class {invalidate(){}}},
+    '../core/eta/browser/browserPanelState':panel
+  });
+  const host=new BrowserHost();
+  host.activate('page');
+  host.attached=true;
+  host.setViewport(viewport.width,viewport.height);
+  const capture=host.snapshot();
+  host.setViewport(0.2,2600);
+  host.setViewport(1700,0.001);
+  host.setViewport(0,0);
+  const image=await capture;
+  assert.equal(image,'data:image/png;base64,QIDAgA==');
+  assert.deepEqual(requests,['1700px x 2600px']);
+  assert.deepEqual([encodes,releases],[1,1]);
+  assert.equal(packersReleased,1);
+  host.release('page');
+  await assert.rejects(host.snapshot(),/关闭/);
+  assert.equal(requests.length,1);
 });
