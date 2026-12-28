@@ -24,6 +24,8 @@ export function toolOutcome(name:string,result:import('./types').ToolResult):str
 }
 
 const chatTools = new Set(['memory_get','memory_write','character_memory_get','character_memory_write','read_file','web_fetch','web_search','calendar_draft','system_status','file_list',
+  'time_now','set_reminder','list_reminders','cancel_reminder','generate_image','subagent',
+  'browser_open','browser_read','browser_snapshot','browser_input','browser_click',
   'file_search','file_read','file_write','file_edit','file_delete','mcp_call']);
 export function chatStepName(name:string):string {
   if (name.startsWith('mcp_')) return 'mcp_call';
