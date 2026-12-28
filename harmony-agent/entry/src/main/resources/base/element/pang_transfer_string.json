@@ -83,6 +83,42 @@
     {
       "name": "pang_restore_children",
       "value": "分身配置将随备份恢复。恢复后如需使用，请在设置中重新启用分身。"
+    },
+    {
+      "name": "pang_backup_no_space",
+      "value": "存储空间不足。请释放空间后重试。"
+    },
+    {
+      "name": "pang_backup_new_version",
+      "value": "备份来自较新版本。请更新应用后重试。"
+    },
+    {
+      "name": "pang_backup_bad_file",
+      "value": "备份文件不完整或格式无效。请选择完整的安卓备份。"
+    },
+    {
+      "name": "pang_backup_changed",
+      "value": "备份文件已更改，请重新选择。"
+    },
+    {
+      "name": "pang_backup_oversize",
+      "value": "备份解密后不能超过 512 MiB。"
+    },
+    {
+      "name": "pang_backup_write_failed",
+      "value": "备份未写完。请换一个空文件重试。"
+    },
+    {
+      "name": "pang_backup_verify_failed",
+      "value": "恢复校验失败，已保留原数据。"
+    },
+    {
+      "name": "pang_backup_cleanup_failed",
+      "value": "恢复失败，部分临时数据未清理。请重启应用后检查原记录。"
+    },
+    {
+      "name": "pang_backup_busy",
+      "value": "请等待当前任务完成后再恢复。"
     }
   ]
 }

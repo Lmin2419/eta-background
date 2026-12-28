@@ -58,7 +58,8 @@ export class HarmonyBackup implements BackupPort {
     const file=await fs.open(uris[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     try{
       const stat=await fs.stat(file.fd);
-      if(!stat.isFile()||stat.size<=0||stat.size>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('BACKUP_SIZE');
+      if(!stat.isFile()||stat.size<=0)throw Error('INVALID_BACKUP');
+      if(stat.size>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('BACKUP_SIZE');
       const prefix=await readBackupSpan(file.fd,0,Math.min(stat.size,9));
       if(stat.size>MAX_BACKUP_BYTES&&!isEncryptedBackup(prefix))throw Error('BACKUP_SIZE');
       this.selection=prefix;this.uri=uris[0];this.size=stat.size;

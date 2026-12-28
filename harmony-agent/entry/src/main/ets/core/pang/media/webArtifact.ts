@@ -29,6 +29,17 @@ export function cardPage(language:string,body:string):string{
     '<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">'+item.body;
 }
 
+/** A host lacking the isolation callbacks may display only the literal source.
+ * Keep the content out of all URL, tag, attribute and script contexts. */
+export function readOnlyCardPage(language:string,body:string):string{
+  const item=webArtifact(language,body);
+  if(!item)throw Error('Invalid preview document');
+  const source=item.body.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" '+
+    'content="default-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><pre wrap>'+source+'</pre>';
+}
+
 /** ArkWeb can report the first document through both navigation and resource callbacks.
  * Track each independently. Neither callback can authorize a different data: payload. */
 export class LocalCardDocument {

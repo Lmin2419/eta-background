@@ -178,7 +178,7 @@ export class FoundationController {
     const chats=this.ports.chats,id=chats.selectedId,revision=chats.contentRevision;
     const cached=this.projectedChat;
     if(cached&&cached.id===id&&cached.revision===revision)return cached;
-    const value=chats.get(id);
+    const value=chats.get(id,true);
     this.projectedChat={id,revision,value,ordinary:ordinaryFailedRetryHistory(value,id)};
     return this.projectedChat;
   }
@@ -189,6 +189,7 @@ export class FoundationController {
     const count=earlier?this.renderedHistory.count+EtaMessageDefaults.PageSize:EtaMessageDefaults.PageSize;
     if(count===this.renderedHistory.count)return;
     if(earlier)this.localSelection.expectEarlier(id);
+    else this.projectedChat=undefined;
     this.renderedHistory={id,count};
     this.changed();
   }

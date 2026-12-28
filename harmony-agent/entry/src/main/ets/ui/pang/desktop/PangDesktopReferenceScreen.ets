@@ -21,7 +21,7 @@ export struct PangDesktopReferenceScreen {
   }
   @Builder private tipCard(){
     if(this.tip){Row(){Text($r('app.string.hig_desktop_tip')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1).padding({top:S.Md,bottom:S.Md})
-      Button(){Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}.width(44).height(44).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_close')).id('desktop-ref-tip-close').onClick(()=>{this.tip=false;})
+      Button(){Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}.width(48).height(48).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_close')).id('desktop-ref-tip-close').onClick(()=>{this.tip=false;})
     }.width('100%').padding({left:14,right:4}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).margin({top:6,bottom:6})}
   }
   @Builder private status(){
@@ -35,7 +35,7 @@ export struct PangDesktopReferenceScreen {
       Image($r('app.media.pang_paw')).width(56).height(56).objectFit(ImageFit.Contain).margin({bottom:8})
       Text($r('app.string.desktop_not_configured')).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
       Text($r('app.string.desktop_settings_entry_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
-      Button($r('app.string.desktop_configure')).height(44).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).enabled(false).id('desktop-ref-setup-disabled').margin({top:8})
+      Button($r('app.string.desktop_configure')).height(48).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).enabled(false).id('desktop-ref-setup-disabled').margin({top:8})
     }.width('100%').padding({top:44,bottom:24,left:12,right:12})
   }
   @Builder private resultRow(row:DesktopReferenceRow,scope:string){
@@ -58,13 +58,13 @@ export struct PangDesktopReferenceScreen {
         }
       }.width(16).height(16)
       Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
-      Blank().width(44)
+      Blank().width(48)
     }.width('100%').constraintSize({minHeight:44}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-ref-group-'+group.key).onClick(()=>{this.toggle(group.key);})
   }
   @Builder private grouped(){
-    TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).height(44).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-ref-search').onChange((text:string)=>{this.query=text;this.refresh();})
+    TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).height(48).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-ref-search').onChange((text:string)=>{this.query=text;this.refresh();})
     if(this.projected.searching){
-      if(this.projected.results.length===0){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).onClick(()=>{this.query='';this.refresh();})}
+      if(this.projected.results.length===0){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{this.query='';this.refresh();})}
       else{ForEach(this.projected.results,(row:DesktopReferenceRow)=>{this.resultRow(row,'search')},(row:DesktopReferenceRow)=>row.id)}
     }else{
       ForEach(this.projected.groups,(group:DesktopReferenceGroup)=>{

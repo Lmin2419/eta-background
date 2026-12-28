@@ -101,6 +101,10 @@
       "value": "電腦上剛改過，重新整理後再試。"
     },
     {
+      "name": "desktop_error_not_queued",
+      "value": "這則訊息已經送達，不在佇列裡了"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。"
     },
