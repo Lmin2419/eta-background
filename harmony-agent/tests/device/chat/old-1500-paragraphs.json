@@ -5,5 +5,14 @@
   {"tap": {"text": "旧版一千五百段的一条", "within": {"id": "pang-sidebar-list"}}},
   {"waitFor": {"contains": "到此为止"}, "timeout": 15},
   {"waitFor": {"contains": "旧版很多段"}, "timeout": 15},
-  {"dump": "many-paragraphs"}
+  {"dump": "many-paragraphs"},
+  {"swipe": {"direction": "down", "distance": 0.5, "duration": 0.4}},
+  {"swipe": {"direction": "down", "distance": 0.5, "duration": 0.4}},
+  {"expect": {"contains": "旧版很多段"}},
+  {"screenshot": "many-paragraphs-scrolled-up"},
+  {"swipe": {"direction": "up", "distance": 0.6, "duration": 0.3}},
+  {"swipe": {"direction": "up", "distance": 0.6, "duration": 0.3}},
+  {"swipe": {"direction": "up", "distance": 0.6, "duration": 0.3}, "expectChange": false},
+  {"waitFor": {"contains": "到此为止"}, "timeout": 10},
+  {"screenshot": "many-paragraphs-back-at-end"}
 ]}
