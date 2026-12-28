@@ -149,6 +149,8 @@ desktop_schedule_unsupported
 desktop_schedule_reminders_note
 desktop_schedule_new
 desktop_refresh
+desktop_schedule_empty
+desktop_plugin_update_hint
 desktop_schedule_empty_summary
 desktop_schedule_group_active
 desktop_schedule_group_paused

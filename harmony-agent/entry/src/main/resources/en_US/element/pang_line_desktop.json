@@ -445,6 +445,10 @@
       "value": "Applies from the next step"
     },
     {
+      "name": "desktop_plugin_update_hint",
+      "value": "Update the dsh-bridge plugin on the computer to %1$s or later: run git pull in the repository, then restart DSH."
+    },
+    {
       "name": "desktop_preview_too_large",
       "value": "The file is too large to preview here. Open it on the computer."
     },
@@ -483,6 +487,10 @@
     {
       "name": "desktop_schedule_edit",
       "value": "Edit"
+    },
+    {
+      "name": "desktop_schedule_empty",
+      "value": "No scheduled tasks"
     },
     {
       "name": "desktop_schedule_empty_summary",

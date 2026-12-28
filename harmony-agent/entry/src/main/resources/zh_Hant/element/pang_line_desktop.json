@@ -445,6 +445,10 @@
       "value": "從下一步起生效"
     },
     {
+      "name": "desktop_plugin_update_hint",
+      "value": "請把電腦上的 dsh-bridge 插件更新到 %1$s 或更高版本：在倉庫目錄執行 git pull，然後重啟 DSH。"
+    },
+    {
       "name": "desktop_preview_too_large",
       "value": "檔案太大，手機上沒法預覽，請在電腦上打開。"
     },
@@ -483,6 +487,10 @@
     {
       "name": "desktop_schedule_edit",
       "value": "修改"
+    },
+    {
+      "name": "desktop_schedule_empty",
+      "value": "還沒有定時任務"
     },
     {
       "name": "desktop_schedule_empty_summary",

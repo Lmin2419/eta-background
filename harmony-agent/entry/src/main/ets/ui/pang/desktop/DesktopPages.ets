@@ -209,7 +209,7 @@ export struct DesktopPages {
       Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):$r('app.color.pang_text_tertiary'))
       Text(this.statusLabel()).layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
       if(this.desk.error&&this.desk.address&&!this.desk.connecting){
-        Button($r('app.string.desktop_retry')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
+        Button($r('app.string.desktop_retry')).id('desktop-retry').backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.desk.loading).onClick(()=>{this.client()?.reconnect();})
       }
     }.width('100%').padding(S.Md)
   }
@@ -276,10 +276,9 @@ export struct DesktopPages {
           .accessibilityText($r('app.string.desktop_new_session_in',group.title)).enabled(!this.desk.pending)
           .onClick(()=>{void this.create(group.key.slice(10));})
       }else{Blank().width(48)}
-    }.width('100%').constraintSize({minHeight:44}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{this.toggle(group.key);})
+    }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{this.toggle(group.key);})
   }
   @Builder private grouped(){
-    TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).height(48).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-search').onChange((text:string)=>{this.search(text);})
     if(this.projected.searching){
       if(this.projected.results.length===0){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{this.search('');})}
       else{ForEach(this.projected.results,(row:DesktopReferenceRow)=>{this.resultRow(row,'search')},(row:DesktopReferenceRow)=>renderKey(row.id,row))}
@@ -312,12 +311,13 @@ export struct DesktopPages {
       if(!this.desk.address){this.unconfigured()}
       else{
         if(!this.desk.online&&this.desk.rows.length){Text($r('app.string.desktop_offline_hint')).fontSize(T.Footnote).padding(S.Md)}
+        TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).constraintSize({minHeight:S.MinTouchTarget}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-search').accessibilityText($r('app.string.desktop_search_hint')).onChange((text:string)=>{this.search(text);})
         if(this.desk.online&&this.desk.features.includes('schedule')&&!this.projected.searching){
           Column({space:S.Sm}){
             Text($r('app.string.desktop_schedule_title')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
             Text(this.scheduleSummary()).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
           }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface'))
-            .borderRadius(R.Lg).id('desktop-schedules').onClick(()=>this.controller?.openLinePage('DesktopSchedules'))
+            .borderRadius(R.Lg).margin({top:S.Sm}).id('desktop-schedules').onClick(()=>this.controller?.openLinePage('DesktopSchedules'))
         }
         this.grouped()
         if(this.desk.online&&!this.projected.searching&&this.projected.groups.length===0){
@@ -537,8 +537,17 @@ export struct DesktopPages {
   }
   // An inline component in a scaffold slot is emitted as a direct class
   // call by the SDK. A named builder keeps it in the ArkUI component tree.
+  @Builder private scheduleActions(){
+    if(this.desk.online&&this.desk.features.includes('schedule')){
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.ic_rounded_refresh')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
+      }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+        .id('desktop-schedule-refresh').accessibilityText($r('app.string.desktop_refresh')).enabled(!this.desk.pending)
+        .onClick(()=>{void this.client()?.schedules();})
+    }
+  }
   @Builder private schedulesPage(){
-    DesktopSchedules({client:this.client(),desk:this.desk,open:(id:string)=>this.open(id)})
+    DesktopSchedules({client:this.client(),desk:this.desk,open:(id:string)=>this.open(id),configure:()=>{this.configure();}})
   }
   build(){
     Stack(){
@@ -547,7 +556,7 @@ export struct DesktopPages {
           actions:()=>{this.actions()},content:()=>{this.sessions()}})
       }else if(this.name==='DesktopSchedules'){
         MiuixScaffoldPage({title:$r('app.string.desktop_schedule_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
-          content:()=>{this.schedulesPage()}})
+          actions:()=>{this.scheduleActions()},content:()=>{this.schedulesPage()}})
       }else if(this.name==='DesktopBridgeSettings'){
         MiuixScaffoldPage({title:$r('app.string.desktop_settings_title'),pageColor:$r('app.color.pang_grouped_canvas'),onBack:()=>this.controller?.back(),
           content:()=>{this.settings()}})

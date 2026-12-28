@@ -59,7 +59,7 @@ export struct PangDesktopReferenceScreen {
       }.width(16).height(16)
       Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
       Blank().width(48)
-    }.width('100%').constraintSize({minHeight:44}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-ref-group-'+group.key).onClick(()=>{this.toggle(group.key);})
+    }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-ref-group-'+group.key).onClick(()=>{this.toggle(group.key);})
   }
   @Builder private grouped(){
     TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).height(48).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-ref-search').onChange((text:string)=>{this.query=text;this.refresh();})

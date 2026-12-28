@@ -45,6 +45,16 @@ class LinkedPreview extends DesktopClient {
     this.threads.clear();this.view=emptyDesk();this.publish();
     return true;
   }
+  // Exercise the normal offline action on a lost connection during a refresh.
+  // No connection is made; the reconnect action restores this fixture only.
+  override async schedules():Promise<void>{
+    if(!this.view.online)return;
+    this.view={...this.view,online:false,error:'network'};this.publish();
+  }
+  override reconnect():void{
+    if(!this.view.address)return;
+    this.view={...this.view,online:true,error:''};this.publish();
+  }
   override async mark(id:string,unread:boolean):Promise<void>{
     this.view.rows=this.view.rows.map(row=>row.id===id?{...row,unread}:row);this.publish();
   }
