@@ -147,5 +147,5 @@ export struct PangProjectsHubTab {
     }.width('100%').alignItems(HorizontalAlign.Start).padding(16)}.width('100%')}
   build(){Scroll(){Column({space:12}){this.titleRow();if(!this.available){Text($r('app.string.pang_project_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))}else if(this.cards.length===0){this.empty()}else{ForEach(this.cards,(card:ProjectHubCard)=>{this.card(card)},(card:ProjectHubCard)=>JSON.stringify(card))}
     if(this.failed&&!this.sheetVisible){Text($r('app.string.project_save_failed')).fontSize(T.Footnote).fontColor($r('app.color.pang_danger'))}
-    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:8,bottom:24})}.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_grouped_canvas')).bindSheet($$this.sheetVisible,this.sheetContent,{height:'65%',showClose:false,backgroundColor:$r('app.color.pang_grouped_canvas')})}
+    }.width('100%').alignItems(HorizontalAlign.Start).padding({left:16,right:16,top:8,bottom:24})}.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_grouped_canvas')).bindSheet($$this.sheetVisible,this.sheetContent,{height:SheetSize.FIT_CONTENT,showClose:false,backgroundColor:$r('app.color.pang_grouped_canvas')})}
 }
