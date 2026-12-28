@@ -9,31 +9,11 @@ import { DesktopControls } from './DesktopControls';
 import { DesktopPairingCard } from './DesktopPairingCard';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
-import { EtaTextButton } from '../../eta/components/EtaControls';
-import { EtaDialogContent } from '../../eta/components/EtaDialogs';
+import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
 
 interface DetailText {value:ResourceStr}
-
-@CustomDialog
-struct DesktopForgetDialog {
-  controller?:CustomDialogController;
-  address:string='';
-  confirm:()=>void=()=>{};
-  @Builder private actions(){
-    Column({space:S.Sm}){
-      EtaTextButton({text:$r('app.string.action_delete'),controlId:'desktop-forget-confirm',destructive:true,fill:true,
-        onAction:():void=>{this.controller?.close();this.confirm();}})
-      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'desktop-forget-cancel',fill:true,
-        onAction:():void=>{this.controller?.close();}})
-    }.width('100%')
-  }
-  build(){
-    EtaDialogContent({title:$r('app.string.desktop_forget'),summary:this.address,
-      content:()=>{this.actions();}}).margin(S.Lg)
-  }
-}
 
 @Component
 export struct DesktopPages {
@@ -110,7 +90,8 @@ export struct DesktopPages {
     const address=this.desk.address;
     if(!address||this.desk.loading)return;
     this.forgetDialog=new CustomDialogController({
-      builder:DesktopForgetDialog({address,confirm:():void=>{
+      builder:DesktopConfirmDialog({prefix:'desktop-forget',title:$r('app.string.desktop_forget'),summary:address,
+        action:$r('app.string.action_delete'),confirm:():void=>{
         const client=this.client();
         if(client&&client.snapshot().address===address)void client.pair('');
       }}),
