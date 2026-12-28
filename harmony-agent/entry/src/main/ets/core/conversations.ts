@@ -179,6 +179,9 @@ function copyChat(c:Conversation,mode:'view'|'owner'|'presented'='view'):Convers
 }
 
 /** Serialized atomic snapshots. A failed write never publishes the staged in-memory document. */
+// Chat app capacity from agent/runtime/RuntimeRunRegistry.kt @ bc970716.
+// The generic single-writer store still requires hosts to opt into parallel runs.
+export const MAX_ACTIVE_CHAT_RUNS=8;
 export class ConversationRepository {
   private state:ConversationDocument={version:1,selectedId:'',conversations:[]};
   private durable:ConversationDocument=this.state;

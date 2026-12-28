@@ -1,7 +1,7 @@
 // Dedicated preview-only synthetic state; excluded from production routes.
 // Uses actual repository/controller/capability APIs. No request can leave the fixture.
 import { FoundationController } from '../../foundation/controller';
-import { ConversationRepository } from '../../conversations';
+import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS } from '../../conversations';
 import { RuntimePreferencesRepository } from '../../eta/runtimePreferences';
 import { AppearanceSettingsRepository } from '../../eta/appearanceSettings';
 import { DraftRepository } from '../../drafts';
@@ -29,7 +29,7 @@ export function modelPickerPreviewFixture(many=false):ModelPickerPreviewFixture 
   const profiles=new ProfileRepository(memory(JSON.stringify({selectedId:syntheticProfile.id,profiles:sourceProfiles})),
     {async get(){throw Error('Preview has no secrets');},async put(){throw Error('Preview has no secrets');},async remove(){throw Error('Preview has no secrets');}},()=>String(++next));
   let controller:FoundationController;
-  const chats=new ConversationRepository(memory(),()=>String(++next),Date.now,()=>controller?.changed(),2);
+  const chats=new ConversationRepository(memory(),()=>String(++next),Date.now,()=>controller?.changed(),MAX_ACTIVE_CHAT_RUNS);
   const drafts=new DraftRepository(memory());
   const reject=async():Promise<string>=>{requests++;throw Error('Preview has no model requests');};
   const transport=():HttpTransport=>({post:reject,get:reject,cancel(){}});

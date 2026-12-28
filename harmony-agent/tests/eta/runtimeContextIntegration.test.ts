@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RuntimePreferencesRepository, defaultRuntimePreferences } from '../../entry/src/main/ets/core/eta/runtimePreferences';
 import { FoundationChatRuntime } from '../../entry/src/main/ets/core/foundation/chatRuntime';
-import { ConversationRepository, conversationContext } from '../../entry/src/main/ets/core/conversations';
+import { ConversationRepository, conversationContext, MAX_ACTIVE_CHAT_RUNS } from '../../entry/src/main/ets/core/conversations';
 import { ProfileRepository } from '../../entry/src/main/ets/core/profiles';
 import { HttpTransport } from '../../entry/src/main/ets/core/model';
 import { DiagnosticLog, DiagnosticTransport } from '../../entry/src/main/ets/core/diagnostics';
@@ -12,10 +12,10 @@ import { event, latch } from './support/providerHttpFixture';
 import { runTextContext } from '../../entry/src/main/ets/core/eta/context/textContextRunner';
 import { RunControl } from '../../entry/src/main/ets/core/types';
 class Storage { raw = ''; fail = false; rejectCheckpoint = false; async read() { return this.raw; } async write(raw: string) { if (this.fail || this.rejectCheckpoint && raw.includes('modelCheckpoint')) throw Error('fixture disk full'); this.raw = raw; } }
-async function fixture(io: () => HttpTransport) {
+async function fixture(io: () => HttpTransport,concurrency?:number) {
   let next = 0; const chat = new Storage(), prefsStorage = new Storage(), prefs = new RuntimePreferencesRepository(prefsStorage); await prefs.load(); const profiles = new ProfileRepository(new Storage(), { async get() { return ''; }, async put() {}, async remove() {} }, () => 'p' + ++next); await profiles.load();
   const profile = await profiles.save({ id: '', name: 'Relay', baseUrl: 'https://fixture.example/v1', model: 'gpt-6-sol', models: ['gpt-6-sol'], protocol: 'responses', screenshots: false, allowInsecureHttp: false, metadata: [{ id: 'gpt-6-sol', name: 'Sol', source: 'custom', contextWindow: 10000 }] }, '', false);
-  const chats = new ConversationRepository(chat, () => 'c' + ++next); await chats.load(); const id = await chats.create(profile.id);
+  const chats = new ConversationRepository(chat, () => 'c' + ++next,Date.now,()=>{},concurrency); await chats.load(); const id = await chats.create(profile.id);
   const runtime = new FoundationChatRuntime(chats, profiles, io, () => 'run' + ++next, () => {}, undefined, () => 0, async () => {}, () => prefs.snapshot());
   return { chat, chats, id, runtime, profile, profiles, prefs, prefsStorage };
 }
@@ -51,4 +51,41 @@ test('default effort reaches the actual chat request, survives a cold load and f
   await f.runtime.idle();
   assert.deepEqual(bodies[1].reasoning,{effort:'none'});
   assert.equal(f.profiles.document.profiles[0].reasoningEffort,undefined);
+});
+
+test('RuntimeRunRegistry accepts eight distinct chats, refuses duplicate/ninth and releases after cancellation settles',async()=>{
+  const admitted=latch(),release=latch();
+  let count=0;
+  const f=await fixture(()=>{
+    let cancel=()=>{};
+    const stopped=new Promise<void>(resolve=>{cancel=resolve;});
+    return {cancel,post:async()=>{throw Error('stream required');},stream:async(_url,_headers,_body,chunk)=>{
+      if(++count===8)admitted.done();
+      await Promise.race([stopped,release.wait()]);
+      chunk(sse('ok'));
+    }};
+  },MAX_ACTIVE_CHAT_RUNS);
+  const ids=[f.id];
+  for(let i=1;i<9;i++)ids.push(await f.chats.create(f.profile.id));
+  function start(index:number){return f.runtime.start(ids[index],'query '+index,f.profile.id,'gpt-6-sol');}
+  try{
+    for(let i=0;i<8;i++)start(i);
+    await admitted.wait();
+    assert.equal(count,8);
+    assert.throws(()=>start(0),/本会话/);
+    assert.throws(()=>start(8),/上限/);
+    assert.equal(f.chats.get(ids[8])!.turns.length,0);
+    f.runtime.stop(ids[2]);
+    assert.throws(()=>start(8),/上限/);
+    await f.runtime.idleConversation(ids[2]);
+    assert.equal(f.chats.get(ids[2])!.turns[0].status,'stopped');
+    start(8);
+  }finally{release.done();await f.runtime.idle();}
+  assert.equal(count,9);
+  for(const [index,id] of ids.entries()){
+    const turns=f.chats.get(id)!.turns;
+    assert.equal(turns.length,1);
+    assert.equal(turns[0].request,'query '+index);
+    assert.equal(turns[0].status,index===2?'stopped':'completed');
+  }
 });

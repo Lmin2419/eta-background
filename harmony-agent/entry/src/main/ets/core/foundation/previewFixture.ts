@@ -10,7 +10,7 @@ import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
 import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
-import { ConversationRepository } from '../conversations';
+import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS } from '../conversations';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
@@ -93,7 +93,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
-  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), 2), drafts = new DraftRepository(draftData);
+  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {
     let cancelled = false;
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),

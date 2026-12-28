@@ -7,7 +7,7 @@ import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationRunProjection } from '../eta/foundationRunProjection';
 import { AgentChatMessageUi } from '../eta/model/conversation';
-import { ConversationRepository, redactSecrets } from '../conversations';
+import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS, redactSecrets } from '../conversations';
 import { storyGuidance } from '../pang/library/story';
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
@@ -110,7 +110,7 @@ export class FoundationChatRuntime {
   start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId=''): string {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
-    if ([...this.executions.values()].filter(e => e.activity.active).length >= 2) throw new Error('已有两个会话正在回复，请先等待其中一个完成');
+    if ([...this.executions.values()].filter(e => e.activity.active).length >= MAX_ACTIVE_CHAT_RUNS) throw new Error('运行和等待中的任务已达上限，请等待完成或取消排队任务后再试');
     const conversation=this.chats.get(conversationId);
     if (!conversation) throw new Error('会话不存在');
     if (!text.trim()) throw new Error('请输入消息');
