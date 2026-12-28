@@ -29,7 +29,7 @@ LINE_PAGES = {
     "media": ("pages/PangSelectedPngPreview",),
     "tasks": (),
     "tools": (),
-    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
+    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview", "pages/PangDesktopLinkedPreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview", "pages/PangMemoryInAppPreview"),
 }
 
