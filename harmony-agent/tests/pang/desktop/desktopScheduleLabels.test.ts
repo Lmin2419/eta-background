@@ -38,3 +38,20 @@ test('foreign zones are shown only on clock-dependent rules and never alter a ti
   }
   assert.equal(scheduleZoneSuffix(readSchedule({kind:'weekly'}),'UTC'),'');
 });
+
+test('DesktopScheduleRule.clock reads plugin seconds and edits use HH:mm while preserving untouched timing',()=>{
+  for(const time of ['08:20','08:20:00','08:20:43.456']){
+    const item=readSchedule({kind:'weekly',title:'Morning',prompt:'Report',rule:{time,timeZone:'UTC',weekdays:[1]}});
+    assert.equal(item.time,'08:20');
+    const draft=scheduleDraft(item);
+    assert.equal(draft.time,'08:20');
+    draft.title='Morning report';
+    assert.deepEqual(checkDraft(draft,item).fields,{title:'Morning report'});
+    draft.weekdays=[1,4];
+    assert.deepEqual(checkDraft(draft,item,false,'UTC').fields.timing,
+      {kind:'weekly',time:'08:20',timeZone:'UTC',weekdays:[1,4]});
+  }
+  const missing=readSchedule({kind:'daily',rule:{time:'08:'}});
+  assert.equal(missing.time,'');
+  assert.equal(scheduleDraft(missing).time,'09:00');
+});

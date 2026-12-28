@@ -13,9 +13,12 @@ export interface DeskDraft {
 export interface DraftCheck {problem:string;fields:DeskFrame}
 export function readSchedule(item:DeskFrame):DeskSchedule{
   const rule=object(item.rule),target=object(item.target);
+  // DesktopScheduleRule.clock: the plugin may include seconds and fractions.
+  // The title-only edit path omits timing and leaves the server value intact.
+  const clock=str(rule.time);
   return {id:str(item.id),title:str(item.title),prompt:str(item.prompt),status:str(item.status)||'active',
     running:item.running===true,updatedAt:str(item.updatedAt),scheduledAt:str(item.scheduledAt),
-    kind:str(item.kind),time:str(rule.time),timeZone:str(rule.timeZone),weekdays:Array.isArray(rule.weekdays)?rule.weekdays.map(num):[],
+    kind:str(item.kind),time:clock.length>=5?clock.slice(0,5):'',timeZone:str(rule.timeZone),weekdays:Array.isArray(rule.weekdays)?rule.weekdays.map(num):[],
     every:num(rule.everySeconds),expression:str(rule.expression)||str(rule.rrule),target:str(target.kind)||'new_once',
     sessionId:str(target.sessionId),cwd:str(target.cwd),last:str(object(item.lastDelivery).deliveredAt)};
 }
