@@ -17,6 +17,17 @@ class Native(unittest.TestCase):
         with self.assertRaises(drive.Stop):
             drive.device_page({'page': 'pages/FoundationPreview', 'devicePage': wrapper})
 
+    def test_capability_seed_does_not_override_blank_installs_or_open_a_preview(self):
+        self.assertEqual(drive.seed_options({}), '')
+        self.assertEqual(drive.seed_options({'seed':False}), ' --ps pangSeed no')
+        scene={'page':'pages/PangModelPickerProductPreview','devicePage':'pages/Index','reasoningModel':True}
+        self.assertEqual(drive.device_page(scene), 'pages/Index')
+        self.assertEqual(drive.seed_options(scene), ' --ps pangSeed reasoning')
+        with self.assertRaises(drive.Stop):
+            drive.seed_options({**scene,'seed':False})
+        with self.assertRaises(drive.Stop):
+            drive.seed_options({'page':scene['page'],'reasoningModel':True})
+
     def test_rects_from_both_engines(self):
         self.assertEqual(drive.rect('10,20,30,40'), [10, 20, 30, 40])
         self.assertEqual(drive.rect('[10.00, 20.00],[40.00,60.00]'), [10, 20, 30, 40]); self.assertEqual(drive.rect(''), [0, 0, 0, 0])
