@@ -46,7 +46,9 @@ test('Previewer fixture uses actual committed dates, retains archived source per
     {file:'data48-backup-in-app.json',page:'pages/FoundationPreview'},
     {file:'data48-image-settings-in-app.json',page:'pages/FoundationPreview'},
     {file:'data48-attachment-in-app.json',page:'pages/FoundationPreview'},
-    {file:'data48-gallery-in-app.json',page:'pages/FoundationPreview'}]);
+    {file:'data48-gallery-in-app.json',page:'pages/FoundationPreview'},
+    {file:'data48-long-image-in-app.json',page:'pages/FoundationPreview'},
+    {file:'data48-import-check-in-app.json',page:'pages/FoundationPreview'}]);
  const scenario=JSON.parse(readFileSync(new URL('local-library-gallery-preview.json',import.meta.url),'utf8'));assert.equal(scenario.page,'pages/PangLocalLibraryPreview');for(const entry of catalog.entries){assert.ok(scenario.steps.some((s:{expect?:{id?:string};waitFor?:{id?:string}})=>s.expect?.id==='pang-library-entry-'+entry.id||s.waitFor?.id==='pang-library-entry-'+entry.id));}
 });
 

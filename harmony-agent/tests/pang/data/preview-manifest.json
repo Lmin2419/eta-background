@@ -54,5 +54,13 @@
   {
     "file": "data48-gallery-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data48-long-image-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "data48-import-check-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
