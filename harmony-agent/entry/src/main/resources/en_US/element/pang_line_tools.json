@@ -209,6 +209,14 @@
       "value": "Create images from a text description with the configured image model, or edit a reference image and transfer its style."
     },
     {
+      "name": "trace_arg_mcp_call_tool",
+      "value": "Call MCP tool"
+    },
+    {
+      "name": "trace_arg_mcp_search_tools",
+      "value": "Search MCP tools"
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "Subagents"
     },

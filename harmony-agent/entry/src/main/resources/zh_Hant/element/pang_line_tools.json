@@ -209,6 +209,14 @@
       "value": "使用已設定的生圖模型根據文字描述創作圖片，或基於參考圖進行影像編輯與風格遷移。"
     },
     {
+      "name": "trace_arg_mcp_call_tool",
+      "value": "呼叫 MCP 工具"
+    },
+    {
+      "name": "trace_arg_mcp_search_tools",
+      "value": "檢索 MCP 工具"
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "分身"
     },

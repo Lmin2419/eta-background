@@ -32,6 +32,9 @@ const chatTools = new Set(['memory_get','memory_write','character_memory_get','c
   'browser_open','browser_read','browser_snapshot','browser_input','browser_click',
   'file_search','file_read','file_write','file_edit','file_delete','mcp_call']);
 export function chatStepName(name:string):string {
+  // Only the two fixed catalog functions are stable across runs.
+  // Never persist the dynamically generated per-server alias.
+  if (name==='mcp_search_tools'||name==='mcp_call_tool') return name;
   if (name.startsWith('mcp_')) return 'mcp_call';
   return chatTools.has(name) ? name : '';
 }

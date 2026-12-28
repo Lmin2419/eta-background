@@ -14,6 +14,8 @@ import { recordedThinkingCount } from '../../../core/pang/chat/recordedThinking'
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkProcess.kt @ bc970716.
 function androidToolName(name:string):string {
   switch(name){
+    case 'mcp_search_tools':
+    case 'mcp_call_tool':return 'mcp_call';
     case 'browser_input':
     case 'browser_click':
     case 'browser_open':
@@ -43,6 +45,8 @@ function workToolLabel(name:string):ResourceStr {
     case 'time_now':return $r('app.string.time_now');
     case 'file_delete':return $r('app.string.action_delete');
     case 'calendar_draft':return $r('app.string.tool_ui_calendar_events_970349');
+    case 'mcp_search_tools':return $r('app.string.trace_arg_mcp_search_tools');
+    case 'mcp_call_tool':return $r('app.string.trace_arg_mcp_call_tool');
     case 'mcp_call':return $r('app.string.route_mcp_servers');
     default:return toolLabel(androidToolName(name));
   }
