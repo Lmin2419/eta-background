@@ -108,7 +108,7 @@ export struct ModelProviderDetailScreen {
   }
   @Builder private backButton(){MiuixBackButton({onAction:()=>this.controller?.back()})}
   @Builder private bar(){
-    AdaptiveTopAppBar({title:this.state.editor.draft.id?(this.state.editor.persistedName??$r('app.string.route_provider_details')):$r('app.string.page_create_new_provider_36cab9'),
+    AdaptiveTopAppBar({title:this.state.editor.draft.id?(this.state.editor.persistedName??$r('app.string.route_provider_details')):$r('app.string.route_new_provider'),
       compact:true,wide:this.widthVp>=P.WideScreenMinWidth,
       navigationIcon:()=>{this.backButton();},
       actions:()=>{this.saveNew();}})
