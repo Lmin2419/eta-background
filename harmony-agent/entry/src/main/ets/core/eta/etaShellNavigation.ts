@@ -9,6 +9,31 @@ import { workspaceSettingsCategoryAllowed } from '../pang/shell/workspaceRouting
 
 // This closed local state is never serialized or accepted through AppRoute decoding.
 export type PangLocalPanel = {kind:'settingsCategory';category:PangSettingsCategoryKey}|{kind:'localSearch'}|{kind:'history'}|{kind:'archive'};
+
+// ArkUI keeps the outgoing destination visible until its pop animation finishes.
+// Capture the category in the path name, never in serialized Eta routes.
+const CATEGORY_DESTINATION='PangLocalSettingsCategory:';
+export function localPanelDestination(panel:PangLocalPanel|null):string {
+  if(!panel)return '';
+  switch(panel.kind){
+    case 'settingsCategory':return CATEGORY_DESTINATION+panel.category;
+    case 'localSearch':return 'PangLocalSearch';
+    case 'history':return 'PangLocalHistory';
+    case 'archive':return 'PangLocalArchive';
+  }
+  return '';
+}
+export function destinationSettingsCategory(name:string):PangSettingsCategoryKey|'' {
+  if(!name.startsWith(CATEGORY_DESTINATION))return '';
+  const category=name.slice(CATEGORY_DESTINATION.length);
+  return isPangSettingsCategoryKey(category)?category:'';
+}
+
+// A closing sidebar, history or archive can coexist with the next pane.
+export function ownsPaneMutation(mode:'sidebar'|'history'|'archive',panel:PangLocalPanel|null):boolean {
+  return panel ? mode===panel.kind : mode==='sidebar';
+}
+
 export type Screen = 'chat' | 'providers' | 'provider' | 'settings' | 'diagnostics' | 'appearance' | 'community' | 'communityProvider' | 'memory' | 'mcp' | 'mcpDetail' | 'phoneOps' | 'probe' | 'tasks' | 'gallery' | 'localImport' | 'projects' | 'localUsage' | 'localDiagnostics' | 'localRoles' | 'backupInventory';
 export type Sheet = 'none' | 'models' | 'catalog';
 export class EtaShellNavigation {
