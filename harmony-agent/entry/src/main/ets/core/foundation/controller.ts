@@ -423,9 +423,20 @@ export class FoundationController {
       if(target.kind==='rename')await this.ports.chats.rename(target.id,this.paneMutation?.input||'');
       else{
         const keys=this.attachmentSet(target.id);
-        this.queueStates.delete(target.id);this.edits.delete(target.id);
-        if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
-        await this.ports.chats.remove(target.id);this.runtime.forget(target.id);await this.ports.subagents?.forget(target.id);await this.forgetAttachments(target.id,keys);
+        // Block the automatic handoff while stopping an active reply. A
+        // failed durable delete must leave both the editor and queue intact.
+        const pending=this.queueStates.get(target.id);
+        this.queueStates.delete(target.id);
+        try{
+          if(this.runtime.active(target.id)){this.runtime.stop(target.id);await this.runtime.idleConversation(target.id);}
+          await this.ports.chats.remove(target.id);
+        }catch(error){
+          if(pending)this.queueStates.set(target.id,pending);
+          throw error as Error;
+        }
+        this.edits.delete(target.id);
+        this.paneMutation=null;
+        this.runtime.forget(target.id);await this.ports.subagents?.forget(target.id);await this.forgetAttachments(target.id,keys);
         if(!this.ports.chats.selectedId)await this.ports.chats.create(this.ports.profiles.document.selectedId,'chat');this.inputVersion++;
       }
       this.paneMutation=null;
@@ -630,12 +641,9 @@ export class FoundationController {
   }
   private async forgetAttachments(id:string,keys:Set<string>):Promise<void>{
     this.editAttachments.delete(id);
-    if(!this.ports.chats.get(id)&&this.ports.drafts.queue(id).length){
+    if(!this.ports.chats.get(id)){
       this.queueStates.delete(id);
-      this.ports.drafts.setQueue(id,[]);await this.ports.drafts.flush();
-    }
-    if(!this.ports.chats.get(id)&&this.ports.drafts.message(id).attachments?.length){
-      this.ports.drafts.setAttachments(id,[]);await this.ports.drafts.flush();
+      if(this.ports.drafts.forgetConversation(id))await this.ports.drafts.flush();
     }
     await this.discardUnused(id,keys);
   }

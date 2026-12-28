@@ -200,7 +200,7 @@
 ### 首页默认模型和后台回复
 - 从侧栏设置选择默认模型，同时记住提供商与模型，未选择时可取消。补了进行中回复、停止保留和重进场景。按安卓 RegenerateMenuLimit 区分锚点菜单和可搜索面板。
 - 提交 `78efc39d3`、`30f711301`。零活动时隐藏统计。1 到 8 项用菜单，9 项以上展示完整模型列表。
-- [首页和后台脚本](https://github.com/Lmin2419/eta-background/actions/runs/52262583951) 云端通过。菜单改版在本机重跑 33 和 25 个预览步骤通过，另有设备步骤。[菜单云端](https://github.com/Lmin2419/eta-background/actions/runs/52264589628) 待确认。
+- [首页和后台脚本](https://github.com/Lmin2419/eta-background/actions/runs/52262583951) 云端通过。菜单改版在本机重跑 33 和 25 个预览步骤通过，另有设备步骤。[菜单云端](https://github.com/Lmin2419/eta-background/actions/runs/52264589628) 已通过。
 
 ### 集成发现的图库回归
 - 长回复默认定位到最底部后，题干在可视区上方。场景上翻看题干，再下翻核对末尾。保留原断言和等待条件。
@@ -221,3 +221,8 @@
 - 手工配对明确显示指纹和无效配对反馈。聊天多选支持分开删除提问与回答。弹窗按钮和开关点击范围使用 48 vp，保留安卓开关轨道尺寸。
 - 电脑 `319b74e92`、`5186faa2a`，聊天 `baf0bb108`，公共控件 `5383ce9f5`。电脑组用只读真插件配合合成业务数据复跑，网络切换在本机回环模拟。
 - [配对](https://github.com/Lmin2419/eta-background/actions/runs/52263586998)、[焦点](https://github.com/Lmin2419/eta-background/actions/runs/52264760943)、[删除](https://github.com/Lmin2419/eta-background/actions/runs/52264010512)、[公共控件](https://github.com/Lmin2419/eta-background/actions/runs/52264573743) 分别通过。跨设备和读屏服务仍需真机。
+
+### 设置关键词和全局搜索
+- 按安卓匹配当前语言、关键词和标题，验证空结果、清除、返回和打开 MCP。
+- 提交 `68cd7e84a`。双语关键词和排序等单测 22 项，原场景及新场景 48、41、32 步本机通过。
+- [云端](https://github.com/Lmin2419/eta-background/actions/runs/52266214318) 通过。四档证据和未覆盖项见 48-VISUAL。
