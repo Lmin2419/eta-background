@@ -1,0 +1,108 @@
+// Run the platform adapter itself. The fixtures are SDK results and temporary
+// streams only, never real photo grants, storage paths or user files.
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
+import * as batch from '../../../entry/src/main/ets/core/pang/media/attachmentBatch';
+import * as keys from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
+import * as attachments from '../../../entry/src/main/ets/core/pang/media/chatAttachments';
+import type { OfficeCodec } from '../../../entry/src/main/ets/core/pang/media/officeReader';
+
+const code = transpileModule(readFileSync('entry/src/main/ets/platform/pang/media/ChatAttachmentStore.ets','utf8'),
+  {compilerOptions:{target: ScriptTarget.ES2022, module: ModuleKind.CommonJS}}).outputText;
+const uuid='aaaabbbb-cccc-dddd-eeee-ffffffffffff';
+const fail=()=>{throw Error('file://private-fixture');};
+function adapter(ports:Record<string,object>={}){
+  const modules:Record<string,object>={
+    '@kit.ArkTS':{util:{generateRandomUUID:()=>uuid}}, '@kit.CameraKit':{}, '@kit.MediaLibraryKit':{},
+    '@kit.ImageKit':{}, '@kit.BasicServicesKit':{}, '@kit.CoreFileKit':{}, '../../PdfDevice':{},
+    '../../../core/pang/media/attachmentBatch':batch, '../../../core/pang/media/attachmentKeys':keys,
+    '../../../core/pang/media/chatAttachments':attachments, '../../../core/pang/media/tableReader':{},
+    '../../../core/pang/media/officeReader':{}, ...ports
+  };
+  const target={} as {
+    ChatAttachmentStore:new(context:object)=>Required<attachments.AttachmentShelf>;
+    DocumentCodec:new()=>OfficeCodec;
+  };
+  runInNewContext(code,{exports:target, require:(id:string)=>{
+    assert.ok(Object.hasOwn(modules,id),id);
+    return modules[id];
+  }});
+  return {shelf:new target.ChatAttachmentStore({filesDir:'private',cacheDir:'temporary'}),codec:new target.DocumentCodec()};
+}
+const stat=async()=>({size:3,isFile:()=>true});
+
+test('a growing document cannot be published as the original prefix and its reader is closed',async()=>{
+  let reads=0, closes=0;
+  const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{
+    OpenMode:{},stat,open:async()=>({fd:1}),read:async()=>++reads===1?3:1,close:async()=>{closes++;}
+  }}});
+  await assert.rejects(shelf.read('a',keys.attachmentKey(uuid,'fixture.txt'),0,80,0),{message:'附件不可用，请重新选择'});
+  assert.equal(reads,2);
+  assert.equal(closes,1);
+});
+
+test('short writes, a failed sync and failed private cleanup close both descriptors and surface no URI',async()=>{
+  let opens=0, writes=0, reads=0, unlinks=0;
+  const closed:number[]=[];
+  const {shelf}=adapter({'@kit.CoreFileKit':{
+    fileUri:{FileUri:class {name='fixture.txt';}},
+    fileIo:{OpenMode:{},stat,access:async()=>true,open:async()=>({fd:++opens}),read:async()=>++reads===1?3:0,
+      write:async(_fd:number,buffer:ArrayBuffer)=>{assert.equal(buffer.byteLength,3-writes);writes++;return 1;},
+      fsync:async()=>fail(),close:async(file:{fd:number})=>{closed.push(file.fd);},unlink:async()=>{unlinks++;fail();}}
+  }});
+  await assert.rejects(shelf.receive('a',[{uri:'file://fixture',image:false}]),batch.AttachmentCleanupError);
+  assert.equal(writes,3);
+  assert.deepEqual(closed,[2,1]);
+  assert.equal(unlinks,1);
+});
+
+test('an encoder exception releases the packer, pixels and source in that order',async()=>{
+  const released:string[]=[];
+  const {shelf}=adapter({'@kit.CoreFileKit':{fileIo:{stat}},'@kit.ImageKit':{image:{
+    createImageSource:()=>({
+      getImageInfo:async()=>({size:{width:80,height:80}}),
+      createPixelMap:async()=>({release:async()=>released.push('pixels')}),
+      release:async()=>released.push('source')}),
+    createImagePacker:()=>({packToData:async()=>fail(),release:async()=>released.push('packer')})
+  }}});
+  await assert.rejects(shelf.read('a',keys.attachmentKey(uuid,'fixture.jpg'),0,80,200),{message:'附件不可用，请重新选择'});
+  assert.deepEqual(released,['packer','pixels','source']);
+});
+
+test('cancelling portrait selection preserves the old picture while SDK errors stay private',async()=>{
+  let choices=0;
+  const {shelf}=adapter({'@kit.MediaLibraryKit':{photoAccessHelper:{
+    PhotoSelectOptions:class {},PhotoViewMIMETypes:{IMAGE_TYPE:'image'},
+    PhotoViewPicker:class {async select(options:{maxSelectNumber:number}){
+      assert.equal(options.maxSelectNumber,1);
+      if(++choices===1)return {photoUris:[]};
+      return fail();
+    }}
+  }}});
+  assert.equal(await shelf.portrait('a'),'');
+  await assert.rejects(shelf.portrait('a'),{message:'图片选择失败，请重新选择'});
+});
+
+test('a ZIP view submits just its compressed member and ends every initialized stream',async()=>{
+  let closed=0;
+  const seen:number[][]=[];
+  const {codec}=adapter({'@kit.BasicServicesKit':{zlib:{
+    ReturnStatus:{OK:0,STREAM_END:1},CompressFlushMode:{FINISH:4},
+    createZip:async()=>({
+      inflateInit2:async()=>0,inflateEnd:async()=>{closed++;},
+      inflate:async(stream:{nextIn:ArrayBuffer,totalIn:number,totalOut:number})=>{
+        seen.push([...new Uint8Array(stream.nextIn)]);
+        if(seen.length===2)fail();
+        stream.totalIn=2;stream.totalOut=3;return 1;
+      }
+    })
+  }}});
+  const view=new Uint8Array([0,1,2,3,4]).subarray(1,3);
+  assert.equal((await codec.inflateRaw(view,3)).length,3);
+  await assert.rejects(codec.inflateRaw(view,3),{message:'文档解压失败'});
+  assert.deepEqual(seen,[[1,2],[1,2]]);
+  assert.equal(closed,2);
+});

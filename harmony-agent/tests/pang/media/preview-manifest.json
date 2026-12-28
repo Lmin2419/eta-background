@@ -1,5 +1,18 @@
 [
-  {"file":"selected-png-preview.json","page":"pages/PangSelectedPngPreview"},
-  {"file":"selected-text-preview.json","page":"pages/PangSelectedPngPreview"},
-  {"file":"image-settings.json","page":"pages/FoundationPreview"}
+  {
+    "file": "selected-png-preview.json",
+    "page": "pages/PangSelectedPngPreview"
+  },
+  {
+    "file": "selected-text-preview.json",
+    "page": "pages/PangSelectedPngPreview"
+  },
+  {
+    "file": "image-settings.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media48-oss-fields-in-app.json",
+    "page": "pages/FoundationPreview"
+  }
 ]
