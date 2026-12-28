@@ -24,6 +24,7 @@ class PickerEntry {
 }
 @Component
 export struct AgentModelPicker {
+  @State private searchFocused:boolean=false;
   private typedQuery:TypedText=new TypedText();
   @Prop @Watch('sync') state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
@@ -297,6 +298,9 @@ export struct AgentModelPicker {
         TextInput({text:this.typedQuery.show(this.state.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')})
           .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
           .backgroundColor($r('app.color.pang_surface_sunken')).caretColor($r('app.color.pang_accent'))
+          .constraintSize({minHeight:S.Dp48})
+          .border({width:1,color:this.searchFocused?$r('app.color.pang_accent'):$r('app.color.eta_transparent'),radius:S.Dp24})
+          .onFocus(()=>{this.searchFocused=true;}).onBlur(()=>{this.searchFocused=false;})
           .id('model-picker-search').accessibilityText($r('app.string.ui_search_model_df5586'))
           .onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
           .margin({bottom:S.Dp8})
@@ -343,7 +347,7 @@ export struct AgentModelPicker {
               Text(entry.title).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).width('100%')
                 .padding({left:S.Dp12,top:S.Dp12,bottom:S.Dp4}).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
             }
-          }
+          }.id(entry.model===null?entry.key:'model-picker-option-'+entry.model.providerId+':'+entry.model.modelId)
         },(entry:PickerEntry)=>renderKey(entry.key,entry))
         ListItem(){Divider().color($r('app.color.eta_preference_divider')).margin({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})}
         if(this.state.voice.ready&&this.state.voice.preferences.synthesis){
