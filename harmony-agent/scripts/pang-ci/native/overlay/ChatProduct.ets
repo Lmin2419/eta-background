@@ -18,7 +18,8 @@ export async function prepareProductChat(profiles:ProfileRepository,_chats:Conve
   }
   if(NativeBridge.syntheticProfiles){
     sample.baseUrl='https://preview.invalid/v1';sample.allowInsecureHttp=false;
-    const overflow:ModelProfile={...sample,name:'超长测试服务',baseUrl:'https://overflow.invalid/v1'};
+    const overflow:ModelProfile={id:'',name:'超长测试服务',baseUrl:'https://overflow.invalid/v1',model:sample.model,models:sample.models,
+      protocol:sample.protocol,streaming:true,screenshots:false,allowInsecureHttp:false,metadata:sample.metadata};
     const transient=await profiles.save(overflow,'',false);
     transient.id='oversize';
     profiles.rememberSessionKey(transient.id,transient.baseUrl,util.generateRandomUUID().repeat(29));
