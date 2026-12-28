@@ -15,6 +15,8 @@ REFERENCES = {
     'Home':'home-new', 'Chat':'home-chat', 'Sidebar':'hub-sidebar',
     'Projects':'hub-projects', 'ModelSheet':'panel-model', 'AttachmentSheet':'panel-add',
     'Settings':'settings-home', 'SettingsSearch':'settings-search-controls',
+    'SettingsSearchEmpty':'settings-search-no-theme', 'GlobalSearch':'global-search',
+    'AppearanceSettings':'appearance', 'Import':'LocalConversationImport',
     'Characters':'role-grid', 'Usage':'usage', 'ModelPresets':'model-presets',
     'BackupEncryption':'backup-encryption', 'BackupPassword':'backup-password',
     'DesktopChat':'desktop-chat', 'Replying':'capsule-thinking',
