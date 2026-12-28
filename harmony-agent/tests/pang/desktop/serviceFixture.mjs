@@ -147,6 +147,7 @@ export function serviceFixture(png){
     assert.equal((await client.previewFile('sample.txt',first.next)).text,'sample.txt 2');
     const usage=client.snapshot().usage;
     assert.deepEqual([usage.system,usage.tools,usage.messages,usage.used,usage.window,usage.totalMs],[11,21,99,131,4000,115]);
+    assert.deepEqual([usage.turns,usage.steps,usage.modelMs,usage.toolMs],[1,1,80,35]);
     const turn=(await client.ledger()).items[0];
     assert.deepEqual([turn.prompt,turn.wall,turn.model,turn.tools,turn.calls,turn.hit],['fixture question',140,80,35,1,40]);
   }

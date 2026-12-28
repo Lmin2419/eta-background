@@ -817,16 +817,32 @@
       "value": "未缓存输入"
     },
     {
+      "name": "desktop_stats_less",
+      "value": "收起"
+    },
+    {
       "name": "desktop_stats_llm",
       "value": "模型用时"
+    },
+    {
+      "name": "desktop_stats_more",
+      "value": "更多数据"
     },
     {
       "name": "desktop_stats_output",
       "value": "输出"
     },
     {
+      "name": "desktop_stats_rounds",
+      "value": "轮次与步数"
+    },
+    {
       "name": "desktop_stats_tool",
       "value": "工具调用用时"
+    },
+    {
+      "name": "desktop_stats_total",
+      "value": "Token 用量"
     },
     {
       "name": "desktop_stats_tps",

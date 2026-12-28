@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {cacheHit,compactDesktopCount,elapsedSeconds,emptyUsage,sessionTokens,usageProjection} from '../../../entry/src/main/ets/core/pang/desktop/desktopInspect';
+import {contextUsed,desktopRate,exactDesktopCount,totalTokens,cacheHit,compactDesktopCount,elapsedSeconds,emptyUsage,sessionTokens,usageProjection} from '../../../entry/src/main/ets/core/pang/desktop/desktopInspect';
 
 test('desktop time, token and cache statistics reflect partial updates, including cache writes',()=>{
   const initial=emptyUsage();
@@ -23,4 +23,25 @@ test('Android rounds exact halves to even in desktop meter values',()=>{
   }
   assert.equal(cacheHit({...emptyUsage(),uncached:7,cacheRead:1}),'12%');
   assert.equal(cacheHit({...emptyUsage(),uncached:5,cacheRead:3}),'38%');
+});
+
+test('desktop details group exact tokens and update rates separately from pressure',()=>{
+  const initial=emptyUsage();
+  assert.equal(initial.totalsPresent,false);
+  assert.equal(initial.pressurePresent,false);
+  const totals=usageProjection(initial,{pressure:{pressureTokens:1536,contextWindow:8192},
+    usage:{uncachedInputTokens:2100000,cacheReadTokens:1024,cacheWriteTokens:128,outputTokens:640}});
+  assert.equal(exactDesktopCount(totalTokens(totals)),'2,101,792');
+  assert.equal(totals.totalsPresent,true);
+  assert.equal(totals.pressurePresent,true);
+  assert.equal(contextUsed(totals),'1.5k / 8.2k（18%）');
+  const update=usageProjection(totals,{stats:{llmMs:2800,toolMs:650,ttftMs:301,ttftSteps:2,decodeMs:2000,decodeTokens:81}});
+  assert.equal(update.modelMs,2800);assert.equal(update.toolMs,650);assert.equal(update.firstMs,150);
+  assert.equal(desktopRate(update.speed),'40.5');
+  assert.equal(desktopRate(101.9),'101');
+  assert.equal(contextUsed(update),contextUsed(totals));
+  const zero=usageProjection(update,{stats:{ttftSteps:0,decodeMs:0}});
+  assert.equal(zero.firstMs,-1);
+  assert.equal(zero.speed,0);
+  assert.equal(contextUsed(usageProjection(initial,{pressure:{pressureTokens:0}})),'0');
 });

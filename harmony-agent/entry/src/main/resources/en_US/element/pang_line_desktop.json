@@ -817,16 +817,32 @@
       "value": "Uncached input"
     },
     {
+      "name": "desktop_stats_less",
+      "value": "Less"
+    },
+    {
       "name": "desktop_stats_llm",
       "value": "Model time"
+    },
+    {
+      "name": "desktop_stats_more",
+      "value": "More data"
     },
     {
       "name": "desktop_stats_output",
       "value": "Output"
     },
     {
+      "name": "desktop_stats_rounds",
+      "value": "Turns and steps"
+    },
+    {
       "name": "desktop_stats_tool",
       "value": "Tool time"
+    },
+    {
+      "name": "desktop_stats_total",
+      "value": "Total tokens"
     },
     {
       "name": "desktop_stats_tps",

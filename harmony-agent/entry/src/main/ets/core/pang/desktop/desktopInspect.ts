@@ -1,11 +1,13 @@
 // Android DesktopDesk.kt, DesktopDeskSheets.kt, DesktopSessionState.kt @ bc97071.
 import {DeskFrame,list,num,object,seq,str} from './desktopControls';
 export interface DeskUsage {
+  totalsPresent:boolean;pressurePresent:boolean;modelMs:number;toolMs:number;firstMs:number;speed:number;
   system:number;tools:number;messages:number;used:number;window:number;breakdown:boolean;
   uncached:number;cacheRead:number;cacheWrite:number;output:number;turns:number;steps:number;totalMs:number;
 }
 export function emptyUsage():DeskUsage{
-  return {system:0,tools:0,messages:0,used:0,window:0,breakdown:false,
+  return {totalsPresent:false,pressurePresent:false,modelMs:0,toolMs:0,firstMs:-1,speed:0,
+    system:0,tools:0,messages:0,used:0,window:0,breakdown:false,
     uncached:0,cacheRead:0,cacheWrite:0,output:0,turns:0,steps:0,totalMs:0};
 }
 export function usageProjection(old:DeskUsage,frame:DeskFrame):DeskUsage{
@@ -17,17 +19,21 @@ export function usageProjection(old:DeskUsage,frame:DeskFrame):DeskUsage{
   }
   if(frame.pressure){
     const pressure=object(frame.pressure);
-    if(seq(pressure.pressureTokens)>=0)state.used=num(pressure.pressureTokens);
+    if(seq(pressure.pressureTokens)>=0){state.used=num(pressure.pressureTokens);state.pressurePresent=true;}
     if(seq(pressure.contextWindow)>=0)state.window=num(pressure.contextWindow);
   }
   if(frame.usage){
     const totals=object(frame.usage);
+    state.totalsPresent=true;
     state.uncached=num(totals.uncachedInputTokens);state.cacheRead=num(totals.cacheReadTokens);
     state.cacheWrite=num(totals.cacheWriteTokens);state.output=num(totals.outputTokens);
   }
   if(frame.stats){
     const stats=object(frame.stats);
-    state.turns=num(stats.turns);state.steps=num(stats.steps);state.totalMs=num(stats.toolMs)+num(stats.llmMs);
+    state.turns=num(stats.turns);state.steps=num(stats.steps);
+    state.modelMs=num(stats.llmMs);state.toolMs=num(stats.toolMs);state.totalMs=state.modelMs+state.toolMs;
+    state.firstMs=num(stats.ttftSteps)>0?Math.floor(num(stats.ttftMs)/num(stats.ttftSteps)):-1;
+    state.speed=num(stats.decodeMs)>0?num(stats.decodeTokens)*1000/num(stats.decodeMs):0;
   }
   return state;
 }
@@ -41,8 +47,20 @@ export function compactDesktopCount(value:number):string{
   if(value>=1000)return nearestEven(value/100)/10+'k';
   return String(value);
 }
+export function exactDesktopCount(value:number):string{
+  return String(value).replace(/(\d)(?=(\d{3})+$)/g,'$1,');
+}
+export function desktopRate(speed:number):string{
+  return String(speed>=100?Math.floor(speed):nearestEven(speed*10)/10);
+}
+export function contextUsed(usage:DeskUsage):string{
+  const used=compactDesktopCount(usage.used);
+  if(!usage.window)return used;
+  return used+' / '+compactDesktopCount(usage.window)+'（'+Math.floor(usage.used*100/usage.window)+'%）';
+}
+export function totalTokens(usage:DeskUsage):number{return usage.uncached+usage.cacheRead+usage.cacheWrite+usage.output;}
 export function sessionTokens(usage:DeskUsage):string{
-  const total=usage.uncached+usage.cacheRead+usage.cacheWrite+usage.output;
+  const total=totalTokens(usage);
   return total>0?compactDesktopCount(total):'—';
 }
 export function cacheHit(usage:DeskUsage):string{

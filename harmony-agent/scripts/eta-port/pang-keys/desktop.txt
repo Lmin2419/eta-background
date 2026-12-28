@@ -229,3 +229,7 @@ desktop_duration_ms
 desktop_duration_s
 desktop_duration_m
 desktop_duration_h
+desktop_stats_rounds
+desktop_stats_total
+desktop_stats_more
+desktop_stats_less

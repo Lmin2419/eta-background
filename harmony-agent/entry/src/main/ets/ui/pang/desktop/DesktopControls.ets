@@ -2,6 +2,7 @@
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DeskModelState, readCatalog } from '../../../core/pang/desktop/desktopModels';
+import { DesktopUsageDetails } from './DesktopUsageDetails';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
@@ -228,6 +229,7 @@ export struct DesktopControls {
         if(this.features.includes('goal')){this.goalSection()}
         if(this.features.includes('jobs')){this.jobsSection()}
         if(this.features.includes('team')){this.teamSection()}
+        DesktopUsageDetails({usage:this.usage})
       }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
     }.width('100%').height('100%').align(Alignment.Top).backgroundColor($r('app.color.pang_canvas'))
   }

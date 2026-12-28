@@ -3,8 +3,9 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { pdfAttachment } from '../../../platform/PdfDevice';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
-import { DeskFile, DeskTurn, DeskUsage, emptyUsage, sessionTokens, cacheHit, elapsedSeconds } from '../../../core/pang/desktop/desktopInspect';
+import { DeskFile, DeskTurn, DeskUsage, emptyUsage, sessionTokens, cacheHit } from '../../../core/pang/desktop/desktopInspect';
 import { PangShapes as R, PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
+import { sessionElapsed } from './DesktopUsageDetails';
 import { renderKey } from '../../../core/eta/renderKey';
 
 interface InspectorNote {message:ResourceStr}
@@ -212,13 +213,6 @@ export struct DesktopInspect {
       .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
       .enabled(!this.busy).onClick(()=>{void this.view(this.selected,this.next);})}
   }
-  private elapsed(ms:number):ResourceStr{
-    if(ms<=0)return '—';
-    if(ms<1000)return $r('app.string.desktop_duration_ms',ms);
-    if(ms<60000)return $r('app.string.desktop_duration_s',elapsedSeconds(ms));
-    if(ms<3600000)return $r('app.string.desktop_duration_m',Math.floor(ms/60000),Math.floor(ms/1000)%60);
-    return $r('app.string.desktop_duration_h',Math.floor(ms/3600000),Math.floor(ms/60000)%60);
-  }
   @Builder private statistic(item:SessionStatistic){
     Column({space:2}){
       Text(item.value).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).id('desktop-stat-'+item.id)
@@ -229,7 +223,7 @@ export struct DesktopInspect {
   build(){
     Column({space:S.Sm}){
       Row({space:S.Sm}){
-        this.statistic({id:'time',label:$r('app.string.desktop_stat_time'),value:this.elapsed(this.usage.totalMs)})
+        this.statistic({id:'time',label:$r('app.string.desktop_stat_time'),value:this.usage.totalMs>0?sessionElapsed(this.usage.totalMs):'—'})
         this.statistic({id:'tokens',label:$r('app.string.desktop_token'),value:sessionTokens(this.usage)})
         this.statistic({id:'hit',label:$r('app.string.desktop_stats_cache_hit_label'),value:cacheHit(this.usage)})
       }.width('100%').alignItems(VerticalAlign.Top)

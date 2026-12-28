@@ -817,16 +817,32 @@
       "value": "未快取輸入"
     },
     {
+      "name": "desktop_stats_less",
+      "value": "收起"
+    },
+    {
       "name": "desktop_stats_llm",
       "value": "模型用時"
+    },
+    {
+      "name": "desktop_stats_more",
+      "value": "更多資料"
     },
     {
       "name": "desktop_stats_output",
       "value": "輸出"
     },
     {
+      "name": "desktop_stats_rounds",
+      "value": "輪次與步數"
+    },
+    {
       "name": "desktop_stats_tool",
       "value": "工具呼叫用時"
+    },
+    {
+      "name": "desktop_stats_total",
+      "value": "Token 用量"
     },
     {
       "name": "desktop_stats_tps",
