@@ -3,6 +3,7 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
+import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
 import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopControls } from './DesktopControls';
 import { desktopPair } from '../../../core/pang/desktop/desktopSocket';
@@ -155,6 +156,7 @@ export struct DesktopPages {
     if(this.desk.error==='protocol')return $r('app.string.desktop_error_old_plugin');
     if(this.desk.error==='large')return $r('app.string.desktop_files_too_large');
     if(this.desk.error==='network')return $r('app.string.desktop_err_disconnected');
+    if(this.desk.error==='request'&&this.desk.requestError==='not-queued')return $r('app.string.desktop_error_not_queued');
     if(this.desk.error)return $r('app.string.desktop_err_request_failed');
     if(this.desk.online)return $r('app.string.desktop_state_connected',this.desk.address,this.desk.latency);
     if(this.desk.connecting||this.desk.loading)return $r('app.string.desktop_state_connecting');
@@ -175,7 +177,7 @@ export struct DesktopPages {
       Circle({width:8,height:8}).fill(this.desk.online?$r('app.color.pang_accent'):$r('app.color.pang_text_tertiary'))
       Text(this.statusLabel()).layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
       if(this.desk.error&&this.desk.address&&!this.desk.connecting){
-        Button($r('app.string.desktop_retry')).enabled(!this.desk.loading).onClick(()=>{this.invalid=false;this.client?.reconnect();})
+        Button($r('app.string.desktop_retry')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.desk.loading).onClick(()=>{this.invalid=false;this.client?.reconnect();})
       }
     }.width('100%').padding(S.Md)
   }
@@ -187,18 +189,18 @@ export struct DesktopPages {
       TextInput({text:this.pairing,placeholder:$r('app.string.desktop_pairing_code')}).id('desktop-code')
         .type(InputType.Password).showPasswordIcon(false).enableAutoFill(false)
         .onChange((text:string)=>{this.pairing=text;this.invalid=false;})
-      Button($r('app.string.desktop_pair')).id('desktop-pair').width('100%').height(S.MinTouchTarget)
+      Button($r('app.string.desktop_pair')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).id('desktop-pair').width('100%').height(S.MinTouchTarget)
         .enabled(!this.desk.loading&&this.pairing.trim().length>0).onClick(()=>{void this.pair();})
       if(this.desk.address){
         Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-        Button($r('app.string.desktop_forget')).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
+        Button($r('app.string.desktop_forget')).constraintSize({minHeight:48}).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
           .fontColor($r('app.color.miuix_error')).onClick(()=>this.forget())
       }
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
   }
   @Builder private tipCard(){
     if(this.tip){Row(){Text($r('app.string.hig_desktop_tip')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1).padding({top:S.Md,bottom:S.Md})
-      Button(){Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}.width(44).height(44).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_close')).id('desktop-tip-close').onClick(()=>{this.tip=false;})
+      Button(){Image($r('app.media.pang_symbol_close')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}.width(48).height(48).backgroundColor(Color.Transparent).accessibilityText($r('app.string.action_close')).id('desktop-tip-close').onClick(()=>{this.tip=false;})
     }.width('100%').padding({left:14,right:4}).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Md).margin({top:6,bottom:6})}
   }
   @Builder private unconfigured(){
@@ -206,7 +208,7 @@ export struct DesktopPages {
       Image($r('app.media.pang_paw')).width(56).height(56).objectFit(ImageFit.Contain).margin({bottom:8})
       Text($r('app.string.desktop_not_configured')).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
       Text($r('app.string.desktop_settings_entry_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
-      Button($r('app.string.desktop_configure')).height(44).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.configure()).id('desktop-setup').margin({top:8})
+      Button($r('app.string.desktop_configure')).height(48).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.configure()).id('desktop-setup').margin({top:8})
     }.width('100%').padding({top:44,bottom:24,left:12,right:12})
   }
   @Builder private readMenu(){
@@ -242,16 +244,16 @@ export struct DesktopPages {
       }.width(16).height(16)
       Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
       if(group.kind==='workspace'&&this.desk.online){
-        Button('+').width(44).height(44).fontSize(T.Title2).backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_secondary'))
+        Button('+').width(48).height(48).fontSize(T.Title2).backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_secondary'))
           .accessibilityText($r('app.string.desktop_new_session_in',group.title)).enabled(!this.desk.pending)
           .onClick(()=>{void this.create(group.key.slice(10));})
-      }else{Blank().width(44)}
+      }else{Blank().width(48)}
     }.width('100%').constraintSize({minHeight:44}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{this.toggle(group.key);})
   }
   @Builder private grouped(){
-    TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).height(44).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-search').onChange((text:string)=>{this.search(text);})
+    TextInput({text:this.query,placeholder:$r('app.string.desktop_search_hint')}).fontSize(T.Body).height(48).backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Lg).id('desktop-search').onChange((text:string)=>{this.search(text);})
     if(this.projected.searching){
-      if(this.projected.results.length===0){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).onClick(()=>{this.search('');})}
+      if(this.projected.results.length===0){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{this.search('');})}
       else{ForEach(this.projected.results,(row:DesktopReferenceRow)=>{this.resultRow(row,'search')},(row:DesktopReferenceRow)=>renderKey(row.id,row))}
     }else{
       ForEach(this.projected.groups,(group:DesktopReferenceGroup)=>{
@@ -301,7 +303,7 @@ export struct DesktopPages {
   }
   @Builder private toolDetails(item:DeskMessage){
     Button(item.tool||(item.kind==='changes'?$r('app.string.desktop_files_title'):$r('app.string.desktop_full_result_title')))
-      .fontSize(T.Footnote).backgroundColor($r('app.color.pang_surface_sunken'))
+      .fontSize(T.Footnote).constraintSize({minHeight:48}).backgroundColor($r('app.color.pang_surface_sunken'))
       .fontColor(item.failed?$r('app.color.miuix_error'):$r('app.color.pang_text_secondary'))
       .id('desktop-detail-'+item.seq).onClick(()=>{void this.expand(item);})
     if(this.detail===item.seq){
@@ -313,7 +315,7 @@ export struct DesktopPages {
       if(item.omitted>0&&!this.output){this.detailText({value:$r('app.string.desktop_omitted',item.omitted)})}
       if(this.output?.truncated){this.detailText({value:'…'})}
       if(item.truncated&&!this.output&&item.kind==='tool_result'&&this.desk.features.includes('tool-result')){
-        Button($r('app.string.desktop_full_result')).enabled(!this.waitDetail&&this.desk.online)
+        Button($r('app.string.desktop_full_result')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.waitDetail&&this.desk.online)
           .onClick(()=>{void this.fetchDetail(item.seq,-1);})
       }
       if(this.waitDetail){this.detailText({value:$r('app.string.desktop_loading')})}
@@ -352,7 +354,7 @@ export struct DesktopPages {
       }
       if(item.detail||item.kind==='changes'||item.kind==='tool_result'){this.toolDetails(item)}
       ForEach(item.images,(ref:string)=>{
-        Button($r('app.string.desktop_image')).enabled(this.desk.online).onClick(()=>{void this.client?.image(ref);})
+        Button($r('app.string.desktop_image')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(this.desk.online).onClick(()=>{void this.client?.image(ref);})
       },(ref:string)=>renderKey(item.seq,ref))
     }.width('100%').alignItems(item.kind==='user'?HorizontalAlign.End:HorizontalAlign.Start)
   }
@@ -361,9 +363,9 @@ export struct DesktopPages {
       Text($r('app.string.desktop_approval_title',card.tool)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
       if(card.reason){Text(card.reason).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
       Row({space:S.Md}){
-        Button($r('app.string.desktop_approval_reject')).layoutWeight(1).backgroundColor($r('app.color.pang_surface_sunken'))
+        Button($r('app.string.desktop_approval_reject')).constraintSize({minHeight:48}).layoutWeight(1).backgroundColor($r('app.color.pang_surface_sunken'))
           .fontColor($r('app.color.pang_text_primary')).onClick(()=>{void this.client?.answer(card.id,false);})
-        Button($r('app.string.desktop_approval_allow')).layoutWeight(1).onClick(()=>{void this.client?.answer(card.id,true);})
+        Button($r('app.string.desktop_approval_allow')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).layoutWeight(1).onClick(()=>{void this.client?.answer(card.id,true);})
       }.width('100%').enabled(this.desk.online&&!this.desk.pending)
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
   }
@@ -373,6 +375,34 @@ export struct DesktopPages {
   @Builder private controlsPanel(){
     DesktopControls({client:this.client,controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending,error:!!this.desk.error})
+  }
+  private get queued():DeskQueued[]{return this.desk.queue.filter((row:DeskQueued)=>!row.steering);}
+  private get steering():DeskQueued[]{return this.desk.queue.filter((row:DeskQueued)=>row.steering);}
+  private async recall(item:DeskQueued):Promise<void>{
+    if(await this.client?.queueAction(item.id,false)&&this.unsubscribe){
+      this.draft=this.draft.trim()?item.text+'\n'+this.draft:item.text;
+    }
+  }
+  @Builder private queueRow(item:DeskQueued){
+    Column({space:S.Sm}){
+      Row({space:S.Sm}){
+        Text($r('app.string.chat_queue_status')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+        Text(item.text||$r('app.string.desktop_image')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
+          .layoutWeight(1).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+      }.width('100%')
+      Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.End}){
+        if(item.text){
+          Button($r('app.string.action_edit')).constraintSize({minHeight:S.MinTouchTarget}).backgroundColor(Color.Transparent)
+            .fontColor($r('app.color.pang_text_primary')).onClick(()=>{void this.recall(item);})
+        }
+        Button($r('app.string.action_remove')).constraintSize({minHeight:S.MinTouchTarget}).backgroundColor(Color.Transparent)
+          .fontColor($r('app.color.miuix_error')).accessibilityText($r('app.string.chat_queue_remove'))
+          .onClick(()=>{void this.client?.queueAction(item.id,false);})
+        Button($r('app.string.chat_queue_steer_now')).constraintSize({minHeight:S.MinTouchTarget})
+          .backgroundColor($r('app.color.pang_surface')).fontColor($r('app.color.pang_accent'))
+          .onClick(()=>{void this.client?.queueAction(item.id,true);})
+      }.width('100%').enabled(this.desk.online&&this.desk.loaded&&!this.desk.queuePending)
+    }.width('100%').padding(S.Md).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
   }
   @Builder private chat(){
     Column(){
@@ -393,13 +423,27 @@ export struct DesktopPages {
       Scroll(this.scroller){
         Column({space:S.Md}){
           if(this.desk.online&&!this.desk.loaded&&!this.desk.error){Text($r('app.string.desktop_loading')).fontSize(T.Footnote)}
-          if(this.desk.more){Button($r('app.string.desktop_load_older')).enabled(this.desk.online).onClick(()=>{void this.client?.older();})}
+          if(this.desk.more){Button($r('app.string.desktop_load_older')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(this.desk.online).onClick(()=>{void this.client?.older();})}
           ForEach(this.desk.items,(item:DeskMessage)=>{this.message(item)},(item:DeskMessage)=>renderKey(item.seq,item))
           if(this.desk.thinking){Text(this.desk.thinking).width('100%').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))}
           if(this.desk.live){Text(this.desk.live).width('100%').fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))}
+          ForEach(this.steering,(item:DeskQueued)=>{
+            Column({space:S.Sm}){
+              Text(item.text||$r('app.string.desktop_image')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
+                .padding(S.Md).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
+              Text($r('app.string.chat_queue_interrupting')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+            }.width('100%').alignItems(HorizontalAlign.End)
+          },(item:DeskQueued)=>renderKey(item.rpcId||item.id,item.text))
           ForEach(this.desk.approvals,(card:DeskApproval)=>{this.approval(card)},(card:DeskApproval)=>renderKey(card.id,card))
         }.width('100%').padding(S.Lg)
       }.width('100%').layoutWeight(1).align(Alignment.Top)
+      if(this.queued.length){
+        Scroll(){
+          Column({space:S.Sm}){
+            ForEach(this.queued,(item:DeskQueued)=>{this.queueRow(item)},(item:DeskQueued)=>renderKey(item.id,item))
+          }.width('100%').padding(S.Sm)
+        }.width('100%').constraintSize({maxHeight:'32%'}).id('desktop-queue')
+      }
       if(this.photoError){this.detailText({value:$r('app.string.desktop_err_request_failed')})}
       if(this.photos.length){
         Scroll(){
@@ -407,7 +451,7 @@ export struct DesktopPages {
             ForEach(this.photos,(photo:string,index:number)=>{
               Stack({alignContent:Alignment.TopEnd}){
                 Image(photo).width(74).height(74).objectFit(ImageFit.Cover).borderRadius(R.Md)
-                Button('×').width(32).height(32).enabled(!this.desk.pending).accessibilityText($r('app.string.action_delete'))
+                Button('×').width(48).height(48).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.desk.pending).accessibilityText($r('app.string.action_delete'))
                   .onClick(()=>{this.photos=this.photos.filter((_:string,i:number)=>i!==index);})
               }
             },(photo:string,index:number)=>renderKey(index,photo))
@@ -422,9 +466,9 @@ export struct DesktopPages {
         TextArea({text:this.draft,placeholder:this.desk.running?$r('app.string.desktop_working_hint'):$r('app.string.desktop_idle_hint')})
           .layoutWeight(1).fontSize(T.Body).maxLines(5).onChange((text:string)=>{this.draft=text;}).id('desktop-composer')
         if(this.desk.running&&!this.draft.trim()&&!this.photos.length){
-          Button($r('app.string.action_stop')).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client?.cancel();})
+          Button($r('app.string.action_stop')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client?.cancel();})
         }else{
-          Button($r('app.string.chat_send')).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
+          Button($r('app.string.chat_send')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
             .onClick(()=>{void this.send();})
         }
       }.width('100%').padding(S.Md)
@@ -445,7 +489,7 @@ export struct DesktopPages {
         this.chat()
         if(this.desk.image||this.desk.imagePending){
           Column(){
-            Button($r('app.string.action_close')).onClick(()=>{void this.client?.image('');})
+            Button($r('app.string.action_close')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{void this.client?.image('');})
             if(this.desk.imagePending){LoadingProgress().width(40).height(40)}
             else{Image(this.desk.image).objectFit(ImageFit.Contain).layoutWeight(1).width('100%')}
           }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))

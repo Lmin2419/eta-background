@@ -29,7 +29,10 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:'+host,
     '-keyout',dir+'/key','-out',dir+'/cert'],{stdio:'ignore'});
   const cert=readFileSync(dir+'/cert'),pin=spki(new X509Certificate(cert));
-  const prompts=[],subscriptions=[],marks=[];
+  const prompts=[],subscriptions=[],marks=[],queueActions=[];
+  const inbox={'next-turn':[],'next-step':[]};
+  let projectionSeq=10;
+  const projectInbox=()=>bridge.onProjectionChanged('s1',[{key:'inbox',val:inbox}],++projectionSeq);
   const sessionStatus={
     async *follow(signal){
       yield {type:'baseline',items:[{sessionId:'s1',completedTurn:2,readTurn:1}]};
@@ -51,7 +54,19 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
     create:async()=>({sessionId:'s2'}),
     search:async({query})=>({items:query==='example'?[{sessionId:'s1',snippet:'matched'}]:[]}),
     events:async({beforeSeq})=>({records:[tool,result].filter(event=>event.seq<beforeSeq).map(event=>({event}))}),
-    prompt:async request=>{prompts.push(request);return {accepted:true};},
+    prompt:async request=>{
+      prompts.push(request);
+      inbox['next-turn'].push({id:'q1',source:{rpcId:request.requestId},content:request.content});
+      return {accepted:true};
+    },
+    updateQueue:async request=>{
+      queueActions.push(request);
+      const i=inbox['next-turn'].findIndex(item=>item.id===request.itemId);
+      if(i<0)throw Object.assign(new Error('delivered'),{code:'queue-item-not-found'});
+      const [removed]=inbox['next-turn'].splice(i,1);
+      if(request.action.kind==='steer')inbox['next-step'].push(removed);
+      projectInbox();
+    },
     async *follow(request,signal){
       subscriptions.push(request);
       const queue=[];let notify=()=>{};
@@ -64,7 +79,7 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
       while(!signal.aborted){if(queue.length)yield queue.shift();else await new Promise(resolve=>{notify=resolve;});}
     },
     state:async()=>({cursor:3,active:true,running:false,queue:[],pendingInput:[]}),
-    projections:async()=>({kind:'sequenced',asOfSeq:1,values:{}}),
+    projections:async()=>({kind:'sequenced',asOfSeq:1,values:{inbox}}),
   };
   const bridge=new Bridge({controller,logger,version:'test',sessionStatus,attachments});
   const stopReading=bridge.startReadingFeed(sessionStatus);
@@ -116,6 +131,20 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   assert.equal(prompts[0].mode,'queue');
   assert.deepEqual(prompts[0].content[1],{type:'image',mediaType:'image/png',data:png});
   assert.equal(prompts[0].content[0].text,'example request');
+  // The command can be acted on even before DSH projects its server-side queue id.
+  const echo=client.snapshot().queue[0];
+  assert.equal(echo.rpcId,prompts[0].requestId);
+  assert.equal(await client.queueAction(echo.id,true),true);
+  await until(()=>client.snapshot().queue[0]?.id==='q1'&&client.snapshot().queue[0]?.steering);
+  assert.equal(client.snapshot().queue.length,1);
+  inbox['next-turn'].push({id:'q2',content:[{type:'text',text:'take this back'}]});
+  projectInbox();
+  await until(()=>client.snapshot().queue.length===2);
+  assert.equal(await client.queueAction('q2',false),true);
+  assert.deepEqual(queueActions,[{sessionId:'s1',itemId:'q1',action:{kind:'steer'}},{sessionId:'s1',itemId:'q2',action:{kind:'remove'}}]);
+  assert.equal(client.snapshot().queue.length,1);
+  inbox['next-step']=[];
+  projectInbox();
   emit({type:'assistant-stream',frame:{type:'chunk',attemptId:'a1',revision:3,index:1,time:2,chunk:{type:'text-delta',index:0,text:'lo!'}}});
   await until(()=>client.snapshot().live==='Hello!');
   emit({type:'event',event:{type:'assistant/message',seq:4,time:3,data:{turn:1,step:1,message:{id:'m',content:[{type:'text',text:'Hello!'}]},stream:[]}}});
@@ -135,6 +164,7 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   assert.equal(client.snapshot().image,'');
   bridge.onStatus('s1',false);
   await until(()=>!client.snapshot().running&&!client.snapshot().rows[0].busy);
+  assert.equal(client.snapshot().queue.length,0);
   const pending=bridge.requestApproval({agent:{id:'s1',session:{id:'s1'}},toolName:'fixture',reason:'test only',signal:new AbortController().signal},async()=>'unavailable');
   await until(()=>client.snapshot().approvals.length===1);
   await client.answer(client.snapshot().approvals[0].id,true);
