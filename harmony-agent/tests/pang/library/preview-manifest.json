@@ -50,5 +50,9 @@
   {
     "file": "library48-project-reopen-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "library48-memory-save-in-app.json",
+    "page": "pages/PangMemoryInAppPreview"
   }
 ]

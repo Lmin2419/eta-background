@@ -212,7 +212,9 @@ export struct PangCharacterScreen {
      .id('character-start-chat').enabled(!this.busy).onClick(()=>{void this.startChat();})
    Row(){
      Text($r('app.string.character_detail_use_persona')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-     Toggle({type:ToggleType.Switch,isOn:this.usePersona}).enabled(!this.busy).onChange((value:boolean)=>{this.usePersona=value;})
+     Toggle({type:ToggleType.Switch,isOn:this.usePersona}).enabled(!this.busy)
+       .id('character-use-persona').accessibilityText($r('app.string.character_detail_use_persona'))
+       .constraintSize({minWidth:S.MinTouchTarget,minHeight:S.MinTouchTarget}).onChange((value:boolean)=>{this.usePersona=value;})
    }.width('100%').padding({left:S.Lg,right:S.Lg})
  }
  Column(){this.profileRow($r('app.string.character_section_description'),()=>{this.reading=true;});if(this.selected.description){Text(this.selected.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).maxLines(3).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%').padding({left:16,right:16,bottom:12})}}.width('100%').backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
