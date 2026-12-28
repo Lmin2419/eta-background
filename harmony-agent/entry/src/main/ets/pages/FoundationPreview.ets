@@ -33,7 +33,7 @@ struct PreviewCalendarConfirmation {
 @Entry
 @Component
 struct FoundationPreview {
-  @State private state: ShellState = emptyShellState();
+  @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
   private controller = previewController(false,undefined,undefined,undefined,async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
@@ -72,7 +72,7 @@ struct FoundationPreview {
   @State private preferredVp:number=W.DefaultListWidth;
   build() {
     Column() {
-      PangShellWorkspace({state:$state,controller:this.controller,preview:true,preferredVp:this.preferredVp,
+      PangShellWorkspace({controller:this.controller,preview:true,preferredVp:this.preferredVp,
         onResizeEnd:(width:number)=>{this.preferredVp=width;},readLongImagePreviewFixturePalette:()=>this.longImagePalette()})
     }.width('100%').height('100%')
   }

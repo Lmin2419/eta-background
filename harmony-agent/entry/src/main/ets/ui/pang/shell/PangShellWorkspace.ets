@@ -9,7 +9,7 @@ import { PangWorkspaceSettingsList } from './PangWorkspaceSettingsList';
 import { PangSettingsCategory, PangSettingsCategoryKey, availableSettingsCategories, availableShellSettingRows } from '../../../core/pang/shell/settingsCategories';
 import { WorkspaceListPage, workspaceListPage, workspaceSettingsCategoryAllowed } from '../../../core/pang/shell/workspaceRouting';
 import { PangHomeTabs, PangHubTab } from '../../eta/components/PangHomeTabs';
-import { FoundationController, ShellState } from '../../../core/foundation/controller';
+import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { AgentAppShell } from '../../eta/navigation/AgentAppShell';
 import { LongImagePaletteInput } from '../data/PangLongImageMemoryPreview';
 
@@ -17,7 +17,9 @@ import { LongImagePaletteInput } from '../data/PangLongImageMemoryPreview';
  * the same split-pane routing. Only the host owns persistence and services. */
 @Component
 export struct PangShellWorkspace {
-  @Link state:ShellState;
+  // Subscribe to the window's existing projection, avoiding a second deep
+  // copy of long replies at every streaming update.
+  @Consume('pangWorkspaceState') private state:ShellState=emptyShellState();
   @Prop keyboardVisible:boolean=false;
   @Prop preview:boolean=false;
   @Prop preferredVp:number=W.DefaultListWidth;

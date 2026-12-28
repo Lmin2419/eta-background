@@ -23,7 +23,7 @@ struct Index {
   @State private diagnostics:boolean=false;
   private attached: boolean = false;
   private keyboardChanged: (height:number)=>void = (height:number):void => { this.keyboardVisible=height>0; };
-  @State private state: ShellState = emptyShellState();
+  @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
   private controller: FoundationController | undefined;
   private unsubscribe: (() => void) | undefined;
   private timer: number = -1;
@@ -77,7 +77,7 @@ struct Index {
       if(this.diagnostics){PangLocalDiagnosticsScreen({safeMode:this.safe,onBack:()=>{this.diagnostics=false;}})}
       else if(this.safe){this.recovery()}
       else{
-        PangShellWorkspace({state:$state,controller:this.controller,keyboardVisible:this.keyboardVisible,
+        PangShellWorkspace({controller:this.controller,keyboardVisible:this.keyboardVisible,
           preferredVp:this.preferredVp,onResizeEnd:(width:number)=>this.resize(width)})
       }
     }.width('100%').height('100%')
