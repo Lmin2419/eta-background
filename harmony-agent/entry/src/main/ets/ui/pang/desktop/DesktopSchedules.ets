@@ -2,7 +2,7 @@
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { DesktopClient, DeskState, emptyDesk } from '../../../core/pang/desktop/desktopClient';
-import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, scheduleInterval, scheduleWeek, scheduleZoneSuffix, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
+import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, scheduleInterval, scheduleMoment, scheduleWeek, scheduleZoneSuffix, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
 import { DesktopReferenceRow, DesktopReferenceWorkspace, referenceListed } from '../../../core/pang/desktop/desktopReference';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
@@ -112,10 +112,24 @@ export struct DesktopSchedules {
   private toggle(day:number):void{
     this.draft.weekdays=this.draft.weekdays.includes(day)?this.draft.weekdays.filter((d:number)=>d!==day):this.draft.weekdays.concat(day);
   }
-  private weekday(day:number):string{
-    return weekdayName(day);
+  private locale():string{
+    // Match the language of the active resource bundle, including an in-app
+    // language override when the system locale is different.
+    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.pang_local_diag_locale').id)||'zh-Hans';}
+    catch(_){return 'zh-Hans';}
   }
-  private moment(stamp:string):string{return new Date(stamp).toLocaleString();}
+  private localized(key:Resource,value:string):string{
+    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(key.id,value)||value;}
+    catch(_){return value;}
+  }
+  private moment(stamp:string):string{
+    const when=scheduleMoment(stamp,this.locale());
+    if(!when)return '';
+    if(when.offset===0)return this.localized($r('app.string.desktop_when_today'),when.text);
+    if(when.offset===1)return this.localized($r('app.string.desktop_when_tomorrow'),when.text);
+    if(when.offset===-1)return this.localized($r('app.string.desktop_when_yesterday'),when.text);
+    return when.text;
+  }
   private rule(item:DeskSchedule):ResourceStr{
     if(item.kind==='daily')return $r('app.string.desktop_schedule_rule_daily',item.time+scheduleZoneSuffix(item));
     if(item.kind==='weekly'){
@@ -123,8 +137,9 @@ export struct DesktopSchedules {
       const time=item.time+scheduleZoneSuffix(item);
       if(week.kind==='daily')return $r('app.string.desktop_schedule_rule_daily',time);
       if(week.kind==='workdays')return $r('app.string.desktop_schedule_rule_workdays',time);
-      const separator=Intl.DateTimeFormat().resolvedOptions().locale.startsWith('zh')?'、':', ';
-      return $r('app.string.desktop_schedule_rule_weekly',week.days.map((day:number)=>this.weekday(day)).join(separator),time);
+      const locale=this.locale();
+      const separator=this.localized($r('app.string.speech_list_separator'),locale==='en'?', ':'、');
+      return $r('app.string.desktop_schedule_rule_weekly',week.days.map((day:number)=>weekdayName(day,locale)).join(separator),time);
     }
     if(item.kind==='cron')return $r('app.string.desktop_schedule_rule_cron',item.expression+scheduleZoneSuffix(item));
     if(item.kind==='every'){
@@ -152,6 +167,24 @@ export struct DesktopSchedules {
       .backgroundColor(model.selected?$r('app.color.pang_accent'):$r('app.color.pang_surface_sunken'))
       .fontColor(model.selected?$r('app.color.pang_on_accent'):$r('app.color.pang_text_primary')).onClick(()=>{if(this.editing)hideKeyboard(this.getUIContext());model.choose();})
   }
+  // EtaWeekdayPicker. Keep the 38vp circle inside a full 48vp touch
+  // target. On narrow cover screens wrap the row before targets overlap.
+  @Builder private weekdays(){
+    // Children grow into the unused width. Centering the initial 7 × 48vp
+    // row before that expansion shifts the last days off a wide screen.
+    Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.Start}){
+      ForEach(this.days,(day:number)=>{
+        Stack(){
+          Text(weekdayName(day,this.locale(),'narrow')).fontSize(T.Footnote).maxLines(1).textAlign(TextAlign.Center)
+            .width(38).height(38).borderRadius(19).accessibilityLevel('no')
+            .fontColor(this.draft.weekdays.includes(day)?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_primary'))
+            .backgroundColor(this.draft.weekdays.includes(day)?$r('app.color.pang_primary_button'):$r('app.color.pang_control_fill'))
+        }.width(S.MinTouchTarget).height(S.MinTouchTarget).flexGrow(1).id('desktop-schedule-day-'+day)
+          .accessibilityRole(AccessibilityRoleType.CHECKBOX).accessibilityChecked(this.draft.weekdays.includes(day))
+          .accessibilityText(weekdayName(day,this.locale(),'long')).onClick(()=>{hideKeyboard(this.getUIContext());this.toggle(day);})
+      },(day:number)=>day.toString())
+    }.width('100%')
+  }
   @Builder private timing(){
     this.caption({label:$r('app.string.desktop_schedule_when')})
     Flex({wrap:FlexWrap.Wrap}){
@@ -166,11 +199,7 @@ export struct DesktopSchedules {
         .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_kind_once')).onChange((v:string)=>{this.draft.date=v;})
     }
     if(this.draft.kind==='weekly'){
-      Flex({wrap:FlexWrap.Wrap}){
-        ForEach(this.days,(day:number)=>{
-          this.choice({label:this.weekday(day),selected:this.draft.weekdays.includes(day),choose:()=>this.toggle(day)})
-        },(day:number)=>day.toString())
-      }
+      this.weekdays()
     }
     if(this.draft.kind==='every'){
       TextInput({text:this.draft.interval,placeholder:$r('app.string.desktop_schedule_field_every')}).id('desktop-schedule-interval')
@@ -282,12 +311,18 @@ export struct DesktopSchedules {
     else if(this.pruned){this.caption({label:$r('app.string.desktop_schedule_history_pruned')})}
     if(this.loading){this.caption({label:$r('app.string.desktop_loading')})}
   }
+  // The list card owns its entire tap target. Selectable text captures a
+  // tap on a long schedule rule before the surrounding Column sees it.
+  // Keep selection in the detail sheet, where the text is read directly.
+  @Builder private rowCaption(model:ScheduleCaption){
+    Text(model.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).hitTestBehavior(HitTestMode.None)
+  }
   @Builder private row(item:DeskSchedule){
     Column({space:S.Sm}){
-      Text(item.title).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      this.caption({label:this.rule(item)})
-      this.caption({label:this.target(item)})
-      if(item.running){this.caption({label:$r('app.string.desktop_schedule_running')})}
+      Text(item.title).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).hitTestBehavior(HitTestMode.None)
+      this.rowCaption({label:this.rule(item)})
+      this.rowCaption({label:this.target(item)})
+      if(item.running){this.rowCaption({label:$r('app.string.desktop_schedule_running')})}
     }.padding(S.Md).alignItems(HorizontalAlign.Start).width('100%').borderRadius(R.Lg)
       .backgroundColor($r('app.color.pang_surface')).constraintSize({minHeight:S.MinTouchTarget})
       .accessibilityGroup(true).accessibilityText(item.title).onClick(()=>this.details(item))

@@ -861,8 +861,24 @@
       "value": "取消置顶"
     },
     {
+      "name": "desktop_when_today",
+      "value": "今天 %1$s"
+    },
+    {
+      "name": "desktop_when_tomorrow",
+      "value": "明天 %1$s"
+    },
+    {
+      "name": "desktop_when_yesterday",
+      "value": "昨天 %1$s"
+    },
+    {
       "name": "desktop_working_hint",
       "value": "电脑正在执行…"
+    },
+    {
+      "name": "speech_list_separator",
+      "value": "、"
     }
   ]
 }

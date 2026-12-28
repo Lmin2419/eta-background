@@ -35,6 +35,7 @@ export struct DesktopPages {
   @State private showControls:boolean=false;
   @State private menuSession:string='';
   @State private showSessionMenu:boolean=false;
+  @State private renaming:boolean=false;
   @State private detail:number=-1;
   @State private changes:DesktopChanges|null=null;
   @State private diff:DesktopDiff|null=null;
@@ -227,15 +228,17 @@ export struct DesktopPages {
   private sessionActions(row:DesktopReferenceRow):void{
     if(!this.desk.online||!this.desk.features.some((f:string)=>f==='reading'||f==='archive'||f==='titles'||f==='pin'&&!row.archived))return;
     EtaHaptics.perform(EtaHaptic.LongPress);
+    this.renaming=false;
     this.menuSession=row.id;
     this.showSessionMenu=true;
   }
   private sessionTitle():ResourceStr{
+    if(this.renaming)return $r('app.string.desktop_rename');
     return this.desk.rows.find((row:DesktopReferenceRow)=>row.id===this.menuSession)?.title||$r('app.string.desktop_untitled');
   }
   @Builder private sessionSheet(){
     DesktopSessionMenu({client:this.client(),desk:this.desk,sessionId:this.menuSession,
-      close:()=>{this.showSessionMenu=false;if(this.query.trim())this.search(this.query);}})
+      rename:()=>{this.renaming=true;},close:()=>{this.showSessionMenu=false;if(this.query.trim())this.search(this.query);}})
   }
   private sessionTime(timestamp:number):string{
     if(timestamp<=0)return '';

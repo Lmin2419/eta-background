@@ -218,3 +218,7 @@ desktop_address
 desktop_token
 desktop_address_invalid
 desktop_paste_pair
+desktop_when_today
+desktop_when_tomorrow
+desktop_when_yesterday
+speech_list_separator

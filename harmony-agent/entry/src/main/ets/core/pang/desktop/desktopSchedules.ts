@@ -27,8 +27,23 @@ export function readHistory(frame:DeskFrame):DeskHistory{
     prompt:str(r.prompt),when:str(r.deliveredAt)||str(r.scheduledAt)})).filter(r=>!!r.sessionId),
     pruned:frame.pruned===true,next:str(frame.nextBefore)};
 }
-export function weekdayName(day:number):string{
-  return new Intl.DateTimeFormat(undefined,{weekday:'short'}).format(new Date(2024,0,day));
+// EtaWeekdayPicker uses one glyph in the button and the whole weekday for
+// accessibility. The summary follows DesktopScheduleText.weekdays instead.
+export function weekdayName(day:number,locale?:string,style:'narrow'|'long'|'short'='short'):string{
+  return new Intl.DateTimeFormat(locale,{weekday:style}).format(new Date(2024,0,day));
+}
+
+export interface ScheduleMoment {offset:number;text:string}
+export function scheduleMoment(stamp:string,locale:string,now=Date.now()):ScheduleMoment|null{
+  const at=new Date(stamp),today=new Date(now);
+  if(!Number.isFinite(at.getTime()))return null;
+  // Compare civil dates, not elapsed milliseconds. A day can cross a clock change.
+  const offset=(Date.UTC(at.getFullYear(),at.getMonth(),at.getDate())-
+    Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/86400000;
+  const clock=pad(at.getHours())+':'+pad(at.getMinutes());
+  if(Math.abs(offset)<=1)return {offset,text:clock};
+  const date=new Intl.DateTimeFormat(locale,{month:'short',day:'numeric'}).format(at);
+  return {offset,text:date+(locale.startsWith('en')?', ':' ')+clock};
 }
 // DesktopScheduleText.rule @ bc970716. Presentation must not rewrite the stored timing.
 export function scheduleInterval(seconds:number):{count:number;unit:number}{
