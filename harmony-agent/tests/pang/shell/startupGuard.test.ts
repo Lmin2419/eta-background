@@ -15,3 +15,14 @@ test('two early crashes block startup and opening diagnostics alone never clears
     assert.equal(nextStartup(launched,reason).early,0);
   }
 });
+
+test('Android startup count continues after 999, without resetting on invalid arithmetic',()=>{
+  const mark=nextStartup({early:999,pending:true},'nativeCrash');
+  assert.deepEqual(mark,{early:1000,pending:true});
+  assert.equal(nextStartup(mark,'notResponding').early,1001);
+  assert.equal(nextStartup(mark,'normal').early,1000);
+  assert.equal(nextStartup({early:Number.MAX_SAFE_INTEGER,pending:true},'jsError').early,Number.MAX_SAFE_INTEGER);
+  for(const early of [NaN,Infinity,-1,0.5]){
+    assert.equal(nextStartup({early,pending:true},'normal').early,0);
+  }
+});

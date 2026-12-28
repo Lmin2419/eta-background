@@ -83,8 +83,8 @@ export struct ImageGenPages{
     if(this.data.busy||this.dirty||!this.draft.hasKey)return;
     this.getUIContext().showAlertDialog({title:$r('app.string.imagegen_action_test'),
       message:$r('app.string.port_image_cost',this.draft.model,this.draft.baseUrl),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_confirm'),action:()=>{void this.generate();}}});
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.action_confirm'),fontColor:$r('app.color.miuix_primary'),action:()=>{void this.generate();}}});
   }
   private async exportEntry(entry:ImageEntry):Promise<void>{
     this.error='';this.hint='';
@@ -107,8 +107,8 @@ export struct ImageGenPages{
   private confirmRemove(ids:string[]):void{
     this.getUIContext().showAlertDialog({title:ids.length===1?$r('app.string.imagegen_gallery_delete_title'):$r('app.string.port_gallery_clear'),
       message:$r('app.string.port_image_delete',String(ids.length)),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_delete'),action:()=>{void this.remove(ids);}}});
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.remove(ids);}}});
   }
   @Builder private label(value:ResourceStr){
     Text(value).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary')).fontWeight(FontWeight.Medium).width('100%')

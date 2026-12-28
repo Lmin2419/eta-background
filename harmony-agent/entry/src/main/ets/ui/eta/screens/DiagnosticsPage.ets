@@ -37,7 +37,7 @@ export struct DiagnosticsPage {
     catch(_){this.notice=$r('app.string.eta_diagnostics_copy_failed');}
   }
   private clear():void{this.getUIContext().showAlertDialog({title:$r('app.string.eta_diagnostics_clear_title'),message:$r('app.string.eta_diagnostics_clear_message'),
-    primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},secondaryButton:{value:$r('app.string.eta_diagnostics_clear'),action:()=>{this.controller?.clearDiagnostics();this.notice='';}}});}
+    primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},secondaryButton:{value:$r('app.string.eta_diagnostics_clear'),fontColor:$r('app.color.miuix_error'),action:()=>{this.controller?.clearDiagnostics();this.notice='';}}});}
   @Builder private facts(){Column({space:S.Dp12}){
     ForEach(this.state.diagnostics.facts,(fact:DiagnosticFact)=>{Row({space:S.Dp16}){
       Text(fact.label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)

@@ -34,8 +34,8 @@ export struct BrowserPanel {
     this.getUIContext().showAlertDialog({
       title:$r('app.string.pang_browser_clear_sites'),
       message:$r('app.string.pang_browser_clear_sites_hint'),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_delete'),action:()=>{
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{
         if(this.sites!==sites||!this.host.ready())return;
         try{sites.clear();this.displaySites([]);this.shortcutsUnavailable=false;}catch(_){this.shortcutsUnavailable=true;}
       }}
