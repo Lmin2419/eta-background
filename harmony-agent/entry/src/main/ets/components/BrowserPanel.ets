@@ -50,7 +50,7 @@ export struct BrowserPanel {
   @Builder private icon(symbol:Resource,title:Resource,key:string,action:()=>void){
     Button({type:ButtonType.Normal}){
       Image(symbol).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
-    }.width(40).height(40).padding(0).id(key).accessibilityText(title).onClick(action)
+    }.width(48).height(48).padding(0).id(key).accessibilityText(title).onClick(action)
       .backgroundColor($r('app.color.eta_transparent'))
   }
   build(){
@@ -62,7 +62,7 @@ export struct BrowserPanel {
         TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
           .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);})
           .onSubmit(()=>this.open(this.url))
-        Button($r('app.string.action_open')).id('browser-open').onClick(()=>this.open(this.url))
+        Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').enabled(this.url.trim().length>0).onClick(()=>this.open(this.url))
         this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
           this.host.invalidate();this.host.controller.refresh();
         })
@@ -71,7 +71,7 @@ export struct BrowserPanel {
       if(this.tabs.length){
         Scroll(){Row({space:6}){
           ForEach(this.tabs,(tab:string)=>{
-            Button(tab.slice(8,38)).fontSize(12).height(28).onClick(()=>this.open(tab))
+            Button(tab.replace(/^https?:\/\//i,'')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48,maxWidth:240}).fontSize(12).accessibilityText(tab).onClick(()=>this.open(tab))
           },(tab:string)=>tab)
         }}.scrollable(ScrollDirection.Horizontal).width('100%')
       }

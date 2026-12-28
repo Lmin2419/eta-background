@@ -73,7 +73,7 @@ export struct McpHostSettings {
     }
     EtaPreferenceGroupTitle({title:$r('app.string.mcp_host_group_tiers')})
     Text('device_status · time_now').fontColor($r('app.color.pang_text_primary')).fontSize(F.Body1)
-    Button($r('app.string.mcp_host_calls')).id('local-mcp-calls').margin(S.Dp12).onClick(()=>{this.controller?.openLinePage('McpServerCalls');})
+    Button($r('app.string.mcp_host_calls')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).id('local-mcp-calls').margin(S.Dp12).onClick(()=>{this.controller?.openLinePage('McpServerCalls');})
   }
   @Builder private content(){
     if(this.showCalls){this.log()}else{this.prefs()}

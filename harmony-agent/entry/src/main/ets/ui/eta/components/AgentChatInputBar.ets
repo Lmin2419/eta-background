@@ -48,14 +48,14 @@ export struct AgentChatInputBar {
   private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
   @Builder private pickerHeading(){
     Row(){
-      Blank().width(S.Dp44)
+      Blank().width(S.Dp48)
       Text($r('app.string.model_picker_title')).fontSize(F.Headline1).fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).layoutWeight(1)
       Button({type:ButtonType.Normal}){
         Stack(){
           Image($r('app.media.ic_rounded_close')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary'))
         }.width(S.Dp32).height(S.Dp32).borderRadius(S.Dp16).backgroundColor($r('app.color.pang_surface_sunken'))
-      }.width(S.Dp44).height(S.Dp44).padding(0).backgroundColor($r('app.color.eta_transparent'))
+      }.width(S.Dp48).height(S.Dp48).padding(0).backgroundColor($r('app.color.eta_transparent'))
         .accessibilityText($r('app.string.action_close')).id('model-picker-close').onClick(()=>this.dismissPicker())
     }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
   }
@@ -121,9 +121,9 @@ export struct AgentChatInputBar {
     Column() {
       if(this.state.voice.phase==='prompt'){
         Row({space:S.Dp8}){
-          Button($r('app.string.voice_tap_to_speak')).layoutWeight(1).id('pang-launch-voice')
+          Button($r('app.string.voice_tap_to_speak')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).layoutWeight(1).id('pang-launch-voice')
             .onClick(()=>{this.controller?.dictate();})
-          Button($r('app.string.voice_use_keyboard')).fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
+          Button($r('app.string.voice_use_keyboard')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
         }.width('100%').padding(S.Dp8)
       }
       if(this.state.voice.continuous||this.state.voice.phase==='waiting'){
@@ -133,7 +133,7 @@ export struct AgentChatInputBar {
           Text(this.state.voice.continuous?$r('app.string.voice38_continuous'):$r('app.string.speech_auto_speak'))
             .fontSize(F.Body2).fontColor($r('app.color.miuix_primary')).layoutWeight(1)
           if(this.state.voice.phase==='waiting'){
-            Button($r('app.string.voice38_interrupt')).id('pang-end-voice-chat').fontSize(F.Body2)
+            Button($r('app.string.voice38_interrupt')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).id('pang-end-voice-chat').fontSize(F.Body2)
               .onClick(()=>{this.controller?.stop();})
           }
         }.width('100%').padding(S.Dp8)
@@ -143,17 +143,17 @@ export struct AgentChatInputBar {
           Text(this.state.voice.phase==='preparing'?$r('app.string.speech_preview_loading'):$r('app.string.read_aloud_notification_title'))
             .fontSize(F.Body2).layoutWeight(1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
           if(this.state.voice.phase!=='preparing'){
-            Button(this.state.voice.phase==='playing'?$r('app.string.overlay_pause'):$r('app.string.overlay_resume'))
+            Button(this.state.voice.phase==='playing'?$r('app.string.overlay_pause'):$r('app.string.overlay_resume')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48})
               .id('pang-pause-speech').fontSize(F.Body2).onClick(()=>this.controller?.voice.togglePlayback())
           }
-          Button($r('app.string.speech_read_stop')).id('pang-stop-speech').fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
+          Button($r('app.string.speech_read_stop')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).id('pang-stop-speech').fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
         }.padding(S.Dp8).width('100%')
       }
       if(this.recording()||this.state.voice.phase==='error'){
         Row({space:S.Dp8}){
           Text(this.speechText()).id('pang-voice-feedback').layoutWeight(1).fontSize(F.Body2).maxLines(3)
             .fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          Button($r('app.string.action_cancel')).fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
+          Button($r('app.string.action_cancel')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).fontSize(F.Body2).onClick(()=>this.controller?.voice.stop())
         }.width('100%').padding(S.Dp8)
       }
       if(this.state.chat.attachments?.length){ChatAttachmentStrip({controller:this.controller,refs:this.state.chat.attachments||[],draft:true})}
@@ -198,7 +198,7 @@ export struct AgentChatInputBar {
             TapGesture().onAction(()=>{if(this.primaryStop())this.controller?.stop();else if(!this.state.busy)this.send();})
           ))
       }.width('100%')
-    }.width('100%').padding({left:S.Dp10,right:S.Dp10,top:S.Dp8,bottom:S.Dp8})
+    }.width('100%').padding({left:S.Dp6,right:S.Dp6,top:S.Dp4,bottom:S.Dp4})
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
       .bindSheet(this.state.sheet==='models'&&!this.state.chat.active,this.sheetModels,{height:(M.SheetHeightFraction*100)+'%',showClose:false,

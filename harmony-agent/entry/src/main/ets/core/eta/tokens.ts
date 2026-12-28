@@ -43,7 +43,7 @@ export class EtaChatDefaults {
   static readonly InputCornerRadius: number = 20.0;
   static readonly InputLineHeight: number = 22.0;
   static readonly InputMaxLines: number = 6;
-  static readonly ActionSize: number = 40.0;
+  static readonly ActionSize: number = 48.0;
 }
 
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentModelPicker.kt @ 3b1794d
