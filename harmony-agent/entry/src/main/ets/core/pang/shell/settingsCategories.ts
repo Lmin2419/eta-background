@@ -121,6 +121,7 @@ export interface PangSettingsAvailability {
   readonly linePages?: boolean;
   readonly runtimePreferences?:boolean;
   readonly defaultEffort?:boolean;
+  readonly completionReview?:boolean;
   readonly workspace?:boolean;
 }
 export function availableShellSettingRows(value:PangSettingsAvailability):string[]{
@@ -128,6 +129,7 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.memory)rows.push('ui_memory_b55ff5');
   if(value.appearance)rows.push('appearance_title','appearance_turn_stats');
   if(value.runtimePreferences&&value.defaultEffort)rows.push('settings_default_reasoning_effort');
+  if(value.appearance&&value.completionReview)rows.push('completion_review_setting');
   if(value.language)rows.push('settings_language');
   if(value.localBackup)rows.push('pang_backup_inventory_title');
   if(value.localImport)rows.push('pang_import_title');

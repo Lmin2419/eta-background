@@ -110,5 +110,9 @@
   {
     "file": "model48-default-effort-in-app.json",
     "page": "pages/PangModelPickerProductPreview"
+  },
+  {
+    "file": "model48-completion-review-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

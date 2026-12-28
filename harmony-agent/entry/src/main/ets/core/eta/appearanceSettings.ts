@@ -6,14 +6,15 @@ export type AppearanceTopBarBlurStyle='gaussian'|'progressive';
 export interface AppearanceSettings {
   themeMode:AppearanceThemeMode;monetEnabled:boolean;paletteStyle:string;accentColor:string;pureBlackEnabled:boolean;
   blurEnabled:boolean;runtimeGlowEnabled:boolean;taskCompletionAlertsEnabled:boolean;topBarBlurStyle:AppearanceTopBarBlurStyle;
-  swipeDismissEnabled:boolean;predictiveBackEnabled:boolean;interfaceScale:number;showTurnStats:boolean;
+  swipeDismissEnabled:boolean;predictiveBackEnabled:boolean;interfaceScale:number;showTurnStats:boolean;completionReviewEnabled:boolean;
 }
 export function normalizeInterfaceScale(value:number):number{return Number.isFinite(value)?Math.min(1.1,Math.max(.8,value)):1;}
-export function defaultAppearance():AppearanceSettings{return {themeMode:'system',monetEnabled:false,paletteStyle:'tonal_spot',accentColor:'system',pureBlackEnabled:false,blurEnabled:true,runtimeGlowEnabled:true,taskCompletionAlertsEnabled:true,topBarBlurStyle:'gaussian',swipeDismissEnabled:true,predictiveBackEnabled:true,interfaceScale:1,showTurnStats:true};}
+export function defaultAppearance():AppearanceSettings{return {themeMode:'system',monetEnabled:false,paletteStyle:'tonal_spot',accentColor:'system',pureBlackEnabled:false,blurEnabled:true,runtimeGlowEnabled:true,taskCompletionAlertsEnabled:true,topBarBlurStyle:'gaussian',swipeDismissEnabled:true,predictiveBackEnabled:true,interfaceScale:1,showTurnStats:true,completionReviewEnabled:true};}
 export function normalizeAppearance(value:Partial<AppearanceSettings>):AppearanceSettings{
   const next={...defaultAppearance(),...value};next.themeMode=['system','light','dark'].includes(next.themeMode)?next.themeMode:'system';
   next.topBarBlurStyle=next.topBarBlurStyle==='progressive'?'progressive':'gaussian';next.interfaceScale=normalizeInterfaceScale(next.interfaceScale);
   if(typeof next.blurEnabled!=='boolean')next.blurEnabled=true;
+  if(typeof next.completionReviewEnabled!=='boolean')next.completionReviewEnabled=true;
   if(typeof next.showTurnStats!=='boolean')next.showTurnStats=true;return next;
 }
 export interface AppearanceStorage {read():Promise<string>;write(value:string):Promise<void>;}

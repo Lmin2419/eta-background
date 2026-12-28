@@ -683,6 +683,14 @@
     {
       "name": "sidebar_view_all",
       "value": "查看全部"
+    },
+    {
+      "name": "completion_review_setting",
+      "value": "回答前自动复核"
+    },
+    {
+      "name": "completion_review_setting_summary",
+      "value": "有步骤没做成时，先自己排查一次再给结论"
     }
   ]
 }

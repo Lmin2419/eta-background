@@ -217,7 +217,10 @@ export class FoundationController {
     this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
     this.editor = new ProviderEditor(ports.profiles, ports.drafts, () => ports.transport(), () => this.changed());
     this.community=ports.communityCatalog?new CommunityCatalogStore(ports.communityCatalog,async draft=>(await ports.profiles.save(draft,'',false)).id,()=>this.changed()):undefined;
-    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
+    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>({
+      ...(ports.runtimePreferences?.snapshot()||defaultRuntimePreferences()),
+      completionReview:ports.appearance?.snapshot().completionReviewEnabled??true
+    }),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
       if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
       return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
     },()=>[ports.activeSkills?.guidance(),ports.userSkills?.guidance()].filter(Boolean).join('\n\n'),ports.subagents,
