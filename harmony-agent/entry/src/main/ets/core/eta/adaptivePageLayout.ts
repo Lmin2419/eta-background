@@ -9,3 +9,30 @@ const ShortWindowMaxHeight = 600;
 export function isShortPageWindow(heightVp: number): boolean {
   return Number.isFinite(heightVp) && heightVp > 0 && heightVp < ShortWindowMaxHeight;
 }
+
+// Android AdaptiveTopAppBar.kt. Follow the actual scroll position rather than
+// starting an independent animation when a threshold is crossed.
+export function titleCollapse(offset: number, expansion: number, pinned: boolean): number {
+  if (pinned) return 1;
+  if (!Number.isFinite(offset) || !Number.isFinite(expansion) || expansion <= 0) return 0;
+  return Math.min(1, Math.max(0, offset / expansion));
+}
+
+export function smallTitleOpacity(fraction: number): number {
+  return Math.min(1, Math.max(0, (fraction - 0.3) / 0.4));
+}
+
+export function largeTitleOpacity(fraction: number): number {
+  return 1 - Math.min(1, Math.max(0, fraction * 1.8));
+}
+
+export class PangTopBarDefaults {
+  static readonly TitlePadding: number = 16;
+  static readonly NavigationIconPadding: number = 8;
+  static readonly ActionIconPadding: number = 8;
+  static readonly CollapsedHeight: number = 56;
+  static readonly LargeTitleTopPadding: number = 8;
+  static readonly LargeTitleBottomPadding: number = 16;
+  static readonly SmallTitleTranslation: number = 10;
+  static readonly LineDuration: number = 180;
+}

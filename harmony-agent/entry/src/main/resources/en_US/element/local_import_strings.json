@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_import_intro",
-      "value": "Choose one local JSON file (up to 8 MB). ChatGPT and Claude also support ZIP archives up to 64 MiB with up to 8 MB of chat JSON. Only user and assistant text is imported; attachments, tools, settings, credentials and background tasks are omitted. Nothing is sent automatically."
+      "value": "Choose a local JSON file. ChatGPT and Claude also support ZIP. Files must be at most 512 MB, including after decompression. Use “Import data” for encrypted backups. Only user and assistant text is imported. Attachments, tools, settings, credentials and background tasks are omitted. Nothing is sent automatically."
     },
     {
       "name": "pang_import_choose",
@@ -54,7 +54,11 @@
     },
     {
       "name": "pang_import_preview_hint",
-      "value": "Read-only preview: titles and the opening of the first message for up to 50 conversations. Not the full text or non-text items."
+      "value": "Preview titles and the start of each first message. Your selection stays across pages. Confirm to import the full text of all selected conversations."
+    },
+    {
+      "name": "pang_import_selected_all_pages",
+      "value": "Selected %1$d of %2$d conversations across all pages"
     }
   ]
 }

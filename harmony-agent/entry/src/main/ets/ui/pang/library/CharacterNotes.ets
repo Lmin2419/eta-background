@@ -70,7 +70,7 @@ export struct CharacterNotes {
         .fontColor($r('app.color.pang_on_primary_button')).enabled(this.ready&&!this.busy&&(this.characterId!==''||this.name.trim().length>0))
         .onClick(()=>{void this.save();})
       if(this.characterId!==''){
-        Button($r('app.string.character_memory_reload')).width('100%').enabled(!this.busy).onClick(()=>{void this.load();})
+        Button($r('app.string.character_memory_reload')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).width('100%').enabled(!this.busy).onClick(()=>{void this.load();})
       }
     }.width('100%').padding(S.Lg).alignItems(HorizontalAlign.Start)
   }

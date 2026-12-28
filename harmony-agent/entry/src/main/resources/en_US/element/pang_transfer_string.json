@@ -83,6 +83,42 @@
     {
       "name": "pang_restore_children",
       "value": "Subagent settings will be restored. To use subagents, turn them back on in Settings after restoring."
+    },
+    {
+      "name": "pang_backup_no_space",
+      "value": "Not enough storage. Free up space and try again."
+    },
+    {
+      "name": "pang_backup_new_version",
+      "value": "Update the app to read this newer backup."
+    },
+    {
+      "name": "pang_backup_bad_file",
+      "value": "This backup is incomplete or invalid. Choose a complete Android backup."
+    },
+    {
+      "name": "pang_backup_changed",
+      "value": "The backup changed. Select the file again."
+    },
+    {
+      "name": "pang_backup_oversize",
+      "value": "The decrypted backup must be 512 MiB or smaller."
+    },
+    {
+      "name": "pang_backup_write_failed",
+      "value": "Could not finish writing the backup. Choose a new, empty file and try again."
+    },
+    {
+      "name": "pang_backup_verify_failed",
+      "value": "Restore verification failed. Your original data was kept."
+    },
+    {
+      "name": "pang_backup_cleanup_failed",
+      "value": "Restore failed and cleanup was incomplete. Restart the app and check your original data."
+    },
+    {
+      "name": "pang_backup_busy",
+      "value": "Wait for the current task to finish before restoring."
     }
   ]
 }

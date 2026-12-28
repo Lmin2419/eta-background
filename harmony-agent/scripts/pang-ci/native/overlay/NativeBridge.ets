@@ -2,6 +2,7 @@
 // 只看得到本应用的界面；不进产品包，不需要任何权限。
 import { common, ConfigurationConstant, Want } from '@kit.AbilityKit';
 import { KeyboardAvoidMode, UIContext, window } from '@kit.ArkUI';
+import { util } from '@kit.ArkTS';
 import { fileIo } from '@kit.CoreFileKit';
 import { i18n } from '@kit.LocalizationKit';
 import { relationalStore } from '@kit.ArkData';
@@ -10,11 +11,13 @@ export class NativeBridge {
   static seed: boolean = true;
   static old: boolean = false;
   private static page: string = 'pages/Index';
+  private static filesDir: string = '';
   private static dark: boolean = false;
   private static front: boolean = false;
   private static last: string = '';
 
   static launched(context: common.UIAbilityContext, want: Want): void {
+    NativeBridge.filesDir = context.filesDir;
     const page = want.parameters?.pangPage;
     if (typeof page === 'string' && page.startsWith('pages/')) NativeBridge.page = page;
     NativeBridge.dark = want.parameters?.pangColor === 'dark';
@@ -30,6 +33,8 @@ export class NativeBridge {
     if (!NativeBridge.old) return;
     const found = await db.querySql("SELECT id FROM documents WHERE id='conversation_meta'");
     try { if (found.goToFirstRow()) return; } finally { found.close(); }
+    // 老记录 + 无示例模型是独立的附件场景，保留原来五个会话的数量和位置。
+    if (!NativeBridge.seed) { await NativeBridge.oldMedia(db); return; }
     const long = ('旧版长回复，' + '这一段和平时的回复差不多长。'.repeat(4) + '\\n\\n').repeat(200) + '到此为止', many = '旧版很多段。\\n\\n'.repeat(1500) + '到此为止', solid = '旧版一整段 '.repeat(4000) + '到此为止';
     const turn = (id: string, ask: string, reply: string, at: number): string =>
       `{"id":"${id}","request":"${ask}","reply":"${reply}","status":"completed","mode":"chat","modelLabel":"示例模型","startedAt":${at},"endedAt":${at + 900},"steps":[],"notice":"","reasoning":"","revisionOf":"","usage":{"input":12,"output":3,"total":15},"contextNote":"","attachments":[]}`;
@@ -44,6 +49,31 @@ export class NativeBridge {
       chat('old-3', '旧版归档的一条', now - 180000, ',"archived":true', [turn('t4', '旧归档问题', '旧归档回答', now - 180000)])];
     for (const row of rows) await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', row);
     await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"old-1"}']);
+  }
+  private static async oldMedia(db: relationalStore.RdbStore): Promise<void> {
+    const directory = NativeBridge.filesDir + '/chat-attachments/old-media';
+    fileIo.mkdirSync(directory, true);
+    const alias = '00000000-0000-4000-8000-00000000000';
+    const readme = alias + '1.txt', missing = alias + '2.txt', preview = alias + '3.png', broken = alias + '4.txt';
+    const save = (name: string, bytes: Uint8Array): void => {
+      const file = fileIo.openSync(directory + '/' + name,
+        fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC | fileIo.OpenMode.NOFOLLOW);
+      try {
+        if (fileIo.writeSync(file.fd, bytes.buffer) !== bytes.byteLength) throw Error('旧版附件写入不完整');
+        fileIo.fsyncSync(file.fd);
+      } finally { fileIo.closeSync(file); }
+    };
+    save(readme, new util.TextEncoder().encodeInto('Synthetic old attachment.'));
+    save(preview, new util.Base64Helper().decodeSync('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+    // 另一个文件存在，但正文不是合法的 UTF-8。
+    save(broken, new Uint8Array([0xc3, 0x28]));
+    // 故意只保留第二个文件的引用。单个附件已丢失时，正文和别的附件仍须可读。
+    const keys = JSON.stringify([readme + '~readme.txt', missing + '~missing.txt', preview + '~preview.png', broken + '~broken.txt']);
+    const at = Date.now() - 60000;
+    const turn = `{"id":"t7","request":"读取附件","reply":"中断前保留的回答","status":"running","mode":"chat","modelLabel":"示例模型","startedAt":${at},"steps":[],"notice":"","reasoning":"","revisionOf":"","contextNote":"","attachments":${keys}}`;
+    const chat = `{"id":"old-media","title":"旧版附件恢复","createdAt":${at},"updatedAt":${at},"profileId":"","mode":"chat","turns":[${turn}]}`;
+    await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', ['old-media', chat]);
+    await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"old-media"}']);
   }
   static content(): string { return NativeBridge.page; }
 

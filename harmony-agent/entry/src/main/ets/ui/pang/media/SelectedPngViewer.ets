@@ -31,7 +31,7 @@ export struct SelectedPngViewer {
     else if(this.failed){Text($r('app.string.imagegen_store_error_read_image_failed')).fontSize(F.Body1).fontColor(Color.White).textAlign(TextAlign.Center).padding(S.Dp16)}
     else{LoadingProgress().width(S.Dp24).height(S.Dp24).color(Color.White)}
     Column(){Row(){
-      Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_close')).width(S.Dp24).height(S.Dp24).fillColor(Color.White)}.width(S.Dp44).height(S.Dp44).padding(S.Dp0)
+      Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_close')).width(S.Dp24).height(S.Dp24).fillColor(Color.White)}.width(S.Dp48).height(S.Dp48).padding(S.Dp0)
         .backgroundColor(Color.Black).id('pang-selected-png-close').accessibilityText($r('app.string.action_close')).onClick(()=>this.close())
     }.width('100%');Blank()}.width('100%').height('100%').padding(S.Dp8).hitTestBehavior(HitTestMode.Transparent)
   }.width('100%').height('100%').backgroundColor(Color.Black).id('pang-selected-png-viewer')}

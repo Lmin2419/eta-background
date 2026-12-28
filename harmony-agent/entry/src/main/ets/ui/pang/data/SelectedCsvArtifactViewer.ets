@@ -14,7 +14,7 @@ export struct SelectedCsvArtifactViewer {
           Column({space:S.Dp4}){
             Text(this.artifact.title||$r('app.string.artifact_csv')).fontSize(F.Headline1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_on_surface')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-          EtaTextButton({controlId:'pang-local-artifact-full-close',text:$r('app.string.artifact_close'),onAction:this.onClose}).constraintSize({minWidth:S.Dp48,minHeight:S.Dp44})
+          EtaTextButton({controlId:'pang-local-artifact-full-close',text:$r('app.string.artifact_close'),onAction:this.onClose}).constraintSize({minWidth:S.Dp48,minHeight:S.Dp48})
         }.width('100%').alignItems(VerticalAlign.Center)
         Scroll(){
           Scroll(){

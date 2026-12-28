@@ -83,6 +83,42 @@
     {
       "name": "pang_restore_children",
       "value": "分身設定將隨備份還原。還原後如需使用，請在設定中重新啟用分身。"
+    },
+    {
+      "name": "pang_backup_no_space",
+      "value": "儲存空間不足。請釋出空間後再試。"
+    },
+    {
+      "name": "pang_backup_new_version",
+      "value": "備份來自較新版本。請更新應用程式後再試。"
+    },
+    {
+      "name": "pang_backup_bad_file",
+      "value": "備份檔案不完整或格式無效。請選擇完整的 Android 備份。"
+    },
+    {
+      "name": "pang_backup_changed",
+      "value": "備份檔案已變更，請重新選擇。"
+    },
+    {
+      "name": "pang_backup_oversize",
+      "value": "備份解密後不得超過 512 MiB。"
+    },
+    {
+      "name": "pang_backup_write_failed",
+      "value": "備份未寫完。請改用空白檔案再試。"
+    },
+    {
+      "name": "pang_backup_verify_failed",
+      "value": "還原驗證失敗，已保留原有資料。"
+    },
+    {
+      "name": "pang_backup_cleanup_failed",
+      "value": "還原失敗，部分暫存資料未清理。請重新啟動應用程式並檢查原有紀錄。"
+    },
+    {
+      "name": "pang_backup_busy",
+      "value": "請等待目前的任務完成後再還原。"
     }
   ]
 }

@@ -41,7 +41,7 @@ function array(value:unknown,max=MAX_RECORDS):unknown[]|null {
   return value;
 }
 function id(value:unknown):string {
-  if(typeof value!=='string'||!value.trim()||value.length>200)return invalid();
+  if(typeof value!=='string'||!value.trim())return invalid();
   return value;
 }
 function number(value:unknown):number {

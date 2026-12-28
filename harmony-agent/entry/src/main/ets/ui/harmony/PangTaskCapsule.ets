@@ -12,7 +12,7 @@ export struct PangTaskCapsule {
   build() {
     if(this.action.kind!=='idle'&&!this.action.inlineFailure){
       Row({space:S.Dp8}){
-        Circle().width(S.Dp8).height(S.Dp8).fill(this.action.kind==='retry'||this.action.kind==='failed'?$r('app.color.pang_danger'):$r('app.color.pang_text_primary'))
+        Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor(this.action.kind==='retry'||this.action.kind==='failed'?$r('app.color.pang_danger'):$r('app.color.pang_text_primary'))
         Row({space:S.Dp6}){
           Text(this.action.kind==='queued'?$r('app.string.chat_queue_status'):
             this.action.kind==='stopping'?$r('app.string.pang_tasks_stopping'):
@@ -35,7 +35,7 @@ export struct PangTaskCapsule {
     }else if (this.view.availability === 'active' || this.view.availability === 'unmapped') {
       Button({ type: ButtonType.Normal }) {
         Row({ space: S.Dp8 }) {
-          Circle().width(S.Dp8).height(S.Dp8).fill($r('app.color.pang_text_primary'))
+          Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor($r('app.color.pang_text_primary'))
           Text(this.view.availability === 'unmapped' ? $r('app.string.pang_tasks_unmapped_short') :
             $r('app.string.pang_tasks_known_count', this.view.rows.length))
             .fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)

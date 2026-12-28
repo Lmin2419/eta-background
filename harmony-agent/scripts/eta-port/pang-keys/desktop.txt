@@ -13,6 +13,7 @@ desktop_err_cert_mismatch_short
 desktop_err_bad_token
 desktop_err_timeout
 desktop_err_request_failed
+desktop_error_not_queued
 desktop_error_old_plugin
 desktop_retry
 desktop_new_session

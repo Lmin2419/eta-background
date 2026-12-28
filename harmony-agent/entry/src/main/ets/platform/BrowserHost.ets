@@ -2,22 +2,79 @@ import { image } from '@kit.ImageKit';
 import { util } from '@kit.ArkTS';
 import { webview } from '@kit.ArkWeb';
 import { BrowserPort, BrowserTools } from '../core/browser';
+import { BrowserPanels, captureVisiblePage, uniformBlank } from '../core/eta/browser/browserPanelState';
+
 export class BrowserHost implements BrowserPort {
- static instance:BrowserHost=new BrowserHost();
- controller:webview.WebviewController=new webview.WebviewController();
- constructor(){try{webview.WebviewController.enableWholeWebPageDrawing();}catch(_){}}
- attached=false;enabled=false;owner='';private foreground=true;
- setForeground(value:boolean):void{this.foreground=value;this.invalidate();}
- tools:BrowserTools=new BrowserTools(this);
- ready():boolean{return this.foreground&&this.attached&&this.enabled;}
- acquire(id:string):boolean{if(!this.ready()||(this.owner&&this.owner!==id))return false;this.owner=id;return true;}
- release(id:string):void{if(this.owner===id){this.owner='';this.tools.invalidate();}}
- invalidate():void{this.tools.invalidate();}
- async navigate(url:string):Promise<void>{if(!this.ready())throw new Error('浏览器已关闭');this.tools.invalidate();this.controller.loadUrl(url);}
- async snapshot():Promise<string>{
-  if(!this.ready())throw new Error('浏览器不可用');
-  const pixel=await new Promise<image.PixelMap>((resolve,reject)=>{let settled=false;const timer=setTimeout(()=>{settled=true;reject(new Error('网页截图超时'));},10000);this.controller.webPageSnapshot({id:util.generateRandomUUID(),size:{width:1024,height:1024}},(error,result)=>{clearTimeout(timer);if(settled){void result?.imagePixelMap?.release();return;}settled=true;if(error||!result.status||!result.imagePixelMap){void result?.imagePixelMap?.release();reject(new Error('网页截图不可用'));}else resolve(result.imagePixelMap);});});
-  const packer=image.createImagePacker();try{const bytes=await packer.packing(pixel,{format:'image/png',quality:90});if(bytes.byteLength>4_000_000)throw new Error('网页截图超过上限');return 'data:image/png;base64,'+new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));}finally{await packer.release();await pixel.release();}
- }
- async script(code:string):Promise<string>{if(!this.ready())throw new Error('浏览器不可用');const result=await this.controller.runJavaScript(code);if(!this.ready())throw new Error('浏览器已被关闭');return result;}
+  private static panels:BrowserPanels<BrowserHost>=new BrowserPanels<BrowserHost>();
+  static get current():BrowserHost|undefined{return BrowserHost.panels.current;}
+  controller:webview.WebviewController=new webview.WebviewController();
+  constructor(){try{webview.WebviewController.enableWholeWebPageDrawing();}catch(_){}}
+  attached=false;
+  owner='';
+  tools:BrowserTools=new BrowserTools(this);
+  private revision=0;
+  private visible:()=>boolean=()=>true;
+  private width=1280;
+  private height=800;
+  setVisibleCheck(check:()=>boolean):void{this.visible=check;}
+  setViewport(width:number,height:number):void{
+    if(!(width>0&&height>0&&Number.isFinite(width)&&Number.isFinite(height)))return;
+    const x=Math.round(width),y=Math.round(height);
+    if(x===this.width&&y===this.height)return;
+    this.width=x;this.height=y;this.invalidate();
+  }
+  activate(id:string):void{
+    this.owner=id;this.visible=()=>true;
+    BrowserHost.panels.attach(this,id,()=>this.invalidate());
+  }
+  ready():boolean{return this.attached&&this.visible()&&BrowserHost.panels.owns(this,this.owner);}
+  release(id:string):void{
+    BrowserHost.panels.release(this,id);
+    if(this.owner===id){this.attached=false;this.owner='';this.visible=()=>false;}
+  }
+  invalidate():void{this.revision++;this.tools.invalidate();}
+  async navigate(url:string):Promise<void>{
+    if(!this.ready())throw new Error('浏览器已关闭');
+    this.invalidate();this.controller.loadUrl(url);
+  }
+  async snapshot():Promise<string>{
+    const expected=this.revision;
+    return captureVisiblePage(()=>this.capture(),()=>this.ready()&&this.revision===expected);
+  }
+  private async capture():Promise<string|null>{
+    const pixel=await new Promise<image.PixelMap>((resolve,reject)=>{
+      let settled=false;
+      const timer=setTimeout(()=>{settled=true;reject(new Error('网页截图超时'));},10000);
+      try{
+        this.controller.webPageSnapshot({id:util.generateRandomUUID(),size:{width:this.width+'px',height:this.height+'px'}},(error,result)=>{
+          clearTimeout(timer);
+          if(settled){void result?.imagePixelMap?.release();return;}
+          settled=true;
+          if(error||!result.status||!result.imagePixelMap){void result?.imagePixelMap?.release();reject(new Error('网页截图不可用'));}
+          else resolve(result.imagePixelMap);
+        });
+      }catch(e){clearTimeout(timer);settled=true;reject(e as Error);}
+    });
+    try{
+      const info=await pixel.getImageInfo();
+      if(info.pixelFormat===image.PixelMapFormat.BGRA_8888||info.pixelFormat===image.PixelMapFormat.RGBA_8888||
+        info.pixelFormat===image.PixelMapFormat.ARGB_8888){
+        const bytes=new ArrayBuffer(pixel.getPixelBytesNumber());
+        await pixel.readPixelsToBuffer(bytes);
+        if(uniformBlank(new Uint8Array(bytes),info.size.width,info.size.height,pixel.getBytesNumberPerRow(),
+          info.pixelFormat===image.PixelMapFormat.ARGB_8888))return null;
+      }
+      const packer=image.createImagePacker();
+      try{
+        const bytes=await packer.packToData(pixel,{format:'image/png',quality:90});
+        return 'data:image/png;base64,'+new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));
+      }finally{await packer.release();}
+    }finally{await pixel.release();}
+  }
+  async script(code:string):Promise<string>{
+    if(!this.ready())throw new Error('浏览器不可用');
+    const revision=this.revision,result=await this.controller.runJavaScript(code);
+    if(!this.ready()||revision!==this.revision)throw new Error('浏览器已关闭或网页已变化');
+    return result;
+  }
 }

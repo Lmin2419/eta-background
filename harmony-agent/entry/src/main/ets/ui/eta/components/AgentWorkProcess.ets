@@ -14,6 +14,12 @@ import { recordedThinkingCount } from '../../../core/pang/chat/recordedThinking'
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkProcess.kt @ bc970716.
 function androidToolName(name:string):string {
   switch(name){
+    case 'browser_input':
+    case 'browser_click':
+    case 'browser_open':
+    case 'browser_snapshot':
+    case 'browser_read':return 'browser_use';
+    case 'generate_image':return 'image_generation';
     case 'web_fetch':return 'fetch_url';
     case 'system_status':return 'device_status';
     case 'calendar_draft':return 'search_calendar_events';
@@ -29,6 +35,11 @@ function workToolLabel(name:string):ResourceStr {
   switch(name){
     case 'character_memory_get':return $r('app.string.ui_misc_tool_character_memory_get');
     case 'character_memory_write':return $r('app.string.ui_misc_tool_character_memory_write');
+    case 'set_reminder':return $r('app.string.port_reminder_create');
+    case 'list_reminders':return $r('app.string.port_reminder_list');
+    case 'cancel_reminder':return $r('app.string.port_reminder_cancel');
+    case 'generate_image':return $r('app.string.image_gen_settings_title');
+    case 'subagent':return $r('app.string.ui_misc_route_subagents');
     case 'time_now':return $r('app.string.time_now');
     case 'file_delete':return $r('app.string.action_delete');
     case 'calendar_draft':return $r('app.string.tool_ui_calendar_events_970349');
@@ -90,7 +101,7 @@ struct ToolGroupRow {
 @Component
 struct ToolCallView {
   @ObjectLink slot:ToolCallSlot;
-  build(){Row(){Circle().width(S.Dp5).height(S.Dp5).fill(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
+  build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
 }
 @Component
 struct WorkStepView {

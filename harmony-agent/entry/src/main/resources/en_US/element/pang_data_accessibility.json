@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "pang_image_ratio",
+      "value": "Aspect ratio %1$s"
+    },
+    {
+      "name": "pang_image_resolution",
+      "value": "Image resolution %1$s"
+    },
+    {
+      "name": "pang_attachment_range",
+      "value": "Cell range, for example A1:T8"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-{"name": "model41-provider-list-dark-cover", "page": "pages/FoundationPreview", "screen": {"width": 750, "height": 1140, "density": 320, "color": "dark"}, "steps": [
+{"name": "model41-provider-list-dark-cover", "page": "pages/FoundationPreview", "screen": {"width": 600, "height": 714, "density": 320, "color": "dark"}, "steps": [
   {"waitFor": {"a11y": "会话历史"}, "timeout": 20},
   {"tap": {"a11y": "会话历史"}},
   {"waitFor": {"a11y": "设置"}, "timeout": 10},
@@ -26,6 +26,8 @@
   {"waitFor": {"id": "pang-settings-row-provider"}, "timeout": 10},
   {"tap": {"a11y": "返回"}},
   {"waitFor": {"id":"pang-settings-category-Models"}, "timeout":10},
+  {"dump":"settings-before-scroll"},
+  {"expectMissing":{"id":"pang-settings-category-General"}},
   {"swipe":{"direction":"up","distance":0.45,"on":{"type":"Scroll"},"duration":0.45}},
   {"waitFor": {"id": "pang-settings-category-General"}, "timeout": 10},
   {"screenshot": "provider-dark-cover-return-settings"}

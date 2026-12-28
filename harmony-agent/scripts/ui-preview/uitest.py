@@ -9,6 +9,7 @@ ERROR_PATTERNS = [b'FIX THIS APPLICATION ERROR', b'TypeError:', b'ReferenceError
                   b'[JsEngine Crash]', b'Uncaught exception', b'Error message:']
 
 class Preview:
+    locale = 'zh_CN'
     def __init__(self, build, page, report, width=1264, height=1848, density=320, color='light'):
         self.build, self.page, self.report = pathlib.Path(build), page, pathlib.Path(report)
         self.width, self.height, self.density, self.color = width, height, density, color
@@ -51,7 +52,7 @@ class Preview:
         cmd = [str(bin_dir / 'Previewer'), '-j', os.environ['PREVIEW_ABC_DIR'], '-n', self.name, '-s', self.name,
                '-ts', self.name + '-trace', '-or', str(self.width), str(self.height), '-cr', str(self.width), str(self.height),
                '-device', 'phone', '-shape', 'rect', '-url', self.page, '-pm', 'Stage', '-av', 'ACE_2_0',
-               '-sd', str(self.density), '-l', 'zh_CN', '-cm', self.color, '-o', 'portrait' if self.height > self.width else 'landscape',
+               '-sd', str(self.density), '-l', self.locale, '-cm', self.color, '-o', 'portrait' if self.height > self.width else 'landscape',
                '-sm', 'dynamic', '-lws', str(self.port), '-arp', str(self.build / 'res'),
                '-ljPath', str(self.build / 'loader.json'), '-bn', os.environ.get('PREVIEW_BUNDLE', 'com.example.harmonyagent')]
         env = dict(os.environ, LD_LIBRARY_PATH=os.environ['PREVIEWER_LIBS'] + ':' + str(bin_dir),

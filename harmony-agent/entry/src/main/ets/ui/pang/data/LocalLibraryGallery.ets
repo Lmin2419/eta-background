@@ -1,5 +1,6 @@
 // Android LibraryScreen @ bc970716, using the existing local catalog and native previews.
 // This independent candidate is not registered as a new production route.
+import { EtaTextButton } from '../../eta/components/EtaControls';
 import { LengthMetrics } from '@kit.ArkUI';
 import { ConversationDocument } from '../../../core/conversations';
 import { CatalogEntry, CatalogResult, localArtifactCatalog, ArtifactKind } from '../../../core/eta/presentation/localArtifactCatalog';
@@ -41,7 +42,7 @@ export struct LocalLibraryGallery {
   }
   private category(kind:ArtifactKind):Resource {switch(kind){case 'chart':return $r('app.string.library39_chart');case 'table':return $r('app.string.library39_table');default:return $r('app.string.library39_web');}}
   @Builder private chip(label:Resource,value:LibraryFilter){
-    Button(label).id('pang-library-filter-'+value).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget})
+    Button(label).id('pang-library-filter-'+value).accessibilitySelected(this.filter===value).fontSize(T.Callout).constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget})
       .fontColor(this.filter===value?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_primary'))
       .backgroundColor(this.filter===value?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_raised')).borderRadius(R.Sm)
       .onClick(()=>{this.filter=value;this.pages=1;})
@@ -56,7 +57,7 @@ export struct LocalLibraryGallery {
     }.id('pang-library-entry-'+entry.id).layoutWeight(1).padding(S.Sm).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md).enabled(!this.opening).onClick(()=>{this.choose(entry);})
   }
   @Builder private gallery(){
-    TextInput({placeholder:$r('app.string.library39_search'),text:this.query}).id('pang-library-search').fontSize(T.Body).width('100%').onChange((value:string)=>{this.query=value;this.pages=1;})
+    TextInput({placeholder:$r('app.string.library39_search'),text:this.query}).id('pang-library-search').accessibilityText($r('app.string.library39_search')).fontSize(T.Body).width('100%').onChange((value:string)=>{this.query=value;this.pages=1;})
     Flex({wrap:FlexWrap.Wrap,space:{main:LengthMetrics.vp(S.Xs),cross:LengthMetrics.vp(S.Xs)}}){
       this.chip($r('app.string.library39_all'),'all');this.chip($r('app.string.library39_web'),'web');this.chip($r('app.string.library39_chart'),'chart');this.chip($r('app.string.library39_table'),'table');this.chip($r('app.string.library39_image'),'image');this.chip($r('app.string.library39_file'),'file');
     }.width('100%')
@@ -72,16 +73,18 @@ export struct LocalLibraryGallery {
           },(row:CatalogEntry[])=>libraryRowRenderKey(row))
         }.width('100%')
       },(group:LibraryDay)=>libraryDayRenderKey(group))
-      if(this.view().more){Button($r('app.string.pang_gallery_more')).constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{this.pages++;})}
+      if(this.view().more){EtaTextButton({text:$r('app.string.pang_gallery_more'),onAction:()=>{this.pages++;}}).constraintSize({minHeight:S.MinTouchTarget})}
     }
-    Button($r('app.string.pang_gallery_refresh')).constraintSize({minHeight:S.MinTouchTarget}).onClick(()=>{this.refresh();})
+    EtaTextButton({text:$r('app.string.pang_gallery_refresh'),onAction:()=>{this.refresh();}}).constraintSize({minHeight:S.MinTouchTarget})
   }
   @Builder private detail(selection:LocalLibrarySelection){
     Text(selection.entry.title||this.category(selection.entry.reference.kind)).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).width('100%')
     if(selection.preview.kind==='chart'){PangLocalArtifactPreview({kind:'chart',chart:localChartView(selection.preview.chart)})}
     else if(selection.preview.kind==='table'){PangLocalArtifactPreview({kind:'table',table:selection.preview.rows})}
-    if(selection.fullTable){Button($r('app.string.artifact_open')).id('pang-library-full-table').constraintSize({minHeight:S.MinTouchTarget}).width('100%').onClick(()=>{this.showFull(selection.entry);})}
-    Button($r('app.string.library39_original')).id('pang-library-original').constraintSize({minHeight:S.MinTouchTarget}).width('100%').enabled(!this.opening).onClick(()=>{void this.open(selection.entry);})
+    if(selection.fullTable){EtaTextButton({text:$r('app.string.artifact_open'),controlId:'pang-library-full-table',fill:true,
+      onAction:()=>{this.showFull(selection.entry);}}).constraintSize({minHeight:S.MinTouchTarget})}
+    EtaTextButton({text:$r('app.string.library39_original'),controlId:'pang-library-original',fill:true,primary:true,
+      isEnabled:!this.opening,onAction:()=>{void this.open(selection.entry);}}).constraintSize({minHeight:S.MinTouchTarget})
   }
   build(){
     if(this.full){SelectedCsvArtifactViewer({artifact:this.full,onClose:()=>{this.full=null;}})}

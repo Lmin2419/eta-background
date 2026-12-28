@@ -189,7 +189,7 @@ export struct PangCharacterScreen {
      this.profileRow($r('app.string.character_persona_title'),()=>{this.controller?.openLinePage('CharacterPersona');})
    }
    if(this.available){if(filteredLocalCharacters(this.records,this.query).length===0){this.empty()}else{this.grid()}}
-   else if(this.busy){LoadingProgress().width(24).height(24).color($r('app.color.pang_text_secondary'))}else{Text($r('app.string.pang_role_unavailable')).fontSize(T.Body);Button($r('app.string.pang_role_retry')).onClick(()=>{void this.load();})}
+   else if(this.busy){LoadingProgress().width(24).height(24).color($r('app.color.pang_text_secondary'))}else{Text($r('app.string.pang_role_unavailable')).fontSize(T.Body);Button($r('app.string.pang_role_retry')).constraintSize({minWidth:48,minHeight:48}).backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).onClick(()=>{void this.load();})}
  }
  @Builder private profileRow(label:Resource,action:()=>void,destructive:boolean=false){Row(){Text(label).fontSize(T.Body).fontColor(destructive?$r('app.color.pang_danger'):$r('app.color.pang_text_primary')).layoutWeight(1);if(!destructive){Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary'))}}.width('100%').constraintSize({minHeight:48}).padding({left:16,right:16,top:8,bottom:8}).enabled(!this.busy).onClick(action)}
  // Do not pass the selected record as a positional @Builder argument:
