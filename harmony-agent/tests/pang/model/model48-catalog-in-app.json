@@ -242,6 +242,23 @@
     },
     {
       "waitFor": {
+        "id": "provider-disabled-header"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "text": "302.AI"
+      }
+    },
+    {
+      "tap": {
+        "id": "provider-disabled-header"
+      },
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
         "text": "302.AI"
       },
       "timeout": 20
@@ -314,6 +331,26 @@
         "id": "provider-add-custom"
       },
       "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "provider-disabled-header"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "expectMissing": {
+        "text": "302.AI"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "provider-disabled-header"
+      },
+      "settle": 1.8,
+      "only": "device"
     },
     {
       "waitFor": {
