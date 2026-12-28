@@ -8,6 +8,7 @@ import { SystemNoticeCode } from '../core/eta/model/conversation';
 import { localProjectConversationMeta } from '../core/eta/presentation/localProjects';
 import { parseProfileDocument, ProfileStorage } from '../core/profiles';
 import { BackupDocument } from '../core/backup';
+import { backupFailure } from '../core/pang/data/backupFailure';
 import { RestoreRows } from '../core/pang/data/androidBackup';
 import { RestoreSql, swapBackupRows } from '../core/pang/data/restoreRows';
 import { TaskDocument } from '../core/runtime';
@@ -151,7 +152,11 @@ export class RuntimeDatabase {
         await swapBackupRows(adapter,rows);
         if(!adapter.replaced)await store.replaceInTransaction(rows.chats);
         await db.commit();
-      }catch(e){await db.rollback();throw e as Error;}
+      }catch(e){
+        try{await db.rollback();}
+        catch(_){if(backupFailure(e)!=='space')throw Error('BACKUP_CLEANUP_FAILED');}
+        throw e as Error;
+      }
     });
   }
   async restore(backup:BackupDocument,workspaceRoot:string,nextNotificationId:number):Promise<void>{return this.serial(async()=>{

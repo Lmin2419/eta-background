@@ -368,7 +368,8 @@ class Stage {
   }
   async finish():Promise<BackupPlan>{
     const h=this.header,schema=time(h.schemaVersion),now=time(h.exportedAt);
-    if(h.format!=='eta-backup'||schema<1||schema>6||h.exportedAt==null||time(h.catalogRevision)>2147483647)invalid();
+    if(h.format!=='eta-backup'||schema<1||h.exportedAt==null||time(h.catalogRevision)>2147483647)invalid();
+    if(schema>6)throw Error('BACKUP_VERSION');
     let memory='',preserveMemory=false;
     if(h.memoryMd!=null){
       if(typeof h.memoryMd==='string'&&utf8Size(h.memoryMd)<=1024*1024)memory=h.memoryMd;
