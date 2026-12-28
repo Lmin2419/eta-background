@@ -3,7 +3,8 @@
 import {RunControl,ToolResult} from '../../types';
 import {WebPageDocument,WebPageLink,webPage} from './webPageContent';
 
-interface Snapshot {document:WebPageDocument;time:string;provider:string;fallback:string}
+export interface FetchMeta {requestedUrl:string;status?:number;charset?:string;lossy?:boolean;duration:number}
+interface Snapshot {meta?:FetchMeta;document:WebPageDocument;time:string;provider:string;fallback:string}
 let serial=0;
 function visibleLinks(doc:WebPageDocument,first:number,end:number):WebPageLink[]{
   if(doc.format==='html'){
@@ -24,9 +25,9 @@ export class WebSnapshots{
   private retained=0;
   private owner:RunControl;
   constructor(owner:RunControl){this.owner=owner;}
-  result(id:string,offset:number,size:number,document?:WebPageDocument,provider='builtin_local',fallback=''):ToolResult{
+  result(id:string,offset:number,size:number,document?:WebPageDocument,provider='builtin_local',fallback='',meta?:FetchMeta):ToolResult{
     this.owner.check();
-    const snapshot=document?{document,time:new Date().toISOString(),provider,fallback}:this.docs.get(id);
+    const snapshot=document?{document,meta,time:new Date().toISOString(),provider,fallback}:this.docs.get(id);
     if(!snapshot)return {ok:false,code:'WEB_DOCUMENT_EXPIRED',message:'网页快照已失效或不属于本次运行，请重新提供网址'};
     const doc=snapshot.document;
     let page;
@@ -49,6 +50,9 @@ export class WebSnapshots{
       }
     }
     return {ok:true,data:{document_id:id,snapshot_scope:'current_run',provider:snapshot.provider,
+      requested_url:snapshot.meta?.requestedUrl||doc.url,http_status:snapshot.meta?.status,
+      charset:snapshot.meta?.charset,decoding_lossy:!!snapshot.meta?.lossy,
+      fetch_duration_ms:snapshot.meta?.duration,read_route:snapshot.provider==='builtin_local'?'http':'remote_service',
       fallback_from:snapshot.fallback||undefined,retrieved_at:snapshot.time,url:doc.url,final_url:doc.url,title:doc.title,
       title_truncated:doc.titleTruncated,content_type:doc.contentType,format:doc.format,text:page.content,
       offset_chars:offset,next_offset_chars:page.nextOffsetChars,total_chars:page.totalChars,returned_chars:page.content.length,
