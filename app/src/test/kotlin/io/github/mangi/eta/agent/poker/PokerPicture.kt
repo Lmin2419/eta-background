@@ -88,10 +88,10 @@ internal class PokerPicture(val scale: Float = 2f, private val wide: Float = 412
     fun lockCall() = apply { fill(call) { rgb(26, 40, 60) } }
 
     /** 描边的宽按钮，菜单和弹窗里用。 */
-    fun button(x: Float, y: Float, w: Float) = apply {
-        fill(box(x, y, w, 48f)) { rgb(205, 211, 224) }
-        fill(box(x + 1, y + 1, w - 2, 46f)) { rgb(29, 34, 43) }
-        fill(box(x + w / 2 - 30, y + 18, 60f, 12f)) { rgb(205, 211, 224) }
+    fun button(x: Float, y: Float, w: Float, light: Boolean = false) = apply {
+        fill(box(x, y, w, 48f)) { if (light) rgb(57, 65, 80) else rgb(205, 211, 224) }
+        fill(box(x + 1, y + 1, w - 2, 46f)) { if (light) rgb(255, 255, 255) else rgb(29, 34, 43) }
+        fill(box(x + w / 2 - 30, y + 18, 60f, 12f)) { if (light) rgb(57, 65, 80) else rgb(205, 211, 224) }
     }
 
     fun menu() = apply { fill(box(0f, 0f, wide, tall)) { rgb(29, 34, 43) } }

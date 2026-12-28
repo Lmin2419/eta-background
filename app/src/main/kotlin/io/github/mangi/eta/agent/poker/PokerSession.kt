@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.poker
 
 import android.content.Context
 import android.net.ConnectivityManager
+import androidx.core.content.edit
 import com.eta.shadow.Engine
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
@@ -39,7 +40,7 @@ internal object PokerSession {
     /** 打牌途中也能换，下一次出手就按新的来。 */
     fun choose(context: Context, style: PokerStyle) {
         mutable.update { it.copy(style = style) }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_STYLE, style.name).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY_STYLE, style.name) }
     }
 
     fun installed(context: Context): Boolean =

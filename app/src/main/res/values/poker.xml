@@ -18,7 +18,7 @@
     <string name="poker_style_live">You can change this mid-game. It applies from the next move.</string>
     <string name="poker_record">This session</string>
     <string name="poker_hands">Hands played</string>
-    <string name="poker_hands_value">%1$d hands · %2$d decisions</string>
+    <string name="poker_hands_value">Hands: %1$d · Decisions: %2$d</string>
     <string name="poker_chips">Chips</string>
     <string name="poker_chips_value">%1$d → %2$d</string>
     <string name="poker_last">Last move</string>
@@ -45,5 +45,5 @@
     <string name="poker_trouble_picture">The game screen could not be read, so playing stopped.</string>
     <string name="poker_trouble_lost">PANG could not find the table. Open PokerTH once, close any pop-up, then try again.</string>
     <string name="poker_notice_title">Playing Texas Hold’em</string>
-    <string name="poker_notice_text">%1$d hands · %2$d chips</string>
+    <string name="poker_notice_text">Hands: %1$d · Chips: %2$d</string>
 </resources>

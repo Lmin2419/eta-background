@@ -68,5 +68,17 @@ class PokerTableReaderTest {
         assertNull(PokerLobby.next(PokerPicture().hole("As Td").pot(30, 0).turn(20).frame()))
     }
 
+    /** 手机多半是浅色主题：按钮是整块白的。少认一个就分不清哪个是本地牌局，宁可不点。 */
+    @Test fun theLightMenuIsReadTooAndAMissingButtonMeansNoTap() {
+        val menu = PokerPicture().menu()
+        for (row in 0..5) menu.button(30f, 330f + row * 56, 350f, light = true)
+        assertEquals((330 + 56 + 24) * 2, PokerLobby.next(menu.frame())!!.box.centerY)
+        for (missing in 0..5) {
+            val broken = PokerPicture().menu()
+            for (row in 0..5) if (row != missing) broken.button(30f, 330f + row * 56, 350f, light = true)
+            assertNull(PokerLobby.next(broken.frame()))
+        }
+    }
+
     private fun text(card: Card) = "${"23456789TJQKA"[card.rank]}${"shdc"[card.suit]}"
 }

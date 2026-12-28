@@ -203,13 +203,17 @@ internal object PokerControls {
 
 /** 不在牌桌上时（刚打开、一局打完）下一步点哪里：只会进「本地牌局」，不碰联网的入口。 */
 internal object PokerLobby {
+    private const val MENU_ITEMS = 6
+
     class Next(val box: TableBox, val newGame: Boolean)
 
     fun next(frame: TableFrame): Next? {
         val buttons = buttons(frame)
-        // 首页：一列五六个等宽按钮，第二个是「开始本地牌局」。
-        val column = buttons.groupBy { it.left / (4 * frame.scale).toInt() to it.width / (6 * frame.scale).toInt() }.values.maxByOrNull { it.size }
-        if (column != null && column.size >= 5) return Next(column.sortedBy { it.top }[1], false)
+        // 首页：一列六个等宽、等距的按钮，第二个是「开始本地牌局」。上下都是联网的入口，所以少认一个都不点。
+        val column = buttons.sortedBy { it.top }.groupBy { first -> buttons.first { abs(it.left - first.left) < 4 * frame.scale && abs(it.width - first.width) < 6 * frame.scale } }
+            .values.maxByOrNull { it.size }.orEmpty()
+        val gaps = column.zipWithNext { a, b -> b.top - a.top }
+        if (column.size == MENU_ITEMS && gaps.max() - gaps.min() < 4 * frame.scale) return Next(column[1], false)
         // 本地牌局设置页、一局结束的弹窗：并排两个，右边那个是「开始」「再来一局」。
         return pair(frame, buttons.filter { it.bottom < frame.height * 0.92f })?.let { Next(it, true) }
     }
@@ -220,10 +224,13 @@ internal object PokerLobby {
 
     private fun pair(frame: TableFrame, buttons: List<TableBox>): TableBox? =
         buttons.groupBy { it.centerY / (6 * frame.scale).toInt() }.values.lastOrNull { row ->
-            row.size == 2 && abs(row[0].width - row[1].width) < 6 * frame.scale
+            row.size == 2 && abs(row[0].width - row[1].width) < 6 * frame.scale && abs(row[0].left - row[1].left) >= row[0].width
         }?.maxBy { it.left }
 
-    /** 描边的宽按钮：上下两条等长的细线，中间隔着一个按钮的高度。 */
+    /**
+     * 宽按钮：上下两条等长的边，中间隔着一个按钮的高度。
+     * 深色主题里是描边的（边是细线，两侧都分明），浅色主题里是整块白的（边只有外侧分明）。
+     */
     fun buttons(frame: TableFrame): List<TableBox> {
         val s = frame.scale
         val gap = (3 * s).toInt()
@@ -231,12 +238,17 @@ internal object PokerLobby {
         val edges = mutableListOf<TableBox>()
         fun light(x: Int, y: Int) = frame.red(x, y) + frame.green(x, y) + frame.blue(x, y)
         for (y in gap until frame.height - gap) {
+            fun edge(x: Int): Boolean {
+                val here = light(x, y)
+                val above = abs(here - light(x, y - gap))
+                val below = abs(here - light(x, y + gap))
+                return above > 120 && (below > 120 || below < 24) || below > 120 && above < 24
+            }
             var x = 0
             while (x < frame.width) {
                 val from = x
                 val shade = light(x, y)
-                while (x < frame.width && abs(light(x, y) - shade) < 60 && abs(light(x, y) - light(x, y - gap)) > 120 &&
-                    abs(light(x, y) - light(x, y + gap)) > 120) x += 2
+                while (x < frame.width && abs(light(x, y) - shade) < 60 && edge(x)) x += 2
                 if (x - from >= shortest) {
                     val above = edges.lastOrNull { it.bottom >= y - 1 && abs(it.left - from) < 3 * s && abs(it.right - x) < 3 * s }
                     if (above != null) { edges.remove(above); edges += above.copy(bottom = y + 1) } else edges += TableBox(from, y, x, y + 1)
@@ -251,7 +263,9 @@ internal object PokerLobby {
             val bottom = edges.filter { it.top > top.bottom && abs(it.left - top.left) < 3 * s && abs(it.right - top.right) < 3 * s }
                 .minByOrNull { it.top }?.takeIf { it.bottom - top.top in (30 * s).toInt()..(58 * s).toInt() } ?: continue
             used = used + bottom
-            found += TableBox(top.left, top.top, top.right, bottom.bottom)
+            val box = TableBox(top.left, top.top, top.right, bottom.bottom)
+            // 描边和里面的底各有一条边，同一个按钮只算一次。
+            if (found.none { box.centerX in it.left..it.right && box.centerY in it.top..it.bottom }) found += box
         }
         return found
     }
