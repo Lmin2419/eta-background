@@ -20,7 +20,7 @@ export class BrowserHost implements BrowserPort {
   setViewport(width:number,height:number):void{
     if(!(width>0&&height>0&&Number.isFinite(width)&&Number.isFinite(height)))return;
     const x=Math.round(width),y=Math.round(height);
-    if(x===this.width&&y===this.height)return;
+    if(x<1||y<1||x===this.width&&y===this.height)return;
     this.width=x;this.height=y;this.invalidate();
   }
   activate(id:string):void{

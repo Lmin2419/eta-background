@@ -130,3 +130,50 @@ test('visible ArkWeb capture starts at 1280x800 then follows the active canvas w
   assert.equal(releaseCount,3);
   next.release('next');
 });
+
+test('ArkWeb keeps the original viewport and pixel map while a folded layout reports a transient subpixel size',async()=>{
+  const requests:string[]=[];
+  let releases=0,encodes=0;
+  const viewport={width:1700,height:2600};
+  const pixel={
+    getImageInfo:async()=>({pixelFormat:9,size:viewport}),
+    release:async()=>{releases++;}
+  };
+  class Controller {
+    static enableWholeWebPageDrawing(){}
+    webPageSnapshot({size}:{size:{width:string;height:string}},callback:(error:null,value:object)=>void){
+      requests.push(size.width+' x '+size.height);
+      callback(null,{status:true,imagePixelMap:pixel});
+    }
+  }
+  const {BrowserHost}=adapter<{BrowserHost:new()=>Host&{setViewport(w:number,h:number):void}}>('BrowserHost',{
+    '@kit.ArkWeb':{webview:{WebviewController:Controller}},
+    '@kit.ArkTS':{util:{generateRandomUUID:()=> 'preview',
+      Base64Helper:class{encodeToStringSync(value:Uint8Array){return Buffer.from(value).toString('base64');}}}},
+    '@kit.ImageKit':{image:{PixelMapFormat:{},createImagePacker:()=>({
+      packing:async(source:object,settings:{format:string})=>{
+        assert.equal(source,pixel);
+        assert.equal(settings.format,'image/png');
+        encodes++;
+        return Uint8Array.of(64,128,192,128).buffer;
+      },release:async()=>{}
+    })}},
+    '../core/browser':{BrowserTools:class {invalidate(){}}},
+    '../core/eta/browser/browserPanelState':panel
+  });
+  const host=new BrowserHost();
+  host.activate('page');
+  host.attached=true;
+  host.setViewport(viewport.width,viewport.height);
+  const capture=host.snapshot();
+  host.setViewport(0.2,2600);
+  host.setViewport(1700,0.001);
+  host.setViewport(0,0);
+  const image=await capture;
+  assert.equal(image,'data:image/png;base64,QIDAgA==');
+  assert.deepEqual(requests,['1700px x 2600px']);
+  assert.deepEqual([encodes,releases],[1,1]);
+  host.release('page');
+  await assert.rejects(host.snapshot(),/关闭/);
+  assert.equal(requests.length,1);
+});

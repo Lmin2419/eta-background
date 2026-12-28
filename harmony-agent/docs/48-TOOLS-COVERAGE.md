@@ -31,6 +31,7 @@
 
 ## 原生接口异常
 
+- browserAwait.test.ts 通过用户允许的本地模拟页面和真实动作等待期限，检查迟到回调、对话暂停后取消及取消中的截图，未访问外部网页。
 - nativeToolErrors.test.ts 以离线替身触发 ArkWeb 导航、脚本、截图、像素释放，以及技能文件打开、读取、短读和关闭失败。核对错误不带文件 URI、脚本参数或网页正文，切换面板或旋转后不展示旧截图，关闭旧视图不会影响当前页面。模拟接口测试不替代手机上的真实浏览器和文件选择器。
 
 ## 逐组核对
@@ -50,7 +51,7 @@
 | web/WebPageContentTest | webPageContent.test.ts |  |
 | web/WebReadQualityTest | webPageContent.test.ts |  |
 | web/WebResponseDecoderTest | webResponseDecoder.test.ts |  |
-| mcp/BackgroundToolResultTest | 待逐项核对 | 手机控制相关用例依交接范围排除。 |
+| mcp/BackgroundToolResultTest | 范围外 | 已逐项核对，三项依赖 screen_tap、screen_open 或 screen_swipe，按手机操作范围排除。 |
 | mcp/McpOAuthClientTest | mcpOAuthMetadata.test.ts | 仅原生公开客户端、HTTPS 及原生回调。已测服务发现、S256、必填 issuer、重开、刷新、清除。未实现需保密密钥的客户端或安卓回环监听。 |
 | mcp/McpProtocolValidationTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts |  |
 | mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts、mcpRunContext.test.ts | 已测 64 项直连、84 项目录尾部、同名消歧、48 KiB 分页、停止与迟到确认。调用前重查授权，已撤销的配置不再使用。 |
@@ -61,10 +62,10 @@
 | browser/BrowserActionBatchTest | browserActions.test.ts、browserReceipts.test.ts | 同一可见网页最多 8 步，先验参。写入仍须有效观察及用户确认。未对任意选择器、跨域内容或隐藏页面执行操作。 |
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
 | browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
-| browser/BrowserEngine20Test | 待逐项核对 | toolRoundTrip.test.ts 可测网页打开、读取、输入、点击和网页截图。未等同设备 WebView 全套测试。 |
+| browser/BrowserEngine20Test | nativeToolErrors.test.ts、browserContracts.test.ts | 实测 ArkWeb 适配层 1280×800 初始视口、画布尺寸、旋转与可见性。toolRoundTrip.test.ts 测网页打开、读取、输入、点击和网页截图。仍缺安卓 WebView 专有行为，见下表。 |
 | browser/BrowserMergeContractTest | browserActions.test.ts、browserContracts.test.ts、browserCompanion.test.ts | 核对八种单步的实际注册和逐步验参，拒绝批中再嵌套批。顶层采用独立的 browser_batch 接口。 |
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
-| browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
+| browser/BrowserScreenshotTest | browserPanelState.test.ts、browserAwait.test.ts、nativeToolErrors.test.ts | 真实等待 8 秒超时，网页继续加载，不重放动作。折叠瞬间若画布宽高四舍五入为 0，保留原视口，不用无效尺寸截图。 |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
 | browser/BrowserSessionRegistryTest | browserPanelState.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
 | skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
@@ -73,7 +74,7 @@
 | skill/SkillRecoveryJournalTest | skillRecovery.test.ts、skillResources.test.ts |  |
 | skill/SkillResourceReaderTest | skillResources.test.ts |  |
 | skill/SkillRuntimeTest | skillRetirement.test.ts、skillRuntime.test.ts | 新清单移除旧内置技能时归档原目录，保留同名用户技能。测试使用安卓两项清单验证升级，保留鸿蒙随包交付的三项和原测试。 |
-| skill/SkillTransferImageTest | 待逐项核对 |  |
+| skill/SkillTransferImageTest | 尚缺扫码入口 | 已测链接审核，二维码选图、解码及内容锁定仍缺，见用户技能分享。 |
 
 ## 尚缺同名用例或有平台差异
 
@@ -85,7 +86,7 @@
 
 - challengeSignalUsesCloudflareRouteAndCannotReturnVerificationAsSuccess
 
-### mcp/BackgroundToolResultTest
+### mcp/BackgroundToolResultTest（用户排除的手机操作）
 
 - feedbackImagesReachTheModelWithoutBecomingCoordinatesOrRawHistoryText
 - engineAndObserverFailureHintsCannotAppearAsSuccessfulCompletion
@@ -132,7 +133,6 @@
 
 ### browser/BrowserScreenshotTest
 
-- uncertainActionTimeoutDoesNotStopOrPretendToFinishPendingNavigation
 - offscreenCapturesPreserveRenderingMode
 - failedOffscreenCapturePreservesRenderingMode
 - modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent
