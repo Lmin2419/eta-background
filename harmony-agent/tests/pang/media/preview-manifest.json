@@ -14,5 +14,9 @@
   {
     "file": "media48-oss-fields-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "media48-voice-read-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

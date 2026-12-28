@@ -209,11 +209,14 @@ export struct SpeechSettingsScreen {
     Column(){
       Row({space:S.Dp8}){
         Text($r('app.string.speech_speed')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
-        Slider({value:this.speed,min:0.5,max:2,step:0.1}).layoutWeight(1).onChange((value:number)=>{this.speed=value;this.feedback=0;})
-        Text(this.speed.toFixed(1)+'×').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'))
+        Slider({value:this.speed,min:0.5,max:2,step:0.1}).layoutWeight(1).height(48)
+          .id('speech-speed').accessibilityText($r('app.string.speech_speed'))
+          .onChange((value:number)=>{this.speed=value;this.feedback=0;})
+        Text(this.speed.toFixed(1)+'×').id('speech-speed-value').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'))
       }.width('100%')
       if(this.voice.available){
-        TextArea({text:this.sample,placeholder:$r('app.string.speech_preview_text')}).id('speech-sample').maxLength(500).minLines(2).maxLines(5)
+        TextArea({text:this.sample,placeholder:$r('app.string.speech_preview_text')}).id('speech-sample')
+          .accessibilityText($r('app.string.speech_preview_text')).maxLength(500).minLines(2).maxLines(5)
           .onChange((text:string)=>{this.sample=text;})
       }
     }.width('100%').padding(S.Dp16)
@@ -246,7 +249,9 @@ export struct SpeechSettingsScreen {
             if(this.route==='SpeechSynthesis'){this.note($r('app.string.speech_preview_note'))}
             EtaTextButton({text:this.testLabel(),controlId:'speech-test',isEnabled:this.route==='SpeechRecognition'?(this.engine==='system'||this.accountLoaded):!!this.sample.trim(),
               onAction:()=>{void this.test();}}).padding(S.Dp12)
-          }else{this.note($r('app.string.voice_speech_no_service'))}
+          }else{
+            this.note(this.route==='SpeechRecognition'?$r('app.string.voice_speech_no_service'):$r('app.string.pang_speech_synthesis_unavailable'))
+          }
         }
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'speech-save',primary:true,
           isEnabled:!this.saving&&(this.route!=='SpeechRecognition'||!this.recognition||this.engine==='system'||this.accountLoaded),onAction:()=>{void this.save();}}).padding(S.Dp12)
