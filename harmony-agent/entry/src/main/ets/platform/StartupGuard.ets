@@ -8,21 +8,30 @@ export class StartupGuard {
   static blocked:boolean=false;
   static crashes:number=0;
   private static timer:number=-1;
+  private static generation:number=0;
   private static store:preferences.Preferences|undefined;
   private static write(mark:StartupMark):void{
     const store=StartupGuard.store;
     if(!store)return;
-    store.putSync('pending',mark.pending);
-    store.putSync('early',mark.early);
-    store.flushSync();
+    try{
+      store.putSync('pending',mark.pending);
+      store.putSync('early',mark.early);
+      store.flushSync();
+    }catch(_){
+      // A transient failed write must not prevent clearing a pending
+      // marker once this start has demonstrably been stable.
+      console.warn(mark.pending?'Could not mark startup':'Could not clear startup marker');
+    }
   }
   static begin(context:common.UIAbilityContext):void{
     StartupGuard.end();
     StartupGuard.blocked=false;
+    StartupGuard.store=undefined;
+    StartupGuard.crashes=0;
     try{
       const store=preferences.getPreferencesSync(context,{name:'pang_startup_guard'});
-      StartupGuard.store=store;
       const mark=nextStartup({early:Number(store.getSync('early',0)),pending:store.getSync('pending',false)===true},LocalDiagnosticExitRuntime.read());
+      StartupGuard.store=store;
       StartupGuard.crashes=mark.early;
       StartupGuard.blocked=safeStartup(mark);
       StartupGuard.write(mark);
@@ -32,9 +41,16 @@ export class StartupGuard {
   static resume():void{
     StartupGuard.blocked=false;
     StartupGuard.end();
+    const token=StartupGuard.generation;
     StartupGuard.timer=setTimeout(()=>{
-      try{StartupGuard.write({pending:false,early:0});}catch(_){console.warn('Could not clear startup marker');}
+      if(token!==StartupGuard.generation||StartupGuard.blocked)return;
+      StartupGuard.timer=-1;
+      StartupGuard.write({pending:false,early:0});
     },stableAfterMs);
   }
-  static end():void{clearTimeout(StartupGuard.timer);StartupGuard.timer=-1;}
+  static end():void{
+    StartupGuard.generation++;
+    if(StartupGuard.timer!==-1)clearTimeout(StartupGuard.timer);
+    StartupGuard.timer=-1;
+  }
 }
