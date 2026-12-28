@@ -1,9 +1,8 @@
 // Harmony RDB adapter for app/src/main/kotlin/io/github/mangi/eta/data/db/EtaDatabase.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { textSha256 } from './TextSha256';
 import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
-import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { ConversationSqlConnection, SqlConversationDatabase, SqlRow, SqlValue } from '../core/eta/storage/sqlConversationDatabase';
 import { LegacySnapshot, LegacySnapshotSource, MigrationFailure } from '../core/eta/storage/migrationPorts';
@@ -67,9 +66,5 @@ export class EtaLegacyFileSource implements LegacySnapshotSource {
   }
 }
 export async function etaConversationSha256(text: string): Promise<string> {
-  const digest = cryptoFramework.createMd('SHA256');
-  await digest.update({ data: new util.TextEncoder().encodeInto(text) });
-  const blob = await digest.digest(); let hex = '';
-  for (let i = 0; i < blob.data.length; i++) hex += blob.data[i].toString(16).padStart(2, '0');
-  return hex;
+  return textSha256(text);
 }
