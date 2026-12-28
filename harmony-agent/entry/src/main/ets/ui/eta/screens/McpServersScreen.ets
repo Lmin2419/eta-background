@@ -20,6 +20,7 @@ export struct McpServersScreen {
  controller:FoundationController|undefined=undefined;
  private dialog:CustomDialogController|undefined=undefined;
  private shown:McpModal='';private lastNotice:string='';
+ @State private inlineNotice:ResourceStr='';
  aboutToAppear():void{this.sync();}
  aboutToDisappear():void{this.dialog?.close();this.dialog=undefined;this.shown='';}
  private server():McpServer|undefined{return this.state.mcp.servers.find(s=>s.id===this.state.mcp.selectedId);}
@@ -29,7 +30,15 @@ export struct McpServersScreen {
   if(this.isDetail?this.state.screen!=='mcpDetail'&&page!=='McpServerDetail':this.state.screen!=='mcp'&&page!=='McpServers'){this.dialog?.close();this.dialog=undefined;this.shown='';return;}
   const modal=this.state.mcp.modal;
   if(this.shown!==modal){this.dialog?.close();this.dialog=undefined;this.shown=modal;if(modal&&modal!=='add'){this.dialog=new CustomDialogController({builder:McpFormDialog({owner:this.controller,target:modal}),customStyle:true,closeAnimation:{duration:0},cancel:()=>this.controller?.mcp?.dismiss()});this.dialog.open();}}
-  const notice=this.state.mcp.notice;if(!modal&&notice&&notice!==this.lastNotice){this.getUIContext().getPromptAction().showToast({message:mcpNotice(notice,this.state.mcp.noticeCount)});this.controller?.mcp?.dismissNotice();}this.lastNotice=notice;
+  const notice=this.state.mcp.notice;
+  if(modal||this.state.mcp.loading||this.state.mcp.working)this.inlineNotice='';
+  if(!modal&&notice&&notice!==this.lastNotice){
+   this.lastNotice=notice;
+   const message=mcpNotice(notice,this.state.mcp.noticeCount);
+   try{this.getUIContext().getPromptAction().showToast({message:message});this.inlineNotice='';}
+   catch(_){this.inlineNotice=message;}
+   this.controller?.mcp?.dismissNotice();
+  }else{this.lastNotice=notice;}
  }
  @Builder private icon(resource:Resource){Image(resource).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))}
  @Builder private actions(){Button({type:ButtonType.Normal}){this.icon(this.isDetail?$r('app.media.ic_rounded_refresh'):$r('app.media.ic_rounded_add'))}
@@ -108,6 +117,10 @@ export struct McpServersScreen {
   EtaPreferenceGroup({content:() => { this.deleteRow(); }}).margin({top:S.Dp8})
  }.width('100%')}
  @Builder private body(){Column(){
+  if(this.inlineNotice!==''){
+   Text(this.inlineNotice).id('mcp-inline-notice').width('100%').fontSize(F.Body2)
+    .fontColor($r('app.color.miuix_on_surface')).padding(S.Dp12)
+  }
   if(this.state.mcp.loading){LoadingProgress().width(S.Dp24).height(S.Dp24).color($r('app.color.miuix_primary'))}
   else if(this.isDetail){if(this.server()){this.detail()}else{ListEmptyState({title:$r('app.string.mcp_server_missing')})}}
   else{EtaPreferenceGroupTitle({title:$r('app.string.mcp_configured_servers',this.state.mcp.servers.length)});EtaPreferenceGroup({content:() => { this.list(); }})}

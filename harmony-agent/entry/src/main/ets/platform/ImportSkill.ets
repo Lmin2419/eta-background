@@ -13,19 +13,27 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
   const options=new picker.DocumentSelectOptions();
   options.maxSelectNumber=1;
   options.fileSuffixFilters=['ZIP|.zip'];
-  const selected=await new picker.DocumentViewPicker(context).select(options);
-  if(!selected.length)return null;
-  const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+  let bytes:Uint8Array;
   try{
-    const size=(await fs.stat(file.fd)).size;
-    if(size<=0||size>SKILL_LIMITS.maxArchiveBytes)throw Error('INVALID_ARCHIVE');
-    const bytes=new Uint8Array(size),chunk=new ArrayBuffer(Math.min(size,256*1024));
-    let pos=0;
-    while(pos<size){
-      const n=await fs.read(file.fd,chunk);
-      if(!n||pos+n>size)throw Error('READ_ERROR');
-      bytes.set(new Uint8Array(chunk,0,n),pos);pos+=n;
-    }
-    return await readSkill(bytes,new SkillCodec(),true);
-  }finally{await fs.close(file);}
+    const selected=await new picker.DocumentViewPicker(context).select(options);
+    if(!selected.length)return null;
+    const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    try{
+      const size=(await fs.stat(file.fd)).size;
+      if(!Number.isSafeInteger(size)||size<=0||size>SKILL_LIMITS.maxArchiveBytes)throw Error('INVALID_ARCHIVE');
+      bytes=new Uint8Array(size);
+      const chunk=new ArrayBuffer(Math.min(size,256*1024));
+      let pos=0;
+      while(pos<size){
+        const n=await fs.read(file.fd,chunk);
+        if(n<=0||pos+n>size)throw Error('READ_ERROR');
+        bytes.set(new Uint8Array(chunk,0,n),pos);pos+=n;
+      }
+    }finally{await fs.close(file);}
+  }catch(_){
+    // The picker and file manager can include the selected URI in exceptions.
+    // A failed close must not leave a pending confirmation in settings.
+    throw Error('SKILL_FILE_UNAVAILABLE');
+  }
+  return readSkill(bytes,new SkillCodec(),true);
 }
