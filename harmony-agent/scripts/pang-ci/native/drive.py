@@ -231,6 +231,11 @@ def do(phone, scene, step, report):
         for _ in range(8):  # 侧栏、面板还在滑进来时等一等，最多两秒
             if not target or find(phone.nodes, target, True) or not find(phone.nodes, target): break
             time.sleep(0.25); phone.look()
+        for _ in range(8):  # 页面还在切换时，人会等它停稳再点：连续两次看到它在同一个位置才点
+            if not target: break
+            hit = find(phone.nodes, target, True); time.sleep(0.25); phone.look()
+            again = find(phone.nodes, target, True)
+            if not hit or not again or hit['rect'] == again['rect']: break
         note = ''
         if phone.keyboard and ('back' in step or target and find(phone.nodes, target) and not find(phone.nodes, target, True)):
             under = 'back' not in step; phone.hide_keyboard()  # 和人一样：键盘开着时第一下返回只收键盘

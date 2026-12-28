@@ -15,7 +15,7 @@
   {"tap": {"a11y": "会话历史"}},
   {"waitFor": {"text": "旧版很长的一条", "within": {"id": "pang-sidebar-list"}}, "timeout": 10},
   {"tap": {"text": "旧版很长的一条", "within": {"id": "pang-sidebar-list"}}},
-  {"waitFor": {"contains": "旧长问题"}, "timeout": 15},
+  {"waitFor": {"contains": "到此为止"}, "timeout": 15},
   {"waitFor": {"contains": "旧版长回复"}, "timeout": 15},
   {"screenshot": "long-old-chat-after-restart"}
 ]}
