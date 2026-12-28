@@ -14,7 +14,7 @@
 - **只打电脑对手**：开游戏前先断掉它的网，断不掉就不开。安卓 14 及更早的系统要先开飞行模式、关掉 Wi-Fi。
 - 需要 Root 或无线调试；鸿蒙的卓易通里用不了。
 
-签名包正在云端打 · [更新记录](etax/README.md#release-2026122901)
+[下载签名 APK：PANG-3.3.5-2026122901.apk](https://github.com/Lmin2419/eta-background/actions/runs/52400693241) · [更新记录](etax/README.md#release-2026122901)
 
 ## 我们新增与改进的功能
 
