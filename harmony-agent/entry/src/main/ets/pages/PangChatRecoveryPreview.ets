@@ -10,9 +10,9 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 struct PangChatRecoveryPreview {
   @State private state:ShellState=emptyShellState();
   private attempts:number=0;
-  private controller=previewController(false,undefined,()=>{
+  private controller=previewController(false,undefined,{beforeLoad:()=>{
     if(++this.attempts===1)throw Error('Initial load interrupted.');
-  });
+  }});
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());

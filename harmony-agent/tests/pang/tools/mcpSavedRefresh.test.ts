@@ -4,7 +4,7 @@ import {previewController} from '../../../entry/src/main/ets/core/foundation/pre
 import {seedSavedMcp,previewMcpCatalog} from '../../../entry/src/main/ets/core/pang/tools/savedMcpPreview';
 
 test('refreshing an empty saved MCP catalog in settings never enables a server or its newly discovered tools',async()=>{
-  const c=previewController(false,undefined,undefined,undefined,undefined,previewMcpCatalog);
+  const c=previewController(false,undefined,{mcpTransport:previewMcpCatalog});
   await seedSavedMcp(c);
   await c.initialize();
   c.navigate('settings');

@@ -10,7 +10,7 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 @Component
 struct PangMcpSavedPreview {
   @State private state:ShellState=emptyShellState();
-  private controller=previewController(false,undefined,undefined,undefined,undefined,previewMcpCatalog);
+  private controller=previewController(false,undefined,{mcpTransport:previewMcpCatalog});
   private release:(()=>void)|undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
