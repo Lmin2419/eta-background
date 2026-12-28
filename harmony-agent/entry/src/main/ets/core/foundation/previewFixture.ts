@@ -34,6 +34,9 @@ export function previewReplyChunks(body:string):string[] {
     const parts=array(last?.content);
     const part=parts.length===1?object(parts[0]):null;
     const command=last?.role==='user'?(part?.type==='text'?part.text:last.content):null;
+    if(command==='paragraphs-48')return [
+      '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
+    ];
     if(command==='page-card-47')return [
       '```html\n<!doctype html><html><head><title>Sample page</title></head>\n',
       '<body><button onclick="this.textContent=2">1</button></body></html>\n```'
