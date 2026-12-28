@@ -11,6 +11,7 @@ import { ConversationSqlConnection, SqlConversationDatabase, SqlValue, SqlRow, w
 import { RuntimeMessagePages } from './runtimeMessagePages';
 import { SystemNoticeCode } from '../model/conversation';
 
+interface RetainedRange { first:number; end:number; turns:number }
 const ACTIVE = 'pang_eta_active_v1';
 const PROJECTS = 'pang_projects_v1';
 const TABLES = ['eta_conversations', 'conversation_messages', 'conversation_context_checkpoints',
@@ -265,6 +266,7 @@ export class RuntimeConversations {
       while (prefix < previous.length && previous[prefix] === c.turns[prefix]) prefix++;
       if (prefix === previous.length && prefix === c.turns.length) continue;
       let index = 0;
+      let retained:Map<number,RetainedRange>|undefined;
       if (prefix < previous.length) {
         const key = JSON.stringify([c.id, previous[prefix].id, 'user']);
         const row = await this.sql.query('SELECT sortIndex FROM conversation_messages WHERE id=? AND conversationId=?',[key,c.id]);
@@ -273,9 +275,22 @@ export class RuntimeConversations {
         if (old && previous.length===c.turns.length && c.turns[prefix].id===previous[prefix].id &&
             c.turns.slice(prefix+1).every((turn,i)=>turn===previous[prefix+1+i]) &&
             await this.patchTurn(dao,c,previous[prefix],c.turns[prefix],index,prefix===c.turns.length-1)) continue;
-        await dao.deleteMessagesFrom(c.id,index);
+        retained=await this.retainedRanges(dao,c,previous,prefix);
+        if(retained.size){
+          // Preserve lazy bodies and their chunks. Negative ordinals are
+          // transaction-local scratch space, disjoint from every final row.
+          await this.sql.execute('UPDATE conversation_messages SET sortIndex=-sortIndex-1 WHERE conversationId=? AND sortIndex>=?',[c.id,index]);
+        }else await dao.deleteMessagesFrom(c.id,index);
       } else if (prefix) index = await dao.nextMessageIndex(c.id);
       for (let i = prefix; i < c.turns.length; i++) {
+        const range=retained?.get(i);
+        if(range){
+          await this.sql.execute('UPDATE conversation_messages SET sortIndex=-sortIndex-1+? WHERE conversationId=? AND sortIndex BETWEEN ? AND ?',
+            [index-range.first,c.id,-range.end,-range.first-1]);
+          index+=range.end-range.first;
+          i+=range.turns-1;
+          continue;
+        }
         const turn = c.turns[i];
         for (const row of turnRows(c,turn)) {
           row.sortIndex = index++;
@@ -283,6 +298,7 @@ export class RuntimeConversations {
           if (row.type === 'user') await this.putTurn(dao,row.id,turn);
         }
       }
+      if(retained?.size)await this.sql.execute('DELETE FROM conversation_messages WHERE conversationId=? AND sortIndex<0',[c.id]);
     }
     for (const id of prior.keys()) await dao.deleteConversation(id);
     if (before.selectedId !== after.selectedId) await dao.setSelectedId(after.selectedId || null);
@@ -290,6 +306,47 @@ export class RuntimeConversations {
       const projects = JSON.stringify(after.projects ?? null);
       await dao.putMigrationRecord(PROJECTS,await storeText(dao,'migration_records',PROJECTS,'value',projects));
     }
+  }
+
+  /** A middle edit may retain thousands of later turns. Locate only the
+   * boundaries of unchanged runs, by the same stable user IDs as putTurn.
+   * Never compute a row count by expanding the retained message bodies. */
+  private async retainedRanges(dao:MigrationDao,c:Conversation,previous:ChatTurn[],prefix:number):Promise<Map<number,RetainedRange>>{
+    const ranges=new Map<number,RetainedRange>();
+    if(prefix>=c.turns.length)return ranges;
+    const positions=new Map<ChatTurn,number>();
+    for(let i=prefix;i<previous.length;i++)positions.set(previous[i],i);
+    const anchors=new Set<number>();
+    for(let i=prefix;i<c.turns.length;){
+      const first=positions.get(c.turns[i]);
+      if(first===undefined){i++;continue;}
+      let turns=1;
+      while(i+turns<c.turns.length&&c.turns[i+turns]===previous[first+turns])turns++;
+      const end=first+turns;
+      ranges.set(i,{first,end,turns});
+      anchors.add(first);anchors.add(end);
+      i+=turns;
+    }
+    if(!ranges.size)return ranges;
+    const ordinals=new Map<number,number>(),ids=new Map<string,number>();
+    for(const i of anchors){
+      if(i===previous.length)ordinals.set(i,await dao.nextMessageIndex(c.id));
+      else ids.set(JSON.stringify([c.id,previous[i].id,'user']),i);
+    }
+    const keys=Array.from(ids.keys());
+    for(let i=0;i<keys.length;i+=MESSAGE_PAGE_SIZE){
+      const page=keys.slice(i,i+MESSAGE_PAGE_SIZE);
+      const rows=await this.sql.query('SELECT id,sortIndex FROM conversation_messages WHERE conversationId=? AND id IN ('+page.map(()=>'?').join(',')+')',
+        [c.id,...page]);
+      verify(rows.length===page.length);
+      for(const row of rows)ordinals.set(ids.get(String(row.id))!,Number(row.sortIndex));
+    }
+    for(const range of ranges.values()){
+      range.first=ordinals.get(range.first)!;
+      range.end=ordinals.get(range.end)!;
+      verify(Number.isSafeInteger(range.first)&&Number.isSafeInteger(range.end)&&range.first>=0&&range.end>range.first);
+    }
+    return ranges;
   }
 
   private async putRow(dao: MigrationDao,row: MessageRow): Promise<void> {
