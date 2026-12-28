@@ -22,3 +22,22 @@ test('actual bundled local catalog fixture, explicit disabled empty-key import a
  assert.equal(f.fetchAttempts(),0);assert.equal(f.requestAttempts(),0);assert.equal(f.secretAttempts(),0);
  await c.flush();
 });
+
+test('UI transfers metadata and current selection without copying every model into nested properties',async()=>{
+ const raw=readFileSync('entry/src/main/resources/rawfile/catalog/models-dev-api.json','utf8');
+ const f=modelCatalogPreviewFixture(async()=>raw),c=f.controller;
+ await f.initializeLocal();
+ const vm=c.uiSnapshot();
+ assert.equal(vm.catalog.info?.providerCount,173);
+ assert.equal(vm.catalog.info?.source,'snapshot');
+ assert.equal(vm.catalog.catalog,null);
+ assert.equal(c.community?.providers().length,173);
+ assert.equal(c.snapshot().catalog.catalog?.providers.length,173);
+ c.chooseCommunity('302ai');
+ c.community?.toggle('deepseek-flash');
+ assert.equal(c.uiSnapshot().catalog.selection?.models.length,113);
+ assert.deepEqual(c.uiSnapshot().catalog.selectedIds,['deepseek-flash']);
+ assert.equal(c.community?.providers().length,173);
+ assert.equal(f.fetchAttempts(),0);
+ await c.flush();
+});

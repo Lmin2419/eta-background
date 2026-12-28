@@ -29,7 +29,7 @@ export struct ModelProviderDetailScreen {
     if(this.state.editor.busy||!this.state.editor.draft.name.trim())return false;
     try{modelEndpoint(this.state.editor.draft);return true;}catch(_){return false;}
   }
-  private remove():void{const id=this.state.editor.draft.id;this.getUIContext().showAlertDialog({title:$r('app.string.ui_remove_provider_9f848f'),message:$r('app.string.provider_delete_summary',this.state.editor.draft.name),primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{if(id===this.state.editor.draft.id)void this.controller?.deleteProvider();}}});}
+  private remove():void{const id=this.state.editor.draft.id;this.getUIContext().showAlertDialog({title:$r('app.string.ui_remove_provider_9f848f'),message:$r('app.string.provider_delete_summary',this.state.editor.draft.name),primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},secondaryButton:{value:$r('app.string.ui_delete_3755f5'),fontColor:$r('app.color.miuix_error'),action:()=>{if(id===this.state.editor.draft.id)void this.controller?.deleteProvider();}}});}
   private reset():void{
     const id=this.state.editor.draft.id;
     const persisted=this.state.providers.find(provider=>provider.id===id);
@@ -39,8 +39,8 @@ export struct ModelProviderDetailScreen {
     const message=expectedAddress===defaults.baseUrl?$r('app.string.provider_reset_summary',persisted.name):
       $r('app.string.pang_model_reset_address_changed',persisted.name);
     this.getUIContext().showAlertDialog({title:$r('app.string.page_reset_built_in_configuration_35b6ec'),message,
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.page_reset_built_in_configuration_35b6ec'),action:()=>{
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.page_reset_built_in_configuration_35b6ec'),fontColor:$r('app.color.miuix_error'),action:()=>{
         if(!this.state.editor.busy&&id===this.state.editor.draft.id&&
           this.state.providers.find(provider=>provider.id===id)?.baseUrl===expectedAddress)void this.controller?.editor.resetBuiltIn();
       }}});

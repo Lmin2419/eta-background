@@ -181,8 +181,8 @@ export struct ModelPresetsScreen{
     const token=this.generation;
     this.getUIContext().showAlertDialog({
       title:$r('app.string.ui_delete_3755f5'),message:expected.name,
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{void this.removeConfirmed(expected,token);}}
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.ui_delete_3755f5'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.removeConfirmed(expected,token);}}
     });
   }
   private async removeConfirmed(expected:ModelPreset,token:number):Promise<void>{

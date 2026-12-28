@@ -119,12 +119,17 @@ export class CommunityCatalogRepository {
   async refresh():Promise<CommunityCatalog>{const raw=await this.port.fetch(),at=this.now();const value=parseCommunityCatalog(raw,'online',at);await this.port.writeCache({raw,fetchedAt:at});return value;}
   cancel():void{this.port.cancel();}
 }
-export interface CommunityCatalogState {catalog:CommunityCatalog|null;loading:boolean;refreshing:boolean;loadError:boolean;refreshError:string;importing:boolean;query:string;modelQuery:string;protocolFilter?:ModelProtocol;selectedIds:string[];selection:CommunityCatalogProvider|null;importError:string}
+export interface CatalogInfo {source:CommunityCatalogSource;fetchedAt:number|null;providerCount:number}
+export interface CommunityCatalogState {info?:CatalogInfo;catalog:CommunityCatalog|null;loading:boolean;refreshing:boolean;loadError:boolean;refreshError:string;importing:boolean;query:string;modelQuery:string;protocolFilter?:ModelProtocol;selectedIds:string[];selection:CommunityCatalogProvider|null;importError:string}
 export function emptyCatalogState():CommunityCatalogState{return{catalog:null,loading:false,refreshing:false,loadError:false,refreshError:'',importing:false,query:'',modelQuery:'',selectedIds:[],selection:null,importError:''};}
 export class CommunityCatalogStore {
   state=emptyCatalogState();private loadJob:Promise<void>|undefined;private refreshJob:Promise<void>|undefined;private lastAutomaticAttempt:number|null=null;
   constructor(private repository:CommunityCatalogRepository,private add:(draft:ModelDraft)=>Promise<string>,private changed:()=>void,private now:()=>number=Date.now){}
-  snapshot():CommunityCatalogState{return{...this.state,selectedIds:this.state.selectedIds.slice()};}
+  snapshot():CommunityCatalogState{
+    const catalog=this.state.catalog;
+    const info:CatalogInfo|undefined=catalog?{source:catalog.source,fetchedAt:catalog.fetchedAt,providerCount:catalog.providers.length}:undefined;
+    return {...this.state,info,selectedIds:this.state.selectedIds.slice()};
+  }
   async openCatalog():Promise<void>{await this.ensureLoaded();const now=this.now(),c=this.state.catalog;const stale=!c||c.source==='snapshot'||c.fetchedAt===null||c.fetchedAt>now||now-c.fetchedAt>=86400000;if(stale&&(this.lastAutomaticAttempt===null||now<this.lastAutomaticAttempt||now-this.lastAutomaticAttempt>=3600000)){this.lastAutomaticAttempt=now;void this.refresh();}}
   async ensureLoaded():Promise<void>{if(this.state.catalog)return;if(this.loadJob)return this.loadJob;this.loadJob=(async()=>{this.state.loading=true;this.state.loadError=false;this.changed();try{this.state.catalog=await this.repository.loadLocal();}catch(_){this.state.loadError=true;}finally{this.state.loading=false;this.loadJob=undefined;this.changed();}})();return this.loadJob;}
   async refresh():Promise<void>{if(this.refreshJob)return this.refreshJob;this.refreshJob=(async()=>{this.state.refreshing=true;this.state.refreshError='';this.changed();try{this.state.catalog=await this.repository.refresh();this.state.loadError=false;}catch(_){this.state.refreshError='在线目录更新失败，仍可使用当前目录';}finally{this.state.refreshing=false;this.refreshJob=undefined;this.changed();}})();return this.refreshJob;}

@@ -47,3 +47,20 @@ test('synthetic changed-address built-in reset removes obsolete key after explic
  assert.equal(persisted.hasApiKey,false);assert.equal(f.hasStoredFixtureKey(),false);
  assert.equal(c.snapshot().editor.draft.apiKey,'');assert.equal(f.requestCount(),0);await c.flush();
 });
+
+test('reset never publishes a blank editor or an obsolete key at the restored address',async()=>{
+ const f=modelProviderPreviewFixture(),c=f.controller;
+ await c.initialize();c.navigate('providers');await c.openProvider(PREVIEW_MOVED_PROVIDER_ID);
+ const seen:Array<{id:string,url:string,keyPresent:boolean,builtIn:boolean}>=[];
+ const off=c.subscribe(()=>{
+  const draft=c.snapshot().editor.draft;
+  seen.push({id:draft.id,url:draft.baseUrl,keyPresent:!!draft.apiKey,builtIn:!!draft.isBuiltIn});
+ });
+ await c.editor.resetBuiltIn();off();
+ assert.ok(seen.length>=2);
+ assert.ok(seen.every(s=>s.id===PREVIEW_MOVED_PROVIDER_ID&&s.builtIn));
+ assert.ok(seen.every(s=>s.url===PREVIEW_MOVED_ADDRESS||!s.keyPresent));
+ assert.equal(seen.at(-1)?.url,BUILTIN_PROVIDERS.find(p=>p.id===PREVIEW_MOVED_PROVIDER_ID)!.baseUrl);
+ assert.equal(c.snapshot().editor.busy,false);
+ assert.equal(f.requestCount(),0);await c.flush();
+});
