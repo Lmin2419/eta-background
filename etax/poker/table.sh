@@ -7,7 +7,7 @@ start() { ./squashfs-root/AppRun > /out/game.log 2>&1 & sleep "$1"; for _ in 1 2
 start 10; pkill -f squashfs-root || true; sleep 2
 config=$(find / -name config.xml -path '*okerth*' -not -path '/proc/*' 2>/dev/null | head -1); echo "config $config"
 set_() { sed -i -E "s|(<$1 [^>]*value=\")[^\"]*|\1$2|" "$config"; grep -o "<$1 [^>]*>" "$config"; }
-set_ GameSpeed "$SPEED"; set_ PlaySoundEffects 0; set_ NumberOfPlayers "$PLAYERS"; set_ StartCash "$CASH"; set_ FirstSmallBlind "$BLIND"; [ -n "$LANG_CODE" ] && set_ Language "$LANG_CODE"
+set_ GameSpeed "$SPEED"; set_ PlaySoundEffects 0; set_ NumberOfPlayers "$PLAYERS"; set_ StartCash "$CASH"; set_ FirstSmallBlind "$BLIND"; set_ DarkMode "${DARK:-1}"; [ -n "$LANG_CODE" ] && set_ Language "$LANG_CODE"
 start 8
 java -cp /desk.jar:/co.jar io.github.mangi.eta.agent.poker.DeskKt /out "$W" "$H" "$SCALE" "$SECONDS_" "$STYLE" 2>&1 | tee /out/desk.log
 cp "$config" /out/; find / -name '*.pdb' -path '*okerth*' -not -path '/proc/*' -exec cp {} /out/ \; 2>/dev/null

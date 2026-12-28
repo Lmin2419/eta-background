@@ -46,6 +46,58 @@ jobs:
           name: poker-${{ matrix.name }}
           path: build/poker
           retention-days: 3
+  pang:
+    if: contains(github.event.head_commit.message, '端到端')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+      - run: |
+          bash etax/embed_engine.sh
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle :app:assembleDebug
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: poker-pang
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 3
+  e2e:
+    needs: pang
+    concurrency: { group: poker-e2e, cancel-in-progress: true }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          packages: ""
+          log-accepted-android-sdk-licenses: false
+      - name: 准备
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -c /dev/kvm && sudo chmod a+rw /dev/kvm
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends python3-pil >/dev/null
+          gh run download "$GITHUB_RUN_ID" -n poker-pang -D "$RUNNER_TEMP/pang"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/game.apk" "https://downloads.sourceforge.net/project/pokerth/pokerth/2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk"
+          echo "485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00  $RUNNER_TEMP/game.apk" | sha256sum -c -
+      - run: API=36 GPU=swangle_indirect SECONDS_=420 PANG_APK="$(ls "$RUNNER_TEMP"/pang/*.apk)" GAME_APK="$RUNNER_TEMP/game.apk" bash etax/poker/recon.sh
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: poker-e2e
+          path: build/poker
+          retention-days: 3
   desk:
     if: contains(github.event.head_commit.message, '牌局台')
     concurrency: { group: "poker-desk-${{ matrix.name }}", cancel-in-progress: true }
@@ -57,6 +109,7 @@ jobs:
         include:
           # 筹码少、人少，几分钟能打完整局，看「再来一局」接不接得上。
           - { name: short, w: 824, h: 1832, scale: 2, lang: "", speed: 11, style: AGGRESSIVE, players: 3, cash: 1000, blind: 50 }
+          - { name: light, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: AGGRESSIVE, players: 4, cash: 1000, blind: 25, dark: 0 }
           - { name: steady, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: STEADY, players: 10, cash: 5000, blind: 10 }
           - { name: balanced, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: BALANCED, players: 6, cash: 2000, blind: 10 }
     steps:
@@ -67,7 +120,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/game.AppImage" "https://downloads.sourceforge.net/project/pokerth/pokerth/2.1.12/PokerTH-QML-glibc2.43-x86_64-20261130_123519.AppImage"
           echo "2277c4c25d88d47073d3ed4efa908850b532b2fdc383b1551fd85a99e29e44e1  $RUNNER_TEMP/game.AppImage" | sha256sum -c -
-      - run: GAME="$RUNNER_TEMP/game.AppImage" W=${{ matrix.w }} H=${{ matrix.h }} SCALE=${{ matrix.scale }} LANG_CODE=${{ matrix.lang }} SPEED=${{ matrix.speed }} STYLE=${{ matrix.style }} PLAYERS=${{ matrix.players }} CASH=${{ matrix.cash }} BLIND=${{ matrix.blind }} SECONDS_=480 bash etax/poker/desk.sh
+      - run: GAME="$RUNNER_TEMP/game.AppImage" W=${{ matrix.w }} H=${{ matrix.h }} SCALE=${{ matrix.scale }} LANG_CODE=${{ matrix.lang }} SPEED=${{ matrix.speed }} STYLE=${{ matrix.style }} PLAYERS=${{ matrix.players }} CASH=${{ matrix.cash }} BLIND=${{ matrix.blind }} DARK=${{ matrix.dark }} SECONDS_=480 bash etax/poker/desk.sh
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:

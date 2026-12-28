@@ -32,6 +32,13 @@ adb push "$RUNNER_TEMP/play.rc" /system/etc/init/play.rc; adb shell chmod 644 /s
 adb reboot; sleep 8; ready; rooted
 adb shell "setenforce 0; mkdir -p $play; chmod 777 $play; tr '\\0' '\\n' < /proc/\$(pidof zygote64)/environ | grep -E 'HOME|TMPDIR'" || true
 adb shell getprop ro.product.cpu.abilist | tee "$out/abi.txt"
+if [[ -n "${PANG_APK:-}" ]]; then
+  # 整条路：真的 PANG、真的引擎、真的游戏。锁文件写在 /tmp，先挂一块内存盘。
+  adb shell "chmod 1777 /data/local/tmp; mkdir -p /tmp; mount -t tmpfs -o mode=1777 tmpfs /tmp"
+  code=0; python3 etax/poker/e2e.py --apk "$PANG_APK" --game "$GAME_APK" --seen onboarding_seen --out "$out" --seconds "${SECONDS_:-240}" || code=$?
+  adb logcat -d -v time > "$out/logcat.txt"; gzip -f "$out/logcat.txt"
+  exit $code
+fi
 timeout 200 adb install -g "$GAME_APK"
 pkg=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i pokerth); echo "$pkg" | tee "$out/package.txt"
 adb shell dumpsys package "$pkg" | grep -E 'versionName|minSdk|primaryCpuAbi|android.permission' | sort -u > "$out/package-info.txt"
