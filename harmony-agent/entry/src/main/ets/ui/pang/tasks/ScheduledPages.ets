@@ -367,7 +367,9 @@ export struct ScheduledPages{
   }
   @Builder private actions(){
     if(this.name==='ScheduledTasks'){
-      Button('+').width(48).height(48).fontSize(T.Title2).fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent)
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.pang_symbol_add')).width(G.Xxl).height(G.Xxl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
+      }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
         .accessibilityText($r('app.string.route_scheduled_task_new')).id('scheduled-new').enabled(this.data.loaded)
         .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
     }else if(this.name==='ScheduledTaskDetail'){

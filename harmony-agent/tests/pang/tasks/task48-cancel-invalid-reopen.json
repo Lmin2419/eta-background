@@ -87,6 +87,36 @@
       }
     },
     {
+      "waitFor": {
+        "id": "scheduled-new",
+        "a11y": "新建定时任务",
+        "enabled": true
+      }
+    },
+    {
+      "tap": {
+        "id": "scheduled-new"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-name"
+      }
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-first"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "scheduled-name"
+      }
+    },
+    {
       "tap": {
         "id": "scheduled-first"
       }
