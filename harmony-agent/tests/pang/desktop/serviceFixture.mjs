@@ -7,6 +7,13 @@ export function serviceFixture(png){
   const presetChanges=[],commands=[],runs=[],teams=[];
   const job={id:'fixture-job',status:'running',label:'Fixture job',output:{total:9,earliest:0}};
   let goal=null,task;
+  // An unmodified bridge accepts ScheduleTiming for create/edit, but reads
+  // ScheduleCatalogEntry on list. The DSH host normalizes the nested fields.
+  function catalogTiming(timing){
+    const rule=timing[timing.kind];
+    return {kind:timing.kind,scheduledAt:timing.at,everySeconds:timing.every_seconds,
+      time:rule?.time,timeZone:rule?.time_zone,weekdays:rule?.weekdays,expression:rule?.expression};
+  }
   function change(patch){
     goal={...goal,revision:goal.revision+1,...patch};
     return goal;
@@ -39,6 +46,7 @@ export function serviceFixture(png){
       catalog:async()=>task?[task]:[],
       remoteCreate:async({title,prompt,timing,target})=>{
         task={id:'schedule',title,prompt,...timing,target,status:'active',updatedAt:'2025-09-01T12:00:00Z'};
+        Object.assign(task,catalogTiming(timing));
         return task;
       },
       remoteEdit:async({id,expectedUpdatedAt,action,patch})=>{
@@ -46,6 +54,7 @@ export function serviceFixture(png){
         if(action==='delete'){task=undefined;return {id,deleted:true};}
         if(patch.active!==undefined)task.status=patch.active?'active':'paused';
         if(patch.title)task.title=patch.title;
+        if(patch.timing)Object.assign(task,catalogTiming(patch.timing));
         return task;
       },
       run:async({id})=>{runs.push(id);return task;},

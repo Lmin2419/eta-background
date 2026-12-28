@@ -9,6 +9,7 @@ import {createHash,randomBytes,randomUUID,X509Certificate} from 'node:crypto';
 import tls from 'node:tls';
 import net from 'node:net';
 import {setTimeout as wait} from 'node:timers/promises';
+import {verifyHome} from './bridgeHome.mjs';
 import {serviceFixture} from './serviceFixture.mjs';
 import {DesktopClient} from '../../../entry/src/main/ets/core/pang/desktop/desktopClient.ts';
 const plugin=resolve(process.argv[2]);
@@ -230,4 +231,9 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   assert.equal(prompts.length,2);
   assert.equal(await client.pair(''),true);
   assert.equal(saved,'');assert.equal(client.snapshot().online,false);
+  await shutdown();
+  await launch(token);
+  await verifyHome({ports,endpoint:'https://'+host+':'+proxy.address().port,pin,token,until,writes:()=>writes});
+  assert.equal(prompts.length,2);
+  assert.equal(saved,'');
 });
