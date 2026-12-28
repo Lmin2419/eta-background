@@ -19,6 +19,22 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
         self.node = {'rect': [80, 212, 100, 50]}
         self.point = {'x': 78, 'y': 237}
 
+    async def test_back_waits_for_its_own_dispatch_result(self):
+        sent = asyncio.Queue()
+        self.preview.command = lambda name, args: sent.put_nowait((name, args))
+        task = asyncio.create_task(self.preview.back())
+        self.assertEqual(await asyncio.wait_for(sent.get(), 2), ('BackClicked', {}))
+        self.preview.pointer_reply('MouseRelease', True)
+        await asyncio.sleep(0)
+        self.assertFalse(task.done())
+        self.preview.pointer_reply('BackClicked', True)
+        await task
+
+    async def test_rejected_back_fails_before_assertions(self):
+        self.preview.command = lambda name, args: self.preview.pointer_reply(name, False)
+        with self.assertRaisesRegex(RuntimeError, 'BackClicked rejected'):
+            await self.preview.back()
+
     async def test_swipe_preserves_all_points_and_absolute_deadlines(self):
         clock = [100.0]
         def reply(name, point):

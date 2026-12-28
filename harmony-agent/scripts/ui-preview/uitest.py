@@ -61,7 +61,7 @@ class Preview:
                         item = json.loads(part)
                         if item.get('command') == 'inspector':
                             self.tree = json.loads(item['result']); self.tree_event.set()
-                        elif item.get('command') in ('MousePress', 'MouseMove', 'MouseRelease'):
+                        elif item.get('command') in ('MousePress', 'MouseMove', 'MouseRelease', 'BackClicked'):
                             self.pointer_reply(item['command'], item.get('result'))
                     except (ValueError, KeyError): pass
         threading.Thread(target=read, daemon=True).start()
@@ -225,6 +225,11 @@ class Preview:
         finally:
             self.pointer_pending = None
 
+    async def back(self):
+        # The SDK can leave BackClicked queued behind a large inspector
+        # response. Start the scenario's settle interval after dispatch.
+        await self.pointer('BackClicked', {})
+
     async def long_press(self, node, hold, offset=(0, 0)):
         x, y = self.center(node, offset)
         point = {'x': x, 'y': y}
@@ -331,7 +336,7 @@ async def run(build, scenario_file, report):
                     if p.find(step['expectMissing']): raise AssertionError('still visible: %s' % json.dumps(step['expectMissing'], ensure_ascii=False))
                 elif 'tap' in step or 'longPress' in step or 'swipe' in step or 'back' in step or 'tapAt' in step:
                     await p.inspect(); tree_before = json.dumps(p.tree, sort_keys=True)
-                    if 'back' in step: p.command('BackClicked')
+                    if 'back' in step: await p.back()
                     elif 'tapAt' in step:
                         # Only for system dialogs (showAlertDialog), which live in a sub-window the inspector
                         # cannot see. Fractions of the screen; assert the effect in a later step.

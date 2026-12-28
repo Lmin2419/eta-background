@@ -172,7 +172,7 @@ class Review:
 
     async def back(self):
         self.before = self.p.frame
-        self.p.command('BackClicked')
+        await self.p.back()
         await asyncio.sleep(1.5)
 
     async def settings(self):
