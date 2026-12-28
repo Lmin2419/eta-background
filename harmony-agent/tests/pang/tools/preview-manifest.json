@@ -1,5 +1,9 @@
 [
   {
+    "file": "tools48-browser-back.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "tools48-browser-companion.json",
     "page": "pages/FoundationPreview"
   },

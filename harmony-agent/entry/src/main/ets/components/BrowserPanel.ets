@@ -19,6 +19,7 @@ export struct BrowserPanel {
   @State private failed:boolean=false;
   @State private shortcutsUnavailable:boolean=false;
   @State private loading:boolean=false;
+  @State private canGoBack:boolean=false;
   private typed:TypedText=new TypedText();
   private host:BrowserHost=new BrowserHost();
   private navigation:BrowserNavigation=new BrowserNavigation();
@@ -77,7 +78,8 @@ export struct BrowserPanel {
     try{
       if(!this.navigation.end(url,this.host.controller.getUrl()))return;
       this.loading=false;
-      if(url==='about:blank')return;
+      if(url==='about:blank'){this.canGoBack=false;return;}
+      this.canGoBack=this.host.controller.accessBackward();
       this.url=browserAddress(url);
       if(this.sites){
         try{this.displaySites(this.sites.visit(this.url));this.shortcutsUnavailable=false;}
@@ -94,13 +96,17 @@ export struct BrowserPanel {
   build(){
     Column(){
       Row(){
-        this.icon($r('app.media.ic_rounded_arrow_back'),$r('app.string.browser_back'),'browser-back',()=>{
+        this.icon($r('app.media.ic_rounded_arrow_back'),this.canGoBack?$r('app.string.browser_back'):$r('app.string.action_back'),'browser-back',()=>{
           this.host.invalidate();
-          try{if(this.host.controller.accessBackward())this.host.controller.backward();}
-          catch(_){this.failed=true;}
+          if(!this.canGoBack){this.onClose();return;}
+          try{
+            if(this.host.controller.accessBackward())this.host.controller.backward();
+            else this.onClose();
+          }catch(_){this.failed=true;}
         })
         TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
-          .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);this.failed=false;})
+          .layoutWeight(1).constraintSize({minHeight:48}).padding({left:8,right:8})
+          .accessibilityText($r('app.string.browser_search_or_address')).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);this.failed=false;})
           .onSubmit(()=>this.open(this.url))
         Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').onClick(()=>this.open(this.url))
         this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
