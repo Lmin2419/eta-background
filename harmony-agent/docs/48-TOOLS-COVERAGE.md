@@ -50,7 +50,7 @@
 | skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts | 已测本地包复核和安装。分享链接及带资源的安装包导出另列。 |
 | skill/SkillRecoveryJournalTest | skillRecovery.test.ts、skillResources.test.ts |  |
 | skill/SkillResourceReaderTest | skillResources.test.ts |  |
-| skill/SkillRuntimeTest | skillRuntime.test.ts | 保留旧版交付的内置技能测试。安卓已移除旧内置项目，需同时保留用户自行安装的同名技能。 |
+| skill/SkillRuntimeTest | skillRetirement.test.ts、skillRuntime.test.ts | 新清单移除旧内置技能时归档原目录，保留同名用户技能。测试使用安卓两项清单验证升级，保留鸿蒙随包交付的三项和原测试。 |
 | skill/SkillTransferImageTest | 待逐项核对 |  |
 
 ## 尚缺同名用例或有平台差异
@@ -140,10 +140,6 @@
 ### skill/SkillPackageInstallerTest
 
 - installedSkillExportsWithAssetsAndImportsFromTheReviewedLink
-
-### skill/SkillRuntimeTest
-
-- seedBuiltinSkillsRemovesRetiredBuiltinsWithoutTouchingUserSkills
 
 ### skill/SkillTransferImageTest
 

@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/skill/SkillRuntime.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import {BuiltinSkill,SKILL_JOURNAL,SKILL_ROOT,SkillEntry,SkillRegistry,SkillRegistryEntry,SkillRecoveryRequired,validSkillId} from './skillTypes';
+import {BuiltinSkill,SKILL_JOURNAL,SKILL_ROOT,SKILL_WORK,SkillEntry,SkillRegistry,SkillRegistryEntry,SkillRecoveryRequired,validSkillId} from './skillTypes';
 import {SkillFileSystem,prepareSkillRoots,makeSkillOperation,removeSkillTree,skillFiles} from './skillFiles';
 import {SkillRecoveryRecord,completeSkillRecovery,recoverSkillOperations,writeSkillJournal} from './skillRecovery';
 import {normalizeSkillLookup,parseIndentedBlock,parseSkillText,sanitizeSkillId} from './skillParser';
@@ -11,7 +11,48 @@ export class SkillIndexService {
  invalidate():void{this.cached=null;}
  isBuiltinSkillId(id:string):boolean{return this.builtins.some(b=>b.id===id);}
  private async copyBuiltin(b:BuiltinSkill):Promise<void>{const path=SKILL_ROOT+'/'+b.id;await removeSkillTree(this.fs,path);await this.fs.mkdir(path);for(const f of b.files){const target=path+'/'+f.path;await this.fs.mkdir(target.slice(0,target.lastIndexOf('/')));await this.fs.write(target,this.fs.encode(f.content));}}
- private async seedUnlocked():Promise<void>{if(this.seeded)return;const state=await this.registry.read();let changed=false;for(const b of this.builtins){const existing=state[b.id];if(existing?.installState==='removed_builtin'||existing?.source==='user')continue;const root=SKILL_ROOT+'/'+b.id;if(await this.fs.kind(root)!=='directory'||await this.fs.kind(root+'/SKILL.md')!=='file')await this.copyBuiltin(b);if(existing?.source==='builtin'&&existing.installState==='installed')continue;state[b.id]={enabled:true,source:'builtin',installState:'installed'};changed=true;}if(changed)await this.registry.write(state);this.seeded=true;this.invalidate();}
+ // SkillRuntime.kt @ bc970716 retires only ids previously registered as
+ // bundled. Keep the files out of the index, under the private work root,
+ // in case an older version wrote user notes alongside the bundled skill.
+ private async retire(state:Record<string,SkillRegistryEntry>,id:string):Promise<void>{
+  if(!validSkillId(id)||state[id]?.source!=='builtin'||this.isBuiltinSkillId(id))return;
+  const directory=SKILL_ROOT+'/'+id;
+  const installed=state[id].installState==='installed'&&await this.fs.kind(directory)!==null;
+  const archive=SKILL_WORK+'/retired-'+id+'-'+this.fs.uuid();
+  if(installed){
+   if(await this.fs.kind(archive)!==null)throw new SkillRecoveryRequired();
+   await this.fs.move(directory,archive);
+  }
+  delete state[id];
+  try{await this.registry.write(state);}
+  catch(error){
+   if(installed)await this.fs.move(archive,directory);
+   throw error;
+  }
+ }
+ private async seedUnlocked():Promise<void>{
+  if(this.seeded)return;
+  const state=await this.registry.read();
+  for(const id of Object.keys(state))await this.retire(state,id);
+  let changed=false;
+  for(const b of this.builtins){
+   const existing=state[b.id];
+   if(existing?.installState==='removed_builtin'||existing?.source==='user')continue;
+   const root=SKILL_ROOT+'/'+b.id,manifest=root+'/SKILL.md';
+   if(await this.fs.kind(root)!=='directory'||await this.fs.kind(manifest)!=='file')await this.copyBuiltin(b);
+   else if(existing?.source==='builtin'){
+    // Updating just the manifest must leave data/ and other files intact.
+    const latest=b.files.find(file=>file.path==='SKILL.md')?.content;
+    if(latest!==undefined&&this.fs.decode(await this.fs.read(manifest,512*1024))!==latest){
+     await this.fs.atomicWrite(manifest,this.fs.encode(latest));
+    }
+   }
+   if(existing?.source==='builtin'&&existing.installState==='installed')continue;
+   state[b.id]={enabled:true,source:'builtin',installState:'installed'};changed=true;
+  }
+  if(changed)await this.registry.write(state);
+  this.seeded=true;this.invalidate();
+ }
  seedBuiltinSkillsIfNeeded():Promise<void>{return this.locked(()=>this.seedUnlocked());}
  async listUnlocked(forceRefresh=false):Promise<SkillEntry[]>{if(forceRefresh){this.seeded=false;this.invalidate();}await this.seedUnlocked();if(this.cached)return this.cached.map(e=>({...e,metadata:{...e.metadata}}));const state=await this.registry.read(),entries:SkillEntry[]=[];
   for(const path of await skillFiles(this.fs,SKILL_ROOT)){const root=path.slice(0,-9);if(root===SKILL_ROOT)continue;const parsed=parseSkillText(this.fs.decode(await this.fs.read(path,512*1024))),fm=parsed.frontmatter,id=sanitizeSkillId(root.slice(root.lastIndexOf('/')+1),fm.name),s=state[id];entries.push({id,name:fm.name?.trim()?fm.name:id,description:(fm.description||'').trim(),rootPath:root,skillFilePath:path,compatibility:fm.compatibility?.trim()||null,metadata:parseIndentedBlock(fm.metadata||''),hasScripts:await this.fs.kind(root+'/scripts')==='directory',hasReferences:await this.fs.kind(root+'/references')==='directory',hasAssets:await this.fs.kind(root+'/assets')==='directory',hasEvals:await this.fs.kind(root+'/evals')==='directory',enabled:s?.enabled??true,source:s?.source||(this.isBuiltinSkillId(id)?'builtin':'user'),installed:true});}
