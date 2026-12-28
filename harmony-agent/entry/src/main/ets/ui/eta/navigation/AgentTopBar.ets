@@ -5,7 +5,7 @@ import { AgentContextUsageUi } from '../../../core/eta/modelPicker';
 import { pangContextRing } from '../../../core/pang/chat/contextRing';
 import { AgentContextUsageButton } from '../components/AgentChatModelControls';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
-import { PangSpacing as G } from '../../../core/eta/pangTokens';
+import { PangSpacing as G, PangMotion } from '../../../core/eta/pangTokens';
 import { AdaptiveTopAppBar } from '../components/AdaptiveTopAppBar';
 import { MiuixBackButton } from '../components/MiuixBackButton';
 import { TopBarBackdrop } from '../components/TopBarBackdrop';
@@ -36,6 +36,32 @@ export struct AgentTopBar {
   @Prop localSearch: boolean = false;
   onOpenLocalSearch: () => void = () => {};
   @State private menuOpen: boolean = false;
+  // Use a short fade: the default spring can leave an invisible touch mask.
+  // Keep the current page in place until the native menu mask has gone.
+  // Back and outside-tap dismissals have no pending choice.
+  private menuChoice:'new'|'select'|'compact'|''='';
+  private openMenu():void{
+    if(this.menuOpen||this.menuChoice||!this.isEnabled)return;
+    this.openedSelectionToken=this.selectionPageToken;
+    this.openedSelectionConversation=this.selectionConversationId;
+    this.menuOpen=true;
+  }
+  private choose(choice:'new'|'select'|'compact'):void{
+    if(!this.menuOpen||this.menuChoice||!this.isEnabled)return;
+    this.menuChoice=choice;
+    this.menuOpen=false;
+  }
+  private finishMenu():void{
+    const choice=this.menuChoice;
+    this.menuChoice='';
+    this.menuOpen=false;
+    if(!choice||!this.isEnabled||this.route!==AppRouteName.Home||this.diagnostics)return;
+    if(this.openedSelectionConversation&&this.openedSelectionConversation!==this.selectionConversationId)return;
+    if(choice==='new')this.onNewConversation();
+    else if(choice==='select'&&this.canSelectMessages)this.onSelectMessages(this.openedSelectionToken,this.openedSelectionConversation);
+    else if(choice==='compact'&&this.canCompact)this.onCompact();
+  }
+  aboutToDisappear():void{this.menuChoice='';}
   @Builder private navigationIcon() {
     if (this.route === AppRouteName.Home && !this.diagnostics) {
       Button({ type: ButtonType.Normal }) {
@@ -57,12 +83,12 @@ export struct AgentTopBar {
   @Builder private menu() {
     Menu() {
       MenuItem({ content: $r('app.string.action_new_conversation'), startIcon: $r('app.media.ic_rounded_add_comment') }).id('eta-new-conversation-menu')
-        .enabled(this.isEnabled).onClick(() => { this.menuOpen = false; this.onNewConversation(); })
+        .enabled(this.isEnabled).onClick(() => { this.choose('new'); })
       if(this.canSelectMessages){MenuItem({content:$r('app.string.message_selection_start'),startIcon:$r('app.media.ic_rounded_checklist')}).id('pang-select-messages-more')
-        .enabled(this.isEnabled).onClick(()=>{this.menuOpen=false;this.onSelectMessages(this.openedSelectionToken,this.openedSelectionConversation);})}
+        .enabled(this.isEnabled).onClick(()=>{this.choose('select');})}
       if(this.canCompact){
         MenuItem({content:$r('app.string.context_compact_action'),startIcon:$r('app.media.ic_rounded_compress')})
-          .id('context-compact-more').onClick(()=>{this.menuOpen=false;this.onCompact();})
+          .id('context-compact-more').enabled(this.isEnabled).onClick(()=>this.choose('compact'))
       }
       // Terminal / Kimi Web require the C-class Linux environment and are hidden.
       // Auto-read only exists when a speech provider is configured; speech is not connected yet.
@@ -96,8 +122,13 @@ export struct AgentTopBar {
         Image($r('app.media.pang_symbol_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(S.Dp0).borderRadius(G.MinTouchTarget/2)
         .backgroundColor($r('app.color.pang_bar_button_fill')).id('eta-conversation-more').accessibilityText($r('app.string.action_more'))
-        .enabled(this.isEnabled).onClick(() => { this.openedSelectionToken=this.selectionPageToken;this.openedSelectionConversation=this.selectionConversationId;this.menuOpen = true; })
-        .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
+        .enabled(this.isEnabled).onClick(() => { this.openMenu(); })
+        .bindMenu(this.menuOpen, this.menu, {
+          backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
+          outlineColor:$r('app.color.pang_outline'),outlineWidth:S.Dp1,
+          transition:TransitionEffect.opacity(0).animation({duration:PangMotion.Micro,curve:Curve.EaseOut}),
+          onDisappear:()=>this.finishMenu()
+        })
       }
     }
   }
