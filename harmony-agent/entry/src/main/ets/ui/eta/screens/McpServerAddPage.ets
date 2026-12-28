@@ -13,6 +13,7 @@ type McpAddField = 'name' | 'url' | 'token';
 
 @Component
 export struct McpServerAddPage {
+  @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
   @Prop view: McpUiState = emptyMcpState();
   owner: FoundationController | undefined = undefined;
   @State private mode: McpAddAuth = 'none';
