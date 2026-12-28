@@ -1,5 +1,13 @@
 [
   {
+    "file": "tools48-subagents-restart.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools48-skills-restart.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "tools48-file-restart.json",
     "page": "pages/FoundationPreview"
   },
