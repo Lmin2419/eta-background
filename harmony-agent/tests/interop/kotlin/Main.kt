@@ -13,6 +13,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.InputStream
+import java.io.SequenceInputStream
 import java.util.Base64
 
 private val password="合成测试🪁".toCharArray()
@@ -123,6 +125,46 @@ private suspend fun importLongIds(context:ContextWrapper,root:File) {
     println("Android long IDs import, selection, project, model, checkpoint and image OK")
 }
 
+// Preserve every byte produced by the exporter. Supply legal JSON trailing
+// whitespace without allocating a 512 MiB file or pretending these are messages.
+private class JsonTail(var remaining:Long,private val damaged:Boolean):InputStream(){
+    override fun read():Int {
+        if(remaining==0L)return -1
+        remaining--
+        return if(damaged && remaining==0L)'!'.code else ' '.code
+    }
+    override fun read(buffer:ByteArray,offset:Int,length:Int):Int {
+        if(length==0)return 0
+        if(remaining==0L)return -1
+        val size=minOf(length.toLong(),remaining).toInt()
+        buffer.fill(' '.code.toByte(),offset,offset+size)
+        remaining-=size
+        if(damaged && remaining==0L)buffer[offset+size-1]='!'.code.toByte()
+        return size
+    }
+}
+private suspend fun inspectByteLimit(context:ContextWrapper,root:File){
+    val file=File(root,"android6.json")
+    val limit=EtaBackupJsonStreams.MAX_BACKUP_BYTES
+    check(limit==536870912L && file.length()<limit)
+    for((size,damaged) in listOf(limit to false,limit to true,(limit+1) to false)){
+        val tail=JsonTail(size-file.length(),damaged)
+        val result=runCatching{
+            SequenceInputStream(file.inputStream(),tail).use{EtaBackupRepository.inspect(context,it)}
+        }
+        check(tail.remaining==0L)
+        if(size==limit && !damaged){
+            val count=result.getOrThrow()
+            check(count.messageCount==142 && count.conversationCount==2 && count.characterCount==1)
+        }else{
+            val failure=result.exceptionOrNull()
+            check(failure is EtaBackupException)
+            check(failure.message.orEmpty().contains("MiB")== (size>limit))
+        }
+    }
+    println("Android byte limit OK: source=${file.length()}, total=$limit with JSON whitespace, bad last byte and one-byte overflow rejected")
+}
+
 fun main(args:Array<String>)=runBlocking {
     val root=File(args[1]).absoluteFile.also {it.mkdirs()}
     val context=object:ContextWrapper(null){
@@ -155,6 +197,7 @@ fun main(args:Array<String>)=runBlocking {
             check(count==encrypted)
         }
         println("Android exporter + serializer + inspection OK")
+        inspectByteLimit(context,root)
         exportLarge(context,root)
         exportLongIds(context,root)
     }else{
