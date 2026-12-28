@@ -1,4 +1,6 @@
 [
+  {"file":"desktop-goals.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-board.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-inspect.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-compose.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-forget.json","page":"pages/PangDesktopLinkedPreview"},

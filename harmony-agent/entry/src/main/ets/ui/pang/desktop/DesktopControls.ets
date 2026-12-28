@@ -4,6 +4,7 @@ import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
 import { DeskControls, DeskOption, DeskJob, DeskTask, emptyControls, needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
+import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { renderKey } from '../../../core/eta/renderKey';
 
 interface ControlCaption {value:ResourceStr}
@@ -85,13 +86,17 @@ export struct DesktopControls {
   @Builder private toggle(model:ControlToggle){
     Row(){
       Text(model.label).fontSize(T.Body).layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
-      Toggle({type:ToggleType.Switch,isOn:model.value}).enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
+      Toggle({type:ToggleType.Switch,isOn:model.value}).width(C.SwitchWidth).height(C.SwitchHeight)
+        .responseRegion({x:(C.SwitchWidth-S.MinTouchTarget)/2,y:(C.SwitchHeight-S.MinTouchTarget)/2,
+          width:S.MinTouchTarget,height:S.MinTouchTarget})
+        .selectedColor($r('app.color.eta_status_success')).switchPointColor(Color.White)
+        .backgroundColor($r('app.color.miuix_secondary_variant')).enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
   }
   @Builder private permissionSection(){
     this.title($r('app.string.desktop_permission_title'))
     this.caption({value:$r('app.string.desktop_permission_dialog_summary')})
-    Button(this.controls.permission||$r('app.string.desktop_permission_title'))
+    Button(this.controls.permission||$r('app.string.desktop_permission_title')).id('desktop-permission')
       .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
       .enabled(this.ready)
       .onClick(()=>{this.permissions=!this.permissions;if(this.permissions)void this.client?.permissions();})
@@ -102,6 +107,7 @@ export struct DesktopControls {
           Text(option.name).fontSize(T.Body).fontColor(option.value===this.controls.permission?$r('app.color.pang_accent'):$r('app.color.pang_text_primary'))
           if(option.description){this.caption({value:option.description})}
         }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Md).backgroundColor($r('app.color.pang_surface_sunken'))
+          .constraintSize({minHeight:S.MinTouchTarget}).accessibilityGroup(true).accessibilityText(option.name)
           .borderRadius(R.Md).enabled(this.ready&&option.value!==this.controls.permission).onClick(()=>this.selectPermission(option.value))
       },(option:DeskOption)=>renderKey(option.value,option))
     }
@@ -139,7 +145,8 @@ export struct DesktopControls {
       }.enabled(this.ready)
     }else{
       this.caption({value:$r('app.string.desktop_goal_summary')})
-      TextArea({text:this.objective,placeholder:$r('app.string.desktop_goal_hint')}).onChange((text:string)=>{this.objective=text;})
+      TextArea({text:this.objective,placeholder:$r('app.string.desktop_goal_hint')}).id('desktop-goal-input')
+        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_goal_hint')).onChange((text:string)=>{this.objective=text;})
       Row({space:S.Md}){
         if(this.editing){Button($r('app.string.action_cancel'))
           .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
@@ -160,6 +167,7 @@ export struct DesktopControls {
         if(job.progress){this.caption({value:job.progress})}
         if(job.detail){this.caption({value:job.detail})}
       }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_surface_sunken'))
+        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityGroup(true).accessibilityText(job.label)
         .borderRadius(R.Md).onClick(()=>this.selectJob(job.id))
       if(this.selected===job.id){
         if(this.gap){this.caption({value:$r('app.string.desktop_job_output_gap')})}
