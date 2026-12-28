@@ -4,6 +4,7 @@ import { DesktopClient,DeskMessage,DeskState,emptyDesk } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
 import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
   workspacePreview } from './desktopInspect';
+import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, projectControls } from './desktopControls';
 import { DeskQueued,desktopQueue } from './desktopQueue';
 import { previewController } from '../../foundation/previewFixture';
 import { FoundationController } from '../../foundation/controller';
@@ -18,6 +19,7 @@ class LinkedPreview extends DesktopClient {
   private observers=new Set<()=>void>();
   private threads=new Map<string,DeskMessage[]>();
   private inbox=new Map<string,DeskQueued[]>();
+  private settings=new Map<string,DeskControls>();
   private sequence=0;
   constructor(){
     super({read:unavailable,save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
@@ -35,13 +37,15 @@ class LinkedPreview extends DesktopClient {
   }
   override snapshot():DeskState{
     const state=this.view;
-    return {...state,rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)})),
+    const extra=state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
+    return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)})),
       approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
   private publish():void{for(const fn of this.observers)fn();}
   override select(id:string):void{
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
+    this.view.controls=this.settings.get(id)||emptyControls();
     this.view.usage=id==='s2'?usageProjection(emptyUsage(),{
       pressure:{pressureTokens:1536,contextWindow:8192},breakdown:{system:512,tools:256,messages:768},
       usage:{uncachedInputTokens:2048,cacheReadTokens:1024,cacheWriteTokens:128,outputTokens:640},
@@ -52,7 +56,7 @@ class LinkedPreview extends DesktopClient {
   }
   override async pair(code:string):Promise<boolean>{
     if(code)return false;
-    this.threads.clear();this.inbox.clear();this.view=emptyDesk();this.publish();
+    this.threads.clear();this.inbox.clear();this.settings.clear();this.view=emptyDesk();this.publish();
     return true;
   }
   // Exercise the normal offline action on a lost connection during a refresh.
@@ -145,8 +149,51 @@ class LinkedPreview extends DesktopClient {
     }]:[];
     return readLedger({turns,hasMore:false});
   }
+  private sampleControls(frame:DeskFrame):void{
+    this.view.controls=projectControls(this.view.controls,frame);
+    this.settings.set(this.view.sessionId,this.view.controls);
+    this.publish();
+  }
   override async plan(active:boolean):Promise<void>{
-    this.view.controls={...this.view.controls,plan:active};this.publish();
+    if(this.view.online&&this.view.loaded)this.sampleControls({plan:{active}});
+  }
+  override async permissions():Promise<void>{
+    if(!this.view.online||this.view.sessionId!=='s6')return;
+    this.view.controls={...this.view.controls,permissions:[{value:'read-only',name:'Read only',description:''}]};
+    this.sampleControls({});
+  }
+  override async permission(value:string):Promise<boolean>{
+    if(!this.view.online||this.view.sessionId!=='s6'||!this.view.controls.permissions.some(p=>p.value===value))return false;
+    this.sampleControls({permission:{currentValue:value}});
+    return true;
+  }
+  override async goal(action:string,text=''):Promise<boolean>{
+    if(!this.view.online||this.view.sessionId!=='s6')return false;
+    const goal=this.view.controls.goal;
+    if(action==='create'||action==='edit'){
+      if(!text.trim())return false;
+      this.sampleControls({goal:{objective:text.trim(),phase:action==='edit'?goal?.phase:'active'}});
+    }else{
+      if(!goal||!['pause','resume','complete','clear'].includes(action))return false;
+      const phase=action==='pause'?'paused':action==='resume'?'active':'complete';
+      this.sampleControls({goal:action==='clear'?null:{...goal,phase}});
+    }
+    return true;
+  }
+  override async jobs():Promise<void>{
+    if(this.view.online&&this.view.sessionId==='s4'&&!this.view.controls.jobs.length){
+      this.sampleControls({jobs:[{id:'report',label:'Weekly report',status:'completed',exitCode:0}]});
+    }
+  }
+  override async jobOutput(id:string):Promise<DeskJobOutput|null>{
+    if(!this.view.online||this.view.sessionId!=='s4'||id!=='report')return null;
+    return {text:'Report ready',next:12,running:false,gap:false};
+  }
+  override async team(enabled:boolean):Promise<void>{
+    if(!this.view.online||this.view.sessionId!=='s4')return;
+    const tasks=enabled?[{id:'draft',subject:'Draft report',status:'in_progress',owner:'PANG'},
+      {id:'review',subject:'Review report',status:'pending',blockedBy:['draft']}]:[];
+    this.sampleControls({team:{enabled,tasks}});
   }
   private append(kind:string,text:string):void{
     const session=this.view.sessionId,thread=this.threads.get(session)||[];
