@@ -6,7 +6,7 @@
 #   export OHOS_SDK_ETS=<target-dir>/ets && npm run check:ets && npm run check:res
 #
 # Only the two Linux zips (ets for the ArkTS checker, toolchains for restool) are extracted from the
-# 3.4 GB archive while it streams, so disk use stays small. --with-previewer also keeps the Linux
+# 3.4 GB archive after verification. The temporary archive is removed on exit. --with-previewer keeps the Linux
 # Previewer used by the UI tests (scripts/ui-preview); --with-native keeps the native toolchain (clang for
 # aarch64-linux-ohos, sysroot, CMake toolchain file) used by scripts/build-native-ohos.sh. Same download.
 set -euo pipefail
@@ -35,16 +35,30 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 echo "Downloading $URL (3.4 GB, only the ArkTS and toolchains parts are kept)…"
-curl -fsSL --retry 3 --retry-delay 5 "$URL" \
-  | tee >(sha256sum | cut -d' ' -f1 > "$WORK/actual.sha256") \
-  | tar xz -C "$WORK" "$ETS_MEMBER" "$TOOLS_MEMBER" $([ "$WITH_PREVIEWER" = 1 ] && echo "$PREVIEWER_MEMBER") $([ "$WITH_NATIVE" = 1 ] && echo "$NATIVE_MEMBER")
-# Wait for the checksum process substitution to flush.
-for _ in $(seq 1 60); do [ -s "$WORK/actual.sha256" ] && break; sleep 1; done
-ACTUAL="$(cat "$WORK/actual.sha256")"
+# curl cannot resume a pipe. Retain only this invocation's partial file,
+# resume interrupted reads, and verify the whole pinned archive before tar.
+ARCHIVE="$WORK/sdk.tar.gz"
+for attempt in 1 2 3 4; do
+  if curl -fsSL --connect-timeout 30 --max-time 900 --continue-at - --output "$ARCHIVE" "$URL"; then
+    break
+  else
+    rc=$?
+  fi
+  if [ "$attempt" = 4 ]; then exit "$rc"; fi
+  case "$rc" in
+    33) rm -f "$ARCHIVE" ;; # Mirror did not accept a Range request.
+    5|6|7|16|18|22|28|35|52|55|56|92) ;;
+    *) exit "$rc" ;;
+  esac
+  echo "SDK transfer interrupted (curl $rc), retrying after attempt $attempt" >&2
+  sleep 5
+done
+ACTUAL="$(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
 if [ "$ACTUAL" != "$SHA256" ]; then
   echo "SHA-256 mismatch: expected $SHA256, got $ACTUAL" >&2
   exit 1
 fi
+tar xzf "$ARCHIVE" -C "$WORK" "$ETS_MEMBER" "$TOOLS_MEMBER" $([ "$WITH_PREVIEWER" = 1 ] && echo "$PREVIEWER_MEMBER") $([ "$WITH_NATIVE" = 1 ] && echo "$NATIVE_MEMBER")
 mkdir -p "$TARGET"
 unzip -q -o "$WORK/$ETS_MEMBER" -d "$TARGET"
 unzip -q -o "$WORK/$TOOLS_MEMBER" -d "$TARGET"
