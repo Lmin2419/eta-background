@@ -224,26 +224,29 @@ export struct ScheduledPages{
     this.information($r('app.media.ic_rounded_tune'),$r('app.string.scheduled_detail_field_capabilities'),
       $r('app.string.pang_scheduled_foreground_text',t.timeout))
   }
+  @Builder private emptyTimeline(){
+    Column(){this.note($r('app.string.scheduled_detail_timeline_empty'))}.padding(G.Lg)
+  }
   @Builder private detail(t:ScheduledTask){
     EtaPreferenceGroup({content:()=>{this.detailControls(t)}})
     EtaPreferenceGroupTitle({title:$r('app.string.scheduled_detail_section_config')})
     EtaPreferenceGroup({content:()=>{this.configuration(t)}})
     EtaPreferenceGroupTitle({title:$r('app.string.scheduled_detail_section_timeline')})
     if(!t.history.length){
-      EtaPreferenceGroup({content:()=>{Column(){this.note($r('app.string.scheduled_detail_timeline_empty'))}.padding(G.Lg)}})
+      EtaPreferenceGroup({content:()=>{this.emptyTimeline()}})
     }
     ForEach(t.history,(r:TaskRecord)=>{this.record(r)},(r:TaskRecord,index:number)=>renderKey(String(index),r))
     Column(){
       Button({type:ButtonType.Normal}){
         Row({space:G.Lg}){
-        EtaPreferenceIcon({icon:$r('app.media.ic_rounded_delete_outline')})
-        Text($r('app.string.scheduled_action_delete_task')).fontSize(T.RowTitle).fontColor($r('app.color.miuix_error')).layoutWeight(1)
-        Image($r('app.media.ic_miuix_basic_arrow_right')).width(G.Sm).height(G.Md).fillColor($r('app.color.eta_preference_arrow')).accessibilityLevel('no')
-      }.width('100%')
-    }.id('scheduled-delete').width('100%').constraintSize({minHeight:G.RowMinHeight}).borderRadius(R.Lg)
-      .backgroundColor($r('app.color.pang_canvas')).accessibilityText($r('app.string.scheduled_action_delete_task'))
-      .padding({left:G.Lg,right:G.Lg,top:G.Md,bottom:G.Md})
-      .enabled(!this.busy&&this.data.active!==t.id).onClick(()=>this.confirmRemove(t))
+          EtaPreferenceIcon({icon:$r('app.media.ic_rounded_delete_outline')})
+          Text($r('app.string.scheduled_action_delete_task')).fontSize(T.RowTitle).fontColor($r('app.color.miuix_error')).layoutWeight(1)
+          Image($r('app.media.ic_miuix_basic_arrow_right')).width(G.Sm).height(G.Md).fillColor($r('app.color.eta_preference_arrow')).accessibilityLevel('no')
+        }.width('100%')
+      }.id('scheduled-delete').width('100%').constraintSize({minHeight:G.RowMinHeight}).borderRadius(R.Lg)
+        .backgroundColor($r('app.color.pang_canvas')).accessibilityText($r('app.string.scheduled_action_delete_task'))
+        .padding({left:G.Lg,right:G.Lg,top:G.Md,bottom:G.Md})
+        .enabled(!this.busy&&this.data.active!==t.id).onClick(()=>this.confirmRemove(t))
     }.padding({left:G.Lg,right:G.Lg,bottom:G.Lg}).width('100%')
   }
   @Builder private toggleField(title:ResourceStr,value:boolean,change:(v:boolean)=>void){
