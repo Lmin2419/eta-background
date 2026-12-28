@@ -1,5 +1,6 @@
 // SettingsHome.kt, SettingsCategory.kt, SettingsCategoryRows.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { settingText } from './SettingText';
 import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableShellSettingRows, availableSettingsCategories, settingsHomeCards, searchSettings, localSettingEntryCategory, localSettingEntryIntent } from '../../../core/pang/shell/settingsCategories';
 import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { preferredLanguageChoice, preferredLanguageIndex, languageChoiceAt } from '../../../core/pang/shell/languageSelection';
@@ -130,7 +131,7 @@ export struct PangSettingsHome {
     if(intent==='openCategory'&&category!==null)this.open(category);
     else if(intent==='openEntry'&&page!==null)this.controller?.openLinePage(page);
   }
-  private categoryLabel(key:PangSettingsCategoryKey|string):ResourceStr{
+  private categoryLabel(key:PangSettingsCategoryKey|string):Resource{
     switch(key){
       case 'Computer':case 'desktop_title':return $r('app.string.desktop_title');
       case 'Models':case 'settings_cat_models':return $r('app.string.settings_cat_models');
@@ -141,16 +142,11 @@ export struct PangSettingsHome {
       case 'Permissions':case 'settings_cat_permissions':return $r('app.string.settings_cat_permissions');
       case 'General':case 'settings_cat_general':return $r('app.string.settings_cat_general');
       case 'About':case 'settings_cat_about':return $r('app.string.settings_cat_about');
-      default:return '';
+      default:return $r('app.string.action_settings');
     }
   }
-  private localized(key:string):string{
-    const title=this.categoryLabel(key)||this.rowTitle(key);
-    if(typeof title==='string')return title;
-    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(title.id)||'';}catch(_){return '';}
-  }
   private categories():PangSettingsCategory[]{return availableSettingsCategories(this.available());}
-  private filtered():PangSettingsCategory[]{return searchSettings(this.available(),this.query,(key:string)=>this.localized(key));}
+  private filtered():PangSettingsCategory[]{return searchSettings(this.available(),this.query,(key:string)=>settingText(this.getUIContext(),key));}
   private categoryRows(key:PangSettingsCategoryKey|''):PangSettingsCategory[]{return this.categories().filter(category=>category.key===key);}
   private modelName():string{
     // The repository itself isn't observable to ArkUI. Read the published
@@ -222,7 +218,7 @@ export struct PangSettingsHome {
   }
   private open(key:PangSettingsCategoryKey):void{
     if(this.categories().some(category=>category.key===key)){
-      this.query='';
+      if(this.query.length>0)this.clearSearch();
       if(key==='Computer'){this.controller?.openLinePage('DesktopBridgeSettings');return;}
       if(this.onOpenCategory)this.onOpenCategory(key);else this.localCategory=key;
     }
@@ -266,7 +262,7 @@ export struct PangSettingsHome {
         }
       }.width('100%').constraintSize({minHeight:G.RowMinHeight}).padding({left:G.Lg,right:G.Lg,top:G.Sm,bottom:G.Sm})
     }.width('100%').padding(0).backgroundColor($r('app.color.eta_transparent')).id('pang-settings-category-'+key)
-      .accessibilityText(this.localized(key)).onClick(()=>this.open(key))
+      .accessibilityText(this.categoryLabel(key)).onClick(()=>this.open(key))
   }
   @Builder private glyph(source:Resource){
     EtaPreferenceIcon({icon:source,color:$r('app.color.pang_text_secondary')})
@@ -448,8 +444,21 @@ export struct PangSettingsHome {
         popupColor:$r('app.color.pang_surface'),onStateChange:(event)=>{this.menuOpen=event.isVisible;}})
       .bindSheet($$this.choosing,this.defaultModels,{height:SheetSize.MEDIUM,showClose:false,backgroundColor:$r('app.color.pang_surface')})
   }
+  private clearSearch():void{
+    this.getUIContext().getFocusController().clearFocus();
+    this.query='';
+  }
   @Builder private home(){
-    Search({value:this.query,placeholder:$r('app.string.hig_settings_search')}).searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill')).onChange((value:string)=>{this.query=value;}).margin({left:G.Lg,right:G.Lg,bottom:G.Lg}).id('pang-settings-search')
+    Row({space:G.Sm}){
+      Search({value:this.query,placeholder:$r('app.string.hig_settings_search')})
+        .searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+        .onChange((value:string)=>{this.query=value;}).layoutWeight(1).id('pang-settings-search')
+      if(this.query.length>0){
+        Button($r('app.string.action_cancel')).id('pang-settings-cancel-search').type(ButtonType.Normal)
+          .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
+          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).padding(0).onClick(()=>this.clearSearch())
+      }
+    }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({left:G.Lg,right:G.Lg}).margin({bottom:G.Lg})
     if(this.query.trim().length===0){
       Column(){this.modelCard(this.activity())}.width('100%').padding({left:G.Lg,right:G.Lg,bottom:G.Sm})
       ForEach(settingsHomeCards(this.available()),(card:PangSettingsCategoryKey[],index:number)=>{
@@ -471,7 +480,7 @@ export struct PangSettingsHome {
           Button($r('app.string.eta_clear_search')).id('pang-settings-clear-empty')
             .accessibilityText($r('app.string.eta_clear_search')).constraintSize({minHeight:S.Dp48})
             .backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary'))
-            .margin({top:S.Dp20}).onClick(()=>{this.query='';})
+            .margin({top:S.Dp20}).onClick(()=>this.clearSearch())
         }.width('100%').padding({top:S.Dp32,bottom:S.Dp32,left:S.Dp24,right:S.Dp24})
       }
     }

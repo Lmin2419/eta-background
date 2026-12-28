@@ -61,11 +61,47 @@ export function settingsHomeCards(available: readonly string[]): PangSettingsCat
   const keys=new Set(availableSettingsCategories(available).map(category=>category.key));
   return PANG_SETTINGS_HOME_CARDS.map(card=>card.filter(key=>keys.has(key))).filter(card=>card.length>0);
 }
+// SettingsGroup.kt, matchingSettings and SettingsWords @ bc970716.
+// Resolve the words through the same locale as the displayed row. Only
+// available entries participate, including Harmony's local diagnostics row.
+const SETTING_WORDS:Record<string,string>={
+  appearance_title:'settings_words_appearance',
+  ui_permission_health_3048bb:'settings_words_permissions',
+  desktop_title:'settings_words_computer',
+  speech_settings_title:'settings_words_speech',
+  ui_model_provider_e8c7f5:'settings_words_models',
+  route_scheduled_tasks:'settings_words_scheduled',
+  data_backup_title:'settings_words_backup',
+  pang_backup_inventory_title:'settings_words_backup',
+  pang_import_title:'settings_words_backup',
+  pang_local_diag_title:'settings_words_diagnostics'
+};
+function normalizedSetting(text:string):string{return text.replace(/\s+/g,'').toLowerCase();}
 export function searchSettings(available: readonly string[], query:string, label:(key:string)=>string): PangSettingsCategory[] {
-  const needle=query.trim().toLocaleLowerCase();
+  const term=normalizedSetting(query);
   const categories=availableSettingsCategories(available);
-  if(!needle)return categories;
-  return categories.map(category=>({...category, sections: category.sections.map(group=>section(group.titleKey,...group.rows.filter(key=>label(category.titleKey).toLocaleLowerCase().includes(needle)||label(key).toLocaleLowerCase().includes(needle)))).filter(group=>group.rows.length>0)})).filter(category=>category.sections.length>0);
+  if(!term)return categories;
+  const direct:PangSettingsCategory[]=[];
+  const related:PangSettingsCategory[]=[];
+  for(const category of categories){
+    const groupMatch=normalizedSetting(label(category.titleKey)).includes(term);
+    const hits:string[]=[];
+    const rest:string[]=[];
+    for(const group of category.sections){
+      for(const row of group.rows){
+        const words=SETTING_WORDS[row];
+        if(normalizedSetting(label(row)).includes(term)||(words&&normalizedSetting(label(words)).includes(term)))hits.push(row);
+        else if(groupMatch)rest.push(row);
+      }
+    }
+    // Android searchGroups flattens the original preference sections into
+    // one group per category. Keep exact row matches first in that group.
+    if(hits.length||rest.length){
+      const target=hits.length?direct:related;
+      target.push({...category,sections:[section('',...hits,...rest)]});
+    }
+  }
+  return direct.concat(related);
 }
 
 export interface PangSettingsAvailability {

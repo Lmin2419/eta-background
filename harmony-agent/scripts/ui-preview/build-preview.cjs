@@ -25,6 +25,20 @@ const catalog = fs.readFileSync(path.join(moduleDir, 'src/main/resources/rawfile
 JSON.parse(catalog);
 fs.writeFileSync(path.join(src, 'core/pang/model/previewCatalogAsset.ts'),
   'export const previewCatalog:string=' + JSON.stringify(catalog) + ';\n');
+// SDK 26 mocks the ability's resource manager, although ArkUI itself can
+// render $r(). Build the settings search index from the same locale files.
+const settingKeys = fs.readFileSync(path.join(src,'core/pang/shell/settingsCategories.ts'),'utf8');
+const searchTerms = {};
+const locale = process.env.REVIEW_LOCALE || 'zh_CN';
+const variant = {zh_CN:'base', zh_TW:'zh_Hant', en_US:'en_US'}[locale];
+if (!variant) throw Error('Unsupported settings preview locale '+locale);
+const elements = path.join(moduleDir,'src/main/resources',variant,'element');
+for (const file of fs.readdirSync(elements).filter(n=>n.endsWith('.json'))) {
+  const values = JSON.parse(fs.readFileSync(path.join(elements,file),'utf8')).string || [];
+  for (const item of values) if (settingKeys.includes("'"+item.name+"'")) searchTerms[item.name]=item.value;
+}
+fs.writeFileSync(path.join(src,'core/pang/shell/previewSettingLabels.ts'),
+  'export const previewSettingLabels:Record<string,string>='+JSON.stringify(searchTerms)+';\n');
 
 // 1. module.json as the build would merge it.
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));

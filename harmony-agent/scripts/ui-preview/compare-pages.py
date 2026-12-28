@@ -19,7 +19,7 @@ REFERENCES = {
     'SettingsSearchEmpty':'settings-search-no-theme', 'GlobalSearch':'global-search',
     'AppearanceSettings':'appearance', 'Import':'LocalConversationImport',
     'Characters':'role-grid', 'Usage':'usage', 'ModelPresets':'model-presets',
-    'BackupEncryption':'backup-password', 'BackupPassword':'backup-password',
+    'DataBackup':'backup-encryption', 'BackupEncryption':'backup-password', 'BackupPassword':'backup-password',
     'DesktopChat':'desktop-chat', 'Replying':'capsule-thinking',
     'Selection':'home-multiselect', 'ReplyingAfter':'capsule-thinking', 'HubHome':'hub-home-compose',
     'AfterSelection':'home-chat', 'FinishedAfter':'home-chat',
