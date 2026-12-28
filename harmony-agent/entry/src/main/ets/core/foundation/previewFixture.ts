@@ -1,6 +1,7 @@
 import { LocalMcp } from '../pang/tools/localMcp';
 import { WorkspaceFiles } from '../pang/tools/workspaceFiles';
 import { Subagents } from '../pang/tools/subagents';
+import {CloudSpeechStore} from '../speech/cloudSpeech';
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
 import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
@@ -126,7 +127,16 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const toolSettings=new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter);
   // Linux Previewer returns empty labels from the mocked resourceManager.
   // Use the same localized fixture labels as the in-memory long image page.
-  controller = new FoundationController({ selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+  // Keep speech preferences local to this preview process. It has no
+  // microphone, platform key store, network voice service or speech engine.
+  const speechEntries=new Map<string,string>();
+  let nextSpeechEntry=0;
+  const cloudSpeech=new CloudSpeechStore(memory(),{
+    put:async(alias:string,value:string)=>{speechEntries.set(alias,value);},
+    get:async(alias:string)=>speechEntries.get(alias)||'',
+    remove:async(alias:string)=>{speechEntries.delete(alias);}
+  },()=>String(++nextSpeechEntry));
+  controller = new FoundationController({ cloudSpeech, selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
     voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),

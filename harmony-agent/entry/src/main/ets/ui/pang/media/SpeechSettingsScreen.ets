@@ -230,7 +230,6 @@ export struct SpeechSettingsScreen {
         if(this.feedback<0){this.note($r('app.string.speech_save_retry'))}
         this.note($r('app.string.speech_overview_note'))
       }else{
-        if(this.feedback!==0){this.note(this.saveFeedback())}
         if(this.route==='SpeechRecognition'){
           EtaPreferenceGroupTitle({title:$r('app.string.speech_group_service')})
           EtaPreferenceGroup({content:()=>{this.recognitionService();}})
@@ -251,6 +250,12 @@ export struct SpeechSettingsScreen {
         }
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'speech-save',primary:true,
           isEnabled:!this.saving&&(this.route!=='SpeechRecognition'||!this.recognition||this.engine==='system'||this.accountLoaded),onAction:()=>{void this.save();}}).padding(S.Dp12)
+        // Put the result below the action so the form and save target do
+        // not move when a field is missing or a write has to be retried.
+        Text(this.feedback===0?' ':this.saveFeedback()).id('speech-save-feedback')
+          .width('100%').fontSize(F.Body2).textAlign(TextAlign.Center)
+          .fontColor(this.feedback<0?$r('app.color.miuix_error'):$r('app.color.miuix_on_surface_variant_summary'))
+          .padding({bottom:S.Dp12})
       }
     }.width('100%').enabled(!this.saving)
   }

@@ -195,3 +195,15 @@ test('native integration keeps ASSET credentials masked, limits recording to exp
     assert.ok(settings.includes('app.string.'+key));
   assert.match(read('ui/pang/media/SpeechOssScreen.ets'),/InputType.Password[\s\S]*enableAutoFill\(false\)/);
 });
+
+test('speech preferences keep long input without changing Android bucket and header checks',async()=>{
+  const {open}=credentials();
+  const full={...account,key:'k'.repeat(401),oss:{...account.oss,prefix:'p'.repeat(410)+'/',accessId:'i'.repeat(129),accessSecret:'s'.repeat(410)}};
+  await open().save(full);
+  assert.deepEqual(await open().read(),full);
+  assert.equal(cloudReady('file',full),true);
+  for(const change of [{bucket:'a'.repeat(64)},{prefix:'../'},{accessId:'new\nline'},{accessSecret:'space here'}]){
+    await assert.rejects(open().save({oss:{...full.oss,...change}}));
+    assert.deepEqual(await open().read(),full);
+  }
+});
