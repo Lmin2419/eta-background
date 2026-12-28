@@ -165,8 +165,10 @@ export struct DesktopPages {
   }
   @Builder private actions(){
     if(this.desk.online){
-      Button('+').fontSize(T.Title2).width(S.MinTouchTarget).height(S.MinTouchTarget).backgroundColor($r('app.color.pang_surface'))
-        .fontColor($r('app.color.pang_text_primary')).enabled(!this.desk.pending).accessibilityText($r('app.string.desktop_new_session'))
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
+      }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface'))
+        .enabled(!this.desk.pending).accessibilityText($r('app.string.desktop_new_session'))
         .onClick(()=>{void this.create();})
     }
     Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
@@ -239,7 +241,9 @@ export struct DesktopPages {
       }.width(16).height(16)
       Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
       if(group.kind==='workspace'&&this.desk.online){
-        Button('+').width(48).height(48).fontSize(T.Title2).backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_secondary'))
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))
+        }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
           .accessibilityText($r('app.string.desktop_new_session_in',group.title)).enabled(!this.desk.pending)
           .onClick(()=>{void this.create(group.key.slice(10));})
       }else{Blank().width(48)}
@@ -481,8 +485,9 @@ export struct DesktopPages {
       }
       Column(){
         Row({space:S.Sm}){
-          Button('+').width(S.MinTouchTarget).height(S.MinTouchTarget).fontSize(T.Title2)
-            .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_primary'))
+          Button({type:ButtonType.Circle}){
+            Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
+          }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
             .enabled(!this.attaching&&!this.desk.pending).id('desktop-attach').accessibilityText($r('app.string.desktop_image'))
             .onClick(()=>{void this.attach();})
           TextArea({text:this.draft,placeholder:this.desk.running?$r('app.string.desktop_working_hint'):$r('app.string.desktop_idle_hint')})
