@@ -54,7 +54,49 @@
       }
     },
     {
-      "screenshot": "settings-no-result"
+      "screenshot": "settings-no-result-again"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-clear-empty"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-General"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "text": "没有找到相关设置"
+      }
+    },
+    {
+      "screenshot": "settings-search-cleared"
+    },
+    {
+      "tap": {
+        "id": "pang-settings-search"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "zzzzz"
+    },
+    {
+      "waitFor": {
+        "text": "没有找到相关设置"
+      },
+      "timeout": 15
+    },
+    {
+      "expectMissing": {
+        "id": "pang-settings-category-General"
+      }
+    },
+    {
+      "screenshot": "settings-no-result-again"
     },
     {
       "back": true

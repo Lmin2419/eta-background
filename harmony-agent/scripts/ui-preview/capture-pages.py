@@ -33,6 +33,20 @@ ROWS = {
 }
 
 
+LANGUAGES = {'zh_CN':'base', 'zh_TW':'zh_Hant', 'en_US':'en_US'}
+
+
+def labels(locale):
+    # Use the actual translated label as the locator. A silent fallback to
+    # simplified Chinese must not count as a successful second-language run.
+    root = Path(__file__).resolve().parents[2] / 'entry/src/main/resources'
+    result = {}
+    for path in (root/LANGUAGES[locale]/'element').glob('*.json'):
+        for item in json.loads(path.read_text(encoding='utf-8')).get('string', []):
+            result[item['name']] = item['value']
+    return result
+
+
 class Recorder(Preview):
     # Preserve every JPEG the SDK delivers during transitions. The desktop
     # renderer may coalesce physical vsync frames, so record its own clock.
@@ -63,13 +77,14 @@ class Recorder(Preview):
 class Review:
     def __init__(self, p):
         self.p = p
+        self.labels = labels(p.locale)
         self.results = {}
         self.before = b''
 
     async def show(self, name):
         # The inspector and the video socket run independently. Drain any
         # transition frames before saving; never accept a missing screenshot.
-        await asyncio.sleep(.7)
+        await asyncio.sleep(1.5 if self.p.width > 1200 else .85)
         for _ in range(18):
             frame = self.p.frames
             if self.p.frame and name == 'Home':
@@ -88,7 +103,7 @@ class Review:
                 if self.p.frame and self.p.frame != self.before and old == self.p.elements():
                     break
                 continue
-            await asyncio.sleep(.9)
+            await asyncio.sleep(1.6 if self.p.width > 1200 else 1.15)
             if self.p.frames == frame and self.p.frame and self.p.frame != self.before:
                 break
         else:
@@ -142,7 +157,7 @@ class Review:
     async def settings(self):
         await self.tap('eta-history-open')
         await self.show('Sidebar')
-        await self.tap({'a11y':'设置'})
+        await self.tap({'a11y':self.labels['action_settings']})
         await self.find('pang-settings-category-Models')
         await self.show('Settings')
 
@@ -181,13 +196,13 @@ class Review:
             await self.show('InterfaceScaleDialog')
             await self.tap('pang-interface-scale-cancel')
             await self.tap('pang-appearance-theme')
-            await self.find({'text':'深色'})
+            await self.find({'text':self.labels['appearance_theme_dark']})
             await self.show('ThemeMenu')
             await self.back()
             await self.find('pang-appearance-theme')
         elif page == 'ConversationTitleSettings':
             await self.tap('aux-model')
-            await self.find({'text':'跟随对话模型'})
+            await self.find({'text':self.labels['conversation_title_settings_follow_conversation']})
             await self.show('TitleModelSheet')
             await self.back()
             await self.find('aux-model')
@@ -214,7 +229,7 @@ class Review:
 
     async def run(self, groups):
         if self.p.page == 'pages/PangCharacterOriginalLayoutPreview':
-            await self.tap({'a11y':'返回'})
+            await self.tap({'a11y':self.labels['action_back']})
             await self.tap('character-fixture-open-app')
         await self.find('eta-composer')
         await asyncio.sleep(2)
@@ -225,7 +240,7 @@ class Review:
             await self.show('AttachmentSheet')
             await self.tap('pang-attachment-preview-close')
             await self.find('eta-composer')
-            await self.tap({'a11yContains':'切换模型'})
+            await self.tap({'a11yContains':self.labels['model_switch_current'].split('%')[0].strip()})
             await self.find('model-picker-close')
             await self.show('ModelSheet')
             await self.tap('model-picker-close')
@@ -251,6 +266,8 @@ class Review:
                 else:
                     await self.tap('pang-hub-tab-chat')
                 await self.find('eta-composer')
+        if not groups or groups == ['Home']:
+            return
         await self.settings()
         if self.p.page == 'pages/PangMemoryInAppPreview':
             await self.tap('pang-settings-category-Conversation')
@@ -288,8 +305,11 @@ class Review:
             await asyncio.sleep(1)
         await self.tap('pang-settings-search')
         await self.p.type('zzzz')
-        await self.find({'text':'没有找到相关设置'})
+        await self.find({'text':self.labels['hub_settings_search_empty']})
         await self.show('SettingsSearchEmpty')
+        await self.tap('pang-settings-clear-empty')
+        await self.find('pang-settings-category-General')
+        await self.show('SettingsSearchCleared')
 
 
 async def main(build, mode, out):
@@ -302,8 +322,12 @@ async def main(build, mode, out):
     if fixture not in ('FoundationPreview','PangMemoryInAppPreview','PangCharacterOriginalLayoutPreview'):
         raise ValueError('unknown review fixture')
     p = Recorder(build,'pages/'+fixture,folder,width,height,320,'dark' if mode=='dark' else 'light')
+    p.locale = os.getenv('REVIEW_LOCALE', 'zh_CN')
+    if p.locale not in LANGUAGES:
+        raise ValueError('review locale must be one of '+str(list(LANGUAGES)))
     review = Review(p)
     groups = os.getenv('REVIEW_GROUPS','Home,Panels,'+','.join(ROWS)).split(',')
+    (folder/'locale.txt').write_text(p.locale)
     await p.start()
     try:
         if mode=='font200' and b'[visual-review] ArkUI pipeline font scale 2.0' not in (folder/'previewer.log').read_bytes():

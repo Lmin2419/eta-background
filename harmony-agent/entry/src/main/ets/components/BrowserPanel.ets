@@ -62,7 +62,7 @@ export struct BrowserPanel {
         TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
           .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);})
           .onSubmit(()=>this.open(this.url))
-        Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').enabled(this.url.trim().length>0).onClick(()=>this.open(this.url))
+        Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').onClick(()=>this.open(this.url))
         this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
           this.host.invalidate();this.host.controller.refresh();
         })
