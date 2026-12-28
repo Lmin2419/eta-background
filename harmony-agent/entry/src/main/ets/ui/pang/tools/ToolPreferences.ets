@@ -203,13 +203,16 @@ export struct ToolPreferences {
   }
   @Builder private result(){
     if(this.feedback!==0){
+      // HitTestMode.None on the parent still allows its descendants to
+      // consume touches. A full-height Blank blocked subsequent tool rows.
       Column(){
-        Blank()
         Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
           .fontColor(this.feedback>0?$r('app.color.miuix_on_surface'):$r('app.color.miuix_error'))
           .fontSize(F.Body2).padding(S.Dp12).borderRadius(S.Dp16)
           .backgroundColor($r('app.color.miuix_surface_container_high')).id('tool-settings-result')
-      }.width('100%').height('100%').padding(S.Dp24).hitTestBehavior(HitTestMode.None)
+          .hitTestBehavior(HitTestMode.None)
+      }.width('100%').height('100%').padding(S.Dp24)
+        .justifyContent(FlexAlign.End).hitTestBehavior(HitTestMode.None)
     }
   }
   build(){
