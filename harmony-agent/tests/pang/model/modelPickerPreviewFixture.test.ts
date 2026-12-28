@@ -18,3 +18,22 @@ test('dedicated synthetic preview uses actual provider/model choices and no mode
  c.chooseModel();c.navigate('providers');assert.equal(c.snapshot().screen,'providers');assert.equal(c.snapshot().sheet,'none');
  assert.equal(f.requestCount(),0);await c.flush();
 });
+test('full composer fixture has nine real choices, exact provider filtering/search, stored preset and no request',async()=>{
+ const f=modelPickerPreviewFixture(true),c=f.controller;await c.initialize();
+ const before=c.snapshot();assert.equal(before.picker.providerGroups.reduce((sum,g)=>sum+g.models.length,0),9);
+ c.chooseModel();assert.equal(c.snapshot().sheet,'models');
+ c.filterPickerProvider('model41-second');const filtered=c.snapshot();assert.equal(filtered.pickerGroups.length,1);
+ assert.equal(filtered.pickerGroups[0].providerId,'model41-second');assert.equal(filtered.pickerGroups[0].models.length,1);
+ c.confirmPickerModel(filtered.pickerGroups[0].models[0]);
+ for(let i=0;i<50&&c.snapshot().sheet!=='none';i++)await new Promise(resolve=>setTimeout(resolve,20));
+ assert.equal(c.snapshot().picker.selectedModel?.displayName,'fixture-extra');
+ c.chooseModel();assert.equal(c.snapshot().pickerFilter,null);const presets=await c.ports.modelPresets!.list();assert.equal(presets.length,1);
+ assert.equal(await c.applyLocalModelPreset(before.chat.id,presets[0]),true);
+ assert.equal(c.snapshot().picker.selectedModel?.displayName,'Example Model');
+ assert.equal(c.reasoningChoices(before.chat.id).override,'medium');
+ c.chooseModel();c.searchModels('fixture-extra');assert.equal(c.snapshot().pickerGroups.length,1);
+ assert.equal(c.snapshot().pickerGroups[0].providerId,'model41-second');assert.equal(c.snapshot().pickerGroups[0].models.length,1);
+ c.navigate('providers');assert.equal(c.snapshot().screen,'providers');assert.equal(c.snapshot().sheet,'none');
+ c.back();assert.equal(c.snapshot().screen,'chat');assert.equal(c.snapshot().chat.id,before.chat.id);
+ assert.equal(f.requestCount(),0);assert.equal(c.snapshot().chat.rows.length,0);assert.equal(c.snapshot().chat.input,'');await c.flush();
+});
