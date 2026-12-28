@@ -21,6 +21,6 @@ export async function importSkill(context:common.UIAbilityContext):Promise<Impor
       if(!n||pos+n>size)throw Error('READ_ERROR');
       bytes.set(new Uint8Array(chunk,0,n),pos);pos+=n;
     }
-    return await readSkill(bytes,new DocumentCodec());
+    return await readSkill(bytes,new DocumentCodec(),true);
   }finally{await fs.close(file);}
 }

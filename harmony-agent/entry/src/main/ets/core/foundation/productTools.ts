@@ -1,5 +1,6 @@
 import { ToolSettings, toolDefaults } from '../pang/tools/toolSettings';
 import { HttpTransport, tool, field } from '../model';
+import { RenderPage } from '../eta/web/renderedWeb';
 import { WEB_TOOLS, WebTools } from '../webTools';
 import { WorkspaceBackend, WorkspaceTools, WORKSPACE_TOOLS } from '../workspace';
 import { SystemPort, SystemTools, SYSTEM_TOOLS } from '../systemTools';
@@ -14,11 +15,11 @@ const mutations = new Map([
 ]);
 
 export function productTools(http:HttpTransport,system:SystemPort,files:WorkspaceBackend,
-  approve:ApproveTool, extra:ChatTools[]=[],settings:ToolSettings=toolDefaults()):ChatTools {
+  approve:ApproveTool, extra:ChatTools[]=[],settings:ToolSettings=toolDefaults(),render?:RenderPage):ChatTools {
   const workspace = new WorkspaceTools(files);
   const allowed = ['file_list','file_read','file_write','file_edit','file_search','time_now'];
   const local = combineChatTools([
-    {definitions:WEB_TOOLS,device:new WebTools(http,settings)},
+    {definitions:WEB_TOOLS,device:new WebTools(http,settings,render)},
     {definitions:SYSTEM_TOOLS.filter(d=>['system_status','calendar_draft'].includes(chatToolNames([d])[0])),device:new SystemTools(system,[])},
     {definitions:[...WORKSPACE_TOOLS.filter(d=>allowed.includes(chatToolNames([d])[0])),
       tool('file_delete','经用户确认删除工作区文件。',{name:field('string','文件名')},['name'])],device:workspace}

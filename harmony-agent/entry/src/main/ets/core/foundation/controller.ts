@@ -96,7 +96,7 @@ export interface ShellState {
   mcp:McpUiState;
   memory:MemoryUiState;
   runtimePreferences:RuntimePreferences;
-  catalog:CommunityCatalogState;selectedProviderId:string;language:string; appearance:AppearanceSettings; paneMutation:PaneMutation|null; paneGroups:ConversationDrawerGroup[]; mutation:MessageMutation|null; routes: AppRoute[]; ready: boolean; busy: boolean; error: string; screen: Screen; drawer: boolean; sheet: Sheet; localPanel:PangLocalPanel|null; linePages:PangLinePage[];
+  catalog:CommunityCatalogState;selectedProviderId:string;language:string; appearance:AppearanceSettings; paneMutation:PaneMutation|null; paneGroups:ConversationDrawerGroup[]; mutation:MessageMutation|null; routes: AppRoute[]; ready: boolean; initialLoadFailed:boolean; busy: boolean; error: string; screen: Screen; drawer: boolean; sheet: Sheet; localPanel:PangLocalPanel|null; linePages:PangLinePage[];
   conversations: ConversationSummary[]; search: string; providers: ModelProfile[]; providerSearch: string;
   chat: ChatView; editor: ProviderEditorState; choices: ModelChoice[]; modelQuery: string;
   picker: AgentModelPickerUiState; pickerGroups: AgentModelProviderGroupUi[]; pickerFilter: string | null; pickerPending: string | null; contextUsage: AgentContextUsageUi;
@@ -137,7 +137,7 @@ export interface FoundationDependencies {
   continueCurrentTextInBackground?: boolean;
 }
 export function emptyShellState(): ShellState {
-  return {voice:emptyVoice(),mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, linePages:[], conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
+  return {voice:emptyVoice(),mcp:emptyMcpState(),memory:emptyMemoryState(),runtimePreferences:defaultRuntimePreferences(),catalog:emptyCatalogState(),selectedProviderId:'',language:'default',appearance:defaultAppearance(),paneMutation:null,paneGroups:[], mutation:null,routes: [], ready: false, initialLoadFailed:false, busy: false, error: '', screen: 'chat', drawer: false, sheet: 'none', localPanel:null, linePages:[], conversations: [], search: '', providers: [], providerSearch: '', choices: [], modelQuery: '', picker: {providerGroups: [],selectedModel:null,isChanging:false},pickerGroups:[],pickerFilter:null,pickerPending:null,contextUsage:{contextTokens:null,contextWindow:null},appVersion: '', diagnostics: { facts: [], lines: [], total: 0 },
     chat: { queuedMessages:[],messageEdit:null,messageSelection:emptyChatMessageSelection(),id: '', title: '新对话', input: '', inputVersion: 0, rows: [], messages: [], failedRetryNoticeIds:[], model: '', provider: '', profileId: '', active: false, phase: '', error: '', followBottom: true, scroll: 0 },
     editor: { headersExpanded:false,modelQuery:'',selectionMode:false,modelSelection:[],draft: { id: '', name: '我的模型', baseUrl: '', apiKey: '', model: '', models: [], rememberKey: false, screenshots: false, allowInsecureHttp: false, streaming: true, protocol: 'chat_completions' }, busy: false, working: '', error: '', message: '', connection: '', catalog: [], selected: [], query: '', tab: 'config' } };
 }
@@ -153,6 +153,7 @@ export class FoundationController {
   private mcpRouteActive=false;
   readonly memory:AgentMemoryUiStore|undefined;
   private ready = false;
+  private initialLoadStarted = false;
   private busy = false;
   private error = '';
   private search = '';
@@ -290,7 +291,7 @@ export class FoundationController {
     return {
       picker,pickerGroups:filterModelGroups(picker,this.modelQuery,this.pickerSession.provider),pickerFilter:this.pickerSession.provider,pickerPending:this.pickerSession.pendingId,
       contextUsage:{contextTokens,contextWindow},
-      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
+      browserOpen:this.browserAvailable(id),voice:this.voiceView(),mcp:this.mcp?.snapshot()||emptyMcpState(),memory:this.memory?.snapshot()||emptyMemoryState(),runtimePreferences:this.ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),catalog:this.community?.snapshot()||emptyCatalogState(),selectedProviderId:this.ports.profiles.document.selectedId,language:this.ports.language?.()||'default',appearance:this.ports.appearance?.snapshot()||defaultAppearance(),paneMutation:this.paneMutation,paneGroups:this.paneGroups(summaries),mutation:this.mutation,routes: this.navigation.routes, ready: this.ready, initialLoadFailed:this.initialLoadStarted&&!this.ready&&!this.busy, busy: this.busy, error: this.error, screen: this.navigation.screen, drawer: this.navigation.drawer, sheet: this.navigation.sheet, localPanel:this.navigation.localPanel, linePages:this.navigation.linePages.snapshot(),
       conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
@@ -412,6 +413,7 @@ export class FoundationController {
   }
   async initialize(): Promise<void> {
     await this.action(async () => {
+      this.initialLoadStarted=true;
       await this.ports.load();
       await this.ports.voicePreferences?.load().catch(()=>{});
       if (!this.ports.chats.selectedId) await this.ports.chats.create(this.ports.profiles.document.selectedId, 'chat');
@@ -1168,7 +1170,7 @@ export class FoundationController {
     return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
   }
   async requestMessageMutation(messageId:string,kind:'delete'|'regenerate'):Promise<void>{
-    if(this.localSelection.active())return;
+    if(this.localSelection.active()||this.mutation||this.paneMutation)return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
     this.mutation=this.revisionTarget(id,messageId,kind);this.changed();
     if(this.mutation?.kind==='regenerate'&&this.mutation.laterTurns===0)await this.confirmMessageMutation();

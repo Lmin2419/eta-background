@@ -95,6 +95,18 @@
     {
       "name": "pang_trial_copy_failed",
       "value": "Copy failed, please try again"
+    },
+    {
+      "name": "pang_report_preview",
+      "value": "Preview"
+    },
+    {
+      "name": "pang_report_title",
+      "value": "PANG trial %1$s"
+    },
+    {
+      "name": "pang_report_system",
+      "value": "System %1$s (API %2$s)"
     }
   ]
 }

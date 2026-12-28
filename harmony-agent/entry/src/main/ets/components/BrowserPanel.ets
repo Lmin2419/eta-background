@@ -1,6 +1,7 @@
 // Embedded ArkWeb counterpart of the PANG browser. Only site origins are saved.
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
+import { BrowserNavigation } from '../core/eta/browser/browserPanelState';
 import { BrowserHost } from '../platform/BrowserHost';
 import { browserAddress,rememberSite } from '../core/pang/tools/chatBrowser';
 import { TypedText } from '../core/eta/typedText';
@@ -14,11 +15,11 @@ export struct BrowserPanel {
   @State private failed:boolean=false;
   @State private loading:boolean=false;
   private typed:TypedText=new TypedText();
-  private host:BrowserHost=BrowserHost.instance;
+  private host:BrowserHost=new BrowserHost();
+  private navigation:BrowserNavigation=new BrowserNavigation();
   private store:preferences.Preferences|undefined;
   aboutToAppear():void{
-    this.host.owner=this.chatId;
-    this.host.enabled=true;
+    this.host.activate(this.chatId);
     try{
       this.store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
       const sites=JSON.parse(String(this.store.getSync('origins','[]'))) as string[];
@@ -26,8 +27,7 @@ export struct BrowserPanel {
     }catch(_){this.tabs=[];}
   }
   aboutToDisappear():void{
-    this.host.release(this.chatId);this.host.enabled=false;this.host.attached=false;
-    this.host.invalidate();
+    this.host.release(this.chatId);
   }
   private open(text:string):void{
     try{
@@ -38,9 +38,11 @@ export struct BrowserPanel {
     }catch(_){this.failed=true;}
   }
   private loaded(url:string):void{
-    this.loading=false;
-    if(url==='about:blank'||!url)return;
+    if(!this.host.ready()||!url)return;
     try{
+      if(!this.navigation.end(url,this.host.controller.getUrl()))return;
+      this.loading=false;
+      if(url==='about:blank')return;
       this.url=browserAddress(url);
       this.tabs=rememberSite(this.tabs,url);
       this.store?.putSync('origins',JSON.stringify(this.tabs));
@@ -50,7 +52,7 @@ export struct BrowserPanel {
   @Builder private icon(symbol:Resource,title:Resource,key:string,action:()=>void){
     Button({type:ButtonType.Normal}){
       Image(symbol).width(20).height(20).fillColor($r('app.color.pang_text_primary'))
-    }.width(40).height(40).padding(0).id(key).accessibilityText(title).onClick(action)
+    }.width(48).height(48).padding(0).id(key).accessibilityText(title).onClick(action)
       .backgroundColor($r('app.color.eta_transparent'))
   }
   build(){
@@ -62,7 +64,7 @@ export struct BrowserPanel {
         TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
           .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);})
           .onSubmit(()=>this.open(this.url))
-        Button($r('app.string.action_open')).id('browser-open').onClick(()=>this.open(this.url))
+        Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').onClick(()=>this.open(this.url))
         this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
           this.host.invalidate();this.host.controller.refresh();
         })
@@ -71,7 +73,7 @@ export struct BrowserPanel {
       if(this.tabs.length){
         Scroll(){Row({space:6}){
           ForEach(this.tabs,(tab:string)=>{
-            Button(tab.slice(8,38)).fontSize(12).height(28).onClick(()=>this.open(tab))
+            Button(tab.replace(/^https?:\/\//i,'')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48,maxWidth:240}).fontSize(12).accessibilityText(tab).onClick(()=>this.open(tab))
           },(tab:string)=>tab)
         }}.scrollable(ScrollDirection.Horizontal).width('100%')
       }
@@ -80,7 +82,15 @@ export struct BrowserPanel {
       Web({src:'about:blank',controller:this.host.controller}).javaScriptAccess(true).fileAccess(false)
         .domStorageAccess(true).mixedMode(MixedMode.None).layoutWeight(1).width('100%')
         .onAppear(()=>{this.host.attached=true;}).onDisAppear(()=>{this.host.attached=false;this.host.invalidate();})
-        .onPageBegin(()=>{this.loading=true;this.host.invalidate();})
+        .onAreaChange((_previous:Area,current:Area)=>{
+          this.host.setViewport(this.getUIContext().vp2px(Number(current.width)),this.getUIContext().vp2px(Number(current.height)));
+        })
+        .onPageBegin((event)=>{
+          if(this.host.ready()){
+            this.navigation.begin(event?.url||'');
+            this.loading=true;this.host.invalidate();
+          }
+        })
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch(()=>this.host.invalidate())
         // Some ArkWeb runtimes expose only the API 8 callback. Apply the same

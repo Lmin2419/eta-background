@@ -338,7 +338,18 @@ export struct PangSettingsHome {
         EtaPreferenceGroupTitle({title:this.categoryLabel(category.key)})
         EtaPreferenceGroup({content:()=>{this.sectionRows(category.sections.flatMap(group=>group.rows))}})
       },(category:PangSettingsCategory)=>category.key+':'+category.sections.map(group=>group.rows.join('/')).join('|'))
-      if(this.filtered().length===0){Text($r('app.string.hub_settings_search_empty')).fontColor($r('app.color.pang_text_secondary')).width('100%').textAlign(TextAlign.Center).padding(G.Xl)}
+      if(this.filtered().length===0){
+        // SettingsScreen.kt and ListEmptyState.kt @ bc970716, quiet pose.
+        Column(){
+          Image($r('app.media.pang_paw')).width(S.Dp56).height(S.Dp56).objectFit(ImageFit.Contain).accessibilityLevel('no')
+          Text($r('app.string.hub_settings_search_empty')).fontSize(T.Headline).fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).margin({top:S.Dp16})
+          Button($r('app.string.eta_clear_search')).id('pang-settings-clear-empty')
+            .accessibilityText($r('app.string.eta_clear_search')).constraintSize({minHeight:S.Dp48})
+            .backgroundColor($r('app.color.pang_control_fill')).fontColor($r('app.color.pang_text_primary'))
+            .margin({top:S.Dp20}).onClick(()=>{this.query='';})
+        }.width('100%').padding({top:S.Dp32,bottom:S.Dp32,left:S.Dp24,right:S.Dp24})
+      }
     }
   }
   @Builder private body(){
@@ -347,5 +358,5 @@ export struct PangSettingsHome {
       else {ForEach(this.categoryRows(this.current()),(category:PangSettingsCategory)=>{this.categorySections(category)},(category:PangSettingsCategory)=>category.key)}
     }.width('100%').onAreaChange((_old,area)=>{const next=Number(area.width);if(Number.isFinite(next)&&next>0&&next!==this.contentWidth)this.contentWidth=next;})
   }
-  build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.ui_set_up_7debf9'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
+  build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.action_settings'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
 }

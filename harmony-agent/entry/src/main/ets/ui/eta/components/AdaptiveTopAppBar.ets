@@ -1,8 +1,9 @@
-// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AdaptiveTopAppBar.kt @ 3b1794d.
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AdaptiveTopAppBar.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-// Layout and title transition also ported from Miuix 0.9.4 TopAppBar.kt @ 39c40f9 (Apache-2.0).
-import { curves } from '@kit.ArkUI';
-import { MiuixTopBarDefaults as T, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
+import { PangTypography as F } from '../../../core/eta/pangTokens';
+import { titleCollapse, smallTitleOpacity, largeTitleOpacity } from '../../../core/eta/adaptivePageLayout';
 import { EmptyEtaSlot } from './EtaCard';
 
 @Component
@@ -15,42 +16,47 @@ export struct AdaptiveTopAppBar {
   @BuilderParam navigationIcon: () => void = EmptyEtaSlot;
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam bottomContent: () => void = EmptyEtaSlot;
-  @State private expansion: number = F.Title1;
-  @State private navigationWidth: number = S.Dp0;
-  @State private actionsWidth: number = S.Dp0;
-  private fraction(): number { return this.expansion > 0 ? Math.min(1, Math.max(0, this.scrollOffset / this.expansion)) : 0; }
-  private smallVisible(): boolean { return this.wide || this.compact || this.fraction() * T.TitleFadeMultiplier >= 1; }
+  @State private expansion: number = F.LargeTitleLineHeight + T.LargeTitleTopPadding + T.LargeTitleBottomPadding;
+  private fraction(): number { return titleCollapse(this.scrollOffset, this.expansion, this.wide || this.compact); }
+  private scaleFactor(): number { return 1 - 0.14 * this.fraction(); }
+  @Builder private line() {
+    Divider().strokeWidth(0.5).color($r('app.color.pang_outline')).width('100%')
+      .opacity(this.scrollOffset > 0 ? 1 : 0).animation({ duration:T.LineDuration })
+      .hitTestBehavior(HitTestMode.None)
+  }
   build() {
     Column() {
       Stack({ alignContent: Alignment.TopStart }) {
         Row() {
           Row() { this.navigationIcon() }.padding({ left: T.NavigationIconPadding })
-            .onAreaChange((_old, area) => { this.navigationWidth = Number(area.width); })
-          Blank()
+          Text(this.title).fontSize(F.Headline).fontWeight(600).maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.pang_text_primary'))
+            .textAlign(TextAlign.Center).layoutWeight(1).padding({ left: S.Dp8, right: S.Dp8 })
+            .opacity(smallTitleOpacity(this.fraction()))
+            .translate({ y: (1 - smallTitleOpacity(this.fraction())) * T.SmallTitleTranslation })
+            .accessibilityLevel(this.fraction() >= 1 / 3 ? 'yes' : 'no')
+            .hitTestBehavior(HitTestMode.None)
           Row() { this.actions() }.padding({ right: T.ActionIconPadding })
-            .onAreaChange((_old, area) => { this.actionsWidth = Number(area.width); })
+            .constraintSize({ minWidth: T.CollapsedHeight, maxWidth: '45%' }).justifyContent(FlexAlign.End)
         }.width('100%').height(T.CollapsedHeight)
-        Text(this.title).fontSize(F.Title3).fontWeight(FontWeight.Medium).maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.miuix_on_background'))
-          .textAlign(TextAlign.Center).width('100%').height(T.SmallTopAppBarCenterHeight)
-          .padding({ left: Math.max(this.navigationWidth, this.actionsWidth) + T.TitlePadding,
-            right: Math.max(this.navigationWidth, this.actionsWidth) + T.TitlePadding })
-          .opacity(this.smallVisible() ? 1 : 0)
-          .translate({ y: this.smallVisible() ? S.Dp0 : T.SmallTitleTranslation })
-          .animation({ curve: curves.springMotion(this.smallVisible() ? T.TitleShowResponse : T.TitleHideResponse, T.TitleDamping) })
-          .hitTestBehavior(HitTestMode.None)
         if (!this.wide && !this.compact) {
-          Text(this.title).fontSize(F.Title1).fontWeight(FontWeight.Normal)
-            .fontColor($r('app.color.miuix_on_background')).width('100%')
-            .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding })
-            .opacity(1 - Math.min(1, this.fraction() * T.TitleFadeMultiplier))
+          Text(this.title).fontSize(F.LargeTitle).lineHeight(F.LargeTitleLineHeight + 'fp').fontWeight(600)
+            .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+            .fontColor($r('app.color.pang_text_primary')).width('100%')
+            .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding,
+              top: T.LargeTitleTopPadding, bottom: T.LargeTitleBottomPadding })
+            .opacity(largeTitleOpacity(this.fraction()))
+            .scale({ x: this.scaleFactor(), y: this.scaleFactor(), centerX: '0%', centerY: '100%' })
             .translate({ y: T.CollapsedHeight - this.expansion * this.fraction() })
-            .onAreaChange((_old, area) => { this.expansion = Number(area.height); })
+            .onAreaChange((_old, area) => {
+              const h = Number(area.height);
+              if (h > 0 && this.scrollOffset <= 0 && h !== this.expansion) this.expansion = h;
+            })
+            .accessibilityLevel(this.fraction() < 1 / 3 ? 'yes' : 'no')
             .hitTestBehavior(HitTestMode.None)
         }
-      }.width('100%').height(T.CollapsedHeight + ((this.wide || this.compact) ? S.Dp0 : this.expansion * (1 - this.fraction())) + T.LargeTitleBottomPadding)
-        .clip(true)
+      }.width('100%').height(T.CollapsedHeight + this.expansion * (1 - this.fraction())).clip(true)
       this.bottomContent()
-    }.width('100%')
+    }.width('100%').overlay(this.line(), {align: Alignment.Bottom})
   }
 }

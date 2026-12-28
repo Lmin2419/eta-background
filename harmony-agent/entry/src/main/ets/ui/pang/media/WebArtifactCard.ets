@@ -1,11 +1,11 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/artifact/{ArtifactCard,ArtifactWebActivity}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { EtaTextButton } from '../../eta/components/EtaControls';
 import { util } from '@kit.ArkTS';
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
-import { CARD_POLICY, LocalCardDocument, cardPage, externalCardLink, webArtifact } from '../../../core/pang/media/webArtifact';
+import { CARD_POLICY, LocalCardDocument, cardPage, externalCardLink, readOnlyCardPage, webArtifact } from '../../../core/pang/media/webArtifact';
 import { PangShapes as R, PangTypography as T, PangSpacing as S } from '../../../core/eta/pangTokens';
+import { PangCodeCopyButton } from '../chat/PangCodeCopyButton';
 import { EmptyEtaSlot } from '../../eta/components/EtaCard';
 
 @Component
@@ -17,13 +17,24 @@ struct LocalArtifactWeb {
   private processToken:string=util.generateRandomUUID();
   private document:LocalCardDocument|undefined=undefined;
   private page:string='';
+  private interactive:boolean=false;
+  // The Linux preview component implements the base Web API but omits e.g.
+  // Web.blockNetwork. Never load the active document on such an engine.
+  private supportsIsolation():boolean{
+    const component:Object=Web;
+    const methods=component as WebAttribute;
+    return typeof methods.blockNetwork==='function'&&typeof methods.onLoadIntercept==='function'&&
+      typeof methods.onInterceptRequest==='function'&&typeof methods.onScreenCaptureRequest==='function'&&
+      typeof methods.enableNativeEmbedMode==='function'&&typeof methods.onRenderProcessNotResponding==='function';
+  }
   private alive:boolean=false;
   private pending:string='';
 
   aboutToAppear():void{
     this.alive=true;
     try{
-      this.page=cardPage(this.language,this.body);
+      this.interactive=this.supportsIsolation();
+      this.page=this.interactive?cardPage(this.language,this.body):readOnlyCardPage(this.language,this.body);
       const bytes=new util.TextEncoder().encodeInto(this.page);
       this.document=new LocalCardDocument(new util.Base64Helper().encodeToStringSync(bytes));
     }catch(_){this.stop();}
@@ -74,7 +85,28 @@ struct LocalArtifactWeb {
   }
   build(){
     Column(){
-      if(this.document){
+      if(this.document&&!this.interactive){
+        Row({space:S.Md}){
+          Text($r('app.string.tool_browser_preview')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+          Text($r('app.string.status_unsupported')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).layoutWeight(1)
+          PangCodeCopyButton({text:this.body,started:true})
+        }.width('100%').padding({left:S.Md,right:S.Md}).id('artifact-view-only')
+        // Some hosts expose a Web node without a rendering engine. The
+        // original source remains readable and selectable independently.
+        Scroll(){
+          Text(this.body).fontSize(T.Mono).fontFamily('monospace').lineHeight(T.MonoLineHeight)
+            .fontColor($r('app.color.pang_text_primary')).copyOption(CopyOptions.LocalDevice)
+            .width('100%').padding(S.Md).id('artifact-read-only-source')
+        }.width('100%').layoutWeight(2).align(Alignment.TopStart).backgroundColor($r('app.color.pang_surface_sunken'))
+        Web({src:this.document.url,controller:this.controller,incognitoMode:true,sharedRenderProcessToken:this.processToken})
+          .id('artifact-preview-web').width('100%').layoutWeight(1)
+          .javaScriptAccess(false).fileAccess(false).domStorageAccess(false).mixedMode(MixedMode.None)
+          .onUrlLoadIntercept((event)=>{
+            const data=event?.data;
+            const url=typeof data==='string'?data:data?.getRequestUrl()||'';
+            return !this.alive||url!==this.document?.url;
+          })
+      }else if(this.document){
         Web({src:this.document.url,controller:this.controller,incognitoMode:true,sharedRenderProcessToken:this.processToken})
           .id('artifact-preview-web').width('100%').height('100%').javaScriptAccess(true).blockNetwork(true).fileAccess(false)
           .databaseAccess(false).domStorageAccess(false).onlineImageAccess(false).geolocationAccess(false)
@@ -119,10 +151,14 @@ export struct WebArtifactCard {
       Row({space:S.Md}){
         Text(this.title()).layoutWeight(1).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
           .maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
-        EtaTextButton({text:$r('app.string.artifact_close'),controlId:'artifact-close',onAction:()=>{this.visible=false;}})
+        Button($r('app.string.artifact_close')).height(S.MinTouchTarget)
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+          .onClick(()=>{this.visible=false;}).id('artifact-close')
       }.width('100%').padding(S.Md)
       if(this.stopped){
-        EtaTextButton({text:$r('app.string.artifact_retry'),onAction:()=>{this.stopped=false;}})
+        Button($r('app.string.artifact_retry')).constraintSize({minHeight:S.MinTouchTarget})
+          .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
+          .onClick(()=>{this.stopped=false;})
       }else{
         LocalArtifactWeb({body:this.body,language:this.language,failed:()=>{this.stopped=true;}}).layoutWeight(1)
       }
@@ -135,7 +171,7 @@ export struct WebArtifactCard {
       Text(this.label()).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
       Row({space:S.Md}){
         Button($r('app.string.artifact_open')).height(S.MinTouchTarget).id('artifact-open')
-          .fontSize(T.Callout).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
+          .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
           .onClick(()=>{this.stopped=false;this.visible=true;})
           .bindContentCover(this.visible,this.viewer,{enableSafeArea:true,onDisappear:()=>{this.visible=false;}})
         Button(this.expanded?$r('app.string.artifact_hide'):$r('app.string.artifact_source'))

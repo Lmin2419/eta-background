@@ -1,5 +1,7 @@
 // Ported from data/model/WebToolsSettings.kt and agent/web/ConfigurableWebBackends.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import {prefix} from '../../eta/web/webPageContent';
+import {configuredSearch} from '../../eta/web/configuredSearch';
 import { ProfileStorage, SecretStorage } from '../../profiles';
 import { HttpTransport } from '../../model';
 import { RunControl, ToolResult } from '../../types';
@@ -114,6 +116,7 @@ function resolve(root:unknown,path:string):unknown{
   return node;
 }
 export async function remoteWeb(http:HttpTransport,settings:ToolSettings,kind:'search'|'fetch',value:string,count:number,control:RunControl):Promise<ToolResult>{
+  const original=value;
   const search=kind==='search',deep=settings[kind].backend==='deepseek';
   const e=deep?endpoint(search):settings[kind];
   const key=deep?settings.deepKey:e.key;
@@ -121,7 +124,7 @@ export async function remoteWeb(http:HttpTransport,settings:ToolSettings,kind:'s
   if(deep){
     const base=settings.deepUrl.replace(/\/+$/,'');
     url=base.endsWith('/tools/'+kind)?base:base+(/\/tools$/.test(base)?'/':base.endsWith('/v1')?'/tools/':'/v1/tools/')+kind;
-    if(search)value=Array.from(value).slice(0,128).join('');
+    if(search)value=prefix(value.trim(),128);
   }else{
     const marked=/{{(query|url)}}/.test(url);
     url=url.replace(/{{(query|url|count)}}/g,(_,k)=>k==='count'?String(count):encodeURIComponent(value));
@@ -131,16 +134,24 @@ export async function remoteWeb(http:HttpTransport,settings:ToolSettings,kind:'s
   try{
     const raw=e.method==='GET'?await http.get!(url,h):await http.post(url,h,deep&&search?JSON.stringify({query:value,count,need_content:false}):renderBody(e,value,count));
     control.check();
-    if(raw.length>2000000)throw Error('LIMIT');
+    if(raw.length>2*1024*1024)throw Error('LIMIT');
     const root:unknown=JSON.parse(raw);
     const result=resolve(root,e.path);
-    const clean=(v:unknown,n:number)=>typeof v==='string'?redactSecrets(v,Object.values(h).concat(key).filter(Boolean)).slice(0,n):'';
+    const secretValues=Object.values(h).concat(key).filter(Boolean);
+    const clean=(v:unknown)=>typeof v==='string'?redactSecrets(v,secretValues):'';
     if(!search){
-      const text=clean(result,24000);if(!text)throw Error('CONTENT');
-      return {ok:true,data:{url:value,title:clean(resolve(root,e.title),300),text}};
+      const text=clean(result);if(!text.trim())throw Error('CONTENT');
+      const title=clean(resolve(root,e.title)).trim();
+      return {ok:true,data:{url:value,title:prefix(title,512),title_truncated:title.length>512,text}};
     }
     if(!Array.isArray(result))throw Error('RESULTS');
-    const results=result.slice(0,count).map(row=>({title:clean(resolve(row,e.title),300),url:clean(resolve(row,e.link),2048),content:clean(resolve(row,e.snippet),1500)}));
-    return {ok:true,data:{query:value,results}};
-  }catch(_){control.check();return {ok:false,code:'WEB_SERVICE_ERROR',message:'网页服务请求失败，请检查地址、凭据与返回字段'};}
+    return configuredSearch(result,e,(row,path)=>{
+      const item=resolve(row,path);
+      return typeof item==='number'?String(item):clean(item).trim();
+    },deep?'deepseek':'custom',value,count,value!==original,control);
+  }catch(error){
+    control.check();
+    if(search&&error instanceof Error&&/\bHTTP (401|403)\b/.test(error.message))return {ok:false,code:'SEARCH_AUTH_FAILED',message:'请检查搜索服务凭据与授权'};
+    return {ok:false,code:'WEB_SERVICE_ERROR',message:'网页服务请求失败，请检查地址、凭据与返回字段'};
+  }
 }

@@ -77,12 +77,14 @@ export function search(tools:RunTool[],args:JsonObject):JsonObject {
     if(t.tool.title)entry.title=t.tool.title;
     if(t.tool.description)entry.description=bounded(t.tool.description,1024);
     if(t.tool.readOnlyHint!==null)entry.read_only=t.tool.readOnlyHint;
-    if(args.include_schema!==false){
-      entry.input_schema=schema(t.tool);
-      if(utf8Size(JSON.stringify(entry))>32768){delete entry.input_schema;entry.schema_omitted=true;}
+    if(args.include_schema!==false)entry.input_schema=schema(t.tool);
+    let bytes=utf8Size(JSON.stringify(entry));
+    if(entries.length&&used+bytes>49152){truncated=true;break;}
+    if(args.include_schema!==false&&bytes>32768){
+      delete entry.input_schema;entry.schema_omitted=true;
+      bytes=utf8Size(JSON.stringify(entry));
     }
-    used+=utf8Size(JSON.stringify(entry));
-    if(entries.length&&used>49152){truncated=true;break;}
+    used+=bytes;
     entries.push(entry);
   }
   const next=offset+entries.length;

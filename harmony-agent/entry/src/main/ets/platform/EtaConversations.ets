@@ -2,7 +2,7 @@
 // ConversationTimeLabels.kt, ConversationMarkdownExporter.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
-import { i18n, intl } from '@kit.LocalizationKit';
+import { i18n } from '@kit.LocalizationKit';
 import { picker, fileIo } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { CalendarDate, ConversationDateFormat, DrawerDateCache } from '../core/eta/conversationTimeLabels';
@@ -17,12 +17,12 @@ class HarmonyConversationDates implements ConversationDateFormat {
   }
   format(timestamp:number,pattern:string,locale:string,timeZone:string):string {
     const date=new Date(timestamp);
-    if(pattern==='HH:mm'||pattern==='h:mm a')return new intl.DateTimeFormat(locale,{hour:pattern==='HH:mm'?'2-digit':'numeric',minute:'2-digit',hour12:pattern==='h:mm a',timeZone}).format(date);
-    if(pattern==='EEE')return new intl.DateTimeFormat(locale,{weekday:'short',timeZone}).format(date);
+    if(pattern==='HH:mm'||pattern==='h:mm a')return new Intl.DateTimeFormat(locale,{hour:pattern==='HH:mm'?'2-digit':'numeric',minute:'2-digit',hour12:pattern==='h:mm a',timeZone}).format(date);
+    if(pattern==='EEE')return new Intl.DateTimeFormat(locale,{weekday:'short',timeZone}).format(date);
     if(pattern!=='MMM d'){const d=this.calendarDate(timestamp,timeZone);return pattern.replace('M',String(d.month)).replace('d',String(d.day));}
-    return new intl.DateTimeFormat(locale,{month:'short',day:'numeric',timeZone}).format(date);
+    return new Intl.DateTimeFormat(locale,{month:'short',day:'numeric',timeZone}).format(date);
   }
-  mediumDate(timestamp:number,locale:string,timeZone:string):string{return new intl.DateTimeFormat(locale,{year:'numeric',month:'short',day:'numeric',timeZone}).format(new Date(timestamp));}
+  mediumDate(timestamp:number,locale:string,timeZone:string):string{return new Intl.DateTimeFormat(locale,{year:'numeric',month:'short',day:'numeric',timeZone}).format(new Date(timestamp));}
 }
 export class EtaConversations {
   private dates:DrawerDateCache=new DrawerDateCache(new HarmonyConversationDates());
@@ -30,7 +30,7 @@ export class EtaConversations {
   constructor(context:common.UIAbilityContext){this.context=context;}
   private string(resource:Resource):string{return this.context.resourceManager.getStringSync(resource.id);}
   dateContext():PaneDateContext{
-    const locale=i18n.System.getSystemLocale(),timeZone=i18n.getTimeZone().getID();
+    const locale=i18n.System.getSystemLocaleInstance().toString(),timeZone=i18n.getTimeZone().getID();
     return {now:Date.now(),locale,timeZone,use24HourClock:i18n.System.is24HourClock(),yesterdayLabel:this.string($r('app.string.time_yesterday')),recentLabel:this.string($r('app.string.time_recent')),formatter:this.dates.begin(locale,timeZone)};
   }
   fileName(title:string):string{return ConversationMarkdownExporter.defaultFileName(title,this.string($r('app.string.conversation_export_default_name')));}

@@ -50,3 +50,21 @@ test('denied permission and manual dismissal do not recreate notifications',asyn
   assert.equal(cards.size,0);assert.equal(ledger.list()[0].state,'cancelled');
   assert.doesNotMatch(JSON.stringify(ledger.list()),/private payload/);
 });
+
+test('first reply can offer notifications once without granting permission or overwriting a rapid opt-in',async()=>{
+  const f=fixture();
+  const {notices}=await f.reopen();
+  assert.equal(notices.takeOffer(),true);
+  assert.equal(notices.takeOffer(),false);
+  await notices.flush();
+  const again=await f.reopen();
+  assert.equal(again.notices.enabled,false);
+  assert.equal(again.notices.takeOffer(),false);
+  const fresh=fixture();
+  const start=(await fresh.reopen()).notices;
+  assert.equal(start.takeOffer(),true);
+  await start.toggle();
+  const after=(await fresh.reopen()).notices;
+  assert.equal(after.enabled,true);
+  assert.equal(after.takeOffer(),false);
+});

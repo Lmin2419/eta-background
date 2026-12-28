@@ -23,8 +23,10 @@ npm run test:ui -- tests/ui/02-drawer.json            # 单个场景
    - 补库别名：`libhilog.so`、`libshared_libz.so`、各组件的 `lib*.z.so`；
    - 网络库换成系统 libcurl：在覆盖目录中完成，保留 SDK 原有目录结构（`bin/` 旁边需要 `resources/`）；
    - 审计库 `audit.so`：让三个各自带有 `EventRunner` 的库绑定自己的实现，地址从 ELF 符号表自动生成；
-   - 路径补丁 `preview_paths.so`：给页面路径补上模块前缀。
+   - 兼容库 `preview_paths.so` 给页面路径补上模块前缀，查询 CapsLock、NumLock 时在输入线程复用 X11 连接并在线程退出时关闭。
 3. **场景驱动**（`uitest.py`）：通过预览器的命令通道发送点击（`MousePress/MouseRelease`）、按键（`KeyPress`）、读取控件树（`inspector`），通过 WebSocket 接收画面帧。
+
+旧环境先运行 `bash scripts/ui-preview/setup.sh` 重建兼容库。API 26 的 Linux 预览器每次读取锁定键指示灯都会打开 X11 连接且不关闭。用默认 Xvfb 启动 `tests/pang/chat/68-pang-key-release.json`，只点首页输入框，连续输入四遍小写字母表就能复现。原版的预览器日志出现 `Maximum number of clients reached`，第 65 个字符附近开始变成大写，`51-pang-queue` 第 20 步也因此读错。兼容库仍用 XKB 读取实际指示灯状态。回归场景逐字核对输入，再按 End 并输入含 Shift 的标点，确认输入没有串键。
 
 ## 场景文件（`tests/ui/*.json`）
 

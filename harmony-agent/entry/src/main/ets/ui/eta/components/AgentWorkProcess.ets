@@ -14,6 +14,12 @@ import { recordedThinkingCount } from '../../../core/pang/chat/recordedThinking'
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentWorkProcess.kt @ bc970716.
 function androidToolName(name:string):string {
   switch(name){
+    case 'browser_input':
+    case 'browser_click':
+    case 'browser_open':
+    case 'browser_snapshot':
+    case 'browser_read':return 'browser_use';
+    case 'generate_image':return 'image_generation';
     case 'web_fetch':return 'fetch_url';
     case 'system_status':return 'device_status';
     case 'calendar_draft':return 'search_calendar_events';
@@ -29,6 +35,11 @@ function workToolLabel(name:string):ResourceStr {
   switch(name){
     case 'character_memory_get':return $r('app.string.ui_misc_tool_character_memory_get');
     case 'character_memory_write':return $r('app.string.ui_misc_tool_character_memory_write');
+    case 'set_reminder':return $r('app.string.port_reminder_create');
+    case 'list_reminders':return $r('app.string.port_reminder_list');
+    case 'cancel_reminder':return $r('app.string.port_reminder_cancel');
+    case 'generate_image':return $r('app.string.image_gen_settings_title');
+    case 'subagent':return $r('app.string.ui_misc_route_subagents');
     case 'time_now':return $r('app.string.time_now');
     case 'file_delete':return $r('app.string.action_delete');
     case 'calendar_draft':return $r('app.string.tool_ui_calendar_events_970349');
@@ -61,7 +72,10 @@ struct ToolActivityRow {
   private details():boolean {return !!this.tool.command||!!this.tool.resultSummary&&this.tool.resultSummary.trim()!==outcomeLine(this.tool);}
   build(){Column(){Row(){Column(){Text(this.tool.argumentsSummary||workToolLabel(this.tool.toolName)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'));if(outcomeLine(this.tool)){Text(outcomeLine(this.tool)||'').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}else if(localTimeStatus(this.tool)){Text(localTimeStatus(this.tool)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))}}.layoutWeight(1).alignItems(HorizontalAlign.Start)
     if(this.details()){Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))}
-  }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({top:S.Dp6,bottom:S.Dp6,right:S.Dp8}).onClick(()=>{if(this.details())this.expanded=!this.expanded;})
+  }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp6,bottom:S.Dp6,right:S.Dp8}).accessibilityGroup(true)
+      .accessibilityDescription(this.details()?
+        this.getUIContext().getHostContext()?.resourceManager.getStringSync((this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand')).id)||'':'')
+      .onClick(this.details()?()=>{this.expanded=!this.expanded;}:undefined)
     if(this.expanded){Column({space:S.Dp8}){if(this.tool.command){Column(){Row(){Text(this.tool.argumentsSummary||$r('app.string.shell_command')).fontSize(F.Footnote2).layoutWeight(1);MarkdownCopyButton({text:this.tool.command})};Scroll(){Text(this.tool.command).fontFamily(EtaFontFamilies.Normal).fontSize(F.Footnote2).copyOption(CopyOptions.LocalDevice)}.scrollable(ScrollDirection.Horizontal)}.padding(S.Dp12).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}if(this.tool.resultSummary){Text(this.tool.resultSummary).fontColor($r('app.color.miuix_on_surface_variant_summary')).fontSize(F.Footnote2).maxLines(S.Dp12).textOverflow({overflow:TextOverflow.Ellipsis}).copyOption(CopyOptions.LocalDevice).width('100%').padding({left:S.Dp12,right:S.Dp12,top:S.Dp10,bottom:S.Dp10}).backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp10)}}.width('100%').alignItems(HorizontalAlign.Start).padding({top:S.Dp2,bottom:S.Dp8,right:S.Dp4})}
   }.width('100%')}
 }
@@ -78,14 +92,16 @@ struct ToolGroupRow {
     else if(this.group.failedCount>0){Text($r('app.plural.work_summary_failed',this.group.failedCount,this.group.failedCount)).fontSize(F.Footnote2).fontColor($r('app.color.miuix_error'))}
   }.layoutWeight(1).alignItems(HorizontalAlign.Start)
     Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.eta_message_chevron'))
-  }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({top:S.Dp6,bottom:S.Dp6}).onClick(()=>{this.expanded=!this.expanded;})
+  }.width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp6,bottom:S.Dp6}).accessibilityGroup(true)
+      .accessibilityDescription(this.expanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
+      .onClick(()=>{this.expanded=!this.expanded;})
     if(this.expanded){Column(){ForEach(this.calls,(slot:ToolCallSlot)=>{ToolCallView({slot})},(slot:ToolCallSlot)=>slot.value.id)}.padding({bottom:S.Dp4})}
   }.width('100%')}
 }
 @Component
 struct ToolCallView {
   @ObjectLink slot:ToolCallSlot;
-  build(){Row(){Circle().width(S.Dp5).height(S.Dp5).fill(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
+  build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
 }
 @Component
 struct WorkStepView {
@@ -101,7 +117,7 @@ struct WorkStepView {
   build(){
       Row(){Stack({alignContent:Alignment.Top}){
         if(!this.slot.last){Divider().vertical(true).strokeWidth(S.Dp1).color($r('app.color.eta_markdown_divider')).height('100%')}
-        Stack(){Image(this.slot.value.kind==='single'&&this.slot.value.message.kind==='thinking'?$r('app.media.ic_rounded_lightbulb'):this.slot.value.kind==='group'?workIcon(this.slot.value.toolName):this.slot.value.message.kind==='tool'?workIcon(this.slot.value.message.toolName):$r('app.media.ic_rounded_build')).width(S.Dp12).height(S.Dp12).fillColor(this.failed()?$r('app.color.miuix_error'):$r('app.color.miuix_primary'))}.width(C.WorkNodeSize).height(C.WorkNodeSize).borderRadius(C.WorkNodeSize).backgroundColor($r('app.color.miuix_secondary_container')).margin({top:(C.WorkRowHeight-C.WorkNodeSize)/2})
+        Stack(){Image(this.slot.value.kind==='single'&&this.slot.value.message.kind==='thinking'?$r('app.media.ic_rounded_lightbulb'):this.slot.value.kind==='group'?workIcon(this.slot.value.toolName):this.slot.value.message.kind==='tool'?workIcon(this.slot.value.message.toolName):$r('app.media.ic_rounded_build')).width(S.Dp12).height(S.Dp12).fillColor(this.failed()?$r('app.color.miuix_error'):$r('app.color.miuix_primary'))}.width(C.WorkNodeSize).height(C.WorkNodeSize).borderRadius(C.WorkNodeSize).backgroundColor($r('app.color.miuix_secondary_container')).margin({top:(S.Dp48-C.WorkNodeSize)/2})
       }.width(C.WorkGutterWidth).alignSelf(ItemAlign.Stretch).margin({right:C.WorkGutterGap})
       Column(){this.content()}.layoutWeight(1)
       }.width('100%').alignItems(VerticalAlign.Top)
@@ -177,7 +193,7 @@ export struct AgentWorkProcess {
         }.fontSize(F.Footnote1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       }else if(this.active){Text($r('app.string.completion_thinking')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)}else{this.completedSummary()}
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
-    }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
+    }.width('100%').constraintSize({minHeight:S.Dp48}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
     if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
   }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp2,bottom:S.Dp2})}
 }

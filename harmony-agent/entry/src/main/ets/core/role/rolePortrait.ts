@@ -11,7 +11,7 @@ export async function discardPortrait(shelf:AttachmentShelf|undefined,id:string,
 }
 export async function duplicatePortrait(repository:PangLocalRoleRepository,shelf:AttachmentShelf|undefined,
   record:LocalRole,name:string,id:string):Promise<LocalRoleWriteResult>{
-  if(!record.avatarKey)return repository.duplicate(record,name);
+  if(!record.avatarKey)return repository.duplicate(record,name,id);
   const uri=roleThumbnail(shelf,record.id,record.avatarKey);
   if(!shelf?.receive||!uri||!id||id===record.id)throw Error('portrait unavailable');
   const keys=await shelf.receive('role_'+id,[{uri,image:true}]);

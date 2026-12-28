@@ -1,12 +1,14 @@
 // Harmony adapter for ui/app/ExecutionNotificationPermission.kt @ bc97071.
 import { FoundationController, ShellState, emptyShellState } from '../../core/foundation/controller';
-import { EtaComponentSizes as S, EtaControlDefaults as C, MiuixFontSizes as F } from '../../core/eta/tokens';
+import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../core/eta/tokens';
 
 @Component
 export struct PangLocalChatNotice {
   @Prop preview: boolean = false;
   @Prop @Watch('sync') shell: ShellState = emptyShellState();
   controller: FoundationController | undefined = undefined;
+  @State private visible:boolean=false;
+  private previewOffered:boolean=false;
   @State private optedIn:boolean=false;
   @State private working:boolean=false;
   @State private failed:boolean=false;
@@ -16,6 +18,11 @@ export struct PangLocalChatNotice {
     this.optedIn=notices?.enabled===true;
     this.working=notices?.busy===true;
     this.failed=notices?.failed===true;
+    if(!this.shell.chat.active){this.visible=false;return;}
+    if(!this.visible&&this.shell.screen==='chat'&&!this.shell.drawer&&this.shell.sheet==='none'){
+      this.visible=this.preview?!this.previewOffered:notices?.takeOffer()===true;
+      if(this.preview)this.previewOffered=true;
+    }
   }
   private toggle():void {
     if(this.toggleEnabled())void this.controller?.ports.chatNotifications?.toggle();
@@ -31,26 +38,24 @@ export struct PangLocalChatNotice {
     return this.optedIn?$r('app.string.pang_local_notice_accepted'):$r('app.string.pang_local_notice_off');
   }
   build() {
-    if (this.shell.screen === 'chat' && !this.shell.drawer && this.shell.sheet === 'none' &&
-        this.shell.chat.active) {
-      Column({ space: S.Dp8 }) {
-        Text(this.text()).width('100%').fontSize(F.Body2)
-          .fontColor($r('app.color.miuix_on_surface'))
-        Row({ space: S.Dp8 }) {
-          Button({ type: ButtonType.Normal }) {
-            Text(this.toggleText()).fontSize(F.Button)
-              .fontColor(this.toggleEnabled() ? $r('app.color.miuix_on_secondary_variant') :
-                $r('app.color.miuix_disabled_on_secondary_variant'))
-          }.id('pang-local-notice-toggle').accessibilityText(this.toggleText())
-            .enabled(this.toggleEnabled()).layoutWeight(1)
-            .constraintSize({ minHeight: C.ButtonMinHeight }).borderRadius(C.ButtonCornerRadius)
-            .padding({ left: C.ButtonPadding.horizontal, right: C.ButtonPadding.horizontal,
-              top: C.ButtonPadding.vertical, bottom: C.ButtonPadding.vertical })
-            .backgroundColor(this.toggleEnabled() ? $r('app.color.miuix_secondary_variant') :
-              $r('app.color.miuix_disabled_secondary_variant'))
-            .onClick(() => { if (this.toggleEnabled()) this.toggle(); })
-        }.width('100%')
-      }.width('100%').padding({ left: S.Dp16, right: S.Dp16, top: S.Dp8, bottom: S.Dp8 })
+    if (this.visible && this.shell.screen === 'chat' && !this.shell.drawer &&
+        this.shell.sheet === 'none' && this.shell.chat.active && this.shell.chat.queuedMessages.length===0) {
+      Row(){
+        Button({type:ButtonType.Normal}){
+          Text(this.preview||this.failed||this.working||this.optedIn?this.text():this.toggleText())
+            .fontSize(F.Footnote1).fontColor($r('app.color.pang_text_primary'))
+            .textAlign(TextAlign.Center).maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})
+        }.id('pang-local-notice-toggle').accessibilityText(this.toggleText())
+          .enabled(this.toggleEnabled()).layoutWeight(1).height(S.Dp48).padding({left:S.Dp4,right:S.Dp4})
+          .borderRadius(S.Dp24).backgroundColor($r('app.color.pang_surface_sunken'))
+          .onClick(()=>this.toggle())
+        Button({type:ButtonType.Normal}){
+          Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20)
+            .fillColor($r('app.color.pang_text_secondary'))
+        }.width(S.Dp48).height(S.Dp48).padding(0).backgroundColor($r('app.color.eta_transparent'))
+          .accessibilityText($r('app.string.action_cancel')).onClick(()=>{this.visible=false;})
+      }.width('54%').constraintSize({maxWidth:220}).borderRadius(S.Dp24)
+        .backgroundColor($r('app.color.pang_surface_raised'))
     }
   }
 }

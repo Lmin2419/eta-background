@@ -74,8 +74,10 @@ export struct PangTrialScreen {
     const platform = this.platform;
     if (platform === undefined) return;
     try {
-      const version = this.preview ? '预览' : bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
-      const head = ['PANG 试一试 ' + version, '系统：' + deviceInfo.osFullName + '（API ' + String(deviceInfo.sdkApiVersion) + '）'];
+      const resources = this.getUIContext().getHostContext()!.resourceManager;
+      const version = this.preview ? resources.getStringSync($r('app.string.pang_report_preview').id) : bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
+      const head = [resources.getStringSync($r('app.string.pang_report_title').id, version),
+        resources.getStringSync($r('app.string.pang_report_system').id, deviceInfo.osFullName, String(deviceInfo.sdkApiVersion))];
       await copyEtaText(head.concat(platform.phone.report(), platform.background.report()).join('\n'));
       this.copied = 'ok';
     } catch (_) { this.copied = 'bad'; }

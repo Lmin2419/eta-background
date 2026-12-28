@@ -1,7 +1,8 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentChatBody.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AgentChatMessageUi } from './model/conversation';
-export interface TimelineMessage { kind: 'message'; key: string; message: AgentChatMessageUi; }
+import { ReplyPage, ReplyPages } from './markdown/replyPages';
+export interface TimelineMessage { kind: 'message'; key: string; message: AgentChatMessageUi; page?: ReplyPage; }
 export interface TimelineWorkProcess { kind: 'work'; key: string; messages: AgentChatMessageUi[]; }
 export type AgentTimelineEntry = TimelineMessage | TimelineWorkProcess;
 export function toTimelineEntries(messages: AgentChatMessageUi[], previous: AgentTimelineEntry[] = []): AgentTimelineEntry[] {
@@ -24,4 +25,26 @@ export function toTimelineEntries(messages: AgentChatMessageUi[], previous: Agen
     else { flush(); result.push({ kind: 'message', key: message.id, message }); }
   }
   flush(); return result;
+}
+
+/** Keep selection, citations, copy, stats and mutations on the original message.
+ * Only the virtual list sees the extra keys, never storage or the paging cursor. */
+export function expandReplyPages(entries: AgentTimelineEntry[], pages: ReplyPages): AgentTimelineEntry[] {
+  const result: AgentTimelineEntry[] = [];
+  for (const entry of entries) {
+    if (entry.kind !== 'message' || entry.message.kind !== 'assistant') {
+      result.push(entry);
+      continue;
+    }
+    const parts = pages.get(entry.message.id);
+    if (!parts) {
+      result.push(entry);
+      continue;
+    }
+    for (const page of parts) {
+      const key = page.prefix ? 'reply-page:' + JSON.stringify([entry.message.id, page.start]) : entry.key;
+      result.push({ kind: 'message', key, message: entry.message, page });
+    }
+  }
+  return result;
 }

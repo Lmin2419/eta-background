@@ -3,7 +3,9 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { messagePage } from '../../../core/eta/conversationDrawer';
 import { FoundationController, ChatView, emptyShellState } from '../../../core/foundation/controller';
-import { AgentTimelineEntry, toTimelineEntries } from '../../../core/eta/agentChatTimelineEntries';
+import { MarkdownBlock } from '../../../core/eta/markdown/markdownModel';
+import { mayNeedReplyPages, ReplyPages } from '../../../core/eta/markdown/replyPages';
+import { AgentTimelineEntry, expandReplyPages, toTimelineEntries } from '../../../core/eta/agentChatTimelineEntries';
 import { AgentChatMessageUi } from '../../../core/eta/model/conversation';
 import { LengthMetrics } from '@kit.ArkUI';
 import { ChatHistoryPagingController, VisibleHistoryItem, PagingConfiguration, HistoryViewport, ChatHistoryBoundaryKey, ChatBottomSentinelKey } from '../../../core/eta/chatHistoryPaging';
@@ -29,10 +31,10 @@ class ChatDataSource implements IDataSource {
   private showTurnStats:boolean=true;
   private selection:ChatMessageSelectionView=emptyChatMessageSelection();
   private eligible=new Set<string>();private selected=new Set<string>();
-  private rowSelection(key:string):ChatSelectionRow{return {active:this.selection.active,selectable:this.eligible.has(key),selected:this.selected.has(key),pageToken:this.selection.pageToken,session:this.selection.session,conversationId:this.selection.conversationId};}
+  private rowSelection(entry:AgentTimelineEntry):ChatSelectionRow{const key=entry.kind==='message'?entry.message.id:entry.key;return {active:this.selection.active,selectable:this.eligible.has(key),selected:this.selected.has(key),pageToken:this.selection.pageToken,session:this.selection.session,conversationId:this.selection.conversationId};}
   setSelection(view:ChatMessageSelectionView):void{
     this.selection=view;this.eligible=new Set(view.eligibleIds);this.selected=new Set(view.selectedIds);
-    for(const item of this.items){const value=this.rowSelection(item.data.key),old=item.selection;
+    for(const item of this.items){const value=this.rowSelection(item.data),old=item.selection;
       if(old.active!==value.active||old.selectable!==value.selectable||old.selected!==value.selected||old.pageToken!==value.pageToken||old.session!==value.session||old.conversationId!==value.conversationId)item.selection=value;}
   }
   setTurnStatsVisibility(visible:boolean):void{
@@ -44,7 +46,20 @@ class ChatDataSource implements IDataSource {
   update(entries:AgentTimelineEntry[]):void {
     const old=new Map<string,TimelineItem>();for(const item of this.items)old.set(item.data.key,item);
     const keysChanged=this.items.length!==entries.length||entries.some((entry,index)=>this.items[index]?.data.key!==entry.key);
-    this.items=entries.map(entry=>{const item=old.get(entry.key);if(item){if(JSON.stringify(item.data)!==JSON.stringify(entry))item.data=entry;return item;}return new TimelineItem(entry,this.showTurnStats,this.rowSelection(entry.key));});
+    // A long reply can share one message across hundreds of rows. Comparing
+    // the entire message again for each page makes stream updates quadratic.
+    const changed=new Map<string,boolean>();
+    this.items=entries.map(entry=>{
+      const item=old.get(entry.key);
+      if(!item)return new TimelineItem(entry,this.showTurnStats,this.rowSelection(entry));
+      const prior=item.data;
+      if(entry.kind==='message'&&prior.kind==='message'&&(entry.page||prior.page)){
+        const id=entry.message.id;
+        if(!changed.has(id))changed.set(id,JSON.stringify(prior.message)!==JSON.stringify(entry.message));
+        if(changed.get(id)||prior.page!==entry.page)item.data=entry;
+      }else if(JSON.stringify(prior)!==JSON.stringify(entry))item.data=entry;
+      return item;
+    });
     if(keysChanged)this.listeners.forEach(listener=>listener.onDataReloaded());
   }
   registerDataChangeListener(listener:DataChangeListener):void{if(!this.listeners.includes(listener))this.listeners.push(listener);}
@@ -58,12 +73,13 @@ struct TimelineEntryView {
   @Prop actionsEnabled:boolean=true;
   @Prop retryConversationId:string='';
   store:MarkdownRenderStore|undefined=undefined;
-  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
+  build(){Column(){if(this.item.data.kind==='message'){ChatMessageItem({message:this.item.data.message,replyPage:this.item.data.page,selection:this.item.selection,actionsEnabled:this.actionsEnabled,retryConversationId:this.retryConversationId,showTurnStats:this.item.showTurnStats,controller:this.controller,store:this.store})}else{AgentWorkProcess({identity:this.item.data.key,messages:this.item.data.messages,active:this.activeWork===this.item.data.key,store:this.store}).enabled(!this.item.selection.active)}}.width('100%')}
 }
 @Component
 export struct AgentChatBody {
-  @Prop @Watch('refresh') chat:ChatView=emptyShellState().chat;
+  @Prop @Watch('chatChanged') chat:ChatView=emptyShellState().chat;
   @Prop failedRetryAllowed:boolean=false;
+  @Prop mutationPending:boolean=false;
   @Prop @Watch('updateTurnStats') showTurnStats:boolean=true;
   controller:FoundationController|undefined=undefined;
   @State private anchored:boolean=true;
@@ -71,8 +87,11 @@ export struct AgentChatBody {
   @State private activeWork:string='';
   private source:ChatDataSource=new ChatDataSource();
   private scroller:Scroller=new Scroller();
-  private store:MarkdownRenderStore=new MarkdownRenderStore(parseEtaMarkdown);
+  private pages:ReplyPages=new ReplyPages();
+  private store:MarkdownRenderStore=new MarkdownRenderStore(parseEtaMarkdown,
+    (id:string,blocks:MarkdownBlock[])=>this.documentChanged(id,blocks));
   private identity:string='';
+  private pendingReply:string='';
   private limit:number=C.PageSize;
   private start:number=0;
   private entries:AgentTimelineEntry[]=[];
@@ -96,7 +115,7 @@ export struct AgentChatBody {
     this.refresh();
   }
   aboutToDisappear():void {
-    this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();clearTimeout(this.pageReceiptTimer);
+    this.mounted=false;this.frames?.stop();this.rememberViewport();this.store.clear();this.pages.clear();clearTimeout(this.pageReceiptTimer);
     const controller=this.controller,owner=this.pageOwner;this.pageOwner=0;
     if(controller&&owner)setTimeout(()=>controller.releaseMessageSelectionPage(owner),0);
   }
@@ -116,19 +135,46 @@ export struct AgentChatBody {
     return {measured:this.viewportHeight>0,firstVisibleItemIndex:this.firstIndex,visibleItems:visible,isScrollInProgress:this.dragging,canScrollForward:!this.atBottom};
   }
   private configuration():PagingConfiguration {return {entryKeys:this.entries.map(e=>e.key),messageStartIndex:(this.chat.earlierTurns||0)+this.start,messageCount:this.chat.messages.length-this.start,hasEarlier:this.earlier,loadState:'Idle',enabled:!this.chat.active,canReleasePages:!this.chat.active&&!this.chat.messageSelection.active,keepBottomAnchored:this.anchored};}
-  private refresh():void {
+  private chatChanged():void {this.refresh();}
+  private documentChanged(id:string,blocks:MarkdownBlock[]):void {
+    if(!this.mounted)return;
+    if(this.pendingReply===id){this.refresh();return;}
+    if(!this.entries.some(e=>e.kind==='message'&&e.message.kind==='assistant'&&e.message.id===id))return;
+    if(this.pages.update(id,blocks))this.refresh(true);
+  }
+  private refresh(newPages:boolean=false):void {
     if(!this.mounted)return;
     const switched=this.identity!==this.chat.id;
-    if(switched){this.rememberViewport();this.store.clear();this.identity=this.chat.id;this.limit=C.PageSize;this.anchored=this.chat.followBottom;this.paging=undefined;this.entries=[];}
+    if(switched){this.pendingReply='';this.rememberViewport();this.store.clear();this.pages.clear();this.identity=this.chat.id;this.limit=C.PageSize;this.anchored=this.chat.followBottom;this.paging=undefined;this.entries=[];}
     if(switched||this.lastFollow!==this.chat.followBottom)this.anchored=this.chat.followBottom;
     this.lastFollow=this.chat.followBottom;
     if(!switched&&!this.anchored&&this.chat.messages.length>this.lastMessageCount)this.limit+=this.chat.messages.length-this.lastMessageCount;
     this.lastMessageCount=this.chat.messages.length;
     const page=messagePage(this.chat.messages,this.chat.messages.length,this.limit);this.start=page.startIndex;this.earlier=page.hasEarlierMessages||(this.chat.earlierTurns||0)>0;
-    this.entries=toTimelineEntries(page.messages,this.entries);
+    const latest=page.messages[page.messages.length-1];
+    const waiting=!!this.pendingReply;
+    if((switched||waiting)&&this.anchored&&latest?.kind==='assistant'&&!latest.isStreaming&&mayNeedReplyPages(latest.content)){
+      const session=this.store.get(latest.id);
+      if(!session.primeCompleted(latest.content)){
+        // Never flash the question or the first paragraphs above a pending
+        // tail. Keep the rest of the shell responsive while the worker runs.
+        this.pendingReply=latest.id;
+        this.entries=[];this.source.update(this.entries);this.frames?.stop();
+        return;
+      }
+      this.pages.update(latest.id,session.document.blocks);
+    }
+    this.pendingReply='';
+    this.entries=expandReplyPages(toTimelineEntries(page.messages,this.entries),this.pages);
     const last=this.entries[this.entries.length-1];this.activeWork=last?.kind==='work'&&this.chat.active?last.key:'';
-    this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries);this.reportPage(page.startIndex,page.messages);
-    const retained=new Set<string>(this.chat.messages.slice(this.start).map(m=>m.id));for(const entry of this.entries)retained.add(entry.key);this.store.retain(retained);
+    this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries);
+    if(!newPages)this.reportPage(page.startIndex,page.messages);
+    // Place the existing tail and sentinel before the next layout. Otherwise
+    // insertion at the head briefly exposes the first page before follow().
+    if((switched||waiting||newPages)&&this.anchored&&this.viewportHeight>0&&!this.dragging){
+      this.scroller.scrollToIndex(this.entries.length+(this.earlier?1:0),false,ScrollAlign.END);
+    }
+    const retained=new Set<string>(this.chat.messages.slice(this.start).map(m=>m.id));for(const entry of this.entries)retained.add(entry.key);this.store.retain(retained);this.pages.retain(retained);
     if(!this.paging)this.paging=new ChatHistoryPagingController(this.configuration(),{
       loadEarlier:()=>{
         if(this.start===0&&(this.chat.earlierTurns||0)>0){this.controller?.pageHistory(this.identity,true);return;}
@@ -152,6 +198,14 @@ export struct AgentChatBody {
     else return false;
     return true;
   }
+  private returnToBottom():void {
+    // scrollToIndex may not fire onScrollStop when the sentinel is already
+    // in view. Persist the user's intent before a selection or layout refresh.
+    this.anchored=true;this.atBottom=true;this.lastFollow=true;
+    this.scroller.scrollToIndex(this.entries.length+(this.earlier?1:0),false,ScrollAlign.END);
+    this.rememberViewport();
+    this.frames?.start();
+  }
   private rememberViewport():void {try{this.controller?.viewport(this.identity,this.scroller.currentOffset().yOffset,this.anchored);}catch(_){}}
   private retryConversationFor(item:TimelineItem):string{
     if(!this.failedRetryAllowed||!this.controller||this.chat.messageSelection.active||this.chat.active||this.chat.messageEdit||item.data.kind!=='message')return '';
@@ -162,11 +216,14 @@ export struct AgentChatBody {
     return failedNoticeRetryEligible(this.chat.id,this.chat.id,true,message.id,rows[0],message)?this.chat.id:'';
   }
   build(){Stack({alignContent:Alignment.Bottom}){
-    List({scroller:this.scroller}){
-      if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).height(S.Dp48).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
-      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
+    // The fixed 40vp start inset and the first bubble's 8vp top gap clear
+    // the 48vp floating status row. The inset scrolls away with the first
+    // message and never changes when a request starts or finishes.
+    List({scroller:this.scroller,initialIndex:this.anchored?this.entries.length+(this.earlier?1:0):0}){
+      if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).accessibilityText($r('app.string.conversation_retry_earlier_messages')).constraintSize({minHeight:S.Dp48}).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
+      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.mutationPending&&!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
       ListItem(){Row(){}.width('100%').height(S.Dp1)}
-    }.width('100%').height('100%').padding({top:S.Dp16,bottom:S.Dp16}).scrollBar(BarState.Auto).id('eta-chat-message-list')
+    }.width('100%').height('100%').contentStartOffset(S.Dp40).padding({bottom:S.Dp16}).scrollBar(BarState.Auto).maintainVisibleContentPosition(true).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);if(this.anchored)this.frames?.start();})
       .onScrollIndex((start:number,end:number)=>{this.firstIndex=start;this.lastIndex=end;this.paging?.maybeLoad(this.viewport());})
       .onWillScroll((offset:number,state:ScrollState,source:ScrollSource)=>{
@@ -178,6 +235,6 @@ export struct AgentChatBody {
       .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging,true);})
       .onDidScroll((offset:number)=>{if(offset<S.Dp0)this.atBottom=false;this.paging?.onPostScroll(-offset,this.viewport());})
       .onScrollStop(()=>{this.dragging=false;this.paging?.notifyViewport(this.viewport());this.rememberViewport();})
-    if(!this.anchored&&!this.atBottom){Button({type:ButtonType.Circle}){Image($r('app.media.ic_rounded_arrow_downward')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_on_surface'))}.width(S.Dp40).height(S.Dp40).padding(S.Dp0).backgroundColor($r('app.color.miuix_surface_container_high')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')}).margin({bottom:S.Dp12}).accessibilityText($r('app.string.ui_back_to_bottom_32282e')).onClick(()=>{this.anchored=true;this.scroller.scrollEdge(Edge.Bottom);this.frames?.start();})}
+    if(!this.anchored&&!this.atBottom){Button({type:ButtonType.Circle}){Image($r('app.media.ic_rounded_arrow_downward')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.miuix_surface_container_high')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')}).margin({bottom:S.Dp12}).accessibilityText($r('app.string.ui_back_to_bottom_32282e')).onClick(()=>this.returnToBottom())}
   }.width('100%').height('100%')}
 }

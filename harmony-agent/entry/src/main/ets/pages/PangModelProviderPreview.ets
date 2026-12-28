@@ -19,9 +19,12 @@ struct PangModelProviderPreview {
     });
   }
   aboutToDisappear():void{this.unsubscribe?.();}
+  onBackPress():boolean{return this.fixture.controller.back();}
   build(){
     Column(){
-      if(this.state.screen==='providers'){
+      if(this.state.linePages.length>0&&this.state.linePages[this.state.linePages.length-1].name==='ModelProviderNew'){
+        ModelProviderDetailScreen({state:this.state,controller:this.fixture.controller})
+      }else if(this.state.screen==='providers'){
         ModelProviderListScreen({state:this.state,controller:this.fixture.controller,onBack:()=>this.fixture.controller.back()})
       }else if(this.state.screen==='provider'){
         ModelProviderDetailScreen({state:this.state,controller:this.fixture.controller})

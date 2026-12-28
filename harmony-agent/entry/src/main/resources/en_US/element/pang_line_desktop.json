@@ -101,6 +101,10 @@
       "value": "It was changed on the computer in the meantime. Reload and try again."
     },
     {
+      "name": "desktop_error_not_queued",
+      "value": "This message has already been delivered and is no longer in the queue"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "The computer plugin is too old for this. Update dsh-bridge and restart DSH."
     },

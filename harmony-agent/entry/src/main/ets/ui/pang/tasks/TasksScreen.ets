@@ -12,7 +12,7 @@ import { EtaTextButton } from '../../eta/components/EtaControls';
 import { CompletedTaskList } from './CompletedTaskList';
 import { CompletedLocalChatRecord } from '../../../core/pang/tasks/completedChatRecords';
 import { completedTasksFor, openCompletedLocalTask } from '../../../core/pang/tasks/taskHistoryView';
-import { i18n, intl } from '@kit.LocalizationKit';
+import { i18n } from '@kit.LocalizationKit';
 
 function localPhaseLabel(phase: LocalTaskPhase): Resource {
   switch (phase) {
@@ -35,7 +35,7 @@ struct PangLocalTaskCard {
       Text(this.row.title === '' ? $r('app.string.pang_tasks_untitled') : this.row.title)
         .fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).width('100%')
       Row({ space: S.Dp8 }) {
-        Circle().width(S.Dp8).height(S.Dp8).fill($r('app.color.miuix_primary'))
+        Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor($r('app.color.miuix_primary'))
         Text(localPhaseLabel(this.row.phase)).fontSize(F.Body2)
           .fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       }.width('100%').alignItems(VerticalAlign.Center)
@@ -95,7 +95,7 @@ export struct TasksScreen {
 
   private formatTime(time:number):string {
     const date=new Date(time);
-    try{return new intl.DateTimeFormat(i18n.System.getSystemLocale(),{hour:'numeric',minute:'2-digit',hour12:!i18n.System.is24HourClock()}).format(date);}
+    try{return new Intl.DateTimeFormat(i18n.System.getSystemLocaleInstance().toString(),{hour:'numeric',minute:'2-digit',hour12:!i18n.System.is24HourClock()}).format(date);}
     catch(_){return String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');}
   }
   private async openCompleted(row:CompletedLocalChatRecord):Promise<void>{
@@ -105,9 +105,12 @@ export struct TasksScreen {
     }
   }
   @Builder private tabButton(value:'running'|'completed',label:Resource){
-    Button({type:ButtonType.Normal}){Text(label).fontSize(F.Body2).fontColor(this.tab===value?$r('app.color.miuix_on_primary'):$r('app.color.miuix_on_surface'))}
-      .id('pang-tasks-tab-'+value).layoutWeight(1).height(S.Dp44).backgroundColor(this.tab===value?$r('app.color.miuix_primary'):$r('app.color.miuix_secondary_variant'))
-      .accessibilitySelected(this.tab===value).onClick(()=>{this.tab=value;this.notice='';})
+    Button({type:ButtonType.Normal}){
+      Text(label).fontSize(F.Body2).fontColor(this.tab===value?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+        .fontWeight(this.tab===value?FontWeight.Medium:FontWeight.Normal).textAlign(TextAlign.Center)
+    }.id('pang-tasks-tab-'+value).layoutWeight(1).constraintSize({minHeight:S.Dp48})
+      .backgroundColor(this.tab===value?$r('app.color.pang_surface_raised'):Color.Transparent).borderRadius(S.Dp24)
+      .accessibilitySelected(this.tab===value).accessibilityText(label).onClick(()=>{this.tab=value;this.notice='';})
   }
   @Builder private runningContent() {
     Column({ space: S.Dp12 }) {
@@ -117,8 +120,15 @@ export struct TasksScreen {
         Text($r('app.string.pang_tasks_unavailable')).fontSize(F.Body1)
           .fontColor($r('app.color.miuix_on_surface')).width('100%')
       } else if (this.view.availability === 'idle') {
-        Text($r('app.string.pang_tasks_idle')).fontSize(F.Body1)
-          .fontColor($r('app.color.miuix_on_surface')).width('100%')
+        Column({space:S.Dp16}){
+          Image($r('app.media.pang_paw')).width(S.Dp48).height(S.Dp48).accessibilityLevel('no')
+          Text($r('app.string.pang_tasks_idle')).fontSize(F.Headline1)
+            .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+          Button($r('app.string.route_scheduled_task_new')).id('tasks-create-schedule')
+            .constraintSize({minHeight:S.Dp48}).enabled(!!this.controller?.ports.scheduled)
+            .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button'))
+            .onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor'))
+        }.width('100%').padding({top:S.Dp32,bottom:S.Dp32})
       } else if (this.view.availability === 'unmapped') {
         Text($r('app.string.pang_tasks_unmapped')).fontSize(F.Body1)
           .fontColor($r('app.color.miuix_on_surface')).width('100%')
@@ -143,8 +153,9 @@ export struct TasksScreen {
   }
   @Builder private content(){
     Column({space:S.Dp12}){
-      Row({space:S.Dp8}){this.tabButton('running',$r('app.string.eta_tasks_running'));this.tabButton('completed',$r('app.string.eta_tasks_completed'));}
-        .width('100%').padding({left:S.Dp16,right:S.Dp16})
+      Row(){Row(){this.tabButton('running',$r('app.string.eta_tasks_running'));this.tabButton('completed',$r('app.string.eta_tasks_completed'));}
+          .width('100%').padding(S.Dp4).borderRadius(S.Dp32).backgroundColor($r('app.color.pang_control_fill'))
+      }.width('100%').padding({left:S.Dp16,right:S.Dp16})
       if(this.tab==='running'){this.runningContent()}
       else{this.completedContent({rows:completedTasksFor(this.controller,this.shell)})}
       if(this.notice!==''){Text(this.notice).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding({left:S.Dp16,right:S.Dp16})}
@@ -152,8 +163,10 @@ export struct TasksScreen {
   }
 
   @Builder private scheduledAction(){
-    Button($r('app.string.route_scheduled_tasks')).id('tasks-schedule').height(44).fontSize(F.Body2)
-      .backgroundColor(Color.Transparent).fontColor($r('app.color.miuix_primary'))
+    Button({type:ButtonType.Circle}){
+      Image($r('app.media.pang_symbol_schedule')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.pang_text_primary'))
+    }.id('tasks-schedule').width(S.Dp48).height(S.Dp48).padding(0)
+      .accessibilityText($r('app.string.route_scheduled_tasks')).backgroundColor(Color.Transparent)
       .onClick(()=>this.controller?.openLinePage('ScheduledTasks'))
   }
   build() {

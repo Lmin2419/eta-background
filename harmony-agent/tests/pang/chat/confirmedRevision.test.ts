@@ -84,3 +84,17 @@ test('prior-turn deletion shows actual later-turn count, cancel retains history,
   assert.equal(f.c.snapshot().chat.input,before.input);assert.equal(f.c.snapshot().mutation,null);
   await f.c.flush();
 });
+
+test('a second tap cannot redirect the current confirmation to another message or action',async()=>{
+  const {c,requests}=await fixture();
+  const before=c.snapshot().chat;
+  await c.requestMessageMutation(before.rows[1].id+'-assistant','delete');
+  const original=c.snapshot().mutation;
+  assert.equal(original?.kind,'delete');
+  await c.requestMessageMutation(before.rows[2].id+'-assistant','regenerate');
+  assert.deepEqual(c.snapshot().mutation,original);
+  assert.equal(requests.length,3);
+  assert.deepEqual(c.snapshot().chat.rows,before.rows);
+  c.dismissMessageMutation();
+  assert.equal(c.snapshot().mutation,null);
+});

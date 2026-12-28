@@ -101,6 +101,10 @@
       "value": "电脑上刚改过，刷新后再试。"
     },
     {
+      "name": "desktop_error_not_queued",
+      "value": "这条消息已经送达，不在队列里了"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "电脑上的插件版本太旧，不支持这个操作。请更新 dsh-bridge 并重启 DSH。"
     },
