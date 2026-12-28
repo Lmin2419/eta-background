@@ -58,8 +58,8 @@ test('dedicated input remains test-only, native picker fallback and original con
  assert.match(view,/await chooseLocalConversationJson\(/);
  assert.match(view,/testOnlyLocalImportInput/);
  assert.match(view,/showAlertDialog\(/);
- assert.match(view,/primaryButton:\{value:\$r\('app\.string\.action_cancel'\),action:\(\)=>\{\}\}/);
- assert.match(view,/secondaryButton:\{value:\$r\('app\.string\.pang_import_append'\),action:\(\)=>\{void this\.save\(token,preview\);\}\}/);
+ assert.match(view,/primaryButton:\{value:\$r\('app\.string\.action_cancel'\),fontColor:\$r\('app\.color\.pang_text_primary'\),action:\(\)=>\{\}\}/);
+ assert.match(view,/secondaryButton:\{value:\$r\('app\.string\.pang_import_append'\),fontColor:\$r\('app\.color\.miuix_primary'\),action:\(\)=>\{void this\.save\(token,preview\);\}\}/);
  assert.equal((view.match(/appendImportedText\(preview,true\)/g)||[]).length,1);
  const scene=JSON.parse(readFileSync(new URL('local-import-flow-preview.json',import.meta.url),'utf8'));
  assert.equal(scene.page,'pages/PangLocalLibraryPreview');
