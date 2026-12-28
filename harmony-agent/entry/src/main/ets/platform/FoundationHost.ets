@@ -1,3 +1,4 @@
+import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
 import { importSkill } from './ImportSkill';
 import { LocalMcp } from '../core/pang/tools/localMcp';
@@ -114,6 +115,8 @@ export class FoundationHost {
     };
     const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid);
     const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid);
+    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
+    const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
     const dependencies: FoundationDependencies = {
       approveMemory:approveFor,
       reminders,
@@ -123,8 +126,7 @@ export class FoundationHost {
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
         new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
-      userSkills:new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context)),
-      activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
+      userSkills,activeSkills,
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
         textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
       workspace:new WorkspaceFiles(files,{
@@ -138,7 +140,7 @@ export class FoundationHost {
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>approveFor(id,label,args);
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        const extra:ChatTools[]=[remote];
+        const extra:ChatTools[]=[remote,chatSkills(activeSkills,userSkills)];
         extra.push(images.tools(id,():string=>{
           const turns=chats.get(id)?.turns;
           return turns?.length?turns[turns.length-1].id:'';
