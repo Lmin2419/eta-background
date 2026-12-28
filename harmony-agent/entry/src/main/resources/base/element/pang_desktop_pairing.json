@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_desktop_pin",
+      "value": "证书指纹"
+    },
+    {
+      "name": "pang_desktop_pin_hint",
+      "value": "请使用部署时提供的 43 位 SHA-256 证书指纹"
+    },
+    {
+      "name": "pang_desktop_token_hint",
+      "value": "请填写部署时提供的有效 Token"
+    },
+    {
+      "name": "pang_desktop_paste_failed",
+      "value": "无法粘贴配对码，请在输入框中手动粘贴"
+    },
+    {
+      "name": "pang_desktop_pair_prompt",
+      "value": "请确认这是你的电脑地址"
+    }
+  ]
+}

@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "desktop_address",
+      "value": "地址"
+    },
+    {
+      "name": "desktop_address_invalid",
+      "value": "请填写类似 https://desk.example.com 的地址"
+    },
+    {
       "name": "desktop_approval_allow",
       "value": "允许一次"
     },
@@ -349,6 +357,10 @@
       "value": "正在从电脑加载…"
     },
     {
+      "name": "desktop_manual_title",
+      "value": "手动填写"
+    },
+    {
       "name": "desktop_mark_read",
       "value": "标为已读"
     },
@@ -387,6 +399,10 @@
     {
       "name": "desktop_pairing_invalid",
       "value": "配对码无效"
+    },
+    {
+      "name": "desktop_paste_pair",
+      "value": "粘贴并连接"
     },
     {
       "name": "desktop_permission_dialog_summary",
@@ -791,6 +807,10 @@
     {
       "name": "desktop_team_title",
       "value": "团队看板"
+    },
+    {
+      "name": "desktop_token",
+      "value": "Token"
     },
     {
       "name": "desktop_working_hint",

@@ -198,3 +198,8 @@ desktop_context_title
 desktop_ledger_title
 desktop_files_binary
 desktop_preview_too_large
+desktop_manual_title
+desktop_address
+desktop_token
+desktop_address_invalid
+desktop_paste_pair
