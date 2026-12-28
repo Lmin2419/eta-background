@@ -1,0 +1,266 @@
+{
+  "name": "tools48-capabilities",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Tools"
+      },
+      "timeout": 10
+    },
+    {
+      "expect": {
+        "text": "网页已开",
+        "within": {
+          "id": "pang-settings-category-Tools"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "未连接",
+        "within": {
+          "id": "pang-settings-category-Computer"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "上次对话",
+        "within": {
+          "id": "pang-settings-category-Conversation"
+        }
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Tools"
+      },
+      "settle": 1
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-settings_tools_list"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tool-web_search"
+      }
+    },
+    {
+      "expect": {
+        "id": "tools-device",
+        "text": "当前设备"
+      }
+    },
+    {
+      "expect": {
+        "id": "tools-all",
+        "text": "全部能力"
+      }
+    },
+    {
+      "expect": {
+        "id": "tools-general-count",
+        "text": "通用  ·  4"
+      }
+    },
+    {
+      "expect": {
+        "id": "tools-advanced-count",
+        "text": "高级  ·  9"
+      },
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "id": "tools-advanced-count",
+        "text": "高级  ·  16"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
+        "text": "搜索公开网页，返回标题、链接和摘要",
+        "within": {
+          "id": "tool-web_search"
+        }
+      }
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "tool-web_search"
+        }
+      }
+    },
+    {
+      "screenshot": "Tools"
+    },
+    {
+      "tap": {
+        "id": "tools-all"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tools-advanced-count",
+        "text": "高级  ·  16"
+      }
+    },
+    {
+      "expect": {
+        "id": "tool-set_reminder",
+        "enabled": false
+      },
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "id": "tool-set_reminder",
+        "enabled": true
+      },
+      "only": "device"
+    },
+    {
+      "screenshot": "ToolsAll"
+    },
+    {
+      "tap": {
+        "id": "tool-web_search"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tool-settings-result",
+        "text": "已保存"
+      }
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "tool-web_search"
+        }
+      }
+    },
+    {
+      "screenshot": "ToolsOff"
+    },
+    {
+      "tap": {
+        "id": "tools-device"
+      },
+      "settle": 1
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-settings_tools_list"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-settings_tools_list"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tool-web_search"
+      }
+    },
+    {
+      "screenshot": "ToolsReopen"
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "false"
+        },
+        "within": {
+          "id": "tool-web_search"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "tools-advanced-count",
+        "text": "高级  ·  9"
+      },
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "id": "tools-advanced-count",
+        "text": "高级  ·  16"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "tool-web_search"
+      },
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "tool-settings-result",
+        "text": "已保存"
+      }
+    },
+    {
+      "expect": {
+        "type": "Toggle",
+        "attrs": {
+          "isOn": "true"
+        },
+        "within": {
+          "id": "tool-web_search"
+        }
+      }
+    },
+    {
+      "back": true,
+      "settle": 1
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-settings_tools_list"
+      }
+    }
+  ]
+}

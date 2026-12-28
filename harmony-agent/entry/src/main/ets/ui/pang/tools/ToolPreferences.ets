@@ -1,3 +1,5 @@
+import { ToolCapabilityList } from './ToolCapabilityList';
+import { ToolAvailability } from '../../../core/pang/tools/toolCapabilities';
 import { TypedText } from '../../../core/eta/typedText';
 // Ported from ui/screens/tools/{AgentToolsScreen,WebToolsSettingsScreen}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -74,57 +76,27 @@ export struct ToolPreferences {
   @State saving:boolean=false;
   @State feedback:number=0;
   @State private lost:boolean=false;
+  private feedbackTimer:number=-1;
+  private capabilities():ToolAvailability{
+    const ports=this.controller?.ports;
+    return {reminders:!!ports?.reminders,images:!!ports?.images,workspace:!!ports?.workspace,
+      memory:!!ports?.memory&&!!ports?.approveMemory,roles:!!ports?.localRoles};
+  }
+  aboutToDisappear():void{clearTimeout(this.feedbackTimer);}
   aboutToAppear():void{this.lost=!!this.controller?.ports.toolSettings?.credentialsLost;this.config=this.controller?.ports.toolSettings?.snapshot()||toolDefaults();}
   private async save():Promise<void>{
     const repo=this.controller?.ports.toolSettings;
     if(!repo||this.saving)return;
-    this.feedback=0;this.saving=true;
+    clearTimeout(this.feedbackTimer);this.feedback=0;this.saving=true;
     try{await repo.save(this.config);this.lost=false;this.feedback=1;}
     catch(_){this.feedback=-1;if(!this.web)this.config=repo.snapshot();}
-    finally{this.saving=false;}
+    finally{this.saving=false;if(this.feedback>0)this.feedbackTimer=setTimeout(()=>{this.feedback=0;},3000);}
   }
   private switchTool(name:string,on:boolean):void{
+    if(this.saving||this.lost)return;
     const disabled=this.config.disabled.filter(n=>n!==name);
     if(!on)disabled.push(name);
     this.config.disabled=disabled;void this.save();
-  }
-  @Builder private option(name:string,title:ResourceStr){
-    EtaSwitchPreference({controlId:'tool-'+name,title,summary:name,checked:!this.config.disabled.includes(name),isEnabled:!this.saving&&!this.lost,
-      onCheckedChange:(v:boolean)=>{this.switchTool(name,v);}})
-  }
-  @Builder private general(){
-    Column(){
-      this.option('web_search',$r('app.string.tool_web_search'))
-      this.option('web_fetch',$r('app.string.tool_ui_read_web_pages_4f0bb9'))
-    }
-  }
-  @Builder private system(){
-    Column(){
-      this.option('system_status',$r('app.string.tool_device_status'))
-      this.option('calendar_draft',$r('app.string.tool_ui_calendar_events_970349'))
-      this.option('set_reminder',$r('app.string.port_reminder_create'))
-      this.option('list_reminders',$r('app.string.port_reminder_list'))
-      this.option('cancel_reminder',$r('app.string.port_reminder_cancel'))
-      this.option('time_now',$r('app.string.time_now'))
-    }
-  }
-  @Builder private memoryOptions(){
-    Column(){
-      this.option('memory_get',$r('app.string.tool_ui_read_memory_979135'))
-      this.option('memory_write',$r('app.string.tool_ui_organize_memory_2b08eb'))
-      this.option('character_memory_get',$r('app.string.ui_misc_tool_character_memory_get'))
-      this.option('character_memory_write',$r('app.string.ui_misc_tool_character_memory_write'))
-    }
-  }
-  @Builder private files(){
-    Column(){
-      this.option('file_list',$r('app.string.tool_list_directory'))
-      this.option('file_read',$r('app.string.tool_read_file'))
-      this.option('file_write',$r('app.string.tool_write_file'))
-      this.option('file_edit',$r('app.string.tool_edit_file'))
-      this.option('file_search',$r('app.string.tool_grep_files'))
-      this.option('file_delete',$r('app.string.action_delete'))
-    }
   }
   private indexOfBackend(b:Backend):number{return b==='builtin'?0:b==='deepseek'?1:2;}
   private backend(index:number):Backend{return index===0?'builtin':index===1?'deepseek':'custom';}
@@ -162,10 +134,6 @@ export struct ToolPreferences {
       if(this.lost){
         Text($r('app.string.web_tools_credentials_lost')).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
       }
-      if(this.feedback!==0){
-        Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
-          .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body2).padding(S.Dp12).id('tool-settings-result')
-      }
       if(this.web){
         EtaPreferenceGroupTitle({title:$r('app.string.web_tools_group_service')})
         EtaPreferenceGroup({content:()=>{this.services();}})
@@ -181,21 +149,24 @@ export struct ToolPreferences {
         }
         EtaTextButton({text:$r('app.string.speech_save'),controlId:'web-settings-save',primary:true,isEnabled:!this.saving,onAction:()=>{void this.save();}}).padding(S.Dp16)
       }else{
-        EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_web')})
-        EtaPreferenceGroup({content:()=>{this.general();}})
-        EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_system')})
-        EtaPreferenceGroup({content:()=>{this.system();}})
-        if(this.controller?.ports.memory&&this.controller?.ports.approveMemory){
-          EtaPreferenceGroupTitle({title:$r('app.string.state_memory_b55ff5')})
-          EtaPreferenceGroup({content:()=>{this.memoryOptions();}})
-        }
-        EtaPreferenceGroupTitle({title:$r('app.string.settings_sec_files')})
-        EtaPreferenceGroup({content:()=>{this.files();}})
+        ToolCapabilityList({device:this.capabilities(),disabled:this.config.disabled,lost:this.lost,
+          change:(name:string,enabled:boolean)=>{this.switchTool(name,enabled);}})
       }
     }.width('100%').enabled(!this.saving)
   }
+  @Builder private result(){
+    if(this.feedback!==0){
+      Column(){
+        Blank()
+        Text(this.feedback>0?$r('app.string.speech_saved'):$r('app.string.speech_save_failed'))
+          .fontColor(this.feedback>0?$r('app.color.miuix_on_surface'):$r('app.color.miuix_error'))
+          .fontSize(F.Body2).padding(S.Dp12).borderRadius(S.Dp16)
+          .backgroundColor($r('app.color.miuix_surface_container_high')).id('tool-settings-result')
+      }.width('100%').height('100%').padding(S.Dp24).hitTestBehavior(HitTestMode.None)
+    }
+  }
   build(){
     MiuixScaffoldPage({title:this.web?$r('app.string.web_tools_settings_title'):$r('app.string.ui_tool_ability_9f0f80'),
-      content:()=>{this.content();},onBack:()=>{this.controller?.back();}})
+      content:()=>{this.content();},overlayContent:()=>{this.result();},onBack:()=>{this.controller?.back();}})
   }
 }

@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "desktop_advanced",
+      "value": "高级"
+    },
+    {
       "name": "mcp_auth_mode_oauth",
       "value": "浏览器授权"
     },
@@ -149,8 +153,24 @@
       "value": "跟随模型默认"
     },
     {
+      "name": "tool_generate_image",
+      "value": "AI 生图"
+    },
+    {
+      "name": "tool_generate_image_description",
+      "value": "使用已配置的生图模型根据文字描述创作图片，或基于参考图进行图像编辑与风格迁移。"
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "分身"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_get_desc",
+      "value": "仅角色会话可用，读取当前角色的长期剧情和关系。"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_write_desc",
+      "value": "仅角色会话可用，更新当前角色的剧情记忆，不写入现实 MEMORY.md。"
     }
   ]
 }

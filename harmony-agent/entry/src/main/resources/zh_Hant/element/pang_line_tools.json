@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "desktop_advanced",
+      "value": "進階"
+    },
+    {
       "name": "mcp_auth_mode_oauth",
       "value": "瀏覽器授權"
     },
@@ -149,8 +153,24 @@
       "value": "跟隨模型預設"
     },
     {
+      "name": "tool_generate_image",
+      "value": "AI 生圖"
+    },
+    {
+      "name": "tool_generate_image_description",
+      "value": "使用已設定的生圖模型根據文字描述創作圖片，或基於參考圖進行影像編輯與風格遷移。"
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "分身"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_get_desc",
+      "value": "僅角色對話可用，讀取目前角色的長期劇情與關係。"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_write_desc",
+      "value": "僅角色對話可用，更新目前角色的劇情記憶，不寫入現實 MEMORY.md。"
     }
   ]
 }
