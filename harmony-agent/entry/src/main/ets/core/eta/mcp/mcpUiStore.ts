@@ -25,6 +25,11 @@ export class McpUiStore {
   show(modal:'add'|'token'|'delete'):void{if(this.state.working||this.state.loading)return;this.state={...this.state,modal,draft:{name:'',url:'',token:''},notice:''};this.publish();}
   dismiss():void{this.invalidate();this.state={...this.state,working:false,modal:'',draft:{name:'',url:'',token:''},riskyToolName:'',notice:''};this.publish();}
   dismissNotice():void{this.state={...this.state,notice:''};this.publish();}
+  stageAdd(draft:McpDraft):void{
+    if(this.state.modal!=='add'||this.state.working)return;
+    this.state={...this.state,draft:{...draft},notice:''};
+    this.publish();
+  }
   draft(field:keyof McpDraft,value:string):void{
     if(this.state.modal!=='add'&&this.state.modal!=='token')return;
     // Programmatic edits invalidate an in-flight probe as well as disabled UI edits.

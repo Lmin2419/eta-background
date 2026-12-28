@@ -64,3 +64,19 @@ test('MCP add: chosen bearer is sent only for bearer, a failed discovery stays e
   ui.dismiss();
   assert.deepEqual(await c.ports.mcp!.list(),[]);
 });
+
+test('MCP setup commits the complete native field values together and ignores a late submit after dismissal',async()=>{
+  const {ui}=await settings();
+  const value={name:'weather',url:'https://weather.invalid/',token:''};
+  ui.stageAdd(value);
+  value.name='edited later';
+  assert.equal(ui.snapshot().draft.name,'weather');
+  const pending=ui.add('none');
+  assert.equal(ui.snapshot().working,true);
+  ui.stageAdd(value);
+  assert.equal(ui.snapshot().draft.name,'weather');
+  await pending;
+  assert.equal(ui.snapshot().servers[0].name,'weather');
+  ui.stageAdd(value);
+  assert.deepEqual(ui.snapshot().draft,{name:'',url:'',token:''});
+});

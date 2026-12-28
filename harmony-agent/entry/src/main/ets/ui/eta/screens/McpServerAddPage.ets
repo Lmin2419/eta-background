@@ -20,7 +20,29 @@ export struct McpServerAddPage {
   @State private expanded: boolean = false;
   @State private clientId: string = '';
 
+  // Publishing the entire navigation state on each onChange can replace
+  // the focused native field between key events. Commit one draft on submit.
+  @State private name: string = '';
+  @State private url: string = '';
+  @State private token: string = '';
+  @State private edited: boolean = false;
+  aboutToAppear(): void {
+    this.name = this.view.draft.name;
+    this.url = this.view.draft.url;
+    this.token = this.view.draft.token;
+  }
+
+  private update(kind: McpAddField, value: string): void {
+    if (kind === 'name') this.name = value;
+    else if (kind === 'url') this.url = value;
+    else this.token = value;
+    this.edited = true;
+  }
+
   private confirm(): void {
+    if (this.view.working) return;
+    this.edited = false;
+    this.owner?.mcp?.stageAdd({ name: this.name, url: this.url, token: this.mode === 'bearer' ? this.token : '' });
     if (this.mode === 'oauth') {
       void this.owner?.mcp?.login(this.clientId);
     } else {
@@ -34,8 +56,8 @@ export struct McpServerAddPage {
   }
 
   private value(kind: McpAddField): string {
-    if (kind === 'name') return this.view.draft.name;
-    return kind === 'url' ? this.view.draft.url : this.view.draft.token;
+    if (kind === 'name') return this.name;
+    return kind === 'url' ? this.url : this.token;
   }
 
   @Builder
@@ -47,11 +69,10 @@ export struct McpServerAddPage {
         .fontColor($r('app.color.miuix_on_surface')).fontSize(F.Body1)
         .type(kind === 'token' ? InputType.Password : kind === 'url' ? InputType.URL : InputType.Normal)
         .enabled(!this.view.working).enableAutoFill(false).showPasswordIcon(false)
-        .accessibilityText(label).onChange((text: string) => { this.owner?.mcp?.draft(kind, text); })
-      if (!this.value(kind)) {
-        Text(label).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          .padding({ left: S.Dp16, right: S.Dp16 }).hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
-      }
+        .accessibilityText(label).onChange((text: string) => { this.update(kind, text); })
+      Text(label).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+        .visibility(this.value(kind) ? Visibility.Hidden : Visibility.Visible)
+        .padding({ left: S.Dp16, right: S.Dp16 }).hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
     }.width('100%')
   }
 
@@ -109,7 +130,7 @@ export struct McpServerAddPage {
           this.field($r('app.string.mcp_server_name'), 'name')
           this.field($r('app.string.mcp_server_url'), 'url')
           this.auth()
-          if (this.view.notice) {
+          if (this.view.notice && !this.edited) {
             Text(mcpNotice(this.view.notice, this.view.noticeCount)).id('mcp-add-error').width('100%')
               .fontSize(F.Body2).fontColor($r('app.color.miuix_error'))
           }
