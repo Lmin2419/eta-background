@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "browser_stage_dialog_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "browser_stage_dialog_confirm",
+      "value": "Confirm"
+    },
+    {
+      "name": "browser_stage_dialog_title",
+      "value": "Webpage dialog"
+    },
+    {
       "name": "desktop_advanced",
       "value": "Advanced"
     },

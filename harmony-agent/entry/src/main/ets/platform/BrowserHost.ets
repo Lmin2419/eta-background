@@ -23,9 +23,9 @@ export class BrowserHost implements BrowserPort {
     if(x<1||y<1||x===this.width&&y===this.height)return;
     this.width=x;this.height=y;this.invalidate();
   }
-  activate(id:string):void{
+  activate(id:string,onDetach?:()=>void):void{
     this.owner=id;this.visible=()=>true;
-    BrowserHost.panels.attach(this,id,()=>this.invalidate());
+    BrowserHost.panels.attach(this,id,()=>{this.invalidate();onDetach?.();});
   }
   ready():boolean{return this.attached&&this.visible()&&BrowserHost.panels.owns(this,this.owner);}
   release(id:string):void{

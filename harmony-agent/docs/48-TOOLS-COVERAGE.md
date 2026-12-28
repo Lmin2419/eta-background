@@ -46,6 +46,8 @@
 
 - webOwnerCancellation.test.ts 对照安卓取消后不能启动预检的要求，在鸿蒙的直接读取、搜索、同页 ArkWeb 读取各入口验证。测试覆盖暂停后关闭、立即停止、迟到的正文、用户确认返回前停止，以及关闭后阻止切换到第二个来源。没有启动安卓工作进程，也没有探测外部站点。
 
+- browserConfirmation.test.ts 按安卓 jsConfirmDialogSuspendsAndCanBeResolvedFromUser 核对用户亲自确认网页提示、取消、页面替换、不可见和回调异常。确认只属于弹窗所在的可见网页，网址变化或退出会取消。对话历史不保存弹窗消息，模型没有代点入口。
+- browserExternalScheme.test.ts 按安卓 externalAppSchemeDetectionBlocksThirdPartyAppRedirectsOnly 区分应用跳转与普通地址。分类不改变网址限制，仍只在本窗口打开可接受的公开 HTTPS 地址。
 - browserProgress.test.ts 按安卓 progressCallbacksCannotFinishOrRestartMainPageLoading 覆盖进度到 100 和回退，只有主文档完成、失败或用户点击停止才结束加载。停止后迟到的回调不会记为访问成功，原生停止失败可重试。
 - tools48-browser-back.json 按安卓 ui/screens/browser/BrowserBarLayoutTest 的返回行为核对外屏，检查空白页和地址报错后的返回都能退出浏览器。有历史时仍优先返回上一页。地址输入框留足 48vp 触控高度。
 - tools48-browser-companion.json 验证聊天区剩余宽度足够时，浏览器在右边打开。按安卓 AgentChatBody 的计算，聊天区小于 840vp 时改用输入框上方布局。开关、错误提示和关闭后重开从同一个首页进入。
@@ -87,7 +89,7 @@
 | browser/BrowserActionBatchTest | browserActions.test.ts、browserReceipts.test.ts | 同一可见网页最多 8 步，先验参。写入仍须有效观察及用户确认。未对任意选择器、跨域内容或隐藏页面执行操作。 |
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
 | browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
-| browser/BrowserEngine20Test | nativeToolErrors.test.ts、browserContracts.test.ts | 实测 ArkWeb 适配层 1280×800 初始视口、画布尺寸、旋转与可见性。toolRoundTrip.test.ts 测网页打开、读取、输入、点击和网页截图。仍缺安卓 WebView 专有行为，见下表。 |
+| browser/BrowserEngine20Test | nativeToolErrors.test.ts、browserContracts.test.ts、browserConfirmation.test.ts、browserExternalScheme.test.ts | 实测 ArkWeb 适配层 1280×800 初始视口、画布尺寸、旋转与可见性。toolRoundTrip.test.ts 测网页打开、读取、输入、点击和网页截图。仍缺安卓 WebView 专有行为，见下表。 |
 | browser/BrowserMergeContractTest | browserActions.test.ts、browserContracts.test.ts、browserCompanion.test.ts | 核对八种单步的实际注册和逐步验参，拒绝批中再嵌套批。顶层采用独立的 browser_batch 接口。 |
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
 | browser/BrowserScreenshotTest | browserPanelState.test.ts、browserAwait.test.ts、nativeToolErrors.test.ts | 真实等待 8 秒超时，网页继续加载，不重放动作。折叠瞬间若画布宽高四舍五入为 0，保留原视口，不用无效尺寸截图。 |
@@ -141,7 +143,6 @@
 ### browser/BrowserEngine20Test
 
 - compactTreeFormatsMainAndCrossOriginFramesAndRedactsSensitiveFields
-- externalAppSchemeDetectionBlocksThirdPartyAppRedirectsOnly
 - mobileUserAgentNormalizerStripsWebViewToken
 - defaultSessionSnapshotStartsInDesktop1280x800Mode
 - liveViewportSpecMatchesCanvasWidthAndKeepsStandardCssViewport
@@ -149,7 +150,6 @@
 - setOfMarksAndCropOperateOnCopiesWithoutMutatingSourceBitmap
 - nativeKeyCodeMappingCoversCommonNavigationKeys
 - newBrowserActionsValidateArgumentsBeforeTouchingWebView
-- jsConfirmDialogSuspendsAndCanBeResolvedFromUser
 
 ### browser/BrowserMergeContractTest
 

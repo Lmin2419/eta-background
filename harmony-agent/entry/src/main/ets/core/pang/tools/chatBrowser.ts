@@ -14,6 +14,12 @@ export function browserAddress(input:string):string{
     throw Error('需要公开 HTTPS 网页地址');
   return addr;
 }
+// BrowserWebViewController @ bc970716. This classifies external app routes
+// only. The independent public-HTTPS check still gates every actual navigation.
+export function isExternalAppScheme(url:string):boolean{
+  const scheme=/^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1].toLowerCase();
+  return !!scheme&&!['http','https','about','data','blob','javascript'].includes(scheme);
+}
 // Only ArkWeb's empty document and the same public HTTPS addresses accepted on entry
 // are valid navigation destinations. Never hand a non-web scheme to another app.
 export function browserNavigationAllowed(url:string):boolean{
@@ -32,7 +38,10 @@ export function chatBrowser(tools:BrowserTools,available:()=>boolean,approve:App
       await control.checkpoint();
       if(!available())return {ok:false,code:'BROWSER_CLOSED'};
       const invalid=invalidBrowserArgument(name,args);if(invalid)return invalid;
-      if(name==='browser_open')browserAddress(publicHttpsUrl(args.url));
+      if(name==='browser_open'){
+        if(typeof args.url==='string'&&isExternalAppScheme(args.url))return {ok:false,code:'EXTERNAL_SCHEME_BLOCKED'};
+        browserAddress(publicHttpsUrl(args.url));
+      }
       if(name==='browser_input'||name==='browser_click'){
         const label=name==='browser_input'?'在当前网页输入文字':'点击当前网页控件';
         if(!await approve(label,args))return {ok:false,code:'DENIED'};

@@ -1,6 +1,18 @@
 {
   "string": [
     {
+      "name": "browser_stage_dialog_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "browser_stage_dialog_confirm",
+      "value": "确定"
+    },
+    {
+      "name": "browser_stage_dialog_title",
+      "value": "网页弹窗"
+    },
+    {
       "name": "desktop_advanced",
       "value": "高级"
     },

@@ -80,3 +80,41 @@ export async function captureVisiblePage(read:()=>Promise<string|null>,available
   }
   throw Error('网页仍为空白，请等页面加载后再读取');
 }
+
+// Android AgentBrowserSession.BrowserChrome @ bc970716. A JS confirm belongs to
+// this visible panel and the exact document that raised it. It is never a tool.
+export interface PageConfirmation {
+  readonly kind:'confirm';
+  readonly origin:string;
+  readonly message:string;
+}
+export class BrowserPageConfirmation {
+  private request?:PageConfirmation;
+  private reply?:(accepted:boolean)=>void;
+  get pending():PageConfirmation|undefined{return this.request;}
+  get needsUserAttention():boolean{return !!this.request;}
+  ask(url:string,message:string,current:()=>boolean,result:(accepted:boolean)=>void):PageConfirmation|undefined{
+    if(this.request||!url.startsWith('https://')||!this.available(current)){
+      result(false);
+      return undefined;
+    }
+    this.request={kind:'confirm',origin:url.split('/').slice(0,3).join('/'),message};
+    this.reply=(accepted:boolean)=>result(accepted&&this.available(current));
+    return this.request;
+  }
+  private available(current:()=>boolean):boolean{
+    try{return current();}catch(_){return false;}
+  }
+  resolveFromUser(request:PageConfirmation,accepted:boolean):boolean{
+    if(this.request!==request)return false;
+    const reply=this.reply;
+    // Detach before notifying ArkWeb. Its reply can synchronously raise the next dialog.
+    this.request=undefined;
+    this.reply=undefined;
+    reply?.(accepted);
+    return true;
+  }
+  dismiss():void{
+    if(this.request)this.resolveFromUser(this.request,false);
+  }
+}
