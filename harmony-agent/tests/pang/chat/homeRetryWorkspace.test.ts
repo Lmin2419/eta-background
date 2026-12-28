@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { previewController } from '../../../entry/src/main/ets/core/foundation/previewFixture';
+import { installPreviewSystemTools } from '../../../entry/src/main/ets/core/foundation/previewSystemTools';
+
+test('home with the installed system tools retains an incomplete response until the edited retry replaces it',async()=>{
+  const c=previewController();
+  let prompts=0;
+  installPreviewSystemTools(c,async()=>{prompts++;return false;});
+  await c.initialize();
+  c.draft('743030');await c.send();await c.runtime.idle();await c.flush();
+  const before=c.snapshot().chat;
+  assert.equal(before.rows.length,1);
+  const failed=before.rows[0];
+  assert.equal(failed.reply,'Retained incomplete fixture text.');
+  assert.equal(failed.notice,'本轮未完成。请检查连接和配置后再发送；不会自动重复执行。 服务返回的数据不完整，请检查模型接口再重试。 已保留收到的部分内容，不代表任务已完成。');
+  assert.equal(failed.notice.split(' ')[1],'服务返回的数据不完整，请检查模型接口再重试。');
+  const message=failed.id+'-user';
+  c.draft('unsent');c.editMessage(message);
+  assert.equal(c.snapshot().chat.input,'743030');
+  c.cancelMessageEdit();
+  assert.equal(c.snapshot().chat.input,'unsent');
+  assert.deepEqual(c.snapshot().chat.rows,before.rows);
+  c.editMessage(message);c.draft('743030-retry');
+  await c.send();await c.runtime.idle();await c.flush();
+  await c.newConversation();
+  assert.notEqual(c.snapshot().chat.id,before.id);
+  await c.selectConversation(before.id);
+  const reopened=c.snapshot().chat;
+  assert.equal(reopened.id,before.id);
+  assert.equal(reopened.rows.length,1);
+  assert.equal(reopened.rows[0].request,'743030-retry');
+  assert.match(reopened.rows[0].reply,/列表第二项/);
+  assert.doesNotMatch(JSON.stringify(reopened.messages),/Retained incomplete|服务返回的数据不完整/);
+  assert.equal(reopened.input,'');
+  assert.equal(prompts,0);
+});
