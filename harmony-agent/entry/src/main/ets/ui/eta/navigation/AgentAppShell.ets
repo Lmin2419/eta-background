@@ -92,6 +92,7 @@ export struct AgentAppShell {
   }
   private settingAvailability():PangSettingsAvailability{
     return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+      defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true,linePages:this.localPanelsReady()};
   }
   private localPanelIdentity():string{

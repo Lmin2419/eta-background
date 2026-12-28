@@ -36,8 +36,8 @@ import { BackupPort, BackupPlan } from '../pang/data/androidBackup';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
 import { HttpTransport } from '../model';
-import { foundationReasoningChoices } from '../eta/foundationReasoningConfig';
-import { ReasoningEffort } from '../eta/protocol/providerTypes';
+import { foundationReasoningChoices, foundationReasoningConfig } from '../eta/foundationReasoningConfig';
+import { ReasoningEffort, REASONING_EFFORTS } from '../eta/protocol/providerTypes';
 import { FoundationChatRuntime } from './chatRuntime';
 import { ProviderEditor, ProviderEditorState } from './providerEditor';
 import { EtaShellNavigation, Screen, Sheet, PangLocalPanel } from '../eta/etaShellNavigation';
@@ -1041,6 +1041,24 @@ export class FoundationController {
         });
       }catch(_){throw Error('模型不可用，请重新选择');}
       this.navigation.sheet='none';this.pickerSession.cancel();
+    });
+  }
+  defaultEffortChoices():{efforts:ReasoningEffort[];index:number}{
+    const document=this.ports.profiles.document;
+    const profile=document.profiles.find(p=>p.id===document.selectedId);
+    const prefs=this.ports.runtimePreferences;
+    if(!prefs||!profile||profile.isEnabled===false)return {efforts:[],index:-1};
+    // Reasoning.kt selectableEfforts puts OFF before DEFAULT in Settings.
+    const encodable=foundationReasoningChoices(profile,profile.model);
+    const efforts=REASONING_EFFORTS.filter(e=>encodable.includes(e));
+    const effective=foundationReasoningConfig(profile,profile.model,prefs.snapshot()).reasoningEffort;
+    return {efforts,index:efforts.length?Math.max(0,efforts.findIndex(e=>e===effective)):-1};
+  }
+  async setDefaultEffort(effort:ReasoningEffort):Promise<boolean>{
+    return this.action(async()=>{
+      const prefs=this.ports.runtimePreferences;
+      if(!prefs||!this.defaultEffortChoices().efforts.includes(effort))throw Error('当前模型不支持该思考深度');
+      await prefs.update({thinkingEnabled:effort!=='off',defaultEffort:effort});
     });
   }
   reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{

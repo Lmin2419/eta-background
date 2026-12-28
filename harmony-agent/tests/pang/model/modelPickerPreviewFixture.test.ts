@@ -37,3 +37,27 @@ test('full composer fixture has nine real choices, exact provider filtering/sear
  c.back();assert.equal(c.snapshot().screen,'chat');assert.equal(c.snapshot().chat.id,before.chat.id);
  assert.equal(f.requestCount(),0);assert.equal(c.snapshot().chat.rows.length,0);assert.equal(c.snapshot().chat.input,'');await c.flush();
 });
+
+test('settings use primary model capabilities and preserve an explicit conversation choice',async()=>{
+  const f=modelPickerPreviewFixture(),c=f.controller;
+  await c.initialize();
+  const id=c.snapshot().chat.id;
+  const selected=()=>{const list=c.defaultEffortChoices();return list.efforts[list.index];};
+  assert.deepEqual(c.defaultEffortChoices().efforts,['off','default','low','medium','high']);
+  assert.equal(selected(),'default');
+  assert.equal(await c.setConversationReasoning(id,'low'),true);
+  assert.equal(await c.setDefaultEffort('high'),true);
+  assert.equal(selected(),'high');
+  assert.equal(c.snapshot().runtimePreferences.defaultEffort,'high');
+  assert.equal(c.reasoningChoices(id).override,'low');
+  assert.equal(await c.setDefaultEffort('max'),false);
+  assert.equal(selected(),'high');
+  assert.equal(await c.setDefaultEffort('off'),true);
+  assert.equal(selected(),'off');
+  assert.equal(c.snapshot().runtimePreferences.thinkingEnabled,false);
+  assert.equal(c.reasoningChoices(id).override,'low');
+  assert.equal(await c.setDefaultEffort('default'),true);
+  assert.equal(selected(),'default');
+  assert.equal(c.snapshot().runtimePreferences.thinkingEnabled,true);
+  assert.equal(f.requestCount(),0);
+});

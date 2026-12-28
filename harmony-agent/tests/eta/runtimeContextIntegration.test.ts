@@ -30,3 +30,25 @@ test('stopping a summary preserves received answer and original history without 
 test('history revision invalidates a saved checkpoint before the revised turn is sent', async () => { const f = await fixture(() => io(body => String(body.instructions).includes('上下文摘要') ? sse('旧摘要') : sse('answer', 9000))); await seed(f); f.runtime.start(f.id, '新问题', f.profile.id, 'gpt-6-sol'); await f.runtime.idle(); const c = f.chats.get(f.id)!; assert.ok(c.modelCheckpoint); const oldFirst = c.turns[0]; await f.chats.truncateFrom(f.id, c.turns[2].id); const context = conversationContext(f.chats.get(f.id)!); assert.ok(!JSON.stringify(context).includes('旧摘要')); assert.ok(JSON.stringify(context).includes(oldFirst.reply)); });
 test('diagnostic transport forwards terminal decision and status without logging request or response bodies', async () => { const storage = new Storage(), log = new DiagnosticLog(storage); await log.load(); let afterTerminal = false, receivedStatus = 0; const transport = new DiagnosticTransport({ async post() { return ''; }, async stream(_u, _h, _b, chunk, status) { status?.(200); if (chunk('secret-response') === false) return; afterTerminal = true; }, cancel() {} }, log); await transport.stream!('https://fixture.example/responses', { Authorization: 'Bearer private-key' }, 'private-question', () => false, status => { receivedStatus = status; }); assert.equal(afterTerminal, false); assert.equal(receivedStatus, 200); assert.ok(!JSON.stringify(log.events()).includes('secret-response')); assert.ok(!JSON.stringify(log.events()).includes('private-question')); });
 test('compaction requires provider usage at the 85 percent boundary and both persisted flags affect only later runs', async () => { for (const [tokens, enabled, expected] of [[8499, true, 0], [8500, true, 1], [9999, false, 0]] as const) { let summaries = 0; await runTextContext({ config: { baseUrl: 'https://fixture.example', apiKey: '', model: 'fixture', systemPrompt: '', contextWindow: 10000, autoCompactionEnabled: enabled }, messages: [{ role: 'system', content: 'rule' }, { role: 'user', content: 'old' }, { role: 'assistant', content: 'facts'.repeat(500) }, { role: 'user', content: 'new' }], tools: [], sessionId: 's' }, new RunControl(), async (r, _c, emit) => { if (r.purpose === 'compaction') { summaries++; return { role: 'assistant', content: 'summary', finish_reason: 'stop' }; } emit({ type: 'Usage', usage: { contextTokens: tokens, inputTokens: tokens, outputTokens: null, cachedTokens: null, reasoningTokens: null } }); return { role: 'assistant', content: 'answer', finish_reason: 'stop' }; }, () => {}, { operationId: 'op', onSnapshot: async () => {} }); assert.equal(summaries, expected); } });
+
+test('default effort reaches the actual chat request, survives a cold load and failed edits, and switches off cleanly',async()=>{
+  const bodies:Record<string,unknown>[]=[];
+  const f=await fixture(()=>io(body=>{bodies.push(body);return sse('OK');}));
+  await f.prefs.update({defaultEffort:'high',thinkingEnabled:true});
+  const restored=new RuntimePreferencesRepository(f.prefsStorage);
+  await restored.load();
+  assert.equal(restored.snapshot().defaultEffort,'high');
+  f.prefsStorage.fail=true;
+  await assert.rejects(f.prefs.update({defaultEffort:'low'}));
+  assert.equal(f.prefs.snapshot().defaultEffort,'high');
+  f.prefsStorage.fail=false;
+  f.runtime.start(f.id,'first',f.profile.id,'gpt-6-sol');
+  await f.runtime.idle();
+  assert.equal((bodies[0].reasoning as Record<string,unknown>).effort,'high');
+  await f.prefs.update({defaultEffort:'off',thinkingEnabled:false});
+  const next=await f.chats.create(f.profile.id);
+  f.runtime.start(next,'second',f.profile.id,'gpt-6-sol');
+  await f.runtime.idle();
+  assert.deepEqual(bodies[1].reasoning,{effort:'none'});
+  assert.equal(f.profiles.document.profiles[0].reasoningEffort,undefined);
+});

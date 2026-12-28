@@ -1,5 +1,6 @@
 // SettingsHome.kt, SettingsCategory.kt, SettingsCategoryRows.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ReasoningEffort } from '../../../core/eta/protocol/providerTypes';
 import { settingText } from './SettingText';
 import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableShellSettingRows, availableSettingsCategories, settingsHomeCards, searchSettings, localSettingEntryCategory, localSettingEntryIntent } from '../../../core/pang/shell/settingsCategories';
 import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
@@ -45,6 +46,7 @@ export struct PangSettingsHome {
   private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
   private available():string[]{
     return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+      defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       workspace:!!this.controller?.ports.workspace,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
       localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
@@ -59,6 +61,7 @@ export struct PangSettingsHome {
       case 'ui_memory_b55ff5':return $r('app.string.ui_memory_b55ff5');
       case 'appearance_title':return $r('app.string.appearance_title');
       case 'appearance_turn_stats':return $r('app.string.appearance_turn_stats');
+      case 'settings_default_reasoning_effort':return $r('app.string.settings_default_reasoning_effort');
       case 'settings_language':return $r('app.string.settings_language');
       case 'pang_backup_inventory_title':return $r('app.string.pang_backup_inventory_title');
       case 'pang_import_title':return $r('app.string.pang_import_title');
@@ -270,6 +273,25 @@ export struct PangSettingsHome {
   @Builder private turnStatsGlyph(){
     EtaPreferenceIcon({icon:$r('app.media.ic_rounded_query_stats'),color:$r('app.color.eta_preference_blue')})
   }
+  private effortLabel(value:ReasoningEffort):Resource{
+    switch(value){
+      case 'off':return $r('app.string.eta_effort_off');
+      case 'minimal':return $r('app.string.eta_effort_minimal');
+      case 'low':return $r('app.string.eta_effort_low');
+      case 'medium':return $r('app.string.eta_effort_medium');
+      case 'high':return $r('app.string.eta_effort_high');
+      case 'xhigh':return $r('app.string.eta_effort_xhigh');
+      case 'max':return $r('app.string.eta_effort_max');
+      default:return $r('app.string.conversation_title_settings_reasoning_provider_default');
+    }
+  }
+  @Builder private effortRow(choices:ReasoningEffort[]){
+    EtaDropdownPreference({controlId:'pang-settings-default-effort',title:$r('app.string.settings_default_reasoning_effort'),
+      isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_psychology'))},
+      items:choices.map((e:ReasoningEffort)=>new EtaDropdownItem(e,this.effortLabel(e))),
+      selectedIndex:this.state.ready?(this.controller?.defaultEffortChoices().index??-1):-1,
+      onSelectedIndexChange:(index:number)=>{if(choices[index])void this.controller?.setDefaultEffort(choices[index]);}})
+  }
   @Builder private settingsRow(key:string){
     if(key==='ui_model_provider_e8c7f5'){
       EtaArrowPreference({controlId:'pang-settings-row-provider',title:$r('app.string.ui_model_provider_e8c7f5'),summary:this.state.chat.provider?this.state.chat.provider+' / '+this.state.chat.model:$r('app.string.settings_not_configured'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_cloud'))},onAction:()=>this.controller?.navigate('providers')})
@@ -279,6 +301,8 @@ export struct PangSettingsHome {
       EtaSwitchPreference({title:$r('app.string.appearance_turn_stats'),checked:this.state.appearance.showTurnStats,isEnabled:this.state.ready&&!this.state.busy,hasLeading:true,startAction:()=>{this.turnStatsGlyph();},onCheckedChange:(visible:boolean)=>{void this.controller?.updateAppearance({showTurnStats:visible});}})
     }else if(key==='appearance_title'){
       EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
+    }else if(key==='settings_default_reasoning_effort'){
+      this.effortRow(this.controller?.defaultEffortChoices().efforts??[])
     }else if(key==='settings_language'){
       EtaDropdownPreference({controlId:'pang-settings-language',title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
         items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:preferredLanguageIndex(this.state.language),onSelectedIndexChange:(index:number)=>{const choice=languageChoiceAt(index);if(choice!==null)void this.controller?.setLanguage(choice);}})

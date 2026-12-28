@@ -13,7 +13,8 @@ export function foundationReasoningConfig(profile: ModelProfile, model: string, 
   profile=modelRoute(profile,model);
   const metadata = profile.metadata?.find(m => m.id === model), source = resolveProviderSource(profile.id, profile.baseUrl, profile.protocol), infer = source === 'custom' && profile.protocol === 'responses';
   const capabilities = profile.protocol === 'gemini' ? geminiReasoningCapabilities(model) || { supportedEfforts: [] } : resolveReasoningCapabilities(infer ? 'openai' : source, { modelId: model, ...metadata }, infer);
-  const selected = profile.reasoningEffort ? parseEffort(profile.reasoningEffort) as ReasoningEffort : 'default';
+  // Legacy user preferences had a single switch and profile-specific defaults.
+  const selected = preferences.defaultEffort ?? (profile.reasoningEffort ? parseEffort(profile.reasoningEffort) as ReasoningEffort : 'default');
   const inherited = profile.protocol==='gemini' ? normalizeEffort(capabilities!,preferences.thinkingEnabled?selected:'off') : !preferences.thinkingEnabled ? 'off' : capabilities ? normalizeEffort(capabilities, selected) : 'off';
   const effort=override!==undefined&&foundationReasoningChoices(profile,model).includes(override)?override:inherited;
   return { providerSourceType: source, reasoningCapabilities: capabilities, thinkingEnabled: effort !== 'off', reasoningEffort: effort,
