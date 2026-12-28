@@ -50,5 +50,34 @@ test('preview-only wrapper embeds the exact verified 71-byte synthetic PNG and i
   const embedded=/const FIXTURE_PNG:number\[\]=\[([\d,]+)\];/.exec(wrapper);assert.ok(embedded);assert.deepEqual(Buffer.from(embedded[1].split(',').map(Number)),png());
   const pages=JSON.parse(readFileSync(new URL('resources/base/profile/main_pages.json',root),'utf8')).src as string[];assert.equal(pages.includes('pages/PangSelectedPngPreview'),false);
   assert.match(wrapper,/onClick\(\(\)=>this\.open\(\)\)/);assert.doesNotMatch(wrapper,/fileIo|createImageSource|fetch\(|upload|send\(|save\(/);
-  const manifest=JSON.parse(readFileSync(new URL('preview-manifest.json',import.meta.url),'utf8'));assert.deepEqual(manifest,[{file:'selected-png-preview.json',page:'pages/PangSelectedPngPreview'},{file:'selected-text-preview.json',page:'pages/PangSelectedPngPreview'},{file:'image-settings.json',page:'pages/FoundationPreview'}]);
+  const manifest=JSON.parse(readFileSync(new URL('preview-manifest.json',import.meta.url),'utf8'));assert.deepEqual(manifest,[{file:'selected-png-preview.json',page:'pages/PangSelectedPngPreview'},{file:'selected-text-preview.json',page:'pages/PangSelectedPngPreview'},{file:'image-settings.json',page:'pages/FoundationPreview'},{file:'media48-oss-fields-in-app.json',page:'pages/FoundationPreview'}]);
+});
+
+test('SpeechOssScreen terms match Android labels and field coverage preserves every original OSS step',()=>{
+  // These protocol labels come from ui/voice/SpeechOssScreen.kt (bc97071), not strings_imagegen.xml.
+  for (const locale of ['base','zh_Hant','en_US']) {
+    const path = new URL('../../../entry/src/main/resources/'+locale+'/element/pang48_speech_oss.json',import.meta.url);
+    assert.deepEqual(JSON.parse(readFileSync(path,'utf8')).string,[
+      {name:'pang_oss_endpoint',value:'Endpoint'},
+      {name:'pang_oss_bucket',value:'Bucket'},
+      {name:'pang_oss_access_id',value:'AccessKey ID'},
+      {name:'pang_oss_access_secret',value:'AccessKey Secret'}
+    ]);
+  }
+  const original = JSON.parse(readFileSync(new URL('../../ui/media48-oss-in-app.json',import.meta.url),'utf8'));
+  const fields = JSON.parse(readFileSync(new URL('./media48-oss-fields-in-app.json',import.meta.url),'utf8'));
+  assert.equal(fields.page,original.page);
+  let i=0;
+  const extra=[];
+  for (const step of fields.steps) {
+    if (JSON.stringify(step)===JSON.stringify(original.steps[i])) i++;
+    else extra.push(step);
+  }
+  assert.equal(i,original.steps.length);
+  assert.deepEqual(extra,[
+    {expect:{id:'speech-asr-key',enabled:true}},
+    {expectMissing:{id:'speech-asr-key'}},
+    ...['region','endpoint','bucket','prefix','access-id','access-secret']
+      .map(key=>({expect:{id:'speech-oss-'+key,enabled:true}}))
+  ]);
 });

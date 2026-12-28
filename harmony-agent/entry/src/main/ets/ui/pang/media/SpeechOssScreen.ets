@@ -10,7 +10,9 @@ import { TypedText } from '../../../core/eta/typedText';
 
 @Component
 export struct SpeechField {
-  @Prop label:ResourceStr='';
+  // Stable across route changes, independent of user data, locale and focus.
+  @Prop controlId:string='';
+  @Prop label:Resource=$r('app.string.speech_oss_title');
   @Prop value:string='';
   @Prop secret:boolean=false;
   private typed:TypedText=new TypedText();
@@ -19,6 +21,7 @@ export struct SpeechField {
     Column({space:S.Dp4}){
       Text(this.label).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).width('100%')
       TextInput({text:this.typed.show(this.value)}).type(this.secret?InputType.Password:InputType.Normal)
+        .id(this.controlId).accessibilityText(this.label).constraintSize({minHeight:S.Dp48})
         .enableAutoFill(false).onChange((value:string)=>this.change(this.typed.typed(value.trim())))
     }.width('100%').padding(S.Dp12)
   }
@@ -57,20 +60,20 @@ export struct SpeechOssScreen {
   }
   @Builder private storage(){
     Column(){
-      SpeechField({label:$r('app.string.speech_oss_region'),value:this.oss.region,
+      SpeechField({controlId:'speech-oss-region',label:$r('app.string.speech_oss_region'),value:this.oss.region,
         change:(value:string)=>{
           if(this.oss.endpoint==='https://oss-'+this.oss.region+'.aliyuncs.com')this.oss.endpoint='https://oss-'+value+'.aliyuncs.com';
           this.oss.region=value;this.feedback='';
         }})
-      SpeechField({label:'Endpoint',value:this.oss.endpoint,change:(v:string)=>{this.oss.endpoint=v;this.feedback='';}})
-      SpeechField({label:'Bucket',value:this.oss.bucket,change:(v:string)=>{this.oss.bucket=v;this.feedback='';}})
-      SpeechField({label:$r('app.string.speech_oss_prefix'),value:this.oss.prefix,change:(v:string)=>{this.oss.prefix=v;this.feedback='';}})
+      SpeechField({controlId:'speech-oss-endpoint',label:$r('app.string.pang_oss_endpoint'),value:this.oss.endpoint,change:(v:string)=>{this.oss.endpoint=v;this.feedback='';}})
+      SpeechField({controlId:'speech-oss-bucket',label:$r('app.string.pang_oss_bucket'),value:this.oss.bucket,change:(v:string)=>{this.oss.bucket=v;this.feedback='';}})
+      SpeechField({controlId:'speech-oss-prefix',label:$r('app.string.speech_oss_prefix'),value:this.oss.prefix,change:(v:string)=>{this.oss.prefix=v;this.feedback='';}})
     }
   }
   @Builder private credentials(){
     Column(){
-      SpeechField({label:'AccessKey ID',secret:true,value:this.oss.accessId,change:(v:string)=>{this.oss.accessId=v;this.feedback='';}})
-      SpeechField({label:'AccessKey Secret',secret:true,value:this.oss.accessSecret,change:(v:string)=>{this.oss.accessSecret=v;this.feedback='';}})
+      SpeechField({controlId:'speech-oss-access-id',label:$r('app.string.pang_oss_access_id'),secret:true,value:this.oss.accessId,change:(v:string)=>{this.oss.accessId=v;this.feedback='';}})
+      SpeechField({controlId:'speech-oss-access-secret',label:$r('app.string.pang_oss_access_secret'),secret:true,value:this.oss.accessSecret,change:(v:string)=>{this.oss.accessSecret=v;this.feedback='';}})
     }
   }
   @Builder private content(){
