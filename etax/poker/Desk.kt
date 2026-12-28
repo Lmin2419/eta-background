@@ -35,7 +35,8 @@ fun main(args: Array<String>) {
     var saved = 0
     var image: BufferedImage? = null
     fun save(name: String) { image?.let { ImageIO.write(it, "png", File(out, "$name.png")) } }
-    var lookedAt = 0L
+    var lookedAt = -6_000L
+    var score = PokerScore()
     val screen = object : PokerScreen {
         override fun look(): TableFrame? {
             val shot = robot.createScreenCapture(area)
@@ -53,13 +54,13 @@ fun main(args: Array<String>) {
             robot.mouseMove(x, y); Thread.sleep(15)
             robot.mousePress(InputEvent.BUTTON1_DOWN_MASK); Thread.sleep(30); robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK)
             println("${clock()} tap $x $y")
+            if (score.decisions == 0 && saved < 60) save("s%03d-%06d-tap".format(++saved, clock()))
         }
         override fun offline() = true
     }
     val table = File(out, "decisions.tsv").printWriter()
     table.println("ms\tn\thole\tboard\tunsure\tpot\tcall\traiseTo\tstack\topp\tmove\twin\tneeded\traiseBy\tlook\tread\tthink\ttap")
     var count = 0
-    var score = PokerScore()
     val player = PokerPlayer(screen, { style }, onScore = { now ->
         if (now.decisions != score.decisions) now.last?.let { s ->
             if (++count <= 90) save("d%03d".format(count))
