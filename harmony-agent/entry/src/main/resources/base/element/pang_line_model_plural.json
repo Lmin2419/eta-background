@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "provider_i18n_custom_body_count",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "已设置 %d 个字段"
+        }
+      ]
+    }
+  ]
+}

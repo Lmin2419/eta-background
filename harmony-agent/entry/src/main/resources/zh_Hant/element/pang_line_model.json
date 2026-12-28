@@ -13,12 +13,36 @@
       "value": "自訂請求本文"
     },
     {
+      "name": "provider_i18n_custom_body_err_blank_key",
+      "value": "自訂請求本文包含空欄位名稱"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_invalid_json",
+      "value": "自訂請求本文不是合法的 JSON"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_not_object",
+      "value": "自訂請求本文必須是 JSON 物件（{...}）"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_protected_key",
+      "value": "欄位「%1$s」由系統管理，不能自訂"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_too_large",
+      "value": "自訂請求本文不能超過 16 KB"
+    },
+    {
       "name": "provider_i18n_custom_body_format",
       "value": "整理格式"
     },
     {
       "name": "provider_i18n_custom_body_hint",
       "value": "填一個 JSON 物件，例如 {\"thinking\": {\"type\": \"enabled\"}}。"
+    },
+    {
+      "name": "provider_i18n_custom_body_invalid_title",
+      "value": "格式有誤"
     },
     {
       "name": "provider_i18n_custom_body_model_summary",
@@ -31,6 +55,10 @@
     {
       "name": "provider_i18n_custom_body_thinking_hint",
       "value": "裡面有思考參數：思考檔位選「預設」時才生效，關掉思考時不送出。"
+    },
+    {
+      "name": "provider_i18n_custom_body_unset",
+      "value": "未設定"
     },
     {
       "name": "provider_i18n_max_output_tokens_invalid",

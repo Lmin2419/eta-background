@@ -102,5 +102,9 @@
   {
     "file": "model48-usage-history-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model48-custom-body-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]
