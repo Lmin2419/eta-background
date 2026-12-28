@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {settingsActivity} from '../../../entry/src/main/ets/core/pang/shell/settingsActivity';
+import {settingsActivity,defaultModelPresentation} from '../../../entry/src/main/ets/core/pang/shell/settingsActivity';
 import {ProfileRepository} from '../../../entry/src/main/ets/core/profiles';
 
 test('settings count local day boundaries, current activity and desktop rows independently',()=>{
@@ -44,4 +44,10 @@ test('a stale disabled choice or failed write retains both old values, retry can
   disk.fail(false);
   await repo.selectDefaultModel('b','two');
   assert.equal((await disk.open().load()).selectedId,'b');
+});
+
+test('SettingsHome uses the Android 8-option menu boundary without hiding models',()=>{
+  assert.equal(defaultModelPresentation(0),'providers');
+  for(let i=1;i<=8;i++)assert.equal(defaultModelPresentation(i),'menu');
+  for(const count of [9,50,200,1000])assert.equal(defaultModelPresentation(count),'sheet');
 });
