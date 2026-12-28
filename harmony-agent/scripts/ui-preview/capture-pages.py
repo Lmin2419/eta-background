@@ -29,7 +29,7 @@ ROWS = {
     'Assistant': {'speech_settings_title':'SpeechSettings'},
     'Permissions': {'ui_permission_health_3048bb':'Permissions', 'onboarding_title':'Onboarding'},
     'General': {'eta-appearance-open':'AppearanceSettings'},
-    'About': {'data_backup_title':'DataBackup'},
+    'About': {'data_backup_title':'DataBackup','pang_local_diag_title':'LocalDiagnostics'},
 }
 
 
@@ -84,7 +84,7 @@ class Review:
     async def show(self, name):
         # The inspector and the video socket run independently. Drain any
         # transition frames before saving; never accept a missing screenshot.
-        await asyncio.sleep(1.5 if self.p.width > 1200 else .85)
+        await asyncio.sleep(2.5 if self.p.width > 1200 else 1.45)
         for _ in range(18):
             frame = self.p.frames
             if self.p.frame and name == 'Home':
@@ -93,7 +93,7 @@ class Review:
                 if hi - lo < 95:  # loading background only
                     await asyncio.sleep(.45)
                     continue
-            if name in ('GlobalSearch','SettingsSearchEmpty','LocalSearchEmpty','InterfaceScaleDialog'):
+            if name in ('GlobalSearch','SettingsSearchEmpty','LocalSearchEmpty','InterfaceScaleDialog','ScheduledTaskEditor','McpServerAdd','SettingsSearchCleared'):
                 # A blinking caret alone continually invalidates the video.
                 # Require the inspected layout and all visible text to settle.
                 await self.p.inspect()
@@ -103,7 +103,7 @@ class Review:
                 if self.p.frame and self.p.frame != self.before and old == self.p.elements():
                     break
                 continue
-            await asyncio.sleep(1.6 if self.p.width > 1200 else 1.15)
+            await asyncio.sleep(2.2 if self.p.width > 1200 else 1.55)
             if self.p.frames == frame and self.p.frame and self.p.frame != self.before:
                 break
         else:
@@ -162,10 +162,13 @@ class Review:
         await self.show('Settings')
 
     async def row(self, page, control):
-        await self.tap(control)
+        target = {'text':self.labels['pang_local_diag_title']} if page=='LocalDiagnostics' else {'id':control}
+        await self.tap(target)
         for _ in range(12):
             await self.p.inspect()
-            if not self.p.find({'id':control}):
+            if page=='LocalDiagnostics' and self.p.find({'text':self.labels['pang_local_diag_check']}):
+                break
+            if not self.p.find(target):
                 break
             await asyncio.sleep(.4)
         else:
@@ -174,6 +177,8 @@ class Review:
             await self.find('pang-memory-mode-edit')
         if page == 'Characters':
             await self.find('character-create-empty')
+        if page == 'LocalDiagnostics':
+            await self.find({'text':self.labels['pang_local_diag_check']})
         await self.show(page)
         if page == 'Memory':
             await self.tap('pang-memory-mode-edit')
@@ -206,6 +211,34 @@ class Review:
             await self.show('TitleModelSheet')
             await self.back()
             await self.find('aux-model')
+        elif page == 'SpeechSettings':
+            for control_id, label, child in [
+                    ('speech-open-recognition','SpeechRecognition','speech-recognition-enabled'),
+                    ('speech-open-synthesis','SpeechSynthesis',{'text': self.labels['speech_asr_system']})]:
+                await self.tap(control_id)
+                await self.find(child)
+                await self.show(label)
+                await self.back()
+                await self.find(control_id)
+        elif page == 'McpServers':
+            add = {'a11y':self.labels['mcp_add_server']}
+            await self.tap(add)
+            await self.find({'text':self.labels['mcp_server_url']})
+            await self.show('McpServerAdd')
+            await self.tap({'text':self.labels['action_cancel']})
+            await self.find(add)
+        elif page == 'ScheduledTasks':
+            await self.tap('scheduled-first')
+            await self.find('scheduled-name')
+            await self.show('ScheduledTaskEditor')
+            await self.back()
+            await self.find('scheduled-first')
+        elif page == 'ImageGenSettings':
+            await self.tap('image-gallery')
+            await self.find({'text':self.labels['imagegen_gallery_empty_title']})
+            await self.show('ImageGenGallery')
+            await self.back()
+            await self.find('image-config-save')
         elif page == 'DataBackup':
             for button, label in [('pang-backup-protect','BackupEncryption'),('pang-backup-plain','BackupPlain'),
                                   ('pang-data-backup-inventory','BackupInventory'),('pang-data-backup-import','Import')]:
@@ -225,7 +258,7 @@ class Review:
             await self.show('CharacterEditor')
             await self.back()
         await self.back()
-        await self.find(control)
+        await self.find(target)
 
     async def run(self, groups):
         if self.p.page == 'pages/PangCharacterOriginalLayoutPreview':
@@ -279,6 +312,12 @@ class Review:
             await self.show('Category-Tools')
             await self.row('Characters','pang-settings-row-eta_characters')
             return
+        if 'Usage' in groups:
+            await self.tap({'text':self.labels['pang_usage_title']})
+            await self.find({'text':self.labels['usage_empty_summary']})
+            await self.show('Usage')
+            await self.back()
+            await self.find({'text':self.labels['pang_usage_title']})
         for category, items in ROWS.items():
             if category not in groups:
                 continue

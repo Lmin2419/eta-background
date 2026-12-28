@@ -22,7 +22,9 @@ REFERENCES = {
     'BackupEncryption':'backup-password', 'BackupPassword':'backup-password',
     'DesktopChat':'desktop-chat', 'Replying':'capsule-thinking',
     'Selection':'home-multiselect', 'ReplyingAfter':'capsule-thinking', 'HubHome':'hub-home-compose',
-    'SelectionEmpty':'selection-panel', 'MoreMenu':'hub-home-actions', 'MemoryEditor':'MemoryEditor',
+    'AfterSelection':'home-chat', 'FinishedAfter':'home-chat',
+    'SettingsSearchCleared':'settings-home', 'LocalDiagnostics':'local-crash-diagnostics',
+    'MoreMenu':'hub-home-actions', 'MemoryEditor':'MemoryEditor',
 }
 
 
