@@ -46,5 +46,9 @@
   {
     "file": "68-pang-key-release.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "69-pang-long-reply.json",
+    "page": "pages/FoundationPreview"
   }
 ]

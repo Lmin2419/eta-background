@@ -31,6 +31,7 @@ def titled(body):
     if '你是对话标题生成器' not in rows or '<conversation_turn>' not in rows: return ''
     return rows.split('User: ', 1)[1].split('\\n', 1)[0]
 CARDS = {
+    "paragraphs-48": ["旧版很多段。\n\n" * 750, "旧版很多段。\n\n" * 750, "到此为止"],
     "page-card-47": [
         "```html\n<!doctype html><html><head><title>Sample page</title></head>\n",
         "<body><button onclick=\"this.textContent=2\">1</button></body></html>\n```"

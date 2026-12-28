@@ -10,6 +10,8 @@ import { EtaComponentSizes as S, MiuixFontSizes as F, EtaMarkdownDefaults as M, 
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { copyEtaText } from '../../../platform/EtaTextActions';
+import { ReplyPage } from '../../../core/eta/markdown/replyPages';
+import { MarkdownBlocks } from '../markdown/MarkdownContent';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography } from '../../../core/eta/pangTokens';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
@@ -38,6 +40,7 @@ export struct ThinkingRow {
 @Component
 export struct ChatMessageItem {
   controller:FoundationController|undefined=undefined;
+  @Prop replyPage:ReplyPage|undefined=undefined;
   @Prop message:AgentChatMessageUi=userMessage('','');
   @Prop selection:ChatSelectionRow={active:false,selectable:false,selected:false,pageToken:0,session:0,conversationId:''};
   @Prop actionsEnabled:boolean=true;
@@ -61,6 +64,12 @@ export struct ChatMessageItem {
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
   private tappedSelection:ChatSelectionRow|null=null;
+  aboutToAppear():void {
+    if(this.replyPage&&!this.replyPage.prefix&&this.message.kind==='assistant'&&!this.message.isStreaming){
+      const state=this.store?.get(this.message.id).state;
+      this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
+    }
+  }
   aboutToDisappear():void {clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{});}
@@ -119,6 +128,11 @@ export struct ChatMessageItem {
     Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_refresh')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_regenerate')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'regenerate');})
     Button({type:ButtonType.Normal}){Image($r('app.media.pang_native_reply_delete')).width(S.Dp16).height(S.Dp16).fillColor(this.actionsEnabled?$r('app.color.eta_message_action'):$r('app.color.miuix_disabled_on_surface'))}.width(S.Dp36).height(S.Dp36).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).enabled(this.actionsEnabled).accessibilityText($r('app.string.action_delete')).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
   }.margin({top:S.Dp4})}
+  private topGap():number {
+    if(!this.replyPage?.start)return S.Dp8;
+    const context=this.getUIContext();
+    return context.px2vp(context.fp2px(this.replyPage.gap));
+  }
   @Builder private normalBody(){Column(){
     if(this.message.kind==='user'){
       if((this.message as UserMessageUi).attachments?.length){
@@ -131,12 +145,18 @@ export struct ChatMessageItem {
       }.width('100%').justifyContent(FlexAlign.End)
       if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id})}
     }else if(this.message.kind==='assistant'){
-      Column(){StreamingMarkdown({content:this.content(),streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})}.width('100%').bindContextMenu(this.selectionMenu,ResponseType.LongPress,{onAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})
+      Column(){
+        if(this.replyPage?.prefix){
+          MarkdownBlocks({blocks:this.replyPage.prefix,mathLayoutReady:!(this.message as AgentMessageUi).isStreaming})
+        }else{
+          StreamingMarkdown({content:this.content(),replyTail:true,streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})
+        }
+      }.width('100%').bindContextMenu(this.selectionMenu,ResponseType.LongPress,{onAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})
       if(this.citation){
         ChatAttachmentStrip({controller:this.controller,refs:[this.citation.key],citation:this.citation,
           onDismiss:()=>{this.citation=undefined;}})
       }
-      if(this.revealed&&!(this.message as AgentMessageUi).isStreaming){
+      if(!this.replyPage?.prefix&&this.revealed&&!(this.message as AgentMessageUi).isStreaming){
         if(this.timing()){
           Text(this.timing()).id('pang-message-timing').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
         }
@@ -154,7 +174,7 @@ export struct ChatMessageItem {
           .accessibilityText($r('app.string.action_retry')).onClick(()=>this.retryFailedNotice())
       }
     }
-  }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8,bottom:S.Dp8})}
+  }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:this.topGap(),bottom:this.replyPage?.prefix?S.Dp0:S.Dp8})}
   @Builder private selectedBody(){
     // During selection, retain the message layout but no live menus, copy,
     // link or mutation controls. Only this parent row receives a selection tap.
@@ -165,15 +185,20 @@ export struct ChatMessageItem {
             if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
           }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})}.width('100%').justifyContent(FlexAlign.End)
         }else if(this.message.kind==='assistant'){
-          StreamingMarkdown({content:this.content(),streaming:false,session:this.store?.get(this.message.id)}).enabled(false)
+          if(this.replyPage?.prefix){
+            MarkdownBlocks({blocks:this.replyPage.prefix}).enabled(false)
+          }else{
+            StreamingMarkdown({content:this.content(),replyTail:true,streaming:false,session:this.store?.get(this.message.id)}).enabled(false)
+          }
         }else if(this.message.kind==='notice'){
           Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
           if(this.content()){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).margin({top:S.Dp12})}
         }
-      }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8,bottom:S.Dp8}).hitTestBehavior(HitTestMode.None)
-      if(this.selection.selected){Image($r('app.media.pang_symbol_check_circle_filled')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary')).margin({top:S.Dp6,right:S.Dp6}).hitTestBehavior(HitTestMode.None)}
-    }.width('100%').borderRadius(S.Dp14).backgroundColor(this.selection.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent'))
-      .id('pang-message-selection-row-'+this.message.id).accessibilitySelected(this.selection.selected)
+      }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:this.topGap(),bottom:this.replyPage?.prefix?S.Dp0:S.Dp8}).hitTestBehavior(HitTestMode.None)
+      if(this.selection.selected&&!this.replyPage?.prefix){Image($r('app.media.pang_symbol_check_circle_filled')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary')).margin({top:S.Dp6,right:S.Dp6}).hitTestBehavior(HitTestMode.None)}
+    }.width('100%').borderRadius({topLeft:this.replyPage?.start?S.Dp0:S.Dp14,topRight:this.replyPage?.start?S.Dp0:S.Dp14,
+      bottomLeft:this.replyPage?.prefix?S.Dp0:S.Dp14,bottomRight:this.replyPage?.prefix?S.Dp0:S.Dp14}).backgroundColor(this.selection.selected?$r('app.color.pang_surface_sunken'):$r('app.color.eta_transparent'))
+      .id('pang-message-selection-row-'+this.message.id+(this.replyPage?.prefix?'-page-'+this.replyPage.start:'')).accessibilitySelected(this.selection.selected)
       .onTouch((event:TouchEvent)=>{if(event.type===TouchType.Down)this.tappedSelection={active:this.selection.active,selectable:this.selection.selectable,selected:this.selection.selected,pageToken:this.selection.pageToken,session:this.selection.session,conversationId:this.selection.conversationId};else if(event.type===TouchType.Cancel)this.tappedSelection=null;}).onClick(()=>this.toggleSelection())
   }
   build(){

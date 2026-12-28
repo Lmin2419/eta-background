@@ -2,6 +2,7 @@
 // StaticMarkdown.kt, StreamingMarkdownStateCache.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { MarkdownBlock } from '../../../core/eta/markdown/markdownModel';
+import { replyTailStart } from '../../../core/eta/markdown/replyPages';
 import { MarkdownTone } from '../../../core/eta/markdown/markdownStylePolicy';
 import { MarkdownRenderSession } from '../../../core/eta/markdown/markdownRendering';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
@@ -10,6 +11,7 @@ import { MarkdownBlocks } from './MarkdownContent';
 export struct StreamingMarkdown {
   @Prop @Watch('updateTarget') content:string='';
   @Prop @Watch('updateTarget') streaming:boolean=false;
+  @Prop replyTail:boolean=false;
   @Prop tone:MarkdownTone='Answer';
   session:MarkdownRenderSession|undefined=undefined;
   @State private blocks:MarkdownBlock[]=[];
@@ -32,7 +34,10 @@ export struct StreamingMarkdown {
   private publish():void {
     if(!this.mounted||!this.session)return;
     const ready=!this.streaming&&!!this.session.state.snapshot?.isComplete&&this.session.state.revealCoordinator.isAnimationPaused;if(this.mathLayoutReady!==ready)this.mathLayoutReady=ready;
-    this.onRevealComplete(false);this.blocks=this.session.document.blocks;this.session.state.revealCoordinator.retainBlocks(this.session.document.revealKeys);this.syncStarted();this.frames?.start();
+    const document=this.session.document;
+    this.onRevealComplete(ready);
+    this.blocks=this.replyTail?document.blocks.slice(replyTailStart(document.blocks)):document.blocks;
+    this.session.state.revealCoordinator.retainBlocks(document.revealKeys);this.syncStarted();this.frames?.start();
   }
   build(){MarkdownBlocks({blocks:this.blocks,tone:this.tone,startedKeys:this.startedKeys,mathLayoutReady:this.mathLayoutReady,reveal:this.session?.state.revealCoordinator})}
 }

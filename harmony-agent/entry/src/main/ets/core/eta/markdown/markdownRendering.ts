@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownContent.kt,
 // StreamingMarkdown.kt and StaticMarkdown.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { InlineSpan, MarkdownText, MarkdownDocument, MarkdownTable, MarkdownTableCell, defaultInlineStyle, plainText } from './markdownModel';
+import { MarkdownBlock, InlineSpan, MarkdownText, MarkdownDocument, MarkdownTable, MarkdownTableCell, defaultInlineStyle, plainText } from './markdownModel';
 import { StreamingMarkdownState, MarkdownParseCancellation, markdownTarget, StreamingMarkdownTarget } from './streamingMarkdownState';
 import { StreamingGfmSnapshot } from './streamingGfmParser';
 import { EtaMarkdownDefaults } from '../tokens';
@@ -72,6 +72,13 @@ export class MarkdownRenderSession {
     }:undefined;
     void this.state.parseUpdates(this.cancellation,safeParse,()=>this.listeners.forEach(l=>l()));}
   get document():MarkdownDocument {return this.state.snapshot?.document??{blocks:[],revealKeys:new Set(),inlineStyle:defaultInlineStyle};}
+  // Ask the existing parser worker for the completed tail before the list
+  // mounts. An attached stream owns its own target. Never replace it here.
+  primeCompleted(content:string):boolean {
+    if(this.state.snapshot?.completedDocumentFor(content))return true;
+    if(!this.state.isAttachedToContent)this.update(content,false);
+    return false;
+  }
   update(content:string,streaming:boolean):void {
     if(this.disposed||(content===this.target&&!streaming===this.finished))return;
     if(streaming&&!this.everStreaming){this.everStreaming=true;if(this.state.isAttachedToContent)this.state.revealCoordinator.resumeAnimationsAfterCatchUp();}
@@ -90,8 +97,21 @@ export class MarkdownRenderSession {
 /** Retained by the list owner, so virtualization does not replay a completed reveal. */
 export class MarkdownRenderStore {
   private sessions=new Map<string,MarkdownRenderSession>();
-  constructor(private parse?: (target:StreamingMarkdownTarget)=>Promise<StreamingGfmSnapshot>){}
-  get(id:string):MarkdownRenderSession {let s=this.sessions.get(id);if(!s){s=new MarkdownRenderSession(this.parse);this.sessions.set(id,s);}return s;}
+  private parse?: (target:StreamingMarkdownTarget)=>Promise<StreamingGfmSnapshot>;
+  private onBlocks?: (id:string,blocks:MarkdownBlock[])=>void;
+  constructor(parse?: (target:StreamingMarkdownTarget)=>Promise<StreamingGfmSnapshot>,
+    onBlocks?: (id:string,blocks:MarkdownBlock[])=>void){
+    this.parse=parse;
+    this.onBlocks=onBlocks;
+  }
+  get(id:string):MarkdownRenderSession {
+    const existing=this.sessions.get(id);
+    if(existing)return existing;
+    const session=new MarkdownRenderSession(this.parse);
+    if(this.onBlocks)session.subscribe(()=>this.onBlocks?.(id,session.document.blocks));
+    this.sessions.set(id,session);
+    return session;
+  }
   retain(ids:Set<string>):void {for(const [id,s]of this.sessions)if(!ids.has(id)){s.dispose();this.sessions.delete(id);}}
   clear():void {this.retain(new Set());}
 }
