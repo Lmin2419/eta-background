@@ -18,3 +18,10 @@ test('A5 reaching the end, resuming follow, or reopening a finished chat clears 
   }
   assert.equal(unread(false, false, false, false), false);
 });
+
+test('A5 layout can reveal that the final streamed chunk moved beyond the viewport after streaming ended', () => {
+  assert.equal(unread(false, true, false, true), false);
+  assert.equal(unread(false, false, false, false, true), true);
+  assert.equal(unread(true, false, false, true, true), false);
+  assert.equal(unread(false, false, true, false, true), false);
+});

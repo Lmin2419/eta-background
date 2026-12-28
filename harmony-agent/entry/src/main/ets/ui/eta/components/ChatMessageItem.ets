@@ -16,6 +16,8 @@ import { MarkdownBlocks } from '../markdown/MarkdownContent';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography, PangMotion } from '../../../core/eta/pangTokens';
 import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
+import { TurnSegment, TurnTextSource } from '../../../core/pang/chat/turnTextSelection';
+import { TurnSelectionContent } from './TurnSelectionContent';
 import { ChatSelectionRow } from '../../../core/pang/data/presentedChatSelection';
 @Component
 export struct ThinkingRow {
@@ -61,12 +63,15 @@ export struct ChatMessageItem {
   @State private copied:boolean=false;
   @State private revealed:boolean=false;
   private timer:number=-1;
+  @Provide('pangReplyMenu') private replyMenu:boolean=true;
+  @Consume('pangTurnTextSource') private turnTextSource:TurnTextSource={read:(_id:string,_content:string):TurnSegment[]=>[]};
+  @State private replySegments:TurnSegment[]=[];
   @State private selectingText:boolean=false;
   private menuChoice:'select'|'edit'|'delete'|'fragment'|''='';
   private menuSelectionToken:number=0;
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
-  private menuUserText:string='';
+  private menuText:string='';
   private tappedSelection:ChatSelectionRow|null=null;
   aboutToAppear():void {
     if(this.replyPage&&!this.replyPage.prefix&&this.message.kind==='assistant'&&!this.message.isStreaming){
@@ -112,7 +117,7 @@ export struct ChatMessageItem {
     this.menuSelectionToken=this.selection.pageToken;
     this.menuSelectionConversation=this.controller?.ports.chats.selectedId||'';
     this.menuSelectionMessage=this.message.id;
-    this.menuUserText=this.message.kind==='user'?this.message.content:'';
+    this.menuText=this.content();
   }
   // The native popup intercepts taps until its closing animation finishes.
   // Never expose the new editor/selection controls under that invisible mask.
@@ -126,9 +131,13 @@ export struct ChatMessageItem {
     if(choice==='select'){
       if(this.selection.pageToken===this.menuSelectionToken&&this.selection.conversationId===this.menuSelectionConversation)
         this.startSelection();
-    }else if(choice==='fragment'&&this.message.kind==='user'&&this.message.content===this.menuUserText){
+    }else if(choice==='fragment'&&this.message.kind==='assistant'&&this.message.content===this.menuText){
+      const segments=this.turnTextSource.read(this.message.id,this.message.content);
+      this.replySegments=segments.length?segments:[{text:this.message.content,thinking:false}];
       this.selectingText=true;
-    }else if(this.actionsEnabled&&this.message.kind==='user'&&this.message.content===this.menuUserText){
+    }else if(choice==='fragment'&&this.message.kind==='user'&&this.message.content===this.menuText){
+      this.selectingText=true;
+    }else if(this.actionsEnabled&&this.message.kind==='user'&&this.message.content===this.menuText){
       if(choice==='edit')this.controller?.editMessage(this.message.id);
       else if(choice==='delete')void this.controller?.requestMessageMutation(this.message.id,'delete');
     }
@@ -141,7 +150,14 @@ export struct ChatMessageItem {
     const receipt=this.tappedSelection??this.selection;this.tappedSelection=null;
     if(this.selection.active&&receipt.active&&receipt.selectable)this.controller?.toggleMessageSelection(receipt.pageToken,receipt.conversationId,receipt.session,this.message.id);
   }
+  @Builder private replySelection(){TurnSelectionContent({segments:this.replySegments})}
   @Builder private selectionMenu(){Menu(){
+    if(!this.selection.active){
+      MenuItem({content:$r('app.string.eta_select_text'),startIcon:$r('app.media.ic_outlined_short_text')})
+        .id('pang-answer-select-text').enabled(this.content().length>0).onClick(()=>{this.menuChoice='fragment';})
+      MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')})
+        .id('pang-answer-copy').onClick(()=>this.copy())
+    }
     if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')})
       .id('pang-message-select-menu').onClick(()=>{this.menuChoice='select';})}
   }}
@@ -155,7 +171,7 @@ export struct ChatMessageItem {
       Button({type:ButtonType.Normal}){
         Image($r('app.media.ic_rounded_close')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary'))
       }.width(S.Dp48).height(S.Dp48).padding(0).backgroundColor($r('app.color.eta_transparent'))
-        .accessibilityText($r('app.string.action_close')).id('pang-user-select-close').onClick(()=>{this.selectingText=false;})
+        .accessibilityText($r('app.string.action_close')).id(this.message.kind==='assistant'?'pang-answer-select-close':'pang-user-select-close').onClick(()=>{this.selectingText=false;})
     }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
   }
   @Builder private selectableText(){
@@ -215,7 +231,11 @@ export struct ChatMessageItem {
         }else{
           StreamingMarkdown({content:this.content(),replyTail:true,streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})
         }
-      }.width('100%').bindContextMenu(this.selectionMenu,ResponseType.LongPress,{backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
+      }.width('100%')
+        .bindSheet(this.selectingText,this.replySelection,{height:SheetSize.LARGE,showClose:false,
+          title:()=>this.selectionHeading(),backgroundColor:$r('app.color.miuix_surface'),
+          onWillDismiss:(action:DismissSheetAction)=>{this.selectingText=false;action.dismiss();}})
+        .bindContextMenu(this.selectionMenu,ResponseType.LongPress,{backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
           outlineColor:$r('app.color.pang_outline'),outlineWidth:S.Dp1,
           transition:TransitionEffect.opacity(0).animation({duration:PangMotion.Micro,curve:Curve.EaseOut}),
           onDisappear:()=>this.finishMenu(),onWillAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})

@@ -82,6 +82,15 @@ export struct MarkdownTextView {
       this.linkDialog.open();
     }
   }
+  // Plain answer text uses the row menu and its selectable turn sheet.
+  // Preserve native span selection where it provides additional controls
+  // or restores the source of rendered math on copy.
+  @Consume('pangReplyMenu') private replyMenu:boolean=false;
+  private copyMode():CopyOptions {
+    if(!this.replyMenu||this.code||this.fillTableCell||this.mathSources.length||
+      this.spans.some(span=>span.code||this.isLink(span)))return CopyOptions.LocalDevice;
+    return CopyOptions.None;
+  }
   @Consume('pangCitationHost') private citations:CitationHost={open:(_link:string):void=>{}};
   private isLink(span:RenderSpan):boolean{
     return !!visibleMarkdownWebLink(span)||span.visible&&!span.code&&!!parseDocumentCitation(span.url);
@@ -120,6 +129,6 @@ export struct MarkdownTextView {
           if(original!==selected)void copyEtaText(original).catch(()=>{});
         }
       })
-      .copyOption(CopyOptions.LocalDevice).wordBreak(this.code?WordBreak.NORMAL:WordBreak.BREAK_WORD)
+      .copyOption(this.copyMode()).wordBreak(this.code?WordBreak.NORMAL:WordBreak.BREAK_WORD)
   }
 }

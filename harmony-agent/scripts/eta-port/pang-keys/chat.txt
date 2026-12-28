@@ -44,3 +44,6 @@ chat_delete_unmapped
 chat_delete_write_failed
 chat_delete_count
 eta_select_text
+eta_copy_all
+eta_copy_answer_only
+eta_turn_thinking_label
