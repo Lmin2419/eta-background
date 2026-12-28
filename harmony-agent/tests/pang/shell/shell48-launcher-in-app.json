@@ -1,0 +1,135 @@
+{
+  "name": "shell48-launcher-in-app",
+  "page": "pages/PangLaunchHomePreview",
+  "devicePage": "pages/Index",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "launcher48"
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "preview-want-tasks"
+      },
+      "only": "preview"
+    },
+    {
+      "homeWant": "tasks",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "任务",
+        "within": {
+          "id": "pang-tasks-screen"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "from-task-card"
+    },
+    {
+      "tap": {
+        "id": "preview-want-new_chat"
+      },
+      "only": "preview"
+    },
+    {
+      "homeWant": "new_chat",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "contains": "这是预览数据"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "shortcut-composer"
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-history-open"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-history-open"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "launcher48",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "text": "launcher48",
+        "within": {
+          "id": "pang-sidebar-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "previous-after-shortcut"
+    }
+  ]
+}

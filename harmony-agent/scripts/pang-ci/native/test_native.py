@@ -56,6 +56,18 @@ class Native(unittest.TestCase):
         self.assertEqual(drive.act(phone, {'tap': {'id': 'list'}, 'offset': [20, -40]}, .5), 'uitest uiInput click 190 340')
         with self.assertRaises(drive.Stop): drive.act(phone, {'tap': {'id': 'nothing'}}, .5)
         with self.assertRaises(drive.Stop): drive.act(phone, {'tapAt': [1.2, .5]}, .5)
+    def test_home_events_only_target_this_application(self):
+        prefix = f'aa start -b {drive.APP} -a EntryAbility '
+        for name in ('tasks', 'new_chat'):
+            self.assertEqual(drive.home_want(name), prefix + '--ps pangLaunch ' + name)
+        self.assertEqual(drive.home_want('empty'), prefix + '--action ohos.want.action.sendData')
+        self.assertEqual(drive.home_want('share'), drive.home_want('empty') + ' --ps ohos.want.params.text incoming48')
+        for item in ('', 'voice', 'tasks extra', None, ['share']):
+            with self.assertRaises(drive.Stop):
+                drive.home_want(item)
+        with self.assertRaises(drive.Stop):
+            drive.do(None, {'page': 'pages/PangLaunchHomePreview'}, {'homeWant': 'tasks'}, None)
+
     def test_plan_covers_each_scene_once(self):
         paths = plan.scenes('refs/heads/harmony/pang-claude'); jobs = plan.plan(paths, 6)
         got = [p for j in jobs for v in json.loads(j['runs']).values() for p in v]
