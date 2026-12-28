@@ -7,6 +7,14 @@
     {
       "name": "pang_model_same_origin",
       "value": "模型網址必須與服務商使用相同的 HTTPS 來源"
+    },
+    {
+      "name": "pang_model_body_number_out_of_range",
+      "value": "自訂請求主體中的數值超出範圍"
+    },
+    {
+      "name": "pang_model_body_revert",
+      "value": "還原請求主體"
     }
   ]
 }

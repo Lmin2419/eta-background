@@ -4,7 +4,7 @@ import { ProfileRepository, ModelProfile } from '../../../entry/src/main/ets/cor
 import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
 import { ProviderEditor } from '../../../entry/src/main/ets/core/foundation/providerEditor';
 import { modelRoute } from '../../../entry/src/main/ets/core/eta/catalogRouting';
-import { parseBody,requestBody,outputOverride,formattedBody } from '../../../entry/src/main/ets/core/pang/model/customBody';
+import { parseBody,requestBody,outputOverride,formattedBody,requestBodySummary } from '../../../entry/src/main/ets/core/pang/model/customBody';
 import { buildChatRequest } from '../../../entry/src/main/ets/core/eta/protocol/openAiChatCompletionsProvider';
 import { buildResponsesRequest } from '../../../entry/src/main/ets/core/eta/protocol/responsesRequestBuilder';
 import { buildAnthropicRequest } from '../../../entry/src/main/ets/core/eta/protocol/anthropicMessagesProvider';
@@ -110,4 +110,38 @@ test('nested JSON and long model names retain request extensions, subject to And
  await repo.save({...provider,model:'m',models:['m',id],modelBodies},'',false);
  assert.deepEqual((await f.start()).repo.document.profiles[0].modelBodies,modelBodies);
  assert.throws(()=>parseBody(json.replace('true','1e400')),/数值/);
+});
+
+test('reverting a request extension keeps other edits and never restores it to a different origin',async()=>{
+ const f=fixture(),{repo}=await f.start();
+ const saved='{"temperature":0.6}';
+ await repo.save({...provider,customBody:saved},'',false);
+ const {editor}=await f.start();
+ assert.equal(editor.canRevertRequestBody(),false);
+ editor.text('name','Changed label');
+ editor.text('customBody','1');
+ assert.equal(editor.canRevertRequestBody(),true);
+ editor.revertRequestBody();
+ assert.equal(editor.state.draft.name,'Changed label');
+ assert.equal(editor.state.draft.customBody,saved);
+ assert.equal(editor.canRevertRequestBody(),false);
+ editor.text('baseUrl','https://changed.invalid/v1');
+ editor.text('customBody','2');
+ editor.revertRequestBody();
+ assert.equal(editor.state.draft.customBody,'');
+ assert.equal(editor.state.draft.baseUrl,'https://changed.invalid/v1');
+ await editor.flush();
+ assert.doesNotMatch(f.cache(),/temperature/);
+});
+
+test('request-body validation gives the editor field counts and typed reasons, never the input values',()=>{
+ assert.deepEqual(requestBodySummary('{}'),{count:0,thinking:false});
+ assert.deepEqual(requestBodySummary('{"temperature":0,"thinking":false}'),{count:2,thinking:true});
+ for(const [raw,reason] of [['{','json'],['1','object'],['{" ":1}','blank'],['{"input":"private-note"}','protected'],
+   ['{"n":1e400}','number'],[JSON.stringify({note:'中'.repeat(5500)}),'size']]){
+  const issue=requestBodySummary(raw).issue;
+  assert.equal(issue?.kind,reason);
+  assert.equal(issue?.key,reason==='protected'?'input':'');
+  assert.doesNotMatch(issue?.message||'',/private-note/);
+ }
 });

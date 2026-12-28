@@ -13,12 +13,36 @@
       "value": "Custom request body"
     },
     {
+      "name": "provider_i18n_custom_body_err_blank_key",
+      "value": "Custom request body contains an empty field name"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_invalid_json",
+      "value": "Custom request body is not valid JSON"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_not_object",
+      "value": "Custom request body must be a JSON object ({...})"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_protected_key",
+      "value": "Field \"%1$s\" is managed by the system and cannot be customized"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_too_large",
+      "value": "Custom request body cannot exceed 16 KB"
+    },
+    {
       "name": "provider_i18n_custom_body_format",
       "value": "Tidy up JSON"
     },
     {
       "name": "provider_i18n_custom_body_hint",
       "value": "Enter a JSON object, for example {\"thinking\": {\"type\": \"enabled\"}}."
+    },
+    {
+      "name": "provider_i18n_custom_body_invalid_title",
+      "value": "Invalid JSON"
     },
     {
       "name": "provider_i18n_custom_body_model_summary",
@@ -31,6 +55,10 @@
     {
       "name": "provider_i18n_custom_body_thinking_hint",
       "value": "Contains thinking parameters. They apply with the Default effort and aren't sent when thinking is off."
+    },
+    {
+      "name": "provider_i18n_custom_body_unset",
+      "value": "Not set"
     },
     {
       "name": "provider_i18n_max_output_tokens_invalid",

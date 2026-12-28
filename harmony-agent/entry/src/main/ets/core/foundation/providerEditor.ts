@@ -72,6 +72,17 @@ export class ProviderEditor {
     this.state.catalog = []; this.state.selected = []; this.state.error = ''; this.state.message = ''; this.state.connection = '';
     this.cache(); this.publish();
   }
+  private savedRequestBody():string {
+    const draft=this.state.draft;
+    const saved=this.profiles.document.profiles.find(p=>p.id===draft.id);
+    return saved&&saved.baseUrl===draft.baseUrl?saved.customBody||'':'';
+  }
+  canRevertRequestBody():boolean {
+    return !this.state.busy&&(this.state.draft.customBody||'')!==this.savedRequestBody();
+  }
+  revertRequestBody():void {
+    if(this.canRevertRequestBody())this.text('customBody',this.savedRequestBody());
+  }
   toggleHeaders():void{this.state.headersExpanded=!this.state.headersExpanded;this.publish();}
   header(id:string,field:'name'|'value',value:string):void{
     if(['保存','删除','载入'].includes(this.state.working))return;

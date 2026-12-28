@@ -13,12 +13,36 @@
       "value": "自定义请求体"
     },
     {
+      "name": "provider_i18n_custom_body_err_blank_key",
+      "value": "自定义请求体包含空字段名"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_invalid_json",
+      "value": "自定义请求体不是合法的 JSON"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_not_object",
+      "value": "自定义请求体必须是 JSON 对象（{...}）"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_protected_key",
+      "value": "字段“%1$s”由系统管理，不能自定义"
+    },
+    {
+      "name": "provider_i18n_custom_body_err_too_large",
+      "value": "自定义请求体不能超过 16 KB"
+    },
+    {
       "name": "provider_i18n_custom_body_format",
       "value": "整理格式"
     },
     {
       "name": "provider_i18n_custom_body_hint",
       "value": "填一个 JSON 对象，例如 {\"thinking\": {\"type\": \"enabled\"}}。"
+    },
+    {
+      "name": "provider_i18n_custom_body_invalid_title",
+      "value": "格式有误"
     },
     {
       "name": "provider_i18n_custom_body_model_summary",
@@ -31,6 +55,10 @@
     {
       "name": "provider_i18n_custom_body_thinking_hint",
       "value": "里面有思考参数：思考档位选「默认」时才生效，关掉思考时不发。"
+    },
+    {
+      "name": "provider_i18n_custom_body_unset",
+      "value": "未设置"
     },
     {
       "name": "provider_i18n_max_output_tokens_invalid",

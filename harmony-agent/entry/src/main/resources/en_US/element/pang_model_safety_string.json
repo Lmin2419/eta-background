@@ -7,6 +7,14 @@
     {
       "name": "pang_model_same_origin",
       "value": "Use the same HTTPS origin as the provider for this model."
+    },
+    {
+      "name": "pang_model_body_number_out_of_range",
+      "value": "A number in the request body is out of range."
+    },
+    {
+      "name": "pang_model_body_revert",
+      "value": "Revert request body"
     }
   ]
 }
