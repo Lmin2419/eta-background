@@ -24,6 +24,9 @@ mcp_host_calls
 mcp_host_calls_empty
 mcp_host_group_connection
 mcp_host_group_tiers
+mcp_host_group_security
+mcp_host_url
+mcp_host_calls_summary
 mcp_oauth_add_hint
 mcp_oauth_authorize_and_add
 mcp_oauth_waiting_browser
