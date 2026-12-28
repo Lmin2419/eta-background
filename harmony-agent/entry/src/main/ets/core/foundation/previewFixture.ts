@@ -1,3 +1,4 @@
+import { CommunityCatalogRepository } from '../eta/communityCatalog';
 import { LocalMcp } from '../pang/tools/localMcp';
 import { WorkspaceFiles } from '../pang/tools/workspaceFiles';
 import { Subagents } from '../pang/tools/subagents';
@@ -72,7 +73,7 @@ export function previewTerminalChunk(body:string):string{
 }
 
 /** Preview-only data and transport. The production entry does not import this module. */
-export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string): FoundationController {
+export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string,readCatalog?:()=>Promise<string>): FoundationController {
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
   setPhoneOpsPreviewTransport(() => new FakePhoneOpsTransport());
   let counter = 0;
@@ -118,6 +119,14 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
   const workspaceData=new Map<string,string>();
   controller = new FoundationController({ voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
+    // The home journey must have the same route as the app, with predictable
+    // offline refresh and no credentials or HTTP in the preview environment.
+    communityCatalog:readCatalog?new CommunityCatalogRepository({
+      readCache:async()=>null,readSnapshot:readCatalog,
+      async fetch(){throw Error('Offline preview');},
+      async writeCache(){throw Error('Read-only bundled catalog');},
+      cancel(){}
+    }):undefined,
     localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture'),
     subagents:new Subagents(memory()),

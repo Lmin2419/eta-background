@@ -50,9 +50,9 @@ struct Index {
     this.controller = FoundationHost.get(context).controller;
     this.unsubscribe = this.controller.subscribe((): void => {
       if (this.timer >= 0) return;
-      this.timer = setTimeout((): void => { this.timer = -1; if (this.controller) this.state = this.controller.snapshot(); }, 32);
+      this.timer = setTimeout((): void => { this.timer = -1; if (this.controller) this.state = this.controller.uiSnapshot(); }, 32);
     });
-    this.state = this.controller.snapshot();
+    this.state = this.controller.uiSnapshot();
     void this.controller.initialize();
   }
   aboutToDisappear(): void { this.attached=false;this.keyboardWindow?.off('keyboardHeightChange',this.keyboardChanged);this.keyboardWindow=undefined; this.unsubscribe?.(); clearTimeout(this.timer); this.timer = -1; this.controller?.editor.close(); void this.controller?.flush(); }

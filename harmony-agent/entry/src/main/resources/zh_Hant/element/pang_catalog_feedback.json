@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_catalog_refresh_error",
+      "value": "線上目錄更新失敗，仍可使用目前的目錄"
+    },
+    {
+      "name": "pang_catalog_save_error",
+      "value": "儲存供應商失敗，請重試"
+    }
+  ]
+}

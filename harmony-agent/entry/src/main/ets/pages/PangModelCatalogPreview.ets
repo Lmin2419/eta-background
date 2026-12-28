@@ -22,7 +22,7 @@ struct PangModelCatalogPreview {
   private unsubscribe:(()=>void)|undefined=undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
-    this.unsubscribe=this.fixture.controller.subscribe(()=>{this.state=this.fixture.controller.snapshot();});
+    this.unsubscribe=this.fixture.controller.subscribe(()=>{this.state=this.fixture.controller.uiSnapshot();});
     void this.fixture.initializeLocal().then(()=>{this.ready=true;});
   }
   aboutToDisappear():void{this.unsubscribe?.();}

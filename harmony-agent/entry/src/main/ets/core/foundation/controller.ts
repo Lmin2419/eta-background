@@ -241,6 +241,15 @@ export class FoundationController {
     this.browserChat=this.browserChat===this.ports.chats.selectedId?'':this.ports.chats.selectedId;
     this.changed();
   }
+  // ArkUI recursively copies @Prop, including models of every provider
+  // even when only a handful of rows are visible. Keep the complete catalog
+  // in the store, where the lazy list already reads it. Selection, metadata,
+  // queries and errors still participate in normal reactive updates.
+  uiSnapshot(): ShellState {
+    const view=this.snapshot();
+    view.catalog.catalog=null;
+    return view;
+  }
   snapshot(): ShellState {
     const current=this.currentChat(),selected=current.value,id=selected?.id||'';
     const draft = this.ports.drafts.message(id), activity = this.runtime.activity(id), choice = this.selection(id,selected);

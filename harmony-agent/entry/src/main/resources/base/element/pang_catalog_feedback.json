@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_catalog_refresh_error",
+      "value": "在线目录更新失败，仍可使用当前目录"
+    },
+    {
+      "name": "pang_catalog_save_error",
+      "value": "保存提供商失败，请重试"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_catalog_refresh_error",
+      "value": "Couldn’t refresh the catalog. You can still use the current one."
+    },
+    {
+      "name": "pang_catalog_save_error",
+      "value": "Couldn’t save the provider. Try again."
+    }
+  ]
+}

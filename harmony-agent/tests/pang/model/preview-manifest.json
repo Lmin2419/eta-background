@@ -94,5 +94,9 @@
   {
     "file": "model48-protocols-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model48-catalog-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

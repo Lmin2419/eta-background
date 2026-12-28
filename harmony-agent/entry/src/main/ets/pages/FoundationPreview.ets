@@ -1,5 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaFonts.kt @ 3b1794d (font registration only).
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
+import { util } from '@kit.ArkTS';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
@@ -11,12 +13,18 @@ import { LongImagePaletteInput } from '../ui/pang/data/PangLongImageMemoryPrevie
 @Component
 struct FoundationPreview {
   @State private state: ShellState = emptyShellState();
-  private controller = previewController();
+  private controller = previewController(false,undefined,async()=>{
+    if(previewCatalog)return previewCatalog;
+    const context=this.getUIContext().getHostContext();
+    if(!context)throw Error('Bundled catalog unavailable');
+    return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(
+      await context.resourceManager.getRawFileContent('catalog/models-dev-api.json'));
+  });
   private unsubscribe: (() => void) | undefined;
   aboutToAppear(): void {
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme', false);
-    this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.snapshot(); });
+    this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.uiSnapshot(); });
     void this.controller.initialize();
   }
   aboutToDisappear(): void { this.unsubscribe?.(); }
