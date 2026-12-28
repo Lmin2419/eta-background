@@ -9,10 +9,32 @@ import { DesktopControls } from './DesktopControls';
 import { DesktopPairingCard } from './DesktopPairingCard';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
+import { EtaTextButton } from '../../eta/components/EtaControls';
+import { EtaDialogContent } from '../../eta/components/EtaDialogs';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
 
 interface DetailText {value:ResourceStr}
+
+@CustomDialog
+struct DesktopForgetDialog {
+  controller?:CustomDialogController;
+  address:string='';
+  confirm:()=>void=()=>{};
+  @Builder private actions(){
+    Column({space:S.Sm}){
+      EtaTextButton({text:$r('app.string.action_delete'),controlId:'desktop-forget-confirm',destructive:true,fill:true,
+        onAction:():void=>{this.controller?.close();this.confirm();}})
+      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'desktop-forget-cancel',fill:true,
+        onAction:():void=>{this.controller?.close();}})
+    }.width('100%')
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.desktop_forget'),summary:this.address,
+      content:()=>{this.actions();}}).margin(S.Lg)
+  }
+}
+
 @Component
 export struct DesktopPages {
   @Prop state:ShellState=emptyShellState();
@@ -36,6 +58,7 @@ export struct DesktopPages {
   @State private attaching:boolean=false;
   @State private photos:string[]=[];
   @State private photoError:boolean=false;
+  private forgetDialog:CustomDialogController|undefined;
   private request:number=0;
   private toggled:string[]=[];
   private hits:DesktopReferenceRow[]=[];
@@ -56,6 +79,7 @@ export struct DesktopPages {
     });
   }
   aboutToDisappear():void{
+    this.forgetDialog?.close();this.forgetDialog=undefined;
     this.unsubscribe?.();this.unsubscribe=undefined;clearTimeout(this.timer);this.photos=[];this.request++;
     if(this.name==='DesktopChat'&&this.client()?.snapshot().sessionId===this.argument)this.client()?.select('');
   }
@@ -83,11 +107,16 @@ export struct DesktopPages {
     return client?await client.pair(code):false;
   }
   private forget():void{
-    this.getUIContext().showAlertDialog({title:$r('app.string.desktop_forget'),message:this.desk.address,
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.action_delete'),fontColor:$r('app.color.miuix_error'),action:()=>{
-        void this.client()?.pair('');
-      }}});
+    const address=this.desk.address;
+    if(!address||this.desk.loading)return;
+    this.forgetDialog=new CustomDialogController({
+      builder:DesktopForgetDialog({address,confirm:():void=>{
+        const client=this.client();
+        if(client&&client.snapshot().address===address)void client.pair('');
+      }}),
+      customStyle:true,closeAnimation:{duration:0}
+    });
+    this.forgetDialog.open();
   }
   private open(id:string):void{if(id)this.controller?.openLinePage('DesktopChat',id);}
   private async create(workspaceId:string=''):Promise<void>{
@@ -190,7 +219,7 @@ export struct DesktopPages {
       if(this.desk.address||this.desk.loading||this.desk.error||this.unavailable){this.status()}
       if(this.desk.address){
         Text(this.desk.address).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
-        Button($r('app.string.desktop_forget')).constraintSize({minHeight:48}).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
+        Button($r('app.string.desktop_forget')).id('desktop-forget').width('100%').constraintSize({minHeight:S.MinTouchTarget}).enabled(!this.desk.loading).backgroundColor($r('app.color.pang_surface'))
           .fontColor($r('app.color.miuix_error')).onClick(()=>this.forget())
       }
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg)
@@ -205,7 +234,7 @@ export struct DesktopPages {
       Image($r('app.media.pang_paw')).width(56).height(56).objectFit(ImageFit.Contain).margin({bottom:8})
       Text($r('app.string.desktop_not_configured')).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
       Text($r('app.string.desktop_settings_entry_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
-      Button($r('app.string.desktop_configure')).height(48).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.configure()).id('desktop-setup').margin({top:8})
+      Button($r('app.string.desktop_configure')).constraintSize({minHeight:S.MinTouchTarget}).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onClick(()=>this.configure()).id('desktop-setup').margin({top:8})
     }.width('100%').padding({top:44,bottom:24,left:12,right:12})
   }
   @Builder private readMenu(){
