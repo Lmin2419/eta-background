@@ -24,12 +24,15 @@ export function parseBody(raw=''):JsonObject{
     if(!key.trim())throw Error('自定义请求体包含空字段名');
     if(protectedKeys.has(key.trim()))throw Error('字段“'+key.trim()+'”由系统管理，不能自定义');
   }
-  function check(node:unknown,depth:number):void{
-    if(depth>64)throw Error('自定义请求体嵌套过深');
+  // The Android limit applies to the UTF-8 size of each JSON object.
+  // Use a work list to validate numbers without consuming the call stack.
+  const pending:unknown[]=[body];
+  while(pending.length){
+    const node=pending.pop();
     if(typeof node==='number'&&!Number.isFinite(node))throw Error('自定义请求体中的数值超出范围');
-    if(node&&typeof node==='object')for(const item of Object.values(node))check(item,depth+1);
+    if(node&&typeof node==='object')for(const item of Object.values(node))pending.push(item);
   }
-  check(body,0);return body;
+  return body;
 }
 export function customBodyError(raw:string):string{try{parseBody(raw);return '';}catch(e){return (e as Error).message;}}
 export function hasThinkingKeys(raw:string):boolean{try{return Object.keys(parseBody(raw)).some(thinking);}catch(_){return false;}}
@@ -64,7 +67,7 @@ export function bodyChunks(values:RequestBodies):string[]{
   const customBody=values.customBody?.trim()||'',modelBodies:ModelBody[]=[];
   parseBody(customBody);
   for(const row of values.modelBodies||[]){
-    if(!row.id||typeof row.id!=='string'||row.id.length>256||typeof row.json!=='string')throw Error('模型请求体无效');
+    if(!row.id||typeof row.id!=='string'||typeof row.json!=='string')throw Error('模型请求体无效');
     parseBody(row.json);if(row.json.trim())modelBodies.push({id:row.id,json:row.json.trim()});
   }
   if(!customBody&&!modelBodies.length)return [];
@@ -72,14 +75,13 @@ export function bodyChunks(values:RequestBodies):string[]{
   for(const character of JSON.stringify({customBody,modelBodies})){
     const size=utf8Size(character);
     if(length+size>1024){chunks.push(part);length=0;part='';}
-    if(chunks.length>=256)throw Error('服务商的自定义请求体合计过大');
     part+=character;length+=size;
   }
   if(part)chunks.push(part);return chunks;
 }
 export function bodyReferences(value:unknown):string[]|undefined{
   if(value===undefined)return undefined;
-  if(!Array.isArray(value)||!value.length||value.length>256||value.some(ref=>typeof ref!=='string'||!/^model-body-[a-zA-Z0-9_-]+$/.test(ref)))throw Error('请求体安全引用无效');
+  if(!Array.isArray(value)||!value.length||value.some(ref=>typeof ref!=='string'||!/^model-body-[a-zA-Z0-9_-]+$/.test(ref)))throw Error('请求体安全引用无效');
   return value.slice();
 }
 export async function readBodies(secrets:SecretStorage,refs:string[]):Promise<RequestBodies>{
