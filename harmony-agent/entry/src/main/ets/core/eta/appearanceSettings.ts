@@ -31,7 +31,9 @@ export class AppearanceSettingsRepository {
         if(!candidate||typeof candidate!=='object'||Array.isArray(candidate))throw Error('Invalid appearance');
         parsed=candidate as Partial<AppearanceSettings>;
       }catch(_){this.recovered();}
-      const value=normalizeAppearance(parsed);await this.platform.apply(value);this.value=value;this.changed();
+      // 先记住读到的设置，再应用。开机时窗口可能还没准备好，应用失败不能把用户存过的设置换成默认值。
+      const value=normalizeAppearance(parsed);this.value=value;
+      try{await this.platform.apply(value);}finally{this.changed();}
     })().catch(error=>{this.loading=undefined;throw error;});
     return this.loading;
   }

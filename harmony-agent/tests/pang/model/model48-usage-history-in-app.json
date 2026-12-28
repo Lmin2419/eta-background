@@ -18,6 +18,7 @@
   {"tap": {"a11y": "更多选项"}, "settle": 1.7},
   {"waitFor": {"id": "eta-new-conversation-menu"}, "timeout": 20},
   {"tap": {"id": "eta-new-conversation-menu"}, "settle": 1.7},
+  {"hideKeyboard": true, "only": "device"},
   {"waitFor": {"id": "pang-home-greeting"}, "timeout": 20},
   {"only": "device", "restart": true},
   {"waitFor": {"id": "eta-composer"}, "timeout": 20},

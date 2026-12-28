@@ -315,6 +315,20 @@ def do(phone, scene, step, report):
             raise Stop('无法向 PANG 发送首页启动事件')
         phone.spot = phone.field = None
         phone.look()
+    elif 'hideKeyboard' in step:  # 键盘开着就收起来，没开就什么都不做
+        phone.look(); phone.hide_keyboard()
+    elif 'scrollTo' in step:  # 和人一样：东西在屏幕外，就往那边滑到看得见为止
+        target = step['scrollTo']; phone.look()
+        for _ in range(14):
+            if find(phone.nodes, target, True): return ''
+            node = find(phone.nodes, target); x, y = phone.width / 2, phone.height * 0.55; dx, dy = 0, -1
+            if node:
+                left, top, w, h = node['rect']; cx, cy = left + w / 2, top + h / 2
+                if (cx < 0 or cx > phone.width) and 0 < cy < phone.height: x, y, dx, dy = phone.width / 2, cy, (1 if cx < 0 else -1), 0
+                elif cy < 0: dy = 1
+            span = (phone.width if dx else phone.height) * 0.18
+            phone.look('uitest uiInput swipe %d %d %d %d 900 >/dev/null; sleep 0.9; ' % (x - dx * span, y - dy * span, x + dx * span, y + dy * span))
+        raise Stop('滑了很多次还是看不到：' + json.dumps(target, ensure_ascii=False))
     elif 'restart' in step: phone.launch(scene, fresh=False)  # 数据留着，进程换新的：重启恢复就看这一步
     elif 'background' in step:  # 回桌面待一会儿再回来，中途不点任何东西
         phone.look(); phone.sh('uitest uiInput keyEvent Home'); time.sleep(float(step['background'])); phone.sh(f'aa start -b {APP} -a EntryAbility'); time.sleep(1.5); phone.look()

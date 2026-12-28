@@ -8,6 +8,7 @@
   {"type": "retained48"},
   {"waitFor": {"id": "eta-composer", "text": "retained48"}, "timeout": 20},
   {"wait": 1.5},
+  {"hideKeyboard": true, "only": "device"},
   {"tap": {"id": "pang-hub-tab-projects"}, "settle": 1.7},
   {"waitFor": {"id": "project-hub-create"}, "timeout": 20},
   {"tap": {"id": "pang-hub-tab-tasks"}, "settle": 1.7},

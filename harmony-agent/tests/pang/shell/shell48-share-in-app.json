@@ -184,7 +184,10 @@
     },
     {
       "expectMissing": {
-        "text": "incoming48"
+        "text": "incoming48",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
       }
     }
   ]

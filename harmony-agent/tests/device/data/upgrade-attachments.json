@@ -17,6 +17,7 @@
   {"waitFor": {"text": "文件不可用，请重新选择"}, "timeout": 15},
   {"screenshot": "old-missing-after-upgrade"},
   {"tap": {"id": "pang-attachment-close"}, "settle": 1.4},
+  {"scrollTo": {"text": "broken.txt"}, "only": "device"},
   {"tap": {"text": "broken.txt"}, "settle": 1.4},
   {"waitFor": {"text": "文件损坏或格式不符，请重新导出"}, "timeout": 15},
   {"screenshot": "old-broken-after-upgrade"},

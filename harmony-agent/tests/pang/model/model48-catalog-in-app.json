@@ -252,6 +252,12 @@
       }
     },
     {
+      "scrollTo": {
+        "id": "provider-disabled-header"
+      },
+      "only": "device"
+    },
+    {
       "tap": {
         "id": "provider-disabled-header"
       },

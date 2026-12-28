@@ -1,4 +1,4 @@
-{"name":"library48-memory-save-in-app","page":"pages/PangMemoryInAppPreview","devicePage":"pages/Index","steps":[
+{"name": "library48-memory-save-in-app", "page": "pages/PangMemoryInAppPreview", "devicePage": "pages/Index", "steps": [
   {"waitFor": {"id": "eta-history-open"}, "timeout": 20},
   {"tap": {"id": "eta-history-open"}, "settle": 1.7},
   {"waitFor": {"id": "eta-settings-open"}, "timeout": 20},
@@ -8,7 +8,9 @@
   {"waitFor": {"id": "pang-settings-row-memory"}, "timeout": 20},
   {"tap": {"id": "pang-settings-row-memory"}, "settle": 1.7},
   {"waitFor": {"id": "pang-memory-mode-edit", "enabled": true}, "timeout": 20},
+  {"dump": "before-edit", "only": "device"},
   {"tap": {"id": "pang-memory-mode-edit"}, "expectChange": false},
+  {"dump": "after-edit", "only": "device"},
   {"waitFor": {"id": "pang-memory-draft"}, "timeout": 20},
   {"waitFor": {"id": "pang-memory-draft"}, "timeout": 20},
   {"tap": {"id": "pang-memory-draft"}, "expectChange": false},

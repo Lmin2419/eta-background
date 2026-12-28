@@ -556,6 +556,12 @@
       "timeout": 18
     },
     {
+      "scrollTo": {
+        "text": "responses48"
+      },
+      "only": "device"
+    },
+    {
       "tap": {
         "text": "responses48"
       },

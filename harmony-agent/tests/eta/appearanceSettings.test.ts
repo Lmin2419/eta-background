@@ -13,3 +13,14 @@ test('appearance platform rejection does not persist an unusable setting',async(
 test('appearance corrupt preferences render defaults and remain unchanged until an explicit edit',async()=>{const storage=new Storage();storage.value='broken';let recovered=0;const repository=new AppearanceSettingsRepository(storage,{async apply(){}},()=>{},()=>recovered++);await repository.load();assert.equal(recovered,1);assert.deepEqual(repository.snapshot(),defaultAppearance());assert.equal(storage.value,'broken');await repository.update({themeMode:'dark'});assert.equal(JSON.parse(storage.value).themeMode,'dark');});
 test('appearance failed read is retryable without reopening the app',async()=>{let fail=true;const repository=new AppearanceSettingsRepository({async read(){if(fail)throw Error('read');return '';},async write(){}},{async apply(){}});await assert.rejects(repository.load(),/read/);fail=false;await repository.update({blurEnabled:false});assert.equal(repository.snapshot().blurEnabled,false);});
 test('appearance returned snapshots cannot mutate the repository',async()=>{const f=fixture();await f.repository.load();f.repository.snapshot().themeMode='dark';assert.equal(f.repository.snapshot().themeMode,'system');assert.equal(normalizeAppearance({themeMode:'invalid' as 'dark'}).themeMode,'system');});
+test('a window that is not ready at launch does not replace the stored appearance with defaults',async()=>{
+  const stored=JSON.stringify({...defaultAppearance(),interfaceScale:0.95,themeMode:'dark',completionReviewEnabled:false});
+  let ready=false,written='';const applied:AppearanceSettings[]=[];
+  const repository=new AppearanceSettingsRepository({read:async()=>stored,write:async value=>{written=value;}},
+    {apply:async settings=>{if(!ready)throw Error('window is not ready');applied.push(settings);}});
+  await assert.rejects(repository.load(),/not ready/);
+  assert.equal(repository.snapshot().interfaceScale,0.95);assert.equal(repository.snapshot().completionReviewEnabled,false);
+  ready=true;await repository.update({showTurnStats:false});
+  const saved=JSON.parse(written) as AppearanceSettings;
+  assert.equal(saved.themeMode,'dark');assert.equal(saved.interfaceScale,0.95);assert.equal(saved.showTurnStats,false);
+});
