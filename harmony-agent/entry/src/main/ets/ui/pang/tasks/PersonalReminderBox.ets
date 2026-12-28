@@ -31,7 +31,7 @@ export struct PersonalReminderBox{
   private edit(expanded:boolean):void{
     this.title='';this.when=dateLabel(Date.now()+3600000);this.error='';this.expanded=expanded;
   }
-  private failure(cause:unknown):ResourceStr{
+  private failure(cause:Error):ResourceStr{
     if(cause instanceof ReminderError){
       switch(cause.reason){
         case 'title':return $r('app.string.pang_reminder_invalid_title');
@@ -49,7 +49,7 @@ export struct PersonalReminderBox{
       this.pending=row||this.service.prepare(this.title,this.when);
       this.removing=!!row;
       this.confirming=true;
-    }catch(e){this.error=this.failure(e);}
+    }catch(e){this.error=this.failure(e as Error);}
   }
   private async commit():Promise<void>{
     if(!this.service||this.busy||!this.confirming)return;
@@ -61,7 +61,7 @@ export struct PersonalReminderBox{
         this.edit(false);
       }
       await this.read();
-    }catch(e){this.error=this.removing?$r('app.string.port_reminder_retry'):this.failure(e);}
+    }catch(e){this.error=this.removing?$r('app.string.port_reminder_retry'):this.failure(e as Error);}
     finally{this.confirming=false;this.busy=false;}
   }
   @Builder private confirmation(){
