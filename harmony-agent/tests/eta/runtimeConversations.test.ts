@@ -385,3 +385,92 @@ test('0.9 WAL recovery after process death preserves the old rows, archive, atta
   assert.equal((await sql.query('SELECT COUNT(*) AS n FROM pang_turns'))[0].n,128);
   await assertOriginal();
 });
+
+class PagedSql extends RuntimeSql {
+  bodyPages:string[][]=[];
+  chunkReads=0;
+  queryCommitted(sql:string,args:SqlValue[]):SqlRow[]{
+    if(sql.includes('FROM conversation_messages')){
+      assert.ok(args.length>0&&args.length<=128);
+      this.bodyPages.push(args.map(String));
+    }else if(sql.includes('FROM agent_text_chunks'))this.chunkReads++;
+    else assert.fail('unexpected synchronous query');
+    return this.native.prepare(sql).all(...args).map(row=>({...row})) as SqlRow[];
+  }
+}
+
+test('runtime cold open indexes 500 chats and pages 2000 turns on demand, with a 100k answer',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'pang-pages-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const path=join(root,'assistant.db');
+  const seed=new RuntimeSql(path);
+  const conversations=Array.from({length:500},(_,i)=>chat(i,i===0?2000:1));
+  const history=conversations[0].turns;
+  for(const turn of history)turn.reply='甲'.repeat(1000)+turn.id;
+  history[12].reply='长'.repeat(99996)+'跨段命中';
+  history[12].reasoning='☀️'.repeat(10001);
+  history[1999].request='😀'.repeat(10000);
+  conversations[1].turns[0].request='@eta:chunks:v1:1:6';
+  conversations[2].turns[0].reply='@eta:chunks:v1:1:6';
+  const initial=fixture(seed,{version:1,selectedId:'c0',conversations});
+  await initial.repo.load();
+  assert.equal(initial.legacy.writes,0);
+  seed.close();
+  const sql=new PagedSql(path);
+  t.after(()=>sql.close());
+  const started=performance.now();
+  const {repo}=fixture(sql);
+  await repo.load();
+  assert.equal(sql.pages,0);
+  assert.equal(repo.list().length,500);
+  assert.equal(repo.list().find(row=>row.id==='c0')!.preview,'😀'.repeat(50));
+  assert.equal(repo.list().find(row=>row.id==='c1')!.preview,'@eta:chunks:v1:1:6');
+  assert.equal(repo.get('c0')!.turns.length,2000);
+  assert.deepEqual(sql.bodyPages,[] as string[][]);
+  assert.equal(sql.chunkReads,0);
+  const indexed=performance.now();
+  const scratch={read:async()=>'',write:async()=>{}};
+  const profiles=new ProfileRepository(scratch,{get:async()=>'',put:async()=>{},remove:async()=>{}},()=> 'p');
+  const controller=new FoundationController({chats:repo,profiles,drafts:new DraftRepository(scratch),
+    load:async()=>{},uuid:()=> 'test',transport:()=>{throw Error('history has no network dependency');}});
+  await controller.initialize();
+  const first=controller.snapshot().chat;
+  assert.equal(first.rows[0].id,'t1872');
+  assert.equal(first.rows.at(-1)!.request,history[1999].request);
+  assert.ok(sql.bodyPages.length>0&&sql.bodyPages.length<=3);
+  assert.ok(sql.bodyPages.every(page=>page.every(id=>JSON.parse(id)[0]==='c0')));
+  assert.equal(sql.chunkReads,1);
+  const opened=performance.now();
+  assert.equal(controller.snapshot().chat.rows.at(-1)!.request,history[1999].request);
+  assert.equal(sql.chunkReads,1);
+  controller.pageHistory('c0',true);
+  assert.equal(controller.snapshot().chat.rows[0].id,'t1744');
+  const paged=performance.now();
+  await repo.select('c1');
+  assert.equal(controller.snapshot().chat.rows[0].request,'@eta:chunks:v1:1:6');
+  const switched=performance.now();
+  assert.deepEqual(await repo.searchMessages('跨段命中',[],()=>{}),new Set(['c0']));
+  const searched=performance.now();
+  const elapsed=(start:number,end:number)=>(end-start).toFixed(1);
+  t.diagnostic('SQLite ms: index='+elapsed(started,indexed)+' open including controller='+elapsed(started,opened)+
+    ' earlier='+elapsed(opened,paged)+' select='+elapsed(paged,switched)+' search='+elapsed(switched,searched));
+  const source=repo.get('c0')!;
+  assert.equal(source.turns[12].reply,history[12].reply);
+  assert.equal(source.turns[12].reasoning,history[12].reasoning);
+  source.turns[12].reply='uncommitted';
+  assert.equal(repo.get('c0')!.turns[12].reply,history[12].reply);
+  assert.equal(repo.get('c2')!.turns[0].reply,'@eta:chunks:v1:1:6');
+  const lastPageReads=sql.bodyPages.length;
+  assert.equal(repo.get('c0')!.turns.at(-1)!.request,history[1999].request);
+  assert.ok(sql.bodyPages.length>lastPageReads,'earlier page released after the three-page cache window');
+  const exported=JSON.parse(JSON.stringify(repo.snapshot())) as ConversationDocument;
+  assert.equal(exported.conversations[0].turns[12].reply,history[12].reply);
+  assert.equal(exported.conversations[0].turns[12].reasoning,history[12].reasoning);
+  assert.equal(exported.conversations[0].turns[1999].request,history[1999].request);
+  await repo.truncateFrom('c0','t17');
+  assert.equal(repo.get('c0')!.turns.length,17);
+  assert.equal(repo.get('c0')!.turns[12].reply,history[12].reply);
+  const next=fixture(sql).repo;
+  await next.load();
+  assert.deepEqual(next.snapshot(),repo.snapshot());
+});

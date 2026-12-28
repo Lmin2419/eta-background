@@ -44,6 +44,14 @@ class HarmonyConversationConnection implements ConversationSqlConnection {
       return [row];
     }
     const result=this.transaction?await this.transaction.querySql(sql,args):await this.db.querySql(sql,args);
+    return this.rows(result);
+  }
+  queryCommitted(sql:string,args:SqlValue[]):SqlRow[]{
+    // A projected page belongs to the last committed WAL snapshot. Do not
+    // observe a temporary replacement or an unfinished writer transaction.
+    return this.rows(this.db.querySqlSync(sql,args));
+  }
+  private rows(result:relationalStore.ResultSet):SqlRow[]{
     try{
       const rows:SqlRow[]=[];
       const names=result.columnNames;
