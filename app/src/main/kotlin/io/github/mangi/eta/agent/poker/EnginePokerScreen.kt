@@ -63,6 +63,11 @@ internal class EnginePokerScreen private constructor(
         if (cutByEngine) ask("offline_state", JSONObject())?.optBoolean("offline") ?: true
         else PokerSession.phoneOffline(context)
 
+    /** 手机太忙时系统会弹「没有响应」，把牌桌盖住。按控件编号找「等待」，不分语言；没有弹窗就什么都不点。 */
+    override fun unblock() {
+        runCatching { engine("click2", JSONObject().put("viewId", "android:id/aerr_wait").put("exact", true)) }
+    }
+
     private var missing = 0
 
     /** 一问一答。暂时没画面返回 null；连着很多次都没有，或者屏被收走，就停下。 */

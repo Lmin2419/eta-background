@@ -16,6 +16,9 @@ class PokerPlayerTest {
         override fun look(): TableFrame? = if (shown === picture) null else { shown = picture; picture.frame() }
         override fun tap(x: Int, y: Int) { taps += x to y; onTap(x, y) }
         override fun offline() = !online
+        var nudges = 0
+        var onUnblock: () -> Unit = { }
+        override fun unblock() { nudges++; onUnblock() }
     }
 
     private class TimeUp : Exception()
@@ -94,6 +97,16 @@ class PokerPlayerTest {
 
     /** 牌桌卡死不动（没轮到自己），也不能一直写着「正在打牌」。 */
     @Test fun givesUpWhenThePictureNeverChanges() = stopsWith(PokerTrouble.LOST, Desk(PokerPicture().hole("9s 9d").pot(30, 0).stack(5000)))
+
+    /** 系统弹窗把牌桌盖暗了：过一会儿点「等待」，牌桌露出来就接着打。 */
+    @Test fun dismissesTheNotRespondingDialogAndPlaysOn() {
+        val desk = Desk(PokerPicture())
+        val picture = PokerPicture().hole("2s 7d").pot(300, 200).stack(4000).turn(400)
+        desk.onUnblock = { desk.picture = picture }
+        play(desk, 12_000)
+        assertEquals(1, desk.nudges)
+        assertTrue(desk.taps.isNotEmpty() && desk.taps.all { it on picture.fold })
+    }
 
     private fun stopsWith(trouble: PokerTrouble, desk: Desk) {
         try { play(desk, 120_000); fail("应当停下") } catch (stopped: PokerStopped) { assertEquals(trouble, stopped.trouble) }

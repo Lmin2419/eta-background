@@ -113,6 +113,15 @@ class EnginePokerScreenTest {
         screen.close()
     }
 
+    @Test fun waitsInsteadOfClosingAGameThatIsSlow() {
+        val screen = open()
+        answer = { _, _ -> no("NOT_FOUND") }
+        repeat(80) { screen.unblock() } // 没有弹窗是常事，不算读不到画面。
+        assertEquals("click2" to "android:id/aerr_wait", asked.last().let { it.first to it.second.getString("viewId") })
+        assertNull(screen.look())
+        screen.close()
+    }
+
     @Test fun reportsWhyTheGameDidNotOpen() {
         answer = { _, _ -> no("APP_BUSY") }
         assertEquals(PokerTrouble.BUSY, trouble { open() })

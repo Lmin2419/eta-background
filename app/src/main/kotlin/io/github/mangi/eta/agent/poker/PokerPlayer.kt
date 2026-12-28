@@ -18,6 +18,8 @@ internal interface PokerScreen {
     fun tap(x: Int, y: Int)
     /** 这款游戏是不是还断着网。 */
     fun offline(): Boolean
+    /** 牌桌好一会儿没变化：要是被系统的「没有响应」弹窗盖住了，点「等待」。 */
+    fun unblock() = Unit
 }
 
 /** 一次决定。四个毫秒数分别是：看画面、认牌、算牌、点按钮。 */
@@ -64,6 +66,8 @@ internal class PokerPlayer(
         var checkedAt = clock()
         var seenTableAt = clock()
         var movedAt = clock()
+        var nudgedAt = 0L
+        var seen: List<Any?> = emptyList()
         var lobbyAt = 0L
         var frame: TableFrame? = null
         while (true) {
@@ -73,15 +77,17 @@ internal class PokerPlayer(
                 checkedAt = began
                 if (!screen.offline()) throw PokerStopped(PokerTrouble.NETWORK)
             }
-            val fresh = screen.look()
+            frame = screen.look() ?: frame
             val looked = clock()
-            if (fresh != null) { frame = fresh; movedAt = looked }
-            // 牌桌上一直有东西在动。画面停住这么久，或者一直没进牌桌，都不能再写「正在打牌」。
+            // 有人下注、弃牌、翻牌，牌桌内容就会变；按钮的闪光不算。一直没变，或者一直没进牌桌，都不能再写「正在打牌」。
             if (looked - movedAt > STILL_MS || looked - seenTableAt > LOST_MS) throw PokerStopped(PokerTrouble.LOST)
+            if (looked - movedAt > BLOCKED_MS && looked - nudgedAt > BLOCKED_MS) { nudgedAt = looked; screen.unblock() }
             if (frame == null) { pause(IDLE_MS); continue }
             val table = PokerTableReader.read(frame)
             val read = clock()
             if (table.onTable) seenTableAt = read
+            val content = listOf(table.hole, table.board, table.pot, table.toCall, table.stack, table.opponents)
+            if (content != seen) { seen = content; movedAt = read }
             when {
                 table.nextHand != null -> { tap(table.nextHand); pause(LOBBY_MS) }
                 table.myTurn && table.hole.size == 2 -> {
@@ -184,6 +190,7 @@ internal class PokerPlayer(
         const val NETWORK_CHECK_MS = 5_000L
         const val LOST_MS = 60_000L
         const val STILL_MS = 90_000L
+        const val BLOCKED_MS = 8_000L
         const val DEFAULT_OPPONENTS = 3
     }
 }
