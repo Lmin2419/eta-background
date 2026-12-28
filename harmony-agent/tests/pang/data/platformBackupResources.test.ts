@@ -14,7 +14,7 @@ import { backupFailure } from '../../../entry/src/main/ets/core/pang/data/backup
 // Run the production non-UI .ets adapters in Node. Only native handles and
 // explicitly injected downstream dependencies are substituted. No real files,
 // accounts, remote URIs or platform permissions are required for these faults.
-type Adapter='BackupStage'|'HarmonyBackup'|'RuntimeStorage';
+type Adapter='Utf8'|'BackupStage'|'HarmonyBackup'|'RuntimeStorage';
 const compiled=new Map<Adapter,ReturnType<typeof compileFunction>>();
 function adapter<T>(name:Adapter,ports:Record<string,unknown>):T{
   const path=fileURLToPath(new URL('../../../entry/src/main/ets/platform/'+name+'.ets',import.meta.url));
@@ -30,6 +30,7 @@ function adapter<T>(name:Adapter,ports:Record<string,unknown>):T{
   execute(output,(id:string)=>{
     if(Object.hasOwn(ports,id))return ports[id];
     if(id.startsWith('../core/'))return core(id+'.ts');
+    if(id==='./Utf8')return adapter('Utf8',{'@kit.ArkTS':ports['@kit.ArkTS']||{}}); // 装真正的那份，系统接口仍用这里的替身
     throw Error('Unexpected platform import '+id);
   });
   return output as T;
