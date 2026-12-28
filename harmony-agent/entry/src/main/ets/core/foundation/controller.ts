@@ -1225,6 +1225,14 @@ export class FoundationController {
       this.changed();return;
     }
     const expected=this.navigation.routes[this.navigation.routes.length-1];const id=await this.community?.importProvider();if(id&&expected?.name===AppRouteName.CommunityCatalogProvider&&this.navigation.routes[this.navigation.routes.length-1]===expected){this.navigation.eta.replace(new AppRoute(AppRouteName.ModelProviderDetail,id));await this.editor.open(id);}this.changed();}
+  async chooseSettingsModel(option:AgentModelOptionUi):Promise<boolean>{
+    return this.action(async()=>{
+      const groups=this.snapshot().picker.providerGroups;
+      if(!groups.some(g=>g.providerId===option.providerId&&g.models.some(m=>m.modelId===option.modelId)))
+        throw Error('模型已移除或未启用，请重新选择');
+      await this.ports.profiles.selectDefaultModel(option.providerId,option.modelId);
+    });
+  }
   async selectDefaultProvider(id:string):Promise<void>{await this.action(async()=>{await this.ports.profiles.select(id);});}
   async removeProviderFromList(id:string):Promise<void>{await this.action(async()=>{await this.ports.profiles.remove(id);this.ports.drafts.removeProvider(id);await this.ports.drafts.flush();});}
   async saveProvider():Promise<void>{const wasNew=!this.editor.state.draft.id;if(await this.editor.save()&&wasNew){

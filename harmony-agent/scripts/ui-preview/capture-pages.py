@@ -126,6 +126,9 @@ class Review:
                     break
             else:
                 raise RuntimeError('route still rendering '+name)
+        with Image.open(io.BytesIO(self.p.frame)) as shot:
+            if shot.size != (self.p.width, self.p.height):
+                raise RuntimeError('unexpected frame size for '+name+': '+str(shot.size))
         self.p.screenshot(name)
         self.results[name] = {'state':'captured','frame':self.p.frames}
         print(name, 'captured', flush=True)
@@ -258,15 +261,24 @@ class Review:
             for button, label in [('pang-backup-protect','BackupEncryption'),('pang-backup-plain','BackupPlain'),
                                   ('pang-data-backup-inventory','BackupInventory'),('pang-data-backup-import','Import')]:
                 await self.tap(button)
-                for _ in range(12):
-                    await self.p.inspect()
-                    if not self.p.find({'id':button}):
-                        break
-                    await asyncio.sleep(.4)
+                if label in ('BackupEncryption','BackupPlain'):
+                    # A sheet may leave the originating page mounted. Verify
+                    # the foreground controls, not the absence of its parent.
+                    if label == 'BackupEncryption':
+                        await self.find('pang-backup-password')
+                        await self.find('pang-backup-repeat')
+                    await self.find({'id':'pang-backup-accept','enabled':label=='BackupPlain'})
                 else:
-                    raise RuntimeError('did not open '+button)
+                    for _ in range(12):
+                        await self.p.inspect()
+                        if not self.p.find({'id':button}):
+                            break
+                        await asyncio.sleep(.4)
+                    else:
+                        raise RuntimeError('did not open '+button)
                 await self.show(label)
                 await self.back()
+                await self.find(button)
         elif page == 'Characters':
             await self.tap('character-create-empty')
             await self.find('character-name')
@@ -317,6 +329,12 @@ class Review:
         if not groups or groups == ['Home']:
             return
         await self.settings()
+        if 'DefaultModel' in groups:
+            await self.tap('settings-default-model')
+            await self.find('settings-model-close')
+            await self.show('DefaultModelChooser')
+            await self.tap('settings-model-close')
+            await self.find('settings-default-name')
         if self.p.page == 'pages/PangMemoryInAppPreview':
             await self.tap('pang-settings-category-Conversation')
             await self.show('Category-Conversation')
@@ -353,17 +371,30 @@ class Review:
                         raise
             await self.back()
             await self.find(key)
-        await self.p.inspect()
-        if not self.p.find({'id':'pang-settings-search'}):
-            await self.p.swipe(self.p.width*.45,self.p.height*.19,self.p.width*.45,self.p.height*.88,.55)
-            await asyncio.sleep(1)
+        # A scrolled Search is still present in the hierarchy, even when
+        # the sticky title intercepts a click at its center. Move it entirely
+        # below the bar before focusing it, then validate the typed text.
+        for _ in range(5):
+            await self.p.inspect()
+            search = self.p.find({'id':'pang-settings-search'})
+            if search and search['rect'][1] >= 100:
+                break
+            await self.p.swipe(self.p.width*.45,self.p.height*.31,self.p.width*.45,self.p.height*.88,.55)
+            await asyncio.sleep(1.5)
+        else:
+            raise RuntimeError('settings search remains under the app bar')
         await self.tap('pang-settings-search')
+        await asyncio.sleep(.8)
         await self.p.type('zzzz')
+        await self.find({'id':'pang-settings-search','text':'zzzz'})
         await self.find({'text':self.labels['hub_settings_search_empty']})
         await self.show('SettingsSearchEmpty')
         await self.tap('pang-settings-clear-empty')
-        await self.find('pang-settings-category-General')
+        # In large type, locating General first scrolls the list and changes
+        # the evidence. Capture the top first, then check the lower category.
+        await self.find('pang-settings-category-Models')
         await self.show('SettingsSearchCleared')
+        await self.find('pang-settings-category-General')
 
 
 async def main(build, mode, out):
