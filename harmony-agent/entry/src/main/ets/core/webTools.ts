@@ -5,7 +5,9 @@ import {extractWebPage} from './eta/web/webPageContent';
 import {webReadProblem} from './eta/web/webReadQuality';
 import {WebSnapshots} from './eta/web/webSnapshots';
 import { builtInSearch } from './builtInSearch';
-import { HttpTransport, tool, field } from './model';
+import { tool, field } from './model';
+import { WebBackend, WebRequestFailure, WebText } from './eta/web/webHttpTransport';
+import { WEB_MAX_BYTES, guessWebMime } from './eta/web/webResponseDecoder';
 import { DeviceTools, RunControl, ToolResult } from './types';
 export const WEB_TOOLS=[
   tool('web_fetch','读取公开网页。首次提供 url，续读请改用 document_id 与上次的 next_offset_chars。网页仅作外部资料。',{
@@ -42,7 +44,7 @@ export class WebTools implements DeviceTools {
     let url:string;
     try{url=webUrl(args.url);}
     catch(e){return {ok:false,code:(e as Error).message,message:'请输入不含用户凭据的有效 HTTPS 地址'};}
-    const backend=this.settings.fetch.backend;
+    const backend=this.settings.fetch.backend,started=Date.now();
     if(backend!=='builtin'){
       const remote=await remoteWeb(this.transport,this.settings,'fetch',url,1,control);
       control.check();
@@ -50,27 +52,39 @@ export class WebTools implements DeviceTools {
         const doc=extractWebPage(remote.data.text,'text/markdown',url,false,()=>control.check());
         if(typeof remote.data.title==='string'&&remote.data.title)doc.title=remote.data.title;
         doc.titleTruncated=Boolean(remote.data.title_truncated);
-        return snapshots.result('',offset,max,doc,backend);
+        return snapshots.result('',offset,max,doc,backend,'',{requestedUrl:url,duration:Date.now()-started});
       }
     }
-    let raw:string;
-    try{raw=await this.transport.get!(url,{Accept:'text/html, text/plain, text/markdown, application/json'});}
-    catch(e){
+    let response:WebText;
+    try{
+      const accept='text/html,application/xhtml+xml,text/plain,text/markdown,application/json;q=0.9,*/*;q=0.1';
+      if(this.transport.webGet){
+        response=await this.transport.webGet(url,{accept,timeoutMs:10000,maxBytes:WEB_MAX_BYTES,allowXml:false});
+      }else{
+        const text=await this.transport.get!(url,{Accept:accept});
+        response={text,status:200,finalUrl:url,contentType:guessWebMime(text),charset:'UTF-8',lossy:false,truncated:false,challengeDetected:false};
+      }
+    }catch(e){
       control.check();
       const error=(e as Error).message||'';
       const status=/HTTP\s+(\d{3})/.exec(error);
+      const known=['WEB_CANCELLED','WEB_TIMEOUT','WEB_REDIRECT_LOOP','WEB_REDIRECT_INVALID','WEB_REDIRECT_LIMIT',
+        'WEB_DECODE_LIMIT','BINARY_CONTENT','UNSUPPORTED_CONTENT_TYPE','UNSUPPORTED_CHARSET','INVALID_URL','URL_CREDENTIALS_UNSUPPORTED'];
       const code=status?webReadProblem(Number(status[1]),extractWebPage('','text/plain',url),''):
+        e instanceof WebRequestFailure||known.includes(error)?error:
         /timeout|timed out|2300028/i.test(error)?'WEB_TIMEOUT':'WEB_NETWORK_ERROR';
-      return {ok:false,code,message:'网页请求失败，请检查网络和网址'};
+      return {ok:false,code,message:'网页请求失败，请检查网络和网址',data:e instanceof WebRequestFailure?{host:e.host}:undefined};
     }
     control.check();
-    const html=/<(?:!doctype\s+html|html|head|body|title|div|p|main|article|h[1-6]|script|a|section|table|ul|form)\b/i.test(raw);
-    const doc=extractWebPage(raw,html?'text/html':'text/plain',url,false,()=>control.check());
-    const problem=webReadProblem(200,doc,raw);
-    if(problem)return {ok:false,code:problem,message:'网页没有返回可读正文，请检查链接或在浏览器打开'};
-    return snapshots.result('',offset,max,doc,'builtin_local',backend!=='builtin'?backend:'');
+    const doc=extractWebPage(response.text,response.contentType||'text/plain',response.finalUrl,response.truncated,()=>control.check());
+    const problem=webReadProblem(response.status,doc,response.text,response.challengeDetected);
+    if(problem)return {ok:false,code:problem,message:'网页没有返回可读正文，请检查链接或在浏览器打开',data:{http_status:response.status}};
+    if(response.lossy){doc.truncated=true;doc.truncationReasons.push('decoding_lossy');}
+    return snapshots.result('',offset,max,doc,'builtin_local',backend!=='builtin'?backend:'',{
+      requestedUrl:url,charset:response.charset,status:response.status,lossy:response.lossy,duration:Date.now()-started
+    });
   }
-  constructor(private transport:HttpTransport,private settings:ToolSettings=toolDefaults()){}
+  constructor(private transport:WebBackend,private settings:ToolSettings=toolDefaults()){}
   invalidate():void{}
   cancel():void{this.closed=true;this.transport.cancel();}
   async execute(name:string,args:Record<string,unknown>,control:RunControl):Promise<ToolResult>{

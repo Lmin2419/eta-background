@@ -149,5 +149,9 @@ export async function remoteWeb(http:HttpTransport,settings:ToolSettings,kind:'s
       const item=resolve(row,path);
       return typeof item==='number'?String(item):clean(item).trim();
     },deep?'deepseek':'custom',value,count,value!==original,control);
-  }catch(_){control.check();return {ok:false,code:'WEB_SERVICE_ERROR',message:'网页服务请求失败，请检查地址、凭据与返回字段'};}
+  }catch(error){
+    control.check();
+    if(search&&error instanceof Error&&/\bHTTP (401|403)\b/.test(error.message))return {ok:false,code:'SEARCH_AUTH_FAILED',message:'请检查搜索服务凭据与授权'};
+    return {ok:false,code:'WEB_SERVICE_ERROR',message:'网页服务请求失败，请检查地址、凭据与返回字段'};
+  }
 }

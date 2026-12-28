@@ -1,3 +1,5 @@
+import { WebHttpTransport, WebText, WebOptions } from '../core/eta/web/webHttpTransport';
+import { createWebHttp } from './WebHttp';
 import { AgentModelFailure } from '../core/eta/protocol/agentModelFailure';
 import { modelHttpFailure, modelNetworkFailure, ModelHttpStream } from '../core/pang/model/networkFailure';
 import { http } from '@kit.NetworkKit';
@@ -11,7 +13,12 @@ function errorCode(e:BusinessError|undefined):string{return e&&typeof e.code==='
 export class HarmonyHttpTransport implements HttpTransport {
   private request: http.HttpRequest | undefined;
   private abortStream: (()=>void) | undefined;
-  cancel(): void { this.abortStream?.(); this.request?.destroy(); this.request = undefined; }
+  private web: WebHttpTransport | undefined;
+  webGet(url:string,options:WebOptions):Promise<WebText>{
+    if(!this.web)this.web=createWebHttp();
+    return this.web.get(url,options);
+  }
+  cancel(): void { this.web?.close(); this.web=undefined; this.abortStream?.(); this.request?.destroy(); this.request = undefined; }
   async stream(url:string, headers:Record<string,string>, body:string, onChunk:(chunk:string)=>boolean|void,onStatus?:((status:number)=>void)):Promise<void> {
     if(deviceInfo.sdkApiVersion<23)throw new Error('模型网络连接需要 API 23 及以上系统');
     const request=http.createHttp();this.request=request;
