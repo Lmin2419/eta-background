@@ -104,10 +104,15 @@ export class RuntimeDatabase {
   }
   private async open():Promise<relationalStore.RdbStore>{
     const db=await relationalStore.getRdbStore(this.context,{name:'assistant.db',securityLevel:relationalStore.SecurityLevel.S1});
-    await db.executeSql('CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
-    await db.executeSql('CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
-    await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');
-    return db;
+    try{
+      await db.executeSql('CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+      await db.executeSql('CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+      await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');
+      return db;
+    }catch(error){
+      await db.close();
+      throw error as Error;
+    }
   }
   serial<T>(fn:()=>Promise<T>):Promise<T>{const p=this.tail.then(fn);this.tail=p.then(()=>{},()=>{});return p;}
   read(key:string):Promise<string>{return this.serial(()=>this.readUnlocked(key));}
@@ -250,6 +255,15 @@ export class DatabaseConversationStorage implements ConversationStorage {
 export class DatabaseProfileStorage implements ProfileStorage {
   private db:RuntimeDatabase;private filesDir:string;
   constructor(db:RuntimeDatabase,filesDir:string){this.db=db;this.filesDir=filesDir;}
-  async read():Promise<string>{const current=await this.db.read('profiles');if(current)return current;const path=this.filesDir+'/model-profiles.json';if(!fs.accessSync(path))return '';if(fs.statSync(path).size>2_000_000)throw new Error('旧模型配置过大');const raw=fs.readTextSync(path);parseProfileDocument(raw);await this.db.write('profiles',raw);return raw;}
+  async read():Promise<string>{
+    const current=await this.db.read('profiles');
+    if(current)return current;
+    const path=this.filesDir+'/model-profiles.json';
+    if(!fs.accessSync(path))return '';
+    const raw=fs.readTextSync(path);
+    parseProfileDocument(raw);
+    await this.db.write('profiles',raw);
+    return raw;
+  }
   write(raw:string):Promise<void>{parseProfileDocument(raw);return this.db.write('profiles',raw);}
 }

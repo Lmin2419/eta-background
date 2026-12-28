@@ -56,22 +56,25 @@ export class HarmonyBackup implements BackupPort {
     const uris=await new picker.DocumentViewPicker(this.context).select(options);
     if(!uris.length)return null;
     if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
+    let size:number,prefix:Uint8Array;
     const file=await fs.open(uris[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     try{
       const stat=await fs.stat(file.fd);
       if(!stat.isFile()||stat.size<=0)throw Error('INVALID_BACKUP');
       if(stat.size>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('BACKUP_SIZE');
-      const prefix=await readBackupSpan(file.fd,0,Math.min(stat.size,9));
+      prefix=await readBackupSpan(file.fd,0,Math.min(stat.size,9));
       if(stat.size>MAX_BACKUP_BYTES&&!isEncryptedBackup(prefix))throw Error('BACKUP_SIZE');
-      this.selection=prefix;this.uri=uris[0];this.size=stat.size;
-      return prefix;
+      size=stat.size;
     }finally{await fs.close(file);}
+    this.selection=prefix;this.uri=uris[0];this.size=size;
+    return prefix;
   }
   async preview(prefix:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>{
     if(!this.uri||prefix!==this.selection)throw Error('BACKUP_CHANGED');
     const size=this.size;
-    const file=await fs.open(this.uri,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     const files=new PrivateBackupMedia(this.context);
+    let plan:BackupPlan|undefined;
+    const file=await fs.open(this.uri,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     try{
       try{
         const stat=await fs.stat(file.fd);
@@ -82,13 +85,17 @@ export class HarmonyBackup implements BackupPort {
         const decoder=util.TextDecoder.create('utf-8',{fatal:true});
         const input:RestoreInput={source,files,uuid,crypto:this.crypto,journal:await PrivateBackupJournal.create(this.context),
           decode:(bytes:Uint8Array,more:boolean):string=>decoder.decodeToString(bytes,{stream:more})};
-        const plan=await readAndroidBackup(input,password);
+        plan=await readAndroidBackup(input,password);
         const after=await fs.stat(file.fd);
-        if(after.size!==stat.size||after.mtime!==stat.mtime){plan.secrets.clear();throw Error('BACKUP_CHANGED');}
-        this.selection=null;this.uri='';this.size=0;
-        return plan;
+        if(after.size!==stat.size||after.mtime!==stat.mtime)throw Error('BACKUP_CHANGED');
       }finally{await fs.close(file);}
-    }catch(error){await files.discard();throw error as Error;}
+      this.selection=null;this.uri='';this.size=0;
+      return plan;
+    }catch(error){
+      plan?.secrets.clear();
+      await files.discard();
+      throw error as Error;
+    }
   }
   apply(plan:BackupPlan):Promise<void>{
     return installAndroidBackup(plan,this.vault,rows=>this.db.applyAndroidRows(rows));

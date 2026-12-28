@@ -1,0 +1,228 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
+import { compileFunction } from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
+import { attachmentKey } from '../../../entry/src/main/ets/core/pang/media/attachmentKeys';
+import { backupFailure } from '../../../entry/src/main/ets/core/pang/data/backupFailure';
+
+// Run the production non-UI .ets adapters in Node. Only native handles and
+// explicitly injected downstream dependencies are substituted. No real files,
+// accounts, remote URIs or platform permissions are required for these faults.
+type Adapter='BackupStage'|'HarmonyBackup'|'RuntimeStorage';
+const compiled=new Map<Adapter,ReturnType<typeof compileFunction>>();
+function adapter<T>(name:Adapter,ports:Record<string,unknown>):T{
+  const path=fileURLToPath(new URL('../../../entry/src/main/ets/platform/'+name+'.ets',import.meta.url));
+  let execute=compiled.get(name);
+  if(!execute){
+    const source=transpileModule(readFileSync(path,'utf8'),{
+      compilerOptions:{target:ScriptTarget.ES2022,module:ModuleKind.CommonJS}
+    }).outputText;
+    execute=compileFunction(source,['exports','require'],{filename:path});
+    compiled.set(name,execute);
+  }
+  const output={},core=createRequire(path);
+  execute(output,(id:string)=>{
+    if(Object.hasOwn(ports,id))return ports[id];
+    if(id.startsWith('../core/'))return core(id+'.ts');
+    throw Error('Unexpected platform import '+id);
+  });
+  return output as T;
+}
+const context={cacheDir:'/cache',filesDir:'/files'};
+const key=attachmentKey('12345678-1234-1234-1234-123456789abc','capture.heic');
+interface ExportFile {image(owner:string,key:string,avatar:boolean):Promise<string>;close():Promise<void>;}
+interface Media {stage(owner:string,key:string,text:string,avatar:boolean):Promise<boolean>;discard():Promise<void>;}
+interface Stage {
+  PrivateBackupExport:{create(context:object):Promise<ExportFile>};
+  PrivateBackupMedia:new(context:object)=>Media;
+}
+function stage(failure:string){
+  const release:string[]=[],removed:string[]=[],open=new Set<number>();
+  let next=0,uuid=0,firstDelete=true;
+  const fs={
+    OpenMode:{},async open(){open.add(++next);return {fd:next};},
+    async close(file:{fd:number}){assert.ok(open.delete(file.fd));},
+    async fsync(){},async stat(){return {size:4,isFile:()=>true};},
+    async access(){return true;},
+    async unlink(path:string){
+      removed.push(path);
+      if(failure==='unlink'&&firstDelete){firstDelete=false;throw Error('busy');}
+    },
+    async read(){return 4;},async write(_fd:number,data:ArrayBuffer){return data.byteLength;}
+  };
+  const util={
+    TextEncoder,generateRandomUUID:()=>String(++uuid),
+    Base64Helper:class{
+      async encodeToString(){return 'unrecognized';}
+      async decode(){return new Uint8Array(4);}
+    }
+  };
+  const image={
+    createImageSource(){return {
+      async getImageInfo(){if(failure==='invalid')throw Error('image');return {size:{width:1,height:1}};},
+      async createPixelMap(){
+        if(failure==='decode')throw Error('decode');
+        return {async release(){release.push('pixels');if(failure==='pixels')throw Error('pixels');}};
+      },
+      async release(){release.push('source');if(failure==='source')throw Error('source');}
+    };},
+    createImagePacker(){return {
+      async packToData(){if(failure==='pack')throw Error('pack');return new ArrayBuffer(8);},
+      async release(){release.push('packer');}
+    };}
+  };
+  const api=adapter<Stage>('BackupStage',{'@kit.ArkTS':{util},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{image}});
+  return {api,open,release,removed};
+}
+test('export releases every acquired pixel, packer, image source and file across decoder and cleanup failures',async()=>{
+  for(const fault of ['decode','pixels','pack','source']){
+    const f=stage(fault),file=await f.api.PrivateBackupExport.create(context);
+    await assert.rejects(file.image('owner',key,false));
+    await file.close();
+    assert.equal(f.open.size,0);
+    assert.deepEqual(f.release,fault==='decode'?['packer','source']:['pixels','packer','source'],fault);
+  }
+});
+test('a source cleanup failure cannot silently convert a valid staged image into an invalid image skip',async()=>{
+  const f=stage('source'),files=new f.api.PrivateBackupMedia(context);
+  await assert.rejects(files.stage('owner',key,'AAAA',false),e=>backupFailure(e)==='cleanup');
+  assert.deepEqual(f.release,['source']);
+  assert.equal(f.open.size,0);
+});
+test('a malformed image is still skipped and its source is released',async()=>{
+  const f=stage('invalid'),files=new f.api.PrivateBackupMedia(context);
+  assert.equal(await files.stage('owner',key,'AAAA',false),false);
+  assert.deepEqual(f.release,['source']);
+  assert.equal(f.open.size,0);
+});
+test('a short write retries only the remaining slice and impossible lengths abort a transfer',async()=>{
+  const received:number[][]=[];
+  let progress=2;
+  const fs={async write(_fd:number,data:ArrayBuffer){
+    received.push(Array.from(new Uint8Array(data)));
+    return progress;
+  }};
+  const api=adapter<{appendBytes:(fd:number,bytes:Uint8Array)=>Promise<void>}>('BackupStage',{
+    '@kit.ArkTS':{},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{}
+  });
+  const bytes=Uint8Array.of(9,1,2,3,4,8).subarray(1,5);
+  await api.appendBytes(3,bytes);
+  assert.deepEqual(received,[[1,2,3,4],[3,4]]);
+  for(progress of [0,5])await assert.rejects(api.appendBytes(3,bytes),e=>backupFailure(e)==='write');
+});
+test('discard tries every staged image and retains only the unremoved path for a later retry',async()=>{
+  const f=stage('unlink'),files=new f.api.PrivateBackupMedia(context);
+  for(const owner of ['first','second'])assert.equal(await files.stage(owner,key,'AAAA',false),true);
+  await assert.rejects(files.discard(),e=>backupFailure(e)==='cleanup');
+  assert.deepEqual(f.removed,['/cache/1.tmp','/cache/2.tmp']);
+  await files.discard();await files.discard();
+  assert.deepEqual(f.removed,['/cache/1.tmp','/cache/2.tmp','/cache/1.tmp']);
+  assert.equal(f.open.size,0);
+});
+
+interface BackupSession{
+  choose():Promise<Uint8Array>;
+  preview(prefix:Uint8Array,password:string,id:()=>string):Promise<{secrets:Map<string,string>}>;
+}
+function session(fault:string){
+  const secrets=new Map([['example','test value']]),signature=new Uint8Array(9);
+  let discards=0,stats=0,closes=0;
+  const fs={
+    OpenMode:{},async open(){return {fd:4};},
+    async close(){if(++closes===(fault==='choose'?1:2)&&(fault==='close'||fault==='choose'))throw Error('close');},
+    async stat(){
+      if(++stats===3&&fault==='stat')throw Error('stat');
+      return {size:10,mtime:stats===3&&fault==='changed'?2:1,isFile:()=>true};
+    }
+  };
+  const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){return ['file://docs/example'];}}};
+  const api=adapter<{HarmonyBackup:new(context:object,db:object)=>BackupSession}>('HarmonyBackup',{
+    '@kit.ArkTS':{util:{TextDecoder:{create:()=>new TextDecoder()}}},
+    '@kit.CoreFileKit':{picker,fileIo:fs},'@kit.CryptoArchitectureKit':{},
+    './PangLocalRoles':{},'./ProfileStore':{AssetSecretStorage:class{}},
+    './BackupStage':{
+      readBackupSpan:async()=>signature,
+      PrivateBackupJournal:{create:async()=>({})},
+      PrivateBackupMedia:class{async discard(){discards++;}}
+    },
+    '../core/pang/data/streamingRestore':{readAndroidBackup:async()=>({secrets})}
+  });
+  return {port:new api.HarmonyBackup(context,{}),secrets,signature,counts:()=>[discards,closes]};
+}
+test('a file that could not be closed after selection cannot be previewed',async()=>{
+  const f=session('choose');
+  await assert.rejects(f.port.choose(),/close/);
+  await assert.rejects(f.port.preview(f.signature,'',()=> 'id'),e=>backupFailure(e)==='changed');
+  assert.deepEqual(f.counts(),[0,1]);
+});
+test('the importer relinquishes its plan only after final metadata and close both succeed',async()=>{
+  for(const fault of ['changed','stat','close','']){
+    const f=session(fault),prefix=await f.port.choose();
+    const preview=f.port.preview(prefix,'',()=> 'id');
+    if(fault){
+      await assert.rejects(preview);
+      assert.equal(f.secrets.size,0,fault);
+      assert.deepEqual(f.counts(),[1,2]);
+    }else{
+      assert.equal((await preview).secrets.size,1);
+      assert.deepEqual(f.counts(),[0,2]);
+    }
+  }
+});
+
+interface Database {read(key:string):Promise<string>;write(key:string,value:string):Promise<void>;}
+interface Runtime {RuntimeDatabase:new(context:object)=>Database;DatabaseProfileStorage:new(db:Database,folder:string)=>{read():Promise<string>};}
+test('failed schema setup closes its handle and a second open starts with a fresh connection',async()=>{
+  let count=0,closed=0;
+  const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){
+    const id=++count;
+    return {
+      async executeSql(){if(id===1)throw Error('schema');},
+      async close(){closed++;},
+      async querySql(){return {goToFirstRow:()=>false,close(){}};}
+    };
+  }};
+  const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
+  const db=new api.RuntimeDatabase(context);
+  await assert.rejects(db.read('profiles'),/schema/);
+  assert.equal(closed,1);
+  assert.equal(await db.read('profiles'),'');
+  assert.equal(count,2);assert.equal(closed,1);
+});
+test('old provider metadata above two megabytes is validated before a complete one-time migration',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'legacy-models-')),path=join(dir,'assistant.db');
+  let sql=new DatabaseSync(path),raw='{"profiles":false}',reads=0,queries=0,cursorsClosed=0;
+  const fileIo={accessSync:()=>true,statSync:()=>({size:Buffer.byteLength(raw)}),readTextSync:()=>{reads++;return raw;}};
+  const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+    async executeSql(statement:string,args:string[]=[]){sql.prepare(statement).run(...args);},
+    beginTransaction(){sql.exec('BEGIN');},commit(){sql.exec('COMMIT');},rollBack(){sql.exec('ROLLBACK');},
+    async querySql(statement:string,args:(number|string)[]){
+      queries++;
+      const result=sql.prepare(statement).get(...args);
+      const values=result?Object.values(result):[];
+      return {goToFirstRow:()=>!!result,getString:(i:number)=>values[i],getLong:(i:number)=>values[i],
+        close(){cursorsClosed++;}};
+    }
+  };}};
+  const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{fileIo}});
+  const open=()=>new api.DatabaseProfileStorage(new api.RuntimeDatabase(context),context.filesDir);
+  try{
+    const storage=open();
+    await assert.rejects(storage.read());
+    assert.equal(sql.prepare('SELECT * FROM documents').get(),undefined);
+    raw=JSON.stringify({selectedId:'a',profiles:[{id:'a',name:'a',model:'m',baseUrl:'https://example.invalid',screenshots:false,
+      allowInsecureHttp:false,models:Array.from({length:2000},(_,i)=>'测试模型🚀'.repeat(100)+i)}]});
+    assert.ok(Buffer.byteLength(raw)>2_000_000);
+    assert.equal(await storage.read(),raw);
+    assert.equal(sql.prepare("SELECT payload FROM documents WHERE id='profiles'").get()?.payload,raw);
+    sql.close();sql=new DatabaseSync(path);
+    assert.equal(await open().read(),raw);assert.equal(reads,2);
+    assert.ok(queries>32);assert.equal(cursorsClosed,queries);
+  }finally{sql.close();rmSync(dir,{recursive:true,force:true});}
+});

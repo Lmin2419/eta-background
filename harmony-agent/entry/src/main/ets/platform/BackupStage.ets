@@ -28,7 +28,7 @@ export async function appendBytes(fd:number,data:Uint8Array):Promise<void>{
   let at=0;
   while(at<data.length){
     const n=await fs.write(fd,data.buffer.slice(data.byteOffset+at,data.byteOffset+data.length));
-    if(n<=0)throw Error('BACKUP_WRITE');
+    if(n<=0||n>data.length-at)throw Error('BACKUP_WRITE');
     at+=n;
   }
 }
@@ -83,16 +83,22 @@ export class PrivateBackupMedia implements BackupMedia {
   constructor(context:common.UIAbilityContext){this.context=context;}
   async stage(owner:string,key:string,base64:string,avatar:boolean):Promise<boolean>{
     let bytes:Uint8Array;
+    let source:image.ImageSource|undefined;
     try{
       bytes=await new util.Base64Helper().decode(base64);
       if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))return false;
       if(avatar&&!validAvatarPng(bytes))return false;
-      const source=image.createImageSource(bytes.buffer);
-      try{
-        const size=(await source.getImageInfo()).size;
-        if(!size.width||!size.height)return false;
-      }finally{await source.release();}
+      source=image.createImageSource(bytes.buffer);
+      const size=(await source.getImageInfo()).size;
+      if(!size.width||!size.height)return false;
     }catch(_){return false;}
+    finally{
+      // A malformed image may be skipped. Resource failures must abort the import.
+      if(source){
+        try{await source.release();}
+        catch(_){throw Error('BACKUP_CLEANUP_FAILED');}
+      }
+    }
     const entry=new PrivateFile(this.context,owner,key);
     const file=await fs.open(entry.temporary,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW);
     this.files.push(entry);
@@ -113,13 +119,13 @@ export class PrivateBackupMedia implements BackupMedia {
   }
   installed():void{this.files=[];}
   async discard():Promise<void>{
-    let failed=false;
+    const remaining:PrivateFile[]=[];
     for(const entry of this.files){
       const path=entry.moved?entry.finalPath:entry.temporary;
-      try{if(await fs.access(path))await fs.unlink(path);}catch(_){failed=true;}
+      try{if(await fs.access(path))await fs.unlink(path);}catch(_){remaining.push(entry);}
     }
-    this.files=[];
-    if(failed)throw Error('BACKUP_CLEANUP_FAILED');
+    this.files=remaining;
+    if(remaining.length)throw Error('BACKUP_CLEANUP_FAILED');
   }
 }
 
@@ -176,11 +182,14 @@ export class PrivateBackupExport implements BackupOutput {
       let mime=prefix.startsWith('iVBORw0KGgo')?'image/png':prefix.startsWith('/9j/')?'image/jpeg':
         prefix.startsWith('UklGR')?'image/webp':prefix.startsWith('R0lGOD')?'image/gif':'';
       if((avatar&&mime!=='image/png')||!['image/png','image/jpeg','image/webp','image/gif'].includes(mime)){
-        const packer=image.createImagePacker(),pixels=await source.createPixelMap();
+        const packer=image.createImagePacker();
         try{
-          const converted=await packer.packToData(pixels,{format:'image/png',quality:100});
-          bytes=new Uint8Array(converted);mime='image/png';
-        }finally{await pixels.release();await packer.release();}
+          const pixels=await source.createPixelMap();
+          try{
+            const converted=await packer.packToData(pixels,{format:'image/png',quality:100});
+            bytes=new Uint8Array(converted);mime='image/png';
+          }finally{await pixels.release();}
+        }finally{await packer.release();}
       }
       if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))throw Error('BACKUP_IMAGE');
       if(avatar&&!validAvatarPng(bytes))throw Error('BACKUP_IMAGE');
