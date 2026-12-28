@@ -37,10 +37,6 @@
       "value": "上下文压缩失败，原始上下文已保留。"
     },
     {
-      "name": "compaction_notice_stopped",
-      "value": "上下文压缩已停止，原始上下文已保留。"
-    },
-    {
       "name": "compaction_notice_running",
       "value": "正在压缩上下文…"
     },
