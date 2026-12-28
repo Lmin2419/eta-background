@@ -20,6 +20,8 @@ on:
       - "README.md"
       - "README_EN.md"
       - "etax/README.md"
+      - "etax/poker/**"
+      - ".github/workflows/poker.yml"
   workflow_dispatch:
     inputs:
       quick:
