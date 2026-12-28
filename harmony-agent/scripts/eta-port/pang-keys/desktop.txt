@@ -222,3 +222,4 @@ desktop_when_today
 desktop_when_tomorrow
 desktop_when_yesterday
 speech_list_separator
+desktop_models

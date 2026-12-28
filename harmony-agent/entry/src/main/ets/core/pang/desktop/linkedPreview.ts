@@ -1,5 +1,6 @@
 // Test fixture for PangDesktopLinkedPreview only. No device, socket, credentials,
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
+import { DeskModelSelection, readCatalog, validModelChoice } from './desktopModels';
 import { canChangeSession,SessionChange } from './desktopSessionChange';
 import { DesktopClient,DeskMessage,DeskState,emptyDesk } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
@@ -21,6 +22,7 @@ class LinkedPreview extends DesktopClient {
   private observers=new Set<()=>void>();
   private threads=new Map<string,DeskMessage[]>();
   private inbox=new Map<string,DeskQueued[]>();
+  private selectedModels=new Map<string,DeskModelSelection>();
   private settings=new Map<string,DeskControls>();
   private tasks=new Map<string,DeskFrame>();
   private reports=new Map<string,DeskFrame[]>();
@@ -50,6 +52,12 @@ class LinkedPreview extends DesktopClient {
   override select(id:string):void{
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
+    this.view.catalog=id==='s1'?readCatalog({
+      default:{provider:'studio',model:'fast'},groups:[{id:'studio',name:'Studio',models:[
+        {id:'fast',name:'Swift'},{id:'deep',name:'Reason',reasoning:{efforts:[{id:'low'},{id:'medium'},{id:'high'}],defaultEffort:'high'}}
+      ]}]
+    }):readCatalog();
+    this.view.model=this.selectedModels.get(id)||null;
     this.view.controls=this.settings.get(id)||emptyControls();
     this.view.usage=id==='s2'?usageProjection(emptyUsage(),{
       pressure:{pressureTokens:1536,contextWindow:8192},breakdown:{system:512,tools:256,messages:768},
@@ -61,6 +69,7 @@ class LinkedPreview extends DesktopClient {
   }
   override async pair(code:string):Promise<boolean>{
     if(code)return false;
+    this.selectedModels.clear();
     this.threads.clear();this.inbox.clear();this.settings.clear();
     this.tasks.clear();this.reports.clear();this.view=emptyDesk();this.publish();
     return true;
@@ -222,6 +231,13 @@ class LinkedPreview extends DesktopClient {
     this.view.controls=projectControls(this.view.controls,frame);
     this.settings.set(this.view.sessionId,this.view.controls);
     this.publish();
+  }
+  override async selectModel(sessionId:string,choice:DeskModelSelection):Promise<boolean>{
+    if(!this.view.online||!this.view.loaded||sessionId!==this.view.sessionId||!validModelChoice(this.view,choice))return false;
+    this.view.model={...choice};
+    this.selectedModels.set(sessionId,this.view.model);
+    this.publish();
+    return true;
   }
   override async plan(active:boolean):Promise<void>{
     if(this.view.online&&this.view.loaded)this.sampleControls({plan:{active}});

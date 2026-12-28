@@ -373,6 +373,10 @@
       "value": "標為未讀"
     },
     {
+      "name": "desktop_models",
+      "value": "模型"
+    },
+    {
       "name": "desktop_new_session",
       "value": "新增會話"
     },

@@ -1,4 +1,5 @@
 [
+  {"file":"desktop-models.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-schedule-weekdays.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-session-actions.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-search.json","page":"pages/PangDesktopLinkedPreview"},

@@ -9,6 +9,7 @@ import {createHash,randomBytes,randomUUID,X509Certificate} from 'node:crypto';
 import tls from 'node:tls';
 import net from 'node:net';
 import {setTimeout as wait} from 'node:timers/promises';
+import {verifyModels} from './bridgeModels.mjs';
 import {homeRegistry,verifyHome} from './bridgeHome.mjs';
 import {serviceFixture} from './serviceFixture.mjs';
 import {DesktopClient} from '../../../entry/src/main/ets/core/pang/desktop/desktopClient.ts';
@@ -235,6 +236,10 @@ test('real bridge over pinned loopback TLS, reading, tool result, image, allow a
   fixture.services.workspaces=homeRegistry(controller);
   await launch(token);
   await verifyHome({ports,endpoint:'https://'+host+':'+proxy.address().port,pin,token,until,writes:()=>writes});
+  assert.equal(prompts.length,2);
+  assert.equal(saved,'');
+  await verifyModels({ports,code:code+pin,until,controller,values:fixture.values,
+    project:(sessionId,val)=>bridge.onProjectionChanged(sessionId,[{key:'modelSelection',val}],++projectionSeq)});
   assert.equal(prompts.length,2);
   assert.equal(saved,'');
 });

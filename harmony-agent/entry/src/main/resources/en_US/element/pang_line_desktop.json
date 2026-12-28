@@ -373,6 +373,10 @@
       "value": "Mark as unread"
     },
     {
+      "name": "desktop_models",
+      "value": "Model"
+    },
+    {
       "name": "desktop_new_session",
       "value": "New session"
     },

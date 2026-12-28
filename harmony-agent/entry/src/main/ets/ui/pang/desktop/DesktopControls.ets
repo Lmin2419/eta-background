@@ -1,5 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/DesktopSessionControls.kt @ bc97071
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
+import { DesktopModelPicker } from './DesktopModelPicker';
+import { DeskModelState, readCatalog } from '../../../core/pang/desktop/desktopModels';
 import { DesktopInspect } from './DesktopInspect';
 import { DeskUsage, emptyUsage } from '../../../core/pang/desktop/desktopInspect';
 import { DesktopClient } from '../../../core/pang/desktop/desktopClient';
@@ -13,6 +15,8 @@ interface ControlToggle {label:Resource;value:boolean;pending:boolean;action:(on
 @Component
 export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
+  @Prop modelState:DeskModelState={catalog:readCatalog(),model:null};
+  @Prop sessionId:string='';
   @Prop controls:DeskControls=emptyControls();
   @Prop features:string[]=[];
   @Prop usage:DeskUsage=emptyUsage();
@@ -212,6 +216,9 @@ export struct DesktopControls {
       Column({space:S.Sm}){
         if(this.error){this.caption({value:$r('app.string.desktop_err_request_failed')})}
         DesktopInspect({client:this.client,usage:this.usage,features:this.features})
+        if(this.sessionId&&this.modelState.catalog.groups.length){
+          DesktopModelPicker({client:this.client,ready:this.ready,sessionId:this.sessionId,state:this.modelState})
+        }
         if(this.features.includes('permissions')){this.permissionSection()}
         if(this.features.includes('plan')){
           this.toggle({label:$r('app.string.desktop_plan_mode'),value:this.controls.plan,pending:this.controls.planPending,action:(on:boolean)=>{void this.client?.plan(on);}})
