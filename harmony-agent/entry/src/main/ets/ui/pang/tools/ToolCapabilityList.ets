@@ -44,7 +44,9 @@ struct ToolCard {
   @Builder private end(){
     Toggle({type:ToggleType.Switch,isOn:this.checked})
       .width(C.SwitchWidth).height(C.SwitchHeight).selectedColor($r('app.color.eta_status_success'))
-      .backgroundColor($r('app.color.miuix_secondary_variant')).switchPointColor(Color.White)
+      .responseRegion({x:(C.SwitchWidth-S.Dp48)/2,y:(C.SwitchHeight-S.Dp48)/2,width:S.Dp48,height:S.Dp48})
+      .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight/2)
+      .switchPointColor(Color.White)
       .enabled(this.isEnabled).accessibilityLevel('no')
       .onChange((v:boolean)=>{this.change(v);})
   }
