@@ -1,5 +1,5 @@
 // Embedded browser integration. Page snapshots and references expire with the visible panel.
-import { BROWSER_TOOLS, BrowserTools } from '../../browser';
+import { BROWSER_TOOLS, BrowserTools, invalidBrowserArgument } from '../../browser';
 import { ChatTools } from '../../foundation/chatTools';
 import { ApproveTool } from '../../foundation/productTools';
 import { publicHttpsUrl } from '../../webTools';
@@ -24,6 +24,7 @@ export function chatBrowser(tools:BrowserTools,available:()=>boolean,approve:App
     async execute(name,args,control){
       await control.checkpoint();
       if(!available())return {ok:false,code:'BROWSER_CLOSED'};
+      const invalid=invalidBrowserArgument(name,args);if(invalid)return invalid;
       if(name==='browser_open')browserAddress(publicHttpsUrl(args.url));
       if(name==='browser_input'||name==='browser_click'){
         const label=name==='browser_input'?'在当前网页输入文字':'点击当前网页控件';
