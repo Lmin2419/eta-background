@@ -211,7 +211,7 @@
 ### 集成提供商预览启动失败
 - 从 [第 1 片](https://github.com/Lmin2419/eta-background/actions/runs/52263575151/job/161623228181) 的原始 previewer.log 确认，WebSocket 绑定 44892 返回 EADDRINUSE。旧版按进程号取余，同个分片里已经用过这个端口。失败发生在第一步执行前。
 - 旧集成 `0a01348ea`。后续集成 `4564ce09b` 已含 `de039f1ed` 的回环动态端口和并发占用保护，不改场景、断言或超时。
-- 本机并发及占用检查 2 项通过，[原修复分支](https://github.com/Lmin2419/eta-background/actions/runs/52262583951) 通过。[新集成](https://github.com/Lmin2419/eta-background/actions/runs/52265965836) 待确认。
+- 本机并发及占用检查 2 项通过，[原修复分支](https://github.com/Lmin2419/eta-background/actions/runs/52262583951) 通过。[新集成](https://github.com/Lmin2419/eta-background/actions/runs/52265965836) 已通过。
 
 ### 桌面配对、分开删除、公共按钮
 - 手工配对明确显示指纹和无效配对反馈。聊天多选支持分开删除提问与回答。弹窗按钮和开关点击范围使用 48 vp，保留安卓开关轨道尺寸。
@@ -222,3 +222,28 @@
 - 按安卓匹配当前语言、关键词和标题，验证空结果、清除、返回和打开 MCP。
 - 提交 `68cd7e84a`。双语关键词和排序等单测 22 项，原场景及新场景 48、41、32 步本机通过。
 - [云端](https://github.com/Lmin2419/eta-background/actions/runs/52266214318) 通过。四档证据和未覆盖项见 48-VISUAL。
+
+### 第一版集成快进
+- 确认原五个红场景、角色与提供商、长消息渲染、备份和工具相关改动已进入集成，五个分片和汇总均通过。
+- `harmony/pang` 从 `acd036eea` 快进到 `4564ce09b`，没有改动签名或原生设备工作流。
+- [集成 10 项通过](https://github.com/Lmin2419/eta-background/actions/runs/52265965836)。[主工作线](https://github.com/Lmin2419/eta-background/actions/runs/52269748826) 运行中。其中的安装冒烟不覆盖升级后的 1500 段长回复。
+
+### 设置回退和多选故障
+- 设置切回上页时保留退出页内容。四档各走两次，原来内部全空的一帧不再出现。聊天检查删除失败、重试和没有匹配消息时的重开。
+- 返回 `a3f1009b8`，聊天 `c842196b6`，公共控件 `d9ccf1df6`。备份复跑 14 份安卓样本，SQLite 63 项通过。
+- [数据](https://github.com/Lmin2419/eta-background/actions/runs/52265846246)、[聊天](https://github.com/Lmin2419/eta-background/actions/runs/52266726055)、[控件](https://github.com/Lmin2419/eta-background/actions/runs/52266861583) 已通过。录帧为预览器输出，未测设备刷新率。
+
+### 电脑会话、浏览器和技能
+- 补已连接电脑的入口、工具详情、审批和定时任务。浏览器按会话记住站点。技能退役只清除对应的内置项，保留同名用户技能。
+- 电脑 `ca1af3dd6`、浏览器 `ec0ece221` 已进 `2b0f1ec19`。技能 `039b678e5` 单独通过，待后续集成。
+- [电脑](https://github.com/Lmin2419/eta-background/actions/runs/52267563084)、[浏览器](https://github.com/Lmin2419/eta-background/actions/runs/52266211999)、[技能](https://github.com/Lmin2419/eta-background/actions/runs/52269325731) 已通过。[第二版集成](https://github.com/Lmin2419/eta-background/actions/runs/52269792980) 运行中。
+
+### 提供商重置复查
+- 新的首页目录导入场景已通过。原深色提供商场景第 37 步连续两次断开。下载 18039910992，两次均在 TextFieldPattern::GetInspectorId 和 FlushAfterLayoutTask 收到 SIGSEGV。
+- `7540453dc` 有故障，`4819c50de` 修正先清空再重建内置表单的中间态。相关 15 项单测通过。未改变原有点击坐标、断言和超时。
+- [崩溃分片](https://github.com/Lmin2419/eta-background/actions/runs/52267301227/job/161636031696)。[修正后云端](https://github.com/Lmin2419/eta-background/actions/runs/52269846586) 待确认。仍需检查预览器重负载时选中模型的画面更新。
+
+### 会话管理和删除回滚
+- 删除先写入，再清除本会话草稿与队列。写入失败后可以重试。已验证置顶、改名、归档、取消和删除不影响相邻内容。
+- 提交 `d44e70b43`。本机新旧预览 87 步和 90 步通过，31 项相关单测通过。三次设备重启的检查点保留。
+- [本线云端](https://github.com/Lmin2419/eta-background/actions/runs/52268316488) 已通过，安装版重开仍需验收。

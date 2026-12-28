@@ -283,7 +283,24 @@ class Review:
             await self.tap('character-create-empty')
             await self.find('character-name')
             await self.show('CharacterEditor')
+            await self.tap('character-name')
+            await self.p.type('botanist')
+            await self.find({'id':'character-save', 'enabled':True})
+            await self.tap('character-save')
+            await self.find('character-start-chat')
+            await self.show('CharacterDetail')
+            for key, name, control in (
+                ('character_detail_edit_persona','CharacterPersona','character-persona-name'),
+                ('character_memory_title','CharacterMemory','character-notes-content')
+            ):
+                await self.tap({'text':self.labels[key]})
+                await self.find(control)
+                await self.show(name)
+                await self.back()
+                await self.find({'text':self.labels[key]})
             await self.back()
+            await self.find({'a11y':'botanist'})
+            await self.show('CharactersSaved')
         await self.back()
         await self.find(target)
 
