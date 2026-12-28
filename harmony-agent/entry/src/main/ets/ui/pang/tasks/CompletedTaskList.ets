@@ -20,7 +20,7 @@ struct CompletedTaskRow {
   }
   build(){Row({space:S.Dp12}){
     Stack(){
-      Circle().width(S.Dp16).height(S.Dp16).fill(this.row.status==='completed'?$r('app.color.eta_status_success'):$r('app.color.eta_status_error'))
+      Row(){}.width(S.Dp16).height(S.Dp16).borderRadius(S.Dp16/2).backgroundColor(this.row.status==='completed'?$r('app.color.eta_status_success'):$r('app.color.eta_status_error'))
       Image(this.row.status==='completed'?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_close')).width(S.Dp12).height(S.Dp12).fillColor($r('app.color.miuix_on_primary')).accessibilityLevel('no')
     }.width(S.Dp16).height(S.Dp16).accessibilityText(this.statusLabel())
     Column(){

@@ -65,14 +65,14 @@ struct ConversationPaneRow {
   }}
   build(){Row(){
     if(this.quick){
-      Row(){if(this.item.isActiveRun){Circle().width(S.Dp14).height(S.Dp14).fill($r('app.color.eta_transparent')).stroke($r('app.color.pang_brand')).strokeWidth(S.Dp2)}}.width(S.Dp24)
+      Row(){if(this.item.isActiveRun){Row(){}.width(S.Dp14).height(S.Dp14).borderRadius(S.Dp14/2).border({color:$r('app.color.pang_brand'),width:S.Dp2})}}.width(S.Dp24)
       Text(this.item.title.trim()||this.item.preview).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
     }else{
       Column(){
         Text(this.item.title.trim()||this.item.preview).fontSize(F.Body1).fontColor(this.item.id===this.selectedId?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface')).fontWeight(this.item.id===this.selectedId?W.SemiBold:FontWeight.Medium).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')
         if(this.item.runStatus){Text(this.item.runStatus).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).width('100%')}
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      if(this.item.isActiveRun){Circle().width(M.ActiveDotSize).height(M.ActiveDotSize).fill($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
+      if(this.item.isActiveRun){Row(){}.width(M.ActiveDotSize).height(M.ActiveDotSize).borderRadius(M.ActiveDotSize/2).backgroundColor($r('app.color.miuix_primary')).margin({left:M.ActiveDotGap})}
     }
   }.width('100%').constraintSize({minHeight:this.quick?S.Dp48:M.RowMinHeight}).padding({left:this.quick?S.Dp12:M.RowHorizontalPadding,right:this.quick?S.Dp12:M.RowHorizontalPadding,top:this.quick?S.Dp10:M.RowVerticalPadding,bottom:this.quick?S.Dp10:M.RowVerticalPadding})
     .id('eta-conversation-row-'+this.item.id)

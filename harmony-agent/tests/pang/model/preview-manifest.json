@@ -44,6 +44,10 @@
     "page": "pages/PangUsageCommonPreview"
   },
   {
+    "file": "model48-provider-dark-visible.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "model41-provider-list-dark-cover.json",
     "page": "pages/FoundationPreview"
   },

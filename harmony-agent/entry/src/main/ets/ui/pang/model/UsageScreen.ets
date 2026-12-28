@@ -1,7 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/usage/UsageScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // Retained local conversation data only; no unimplemented limit, cache measurement, ledger or billing.
-import { i18n, intl } from '@kit.LocalizationKit';
+import { i18n } from '@kit.LocalizationKit';
 import { ConversationDocument } from '../../../core/conversations';
 import { LocalUsageSummary,LocalUsageTotals,LocalUsageModel,localUsageSummary,formatLocalUsageCount } from '../../../core/eta/presentation/localUsage';
 import { usageChartEntries,UsageChartEntry,hasUsageHistory,selectedUsageEntries,selectedUsageEntryKey,usageWeekKey,compactUsageCount,usageAxisWeekday } from '../../../core/pang/model/usagePresentation';
@@ -16,7 +16,7 @@ function appUsageLanguage():string{
     const language=i18n.System.getAppPreferredLanguage();
     if(language&&language!=='default')return language;
   }catch(_){}
-  try{return i18n.System.getSystemLocale()||'zh';}catch(_){return 'zh';}
+  try{return i18n.System.getSystemLocaleInstance().toString()||'zh';}catch(_){return 'zh';}
 }
 @Component
 export struct UsageScreen {
@@ -114,7 +114,7 @@ export struct UsageScreen {
   private dayLabel(entry:UsageChartEntry):string{return String(entry.day.month)+'/'+String(entry.day.day);}
   private axisLabel(entry:UsageChartEntry):string{
     return usageAxisWeekday(entry.day,this.language(),(date:Date,language:string)=>
-      new intl.DateTimeFormat(language,{weekday:'narrow'}).format(date));
+      new Intl.DateTimeFormat(language,{weekday:'narrow'}).format(date));
   }
   @Builder private selectedValue(summary:LocalUsageSummary){
     // Native captured builder arguments otherwise keep previous counters while the selected title updates.
