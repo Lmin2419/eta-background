@@ -20,7 +20,7 @@ struct RotateMcpTokenDialog {
     Column({space:S.Dp8}){
       EtaTextButton({text:$r('app.string.mcp_host_token_regenerate'),controlId:'local-mcp-confirm',destructive:true,fill:true,
         onAction:()=>{this.controller?.close();this.confirm();}})
-      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'local-mcp-cancel',fill:true,onAction:()=>this.controller?.close()})
+      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'local-mcp-cancel',fill:true,onAction:():void=>{this.controller?.close();}})
     }.width('100%')
   }
   build(){
