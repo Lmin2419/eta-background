@@ -54,7 +54,7 @@ export class NativeBridge {
     const directory = NativeBridge.filesDir + '/chat-attachments/old-media';
     fileIo.mkdirSync(directory, true);
     const alias = '00000000-0000-4000-8000-00000000000';
-    const readme = alias + '1.txt', missing = alias + '2.txt', preview = alias + '3.png';
+    const readme = alias + '1.txt', missing = alias + '2.txt', preview = alias + '3.png', broken = alias + '4.txt';
     const save = (name: string, bytes: Uint8Array): void => {
       const file = fileIo.openSync(directory + '/' + name,
         fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC | fileIo.OpenMode.NOFOLLOW);
@@ -65,8 +65,10 @@ export class NativeBridge {
     };
     save(readme, new util.TextEncoder().encodeInto('Synthetic old attachment.'));
     save(preview, new util.Base64Helper().decodeSync('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+    // 另一个文件存在，但正文不是合法的 UTF-8。
+    save(broken, new Uint8Array([0xc3, 0x28]));
     // 故意只保留第二个文件的引用。单个附件已丢失时，正文和别的附件仍须可读。
-    const keys = JSON.stringify([readme + '~readme.txt', missing + '~missing.txt', preview + '~preview.png']);
+    const keys = JSON.stringify([readme + '~readme.txt', missing + '~missing.txt', preview + '~preview.png', broken + '~broken.txt']);
     const at = Date.now() - 60000;
     const turn = `{"id":"t7","request":"读取附件","reply":"中断前保留的回答","status":"running","mode":"chat","modelLabel":"示例模型","startedAt":${at},"steps":[],"notice":"","reasoning":"","revisionOf":"","contextNote":"","attachments":${keys}}`;
     const chat = `{"id":"old-media","title":"旧版附件恢复","createdAt":${at},"updatedAt":${at},"profileId":"","mode":"chat","turns":[${turn}]}`;

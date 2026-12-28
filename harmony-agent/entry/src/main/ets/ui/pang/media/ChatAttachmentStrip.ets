@@ -5,7 +5,7 @@ import { EtaTextButton } from '../../eta/components/EtaControls';
 import { FoundationController } from '../../../core/foundation/controller';
 import { attachmentExt, attachmentLabel, isChatImage } from '../../../core/pang/media/attachmentKeys';
 import { CitationPreview } from '../../../core/pang/media/documentCitation';
-import { AttachmentPage } from '../../../core/pang/media/chatAttachments';
+import { AttachmentPage, AttachmentUnavailableError } from '../../../core/pang/media/chatAttachments';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 
 interface Cursor {offset:number;page:number;sheet?:string;range?:string;}
@@ -19,7 +19,7 @@ export struct ChatAttachmentStrip {
   @State private visibleSheet:boolean=false;
   @State private selected:string='';
   @State private loading:boolean=false;
-  @State private failed:boolean=false;
+  @State private problem:Resource|null=null;
   @State private page:AttachmentPage={text:''};
   @State private offsets:Cursor[]=[];
   @State private rangeText:string='';
@@ -30,12 +30,16 @@ export struct ChatAttachmentStrip {
   private close():void{this.generation++;this.visibleSheet=false;this.selected='';this.page={text:''};this.offsets=[];this.rangeText='';this.sheetMenu=false;}
   private async readPage(key:string,offsets:Cursor[]):Promise<void>{
     const generation=++this.generation;
-    this.selected=key;this.visibleSheet=true;this.loading=true;this.failed=false;
+    this.selected=key;this.visibleSheet=true;this.loading=true;this.problem=null;
     try{
       const current=offsets[offsets.length-1];
       const page=await this.controller?.previewAttachment(key,current.offset,{page:current.page,sheet:current.sheet,range:current.range});
-      if(generation===this.generation&&page){this.page=page;this.offsets=offsets;this.rangeText=current.range||'';}
-    }catch(_){if(generation===this.generation)this.failed=true;}
+      if(!page)throw new AttachmentUnavailableError();
+      if(generation===this.generation){this.page=page;this.offsets=offsets;this.rangeText=current.range||'';}
+    }catch(error){
+      if(generation===this.generation)this.problem=error instanceof AttachmentUnavailableError?$r('app.string.doc_unavailable'):
+        this.offsets.length?$r('app.string.doc_range'):$r('app.string.doc_invalid');
+    }
     finally{if(generation===this.generation)this.loading=false;}
   }
   private canAdvance():boolean{
@@ -81,19 +85,27 @@ export struct ChatAttachmentStrip {
       Text((this.page.merged||[]).join(' · ')).fontSize(F.Footnote1).maxLines(2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
     }
   }
+  @Builder private imagePage(source:string){
+    Image(source).id('pang-attachment-image').width('100%').layoutWeight(1).objectFit(ImageFit.Contain)
+      .accessibilityText(attachmentLabel(this.selected)).onError(()=>{
+        if(this.visibleSheet&&!this.loading&&this.page.image===source){
+          this.offsets=[];this.problem=$r('app.string.doc_invalid');
+        }
+      })
+  }
   @Builder private preview(){
     Column({space:S.Dp12}){
       Row(){
         EtaTextButton({text:$r('app.string.action_close'),controlId:'pang-attachment-close',onAction:()=>this.close()})
         Text(attachmentLabel(this.selected)).fontSize(F.Body1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1).padding(S.Dp8).fontColor($r('app.color.miuix_on_surface'))
       }.width('100%')
-      if(this.loading){LoadingProgress().width(S.Dp48).height(S.Dp48)}
-      else if(this.failed){
-        Text(this.offsets.length?$r('app.string.doc_range'):$r('app.string.doc_invalid')).fontColor($r('app.color.miuix_error'))
-        if(this.offsets.length){EtaTextButton({text:$r('app.string.doc_previous'),onAction:()=>{this.failed=false;}})}
+      if(this.loading){LoadingProgress().width(S.Dp48).height(S.Dp48).accessibilityText($r('app.string.doc_reading'))}
+      else if(this.problem){
+        Text(this.problem).fontColor($r('app.color.miuix_error'))
+        if(this.offsets.length){EtaTextButton({text:$r('app.string.doc_previous'),onAction:()=>{this.problem=null;}})}
       }
       else if(this.page.image){
-        Image(this.page.image).id('pang-attachment-image').width('100%').layoutWeight(1).objectFit(ImageFit.Contain).accessibilityText(attachmentLabel(this.selected))
+        this.imagePage(this.page.image)
         if(this.page.unit==='Page'){
           Text(this.pagePosition()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
           Row({space:S.Dp12}){
