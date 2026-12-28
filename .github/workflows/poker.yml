@@ -7,11 +7,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: poker-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   recon:
+    if: contains(github.event.head_commit.message, '侦察')
+    concurrency: { group: "poker-recon-${{ matrix.name }}", cancel-in-progress: true }
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -49,6 +48,8 @@ jobs:
           path: build/poker
           retention-days: 3
   desk:
+    if: contains(github.event.head_commit.message, '牌局台')
+    concurrency: { group: "poker-desk-${{ matrix.name }}", cancel-in-progress: true }
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:

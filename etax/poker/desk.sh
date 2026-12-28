@@ -4,13 +4,15 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 64
 out=build/poker; mkdir -p "$out"
-kotlinc app/src/main/kotlin/io/github/mangi/eta/agent/poker/*.kt etax/poker/Desk.kt -include-runtime -d "$RUNNER_TEMP/desk.jar" 2>&1 | grep -v warning || true
-lib="$(dirname "$(readlink -f "$(which kotlinc)")")/../lib"; ls "$lib" | grep coroutines
-wait_pull() { docker run -d --name desk ubuntu:26.04 sleep infinity >/dev/null; docker exec -e DEBIAN_FRONTEND=noninteractive desk bash -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+lib="$(dirname "$(readlink -f "$(which kotlinc)")")/../lib"; src=app/src/main/kotlin/io/github/mangi/eta/agent/poker
+prepare() { docker run -d --name desk ubuntu:26.04 sleep infinity >/dev/null; docker exec -e DEBIAN_FRONTEND=noninteractive desk bash -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends \
   xvfb xdotool openjdk-21-jre libgl1 libegl1 libopengl0 libgl1-mesa-dri libglx-mesa0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
   libxcb-randr0 libxcb-render-util0 libxcb-image0 libxcb-xkb1 libxcb-util1 libdbus-1-3 libfontconfig1 libfreetype6 libasound2t64 libpulse0 libpulse-mainloop-glib0 libnss3 libgssapi-krb5-2 libxi6 libxtst6 libxrender1 \
   libdrm2 libgbm1 libva2 libva-drm2 libva-x11-2 libvdpau1 fonts-dejavu-core fonts-noto-cjk >/dev/null'; }
-wait_pull
+prepare & preparing=$!
+# 只编不碰安卓的那几个文件，和 App 里是同一份。
+kotlinc "$src"/Poker{Odds,Brain,Glyphs,Table,Player}.kt etax/poker/Desk.kt -cp "$lib/kotlinx-coroutines-core-jvm.jar" -include-runtime -d "$RUNNER_TEMP/desk.jar"
+wait $preparing
 docker cp "$GAME" desk:/game.AppImage; docker cp "$RUNNER_TEMP/desk.jar" desk:/desk.jar
 docker cp "$lib/kotlinx-coroutines-core-jvm.jar" desk:/co.jar; docker cp etax/poker/table.sh desk:/table.sh
 docker network disconnect bridge desk
