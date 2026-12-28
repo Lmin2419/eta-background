@@ -7,6 +7,33 @@ import {desktopPair} from '../../../entry/src/main/ets/core/pang/desktop/desktop
 import {manualPair} from '../../../entry/src/main/ets/core/pang/desktop/manualPair.ts';
 import {scheduleDraft} from '../../../entry/src/main/ets/core/pang/desktop/desktopSchedules.ts';
 
+// Installed only for the extra Home traversal, after the original transport
+// checks have shut down their server. DSH owns the flags across client launches.
+export function homeRegistry(controller){
+  let title='Example';
+  const list=controller.list;
+  controller.list=async(...args)=>{
+    const state=await list(...args);
+    for(const item of state.items)if(item.sessionId==='s1')item.projections.values.title=title;
+    return state;
+  };
+  controller.rename=async request=>{
+    assert.equal(request.sessionId,'s1');
+    title=request.title;
+    return {accepted:true};
+  };
+  const archived=new Set(),pinned=new Set();
+  return {
+    list:()=>[],
+    get archivedSessionIds(){return Array.from(archived);},
+    get pinnedSessionIds(){return Array.from(pinned);},
+    pinSession:async id=>{assert.equal(id,'s1');assert.ok(!archived.has(id));pinned.add(id);},
+    unpinSession:async id=>{assert.equal(id,'s1');pinned.delete(id);},
+    archiveSession:async id=>{assert.equal(id,'s1');archived.add(id);pinned.delete(id);},
+    unarchiveSession:async id=>{assert.equal(id,'s1');archived.delete(id);}
+  };
+}
+
 export async function verifyHome({ports,endpoint,pin,token,until,writes}){
   async function launch(){
     const controller=previewController();
@@ -70,6 +97,13 @@ export async function verifyHome({ports,endpoint,pin,token,until,writes}){
     assert.equal((await client.ledger()).items[0]?.wall,140);
     back();
     assert.equal(client.snapshot().sessionId,'');
+    assert.ok(await client.changeSession('s1','rename','  Renamed  '));
+    assert.equal(client.snapshot().rows[0].title,'Renamed');
+    assert.ok(await client.changeSession('s1','pin'));
+    assert.equal(client.snapshot().rows[0].pinned,true);
+    assert.ok(await client.changeSession('s1','unpin'));
+    assert.equal(client.snapshot().rows[0].pinned,false);
+    assert.ok(await client.changeSession('s1','pin'));
     open('DesktopSchedules');
     assert.deepEqual(client.snapshot().schedules,[]);
     const schedule={...scheduleDraft(),kind:'every',interval:'2',unit:3600,
@@ -86,6 +120,17 @@ export async function verifyHome({ports,endpoint,pin,token,until,writes}){
   try{
     const {client,open,back}=second;
     await until(()=>client.snapshot().rows[0]?.id==='s1'&&client.snapshot().scheduleReady);
+    assert.equal(client.snapshot().rows[0].title,'Renamed');
+    assert.equal(client.snapshot().rows[0].pinned,true);
+    assert.ok(await client.changeSession('s1','archive'));
+    assert.equal(client.snapshot().rows[0].archived,true);
+    assert.equal(client.snapshot().rows[0].pinned,false);
+    assert.equal(await client.changeSession('s1','pin'),false);
+    await client.refresh();
+    assert.equal(client.snapshot().rows[0].archived,true);
+    assert.ok(await client.changeSession('s1','unarchive'));
+    assert.equal(client.snapshot().rows[0].archived,false);
+    assert.ok(await client.changeSession('s1','rename','Example'));
     open('DesktopSchedules');
     const task=client.snapshot().schedules[0];
     assert.deepEqual([task.title,task.kind,task.every,task.sessionId],['Periodic','every',7200,'s1']);

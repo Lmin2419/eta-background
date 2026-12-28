@@ -1256,9 +1256,27 @@
       "autoMirror": false
     },
     {
+      "symbol": "Inventory2",
+      "path": "entry/src/main/resources/base/media/pang_symbol_inventory2.svg",
+      "sha256": "9c23a1798208616af4be3389ffd7969f92d5d39e81865aa463d07ba2049a7d4d",
+      "autoMirror": false
+    },
+    {
       "symbol": "KeyboardArrowDown",
       "path": "entry/src/main/resources/base/media/pang_symbol_keyboard_arrow_down.svg",
       "sha256": "6693726ccdfde6b5d54dc066057c83f974d84ab5c4c89f926d99cd39060b7f5a",
+      "autoMirror": false
+    },
+    {
+      "symbol": "MarkChatRead",
+      "path": "entry/src/main/resources/base/media/pang_symbol_mark_chat_read.svg",
+      "sha256": "de0530ef7f20f93ae216930a3aca080f91b56c24fd026556afaf6281e5f634e1",
+      "autoMirror": false
+    },
+    {
+      "symbol": "MarkChatUnread",
+      "path": "entry/src/main/resources/base/media/pang_symbol_mark_chat_unread.svg",
+      "sha256": "84a648002729ef783e7cee34a80406f7c2e63b4151b41b709cee19d93a45119d",
       "autoMirror": false
     },
     {
@@ -1313,6 +1331,12 @@
       "symbol": "PaletteFilled",
       "path": "entry/src/main/resources/base/media/pang_symbol_palette_filled.svg",
       "sha256": "5952ea5c3cc0ef0f8585cc4fb0d83bc8c46c0be6ac94b50d21eecc382327fd1f",
+      "autoMirror": false
+    },
+    {
+      "symbol": "PushPin",
+      "path": "entry/src/main/resources/base/media/pang_symbol_push_pin.svg",
+      "sha256": "6c7e87cbeb618e44a6824f2e2fc0f6a6a5b4e06c874d10523ace5d2afb0c7035",
       "autoMirror": false
     },
     {

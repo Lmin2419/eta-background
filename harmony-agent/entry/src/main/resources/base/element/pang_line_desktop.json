@@ -21,6 +21,10 @@
       "value": "允许 %1$s 执行？"
     },
     {
+      "name": "desktop_archive",
+      "value": "归档"
+    },
+    {
       "name": "desktop_changes_binary",
       "value": "二进制文件，不显示内容"
     },
@@ -433,6 +437,14 @@
       "value": "这台电脑没有可切换的权限预设。"
     },
     {
+      "name": "desktop_pin",
+      "value": "置顶"
+    },
+    {
+      "name": "desktop_pinned",
+      "value": "已置顶"
+    },
+    {
       "name": "desktop_plan_mode",
       "value": "计划模式"
     },
@@ -455,6 +467,14 @@
     {
       "name": "desktop_refresh",
       "value": "刷新"
+    },
+    {
+      "name": "desktop_rename",
+      "value": "重命名"
+    },
+    {
+      "name": "desktop_rename_save",
+      "value": "保存"
     },
     {
       "name": "desktop_retry",
@@ -729,6 +749,10 @@
       "value": "发到"
     },
     {
+      "name": "desktop_session_actions",
+      "value": "会话操作"
+    },
+    {
       "name": "desktop_session_settings",
       "value": "会话设置"
     },
@@ -827,6 +851,14 @@
     {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_unarchive",
+      "value": "取消归档"
+    },
+    {
+      "name": "desktop_unpin",
+      "value": "取消置顶"
     },
     {
       "name": "desktop_working_hint",

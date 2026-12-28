@@ -21,6 +21,10 @@
       "value": "允許 %1$s 執行？"
     },
     {
+      "name": "desktop_archive",
+      "value": "封存"
+    },
+    {
       "name": "desktop_changes_binary",
       "value": "二進位檔案，不顯示內容"
     },
@@ -433,6 +437,14 @@
       "value": "這台電腦沒有可切換的權限預設。"
     },
     {
+      "name": "desktop_pin",
+      "value": "置頂"
+    },
+    {
+      "name": "desktop_pinned",
+      "value": "已置頂"
+    },
+    {
       "name": "desktop_plan_mode",
       "value": "計畫模式"
     },
@@ -455,6 +467,14 @@
     {
       "name": "desktop_refresh",
       "value": "重新整理"
+    },
+    {
+      "name": "desktop_rename",
+      "value": "重新命名"
+    },
+    {
+      "name": "desktop_rename_save",
+      "value": "儲存"
     },
     {
       "name": "desktop_retry",
@@ -729,6 +749,10 @@
       "value": "發到"
     },
     {
+      "name": "desktop_session_actions",
+      "value": "會話操作"
+    },
+    {
       "name": "desktop_session_settings",
       "value": "會話設定"
     },
@@ -827,6 +851,14 @@
     {
       "name": "desktop_token",
       "value": "Token"
+    },
+    {
+      "name": "desktop_unarchive",
+      "value": "取消封存"
+    },
+    {
+      "name": "desktop_unpin",
+      "value": "取消置頂"
     },
     {
       "name": "desktop_working_hint",
