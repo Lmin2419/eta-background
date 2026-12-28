@@ -23,5 +23,9 @@ timeout 200 adb install -g "$GAME_APK"
 pkg=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i pokerth); echo "$pkg" | tee "$out/package.txt"
 adb shell dumpsys package "$pkg" | grep -E 'versionName|minSdk|primaryCpuAbi|android.permission' | sort -u > "$out/package-info.txt"
 adb shell cmd connectivity airplane-mode enable
+# 这个包只有 arm64，模拟器靠转译跑；Java 侧设的环境变量传不进转译后的进程，游戏拿不到临时目录，
+# 「只允许开一个」的锁文件建不出来，会一启动就退出。真机没有这一层，不需要这一步。
+adb shell "setprop wrap.$pkg 'HOME=/data/data/$pkg/files TMPDIR=/data/data/$pkg/cache'"
+adb shell getprop "wrap.$pkg"
 python3 etax/poker/recon.py "$pkg" "$out" || true
 adb logcat -d -v time > "$out/logcat.txt"; gzip -f "$out/logcat.txt"

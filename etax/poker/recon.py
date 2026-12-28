@@ -37,8 +37,8 @@ def launch():
 launch(); im = shot("first"); say([w[0] for w in words(im)])
 if not sh(f"pidof {pkg}").strip():
     say("game is not running")
-    for line in sh("logcat -d -v brief *:W").splitlines():
-        if re.search(r"(DEBUG|AndroidRuntime|Qt|berberis|ndk_translation|libc|linker|PokerTH|pokerth)", line): say(line[:300])
+    for line in sh("logcat -d -v brief").splitlines():
+        if re.search(r"(DEBUG  |AndroidRuntime|/Qt|/default|ndk_translation|PokerTH|pokerth)", line): say(line[:300])
     raise SystemExit(1)
 sh(f"am force-stop {pkg}")
 path = sh(f"find /data/data/{pkg}/ -name config.xml").split()
