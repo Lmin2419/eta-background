@@ -34,9 +34,16 @@ export struct ChatMessageDeletionDialog {
   }
   @Builder private body(){
     Scroll(){
-      Text(this.summary()).id('pang-selection-delete-summary').width('100%')
-        .textAlign(TextAlign.Center).fontSize(F.Body2)
-        .fontColor($r('app.color.miuix_on_surface_secondary'))
+      Stack(){
+        // A shorter error must not move the retry action under a different
+        // finger position. Let the actual font and width measure both labels.
+        Text(this.result?$r('app.plural.chat_delete_count',this.count,this.count):$r('app.string.chat_delete_write_failed'))
+          .width('100%').fontSize(F.Body2).textAlign(TextAlign.Center)
+          .visibility(Visibility.Hidden).accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
+        Text(this.summary()).id('pang-selection-delete-summary').width('100%')
+          .textAlign(TextAlign.Center).fontSize(F.Body2)
+          .fontColor($r('app.color.miuix_on_surface_secondary'))
+      }.width('100%')
     }.width('100%').constraintSize({maxHeight:S.Dp248}).scrollBar(BarState.Auto)
     if(this.result==='Changed'||this.result==='Unmapped'){
       EtaTextButton({controlId:'pang-selection-delete-close',text:$r('app.string.action_confirm'),

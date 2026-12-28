@@ -139,7 +139,9 @@ export struct ChatMessageSelectionBar {
         })
       Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.SpaceBetween,alignItems:ItemAlign.Center}){
         Text(this.countLabel()).id('pang-message-selection-count').fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
-        Row({space:S.Dp4}){
+        // Android places 4vp between 44vp targets. Keep the same center
+        // distance with our 48vp touch areas, including the cover display.
+        Row(){
           this.icon(false)
           this.icon(true)
           if(this.controller?.canDeleteSelectedMessages(this.selection.conversationId)){this.trash()}
@@ -149,7 +151,7 @@ export struct ChatMessageSelectionBar {
             .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.action_cancel'))
             .enabled(!this.working&&!this.confirming).onClick(()=>this.controller?.cancelMessageSelection(this.mountedId,this.mountedSession))
         }
-      }.width('100%').constraintSize({minHeight:S.Dp56}).padding({left:S.Dp18,right:S.Dp8})
+      }.width('100%').constraintSize({minHeight:S.Dp56}).padding({left:S.Dp12,right:S.Dp4})
         .borderRadius(S.Dp28).backgroundColor($r('app.color.pang_surface_sunken'))
     }.width('100%').visibility(this.failure?Visibility.Hidden:Visibility.Visible)
   }
@@ -169,6 +171,6 @@ export struct ChatMessageSelectionBar {
             .accessibilityText($r('app.string.action_confirm')).onClick(()=>{this.failure='';})
         }.width('100%')
       }
-    }.width('100%').padding({left:S.Dp12,right:S.Dp12,bottom:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-message-selection-bar')
+    }.width('100%').padding({left:S.Dp10,right:S.Dp10,bottom:S.Dp12}).backgroundColor($r('app.color.pang_canvas')).id('pang-message-selection-bar')
   }
 }
