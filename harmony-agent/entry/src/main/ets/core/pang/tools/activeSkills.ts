@@ -9,11 +9,17 @@ export class ActiveSkills {
   private writes:Promise<void>=Promise.resolve();
   constructor(private storage:ProfileStorage){}
   snapshot():string[]{return this.enabled.slice();}
-  async load():Promise<void>{
-    const raw=await this.storage.read();
-    const ids:unknown=raw?JSON.parse(raw):[];
-    if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string'))throw Error('INVALID_SKILLS');
-    this.enabled=BUILTIN_SKILLS.filter(s=>ids.includes(s.id)).map(s=>s.id);
+  load():Promise<void>{
+    const load=this.writes.then(async()=>{
+      const raw=await this.storage.read();
+      const ids:unknown=raw?JSON.parse(raw):[];
+      if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string'))throw Error('INVALID_SKILLS');
+      this.enabled=BUILTIN_SKILLS.filter(s=>ids.includes(s.id)).map(s=>s.id);
+      // This document contains only bundled ids. A retired skill must not
+      // silently become active if it ships again in a subsequent version.
+      if(this.enabled.length!==ids.length)await this.storage.write(JSON.stringify(this.enabled));
+    });
+    this.writes=load.catch(()=>{});return load;
   }
   set(id:string,enabled:boolean):Promise<void>{
     const write=this.writes.then(async()=>{
