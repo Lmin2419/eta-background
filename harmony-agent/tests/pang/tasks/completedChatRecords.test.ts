@@ -39,3 +39,40 @@ test('Android string manifest matches dedicated three-language resources with no
   for(const s of manifest.sources){const rows=JSON.parse(readFileSync(new URL(s.locale+'/element/pang41_tasks_string.json',root),'utf8')).string as {name:string;value:string}[];
     assert.deepEqual(rows,manifest.keys.map((name,i)=>({name,value:s.values[i]})));}
 });
+
+test('renaming one conversation beyond 80 characters leaves both completed tasks selectable after reopening',async()=>{
+  const storage=new Storage();let i=0;
+  const ids=()=> 'own-'+(++i);
+  const repository=new ConversationRepository(storage,ids);
+  await repository.load();
+  const title='会议纪要📝'.repeat(32);
+  for(const name of ['other',title]){
+    const chat=await repository.create('profile');
+    const turn=await repository.begin(chat,'private question','model','profile','chat',ids());
+    await repository.finish(chat,turn.turnId,'completed','private answer');
+    await repository.rename(chat,name);
+  }
+  const reopened=new ConversationRepository(storage,ids);
+  await reopened.load();
+  const rows=completedLocalChatRecords(reopened.completedLocalChatMetadata());
+  assert.ok(rows);
+  assert.equal(rows.length,2);
+  for(const name of ['other',title]){
+    const row=rows.find(item=>item.title===name);
+    assert.ok(row);
+    const id=resolveCompletedChatSelection(row,rows,false);
+    assert.ok(id);
+    assert.equal(reopened.get(id)?.title,name);
+  }
+  assert.doesNotMatch(JSON.stringify(rows),/private question|private answer/);
+});
+
+test('a large history projects exactly the latest twenty and still rejects duplicate identities',()=>{
+  const all=Array.from({length:10_001},(_,i)=>meta('run-'+i,2000+i));
+  const rows=completedLocalChatRecords(all);
+  assert.ok(rows);
+  assert.equal(rows.length,20);
+  assert.equal(rows[0].runId,'run-10000');
+  assert.equal(rows[19].runId,'run-9981');
+  assert.equal(completedLocalChatRecords([...all,all[0]]),null);
+});
