@@ -152,8 +152,9 @@ export class FoundationHost {
         }));
         extra.push(reminderTools(reminders,approve,visible,toolSettings.snapshot().disabled));
         let render:RenderPage|undefined;
-        if(this.controller.browserAvailable(id)){
-          const host=BrowserHost.instance;
+        const host=BrowserHost.current;
+        if(host&&host.owner===id&&this.controller.browserAvailable(id)){
+          host.setVisibleCheck(()=>this.controller.browserAvailable(id));
           const available=():boolean=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id);
           extra.push(chatBrowser(host.tools,available,approve));
           render=panelRenderer({
