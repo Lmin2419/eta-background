@@ -139,6 +139,10 @@
     {
       "name": "conversation_title_settings_title",
       "value": "Auto-Generate Titles"
+    },
+    {
+      "name": "message_selection_share",
+      "value": "Share"
     }
   ]
 }

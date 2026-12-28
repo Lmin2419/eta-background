@@ -1,0 +1,13 @@
+{
+  "plural": [
+    {
+      "name": "message_selection_copied",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "已複製 %d 則"
+        }
+      ]
+    }
+  ]
+}

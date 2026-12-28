@@ -103,6 +103,9 @@ export interface ShellState {
   appVersion: string; diagnostics: DiagnosticView;
 }
 export interface FoundationDependencies {
+  selectionLabels?:{user:string;app:string};
+  copySelectionText?:(text:string)=>Promise<void>;
+  shareSelectionText?:(text:string)=>Promise<void>;
   voice?:VoiceDevice;
   cloudSpeech?:CloudSpeechStore;
   voicePreferences?:VoicePreferencesRepository;
@@ -324,6 +327,13 @@ export class FoundationController {
   }
   toggleMessageSelection(pageToken:number,conversationId:string,session:number,id:string):boolean{
     if(!this.localSelection.toggle(this.freshMessageSelectionContext(),pageToken,conversationId,session,id))return false;this.changed();return true;
+  }
+  readSelectedMessageText(view:ChatMessageSelectionView,user:string,app:string):string|null{
+    const context=this.freshMessageSelectionContext();
+    return this.localSelection.readText(context,view,user,context.conversation?.story?.characterName||app);
+  }
+  completeSelectedMessageText(view:ChatMessageSelectionView):void{
+    if(this.localSelection.completeText(this.freshMessageSelectionContext(),view))this.changed();
   }
   openSelectedLongImage(pageToken:number,conversationId:string,session:number):boolean{
     if(!this.localSelection.openPreview(this.freshMessageSelectionContext(),pageToken,conversationId,session))return false;this.changed();return true;

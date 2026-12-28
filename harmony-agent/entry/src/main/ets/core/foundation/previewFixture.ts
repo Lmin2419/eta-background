@@ -120,7 +120,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
   const workspaceData=new Map<string,string>();
-  controller = new FoundationController({ voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
+  // Linux Previewer returns empty labels from the mocked resourceManager.
+  // Use the same localized fixture labels as the in-memory long image page.
+  controller = new FoundationController({ selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+    voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture'),
     subagents:new Subagents(memory()),

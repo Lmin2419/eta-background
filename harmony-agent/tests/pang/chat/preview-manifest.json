@@ -64,7 +64,23 @@
     "page": "pages/FoundationPreview"
   },
   {
+    "file": "73-pang-chat-selection-copy.json",
+    "page": "pages/PangSelectionCopyPreview"
+  },
+  {
     "file": "74-pang-chat-inline-retry.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "75-pang-chat-copy-unavailable.json",
+    "page": "pages/PangSelectionFailurePreview"
+  },
+  {
+    "file": "76-pang-chat-selection-system.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "77-pang-chat-selection-share.json",
+    "page": "pages/PangSelectionCopyPreview"
   }
 ]

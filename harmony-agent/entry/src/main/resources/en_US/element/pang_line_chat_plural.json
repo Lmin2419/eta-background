@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "message_selection_copied",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Copied %d message"
+        },
+        {
+          "quantity": "other",
+          "value": "Copied %d messages"
+        }
+      ]
+    }
+  ]
+}

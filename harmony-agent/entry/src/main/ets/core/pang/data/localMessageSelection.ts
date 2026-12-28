@@ -4,12 +4,15 @@
 // files, network or model calls. The actual chat controller must own the facts.
 import type { Conversation, ChatTurn } from '../../conversations';
 import type { AgentChatMessageUi } from '../../eta/model/conversation';
-import { ExplicitLongImageSelection, LongImageTextBlock, projectSelectedLongImageText } from './selectedLongImageText';
+import { ExplicitLongImageSelection, LongImageTextBlock, projectSelectedChatText, projectSelectedLongImageText } from './selectedLongImageText';
 import { LONG_IMAGE_MAX_BLOCKS,LONG_IMAGE_MAX_CHARS } from './longImageMemoryLayout';
 
-/** Legacy single-bitmap consumers retain the small native budget. The app's
- * paginated preview supplies ConversationLongImage.render's article budget. */
+/** The legacy single-bitmap consumer keeps its native budget. The homepage
+ * applies the Android article budget only at the point of image export. */
 interface SelectionLimits {readonly blocks:number;readonly characters:number;readonly blockCharacters:number}
+export const plainTextSelection:SelectionLimits={
+  blocks:Infinity,characters:Infinity,blockCharacters:Infinity
+};
 const singleBitmap:SelectionLimits={blocks:LONG_IMAGE_MAX_BLOCKS,characters:LONG_IMAGE_MAX_CHARS,blockCharacters:LONG_IMAGE_MAX_CHARS};
 
 export interface LocalMessageSelectionContext {
@@ -78,7 +81,7 @@ function witness(c:Conversation,index:SourceIndex,id:string,limits:SelectionLimi
   // Both exact source identity and duplicates were already checked globally.
   // Reuse the single-turn projector on the indexed actual durable turn, not an
   // N-turn scan for every candidate. Whole-selection preview rechecks full c.
-  const blocks=projectSelectedLongImageText({...c,turns:[turn]},{conversationId:c.id,messageIds:[id]});
+  const blocks=projectSelectedChatText({...c,turns:[turn]},{conversationId:c.id,messageIds:[id]});
   return blocks?.length===1&&blocks[0].text.length<=limits.blockCharacters?{id,block:blocks[0]}:null;
 }
 /** IDs of exact, currently presented complete literal rows only. Used for
