@@ -52,7 +52,7 @@ export struct PangCharacterScreen {
  private portraitId:string='';
  private savingPortrait:boolean=false;
  private startPortrait():void{
-   this.portraitId=this.selected?.id||this.controller?.ports.uuid()||'';
+   this.portraitId=this.selected?.id||this.repository?.reserveId()||'';
    this.portraitKey=this.selected?.avatarKey||'';
  }
  private thumbnail(id:string,key:string|undefined):string{
@@ -145,7 +145,7 @@ export struct PangCharacterScreen {
    if(!locale||locale==='default'){try{locale=i18n.System.getSystemLanguage()||'';}catch(_){locale='';}}
    const name=characterDuplicateCopyName(this.selected.name,locale,nativeName);
    if(name===null)throw Error('role copy name missing');
-   const copied=await duplicatePortrait(this.repository,this.controller?.ports.attachments,this.selected,name,this.controller?.ports.uuid()||'');
+   const copied=await duplicatePortrait(this.repository,this.controller?.ports.attachments,this.selected,name,this.repository?.reserveId()||'');
    if(token!==this.generation)return;
    this.records=copied.records;this.selected=copied.record;
   }catch(_){if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
