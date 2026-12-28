@@ -1,5 +1,6 @@
 // Ported from agent/mcp/server/{McpHttpServer,McpServerDispatcher,McpServerHostSettings}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { localTools,toCallToolResult } from '../../eta/mcp/mcpToolPolicy';
 import { MCP_HEADER_BYTES,MCP_BODY_BYTES } from './localMcpRequest';
 import { utf8Size as bytes } from '../../eta/searchSuggestionsBudget';
 import { ProfileStorage, SecretStorage } from '../../profiles';
@@ -12,7 +13,6 @@ const versions=['2026-07-28','2025-11-25','2025-06-18','2025-03-26'];
 const info={name:'PANG',version:'1.0'};
 const capabilities={tools:{listChanged:false}};
 const instructions='Read the current device status and local time.';
-const tools=['device_status','time_now'];
 function response(code:number,data?:object,session=''):string{
   const body=data?JSON.stringify(data):'';
   return 'HTTP/1.1 '+code+' '+(code===200?'OK':code===202?'Accepted':'Error')+'\r\nConnection: close\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n'+
@@ -34,7 +34,9 @@ export class LocalMcp {
   private writes=Promise.resolve();
   private sessions=new Map<string,number>();
   constructor(private storage:ProfileStorage,private secrets:SecretStorage,private random:()=>string,private socket:LocalSocket,
-    private status:()=>Promise<string>,private now:()=>number=Date.now){}
+    private status:()=>Promise<string>,private now:()=>number=Date.now,
+    private disabled:()=>readonly string[]=()=>[]){}
+  toolNames():string[]{return localTools(this.disabled()).map(t=>t.name);}
   active():boolean{return !!this.binding&&this.visible;}
   settings():Config{return {enabled:this.doc.enabled,port:this.doc.port,alias:this.doc.alias};}
   calls():LocalCall[]{return this.doc.calls.filter(c=>c.time>=this.now()-86400000).map(c=>({...c}));}
@@ -126,21 +128,23 @@ export class LocalMcp {
       if(id===undefined)return response(202);
       if(method==='ping')return ok({});
       if(modern&&method==='server/discover')return ok({supportedVersions:versions,capabilities,instructions,ttlMs:300000,cacheScope:'private'});
-      if(method==='tools/list')return ok({...(modern?{ttlMs:30000,cacheScope:'private'}:{}),tools:tools.map(name=>({name,description:name==='device_status'?'Battery, network and time':'Local time',
-        inputSchema:{type:'object',properties:{},additionalProperties:false}}))});
+      if(method==='tools/list')return ok({...(modern?{ttlMs:30000,cacheScope:'private'}:{}),tools:localTools(this.disabled())});
       const name=params?.name;
       if(method!=='tools/call')return error(modern?404:200,-32601,'Unknown method');
-      if(!name||!tools.includes(name))return error(200,-32602,'Unknown tool');
+      if(!name||!this.toolNames().includes(name))return error(200,-32602,'Unknown tool');
       const args=params?.arguments;
       if(args!=null&&(typeof args!=='object'||Array.isArray(args)))return error(200,-32602,'Tool arguments must be an object');
       let text='',success=true;
       try{text=name==='time_now'?new Date(this.now()).toString():await this.status();}
       catch(_){text='Unavailable';success=false;}
       if(generation!==this.generation)return response(503);
-      const call:LocalCall={time:this.now(),name,ok:success};
+      if(!this.toolNames().includes(name))return error(200,-32602,'Unknown tool');
+      const result=toCallToolResult(text,[],!success);
+      const call:LocalCall={time:this.now(),name,ok:!result.isError};
       await this.update(doc=>({...doc,calls:[call,...this.calls()].slice(0,200)}));
       if(generation!==this.generation)return response(503);
-      return ok({isError:!success,content:[{type:'text',text}]});
+      if(!this.toolNames().includes(name))return error(200,-32602,'Unknown tool');
+      return ok(result);
     }catch(_){return response(400);}
   }
 }

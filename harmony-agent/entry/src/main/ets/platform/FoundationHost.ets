@@ -128,7 +128,7 @@ export class FoundationHost {
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
-        new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status()),
+        new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
       userSkills,activeSkills,
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
@@ -211,11 +211,11 @@ export class FoundationHost {
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       await this.runtimePreferences.load();
+      await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
       try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.userSkills?.load();}catch(_){this.diagnostics.record('app','恢复用户技能失败','');}
       try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
-      await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');
       await profiles.ensureBuiltInsMerged(PANG_CATALOG_REVISION); recordProductChatStage('CATALOG_READY');
       await chats.load(); recordProductChatStage('CONVERSATIONS_READY');

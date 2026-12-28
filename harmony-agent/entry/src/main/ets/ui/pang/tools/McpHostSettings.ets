@@ -18,9 +18,11 @@ export struct McpHostSettings {
   @State private calls:LocalCall[]=[];
   @State private busy:boolean=false;
   @State private notice:ResourceStr='';
+  @State private availableTools:string='';
   aboutToAppear():void{
     const host=this.controller?.ports.localMcp;
     if(!host)return;
+    this.availableTools=host.toolNames().join(' · ');
     this.hostEnabled=host.settings().enabled;
     this.listening=host.active();
     this.portText=String(host.settings().port);
@@ -72,7 +74,7 @@ export struct McpHostSettings {
       Text($r('app.string.mcp_host_token_regenerate_summary')).fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
     }
     EtaPreferenceGroupTitle({title:$r('app.string.mcp_host_group_tiers')})
-    Text('device_status · time_now').fontColor($r('app.color.pang_text_primary')).fontSize(F.Body1)
+    Text(this.availableTools||$r('app.string.mcp_no_tools')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Body1)
     Button($r('app.string.mcp_host_calls')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).id('local-mcp-calls').margin(S.Dp12).onClick(()=>{this.controller?.openLinePage('McpServerCalls');})
   }
   @Builder private content(){

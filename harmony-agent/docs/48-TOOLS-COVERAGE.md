@@ -8,6 +8,7 @@
 - tests/pang/tools/toolRoundTrip.test.ts 与 tests/pang/media/imageGen.test.ts 核对模型发起、步骤卡、审批、回复和重开，以及拒绝、超时、长结果和连续调用。网络和系统端口使用合成数据。
 - tests/pang/tools/browserActionJourney.test.ts 已覆盖有界正文、滚动和同页批量操作。tests/eta/browserActions.test.ts 核对 400 个控件的分页、不同页面、取消和未知结果不重放。
 - tests/pang/tools/chatSkills.test.ts、chatSkillInstaller.test.ts 对六种技能调用核对进行中、结果、应答和重开。启用后仅按需读取已复核的 UTF-8 参考资料，安装默认关闭。
+- tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
 ## 逐组核对
@@ -33,7 +34,7 @@
 | mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts、mcpRunContext.test.ts | 已测 64 项直连、84 项目录尾部、同名消歧、48 KiB 分页、停止与迟到确认。调用前重查授权，已撤销的配置不再使用。 |
 | mcp/server/McpServerDispatcherTest | mcpDispatcher.test.ts | 客户端和服务端经真实本机回环测试，覆盖新旧协议、分块及跨块 UTF-8。仅启用本机回环地址。 |
 | mcp/server/McpServerForegroundServiceTest | 待逐项核对 | 鸿蒙当前随应用前后台暂停和恢复，不假定等同安卓前台服务。 |
-| mcp/server/McpServerToolPolicyTest | 待逐项核对 |  |
+| mcp/server/McpServerToolPolicyTest | mcpServerToolPolicy.test.ts | 已逐项分类本机对话工具，回环服务只提供状态和时间，随工具开关即时更新并复查。结果保留错误与图片，忽略本地路径，预算同安卓 4 MiB。 |
 | browser/BrowserActionArgumentsTest | browserReceipts.test.ts |  |
 | browser/BrowserActionBatchTest | browserActions.test.ts、browserReceipts.test.ts | 同一可见网页最多 8 步，先验参。写入仍须有效观察及用户确认。未对任意选择器、跨域内容或隐藏页面执行操作。 |
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
@@ -84,11 +85,6 @@
 
 - notificationDisplaysEndpointUrlOpensHostScreenAndExposesStopAction
 - hostLifecycleStartsDedicatedForegroundServiceAndStopsCleanlyWithoutLeakingToken
-
-### mcp/server/McpServerToolPolicyTest
-
-- everyLocalToolIsClassifiedOrExplicitlyExcluded
-- toolResultMapsErrorsAndDataUrlImages
 
 ### browser/BrowserDomScriptsTest
 
