@@ -106,5 +106,9 @@
   {
     "file": "model48-custom-body-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model48-default-effort-in-app.json",
+    "page": "pages/PangModelPickerProductPreview"
   }
 ]
