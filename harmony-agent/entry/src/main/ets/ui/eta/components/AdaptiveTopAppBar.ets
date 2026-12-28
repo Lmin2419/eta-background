@@ -13,6 +13,8 @@ export struct AdaptiveTopAppBar {
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
   @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
+  @Prop hasCompactTitle: boolean = false;
+  @BuilderParam compactTitle: () => void = EmptyEtaSlot;
   @BuilderParam navigationIcon: () => void = EmptyEtaSlot;
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam bottomContent: () => void = EmptyEtaSlot;
@@ -29,13 +31,17 @@ export struct AdaptiveTopAppBar {
       Stack({ alignContent: Alignment.TopStart }) {
         Row() {
           Row() { this.navigationIcon() }.padding({ left: T.NavigationIconPadding })
-          Text(this.title).fontSize(F.Headline).fontWeight(600).maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.pang_text_primary'))
-            .textAlign(TextAlign.Center).layoutWeight(1).padding({ left: S.Dp8, right: S.Dp8 })
-            .opacity(smallTitleOpacity(this.fraction()))
-            .translate({ y: (1 - smallTitleOpacity(this.fraction())) * T.SmallTitleTranslation })
-            .accessibilityLevel(this.fraction() >= 1 / 3 ? 'yes' : 'no')
-            .hitTestBehavior(HitTestMode.None)
+          if (this.compact && this.hasCompactTitle) {
+            Row() { this.compactTitle() }.height(T.CollapsedHeight).layoutWeight(1)
+          } else {
+            Text(this.title).fontSize(F.Headline).fontWeight(600).maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor($r('app.color.pang_text_primary'))
+              .textAlign(TextAlign.Center).layoutWeight(1).padding({ left: S.Dp8, right: S.Dp8 })
+              .opacity(smallTitleOpacity(this.fraction()))
+              .translate({ y: (1 - smallTitleOpacity(this.fraction())) * T.SmallTitleTranslation })
+              .accessibilityLevel(this.fraction() >= 1 / 3 ? 'yes' : 'no')
+              .hitTestBehavior(HitTestMode.None)
+          }
           Row() { this.actions() }.padding({ right: T.ActionIconPadding })
             .constraintSize({ minWidth: T.CollapsedHeight, maxWidth: '45%' }).justifyContent(FlexAlign.End)
         }.width('100%').height(T.CollapsedHeight)

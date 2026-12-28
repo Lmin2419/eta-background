@@ -130,5 +130,9 @@
   {
     "file": "89-pang-home-broken-after-thinking.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "90-pang-home-title-picker.json",
+    "page": "pages/FoundationPreview"
   }
 ]
