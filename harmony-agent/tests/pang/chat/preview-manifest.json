@@ -50,5 +50,9 @@
   {
     "file": "69-pang-long-reply.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "70-pang-message-revision.json",
+    "page": "pages/FoundationPreview"
   }
 ]
