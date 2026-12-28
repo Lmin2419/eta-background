@@ -84,6 +84,16 @@ STATE_REFERENCES = {
     'DesktopForgottenReopen':'DesktopBridgeSettings', 'DesktopRetry':'DesktopBridgeSettings',
     'ScheduledTaskResized':'ScheduledTaskDetail', 'ScheduledTaskResizeRetained':'ScheduledTaskDetail',
     'ScheduledTaskErrorDismissed':'ScheduledTaskEditor',
+    'ScheduledTaskModelPicker':'panel-model', 'ScheduledTaskModelChanged':'ScheduledTaskEditor',
+    'Task-Capsule':'capsule-thinking', 'ChildEffortMenu':'Subagents',
+    **{name:'home-chat' for name in (
+        'ModelLimit', 'ModelRetried', 'ModelCancel', 'ModelReopened', 'ModelCorrected', 'ModelRecovered')},
+    **{name:'Tasks' for name in (
+        'Task-Running', 'Task-Stopping', 'Task-CompletedEmpty', 'cancelled-task-center',
+        'lost-48-history', 'stop-48-history', 'work-48-history')},
+    **{name:'home-chat' for name in (
+        'cancelled-reopened', 'completed-chat', 'completed-reopened',
+        'incomplete-chat', 'incomplete-reopened', 'incomplete-retried')},
     'McpServerAddAdvanced':'mcp-oauth-add', 'McpServerAddBearer':'mcp-oauth-add',
     'McpServerAddInvalid':'mcp-oauth-add', 'McpServerAddNone':'mcp-oauth-add',
     'McpServerAddReopen':'mcp-oauth-add', 'McpHostSecurity':'McpServers',

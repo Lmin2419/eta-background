@@ -3,6 +3,48 @@
   "groups": [
     {
       "pages": [
+        "AnswerActions",
+        "AnswerReopened",
+        "MessageMenu",
+        "ReplyTextMenu"
+      ],
+      "images": {
+        "cover": "eta-stage3/menu-compact-zh.png",
+        "unfolded": "eta-stage3/menu-compact-zh.png",
+        "dark": "eta-stage3/menu-compact-zh.png",
+        "font200": "eta-stage3/menu-compact-zh.png"
+      }
+    },
+    {
+      "pages": [
+        "AnswerRegenerated",
+        "BrokenMarkdown",
+        "BrokenThought",
+        "Chat",
+        "CodeCopy",
+        "CodeReopened",
+        "LinkReopened",
+        "LinkUnavailable",
+        "LinkUnavailableOldLayout",
+        "MarkdownLink",
+        "MarkdownLinkOldLayout",
+        "StoppedMarkdown",
+        "StoppedThought",
+        "TableCopy",
+        "TableReopened",
+        "Thinking",
+        "ThinkingReopened",
+        "WorkCollapsed"
+      ],
+      "images": {
+        "cover": "eta-stage3/conversation-light.png",
+        "unfolded": "eta-stage3/conversation-light.png",
+        "dark": "eta-stage3/conversation-dark.png",
+        "font200": "eta-stage3/conversation-light.png"
+      }
+    },
+    {
+      "pages": [
         "AppearanceSettings",
         "InterfaceScaleDialog",
         "ThemeMenu"
@@ -46,39 +88,13 @@
     },
     {
       "pages": [
-        "BrokenMarkdown",
-        "BrokenThought",
-        "Chat",
-        "CodeCopy",
-        "CodeReopened",
-        "LinkReopened",
-        "LinkUnavailable",
-        "LinkUnavailableOldLayout",
-        "MarkdownLink",
-        "MarkdownLinkOldLayout",
-        "StoppedMarkdown",
-        "StoppedThought",
-        "TableCopy",
-        "TableReopened",
-        "Thinking",
-        "ThinkingReopened",
-        "WorkCollapsed"
-      ],
-      "images": {
-        "cover": "eta-stage3/conversation-light.png",
-        "unfolded": "eta-stage3/conversation-light.png",
-        "dark": "eta-stage3/conversation-dark.png",
-        "font200": "eta-stage3/conversation-light.png"
-      }
-    },
-    {
-      "pages": [
         "Browser",
         "BrowserCompanionError",
         "BrowserCompanionReopen",
         "BrowserCoverBar",
         "BrowserEmpty",
         "BrowserError",
+        "BrowserInvalidAddress",
         "BrowserReopen"
       ],
       "images": {
@@ -108,6 +124,22 @@
         "unfolded": "eta-stage3/character-persona-zh.png",
         "dark": "eta-stage3/character-persona-zh.png",
         "font200": "eta-stage3/character-persona-zh.png"
+      }
+    },
+    {
+      "pages": [
+        "ChildEffortMenu",
+        "Subagent",
+        "Subagents",
+        "SubagentsDisabledReopen",
+        "SubagentsOff",
+        "SubagentsReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/pages5/subagent-narrow-after.png",
+        "unfolded": "eta-stage3/pages5/subagent-unfolded-after.png",
+        "dark": "eta-stage3/pages5/subagent-dark-after.png",
+        "font200": "eta-stage3/pages5/subagent-large-after.png"
       }
     },
     {
@@ -252,6 +284,31 @@
     },
     {
       "pages": [
+        "DesktopModelChat"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-chat-light.png",
+        "unfolded": "eta-stage3/desktop-chat-light.png",
+        "dark": "eta-stage3/desktop-chat-dark.png",
+        "font200": "eta-stage3/desktop-chat-light.png"
+      }
+    },
+    {
+      "pages": [
+        "DesktopModelFirst",
+        "DesktopModelMenu",
+        "DesktopModelReason",
+        "DesktopModelReopen"
+      ],
+      "images": {
+        "cover": "eta-stage3/desktop-session-sheet-light.png",
+        "unfolded": "eta-stage3/desktop-session-sheet-light.png",
+        "dark": "eta-stage3/desktop-session-sheet-light.png",
+        "font200": "eta-stage3/desktop-session-sheet-light.png"
+      }
+    },
+    {
+      "pages": [
         "DesktopReadyEmpty",
         "DesktopScheduleDailyInterval",
         "DesktopScheduleReopen",
@@ -342,7 +399,17 @@
     },
     {
       "pages": [
-        "KeyDeleteConfirm",
+        "KeyDeleteConfirm"
+      ],
+      "images": {
+        "cover": "eta-stage2/after-dialog-light.png",
+        "unfolded": "eta-stage2/after-dialog-light.png",
+        "dark": "eta-stage2/after-dialog-dark.png",
+        "font200": "eta-stage2/after-dialog-light.png"
+      }
+    },
+    {
+      "pages": [
         "KeyRejectedReopened",
         "KeyReopened",
         "KeySaved",
@@ -378,7 +445,9 @@
     {
       "pages": [
         "McpCallsEmpty",
+        "McpHostRunningReopen",
         "McpHostSecurity",
+        "McpHostStoppedReopen",
         "McpRotateConfirm",
         "McpServerHost",
         "McpServerRunning",
@@ -389,18 +458,6 @@
         "unfolded": "eta-stage3/pages5/mcp-unfolded-after.png",
         "dark": "eta-stage3/pages5/mcp-dark-after.png",
         "font200": "eta-stage3/pages5/mcp-large-after.png"
-      }
-    },
-    {
-      "pages": [
-        "MessageMenu",
-        "ReplyTextMenu"
-      ],
-      "images": {
-        "cover": "eta-stage3/menu-compact-zh.png",
-        "unfolded": "eta-stage3/menu-compact-zh.png",
-        "dark": "eta-stage3/menu-compact-zh.png",
-        "font200": "eta-stage3/menu-compact-zh.png"
       }
     },
     {
@@ -450,22 +507,10 @@
     },
     {
       "pages": [
-        "Subagent",
-        "Subagents",
-        "SubagentsOff",
-        "SubagentsReopen"
-      ],
-      "images": {
-        "cover": "eta-stage3/pages5/subagent-narrow-after.png",
-        "unfolded": "eta-stage3/pages5/subagent-unfolded-after.png",
-        "dark": "eta-stage3/pages5/subagent-dark-after.png",
-        "font200": "eta-stage3/pages5/subagent-large-after.png"
-      }
-    },
-    {
-      "pages": [
         "ToolsSwitchOff",
-        "ToolsSwitchOn"
+        "ToolsSwitchOn",
+        "ToolsWebOff",
+        "ToolsWebReopen"
       ],
       "images": {
         "cover": "eta-stage3/pages5/tools-narrow-after.png",
@@ -485,6 +530,18 @@
         "unfolded": "eta-stage3/long-conversation-1200-after.png",
         "dark": "eta-stage3/long-conversation-after.png",
         "font200": "eta-stage3/stage55a-font200.png"
+      }
+    },
+    {
+      "pages": [
+        "WorkspaceDuplicate",
+        "WorkspaceFileRestored"
+      ],
+      "images": {
+        "cover": "eta-stage3/workspace-411.png",
+        "unfolded": "eta-stage3/workspace-840.png",
+        "dark": "eta-stage3/workspace-411.png",
+        "font200": "eta-stage3/workspace-411.png"
       }
     },
     {
