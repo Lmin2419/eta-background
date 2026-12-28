@@ -11,6 +11,24 @@ export function batterySummary(raw:string,label:string):string{
   }catch(_){}
   return '';
 }
+// CalendarOperations.eventValues uses a strict offset date and only requires
+// end > start. The 366-day limit is for querying instances, not creating one.
+function calendarInstant(value:unknown):number{
+  if(typeof value!=='string'||value.length>64)throw Error('日历时间必须包含明确时区');
+  const parts=/^([+-]?\d{4,9})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{0,9}))?)?(Z|([+-])(\d\d)(?::(\d\d)(?::(\d\d))?)?)$/i.exec(value);
+  if(!parts)throw Error('日历时间必须包含明确时区');
+  const year=Number(parts[1]),month=Number(parts[2]),day=Number(parts[3]);
+  const hour=Number(parts[4]),minute=Number(parts[5]),second=Number(parts[6]||0);
+  const zoneHours=Number(parts[10]||0),zoneMinutes=Number(parts[11]||0),zoneSeconds=Number(parts[12]||0);
+  const offset=zoneHours*3600+zoneMinutes*60+zoneSeconds;
+  const date=new Date(0);
+  date.setUTCFullYear(year,month-1,day);
+  if(month<1||month>12||date.getUTCDate()!==day||hour>23||minute>59||second>59||
+    zoneMinutes>59||zoneSeconds>59||offset>18*3600)throw Error('日历时间范围无效');
+  date.setUTCHours(hour,minute,second,Number(((parts[7]||'')+'000').slice(0,3)));
+  return date.getTime()-(parts[9]==='-'?-offset:offset)*1000;
+}
+
 export interface SystemPort {batteryLabel?:string;status():Promise<string>;contact():Promise<string>;calendar(title:string,start:number,end:number):Promise<number>;location():Promise<string>;foreground():boolean}
 export const SYSTEM_TOOLS=[tool('system_status','读取本机电量、网络类型与时间，不读取设备唯一标识。',{},[]),tool('contact_pick','请用户通过系统选择器主动选择一个联系人，不读取完整通讯录。',{},[]),tool('calendar_draft','打开系统日历编辑页供用户核对并保存；只在前台使用。',{title:field('string','事件标题'),start_time:field('string','包含时区的 ISO 开始时间'),end_time:field('string','包含时区的 ISO 结束时间')},['title','start_time','end_time']),tool('location_once','用户开启系统工具后，按需申请一次大致位置授权；不持续定位。',{},[])];
 export const APP_TOOLS=[tool('apps_list','列出用户维护的已知应用入口；未核验条目不能视为已安装。',{},[])];
@@ -27,9 +45,9 @@ export class SystemTools implements DeviceTools{
   if(name==='contact_pick'){const data=await this.port.contact();control.check();return {ok:true,data:{selected:data,source:'用户主动选择的联系人'}};}
   if(name==='location_once'){const data=await this.port.location();control.check();return {ok:true,data:{location:data}};}
   if(name==='calendar_draft'){
-   if(typeof args.title!=='string'||!args.title.trim()||args.title.length>200)throw new Error('日历标题无效');
-   for(const key of ['start_time','end_time'])if(typeof args[key]!=='string'||!/(Z|[+-]\d\d:\d\d)$/.test(String(args[key])))throw new Error('日历时间必须包含明确时区');
-   const start=Date.parse(String(args.start_time)),end=Date.parse(String(args.end_time));if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end-start>366*86400000)throw new Error('日历时间范围无效');
+   if(typeof args.title!=='string'||!args.title.trim()||args.title.includes('\u0000')||Array.from(args.title).length>200)throw new Error('日历标题无效');
+   const start=calendarInstant(args.start_time),end=calendarInstant(args.end_time);
+   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw new Error('日历时间范围无效');
    const id=await this.port.calendar(args.title,start,end);control.check();return {ok:id>0,message:id>0?'系统日历返回保存成功':'用户取消了日历编辑，未创建',data:{eventId:id}};
   }
   throw new Error('系统工具未注册');
