@@ -46,3 +46,7 @@ tool_generate_image
 tool_generate_image_description
 ui_misc_tool_character_memory_get_desc
 ui_misc_tool_character_memory_write_desc
+mcp_auth_method
+mcp_auth_mode_none
+mcp_auth_mode_bearer
+mcp_oauth_advanced_options

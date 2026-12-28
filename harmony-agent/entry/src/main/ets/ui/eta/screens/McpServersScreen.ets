@@ -11,6 +11,7 @@ import {EtaSwitchPreference} from '../components/EtaSelectionPreferences';
 import {EtaTextButton} from '../components/EtaControls';
 import {ListEmptyState} from '../components/EtaSmallComponents';
 import {McpFormDialog,mcpNotice} from './McpDialogs';
+import { McpServerAddPage } from './McpServerAddPage';
 import { renderKey } from '../../../core/eta/renderKey';
 @Component
 export struct McpServersScreen {
@@ -27,7 +28,7 @@ export struct McpServersScreen {
   const page=this.state.linePages[this.state.linePages.length-1]?.name;
   if(this.isDetail?this.state.screen!=='mcpDetail'&&page!=='McpServerDetail':this.state.screen!=='mcp'&&page!=='McpServers'){this.dialog?.close();this.dialog=undefined;this.shown='';return;}
   const modal=this.state.mcp.modal;
-  if(this.shown!==modal){this.dialog?.close();this.dialog=undefined;this.shown=modal;if(modal){this.dialog=new CustomDialogController({builder:McpFormDialog({owner:this.controller,target:modal}),customStyle:true,closeAnimation:{duration:0},cancel:()=>this.controller?.mcp?.dismiss()});this.dialog.open();}}
+  if(this.shown!==modal){this.dialog?.close();this.dialog=undefined;this.shown=modal;if(modal&&modal!=='add'){this.dialog=new CustomDialogController({builder:McpFormDialog({owner:this.controller,target:modal}),customStyle:true,closeAnimation:{duration:0},cancel:()=>this.controller?.mcp?.dismiss()});this.dialog.open();}}
   const notice=this.state.mcp.notice;if(!modal&&notice&&notice!==this.lastNotice){this.getUIContext().getPromptAction().showToast({message:mcpNotice(notice,this.state.mcp.noticeCount)});this.controller?.mcp?.dismissNotice();}this.lastNotice=notice;
  }
  @Builder private icon(resource:Resource){Image(resource).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))}
@@ -111,5 +112,11 @@ export struct McpServersScreen {
   else if(this.isDetail){if(this.server()){this.detail()}else{ListEmptyState({title:$r('app.string.mcp_server_missing')})}}
   else{EtaPreferenceGroupTitle({title:$r('app.string.mcp_configured_servers',this.state.mcp.servers.length)});EtaPreferenceGroup({content:() => { this.list(); }})}
  }.width('100%')}
- build(){MiuixScaffoldPage({title:this.isDetail?(this.server()?.name||$r('app.string.route_mcp_server_detail')):$r('app.string.route_mcp_servers'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',actions:() => { this.actions(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})}
+ build(){
+  if(!this.isDetail&&this.state.mcp.modal==='add'){
+   McpServerAddPage({view:this.state.mcp,owner:this.controller})
+  }else{
+   MiuixScaffoldPage({title:this.isDetail?(this.server()?.name||$r('app.string.route_mcp_server_detail')):$r('app.string.route_mcp_servers'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',actions:() => { this.actions(); },content:() => { this.body(); },onBack:()=>this.controller?.back()})
+  }
+ }
 }
