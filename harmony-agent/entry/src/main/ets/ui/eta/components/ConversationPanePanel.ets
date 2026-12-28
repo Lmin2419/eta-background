@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ConversationPanePanel.kt,
 // ui/app/AgentAppRoot.kt (rename/delete dialogs) @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ownsPaneMutation } from '../../../core/eta/etaShellNavigation';
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
@@ -100,7 +101,8 @@ export struct ConversationPanePanel {
   private renameDialog:CustomDialogController|undefined=undefined;
   aboutToDisappear():void{this.renameDialog?.close();}
   private syncDialog():void{
-    const target=this.state.paneMutation;if(!target){this.shown='';return;}
+    const target=this.state.paneMutation;
+    if(!target||!ownsPaneMutation(this.viewMode,this.state.localPanel)){this.shown='';return;}
     const key=target.id+target.kind;if(this.shown===key)return;this.shown=key;
     if(target.kind==='rename'){
       this.renameDialog=new CustomDialogController({builder:RenameConversationDialog({owner:this.controller,initial:target.input}),customStyle:true,cancel:()=>this.controller?.dismissPaneMutation()});this.renameDialog.open();
