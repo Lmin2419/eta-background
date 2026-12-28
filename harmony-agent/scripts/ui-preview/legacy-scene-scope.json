@@ -437,7 +437,7 @@
         "chat",
         "tools"
       ],
-      "accepted_sha256": "ea00ca21ac229452a569c56b831f749cf1d0a4ccf14f5934d5d8dc8166f507cd"
+      "accepted_sha256": "05441396118eab5c6b5a59dde862d00766ee0d7c3a1eb4e3015371490b7b786a"
     },
     "65-pang-attachments.json": {
       "name": "65-pang-attachments",
@@ -512,7 +512,7 @@
       "lines": [
         "model"
       ],
-      "accepted_sha256": "ebec6b84353c5158dc648f1722ba5e8d422db0f1be5009d3a79b128b3eeb1b50"
+      "accepted_sha256": "f18fe9061ac72b7a52de8e880b2b7a34a29b5ffc61601f1c6827790afa181a2c"
     },
     "47-pang-model-sheet-reopen.json": {
       "name": "47-pang-model-sheet-reopen",

@@ -1,39 +1,201 @@
 {
-  "name":"47-pang-provider-search-dark",
-  "page":"pages/FoundationPreview",
-  "screen":{"width":500,"height":1440,"density":320,"color":"dark"},
-  "steps":[
-    {"waitFor":{"a11y":"会话历史"},"timeout":20},
-    {"tap":{"a11y":"会话历史"}},
-    {"waitFor":{"a11y":"设置"},"timeout":10},
-    {"tap":{"a11y":"设置"}},
-    {"waitFor":{"id":"pang-settings-category-Models"},"timeout":10},
-    {"tap":{"id":"pang-settings-category-Models"}},
-    {"waitFor":{"id":"pang-settings-row-provider"},"timeout":10},
-    {"tap":{"id":"pang-settings-row-provider"}},
-    {"waitFor":{"id":"provider-search","placeholder":"搜索提供商"},"timeout":10},
-    {"tap":{"id":"provider-search"}},
-    {"waitFor":{"id":"provider-search-cancel"},"timeout":10},
-    {"type":"preview","delay":0.15},
-    {"waitFor":{"id":"provider-search","text":"preview"},"timeout":10},
-    {"expectMissing":{"id":"provider-add-custom"}},
-    {"expect":{"text":"示例模型服务","within":{"id":"provider-row-preview"}}},
-    {"expect":{"text":"默认","within":{"id":"provider-row-preview"}}},
-    {"expect":{"text":"2 个模型","within":{"id":"provider-row-preview"}}},
-    {"screenshot":"dark-provider-match"},
-    {"tap":{"id":"provider-search-clear"}},
-    {"waitFor":{"id":"provider-add-custom"},"timeout":10},
-    {"expectMissing":{"id":"provider-search-clear"}},
-    {"expect":{"id":"provider-search-cancel"}},
-    {"type":"nomatches","delay":0.15},
-    {"waitFor":{"id":"provider-search","text":"nomatches"},"timeout":10},
-    {"expectMissing":{"id":"provider-row-preview"}},
-    {"screenshot":"dark-provider-no-results"},
-    {"tap":{"id":"provider-search-cancel"}},
-    {"waitFor":{"id":"provider-add-custom"},"timeout":10},
-    {"expectMissing":{"id":"provider-search-clear"}},
-    {"expectMissing":{"id":"provider-search-cancel"}},
-    {"expect":{"id":"provider-search","text":""}},
-    {"screenshot":"dark-provider-cancelled"}
+  "name": "47-pang-provider-search-dark",
+  "page": "pages/FoundationPreview",
+  "screen": {
+    "width": 500,
+    "height": 1440,
+    "density": 320,
+    "color": "dark"
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-row-provider"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-row-provider"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-search",
+        "placeholder": "搜索提供商"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "provider-search"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-search-cancel"
+      },
+      "timeout": 10
+    },
+    {
+      "type": "preview",
+      "delay": 0.15,
+      "only": "preview"
+    },
+    {
+      "waitFor": {
+        "id": "provider-search",
+        "text": "preview"
+      },
+      "timeout": 10,
+      "only": "preview"
+    },
+    {
+      "type": "127.0.0.1",
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "provider-search",
+        "text": "127.0.0.1"
+      },
+      "timeout": 10,
+      "only": "device"
+    },
+    {
+      "expectMissing": {
+        "id": "provider-add-custom"
+      }
+    },
+    {
+      "expect": {
+        "text": "示例模型服务",
+        "within": {
+          "id": "provider-row-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "默认",
+        "within": {
+          "id": "provider-row-preview"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "2 个模型",
+        "within": {
+          "id": "provider-row-preview"
+        }
+      }
+    },
+    {
+      "screenshot": "dark-provider-match"
+    },
+    {
+      "tap": {
+        "id": "provider-search-clear"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "provider-search-clear"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-search-cancel"
+      }
+    },
+    {
+      "type": "nomatches",
+      "delay": 0.15
+    },
+    {
+      "waitFor": {
+        "id": "provider-search",
+        "text": "nomatches"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "provider-row-preview"
+      }
+    },
+    {
+      "screenshot": "dark-provider-no-results"
+    },
+    {
+      "tap": {
+        "id": "provider-search-cancel"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "provider-add-custom"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "id": "provider-search-clear"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "provider-search-cancel"
+      }
+    },
+    {
+      "expect": {
+        "id": "provider-search",
+        "text": ""
+      }
+    },
+    {
+      "screenshot": "dark-provider-cancelled"
+    }
   ]
 }

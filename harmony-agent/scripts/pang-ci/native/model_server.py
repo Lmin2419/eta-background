@@ -30,7 +30,18 @@ def titled(body):
     rows = json.dumps(body.get('messages') or [], ensure_ascii=False)
     if '你是对话标题生成器' not in rows or '<conversation_turn>' not in rows: return ''
     return rows.split('User: ', 1)[1].split('\\n', 1)[0]
+CARDS = {
+    "page-card-47": [
+        "```html\n<!doctype html><html><head><title>Sample page</title></head>\n",
+        "<body><button onclick=\"this.textContent=2\">1</button></body></html>\n```"
+    ],
+    "drawing-card-47": [
+        "```svg\n<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><title>Sample drawing</title>\n",
+        "<circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"teal\"/></svg>\n```"
+    ]
+}
 def chunks(text):
+    if text in CARDS: return CARDS[text]
     if text == BROKEN: return ['Retained incomplete fixture text.']
     if text == 'cite-fixture-45': return [CITATION]
     return ARTIFACT if text == 'artifact-fixture-40' else REPLY

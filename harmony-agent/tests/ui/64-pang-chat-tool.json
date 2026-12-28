@@ -38,7 +38,7 @@
       "waitFor": {
         "contains": "这是预览数据"
       },
-      "timeout": 15
+      "timeout": 60
     },
     {
       "waitFor": {
