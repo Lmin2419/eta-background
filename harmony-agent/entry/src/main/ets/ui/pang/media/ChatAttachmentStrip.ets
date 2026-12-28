@@ -91,7 +91,7 @@ export struct ChatAttachmentStrip {
         if(this.offsets.length){Button($r('app.string.doc_previous')).onClick(()=>{this.failed=false;})}
       }
       else if(this.page.image){
-        Image(this.page.image).width('100%').layoutWeight(1).objectFit(ImageFit.Contain).accessibilityText(attachmentLabel(this.selected))
+        Image(this.page.image).id('pang-attachment-image').width('100%').layoutWeight(1).objectFit(ImageFit.Contain).accessibilityText(attachmentLabel(this.selected))
         if(this.page.unit==='Page'){
           Text(this.pagePosition()).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
           Row({space:S.Dp12}){

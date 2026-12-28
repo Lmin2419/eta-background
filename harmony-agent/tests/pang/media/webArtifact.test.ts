@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {CARD_LIMIT,CARD_POLICY,LocalCardDocument,cardPage,externalCardLink,webArtifact}
+import {CARD_LIMIT,CARD_POLICY,LocalCardDocument,cardPage,externalCardLink,readOnlyCardPage,webArtifact}
   from '../../../entry/src/main/ets/core/pang/media/webArtifact';
 
 test('explicit complete HTML and SVG fences become cards, original source remains available',()=>{
@@ -70,4 +70,25 @@ test('chat viewer uses its own nonpersistent ArkWeb instance without the browser
   assert.doesNotMatch(code,/\$\$this/);
   const markdown=readFileSync('entry/src/main/ets/ui/eta/markdown/MarkdownContent.ets','utf8');
   assert.match(markdown,/WebArtifactCard\(\{/);assert.match(markdown,/this\.ordinaryCode\(\)/);
+});
+
+test('an engine without isolation can display only an inert exact copy of each card source',()=>{
+  const html='<html><title>Example &amp; test</title><body><button onclick="this.textContent=2">1</button></body></html>';
+  const svg='<svg viewBox="0 0 100 100"><title>示例</title><circle r="40"/></svg>';
+  for(const [language,body] of [['html',html],['svg',svg]]){
+    const page=readOnlyCardPage(language,body);
+    assert.ok(page.includes("default-src 'none'"));
+    assert.ok(!page.includes('unsafe-inline'));
+    const source=page.split('<pre wrap>')[1].split('</pre>')[0];
+    assert.doesNotMatch(source,/[<>]/);
+    assert.equal(source.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'),body);
+    assert.ok(cardPage(language,body).endsWith(body));
+  }
+  assert.throws(()=>readOnlyCardPage('html','not a web page'));
+  const view=readFileSync('entry/src/main/ets/ui/pang/media/WebArtifactCard.ets','utf8');
+  assert.ok(view.includes("typeof methods.blockNetwork==='function'"));
+  assert.ok(view.includes('.javaScriptAccess(false).fileAccess(false).domStorageAccess(false).mixedMode(MixedMode.None)'));
+  assert.ok(view.includes('!this.alive||url!==this.document?.url'));
+  assert.ok(view.includes(".id('artifact-read-only-source')"));
+  assert.ok(view.includes('PangCodeCopyButton({text:this.body,started:true})'));
 });

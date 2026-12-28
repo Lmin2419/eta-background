@@ -41,7 +41,7 @@ export struct McpServersScreen {
  @Builder private refreshIcon(){this.icon($r('app.media.ic_rounded_refresh'))}
  @Builder private list(){Column(){
   if(this.state.mcp.servers.length===0){ListEmptyState({title:$r('app.string.mcp_empty_title'),summary:$r('app.string.mcp_empty_summary'),hasIcon:true,icon:() => { this.emptyIcon(); },hasAction:true,action:() => { this.addButton(); }})}
-  else{ForEach(this.state.mcp.servers,(server:McpServer,index:number)=>{if(index>0){EtaPreferenceDivider({hasLeading:false})}EtaArrowPreference({title:server.name,summary:$r('app.string.mcp_server_row_summary',activeMcpTools(server).length,server.tools.length),onAction:()=>this.controller?.openMcp(server.id)})},(server:McpServer)=>renderKey(server.id,server))}
+  else{ForEach(this.state.mcp.servers,(server:McpServer,index:number)=>{if(index>0){EtaPreferenceDivider({hasLeading:false})}EtaArrowPreference({title:server.name,summary:server.discoveryTruncation?$r('app.string.mcp_server_row_summary_truncated',activeMcpTools(server).length,server.tools.length):$r('app.string.mcp_server_row_summary',activeMcpTools(server).length,server.tools.length),onAction:()=>this.controller?.openMcp(server.id)})},(server:McpServer)=>renderKey(server.id,server))}
  }.width('100%')}
  @Builder private serverSettings(server:McpServer){Column(){
   EtaSwitchPreference({title:$r('app.string.mcp_enable_server'),summary:server.url,checked:server.enabled,isEnabled:!this.state.mcp.working,onCheckedChange:(value:boolean)=>{void this.controller?.mcp?.setEnabled(value);}})
@@ -55,13 +55,23 @@ export struct McpServersScreen {
  }}
  @Builder private deleteTitle(){Column(){Text($r('app.string.mcp_delete_server')).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.miuix_error'));Text($r('app.string.mcp_delete_server_summary')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))}.alignItems(HorizontalAlign.Start).width('100%')}
  @Builder private deleteRow(){EtaPreferenceRow({hasCustomTitle:true,titleAction:() => { this.deleteTitle(); },isEnabled:!this.state.mcp.working,onAction:()=>this.controller?.mcp?.show('delete')})}
+ private limitNotice(server:McpServer):Resource{
+  if(server.discoveryTruncation==='CURSOR_LOOP')return $r('app.string.mcp_tools_truncated_cursor_loop');
+  if(server.discoveryTruncation==='PAGE_LIMIT')return $r('app.string.mcp_tools_truncated_page_limit');
+  if(server.discoveryTruncation==='SIZE_LIMIT')return $r('app.string.mcp_tools_truncated_size_limit');
+  return $r('app.string.mcp_tools_truncated_tool_limit');
+ }
  @Builder private detail(server:McpServer){Column(){
   EtaPreferenceGroupTitle({title:$r('app.string.mcp_server_settings')});EtaPreferenceGroup({content:()=>{this.serverSettings(server);}})
+  if(server.discoveryTruncation){
+    EtaPreferenceGroupTitle({title:$r('app.string.mcp_tools_truncated_title',server.tools.length)})
+    Text(this.limitNotice(server)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      .width('100%').padding(S.Dp16).id('mcp-catalog-limit')
+  }
   EtaPreferenceGroupTitle({title:$r('app.string.mcp_tools_count',server.tools.length)});EtaPreferenceGroup({content:()=>{this.tools(server);}})
   EtaPreferenceGroup({content:() => { this.deleteRow(); }}).margin({top:S.Dp8})
  }.width('100%')}
  @Builder private body(){Column(){
-  Text($r('app.string.eta_extension_saved_not_in_use')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).width('100%').padding(S.Dp16)
   if(this.state.mcp.loading){LoadingProgress().width(S.Dp24).height(S.Dp24).color($r('app.color.miuix_primary'))}
   else if(this.isDetail){if(this.server()){this.detail(this.server()!)}else{ListEmptyState({title:$r('app.string.mcp_server_missing')})}}
   else{EtaPreferenceGroupTitle({title:$r('app.string.mcp_configured_servers',this.state.mcp.servers.length)});EtaPreferenceGroup({content:() => { this.list(); }})}

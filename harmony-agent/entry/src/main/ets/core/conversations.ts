@@ -1,5 +1,6 @@
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentContextSession.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { copyTurnView, requestPreview } from './eta/storage/runtimeMessagePages';
 import { LegacyContextCheckpoint, checkpointFor, parseLegacyCheckpoint, restoredCheckpointContext } from './eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from './eta/context/agentContextSession';
 import { AgentContextSnapshot, SystemNoticeCode } from './eta/model/conversation';
@@ -52,6 +53,7 @@ export interface ConversationContext { messages: Message[]; omittedTurns: number
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
 export const ETA_TEXT_IMPORT = { conversations:Infinity, turns:Infinity, request:Infinity, reply:Infinity };
 export const TOOL_LABELS: Record<string,string> = {
+  set_reminder:'设置系统提醒',list_reminders:'查看待办提醒',cancel_reminder:'撤销系统提醒',generate_image:'生成图片',subagent:'分身',
   open_known_app:'打开已知应用',browser_snapshot:'网页截图',apps_list:'已知应用',system_status:'系统状态',contact_pick:'选择联系人',calendar_draft:'日历草稿',location_once:'获取位置',browser_open:'浏览器导航',browser_read:'读取网页',browser_click:'网页点击',browser_input:'网页输入',delegate_analysis:'次模型分析',skill_read_resource:'技能资源',
   read_file:'读取附件',mcp_call:'MCP 工具',file_delete:'删除文件',file_list:'工作区文件',file_read:'读取文件',file_write:'保存文件',file_edit:'精确编辑',file_search:'搜索文件',memory_read:'读取记忆',memory_get:'读取记忆',character_memory_get:'读取剧情记忆',character_memory_write:'保存剧情记忆',memory_write:'保存记忆',time_now:'当前时间',web_fetch:'读取网页',web_search:'网页搜索',
   long_press:'长按位置',drag:'拖动对象',scroll:'滚动容器',wait_for:'等待目标',observe_screen:'观察页面', tap_element:'点击控件', tap:'点击位置', swipe:'滑动页面',
@@ -152,8 +154,8 @@ function copyTurn(t:ChatTurn):ChatTurn{
     ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),
     ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
 }
-function copyChat(c:Conversation):Conversation{
-  return {...c,turns:c.turns.map(copyTurn),...(c.story?{story:clone(c.story)}:{}),
+function copyChat(c:Conversation,mode:'view'|'owner'|'presented'='view'):Conversation{
+  return {...c,turns:c.turns.map(t=>copyTurnView(t,copyTurn,mode)),...(c.story?{story:clone(c.story)}:{}),
     ...(c.modelCheckpoint?{modelCheckpoint:{...c.modelCheckpoint,sourceTurnIds:c.modelCheckpoint.sourceTurnIds.slice()}}:{})};
 }
 
@@ -170,7 +172,7 @@ export class ConversationRepository {
   private hasAttachments:(id:string)=>boolean=()=>false;
   useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
-  snapshot():ConversationDocument{return {...this.state,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(copyChat)};}
+  snapshot():ConversationDocument{return {...this.state,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(c=>copyChat(c))};}
   get textImportLimits():typeof ETA_TEXT_IMPORT{return this.storage.writeChanges?ETA_TEXT_IMPORT:CHAT_LIMITS;}
   get canSearchStorage():boolean{return !!this.storage.searchMessages;}
   searchMessages(query:string,codes:SystemNoticeCode[],check:()=>void):Promise<Set<string>|null>{
@@ -191,7 +193,7 @@ export class ConversationRepository {
     return {...this.state,conversations,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{})};
   }
   acceptCommitted(raw:string):void{this.acceptDocument(parseConversationDocument(raw));}
-  acceptDocument(document:ConversationDocument):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state={...document,conversations:document.conversations.map(copyChat),...(document.projects?{projects:document.projects.map(p=>({...p}))}:{})};this.durable=this.state;this.committedRevision++;this.loaded=true;this.changed();}
+  acceptDocument(document:ConversationDocument):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state={...document,conversations:document.conversations.map(c=>copyChat(c,'owner')),...(document.projects?{projects:document.projects.map(p=>({...p}))}:{})};this.durable=this.state;this.committedRevision++;this.loaded=true;this.changed();}
   async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=this.edit(id,turnId),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice();
     if(meta.usage){
       // The per-turn counters may accumulate multiple replies. A context-window comparison
@@ -209,11 +211,14 @@ export class ConversationRepository {
     return c?{profileId:c.profileId,preferredModel:c.preferredModel}:undefined;
   }
   get selectedId():string {return this.state.selectedId;}
-  get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?copyChat(c):undefined;}
+  get(id:string,presented=false):Conversation|undefined {
+    const c=this.state.conversations.find(c=>c.id===id);
+    return c?copyChat(c,presented?'presented':'view'):undefined;
+  }
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();
     return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0||this.hasAttachments(c.id)).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))
-      .map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:(c.turns[c.turns.length-1]?.request||'还没有消息').slice(0,100),...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
+      .map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:requestPreview(c.turns[c.turns.length-1])||'还没有消息',...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
       .sort((a,b)=>Number(Boolean(a.archived))-Number(Boolean(b.archived)) || (!a.archived&&!b.archived?Number(Boolean(b.pinned))-Number(Boolean(a.pinned)):0) || b.updatedAt-a.updatedAt);
   }
   /** Retained local-model-marked terminal chat metadata, not proof of an

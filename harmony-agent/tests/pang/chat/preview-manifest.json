@@ -46,5 +46,17 @@
   {
     "file": "68-pang-key-release.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "69-pang-long-reply.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "70-pang-message-revision.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "71-pang-initial-retry.json",
+    "page": "pages/PangChatRecoveryPreview"
   }
 ]

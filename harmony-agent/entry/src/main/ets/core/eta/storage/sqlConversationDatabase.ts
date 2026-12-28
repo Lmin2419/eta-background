@@ -9,6 +9,8 @@ export type SqlRow = Record<string, SqlValue>;
 export interface ConversationSqlConnection {
   execute(sql: string, args?: SqlValue[]): Promise<void>;
   query(sql: string, args?: SqlValue[]): Promise<SqlRow[]>;
+  /** Bounded, committed reads for a synchronous presentation or context snapshot. */
+  queryCommitted?(sql:string,args:SqlValue[]):SqlRow[];
   begin(): Promise<void>; commit(): Promise<void>; rollback(): Promise<void>;
 }
 const CONVERSATION_COLUMNS = 'id,title,thinkingEnabled,reasoningEffort,historyJson,appliedRuntimeRunIdsJson,roleplayJson,revisionsJson,createdAt,updatedAt,modelId';

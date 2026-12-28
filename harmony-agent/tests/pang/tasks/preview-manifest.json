@@ -1,4 +1,5 @@
 [
   {"file":"task-history-in-app.json","page":"pages/FoundationPreview"},
-  {"file":"task45-scheduled.json","page":"pages/FoundationPreview"}
+  {"file":"task45-scheduled.json","page":"pages/FoundationPreview"},
+  {"file":"task48-cancel-invalid-reopen.json","page":"pages/FoundationPreview"}
 ]

@@ -595,3 +595,96 @@ test('restore isolates conflicting records and leaves prior memory intact if the
     assert.ok((await h.sql.rows('SELECT * FROM conversations')).has('a'));
   }finally{h.db.close();}
 });
+
+import { backupFailure } from '../../../entry/src/main/ets/core/pang/data/backupFailure';
+
+test('SQLITE_FULL after publishing images rolls back the complete restore and keeps the disk-full cause',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-full-'));
+  const h=harness();
+  t.after(()=>{h.db.close();rmSync(dir,{recursive:true,force:true});});
+  const source=sample();
+  const data={...source,memoryMd:'甲'.repeat(300000),
+    messages:source.messages.map(m=>m.type==='user'?{...m,imagesJson:JSON.stringify([tinyPng])}:m)};
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(data)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  const pages=Number(h.db.prepare('PRAGMA page_count').get()!.page_count);
+  h.db.exec('PRAGMA max_page_count='+(pages+12));
+  let writing=false;
+  const sql:RestoreSql={...h.sql,async run(stmt,values){
+    if(stmt.startsWith('INSERT INTO documents SELECT')){
+      writing=true;
+      assert.equal(fixture.files.length,1);
+      assert.ok(fixture.files.every(f=>existsSync(f.to)));
+      assert.ok(h.vault.size>0);
+    }
+    await h.sql.run(stmt,values);
+  }};
+  await assert.rejects(installAndroidBackup(plan,h.secrets,rows=>swapBackupRows(sql,rows)),error=>{
+    assert.equal((error as {errcode?:number}).errcode,13);
+    assert.equal(backupFailure(error),'space');
+    return true;
+  });
+  assert.ok(writing);
+  assert.equal(h.vault.size,0);
+  assert.equal(plan.secrets.size,0);
+  assert.equal(fixture.status().installed,false);
+  assert.ok(fixture.files.every(f=>!existsSync(f.from)&&!existsSync(f.to)));
+  assert.deepEqual(await h.sql.rows('SELECT * FROM conversations'),new Map([['old','chat']]));
+  assert.deepEqual(await h.sql.rows('SELECT * FROM documents'),new Map([['profiles','old'],['unrelated','leave']]));
+  h.db.exec('PRAGMA max_page_count=10000');
+  await installAndroidBackup(h.plan(),h.secrets,rows=>swapBackupRows(h.sql,rows));
+  assert.equal((await h.sql.rows('SELECT * FROM backup_previous_conversations')).get('old'),'chat');
+});
+
+test('backup errors distinguish authentication, format, version, changed files, full storage and verification',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-failure-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const encoded=(data:unknown)=>new TextEncoder().encode(JSON.stringify(data));
+  const protectedBytes=await encryptBackup(encoded(sample()),'测试',crypto);
+  const wrong=streamFixture(protectedBytes,dir);
+  await assert.rejects(readAndroidBackup(wrong.input,'输入错误'),error=>backupFailure(error)==='unlock');
+  assert.equal(wrong.status().installed,false);
+  assert.equal(wrong.status().closed,true);
+  const corrupt=streamFixture(encoded(sample()).slice(0,-1),dir);
+  await assert.rejects(readAndroidBackup(corrupt.input,''),error=>backupFailure(error)==='format');
+  assert.equal(corrupt.status().installed,false);
+  assert.equal(corrupt.status().closed,true);
+  const newer=streamFixture(encoded({...sample(),schemaVersion:7}),dir);
+  await assert.rejects(readAndroidBackup(newer.input,''),error=>backupFailure(error)==='version');
+  const full=streamFixture(protectedBytes,dir);
+  full.input.journal.put=async()=>{throw Object.assign(new Error('private path'),{code:13900025});};
+  await assert.rejects(readAndroidBackup(full.input,'测试'),error=>backupFailure(error)==='space');
+  assert.equal(full.status().installed,false);
+  assert.equal(full.status().closed,true);
+  assert.equal(backupFailure({code:14800029}),'space');
+  assert.equal(backupFailure({code:13900028}),'unknown');
+  assert.equal(backupFailure(Error('BACKUP_CHANGED')),'changed');
+  assert.equal(backupFailure(Error('BACKUP_VERIFY_FAILED')),'verify');
+  assert.equal(backupFailure(Error('BACKUP_CLEANUP_FAILED')),'cleanup');
+  assert.equal(backupFailure(Error('private path')),'unknown');
+});
+
+test('home preview port opens a damaged file, exports actual rows and installs the previously selected backup',async()=>{
+  const controller=previewController();
+  await controller.initialize();
+  const port=controller.ports.backup!,chats=controller.ports.chats;
+  assert.equal(port.protectedExport,false);
+  const invalid=await port.choose();
+  assert.ok(invalid);
+  const raw=await port.open!(invalid,'');
+  assert.throws(()=>prepareAndroidBackup(raw,()=>randomBytes(8).toString('hex')),error=>backupFailure(error)==='format');
+  const id=chats.selectedId;
+  const run=await chats.begin(id,'backup sample','demo','preview','chat');
+  await chats.finish(id,run.turnId,'completed','保存的回复');
+  assert.equal(await port.save(chats.snapshot(),controller.ports.profiles.document,'',controller.ports.subagents!.snapshot()),true);
+  const saved=await port.choose();
+  assert.ok(saved);
+  const source=await port.open!(saved,'');
+  const plan=prepareAndroidBackup(source,()=>randomBytes(8).toString('hex'));
+  assert.equal(plan.chats.conversations[0].turns[0].reply,'保存的回复');
+  await chats.rename(id,'变更后的标题');
+  controller.navigate('settings');controller.openSettingsCategory('About');controller.openLinePage('DataBackup');
+  await controller.applyAndroidBackup(plan);
+  assert.equal(chats.get(id)?.title,'backup sample');
+  assert.equal(chats.get(id)?.turns[0].reply,'保存的回复');
+});

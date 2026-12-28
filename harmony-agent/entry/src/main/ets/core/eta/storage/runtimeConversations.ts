@@ -8,6 +8,7 @@ import { storeText, restoreText, CHUNK_CHARS, REFERENCE_PREFIX } from './chunked
 import { decodeLegacySnapshot, validateLegacySnapshot, legacyRows, readMigrationRecord } from './legacyConversationMigration';
 import { MigrationDao } from './migrationPorts';
 import { ConversationSqlConnection, SqlConversationDatabase, SqlValue, SqlRow, withConversationDao } from './sqlConversationDatabase';
+import { RuntimeMessagePages } from './runtimeMessagePages';
 import { SystemNoticeCode } from '../model/conversation';
 
 const ACTIVE = 'pang_eta_active_v1';
@@ -116,14 +117,46 @@ export class RuntimeConversations {
           const parts=await readBackupPayloads(this.raw,'SELECT id,payload FROM conversations WHERE id=?',[id]);
           const chat=JSON.parse(parts.get(id)||'null') as Conversation;
           const single=validateLegacySnapshot({version:1,selectedId:id,conversations:[chat]});
-          doc.conversations.push(parseConversationValue({...single,projects:doc.projects}).conversations[0]);
+          const source=parseConversationValue({...single,projects:doc.projects}).conversations[0];
+          if(this.raw.queryCommitted){
+            // Release this legacy JSON and its decoded bodies before reading
+            // the next chat. Keep the header for the final cross-check only.
+            await this.writeChanges(dao,empty(),{version:1,selectedId:'',conversations:[source]});
+            await this.verifyMigratedChat(dao,source);
+            doc.conversations.push({...source,turns:[]});
+          }else doc.conversations.push(source);
         }
         if(ids.length<MESSAGE_PAGE_SIZE)break;
       }
       verify(doc.conversations.length?doc.conversations.some(c=>c.id===doc.selectedId):doc.selectedId==='');
-      await this.install(dao,doc);
-      return doc;
+      if(!this.raw.queryCommitted){
+        await this.install(dao,doc);
+        return doc;
+      }
+      await this.writeChanges(dao,empty(),{...doc,conversations:[]});
+      const indexed=await this.read(dao);
+      verify(indexed.selectedId===doc.selectedId&&valueEqual(indexed.projects,doc.projects));
+      verify(indexed.conversations.length===doc.conversations.length);
+      for(const [i,c] of indexed.conversations.entries())verify(valueEqual({...c,turns:[]},doc.conversations[i]));
+      await this.raw.execute('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',[ACTIVE,'1']);
+      return indexed;
     });
+  }
+
+  private async verifyMigratedChat(dao:MigrationDao,source:Conversation):Promise<void>{
+    const loaded:Conversation={...source,turns:[]};
+    const byId=new Map([[source.id,loaded]]);
+    let next=0;
+    for(let offset=0;;offset+=MESSAGE_PAGE_SIZE){
+      const page=await dao.messageRowsPage(source.id,MESSAGE_PAGE_SIZE,offset);
+      await this.readPage(dao,byId,page);
+      // A message page can end between a user's request and the answer.
+      const keep=page.length===MESSAGE_PAGE_SIZE?1:0;
+      const ready=loaded.turns.splice(0,Math.max(0,loaded.turns.length-keep));
+      for(const turn of ready)verify(valueEqual(source.turns[next++],turn));
+      if(!keep)break;
+    }
+    verify(next===source.turns.length);
   }
 
   /** Called by the same serial owner as legacy writes. Never fall back to stale
@@ -149,12 +182,14 @@ export class RuntimeConversations {
     try {
       if (raw) decodeLegacySnapshot(raw);
       await this.prepare();
-      await this.database.migrationTransaction(async dao => {
+      const installed=await this.database.migrationTransaction(async dao => {
         verify((await dao.conversationIdentities()).length === 0);
         await this.install(dao, source);
         if (raw !== await readLegacy()) throw Error('旧会话已变化');
+        return this.raw.queryCommitted&&source.conversations.length?this.read(dao):source;
       });
       this.legacy = false;
+      return installed;
     } catch (error) {
       if (await this.active()) throw error;
       this.legacy = true;
@@ -191,6 +226,12 @@ export class RuntimeConversations {
     await this.sql.execute('DELETE FROM agent_text_chunks');
     await this.sql.execute('DELETE FROM conversation_selection');
     await withConversationDao(this.sql, dao => this.install(dao, doc));
+  }
+
+  /** Called after verification but before the outer COMMIT. Do not publish
+   * this view (or read a deferred body) until the commit succeeds. */
+  stagedView(doc:ConversationDocument):Promise<ConversationDocument>{
+    return this.raw.queryCommitted?withConversationDao(this.sql,dao=>this.read(dao)):Promise.resolve(doc);
   }
 
   private async install(dao: MigrationDao, doc: ConversationDocument): Promise<void> {
@@ -322,11 +363,16 @@ export class RuntimeConversations {
       const ready = c.turns.splice(0,Math.max(0,c.turns.length-(keepLast?1:0)));
       for (const t of ready) verify(valueEqual(cursor.source.turns[cursor.index++],t));
     };
-    let pending='';
+    // Migration and restore verify every byte against the source. On normal
+    // opens load only the index, reading actual text as a page is consumed.
+    const pages=!expected&&this.raw.queryCommitted
+      ?new RuntimeMessagePages((sql,args)=>this.raw.queryCommitted!(sql,args)):undefined;
+    let pending='',cursor:MessageRow|undefined;
     for (let offset = 0;; offset += MESSAGE_PAGE_SIZE) {
-      const page = await dao.searchRowsPage(MESSAGE_PAGE_SIZE,offset);
+      const page:MessageRow[]=pages?await this.indexPage(cursor):await dao.searchRowsPage(MESSAGE_PAGE_SIZE,offset);
+      cursor=page[page.length-1];
       if (expected && pending && pending!==page[0]?.conversationId) drain(pending,false);
-      await this.readPage(dao,byId,page);
+      await this.readPage(dao,byId,page,pages);
       if (expected) {
         const ids = new Set(page.map(row=>row.conversationId));
         pending=page[page.length-1]?.conversationId || '';
@@ -344,7 +390,24 @@ export class RuntimeConversations {
     return {version:1,selectedId,conversations:[...byId.values()],...(projects ? {projects} : {})};
   }
 
-  private async readPage(dao: MigrationDao, byId: Map<string,Conversation>, page: MessageRow[]): Promise<void> {
+  private async indexPage(cursor?:MessageRow):Promise<MessageRow[]>{
+    // No message content in an index cursor except the drawer's 100-character
+    // preview. For an indirect request take it from chunk zero, not its marker.
+    const rows=await this.raw.query(
+      "SELECT id,conversationId,sortIndex,type,toolName,resultSummary,imagesJson,CASE WHEN type='user' THEN "+
+      "CASE WHEN substr(content,1,?)=? THEN (SELECT substr(k.content,1,100) FROM agent_text_chunks k "+
+      "WHERE k.ownerTable='conversation_messages' AND k.ownerId=m.id AND k.field='content' AND k.chunkIndex=0) "+
+      "ELSE substr(content,1,100) END ELSE '' END AS content FROM conversation_messages m "+
+      (cursor?"WHERE (conversationId,sortIndex)>(?,?) ":"")+
+      "ORDER BY conversationId,sortIndex LIMIT ?",[REFERENCE_PREFIX.length,REFERENCE_PREFIX,
+        ...(cursor?[cursor.conversationId,cursor.sortIndex]:[]),MESSAGE_PAGE_SIZE]);
+    return rows.map(row=>{
+      verify(typeof row.content==='string');
+      return row as unknown as MessageRow;
+    });
+  }
+
+  private async readPage(dao: MigrationDao, byId: Map<string,Conversation>, page: MessageRow[],pages?:RuntimeMessagePages): Promise<void> {
     const ids = page.filter(row => row.type === 'user').map(row => row.id);
     const metadata = new Map<string,string>();
     if (ids.length) {
@@ -359,17 +422,21 @@ export class RuntimeConversations {
       if (row.type === 'user') {
         const turn: ChatTurn = JSON.parse(await text('turn',metadata.get(row.id)!));
         verify(row.id === JSON.stringify([c.id,turn.id,'user']));
-        turn.request = await text('content',row.content);
+        turn.request = pages?row.content:await text('content',row.content);
         const images = JSON.parse(await text('images',row.imagesJson));
         if (turn.attachments !== undefined || images.length) turn.attachments = images;
+        if(pages)pages.add(turn,'request',c.id,row.sortIndex,row.id);
         c.turns.push(turn);
       } else {
         const turn = c.turns[c.turns.length-1];
         const key = JSON.parse(row.id);
         verify(!!turn && key[0] === c.id && key[1] === turn.id);
         if (row.resultSummary) row.resultSummary=await text('result',row.resultSummary);
-        if (row.type === 'assistant') turn.reply = await text('content',row.content);
-        else if (row.type === 'thinking') turn.reasoning = await text('content',row.content);
+        if(row.type==='assistant'||row.type==='thinking'){
+          const field=row.type==='assistant'?'reply':'reasoning';
+          if(pages)pages.add(turn,field,c.id,row.sortIndex,row.id);
+          else turn[field]=await text('content',row.content);
+        }
         else if (row.type === 'tool') {
           const step = turn.steps.find(step => 'step:' + step.id === key[2]);
           verify(!!step && step.tool === row.toolName && (step.detail || null) === row.resultSummary);

@@ -7,6 +7,7 @@ import {FoundationController} from '../../../entry/src/main/ets/core/foundation/
 import {ConversationRepository} from '../../../entry/src/main/ets/core/conversations';
 import {ProfileRepository} from '../../../entry/src/main/ets/core/profiles';
 import {DraftRepository} from '../../../entry/src/main/ets/core/drafts';
+import {chatToolSteps} from '../../../entry/src/main/ets/core/pang/chat/chatToolSteps';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
 
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -96,6 +97,9 @@ test('real home controller to generate_image over a loopback HTTP service, durab
  assert.equal(JSON.parse(bodies[0]).tools[0].function.name,'generate_image');
  assert.doesNotMatch(bodies.join(' '),/image-secret|iVBORw|file:\/\//);assert.doesNotMatch(history.raw,/image-secret|iVBORw/);
  const reopened=f.open();await reopened.load();assert.equal(reopened.snapshot().settings.hasKey,true);
+ const restoredChats=new ConversationRepository(history,f.uuid);await restoredChats.load();
+ const cards=chatToolSteps(restoredChats.get(chats.selectedId));
+ assert.deepEqual(Array.from(cards.values()).flat().map(card=>[card.toolName,card.status]),[['generate_image','Success']]);
  const item=reopened.snapshot().gallery[0];assert.equal(item.owner,chats.selectedId);
  assert.equal(item.turn,chats.get(chats.selectedId)?.turns[0].id);assert.equal(chats.get(chats.selectedId)?.turns[0].reply,'Done');
  assert.equal(c.openLinePage('ImageGenGallery'),true);assert.equal(await reopened.export(item.id),true);

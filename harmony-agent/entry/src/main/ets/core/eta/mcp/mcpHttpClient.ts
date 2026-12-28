@@ -1,11 +1,12 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/mcp/McpHttpClient.kt, McpServerManager.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). No model registration; transport owns native cancellation and session release.
 import {JsonObject,object,array,string,copy} from '../protocol/providerTypes';import {utf8Size} from '../searchSuggestionsBudget';
-import {McpServer,McpTool,MCP_LATEST,MCP_LEGACY,MCP_LEGACY_VERSIONS} from './mcpTypes';import {McpToolHeaders,encodeMcpHeaderValue} from './mcpToolHeaders';
+import {CatalogLimit,McpServer,McpTool,MCP_LATEST,MCP_LEGACY,MCP_LEGACY_VERSIONS} from './mcpTypes';import {McpToolHeaders,encodeMcpHeaderValue} from './mcpToolHeaders';
 export interface McpWireRequest {url:string;method:'POST'|'DELETE';headers:Record<string,string>;body:string;}
 export interface McpWireResponse {status:number;headers:Record<string,string>;}
 export interface McpTransport {exchange(request:McpWireRequest,onChunk:(chunk:string,headers:Record<string,string>)=>boolean):Promise<McpWireResponse>;cancel():void;release(request:McpWireRequest):void;}
-export interface McpDiscovery {protocolVersion:string;tools:McpTool[];cacheTtlMs:number|null;}
+interface ToolList {tools:McpTool[];cacheTtlMs:number|null;truncation?:CatalogLimit}
+export interface McpDiscovery extends ToolList {protocolVersion:string;}
 export class McpHttpError extends Error {constructor(readonly code:number,readonly jsonRpcCode:number|null){super('MCP_HTTP_'+code);}}
 export class McpJsonRpcError extends Error {constructor(readonly code:number){super('MCP_JSON_RPC_'+code);}}
 class McpCompatibilityError extends Error {}
@@ -23,12 +24,65 @@ export class McpHttpClient {
  private endpoint:string;private ids=1;private closed=false;private active=false;private version:string|null=null;private session:string|null=null;private headerBindings=new Map<string,McpToolHeaders>();
  constructor(private server:McpServer,private token:string|null,private transport:McpTransport){this.endpoint=validateMcpEndpoint(server.url);if(token&&(/[\r\n\0]/.test(token)||token.length>65536))throw Error('MCP_TOKEN_INVALID');}
  private auth():Record<string,string>{return this.token?.trim()?{Authorization:'Bearer '+this.token.trim()}:{};}
- async discoverTools():Promise<McpDiscovery>{if(this.server.protocolMode===MCP_LEGACY)return this.legacy();if(this.server.protocolMode===MCP_LATEST)return this.latest();try{return await this.latest();}catch(error){if(!(error instanceof McpCompatibilityError))throw error;return this.legacy();}}
- private async latest():Promise<McpDiscovery>{this.version=MCP_LATEST;try{return {protocolVersion:MCP_LATEST,...await this.list(MCP_LATEST,null)};}catch(error){if(error instanceof McpHttpError&&[400,404,405].includes(error.code)&&![ -32601,-32020,-32021,-32022].includes(error.jsonRpcCode??0)||error instanceof McpJsonRpcError&&error.code===-32600)throw new McpCompatibilityError();throw error;}}
- private async legacy():Promise<McpDiscovery>{const listed=await this.legacyRetry(session=>this.list(this.version!,session));return {protocolVersion:this.version!,tools:listed.tools,cacheTtlMs:null};}
+ /** Compatibility entry for the original bounded preview. Product UI and chats request the full catalog. */
+ discoverTools():Promise<McpDiscovery>{return this.discover(false);}
+ discoverCatalog():Promise<McpDiscovery>{return this.discover(true);}
+ private async discover(full:boolean):Promise<McpDiscovery>{
+  if(this.server.protocolMode===MCP_LEGACY)return this.legacy(full);
+  if(this.server.protocolMode===MCP_LATEST)return this.latest(full);
+  try{return await this.latest(full);}
+  catch(error){if(!(error instanceof McpCompatibilityError))throw error;return this.legacy(full);}
+ }
+ private async latest(full:boolean):Promise<McpDiscovery>{
+  this.version=MCP_LATEST;
+  try{return {protocolVersion:MCP_LATEST,...await this.list(MCP_LATEST,null,full)};}
+  catch(error){
+   if(error instanceof McpHttpError&&[400,404,405].includes(error.code)&&![-32601,-32020,-32021,-32022].includes(error.jsonRpcCode??0)||
+     error instanceof McpJsonRpcError&&error.code===-32600)throw new McpCompatibilityError();
+   throw error;
+  }
+ }
+ private async legacy(full:boolean):Promise<McpDiscovery>{
+  const listed=await this.legacyRetry(session=>this.list(this.version!,session,full));
+  return {protocolVersion:this.version!,...listed,cacheTtlMs:null};
+ }
  private async legacyRetry<T>(action:(session:string|null)=>Promise<T>):Promise<T>{await this.initialize();const session=this.session;try{return await action(session);}catch(error){if(!(error instanceof McpHttpError)||error.code!==404||session===null)throw error;this.session=null;this.version=null;await this.initialize();return action(this.session);}}
  private async initialize():Promise<string>{if(MCP_LEGACY_VERSIONS.includes(this.version||'')&&this.session!==null)return this.version!;const response=await this.request('initialize',{protocolVersion:MCP_LEGACY,capabilities:{},clientInfo:{name:'随身助手',version:'1'}},MCP_LEGACY,null),result=this.unwrap(response.json),version=string(result.protocolVersion);if(!MCP_LEGACY_VERSIONS.includes(version))throw Error('MCP_VERSION_UNSUPPORTED');if(this.closed){if(response.session)this.release(response.session,version);throw Error('MCP_CLOSED');}this.session=response.session;await this.notification('notifications/initialized',version,this.session);this.version=version;return version;}
- private async list(version:string,session:string|null):Promise<{tools:McpTool[];cacheTtlMs:number|null}>{const tools:McpTool[]=[];let cursor:string|null=null,ttl:number|null=null;for(let page=0;page<8;page++){const result=this.unwrap((await this.request('tools/list',cursor?{cursor}:{},version,session)).json);if(version===MCP_LATEST){if(result.resultType===undefined||result.resultType===null)throw new McpCompatibilityError();if(result.resultType!=='complete')throw Error('MCP_RESULT_TYPE_UNSUPPORTED');const value=typeof result.ttlMs==='number'?Math.trunc(result.ttlMs):typeof result.ttlMs==='string'?Math.trunc(Number(result.ttlMs)):0,pageTtl=Number.isFinite(value)?Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,value)):0;ttl=ttl===null?pageTtl:Math.min(ttl,pageTtl);}for(const raw of array(result.tools)){if(tools.length>=128)break;const source=object(raw);if(source)tools.push(this.parseTool(source));}cursor=string(result.nextCursor).trim()||null;if(cursor===null||tools.length>=128)break;}return {tools,cacheTtlMs:ttl};}
+ // Android McpHttpClient.kt @ bc970716. A cursor is opaque, including an empty string.
+ private async list(version:string,session:string|null,full:boolean):Promise<ToolList>{
+  const tools:McpTool[]=[],seen=new Set<string>();
+  const pageLimit=full?64:8,toolLimit=full?2048:128;
+  let cursor:string|null=null,cacheTtlMs:number|null=null,chars=0;
+  for(let page=0;page<pageLimit;page++){
+   const result=this.unwrap((await this.request('tools/list',cursor===null?{}:{cursor},version,session)).json);
+   if(version===MCP_LATEST){
+    if(result.resultType===undefined||result.resultType===null)throw new McpCompatibilityError();
+    if(result.resultType!=='complete')throw Error('MCP_RESULT_TYPE_UNSUPPORTED');
+    const value=typeof result.ttlMs==='number'||typeof result.ttlMs==='string'?Math.trunc(Number(result.ttlMs)):0;
+    const pageTtl=Number.isFinite(value)?Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,value)):0;
+    cacheTtlMs=cacheTtlMs===null?pageTtl:Math.min(cacheTtlMs,pageTtl);
+   }
+   for(const raw of array(result.tools)){
+    const source=object(raw);
+    if(!source)continue;
+    if(tools.length>=toolLimit)return full?{tools,cacheTtlMs,truncation:'TOOL_LIMIT'}:{tools,cacheTtlMs};
+    const tool=this.parseTool(source);
+    chars+=tool.name.length+tool.title.length+tool.description.length+tool.inputSchemaJson.length+128;
+    if(full&&tools.length&&chars>2000000)return {tools,cacheTtlMs,truncation:'SIZE_LIMIT'};
+    tools.push(tool);
+   }
+   if(!full){
+    cursor=string(result.nextCursor).trim()||null;
+    if(cursor===null||tools.length>=toolLimit)return {tools,cacheTtlMs};
+   }else{
+    if(result.nextCursor==null)return {tools,cacheTtlMs};
+    cursor=String(result.nextCursor);
+    if(seen.has(cursor))return {tools,cacheTtlMs,truncation:'CURSOR_LOOP'};
+    seen.add(cursor);
+   }
+  }
+  return full?{tools,cacheTtlMs,truncation:'PAGE_LIMIT'}:{tools,cacheTtlMs};
+ }
  private parseTool(source:JsonObject):McpTool{const annotations=object(source.annotations),flag=(name:string):boolean|null=>annotations&&annotations[name]!==undefined&&annotations[name]!==null?annotations[name]===true||annotations[name]==='true':null;return {name:string(source.name).trim(),title:(string(source.title).trim()?string(source.title):string(annotations?.title)).slice(0,160),description:string(source.description).slice(0,2000),inputSchemaJson:JSON.stringify(object(source.inputSchema)||{}),readOnlyHint:flag('readOnlyHint'),destructiveHint:flag('destructiveHint'),idempotentHint:flag('idempotentHint'),openWorldHint:flag('openWorldHint')};}
  async callTool(tool:McpTool,args:JsonObject,retryExpiredSession=true):Promise<JsonObject>{const configured=this.server.lastProtocolVersion||this.server.protocolMode;const version=this.version||(MCP_LEGACY_VERSIONS.includes(configured)?await this.initialize():(this.version=MCP_LATEST));let headers:Record<string,string>={};if(version===MCP_LATEST){let binding=this.headerBindings.get(tool.name);if(!binding){binding=new McpToolHeaders(object(JSON.parse(tool.inputSchemaJson))||{});this.headerBindings.set(tool.name,binding);}headers=binding.extract(args);}const invoke=async(session:string|null)=>this.unwrap((await this.request('tools/call',{name:tool.name,arguments:args},version,session,tool.name,headers)).json);return MCP_LEGACY_VERSIONS.includes(version)&&retryExpiredSession?this.legacyRetry(invoke):invoke(this.session);}
  private request(method:string,params:JsonObject,version:string,session:string|null,name?:string,additional:Record<string,string>={}):Promise<{json:JsonObject|null;session:string|null}>{const id=this.ids++,decorated=copy(params);if(version===MCP_LATEST)decorated._meta={...(object(decorated._meta)||{}),'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientInfo':{name:'随身助手',version:'1'},'io.modelcontextprotocol/clientCapabilities':{}};const headers:Record<string,string>={'Content-Type':'application/json; charset=utf-8',Accept:'application/json, text/event-stream','MCP-Protocol-Version':version,'Mcp-Method':method,...this.auth(),...additional};if(session!==null)headers['Mcp-Session-Id']=session;if(name!==undefined)headers['Mcp-Name']=version===MCP_LATEST?encodeMcpHeaderValue(name):name;return this.execute({url:this.endpoint,method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id,method,params:decorated})},id);}
@@ -38,4 +92,4 @@ export class McpHttpClient {
  private release(session:string,version:string):void{this.transport.release({url:this.endpoint,method:'DELETE',headers:{'MCP-Protocol-Version':version,'Mcp-Session-Id':session,...this.auth()},body:''});}
  close():void{if(this.closed)return;this.closed=true;this.transport.cancel();const session=this.session;this.session=null;if(session!==null&&MCP_LEGACY_VERSIONS.includes(this.version||''))this.release(session,this.version!);}
 }
-export function applyMcpDiscovery(server:McpServer,discovery:McpDiscovery,now:number):McpServer{const names=new Set(discovery.tools.map(t=>t.name));return {...copy(server),tools:copy(discovery.tools),enabledToolNames:server.enabledToolNames.filter(n=>names.has(n)),lastRefreshedAt:now,lastProtocolVersion:discovery.protocolVersion,toolsExpireAt:discovery.cacheTtlMs===null?null:Math.min(Number.MAX_SAFE_INTEGER,now+discovery.cacheTtlMs)};}
+export function applyMcpDiscovery(server:McpServer,discovery:McpDiscovery,now:number):McpServer{const names=new Set(discovery.tools.map(t=>t.name));return {...copy(server),discoveryTruncation:discovery.truncation,tools:copy(discovery.tools),enabledToolNames:server.enabledToolNames.filter(n=>names.has(n)),lastRefreshedAt:now,lastProtocolVersion:discovery.protocolVersion,toolsExpireAt:discovery.cacheTtlMs===null?null:Math.min(Number.MAX_SAFE_INTEGER,now+discovery.cacheTtlMs)};}
