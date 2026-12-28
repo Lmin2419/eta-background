@@ -16,6 +16,7 @@ import { parseEtaMarkdown } from '../../../platform/EtaMarkdownParser';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { ChatMessageItem } from './ChatMessageItem';
 import { AgentWorkProcess } from './AgentWorkProcess';
+import { inlineFailureId } from '../../../core/tasks/localTaskView';
 import { failedNoticeRetryEligible } from '../../../core/pang/chat/failedNoticeRetry';
 import { ChatMessageSelectionView, ChatSelectionRow, emptyChatMessageSelection } from '../../../core/pang/data/presentedChatSelection';
 @Observed
@@ -210,7 +211,11 @@ export struct AgentChatBody {
   private retryConversationFor(item:TimelineItem):string{
     if(!this.failedRetryAllowed||!this.controller||this.chat.messageSelection.active||this.chat.active||this.chat.messageEdit||item.data.kind!=='message')return '';
     const message=item.data.message;
-    if(message.kind!=='notice'||message.code!=='RuntimeFailed'||!this.chat.failedRetryNoticeIds.includes(message.id))return '';
+    if(message.kind!=='notice'||message.code!=='RuntimeFailed')return '';
+    const partial=inlineFailureId(this.chat);
+    if(partial&&message.id===partial+'-notice'&&this.chat.rows[this.chat.rows.length-1].reply&&
+      this.chat.queuedMessages.length===0)return this.chat.id;
+    if(!this.chat.failedRetryNoticeIds.includes(message.id))return '';
     const rows=this.chat.rows.filter(row=>row.id+'-notice'===message.id);
     if(rows.length!==1)return '';
     return failedNoticeRetryEligible(this.chat.id,this.chat.id,true,message.id,rows[0],message)?this.chat.id:'';

@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { GeneratedStrip } from '../../pang/media/GeneratedStrip';
+import { capsuleAction,localTasksFor,performCapsuleAction } from '../../../core/tasks/localTaskView';
 import { FoundationController } from '../../../core/foundation/controller';
 import { CitationHost,CitationPreview,resolveDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
@@ -94,9 +95,15 @@ export struct ChatMessageItem {
   }
   private retryFailedNotice():void {
     const c=this.controller,noticeId=this.message.id,expectedId=this.retryConversationId;
-    if(!c||!this.actionsEnabled||!expectedId||this.message.kind!=='notice'||this.message.code!=='RuntimeFailed'||
-      !c.canRetryFailedNotice(expectedId,noticeId))return;
-    void c.requestMessageMutation(noticeId,'regenerate');
+    if(!c||!this.actionsEnabled||!expectedId||this.message.kind!=='notice'||this.message.code!=='RuntimeFailed')return;
+    // The latest partial reply already has a dedicated retry action. Preserve
+    // its live turn/queue checks when moving it from the overlay into the row.
+    const shell=c.snapshot(),action=capsuleAction(shell,localTasksFor(c,shell));
+    if(action.inlineFailure&&action.kind==='retry'&&action.conversationId===expectedId&&noticeId===action.id+'-notice'){
+      void performCapsuleAction(c,action);
+    }else if(c.canRetryFailedNotice(expectedId,noticeId)){
+      void c.requestMessageMutation(noticeId,'regenerate');
+    }
   }
   private captureSelectionMenu():void{
     // onAppear can be skipped when the user acts before the menu finishes
@@ -196,12 +203,17 @@ export struct ChatMessageItem {
         this.actions()
       }
     }else if(this.message.kind==='notice'){
-      Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
-      if(this.content()){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice).margin({top:S.Dp12})}
+      if(this.message.code!=='RuntimeFailed'||!this.content()){
+        Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+      }
+      if(this.content()){
+        Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+          .margin({top:this.message.code==='RuntimeFailed'?S.Dp0:S.Dp12})
+      }
       if(this.message.code==='RuntimeFailed'&&this.retryConversationId&&this.actionsEnabled){
         Button($r('app.string.action_retry')).constraintSize({minWidth:S.Dp48,minHeight:S.Dp48}).fontSize(F.Body2)
           .fontColor($r('app.color.miuix_primary')).backgroundColor($r('app.color.eta_transparent'))
-          .accessibilityText($r('app.string.action_retry')).onClick(()=>this.retryFailedNotice())
+          .id('pang-inline-retry-'+this.message.id).accessibilityText($r('app.string.action_retry')).onClick(()=>this.retryFailedNotice())
       }
     }
   }.width('100%').alignItems(HorizontalAlign.Start).padding({left:S.Dp20,right:S.Dp20,top:this.topGap(),bottom:this.replyPage?.prefix?S.Dp0:S.Dp8})
