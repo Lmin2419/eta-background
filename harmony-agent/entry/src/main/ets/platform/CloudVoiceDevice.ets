@@ -1,6 +1,7 @@
 // Qwen file/flash speech recording and OSS transport for HarmonyOS.
 // Adapted from agent/voice/FileSpeechRecognition.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { utf8Bytes } from './Utf8';
 import { textSha256 } from './TextSha256';
 import { audio } from '@kit.AudioKit';
 import { abilityAccessCtrl,common } from '@kit.AbilityKit';
@@ -13,7 +14,7 @@ import { ConversationStorage } from '../core/conversations';
 import { VoiceStatus } from '../core/speech/voiceSession';
 
 class SpeechSignatures implements SpeechCrypto {
-  encode(data:string):Uint8Array{return new util.TextEncoder().encodeInto(data);}
+  encode(data:string):Uint8Array{return utf8Bytes(data);}
   base64(data:Uint8Array):string{return new util.Base64Helper().encodeToStringSync(data);}
   sha256(data:string):Promise<string>{return textSha256(data);}
   async hmac(key:Uint8Array,data:string):Promise<Uint8Array>{

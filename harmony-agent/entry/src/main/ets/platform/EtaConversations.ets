@@ -1,10 +1,10 @@
 // Ported platform boundaries from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppRoot.kt,
 // ConversationTimeLabels.kt, ConversationMarkdownExporter.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { utf8Bytes } from './Utf8';
 import { common } from '@kit.AbilityKit';
 import { i18n } from '@kit.LocalizationKit';
 import { picker, fileIo } from '@kit.CoreFileKit';
-import { util } from '@kit.ArkTS';
 import { CalendarDate, ConversationDateFormat, DrawerDateCache } from '../core/eta/conversationTimeLabels';
 import { PaneDateContext, conversationCaseFold } from '../core/eta/conversationDrawer';
 import { ExportLabels, ConversationMarkdownExporter } from '../core/eta/conversationMarkdownExporter';
@@ -51,7 +51,7 @@ export class EtaConversations {
   async exportMarkdown(fileName:string,markdown:string):Promise<boolean>{
     const message=this.string($r('app.string.pang_markdown_export_failed'));
     // Stage only in memory before opening a destination; no hidden temporary file.
-    const bytes=prepareMarkdownExportBytes(markdown,(text:string)=>new util.TextEncoder().encodeInto(text),message);
+    const bytes=prepareMarkdownExportBytes(markdown,(text:string)=>utf8Bytes(text),message);
     try{
       const uris=await new picker.DocumentViewPicker(this.context).save({newFileNames:[fileName],fileSuffixChoices:['Markdown|.md']});
       const uri=selectedMarkdownDocument(uris);if(uri===null)return false;

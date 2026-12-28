@@ -1,3 +1,4 @@
+import { utf8Bytes } from './Utf8';
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
@@ -13,7 +14,7 @@ export async function chooseData(context:common.UIAbilityContext,limit:number,ro
 export async function saveData(context:common.UIAbilityContext,name:string,text:string):Promise<boolean>{
  const uris=await new picker.DocumentViewPicker(context).save({newFileNames:[name]});if(!uris.length)return false;
  const file=fs.openSync(uris[0],fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
- try{const bytes=new util.TextEncoder().encodeInto(text);let at=0;while(at<bytes.length){const n=fs.writeSync(file.fd,bytes.buffer.slice(at));if(n<=0)throw new Error('导出未完整写入');at+=n;}fs.fsyncSync(file.fd);}finally{fs.closeSync(file);}return true;
+ try{const bytes=utf8Bytes(text);let at=0;while(at<bytes.length){const n=fs.writeSync(file.fd,bytes.buffer.slice(at));if(n<=0)throw new Error('导出未完整写入');at+=n;}fs.fsyncSync(file.fd);}finally{fs.closeSync(file);}return true;
 }
 
 export async function saveBinary(context:common.UIAbilityContext,name:string,bytes:Uint8Array):Promise<boolean>{const uris=await new picker.DocumentViewPicker(context).save({newFileNames:[name]});if(!uris.length)return false;const f=fs.openSync(uris[0],fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.TRUNC);try{let at=0;while(at<bytes.length){const n=fs.writeSync(f.fd,bytes.buffer.slice(at));if(n<=0)throw new Error('导出不完整');at+=n;}fs.fsyncSync(f.fd);}finally{fs.closeSync(f);}return true;}

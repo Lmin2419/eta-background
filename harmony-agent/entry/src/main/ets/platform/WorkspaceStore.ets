@@ -1,4 +1,5 @@
 // Harmony adapter for WorkspaceFileStore.kt and LocalFileToolBackend.kt @ bc970716.
+import { utf8Bytes } from './Utf8';
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
@@ -51,7 +52,7 @@ export class WorkspaceStore implements WorkspaceBackend {
 
   async write(name:string,text:string):Promise<void>{
     const path=this.path(name);
-    const bytes=new util.TextEncoder().encodeInto(text);
+    const bytes=utf8Bytes(text);
     if(bytes.byteLength>WORKSPACE_EDIT_BYTES)throw new Error('文本文件超过 512 KiB');
     const temp=this.root+'/.write-'+util.generateRandomUUID();
     try{

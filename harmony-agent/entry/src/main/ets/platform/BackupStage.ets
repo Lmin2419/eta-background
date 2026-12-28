@@ -1,5 +1,6 @@
 // Private spool and asset transfer for EtaBackupJsonStreams and CharacterBackupData @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { utf8Bytes } from './Utf8';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
@@ -69,7 +70,6 @@ async function temporaryFile(context:common.UIAbilityContext):Promise<fs.File>{
 export class PrivateBackupJournal implements BackupJournal {
   private file:fs.File;
   private offsets:number[]=[0];
-  private encoder:util.TextEncoder=new util.TextEncoder();
   private decoder:util.TextDecoder=util.TextDecoder.create('utf-8',{fatal:true});
   private constructor(file:fs.File){this.file=file;}
   static async create(context:common.UIAbilityContext):Promise<PrivateBackupJournal>{
@@ -81,7 +81,7 @@ export class PrivateBackupJournal implements BackupJournal {
     }
   }
   async put(raw:string):Promise<number>{
-    const encoded=this.encoder.encodeInto(raw);
+    const encoded=utf8Bytes(raw);
     const index=this.offsets.length-1;
     await appendBytes(this.file.fd,encoded);
     this.offsets.push(this.offsets[index]+encoded.length);
@@ -171,7 +171,6 @@ export class PrivateBackupMedia implements BackupMedia {
 /** Keep a private, unlinked staging file until validation and sizing finish.
  * The selected destination is still empty if rendering the export fails. */
 export class PrivateBackupExport implements BackupOutput {
-  private encoder:util.TextEncoder=new util.TextEncoder();
   private buffer:string='';
   private size:number=0;
   private file:fs.File;
@@ -191,7 +190,7 @@ export class PrivateBackupExport implements BackupOutput {
   }
   private async flush():Promise<void>{
     if(!this.buffer)return;
-    const bytes=this.encoder.encodeInto(this.buffer);
+    const bytes=utf8Bytes(this.buffer);
     this.buffer='';
     try{
       this.size+=bytes.length;

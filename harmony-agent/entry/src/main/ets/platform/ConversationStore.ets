@@ -1,10 +1,10 @@
+import { utf8Bytes } from './Utf8';
 import { fileIo as fs, picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
-import { util } from '@kit.ArkTS';
 import { ConversationStorage } from '../core/conversations';
 
 function writeComplete(fd: number, text: string): void {
-  const bytes = new util.TextEncoder().encodeInto(text);
+  const bytes = utf8Bytes(text);
   let offset = 0;
   while (offset < bytes.byteLength) {
     const count = fs.writeSync(fd,bytes.buffer.slice(offset));

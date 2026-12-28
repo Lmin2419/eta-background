@@ -1,4 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/remote/{DesktopBridgeTls,DesktopBridgeConfig}.kt @ bc97071
+import { utf8Bytes } from './Utf8';
 import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -13,7 +14,7 @@ class DesktopEncoding implements DesktopCodec {
     try{return cryptoFramework.createRandom().generateRandomSync(size).data;}
     catch(_){throw new Error('desktop-codec');}
   }
-  encode(text:string):Uint8Array{return new util.TextEncoder().encodeInto(text);}
+  encode(text:string):Uint8Array{return utf8Bytes(text);}
   decode(data:Uint8Array):string{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(data);}
   base64(bytes:Uint8Array):string{return new util.Base64Helper().encodeToStringSync(bytes);}
   async sha1(bytes:Uint8Array):Promise<Uint8Array>{

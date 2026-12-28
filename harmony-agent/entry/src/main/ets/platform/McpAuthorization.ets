@@ -1,4 +1,5 @@
 // Native system-browser OAuth for the Android MCP login flow @ bc970716.
+import { utf8Bytes } from './Utf8';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
@@ -17,7 +18,7 @@ class BrowserAuthorization implements OAuthPort {
   }
   async challenge(verifier:string):Promise<string>{
     const md=cryptoFramework.createMd('SHA256');
-    await md.update({data:new util.TextEncoder().encodeInto(verifier)});
+    await md.update({data:utf8Bytes(verifier)});
     return base64Url((await md.digest()).data);
   }
   async open(url:string):Promise<void>{

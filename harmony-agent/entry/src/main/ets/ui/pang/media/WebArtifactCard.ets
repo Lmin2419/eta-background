@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/artifact/{ArtifactCard,ArtifactWebActivity}.kt @ bc97071.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { utf8Bytes } from '../../../platform/Utf8';
 import { util } from '@kit.ArkTS';
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
@@ -35,7 +36,7 @@ struct LocalArtifactWeb {
     try{
       this.interactive=this.supportsIsolation();
       this.page=this.interactive?cardPage(this.language,this.body):readOnlyCardPage(this.language,this.body);
-      const bytes=new util.TextEncoder().encodeInto(this.page);
+      const bytes=utf8Bytes(this.page);
       this.document=new LocalCardDocument(new util.Base64Helper().encodeToStringSync(bytes));
     }catch(_){this.stop();}
   }

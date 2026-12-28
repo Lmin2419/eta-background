@@ -1,3 +1,4 @@
+import { utf8Bytes } from './Utf8';
 import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -12,7 +13,7 @@ export class FileProfileStorage implements ProfileStorage {
     const temp = this.path + '.tmp';
     const file = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
     try {
-      const bytes = new util.TextEncoder().encodeInto(value);
+      const bytes = utf8Bytes(value);
       if (fs.writeSync(file.fd,bytes.buffer) !== bytes.byteLength) throw new Error('模型配置写入不完整，原配置未改动');
       fs.fsyncSync(file.fd);
     } finally { fs.closeSync(file); }
@@ -20,14 +21,13 @@ export class FileProfileStorage implements ProfileStorage {
   }
 }
 export class AssetSecretStorage implements SecretStorage {
-  private encoder: util.TextEncoder = new util.TextEncoder();
   private query(alias: string): asset.AssetMap {
     const map: asset.AssetMap = new Map();
-    map.set(asset.Tag.ALIAS,this.encoder.encodeInto(alias));
+    map.set(asset.Tag.ALIAS,utf8Bytes(alias));
     return map;
   }
   async put(alias: string, value: string): Promise<void> {
-    const bytes = this.encoder.encodeInto(value);
+    const bytes = utf8Bytes(value);
     if (bytes.length > 1024) throw new Error(alias.startsWith('model-headers-')?'自定义请求头合计超过安全存储 1024 字节上限，请精简后保存':'安全存储的 API Key 不能超过 1024 字节，可关闭保存密钥');
     const map = this.query(alias);
     map.set(asset.Tag.SECRET,bytes);

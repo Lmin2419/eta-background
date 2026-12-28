@@ -1,5 +1,6 @@
 // Harmony port for app/src/main/kotlin/io/github/mangi/eta/agent/mcp/McpHttpClient.kt and data/repository/McpSecretStore.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). No model tool registration; only user-requested catalog discovery.
+import { utf8Bytes } from './Utf8';
 import { McpOAuthClient } from '../core/eta/mcp/mcpOAuth';
 import {http} from '@kit.NetworkKit';
 import {asset} from '@kit.AssetStoreKit';
@@ -11,10 +12,9 @@ import {McpTransport,McpWireRequest,McpWireResponse,mcpHeaders} from '../core/et
 import {RuntimeDatabase,DatabaseDocumentStorage} from './RuntimeStorage';
 
 class McpAssetSecrets implements SecretStorage {
-  private encoder:util.TextEncoder=new util.TextEncoder();
-  private query(alias:string):asset.AssetMap{const query:asset.AssetMap=new Map();query.set(asset.Tag.ALIAS,this.encoder.encodeInto(alias));return query;}
+  private query(alias:string):asset.AssetMap{const query:asset.AssetMap=new Map();query.set(asset.Tag.ALIAS,utf8Bytes(alias));return query;}
   async put(alias:string,value:string):Promise<void>{
-    const bytes=this.encoder.encodeInto(value);try{
+    const bytes=utf8Bytes(value);try{
       if(bytes.length>1024)throw new Error('MCP_TOKEN_LIMIT');const attributes=this.query(alias);
       attributes.set(asset.Tag.SECRET,bytes);attributes.set(asset.Tag.ACCESSIBILITY,asset.Accessibility.DEVICE_FIRST_UNLOCKED);
       attributes.set(asset.Tag.SYNC_TYPE,asset.SyncType.NEVER);attributes.set(asset.Tag.CONFLICT_RESOLUTION,asset.ConflictResolution.OVERWRITE);
