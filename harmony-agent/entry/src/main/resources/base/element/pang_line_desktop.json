@@ -13,6 +13,70 @@
       "value": "允许 %1$s 执行？"
     },
     {
+      "name": "desktop_changes_binary",
+      "value": "二进制文件，不显示内容"
+    },
+    {
+      "name": "desktop_changes_coarse",
+      "value": "对比超时，整个文件显示为替换。"
+    },
+    {
+      "name": "desktop_changes_failed",
+      "value": "没取到这个文件的改动"
+    },
+    {
+      "name": "desktop_changes_fallback",
+      "value": "电脑上已没有这一轮的完整对比，下面是文件工具改动的部分。"
+    },
+    {
+      "name": "desktop_changes_more",
+      "value": "还有 %1$d 个文件"
+    },
+    {
+      "name": "desktop_changes_oversized",
+      "value": "文件太大，不显示内容"
+    },
+    {
+      "name": "desktop_context_breakdown_missing",
+      "value": "下一次回复后就能看到明细。"
+    },
+    {
+      "name": "desktop_context_free",
+      "value": "剩余"
+    },
+    {
+      "name": "desktop_context_messages",
+      "value": "消息"
+    },
+    {
+      "name": "desktop_context_note",
+      "value": "数字由电脑估算；压缩上下文可以腾出空间。"
+    },
+    {
+      "name": "desktop_context_session_total",
+      "value": "整个会话"
+    },
+    {
+      "name": "desktop_context_system",
+      "value": "系统提示"
+    },
+    {
+      "name": "desktop_context_title",
+      "value": "上下文占用"
+    },
+    {
+      "name": "desktop_context_tools",
+      "value": "工具定义"
+    },
+    {
+      "name": "desktop_context_used_of",
+      "value": "%1$s / %2$s（%3$d%%）"
+    },
+    {
+      "name": "desktop_diff_truncated",
+      "value": "改动太多，只显示了一部分"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Token 不正确（HTTP %1$d）"
     },
@@ -33,16 +97,156 @@
       "value": "电脑响应超时"
     },
     {
+      "name": "desktop_error_conflict",
+      "value": "电脑上刚改过，刷新后再试。"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "电脑上的插件版本太旧，不支持这个操作。请更新 dsh-bridge 并重启 DSH。"
+    },
+    {
+      "name": "desktop_exit_code",
+      "value": "退出码 %1$d"
+    },
+    {
+      "name": "desktop_exit_signal",
+      "value": "被 %1$s 终止"
+    },
+    {
+      "name": "desktop_files_back",
+      "value": "返回文件列表"
+    },
+    {
+      "name": "desktop_files_binary",
+      "value": "这不是文本文件，手机上没法预览，请在电脑上打开。"
+    },
+    {
+      "name": "desktop_files_empty",
+      "value": "这个文件夹是空的。"
+    },
+    {
+      "name": "desktop_files_empty_file",
+      "value": "（空文件）"
+    },
+    {
+      "name": "desktop_files_more_lines",
+      "value": "加载更多"
+    },
+    {
+      "name": "desktop_files_more_matches",
+      "value": "还有更多结果，多输入几个字缩小范围。"
+    },
+    {
+      "name": "desktop_files_no_match",
+      "value": "没有找到匹配的文件。"
+    },
+    {
+      "name": "desktop_files_pdf_page",
+      "value": "第 %1$d 页"
+    },
+    {
+      "name": "desktop_files_root",
+      "value": "工作区"
+    },
+    {
+      "name": "desktop_files_search",
+      "value": "搜索文件名"
+    },
+    {
+      "name": "desktop_files_title",
+      "value": "文件"
+    },
+    {
+      "name": "desktop_files_too_large",
+      "value": "文件太大：一次最多发约 10 MB"
+    },
+    {
+      "name": "desktop_files_truncated",
+      "value": "只显示前 1000 项。"
+    },
+    {
+      "name": "desktop_files_up",
+      "value": "上一级"
     },
     {
       "name": "desktop_forget",
       "value": "删除连接配置"
     },
     {
+      "name": "desktop_full_result",
+      "value": "看全文"
+    },
+    {
+      "name": "desktop_full_result_failed",
+      "value": "没取到全文"
+    },
+    {
       "name": "desktop_full_result_title",
       "value": "完整输出"
+    },
+    {
+      "name": "desktop_goal_active",
+      "value": "进行中"
+    },
+    {
+      "name": "desktop_goal_blocked",
+      "value": "卡住了"
+    },
+    {
+      "name": "desktop_goal_clear",
+      "value": "清除目标"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_body",
+      "value": "Agent 不再自己接着做，对话内容保留。"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_title",
+      "value": "清除这个目标？"
+    },
+    {
+      "name": "desktop_goal_complete",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_goal_edit",
+      "value": "修改"
+    },
+    {
+      "name": "desktop_goal_hint",
+      "value": "要做成什么"
+    },
+    {
+      "name": "desktop_goal_mark_complete",
+      "value": "标记完成"
+    },
+    {
+      "name": "desktop_goal_pause",
+      "value": "暂停"
+    },
+    {
+      "name": "desktop_goal_paused",
+      "value": "已暂停"
+    },
+    {
+      "name": "desktop_goal_resume",
+      "value": "继续"
+    },
+    {
+      "name": "desktop_goal_rounds",
+      "value": "第 %1$d/%2$d 轮"
+    },
+    {
+      "name": "desktop_goal_set",
+      "value": "设定目标"
+    },
+    {
+      "name": "desktop_goal_summary",
+      "value": "设定目标后，Agent 会一轮接一轮地做，直到完成。"
+    },
+    {
+      "name": "desktop_goal_title",
+      "value": "目标"
     },
     {
       "name": "desktop_idle_hint",
@@ -51,6 +255,82 @@
     {
       "name": "desktop_image",
       "value": "图片"
+    },
+    {
+      "name": "desktop_job_completed",
+      "value": "已结束"
+    },
+    {
+      "name": "desktop_job_exit",
+      "value": "已结束，退出码 %1$d"
+    },
+    {
+      "name": "desktop_job_failed",
+      "value": "失败"
+    },
+    {
+      "name": "desktop_job_killed",
+      "value": "已停止"
+    },
+    {
+      "name": "desktop_job_output_empty",
+      "value": "还没有输出"
+    },
+    {
+      "name": "desktop_job_output_gap",
+      "value": "…更早的输出已省略"
+    },
+    {
+      "name": "desktop_job_running",
+      "value": "运行中"
+    },
+    {
+      "name": "desktop_job_stopping",
+      "value": "正在停止"
+    },
+    {
+      "name": "desktop_jobs_empty",
+      "value": "没有后台任务"
+    },
+    {
+      "name": "desktop_jobs_title",
+      "value": "后台任务"
+    },
+    {
+      "name": "desktop_ledger_empty",
+      "value": "还没有跑完的轮次。"
+    },
+    {
+      "name": "desktop_ledger_hit",
+      "value": "缓存命中 %1$d%%"
+    },
+    {
+      "name": "desktop_ledger_input",
+      "value": "输入 %1$s"
+    },
+    {
+      "name": "desktop_ledger_scheduled",
+      "value": "定时"
+    },
+    {
+      "name": "desktop_ledger_title",
+      "value": "耗时统计"
+    },
+    {
+      "name": "desktop_ledger_total_time",
+      "value": "共 %1$s"
+    },
+    {
+      "name": "desktop_ledger_turn",
+      "value": "第 %1$d 轮"
+    },
+    {
+      "name": "desktop_ledger_unfinished",
+      "value": "未结束"
+    },
+    {
+      "name": "desktop_ledger_wall",
+      "value": "用时 %1$s"
     },
     {
       "name": "desktop_link_connected",
@@ -65,6 +345,14 @@
       "value": "正在从电脑加载…"
     },
     {
+      "name": "desktop_mark_read",
+      "value": "标为已读"
+    },
+    {
+      "name": "desktop_mark_unread",
+      "value": "标为未读"
+    },
+    {
       "name": "desktop_new_session",
       "value": "新建会话"
     },
@@ -75,6 +363,10 @@
     {
       "name": "desktop_offline_hint",
       "value": "已断开，显示的是上次同步的内容"
+    },
+    {
+      "name": "desktop_omitted",
+      "value": "中间省略了 %1$d 字"
     },
     {
       "name": "desktop_pair",
@@ -93,12 +385,316 @@
       "value": "配对码无效"
     },
     {
+      "name": "desktop_permission_dialog_summary",
+      "value": "电脑上的 Agent 能做什么、做之前要不要先问你。"
+    },
+    {
+      "name": "desktop_permission_full_confirm",
+      "value": "切换"
+    },
+    {
+      "name": "desktop_permission_full_confirm_body",
+      "value": "Agent 会不经询问直接在电脑上运行命令、修改任何文件。只在你信任这次任务时打开。"
+    },
+    {
+      "name": "desktop_permission_full_confirm_title",
+      "value": "切换到完全访问？"
+    },
+    {
+      "name": "desktop_permission_title",
+      "value": "权限"
+    },
+    {
+      "name": "desktop_permission_unavailable",
+      "value": "这台电脑没有可切换的权限预设。"
+    },
+    {
+      "name": "desktop_plan_mode",
+      "value": "计划模式"
+    },
+    {
+      "name": "desktop_plan_mode_summary",
+      "value": "先讨论、出计划，你批准前不改东西"
+    },
+    {
+      "name": "desktop_plan_pending",
+      "value": "从下一步起生效"
+    },
+    {
+      "name": "desktop_preview_too_large",
+      "value": "文件太大，手机上没法预览，请在电脑上打开。"
+    },
+    {
+      "name": "desktop_refresh",
+      "value": "刷新"
+    },
+    {
       "name": "desktop_retry",
       "value": "重试"
     },
     {
       "name": "desktop_running",
       "value": "运行中"
+    },
+    {
+      "name": "desktop_schedule_busy",
+      "value": "这个任务还在执行，跑完再试。"
+    },
+    {
+      "name": "desktop_schedule_cron_hint",
+      "value": "五段：分 时 日 月 周，按这台手机的时区。"
+    },
+    {
+      "name": "desktop_schedule_cwd",
+      "value": "工作区"
+    },
+    {
+      "name": "desktop_schedule_delete_body",
+      "value": "电脑上不再执行它；它已经开出的会话会保留。"
+    },
+    {
+      "name": "desktop_schedule_delete_title",
+      "value": "删除这个任务？"
+    },
+    {
+      "name": "desktop_schedule_edit",
+      "value": "修改"
+    },
+    {
+      "name": "desktop_schedule_empty_summary",
+      "value": "到了设定的时间，电脑会把提示词发到你选的会话里。DSH 开着时才会执行。"
+    },
+    {
+      "name": "desktop_schedule_entry_count",
+      "value": "%1$d 个进行中"
+    },
+    {
+      "name": "desktop_schedule_entry_empty",
+      "value": "还没有，点这里新建"
+    },
+    {
+      "name": "desktop_schedule_entry_next",
+      "value": "%1$d 个进行中 · 下次 %2$s"
+    },
+    {
+      "name": "desktop_schedule_entry_summary",
+      "value": "电脑按时间自动执行的任务"
+    },
+    {
+      "name": "desktop_schedule_field_cron",
+      "value": "Cron 表达式"
+    },
+    {
+      "name": "desktop_schedule_field_every",
+      "value": "间隔"
+    },
+    {
+      "name": "desktop_schedule_field_prompt",
+      "value": "要发送的内容"
+    },
+    {
+      "name": "desktop_schedule_field_title",
+      "value": "名称"
+    },
+    {
+      "name": "desktop_schedule_group_active",
+      "value": "进行中"
+    },
+    {
+      "name": "desktop_schedule_group_ended",
+      "value": "已结束"
+    },
+    {
+      "name": "desktop_schedule_group_paused",
+      "value": "已暂停"
+    },
+    {
+      "name": "desktop_schedule_history",
+      "value": "执行记录"
+    },
+    {
+      "name": "desktop_schedule_history_empty",
+      "value": "还没有执行过。"
+    },
+    {
+      "name": "desktop_schedule_history_pruned",
+      "value": "更早的记录已在电脑上清理。"
+    },
+    {
+      "name": "desktop_schedule_keep_timing",
+      "value": "保持原来的时间（%1$s）；要改的话在上面选一种。"
+    },
+    {
+      "name": "desktop_schedule_kind_cron",
+      "value": "Cron"
+    },
+    {
+      "name": "desktop_schedule_kind_daily",
+      "value": "每天"
+    },
+    {
+      "name": "desktop_schedule_kind_every",
+      "value": "间隔"
+    },
+    {
+      "name": "desktop_schedule_kind_once",
+      "value": "一次"
+    },
+    {
+      "name": "desktop_schedule_kind_weekly",
+      "value": "每周"
+    },
+    {
+      "name": "desktop_schedule_last",
+      "value": "上次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_new",
+      "value": "新建任务"
+    },
+    {
+      "name": "desktop_schedule_next",
+      "value": "下次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_no_sessions",
+      "value": "没有可选的会话。"
+    },
+    {
+      "name": "desktop_schedule_offline",
+      "value": "没有连上电脑"
+    },
+    {
+      "name": "desktop_schedule_open_session",
+      "value": "打开对应会话"
+    },
+    {
+      "name": "desktop_schedule_pause",
+      "value": "暂停"
+    },
+    {
+      "name": "desktop_schedule_problem_cron",
+      "value": "Cron 表达式是五段。"
+    },
+    {
+      "name": "desktop_schedule_problem_date",
+      "value": "日期按「年-月-日」填，例如 2026-12-08。"
+    },
+    {
+      "name": "desktop_schedule_problem_interval",
+      "value": "间隔填一个整数。"
+    },
+    {
+      "name": "desktop_schedule_problem_past",
+      "value": "这个时间已经过了。"
+    },
+    {
+      "name": "desktop_schedule_problem_prompt",
+      "value": "写上要发送的内容。"
+    },
+    {
+      "name": "desktop_schedule_problem_session",
+      "value": "选一个会话。"
+    },
+    {
+      "name": "desktop_schedule_problem_time",
+      "value": "时间按「时:分」填，例如 09:30。"
+    },
+    {
+      "name": "desktop_schedule_problem_title",
+      "value": "起个名字吧。"
+    },
+    {
+      "name": "desktop_schedule_problem_weekdays",
+      "value": "至少选一天。"
+    },
+    {
+      "name": "desktop_schedule_reminders_fixed",
+      "value": "提醒一直发到建立它的那个会话，不能改。"
+    },
+    {
+      "name": "desktop_schedule_reminders_note",
+      "value": "电脑上的 DSH 是 0.2.1：定时任务是发到某个已有会话里的提醒，不能暂停，也不能立即执行。要这些功能请把 DSH 升到 0.2.2 或更新。"
+    },
+    {
+      "name": "desktop_schedule_resume",
+      "value": "恢复"
+    },
+    {
+      "name": "desktop_schedule_rule_cron",
+      "value": "Cron %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_custom",
+      "value": "自定义规则"
+    },
+    {
+      "name": "desktop_schedule_rule_daily",
+      "value": "每天 %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_once",
+      "value": "一次"
+    },
+    {
+      "name": "desktop_schedule_rule_weekly",
+      "value": "每%1$s %2$s"
+    },
+    {
+      "name": "desktop_schedule_run_now",
+      "value": "立即执行"
+    },
+    {
+      "name": "desktop_schedule_running",
+      "value": "正在执行"
+    },
+    {
+      "name": "desktop_schedule_target_new",
+      "value": "每次新会话"
+    },
+    {
+      "name": "desktop_schedule_target_new_once",
+      "value": "新会话"
+    },
+    {
+      "name": "desktop_schedule_target_session",
+      "value": "已有会话"
+    },
+    {
+      "name": "desktop_schedule_target_session_named",
+      "value": "会话「%1$s」"
+    },
+    {
+      "name": "desktop_schedule_title",
+      "value": "定时任务"
+    },
+    {
+      "name": "desktop_schedule_unit_days",
+      "value": "天"
+    },
+    {
+      "name": "desktop_schedule_unit_hours",
+      "value": "小时"
+    },
+    {
+      "name": "desktop_schedule_unit_minutes",
+      "value": "分钟"
+    },
+    {
+      "name": "desktop_schedule_unsupported",
+      "value": "电脑上的插件还不能管理定时任务"
+    },
+    {
+      "name": "desktop_schedule_when",
+      "value": "时间"
+    },
+    {
+      "name": "desktop_schedule_where",
+      "value": "发到"
+    },
+    {
+      "name": "desktop_session_settings",
+      "value": "会话设置"
     },
     {
       "name": "desktop_state_connected",
@@ -111,6 +707,86 @@
     {
       "name": "desktop_state_refused",
       "value": "连接被拒绝：%1$s"
+    },
+    {
+      "name": "desktop_stats_cache_read",
+      "value": "缓存读取"
+    },
+    {
+      "name": "desktop_stats_cache_write",
+      "value": "缓存写入"
+    },
+    {
+      "name": "desktop_stats_context",
+      "value": "上下文占用"
+    },
+    {
+      "name": "desktop_stats_counts",
+      "value": "%1$d 轮 %2$d 步"
+    },
+    {
+      "name": "desktop_stats_input",
+      "value": "未缓存输入"
+    },
+    {
+      "name": "desktop_stats_llm",
+      "value": "模型用时"
+    },
+    {
+      "name": "desktop_stats_output",
+      "value": "输出"
+    },
+    {
+      "name": "desktop_stats_tool",
+      "value": "工具调用用时"
+    },
+    {
+      "name": "desktop_stats_tps",
+      "value": "输出速度（TPS）"
+    },
+    {
+      "name": "desktop_stats_ttft",
+      "value": "首 token 平均（TTFT）"
+    },
+    {
+      "name": "desktop_team_blocked",
+      "value": "等 %1$s"
+    },
+    {
+      "name": "desktop_team_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_team_empty",
+      "value": "团队还没有建任务。"
+    },
+    {
+      "name": "desktop_team_enable",
+      "value": "团队协作"
+    },
+    {
+      "name": "desktop_team_enable_summary",
+      "value": "把任务分给多位队友，同时处理。"
+    },
+    {
+      "name": "desktop_team_in_progress",
+      "value": "进行中"
+    },
+    {
+      "name": "desktop_team_off_summary",
+      "value": "此对话尚未开启团队协作。"
+    },
+    {
+      "name": "desktop_team_owner",
+      "value": "由 %1$s 负责"
+    },
+    {
+      "name": "desktop_team_pending",
+      "value": "待办"
+    },
+    {
+      "name": "desktop_team_title",
+      "value": "团队看板"
     },
     {
       "name": "desktop_working_hint",

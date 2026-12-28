@@ -120,3 +120,41 @@ export function stopSelectedLocalTask(controller: FoundationController, row: Loc
   controller.stop();
   return true;
 }
+
+export interface CapsuleAction {
+  kind:'idle'|'stop'|'stopping'|'retry'|'failed'|'queued';
+  conversationId:string;
+  id:string;
+  queued:number;
+}
+export function capsuleAction(shell:ShellState,tasks:LocalTaskView):CapsuleAction{
+  const chat=shell.chat,queued=chat.queuedMessages.length;
+  const action:CapsuleAction={kind:'idle',conversationId:chat.id,id:'',queued};
+  if(!shell.ready||shell.busy||shell.screen!=='chat'||shell.drawer||shell.linePages.length||
+    shell.localPanel||shell.sheet!=='none'||chat.messageSelection.active||chat.messageEdit||shell.mutation)return action;
+  const row=tasks.rows.find(r=>r.current&&r.conversationId===chat.id);
+  if(row)return {...action,id:row.runId,kind:row.phase==='stopping'?'stopping':'stop'};
+  if(chat.active)return action;
+  if(queued)return {...action,id:chat.queuedMessages[0].id,kind:'queued'};
+  const last=chat.rows[chat.rows.length-1];
+  if(!last||last.resultStatus!=='failed'||last.active)return action;
+  const retry=!!last.reply||chat.failedRetryNoticeIds.includes(last.id+'-notice');
+  return {...action,id:last.id,kind:retry?'retry':'failed'};
+}
+
+/** A tap from an old render must never stop or regenerate the replacement turn. */
+export async function performCapsuleAction(controller:FoundationController,expected:CapsuleAction):Promise<boolean>{
+  const shell=controller.snapshot(),tasks=localTasksFor(controller,shell),latest=capsuleAction(shell,tasks);
+  if(!expected.id||expected.kind!==latest.kind||expected.id!==latest.id||expected.conversationId!==latest.conversationId)return false;
+  if(latest.kind==='stop'){
+    const row=tasks.rows.find(r=>r.current&&r.runId===latest.id);
+    return !!row&&stopSelectedLocalTask(controller,row);
+  }
+  if(latest.kind==='queued'){await controller.steerQueued(latest.id);return true;}
+  if(latest.kind==='retry'){
+    const last=shell.chat.rows[shell.chat.rows.length-1];
+    if(!last.reply&&!controller.canRetryFailedNotice(latest.conversationId,latest.id+'-notice'))return false;
+    await controller.requestMessageMutation(latest.id+'-user','regenerate');return true;
+  }
+  return false;
+}

@@ -2,7 +2,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../core/eta/typedText';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
-import { PangConversationPaneProjection, PangConversationPaneSection, projectPangConversationPane } from '../../../core/pang/chat/conversationPane';
+import { PangConversationPaneProjection, PangConversationPaneSection, projectPangConversationPane, historyPage } from '../../../core/pang/chat/conversationPane';
 import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as E, MiuixFontSizes as F } from '../../../core/eta/tokens';
@@ -25,8 +25,23 @@ export struct PangConversationHistory {
   onSearchChange:(query:string)=>void=()=>{};
   onNew:()=>void=()=>{};
   @State private pane:PangConversationPaneProjection={sections:[],archiveCount:0,showArchiveEntry:false};
+  private pages:number=1;
+  private scope:string='';
+  private hasMore:boolean=false;
   aboutToAppear():void {this.refresh();}
-  private refresh():void {this.pane=projectPangConversationPane(this.groups,this.searchQuery,this.archived);}
+  private refresh():void {
+    const scope=(this.archived?'a':'h')+this.searchQuery;
+    if(scope!==this.scope){this.scope=scope;this.pages=1;}
+    const source=projectPangConversationPane(this.groups,this.searchQuery,this.archived);
+    this.pane=historyPage(source,this.pages);
+    let total=0,shown=0;
+    for(const section of source.sections)total+=section.items.length;
+    for(const section of this.pane.sections)shown+=section.items.length;
+    this.hasMore=shown<total;
+  }
+  private nextPage():void{
+    if(this.hasMore){this.pages++;this.refresh();}
+  }
   private goBack():void {
     this.onSearchChange('');
     if(this.archived)this.onArchiveMode(false);else this.onBack();
@@ -98,7 +113,7 @@ export struct PangConversationHistory {
             }})
           }.borderRadius(R.Lg).clip(true).margin({top:S.Sm})
         }
-      }.id('pang-history-list').width('100%').layoutWeight(1)
+      }.id('pang-history-list').width('100%').layoutWeight(1).onReachEnd(()=>this.nextPage())
         .padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Sm}).scrollBar(BarState.Auto)
     }.id('pang-history-page').width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }

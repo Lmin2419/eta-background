@@ -22,6 +22,7 @@ export interface MessageBase { id: string; kind: string; }
 export interface UserMessageUi extends MessageBase { attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
 export interface AgentMessageUi extends MessageBase {
   kind: 'assistant'; content: string; isStreaming: boolean; renderMarkdown: boolean;
+  elapsedMs?:number|null; decodeMs?:number; decodeTokens?:number;
   usage: TokenUsageUi | null; characterEditable: boolean; candidateCount: number;
   selectedCandidate: number; searchSuggestionsHtml: string[];
 }

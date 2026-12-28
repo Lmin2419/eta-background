@@ -5,7 +5,9 @@ import type { Conversation, ChatTurn } from '../../conversations';
 import { AgentFileReferencePromptCodec } from '../../eta/model/agentFileReferencePrompt';
 export interface ExplicitLongImageSelection { conversationId:string; messageIds:readonly string[] }
 export interface LongImageTextBlock { speaker:'user'|'assistant';text:string }
-const MAX_BLOCKS=2000,MAX_INPUT_CHARS=300_000,MAX_BLOCK_CHARS=100_000;
+// ConversationLongImage.render @ bc970716, shared by the picker and renderer.
+export const ARTICLE_LIMITS={blocks:2000,characters:300_000,blockCharacters:100_000,pages:300};
+const {blocks:MAX_BLOCKS,characters:MAX_INPUT_CHARS,blockCharacters:MAX_BLOCK_CHARS}=ARTICLE_LIMITS;
 const HEADER='# Files mentioned by the user:';
 function envelope(text:string):boolean{return text===HEADER||text.startsWith(HEADER+'\n')||text.startsWith(HEADER+'\r');}
 function terminal(turn:ChatTurn):boolean{return turn.mode==='chat'&&(turn.status==='completed'||turn.status==='failed'||turn.status==='stopped'||turn.status==='interrupted');}

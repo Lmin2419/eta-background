@@ -40,6 +40,7 @@ export struct ProviderConnectionFields {
     Row({space:S.Dp12}){
       Text($r('app.string.ui_name_1be7ae')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
       TextInput({text:this.typedName.show(this.state.editor.draft.name),placeholder:$r('app.string.form_required')})
+        .placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
         .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
         .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
         .id('provider-name').onChange((v:string)=>this.controller?.editor.text('name',this.typedName.typed(v)))
@@ -59,6 +60,7 @@ export struct ProviderConnectionFields {
         Text($r('app.string.eta_provider_base_url')).width('100%').fontSize(F.Footnote1)
           .fontColor($r('app.color.miuix_on_surface_variant_summary'))
         TextInput({text:this.typedUrl.show(this.state.editor.draft.baseUrl),placeholder:'https://'}).fontSize(F.Body1)
+          .placeholderColor($r('app.color.pang_text_tertiary')).caretColor($r('app.color.pang_text_primary'))
           .fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.eta_transparent'))
           .enabled(!this.state.editor.busy).id('provider-base-url').onChange((v:string)=>this.controller?.editor.text('baseUrl',this.typedUrl.typed(v)))
         if(!this.state.editor.draft.baseUrl.trim()){
@@ -69,6 +71,7 @@ export struct ProviderConnectionFields {
         Row({space:S.Dp12}){
           Text($r('app.string.eta_provider_api_key')).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
           TextInput({text:this.typedKey.show(this.state.editor.draft.apiKey)}).type(InputType.Password).showPasswordIcon(true)
+            .caretColor($r('app.color.pang_text_primary'))
             .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
             .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
             .id('provider-api-key').onChange((v:string)=>this.controller?.editor.text('apiKey',this.typedKey.typed(v)))

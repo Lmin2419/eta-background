@@ -103,7 +103,7 @@ export class ChatAttachmentStore implements AttachmentShelf {
   private context:common.UIAbilityContext;
   constructor(context:common.UIAbilityContext){this.context=context;}
   private root(owner:string):string{
-    if(!/^[a-zA-Z0-9_-]{1,128}$/.test(owner))throw Error('会话标识无效');
+    if(!/^(?:role_)?[a-zA-Z0-9_-]{1,128}$/.test(owner))throw Error('会话标识无效');
     return this.context.filesDir+'/chat-attachments/'+owner;
   }
   private path(owner:string,key:string):string{return this.root(owner)+'/'+attachmentAlias(key);}
@@ -128,6 +128,16 @@ export class ChatAttachmentStore implements AttachmentShelf {
     if(result.resultCode!==0)return [];
     if(result.resultUri!==target)throw Error('拍照失败');
     return [target];
+  }
+  async portrait(owner:string):Promise<string>{
+    const options=new photoAccessHelper.PhotoSelectOptions();
+    options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+    options.maxSelectNumber=1;
+    const uris=(await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris;
+    if(!uris.length)return '';
+    const selected:ShareFile={uri:uris[0],image:true};
+    const keys=await this.copyFiles(owner,[selected],false);
+    return keys[0]||'';
   }
   async select(owner:string,kind:AttachmentKind):Promise<string[]>{
     const capture=this.context.cacheDir+'/'+util.generateRandomUUID()+'.jpg';

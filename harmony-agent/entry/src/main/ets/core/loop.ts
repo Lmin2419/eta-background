@@ -1,5 +1,5 @@
 import { toolSummary, toolOutcome } from './toolSummary';
-import { fitContext } from './contextBudget';
+import { fitContext, fitChatHistory } from './contextBudget';
 import { HdcDisconnectedError } from './device';
 import { UnknownToolOutcomeError, ContentPart, DeviceTools, EventSink, Message, ModelClient, RunControl, ToolResult } from './types';
 
@@ -19,6 +19,7 @@ export interface LoopOptions {
   attachments?:ContentPart[];
   takeSupplement?:()=>Promise<string>;
   contextTokens?:number;
+  useModelWindow?:boolean;
   outputTokens?:number;
   journal?: (event: import('./types').RunEvent) => Promise<void>;
 }
@@ -36,7 +37,7 @@ export class AgentLoop {
   resume(): void { this.initiallyPaused=false;this.device.invalidate(); this.control?.resume(); this.emit({kind:'running', text:'继续任务，下一次操作需重新观察'}); }
   steer(text:string):void{if(this.stopped)throw new Error('任务已停止');if(this.supplements.length>=8)throw new Error('待处理补充过多');this.supplements.push(text);}
   stop(): void { this.stopped=true;this.control?.stop(); this.model.cancel(); this.device.invalidate(); }
-  async run(goal: string, maxTurns = 30): Promise<string> {
+  async run(goal: string, maxTurns = this.options.useModelWindow ? Number.POSITIVE_INFINITY : 30): Promise<string> {
     if (this.running) throw new Error('已有任务正在运行');
     if(this.stopped)throw new Error('CANCELLED');
     if (!goal.trim()) throw new Error('请先输入任务');
@@ -52,9 +53,9 @@ export class AgentLoop {
     const firstMessage:Message={currentGoal:true,role:'user',content:this.options.attachments?.length?[{type:'text',text:goal},...this.options.attachments]:goal};
     this.history = [{role:'system',content:prompt+(this.options.allowedTools?.length?'\n本轮可用辅助工具：'+this.options.allowedTools.join('、')+'。只能在用户目标范围内使用。':'')+(this.options.contextPrompt||'')},...prior,firstMessage];
     let transcript='',currentText='';
+    let previousBatch='',sameBatchCount=0;
     const shown=():string=>{
       const text=[transcript,currentText].filter(Boolean).join('\n\n');
-      if(text.length>32000)throw new Error('本轮输出超过 32000 字符，请拆分任务');
       return text;
     };
     try {
@@ -71,7 +72,7 @@ export class AgentLoop {
         }
         this.emit({kind:'thinking',text:`正在思考 · 第 ${turn + 1} 轮`});
         currentText='';
-        const fitted=fitContext(this.history,this.options.contextTokens||32000,this.options.outputTokens||4096);
+        const fitted=this.options.useModelWindow?fitChatHistory(this.history,this.options.contextTokens,this.options.outputTokens):fitContext(this.history,this.options.contextTokens||32000,this.options.outputTokens||4096);
         if(fitted.summary){this.emit({kind:'context',text:fitted.summary});await this.options.journal?.({kind:'context',text:fitted.summary});}
         const requestHistory=fitted.messages.map(m=>{const {currentGoal,...wire}=m;return wire;});
         const reply = await this.model.complete(requestHistory, control,text=>{
@@ -91,7 +92,8 @@ export class AgentLoop {
           if (!answer.trim()) throw new Error('模型返回了空回复');
           this.emit({kind:'done',text:transcript||answer}); return transcript||answer;
         }
-        if (calls.length > 8) throw new Error('单轮工具调用过多，请使用更适合工具调用的模型');
+        if (this.options.useModelWindow && sameBatchCount>=6) throw new Error('工具连续重复且没有进展，已停止调用');
+        if (!this.options.useModelWindow && calls.length > 8) throw new Error('单轮工具调用过多，请使用更适合工具调用的模型');
         const ids = new Set(calls.map(c => c.id));
         if (ids.size !== calls.length || calls.some(c => !c.id)) throw new Error('模型返回了无效工具调用 ID');
         this.history.push(reply.message);
@@ -129,6 +131,17 @@ export class AgentLoop {
           this.history=await this.model.compactAfterTools(this.history,reply.usage.input,control);
           control.check();
         }
+        // AgentLoop.kt: count the same arguments, ignoring provider-generated call IDs.
+        if(this.options.useModelWindow){
+          const batch=JSON.stringify(calls.map(call=>[call.function.name,call.function.arguments]));
+          sameBatchCount=batch===previousBatch?sameBatchCount+1:1;
+          previousBatch=batch;
+          if(sameBatchCount===3){
+            this.history.push({role:'user',content:'系统提醒：你已连续 3 轮使用相同的工具与参数。请勿原样重试；请检查错误原因、调整查询参数、换用其他可用工具，或直接总结已知结论。'});
+          }else if(sameBatchCount===6){
+            this.history.push({role:'user',content:'系统提醒：检测到连续 6 轮发起完全相同的工具调用仍未推进任务。下一轮严禁再调用任何工具，请立即用纯文本总结目前已确认的事实和阻塞原因。'});
+          }
+        }
         this.history.push(...images);
         // Keep at most two visual observations; tool-call/result pairs stay intact.
         this.history = this.history.filter((message, index, history) => {
@@ -138,7 +151,7 @@ export class AgentLoop {
       }
       throw new Error('已达到本次任务的步骤上限，请检查当前页面后继续');
     } catch(error) {
-      const partial=[transcript,currentText].filter(Boolean).join('\n\n').slice(0,32000);
+      const partial=[transcript,currentText].filter(Boolean).join('\n\n');
       if(partial)await this.options.journal?.({kind:'reply',text:partial});
       throw error;
     } finally {

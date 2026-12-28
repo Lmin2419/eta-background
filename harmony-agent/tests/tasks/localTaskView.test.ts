@@ -146,3 +146,26 @@ test('actual local controller projection sees two explicit fake replies, and sto
   assert.equal(chats.get(b)?.turns[0].reply, 'synthetic-private-reply');
   await controller.flush();
 });
+
+import { capsuleAction,performCapsuleAction } from '../../entry/src/main/ets/core/tasks/localTaskView';
+
+test('D6 stop preserves the next draft, old taps cannot send twice, failure is retried explicitly',async()=>{
+  const {controller:c,executions}=await fixture();
+  const current=()=>{const shell=c.snapshot();return capsuleAction(shell,localTasksFor(c,shell));};
+  c.draft('first');await c.send();await until(()=>executions.length===1);
+  c.draft('second');await c.send();
+  const stop=current();
+  assert.equal(stop.kind,'stop');assert.equal(stop.queued,1);
+  assert.ok(await performCapsuleAction(c,stop));await c.runtime.idle();
+  assert.equal(executions.length,1);
+  const next=current();assert.equal(next.kind,'queued');
+  assert.ok(await performCapsuleAction(c,next));await until(()=>executions.length===2);
+  assert.equal(await performCapsuleAction(c,next),false);
+  assert.equal(await performCapsuleAction(c,stop),false);
+  executions[1].result.reject(Error('offline'));await c.runtime.idle();
+  const retry=current();assert.equal(retry.kind,'retry');
+  assert.ok(await performCapsuleAction(c,retry));await until(()=>executions.length===3);
+  assert.equal(await performCapsuleAction(c,retry),false);
+  executions[2].result.resolve(answer);await c.runtime.idle();await c.flush();
+  assert.equal(current().kind,'idle');assert.equal(c.snapshot().chat.rows.at(-1)?.reply,'synthetic-private-reply');
+});

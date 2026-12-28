@@ -135,7 +135,7 @@ export struct ImageGenPages{
       }.width('100%')
       Text($r('app.string.port_image_sizes')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
       this.label($r('app.string.imagegen_card_prompt_label'))
-      TextArea({text:this.prompt,placeholder:$r('app.string.port_image_prompt')}).height(100).maxLength(4000).id('image-prompt').onChange((v:string)=>{this.prompt=v;})
+      TextArea({text:this.prompt,placeholder:$r('app.string.port_image_prompt')}).height(100).id('image-prompt').onChange((v:string)=>{this.prompt=v;})
       if(this.data.busy){
         Button($r('app.string.action_cancel')).width('100%').onClick(()=>this.controller?.ports.images?.cancel())
       }else{

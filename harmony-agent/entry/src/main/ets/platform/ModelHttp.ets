@@ -19,7 +19,7 @@ export class HarmonyHttpTransport implements HttpTransport {
     try {
       await new Promise<void>((resolve,reject)=>{
         const parser=new ModelHttpStream(onChunk);
-        let settled=false,bytes=0;
+        let settled=false;
         let timer:number=-1;
         const fail=(error:Error):void=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);};
         const finish=():void=>{if(!settled){settled=true;clearTimeout(timer);resolve();}};
@@ -28,7 +28,6 @@ export class HarmonyHttpTransport implements HttpTransport {
         request.on('dataReceive',(data:ArrayBuffer):void=>{
           if(settled)return;
           try {
-            bytes+=data.byteLength;if(bytes>2_000_000)throw new Error('模型响应超过大小限制');
             if(parser.push(decoder.decodeToString(new Uint8Array(data),{stream:true})))finish();
             if(!settled)idle();
           }catch(e){fail(e as Error);}
@@ -40,7 +39,7 @@ export class HarmonyHttpTransport implements HttpTransport {
         });
         idle();
         request.requestInStream(url,{method:http.RequestMethod.POST,header:headers,extraData:body,
-          connectTimeout:15000,readTimeout:300000,usingCache:false,maxRedirects:0,maxLimit:2_000_000})
+          connectTimeout:15000,readTimeout:300000,usingCache:false,maxRedirects:0})
           .then((code:number):void=>{
             if(settled)return;
             try {onStatus?.(code);if(parser.status(code))finish();}
@@ -62,7 +61,7 @@ export class HarmonyHttpTransport implements HttpTransport {
       const response = await request.request(url, {
         method: method, header: headers, extraData: body,
         expectDataType: http.HttpDataType.STRING, connectTimeout: options?.timeoutMs ?? 15000, readTimeout: options?.timeoutMs ?? 60000,
-        usingCache: false, maxRedirects: 0, maxLimit: options?.maxBytes ?? (method===http.RequestMethod.GET?4*1024*1024:2_000_000)
+        usingCache: false, maxRedirects: 0, maxLimit: options?.maxBytes
       });
       if ((options?.rejectAccepted && response.responseCode === 202) || response.responseCode < 200 || response.responseCode >= 300) {
         if(method===http.RequestMethod.POST)throw modelHttpFailure(response.responseCode,response.result as string);

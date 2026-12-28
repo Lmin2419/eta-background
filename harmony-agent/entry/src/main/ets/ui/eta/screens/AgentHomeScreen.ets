@@ -52,8 +52,13 @@ export struct AgentHomeScreen {
   @Builder private empty() {
     if (!this.keyboardVisible) {
       Column({space:S.Dp12}) {
+        if(this.state.chat.portrait){
+          Image(this.state.chat.portrait).width(88).height(88).objectFit(ImageFit.Cover).borderRadius(44)
+            .accessibilityText(this.state.chat.characterName||'').id('pang-role-chat-avatar')
+        }else{
         Image($r('app.media.pang_paw')).width(S.Dp52).height(S.Dp52).objectFit(ImageFit.Contain).id('pang-home-paw')
-        Text(this.greeting()).fontSize(T.Greeting).lineHeight(T.GreetingLineHeight).fontFamily(EtaFontFamilies.BrandRegular)
+        }
+        Text(this.state.chat.characterName||this.greeting()).fontSize(T.Greeting).lineHeight(T.GreetingLineHeight).fontFamily(EtaFontFamilies.BrandRegular)
           .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).width('100%').id('pang-home-greeting-title')
       }.width('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16}).id('pang-home-greeting')
     }

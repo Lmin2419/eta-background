@@ -15,6 +15,7 @@ import {createDesktopClient} from './DesktopLink';
 import { ToolSettingsStore } from '../core/pang/tools/toolSettings';
 // Harmony adapter for app/src/main/kotlin/io/github/mangi/eta/data/repository/RuntimeConfigRepository.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { systemMcpAuthorization } from './McpAuthorization';
 import {createEtaMcpRepository,HarmonyMcpTransport} from './EtaMcp';
 import {createEtaMemoryRepository} from './EtaMemory';
 import {createPangLocalRoleRepository} from './PangLocalRoles';
@@ -89,7 +90,7 @@ export class FoundationHost {
     const drafts = new DraftRepository(new DatabaseDocumentStorage(db, 'drafts'));
     this.ledger = new TaskLedger(new DatabaseDocumentStorage(db, 'tasks'), uuid);
     const etaConversations=new EtaConversations(context);
-    const mcp = createEtaMcpRepository(db);
+    const mcp = createEtaMcpRepository(db,systemMcpAuthorization(context));
     const files = new WorkspaceStore(context.filesDir);
     const chatNotifications=new ChatNotifications(this.ledger,new DatabaseDocumentStorage(db,'chat_notice_enabled'),
       new ChatNoticeDriver(()=>context),()=>this.controller?.changed());

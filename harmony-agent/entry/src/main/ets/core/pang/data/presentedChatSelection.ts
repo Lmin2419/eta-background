@@ -2,7 +2,7 @@
 // Holds only the rendered message IDs, never a message body. The controller supplies live source.
 import { AgentChatMessageUi } from '../../eta/model/conversation';
 import { LocalMessageSelection, LocalMessageSelectionContext, LocalMessageSelectionSnapshot, eligibleLocalMessageIds } from './localMessageSelection';
-import type { ExplicitLongImageSelection } from './selectedLongImageText';
+import { ExplicitLongImageSelection, ARTICLE_LIMITS } from './selectedLongImageText';
 
 interface PageReceipt { conversationId:string; start:number; ids:readonly string[] }
 interface EligibilityCache {receipt:PageReceipt;revision:number;id:string;length:number;eligibleIds:readonly string[]}
@@ -21,8 +21,14 @@ export class PresentedChatSelection {
   private ownerEpoch=0;
   private pageToken=0;
   private receipt:PageReceipt|null=null;
-  private selection=new LocalMessageSelection();
+  private selection=new LocalMessageSelection(ARTICLE_LIMITS);
   private eligibility:EligibilityCache|null=null;
+  private prepending:PageReceipt|null=null;
+  /** Preserve the exact already-presented suffix while a new history page
+   * is prepended. Newly loaded rows are ineligible until ArkUI reports them. */
+  expectEarlier(id:string):void{
+    this.prepending=this.receipt?.conversationId===id&&this.active()?this.receipt:null;
+  }
   claim():number {
     if(!Number.isSafeInteger(this.ownerEpoch+1))return 0;
     this.owner=++this.ownerEpoch;this.receipt=null;this.eligibility=null;this.selection.clear();this.pageToken++;return this.owner;
@@ -42,6 +48,13 @@ export class PresentedChatSelection {
     return {...context,visible:context.visible&&valid,visibleMessages:valid&&r?all.slice(r.start):[]};
   }
   view(context:LocalMessageSelectionContext):ChatMessageSelectionView{
+    const previous=this.prepending;this.prepending=null;
+    if(previous&&previous===this.receipt&&previous.conversationId===context.selectedConversationId){
+      const start=context.visibleMessages.length-previous.ids.length;
+      if(start>previous.start&&previous.ids.every((id,i)=>id===context.visibleMessages[start+i]?.id)){
+        this.receipt={...previous,start};this.eligibility=null;this.pageToken++;
+      }
+    }
     const r=this.receipt,c=context.conversation,revision=context.sourceRevision;
     // Idle cache: a real repository commit/replace/load, page receipt, conversation,
     // overlay or any owner gate invalidates. Runtime overlays never opt in.
@@ -58,7 +71,7 @@ export class PresentedChatSelection {
       eligibleIds=prior!.eligibleIds;
     }else{
       const scoped=this.scope(context);if(this.selection.sync(scoped))this.pageToken++;
-      eligibleIds=hit?prior!.eligibleIds:eligibleLocalMessageIds(scoped);
+      eligibleIds=hit?prior!.eligibleIds:eligibleLocalMessageIds(scoped,ARTICLE_LIMITS);
       if(canCache&&!hit&&r&&typeof revision==='number')this.eligibility={receipt:r,revision,id:context.selectedConversationId,length:context.visibleMessages.length,eligibleIds};
     }
     const state=this.selection.snapshot();

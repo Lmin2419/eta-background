@@ -58,12 +58,15 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
   const complete=providerFor(settings,transport,control);
   const text = new Map<number, string>(), reasoning = new Map<number, string>(); let usage: ProviderUsage | undefined;
   let lastText = '', lastReasoning = '';
+  let firstDelta:number|undefined;
   const publish = (kind: string): void => { if (kind === 'TEXT') { const next = [...text.values()].join(''); if (next !== lastText) { lastText = next; onText?.(next); } } else if (kind === 'THINKING') { const next = [...reasoning.values()].join(''); if (next !== lastReasoning) { lastReasoning = next; onReasoning?.(next); } } };
   const request: ProviderRequest = { purpose:settings.purpose, config: etaModelConfig(settings, baseUrl), messages: etaRequestMessages(messages), tools, sessionId: settings.sessionId || '' };
   const receive: ProviderEventSink = event => {
     control.check();
     if (settings.purpose==='title_generation'&&(event.type==='HostedToolStarted'||event.type==='BlockStart'&&event.kind==='TOOL_CALL'))throw Error('生成标题时拒绝调用工具');
     if (event.type === 'Usage') usage = event.usage;
+    if(firstDelta===undefined&&event.type==='BlockDelta'&&event.delta&&(event.kind==='TEXT'||event.kind==='THINKING'))
+      firstDelta=settings.elapsedClock?.();
     if (event.type === 'BlockDelta' || event.type === 'BlockEnd') {
       const target = event.kind === 'TEXT' ? text : event.kind === 'THINKING' ? reasoning : null;
       if (target) { target.set(event.index, event.type === 'BlockDelta' ? (target.get(event.index) || '') + event.delta : event.content); publish(event.kind); }
@@ -80,7 +83,11 @@ export async function completeFoundationProvider(settings: ModelSettings, baseUr
   const validCounter=(value:number|null|undefined):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
   const input=usage?.inputTokens,output=usage?.outputTokens;
   const total=validCounter(usage?.contextTokens)?usage!.contextTokens:validCounter(input)&&validCounter(output)?input+output:null;
-  const durableUsage=validCounter(input)&&validCounter(output)&&validCounter(total)?{input,output,total}:undefined;
+  const end=settings.elapsedClock?.();
+  const decodeMs=firstDelta===undefined||end===undefined?0:end-firstDelta;
+  const measured=validCounter(output)&&output>0&&Number.isSafeInteger(decodeMs)&&decodeMs>0&&
+    (settings.streaming!==false||anthropic||gemini||settings.protocol==='responses')?{decodeMs,decodeTokens:output}:{};
+  const durableUsage=validCounter(input)&&validCounter(output)&&validCounter(total)?{input,output,total,...measured}:undefined;
   return { message: { role: 'assistant', content: finalText, ...(Array.isArray(result.tool_calls) ? { tool_calls: result.tool_calls as ToolCall[] } : {}), ...(parts ? { providerProtocol: gemini?'gemini':anthropic?'anthropic':'responses', providerParts: parts as JsonObject[],...(gemini?{providerSuggestions:pendingGeminiSuggestions(result) as string[]}:{}) } : {}) },
     finishReason: foundationFinishReason(string(result.finish_reason)), reasoning: finalReasoning,
     ...(durableUsage ? { usage: durableUsage } : {}) };

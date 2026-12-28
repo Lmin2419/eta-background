@@ -88,7 +88,7 @@ export class ProviderEditor {
   toggleAllModels():void{const ids=this.models().map(m=>m.id);const all=ids.length>0&&ids.every(id=>this.state.modelSelection.includes(id));this.state.modelSelection=all?this.state.modelSelection.filter(id=>!ids.includes(id)):[...new Set([...this.state.modelSelection,...ids])];this.publish();}
   deleteSelectedModels():void{if(this.state.busy)return;for(const id of this.state.modelSelection)this.removeModel(id);this.state.selectionMode=false;this.publish();}
   editModel(previous:string,id:string,name:string,context:string,vision:boolean|undefined,capabilities?:ModelCapabilityEdit,request?:ModelRequestEdit):boolean{
-    if(this.state.busy)return false;id=id.trim();if(!id||id.length>256){this.state.error='模型 ID 无效';this.publish();return false;}
+    if(this.state.busy)return false;id=id.trim();if(!id){this.state.error='模型 ID 无效';this.publish();return false;}
     if(contextWindowInputError(context)){this.state.error='上下文窗口必须是正整数';this.publish();return false;}
     if(id!==previous&&this.state.draft.models.includes(id)){this.state.error='模型 ID 已存在';this.publish();return false;}
     const prior=this.state.draft.metadata?.find(m=>m.id===previous);
@@ -140,7 +140,7 @@ export class ProviderEditor {
   dismissCatalog(): void { this.state.catalog = []; this.state.selected = []; this.publish(); }
   importCatalog(): void {
     const ids = this.state.selected.filter(id => this.state.catalog.includes(id));
-    this.state.draft.models = [...new Set([...this.state.draft.models, ...ids])].slice(0, 5000);
+    this.state.draft.models = [...new Set([...this.state.draft.models, ...ids])];
     if (!this.state.draft.model) this.state.draft.model = ids[0] || '';
     this.state.message = '已添加 ' + ids.length + ' 个模型，保存服务后生效'; this.state.tab = 'models'; this.cache(); this.dismissCatalog();
   }
@@ -152,8 +152,8 @@ export class ProviderEditor {
     this.cache(); this.publish();
   }
   addModel(id: string): void {
-    const value = id.trim(); if (!value || value.length > 256 || this.state.busy) return;
-    this.state.draft.models = [...new Set([...this.state.draft.models, value])].slice(0, 5000);
+    const value = id.trim(); if (!value || this.state.busy) return;
+    this.state.draft.models = [...new Set([...this.state.draft.models, value])];
     if (!this.state.draft.model) this.state.draft.model = value;
     this.cache(); this.publish();
   }

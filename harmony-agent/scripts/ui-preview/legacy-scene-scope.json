@@ -490,6 +490,36 @@
         "media"
       ],
       "accepted_sha256": "57ca70b2720b16d11eb5dd563834bb22e5e5b1ee48d6798ed1b898ae227ad269"
+    },
+    "47-pang-web-artifact.json": {
+      "name": "47-pang-web-artifact",
+      "lines": [
+        "chat",
+        "media"
+      ],
+      "accepted_sha256": "58036de2f8752630082dadc6614398b2021867f27f2c763839eaffa6253335aa"
+    },
+    "47-pang-svg-artifact.json": {
+      "name": "47-pang-svg-artifact",
+      "lines": [
+        "chat",
+        "media"
+      ],
+      "accepted_sha256": "3c8c99ea2bdd587b68bd159fad9cf42f52145db67f0e336ae0f31091e8acab56"
+    },
+    "47-pang-provider-search-dark.json": {
+      "name": "47-pang-provider-search-dark",
+      "lines": [
+        "model"
+      ],
+      "accepted_sha256": "ebec6b84353c5158dc648f1722ba5e8d422db0f1be5009d3a79b128b3eeb1b50"
+    },
+    "47-pang-model-sheet-reopen.json": {
+      "name": "47-pang-model-sheet-reopen",
+      "lines": [
+        "model"
+      ],
+      "accepted_sha256": "7dff6b98e7710b91539874e164c6860cf054b530a2763f09fb7dbf54fa74ebe3"
     }
   }
 }

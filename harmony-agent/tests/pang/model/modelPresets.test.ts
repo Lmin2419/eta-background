@@ -84,3 +84,21 @@ test('displayed preset group revision changes on real membership/name/effort onl
   assert.notEqual(presetGroupRenderKey([{...a,effort:'medium'},b]),original);
   assert.equal(presetGroupRenderKey([{...a,profileId:'private-model-profile',modelId:'private-model-id'},b]),original);
 });
+
+test('Android preset lists remain editable after 128 entries and 256000 serialized characters',async()=>{
+ const store=new Storage();let seq=0;
+ const open=()=>new ModelPresetRepository(store,()=>String(++seq));
+ const repo=open(),label='P'.repeat(2000);
+ for(let i=0;i<130;i++)await repo.add(label+i,target,()=>true);
+ assert.ok(store.raw.length>256000);
+ const reopened=open(),rows=await reopened.list();
+ assert.equal(rows.length,130);assert.equal(rows[129].name,label+'129');
+ let selected:PresetTarget|undefined;
+ await reopened.selectStored(rows[129],async value=>{selected=value;});
+ assert.deepEqual(selected,target);
+ const updated=await reopened.rename(rows[129],'new '+label);
+ await reopened.delete(updated[0],true);
+ const saved=await open().list();
+ assert.equal(saved.length,129);assert.equal(saved[128].name,'new '+label);
+ assert.equal(validPresetName('bad\nname'),false);
+});

@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "mcp_auth_mode_oauth",
+      "value": "浏览器授权"
+    },
+    {
       "name": "mcp_host_calls",
       "value": "调用记录"
     },
@@ -55,6 +59,34 @@
     {
       "name": "mcp_host_token_regenerate_summary",
       "value": "使用旧令牌的客户端将立即失效"
+    },
+    {
+      "name": "mcp_oauth_action_clear",
+      "value": "清除授权"
+    },
+    {
+      "name": "mcp_oauth_action_reauthorize",
+      "value": "重新授权"
+    },
+    {
+      "name": "mcp_oauth_add_hint",
+      "value": "添加时会打开浏览器让你登录并授权，完成后回到 PANG 就行。"
+    },
+    {
+      "name": "mcp_oauth_authorize_and_add",
+      "value": "授权并添加"
+    },
+    {
+      "name": "mcp_oauth_client_id_optional",
+      "value": "Client ID（可不填）"
+    },
+    {
+      "name": "mcp_oauth_status_authorized",
+      "value": "已授权"
+    },
+    {
+      "name": "mcp_oauth_waiting_browser",
+      "value": "正在等浏览器那边完成授权，完成后回到 PANG。"
     },
     {
       "name": "subagent_default_model",

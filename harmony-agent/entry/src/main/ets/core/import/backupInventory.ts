@@ -57,12 +57,13 @@ function emptyCounts():BackupInventoryCounts {
   return {conversations:null,records:null,projects:null,providers:null,models:null,checkpoints:null,
     characters:null,assets:null,workspaceFiles:null,verifiedWorkspaceBytes:null};
 }
-function pang(doc:RecordValue,schema:number):BackupInventoryCounts{
+function pang(doc:RecordValue,schema:number,restoring=false):BackupInventoryCounts{
+  const cap=(limit:number):number=>restoring?Number.MAX_SAFE_INTEGER:limit;
   number(doc.exportedAt);const result=emptyCounts();
   // EtaBackupValidation.validateHeader: the optional legacy catalog revision
   // defaults to zero, but a supplied revision must be a nonnegative Int.
   if(doc.catalogRevision!==undefined&&number(doc.catalogRevision)>2147483647)return invalid();
-  const conversations=array(doc.conversations,1000),messages=array(doc.messages),groups=array(doc.conversationGroups,1000);
+  const conversations=array(doc.conversations,cap(1000)),messages=array(doc.messages,cap(MAX_RECORDS)),groups=array(doc.conversationGroups,cap(1000));
   const ids=new Set<string>(),messageIds=new Set<string>(),groupIds=new Set<string>(),orders=new Set<string>();
   if(groups!==null)for(const row of groups){const g=object(row);unique(groupIds,g.id);if(typeof g.name!=='string')return invalid();}
   if(conversations!==null)for(const row of conversations){
@@ -80,23 +81,23 @@ function pang(doc:RecordValue,schema:number):BackupInventoryCounts{
     const key=JSON.stringify([owner,order]);if(!ids.has(owner)||orders.has(key)||typeof m.type!=='string'||typeof m.content!=='string')return invalid();orders.add(key);
   }
   result.conversations=count(conversations);result.records=count(messages);result.projects=count(groups);
-  const providers=array(doc.providers,1000),providerIds=new Set<string>(),modelIds=new Set<string>(),modelOwners=new Map<string,string>();
+  const providers=array(doc.providers,cap(1000)),providerIds=new Set<string>(),modelIds=new Set<string>(),modelOwners=new Map<string,string>();
   let modelCount=0,modelsKnown=providers!==null;
   if(providers!==null)for(const value of providers){
-    const p=object(value),owner=unique(providerIds,object(p.provider).id),models=array(p.models,1000);
+    const p=object(value),owner=unique(providerIds,object(p.provider).id),models=array(p.models,cap(1000));
     if(models===null){modelsKnown=false;continue;}
-    for(const row of models){const m=object(row),model=unique(modelIds,m.id);if(id(m.providerId)!==owner)return invalid();modelOwners.set(model,owner);if(++modelCount>MAX_RECORDS)return invalid();}
+    for(const row of models){const m=object(row),model=unique(modelIds,m.id);if(id(m.providerId)!==owner)return invalid();modelOwners.set(model,owner);if(++modelCount>cap(MAX_RECORDS))return invalid();}
   }
   const selectedProvider=doc.selectedProviderId===undefined||doc.selectedProviderId===null?null:id(doc.selectedProviderId);
   const selectedModel=doc.selectedModelId===undefined||doc.selectedModelId===null?null:id(doc.selectedModelId);
   if(selectedProvider!==null&&!providerIds.has(selectedProvider))return invalid();
   if(selectedModel!==null&&(!modelOwners.has(selectedModel)||modelOwners.get(selectedModel)!==selectedProvider))return invalid();
   result.providers=count(providers);result.models=modelsKnown?modelCount:null;
-  const checkpoints=array(doc.contextCheckpoints,1000),checkpointIds=new Set<string>();
+  const checkpoints=array(doc.contextCheckpoints,cap(1000)),checkpointIds=new Set<string>();
   if(checkpoints!==null)for(const row of checkpoints){const k=unique(checkpointIds,object(row).conversationId);if(!ids.has(k))return invalid();}
   result.checkpoints=count(checkpoints);
   if(doc.roleplay!==undefined&&doc.roleplay!==null){
-    const roleplay=object(doc.roleplay),characters=array(roleplay.characters,1000),assets=array(roleplay.assets,1000);
+    const roleplay=object(doc.roleplay),characters=array(roleplay.characters,cap(1000)),assets=array(roleplay.assets,cap(1000));
     const characterIds=new Set<string>(),assetIds=new Set<string>();
     if(characters!==null)for(const row of characters)unique(characterIds,object(row).id);
     // Bound avatars can reference a character absent from the character catalog; do not
@@ -105,6 +106,13 @@ function pang(doc:RecordValue,schema:number):BackupInventoryCounts{
     result.characters=count(characters);result.assets=count(assets);
   }
   return result;
+}
+/** Validate already byte-bounded Android data without applying the limits of
+ * the separate read-only inventory screen to a restore or export. */
+export function restoreInventory(doc:RecordValue):BackupInventory{
+  const schema=number(doc.schemaVersion);
+  if(doc.format!=='eta-backup'||schema<1||schema>6)return invalid();
+  return {status:'metadata',source:'pang',schema,counts:pang(doc,schema,true)};
 }
 function harmony(doc:RecordValue):BackupInventoryCounts {
   number(doc.createdAt);const result=emptyCounts(),chat=object(doc.conversations);

@@ -12,7 +12,7 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { copyEtaText } from '../../../platform/EtaTextActions';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography } from '../../../core/eta/pangTokens';
-import { displayedMessageUsageCounts } from '../../../core/eta/presentation/messageUsageLine';
+import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/presentation/messageUsageLine';
 import { ChatSelectionRow } from '../../../core/pang/data/presentedChatSelection';
 @Component
 export struct ThinkingRow {
@@ -65,6 +65,11 @@ export struct ChatMessageItem {
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{});}
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
+  private timing():string{
+    const message=this.message;
+    if(message.kind!=='assistant'||message.isStreaming)return '';
+    return replyTiming(message.elapsedMs,message.decodeMs,message.decodeTokens,this.showTurnStats);
+  }
   private usageLine():ResourceStr {
     if(this.message.kind!=='assistant'||this.message.isStreaming||!this.message.usage)return '';
     const counts=displayedMessageUsageCounts(this.message.usage,this.showTurnStats);
@@ -132,6 +137,9 @@ export struct ChatMessageItem {
           onDismiss:()=>{this.citation=undefined;}})
       }
       if(this.revealed&&!(this.message as AgentMessageUi).isStreaming){
+        if(this.timing()){
+          Text(this.timing()).id('pang-message-timing').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
+        }
         if(this.usageLine()){
           Text(this.usageLine()).id('pang-message-usage').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
         }

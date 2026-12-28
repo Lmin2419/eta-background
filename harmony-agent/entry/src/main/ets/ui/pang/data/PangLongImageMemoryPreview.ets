@@ -7,7 +7,7 @@ import { common } from '@kit.AbilityKit';
 import { LongImageBitmap } from '../../../core/pang/data/longImageOutput';
 import { Conversation } from '../../../core/conversations';
 import { ExplicitLongImageSelection,projectSelectedLongImageText } from '../../../core/pang/data/selectedLongImageText';
-import { boundedBitmapDimensions,layoutLongImageMemory,layoutLongImagePages,nativeLongImageHasInk,LongImageRgb,LongImageMemoryLayout,LONG_IMAGE_BODY_FONT,LONG_IMAGE_LABEL_FONT,LONG_IMAGE_WIDTH } from '../../../core/pang/data/longImageMemoryLayout';
+import { boundedBitmapDimensions,layoutLongImageMemory,LongImageArticle,nativeLongImageHasInk,LongImageRgb,LongImageMemoryLayout,LONG_IMAGE_BODY_FONT,LONG_IMAGE_LABEL_FONT,LONG_IMAGE_WIDTH } from '../../../core/pang/data/longImageMemoryLayout';
 import { PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { MiuixBackButton } from '../../eta/components/MiuixBackButton';
 
@@ -34,6 +34,7 @@ export struct PangLongImageMemoryPreview {
   // current native theme resources; if unavailable, rendering fails closed.
   readPreviewFixturePalette:()=>LongImagePaletteInput|null=()=>null;
   pageIndex:number=0;
+  article:LongImageArticle=new LongImageArticle();
   private total:number=1;
   onBitmap?:(bitmap:LongImageBitmap,total:number)=>void;
   private validated:LongImageBitmap|undefined=undefined;
@@ -67,7 +68,19 @@ export struct PangLongImageMemoryPreview {
       canvas.font=LONG_IMAGE_LABEL_FONT;canvas.fillStyle=css(palette.secondary);
       canvas.fillText(block.speaker==='user'?user:'PANG',34,block.labelY);
       canvas.font=LONG_IMAGE_BODY_FONT;canvas.fillStyle=css(palette.ink);
-      for(const line of block.lines)if(line.text)canvas.fillText(line.text,line.x,line.y);
+      for(const line of block.lines){
+        if(line.style==='code'){
+          canvas.fillStyle=css(palette.question);
+          canvas.fillRect(line.x-5,line.y,line.width+10,line.height);
+        }
+        if(line.style==='quote'){
+          canvas.fillStyle=css(palette.secondary);
+          canvas.fillRect(line.x-7,line.y,1,line.height);
+        }
+        canvas.fillStyle=css(palette.ink);
+        canvas.font=line.font||LONG_IMAGE_BODY_FONT;
+        if(line.text)canvas.fillText(line.text,line.x,line.y);
+      }
     }
   }
   private renderSelected():void{
@@ -81,12 +94,14 @@ export struct PangLongImageMemoryPreview {
       const measure=new OffscreenCanvasRenderingContext2D(1,1,this.settings);
       measure.font=LONG_IMAGE_BODY_FONT;measure.textAlign='left';measure.textBaseline='top';
       const width=(value:string):number=>measure.measureText(value).width;
-      const pages=this.onBitmap?layoutLongImagePages(blocks,width,this.getUIContext().vp2px(1)):null;
+      const pages=this.onBitmap?this.article.measure(blocks,this.getUIContext().vp2px(1),
+        (value:string,font:string):number=>{measure.font=font;return measure.measureText(value).width;}):null;
       const layout=this.onBitmap?pages?.[this.pageIndex]:layoutLongImageMemory(blocks,width);
       this.total=pages?.length??1;
       if(!layout)throw Error('Unavailable bounded layout');
       for(const block of layout.blocks)for(const line of block.lines){
         if(!line.text.trim())continue;
+        measure.font=line.font||LONG_IMAGE_BODY_FONT;
         const metrics=measure.measureText(line.text);
         if(!Number.isFinite(metrics.height)||metrics.height<=0||metrics.height>line.height)throw Error('Native line height unavailable');
       }

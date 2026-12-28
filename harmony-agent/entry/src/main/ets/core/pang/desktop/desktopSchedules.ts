@@ -1,0 +1,97 @@
+// Android reference: DesktopScheduleDraft.kt, DesktopSchedulesScreen.kt, DesktopDesk.kt @ bc97071
+import {DeskFrame,list,object,str,num} from './desktopControls';
+export interface DeskSchedule {
+  id:string;title:string;prompt:string;status:string;running:boolean;updatedAt:string;scheduledAt:string;last:string;
+  kind:string;time:string;weekdays:number[];every:number;expression:string;target:string;sessionId:string;cwd:string;
+}
+export interface DeskDelivery {id:string;sessionId:string;prompt:string;when:string}
+export interface DeskHistory {items:DeskDelivery[];pruned:boolean;next:string}
+export interface DeskDraft {
+  title:string;prompt:string;kind:string;time:string;weekdays:number[];date:string;
+  interval:string;unit:number;cron:string;target:string;sessionId:string;cwd:string;
+}
+export interface DraftCheck {problem:string;fields:DeskFrame}
+export function readSchedule(item:DeskFrame):DeskSchedule{
+  const rule=object(item.rule),target=object(item.target);
+  return {id:str(item.id),title:str(item.title),prompt:str(item.prompt),status:str(item.status)||'active',
+    running:item.running===true,updatedAt:str(item.updatedAt),scheduledAt:str(item.scheduledAt),
+    kind:str(item.kind),time:str(rule.time),weekdays:Array.isArray(rule.weekdays)?rule.weekdays.map(num):[],
+    every:num(rule.everySeconds),expression:str(rule.expression)||str(rule.rrule),target:str(target.kind)||'new_once',
+    sessionId:str(target.sessionId),cwd:str(target.cwd),last:str(object(item.lastDelivery).deliveredAt)};
+}
+export function readHistory(frame:DeskFrame):DeskHistory{
+  return {items:list(frame.records).map(r=>({id:str(r.messageId),sessionId:str(r.targetSessionId),
+    prompt:str(r.prompt),when:str(r.deliveredAt)||str(r.scheduledAt)})).filter(r=>!!r.sessionId),
+    pruned:frame.pruned===true,next:str(frame.nextBefore)};
+}
+export function weekdayName(day:number):string{
+  return new Intl.DateTimeFormat(undefined,{weekday:'short'}).format(new Date(2024,0,day));
+}
+function pad(n:number):string{return String(n).padStart(2,'0');}
+function localDay(date:Date):string{return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate());}
+export function desktopClock(value:string):string{
+  const parts=/^(\d{1,2}):?(\d{2})$/.exec(value.trim().replace('：',':'));
+  return !parts||Number(parts[1])>23||Number(parts[2])>59?'':pad(Number(parts[1]))+':'+parts[2];
+}
+export function scheduleDraft(item?:DeskSchedule,reminders=false,now=Date.now()):DeskDraft{
+  const tomorrow=new Date(now);tomorrow.setDate(tomorrow.getDate()+1);
+  const draft:DeskDraft={title:item?.title||'',prompt:item?.prompt||'',kind:'daily',time:item?.time||'09:00',
+    weekdays:[1,2,3,4,5],date:localDay(tomorrow),interval:'1',unit:3600,cron:'0 9 * * 1-5',
+    target:reminders?'session':item?.target||'new_once',sessionId:item?.sessionId||'',cwd:item?.cwd||''};
+  if(!item)return draft;
+  draft.kind=['daily','weekly','every','at','cron'].includes(item.kind)?item.kind:'keep';
+  if(item.kind==='weekly')draft.weekdays=item.weekdays.slice();
+  if(item.kind==='every'){
+    const seconds=Math.max(60,item.every);
+    draft.unit=seconds%86400===0?86400:seconds%3600===0?3600:60;
+    draft.interval=String(Math.floor(seconds/draft.unit));
+  }
+  if(item.kind==='cron')draft.cron=item.expression;
+  if(item.kind==='at'){
+    const when=new Date(item.scheduledAt);
+    if(!Number.isFinite(when.getTime()))draft.kind='keep';
+    else{draft.date=localDay(when);draft.time=pad(when.getHours())+':'+pad(when.getMinutes());}
+  }
+  return draft;
+}
+function timingKey(draft:DeskDraft):string{
+  return JSON.stringify([draft.kind,draft.time,draft.date,draft.weekdays,draft.interval,draft.unit,draft.cron]);
+}
+export function checkDraft(draft:DeskDraft,item?:DeskSchedule,reminders=false,
+  timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone,now=Date.now()):DraftCheck{
+  const bad=(problem:string):DraftCheck=>({problem,fields:{}});
+  const title=draft.title.trim(),prompt=draft.prompt.trim(),kind=draft.kind;
+  if(!title)return bad('title');
+  if(!prompt)return bad('prompt');
+  if((reminders||draft.target==='session')&&!draft.sessionId)return bad('session');
+  const original=scheduleDraft(item,reminders,now),fields:DeskFrame={};
+  if(title!==item?.title)fields.title=title;
+  if(prompt!==item?.prompt)fields.prompt=prompt;
+  const session=reminders||draft.target==='session';
+  if(!item||(!reminders&&(item.target!==draft.target||(session?item.sessionId!==draft.sessionId:item.cwd!==draft.cwd)))){
+    fields.target=session?{kind:'session',sessionId:draft.sessionId}:{kind:draft.target,cwd:draft.cwd||undefined};
+  }
+  if(item&&(kind==='keep'||timingKey(draft)===timingKey(original)))return {problem:'',fields};
+  const time=desktopClock(draft.time);
+  if(['daily','weekly','at'].includes(kind)&&!time)return bad('time');
+  if(kind==='daily')fields.timing={kind,time,timeZone};
+  else if(kind==='weekly'){
+    const weekdays=Array.from(new Set(draft.weekdays.filter(day=>Number.isInteger(day)&&day>=1&&day<=7))).sort();
+    if(!weekdays.length)return bad('weekdays');
+    fields.timing={kind,time,timeZone,weekdays};
+  }else if(kind==='every'){
+    const everySeconds=Number(draft.interval.trim())*draft.unit;
+    if(!/^\d+$/.test(draft.interval.trim())||!Number.isSafeInteger(everySeconds)||everySeconds<60)return bad('interval');
+    fields.timing={kind,everySeconds};
+  }else if(kind==='at'){
+    const day=draft.date.trim(),date=new Date(day+'T'+time+':00');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(date.getTime())||localDay(date)!==day)return bad('date');
+    if(date.getTime()<=now)return bad('past');
+    fields.timing={kind,at:date.toISOString()};
+  }else if(kind==='cron'){
+    const parts=draft.cron.trim().split(/\s+/);
+    if(parts.length!==5)return bad('cron');
+    fields.timing={kind,expression:parts.join(' '),timeZone};
+  }else return bad('time');
+  return {problem:'',fields};
+}

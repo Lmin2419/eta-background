@@ -8,10 +8,13 @@ import { tableCellAlignment, tableCellRenderKey, tableColumnWidths } from '../..
 import { renderKey, syncSlots } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaMarkdownFonts as F, EtaMarkdownDefaults as M, MiuixFontSizes as MF } from '../../../core/eta/tokens';
 import { copyEtaText } from '../../../platform/EtaTextActions';
+import { InlineMathSourceRange } from '../../../core/eta/markdown/markdownModel';
 import { MarkdownTextView } from './MarkdownText';
 import { BoundedMathBlock } from './BoundedMathBlock';
 import { codePreviewEnd, ordinaryCodePreview } from '../../../core/pang/chat/codePreview';
 import { PangShapes, PangTypography } from '../../../core/eta/pangTokens';
+import { webArtifact } from '../../../core/pang/media/webArtifact';
+import { WebArtifactCard } from '../../pang/media/WebArtifactCard';
 import { PangCodeCopyButton } from '../../pang/chat/PangCodeCopyButton';
 @Component
 export struct MarkdownCopyButton {
@@ -137,6 +140,7 @@ struct MarkdownBlockView {
   @Prop startedKeys:number[]=[];
   @Prop mathLayoutReady:boolean=true;
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
+  private mathSources():InlineMathSourceRange[]{return this.slot.value.kind==='paragraph'?this.slot.value.inlineMathSources||[]:[];}
   private text():MarkdownText {return this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'||this.slot.value.kind==='code'?this.slot.value.text:plainText('');}
   private ordinaryCodeText():MarkdownText {
     const block=this.slot.value as MarkdownCode;
@@ -180,9 +184,14 @@ struct MarkdownBlockView {
   private alertColor():Resource {const kind=(this.slot.value as MarkdownAlert).alertKind;return kind==='Tip'?$r('app.color.eta_status_success'):kind==='Important'?$r('app.color.eta_markdown_important'):kind==='Warning'?$r('app.color.eta_status_warning'):kind==='Caution'?$r('app.color.miuix_error'):$r('app.color.miuix_primary');}
   build(){Column(){
     if(this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'){
-      MarkdownTextView({value:this.text(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp16:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
+      MarkdownTextView({value:this.text(),mathSources:this.mathSources(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp16:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
     }else if(this.slot.value.kind==='code'&&!this.slot.value.isMath){
-      this.ordinaryCode()
+      if(this.mathLayoutReady&&this.tone==='Answer'&&webArtifact((this.slot.value as MarkdownCode).language,this.text().text)){
+        WebArtifactCard({language:(this.slot.value as MarkdownCode).language||'',body:this.text().text,
+          source:()=>{this.ordinaryCode()}})
+      }else{
+        this.ordinaryCode()
+      }
     }else if(this.slot.value.kind==='code'){
       // Keep source reveal intact while the reply is flowing; only settled/static displays use native math.
       Column(){Row(){Text((this.slot.value as MarkdownCode).language||$r('app.string.markdown_code_block')).fontSize(MF.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).layoutWeight(1);MarkdownCopyButton({text:(this.slot.value as MarkdownCode).rawSource||this.text().text})}.width('100%').padding({left:S.Dp14,right:S.Dp4,top:S.Dp2})

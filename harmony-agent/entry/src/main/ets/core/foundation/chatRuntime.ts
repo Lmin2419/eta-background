@@ -12,6 +12,7 @@ import { storyGuidance } from '../pang/library/story';
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
 import { ProfileRepository, modelCatalog } from '../profiles';
+import { modelNetworkFailure } from '../pang/model/networkFailure';
 import { HttpTransport, OpenAIClient } from '../model';
 import { AgentLoop } from '../loop';
 import { ChatDevice, RunEvent } from '../types';
@@ -33,23 +34,48 @@ interface Execution { activity: ChatActivity; run: ConversationRun; done: Promis
  */
 class LifecycleTextTransport implements HttpTransport {
   private pending = 0;
+  private expire:()=>boolean=()=>false;
+  checkAfterResume():void { this.expire(); }
   get?: HttpTransport['get'];
   stream?: HttpTransport['stream'];
-  constructor(private inner: HttpTransport, private mayStart: () => boolean) {
+  constructor(private inner: HttpTransport, private mayStart: () => boolean, private elapsed:()=>number=Date.now) {
     const get = inner.get, stream = inner.stream;
     if (get) this.get = (url, headers) => this.issue(() => get.call(inner, url, headers));
     if (stream) this.stream = (url, headers, body, onChunk, onStatus) =>
-      this.issue(() => stream.call(inner, url, headers, body, onChunk, onStatus));
+      this.issue(touch => stream.call(inner,url,headers,body,
+        part=>touch()?onChunk(part):false,code=>{if(touch())onStatus?.(code);}),300000);
   }
   get inFlight(): boolean { return this.pending > 0; }
   post(url: string, headers: Record<string,string>, body: string): Promise<string> {
     return this.issue(() => this.inner.post(url, headers, body));
   }
   cancel(): void { this.inner.cancel(); }
-  private async issue<T>(request: () => Promise<T>): Promise<T> {
+  private async issue<T>(request: (touch:()=>boolean) => Promise<T>, idleMs=60000): Promise<T> {
     if (!this.mayStart()) throw Error('助手在后台，未发起新的模型请求');
     this.pending++;
-    try { return await request(); } finally { this.pending--; }
+    // NetworkKit owns the live timer. During OS suspension a late callback can
+    // precede that timer, so check the very same idle deadline on every wake.
+    let last=this.elapsed(),closed=false;
+    let rejectExpired:(reason:Error)=>void=()=>{};
+    const timeout=new Promise<never>((_,reject)=>{rejectExpired=reject;});
+    const expire=():boolean=>{
+      if(closed)return true;
+      if(this.elapsed()-last<idleMs)return false;
+      closed=true;
+      rejectExpired(modelNetworkFailure(2300028));
+      this.inner.cancel();
+      return true;
+    };
+    this.expire=expire;
+    const touch=():boolean=>{if(expire())return false;last=this.elapsed();return true;};
+    try{
+      const result=await Promise.race([timeout,request(touch)]);
+      if(expire())throw modelNetworkFailure(2300028);
+      return result;
+    }finally{
+      closed=true;this.pending--;
+      if(this.expire===expire)this.expire=()=>false;
+    }
   }
 }
 
@@ -86,7 +112,7 @@ export class FoundationChatRuntime {
     if ([...this.executions.values()].filter(e => e.activity.active).length >= 2) throw new Error('已有两个会话正在回复，请先等待其中一个完成');
     const conversation=this.chats.get(conversationId);
     if (!conversation) throw new Error('会话不存在');
-    if (!text.trim() || text.length > 8000) throw new Error('请输入消息，最多 8000 字符');
+    if (!text.trim()) throw new Error('请输入消息');
     const profile = this.profiles.document.profiles.find(p => p.id === profileId);
     if (!profile || profile.isEnabled===false || profile.metadata?.find(m=>m.id===model)?.enabled===false || !model.trim() || !modelCatalog(profile.models,profile.model).includes(model)) throw new Error('请先添加服务并选择模型');
     if(!implementedProtocol(profile.protocol))throw Error('鸿蒙版尚未接入此协议');
@@ -119,7 +145,7 @@ export class FoundationChatRuntime {
         if(stopped)throw new Error('CANCELLED');
         const guidance=[project,character,memory?.guidance,this.skills()].filter(Boolean).join('\n\n');
         if(guidance&&snapshot.systemPrompt?.trim())snapshot.systemPrompt=snapshot.systemPrompt.trim()+'\n\n'+guidance;
-        const transport = new LifecycleTextTransport(this.transport(), () => this.foreground);
+        const transport = new LifecycleTextTransport(this.transport(), () => this.foreground,this.clock);
         execution.transport = transport;
         const base=enabled&&this.children?this.children.connect(conversationId,snapshot,this.profiles,
           ()=>new LifecycleTextTransport(this.transport(),()=>this.foreground),
@@ -128,7 +154,7 @@ export class FoundationChatRuntime {
           ]),local):local;
         const tools=enabled&&attachments?.tools?combineChatTools(base?[base,attachments.tools]:[attachments.tools]):base;
         if (stopped) throw new Error('CANCELLED');
-        loop = new AgentLoop(new OpenAIClient({ ...snapshot, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
+        loop = new AgentLoop(new OpenAIClient({ ...snapshot, elapsedClock:this.clock, apiKey, screenshots: false, systemPrompt:snapshot.systemPrompt,sessionId:conversationId,providerId:profileId,contextCompaction:{operationId:activity.id,onSnapshot:async checkpoint=>{if(stopped)throw Error('CANCELLED');const cleanCheckpoint={...checkpoint,messages:checkpoint.messages.map(m=>({...m,content:redactSecrets(m.content,secrets)}))};await this.chats.saveModelCheckpoint(conversationId,activity.id,cleanCheckpoint,()=>{if(stopped)throw Error('CANCELLED');});},onCompaction:event=>{if(stopped)return;activity.phase=event.phase==='started'?'正在整理上下文':event.phase==='completed'?'上下文已整理':'上下文整理失败，保留原历史';this.diagnostics?.record('chat',activity.phase,event.reasonCode||'');this.changed();}} }, transport, tools?.definitions||[]),
           tools?.device||new ChatDevice(), (event: RunEvent) => {
             if (stopped) return;
             if(event.kind==='tool')execution.acceptsSupplement=true;
@@ -145,7 +171,7 @@ export class FoundationChatRuntime {
               execution.acceptsSupplement=false;
               if(stopped||!this.foreground)return '';
               return this.takeSupplement(conversationId,activity.id);
-            },allowedTools: chatToolNames(tools?.definitions||[]), history: context.messages, omittedTurns: context.omittedTurns, journal });
+            },allowedTools: chatToolNames(tools?.definitions||[]), useModelWindow:true,contextTokens:snapshot.contextWindow??undefined,outputTokens:snapshot.maxOutputTokens??undefined,history: context.messages, omittedTurns: context.omittedTurns, journal });
         return loop.run(text);
       }
     }));
@@ -178,6 +204,9 @@ export class FoundationChatRuntime {
   }
   setForeground(value: boolean, continueCurrentText = false): void {
     this.foreground = value;
+    if(value)for(const execution of this.executions.values()){
+      if(execution.activity.active)execution.transport?.checkAfterResume();
+    }
     if (!value) for (const [id, execution] of this.executions) {
       // Only a text request already on the wire may continue. A pending secure-key
       // lookup, a between-request stage or a summary still stops conservatively.

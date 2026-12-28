@@ -26,6 +26,12 @@ export function selectedUsageEntries(summary:LocalUsageSummary,index:number):Usa
 export function selectedUsageEntryKey(entry:UsageChartEntry):string{
   return renderKey('usage-selected:'+entry.day.key,entry.day.totals);
 }
+/** Compose remembers the selected day against the full days list. One changed
+ * day can rescale every bar, even when all other totals are unchanged.
+ * Use only the seven calendar buckets, never model labels or conversation data. */
+export function usageWeekKey(summary:LocalUsageSummary):string{
+  return renderKey('usage-week',summary.days);
+}
 export function hasUsageHistory(summary:LocalUsageSummary):boolean {
   return summary.days.some(day=>day.totals.knownTurns>0||day.totals.unknownTurns>0)||summary.models.length>0;
 }

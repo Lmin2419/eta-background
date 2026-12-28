@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "pang_restore_scope",
-      "value": "上方為來源檔案統計。已刪除的對話、圖片、附件原檔、頭像和上下文快照不會匯入。還原會清除目前的草稿、分身設定和分身紀錄。請先儲存重要資料。"
+      "value": "還原前會自動儲存目前資料。確認後替換本機對話和設定，並清空草稿與分身記錄。只能還原備份裡實際包含的檔案。"
     },
     {
       "name": "pang_export_scope",
-      "value": "只匯出對話文字、工具摘要、專案、模型設定、記憶和角色資料。不含圖片、附件原檔、頭像、上下文快照或分身紀錄。"
+      "value": "備份包括對話、圖片、專案、模型設定、記憶、角色及頭像和文字快照。不含一般文件原件、分身記錄和裝置路徑。"
     },
     {
       "name": "pang_transfer_limits",
-      "value": "檔案上限 8 MB，最多 50 個對話，每個對話最多 200 輪。內容過長或超出本機容量時，匯入會取消。"
+      "value": "安卓備份解密後最大 512 MiB。確認還原前可查看不相容的項目。"
     },
     {
       "name": "pang_backup_body_invalid",
@@ -19,6 +19,70 @@
     {
       "name": "pang_backup_model_incompatible",
       "value": "備份含有不相容的模型設定。請檢查單一模型的請求標頭、重複的模型 ID、思考等級、Vertex AI 和協定覆寫。模型網址必須與服務商使用相同的 HTTPS 來源。"
+    },
+    {
+      "name": "pang_skipped_items",
+      "value": "以下項目不相容，還原時略過。數字為備份中的序號。"
+    },
+    {
+      "name": "pang_skip_provider",
+      "value": "服務商"
+    },
+    {
+      "name": "pang_skip_model",
+      "value": "模型"
+    },
+    {
+      "name": "pang_skip_project",
+      "value": "專案或關聯"
+    },
+    {
+      "name": "pang_skip_conversation",
+      "value": "對話"
+    },
+    {
+      "name": "pang_skip_message",
+      "value": "訊息"
+    },
+    {
+      "name": "pang_skip_attachment",
+      "value": "附件所在訊息"
+    },
+    {
+      "name": "pang_skip_avatar",
+      "value": "角色頭像"
+    },
+    {
+      "name": "pang_skip_checkpoint",
+      "value": "上下文快照"
+    },
+    {
+      "name": "pang_skip_role",
+      "value": "角色或綁定"
+    },
+    {
+      "name": "pang_skip_persona",
+      "value": "使用者設定"
+    },
+    {
+      "name": "pang_skip_memory",
+      "value": "角色記憶"
+    },
+    {
+      "name": "pang_skip_settings",
+      "value": "裝置或分身設定"
+    },
+    {
+      "name": "pang_skip_selection",
+      "value": "目前選擇"
+    },
+    {
+      "name": "pang_skip_revision",
+      "value": "修訂或日誌"
+    },
+    {
+      "name": "pang_restore_children",
+      "value": "分身設定將隨備份還原。還原後如需使用，請在設定中重新啟用分身。"
     }
   ]
 }

@@ -33,6 +33,15 @@ export function previewReplyChunks(body:string):string[] {
     const last=object(messages[messages.length-1]);
     const parts=array(last?.content);
     const part=parts.length===1?object(parts[0]):null;
+    const command=last?.role==='user'?(part?.type==='text'?part.text:last.content):null;
+    if(command==='page-card-47')return [
+      '```html\n<!doctype html><html><head><title>Sample page</title></head>\n',
+      '<body><button onclick="this.textContent=2">1</button></body></html>\n```'
+    ];
+    if(command==='drawing-card-47')return [
+      '```svg\n<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><title>Sample drawing</title>\n',
+      '<circle cx="50" cy="50" r="32" fill="teal"/></svg>\n```'
+    ];
     matches=last?.role==='user' && (last.content===LOCAL_ARTIFACT_FIXTURE_REQUEST ||
       (part?.type==='text' && part.text===LOCAL_ARTIFACT_FIXTURE_REQUEST));
   } catch (_) {}

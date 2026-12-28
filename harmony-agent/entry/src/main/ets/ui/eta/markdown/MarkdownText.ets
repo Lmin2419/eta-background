@@ -3,11 +3,13 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
 import { MarkdownText as MarkdownValue, plainText } from '../../../core/eta/markdown/markdownModel';
-import { RenderSpan, renderSpans } from '../../../core/eta/markdown/markdownRendering';
+import { FormulaSpan,formulaSelection,inlineFormulaSpans } from '../../../core/pang/chat/inlineFormula';
+import { InlineMathSourceRange } from '../../../core/eta/markdown/markdownModel';
+import { RenderSpan } from '../../../core/eta/markdown/markdownRendering';
 import { SmoothTextRevealCoordinator, SmoothTextRevealState, RevealNode } from '../../../core/eta/markdown/smoothTextReveal';
 import { EtaMarkdownFonts as F, EtaMarkdownDefaults as M, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
-import { openEtaLink } from '../../../platform/EtaTextActions';
+import { openEtaLink,copyEtaText } from '../../../platform/EtaTextActions';
 import { CitationHost,parseDocumentCitation } from '../../../core/pang/media/documentCitation';
 import { visibleMarkdownWebLink,currentMarkdownWebLink } from '../../../core/pang/chat/markdownWebLink';
 import { MarkdownWebLinkDialog } from './MarkdownWebLinkDialog';
@@ -35,7 +37,10 @@ export struct MarkdownTextView {
   private linkDialog:CustomDialogController|undefined=undefined;
   private linkGeneration:number=0;
   private onScreen:boolean=false;
-  @State private spans:RenderSpan[]=[];
+  @Prop @Watch('refresh') mathSources:InlineMathSourceRange[]=[];
+  @State private spans:FormulaSpan[]=[];
+  private selectionStart:number=-1;
+  private selectionEnd:number=-1;
   private node:MarkdownRevealNode=new MarkdownRevealNode(()=>this.paint());
   private revealState:SmoothTextRevealState|undefined=undefined;
   aboutToAppear():void {this.onScreen=true;if(this.reveal){this.revealState=new SmoothTextRevealState(this.blockKey,this.reveal);this.revealState.attach(this.node);}this.refresh();}
@@ -47,7 +52,7 @@ export struct MarkdownTextView {
   private paint():void {
     const draw=this.revealState?.drawSnapshot();
     const count=draw?draw.boundaries[Math.min(Math.floor(draw.progress),draw.boundaries.length-1)]:this.value.text.length;
-    this.spans=renderSpans(this.value,count);
+    this.spans=inlineFormulaSpans(this.value,count,this.mathSources);
   }
   private dismissLink(generation:number,close:boolean=true):void{
     if(generation!==this.linkGeneration)return;
@@ -98,7 +103,7 @@ export struct MarkdownTextView {
         Span(span.text).fontSize(span.code?(this.muted?F.Fp12:F.Fp13):this.fontSizeValue)
           .fontWeight(span.bold||this.bold?FontWeight.Bold:this.isLink(span)?FontWeight.Medium:FontWeight.Normal).fontStyle(span.italic?FontStyle.Italic:FontStyle.Normal)
           .fontFamily(this.code||span.code?EtaFontFamilies.Normal:'sans-serif')
-          .fontColor(!span.visible?$r('app.color.eta_transparent'):this.isLink(span)?$r('app.color.miuix_primary'):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
+          .fontColor(!span.visible?$r('app.color.eta_transparent'):this.isLink(span)?$r('app.color.pang_accent'):this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
           .decoration({type:span.strike?TextDecorationType.LineThrough:this.isLink(span)?TextDecorationType.Underline:TextDecorationType.None})
           .textBackgroundStyle({color:span.code&&span.visible?$r('app.color.eta_markdown_inline_code'):$r('app.color.eta_transparent'),radius:S.Dp2})
           .onClick(()=>{this.link(span);})
@@ -106,6 +111,13 @@ export struct MarkdownTextView {
     }.fontSize(this.fontSizeValue).lineHeight(this.lineHeightValue).textAlign(this.textAlignment)
       .constraintSize({minWidth:this.fillTableCell?'100%':undefined,maxWidth:this.fillTableCell?'100%':undefined})
       .fontColor(this.muted?$r('app.color.miuix_on_surface_variant_summary'):$r('app.color.miuix_on_surface'))
+      .onTextSelectionChange((start:number,end:number)=>{this.selectionStart=start;this.selectionEnd=end;})
+      .onCopy((selected:string)=>{
+        if(this.mathSources.length){
+          const original=formulaSelection(this.spans,this.selectionStart,this.selectionEnd,selected);
+          if(original!==selected)void copyEtaText(original).catch(()=>{});
+        }
+      })
       .copyOption(CopyOptions.LocalDevice).wordBreak(this.code?WordBreak.NORMAL:WordBreak.BREAK_WORD)
   }
 }

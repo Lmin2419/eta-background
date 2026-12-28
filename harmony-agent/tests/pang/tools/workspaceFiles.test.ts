@@ -72,3 +72,19 @@ test('reserved memory names, hidden entries, invalid paths and binary data stay 
   for(const row of await files.list())await assert.rejects(()=>files.edit(row));
   await assert.rejects(()=>files.save({name:'b.pdf',text:'x',original:null}));
 });
+
+test('large edits and late matches use the Android byte budget across workspace and chat',async()=>{
+  const f=fixture(),files=f.open(),tools=new WorkspaceTools(f.backend);
+  for(let i=0;i<101;i++)f.data.set('item-'+i+'.md','unrelated');
+  const name='large.txt',text='字'.repeat(150000)+'late match';
+  await files.save({name,text,original:null});
+  const row=(await f.open().list()).find(x=>x.name===name)!;
+  assert.equal((await f.open().edit(row)).text,text);
+  const result=await tools.execute('file_search',{query:'late match'},new RunControl());
+  assert.equal((result.data as {matches:{name:string}[]}).matches[0].name,name);
+  const boundary='😃'.repeat(131072);
+  await tools.execute('file_write',{name,text:boundary},new RunControl());
+  await assert.rejects(()=>files.save({name,text:boundary+'x',original:boundary}));
+  await assert.rejects(()=>tools.execute('file_write',{name,text:boundary+'x'},new RunControl()));
+  assert.equal(f.data.get(name),boundary);
+});

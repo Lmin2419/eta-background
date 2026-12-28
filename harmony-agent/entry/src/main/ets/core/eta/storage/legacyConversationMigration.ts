@@ -27,6 +27,11 @@ function optionalStrings(v: Record<string, unknown>, names: string[]): void { fo
 export function decodeLegacySnapshot(raw: string): ConversationDocument {
   let value: Record<string, unknown>;
   try { value = record(JSON.parse(raw)); } catch (_) { return invalid(); }
+  return validateLegacySnapshot(value);
+}
+/** Also validate a borrowed 0.9 SQL row without serializing a second copy. */
+export function validateLegacySnapshot(input: unknown): ConversationDocument {
+  const value=record(input);
   if (value.version !== 1 || !Array.isArray(value.conversations)) invalid();
   const ids = new Set<string>();
   for (const item of value.conversations) {

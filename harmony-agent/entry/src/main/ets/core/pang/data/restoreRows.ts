@@ -2,12 +2,16 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { localProjectConversationMeta } from '../../eta/presentation/localProjects';
 import { emptyChildDocument } from '../tools/subagents';
+import { ConversationDocument } from '../../conversations';
 import { RestoreRows } from './androidBackup';
 
 export interface RestoreSql {
   begin():void;
   run(sql:string,values:string[]):Promise<void>;
   rows(sql:string):Promise<Map<string,string>>;
+  // Executed on the same connection, before finish. Owns snapshot, replacement
+  // and verification for the Android message / checkpoint / chunk tables.
+  replaceConversations?(doc:ConversationDocument):Promise<void>;
   finish():void;
   abort():void;
 }
@@ -20,36 +24,40 @@ function verify(expected:Map<string,string>,actual:Map<string,string>):void {
 // same transaction. A crash at any point rolls back to the original state.
 export async function swapBackupRows(db:RestoreSql,rows:RestoreRows):Promise<void>{
   const docs=new Map<string,string>(),chats=new Map<string,string>();
-  docs.set('conversation_meta',localProjectConversationMeta(rows.chats));
+  const tables=db.replaceConversations?['documents']:['documents','conversations'];
+  if(!db.replaceConversations)docs.set('conversation_meta',localProjectConversationMeta(rows.chats));
   docs.set('profiles',rows.profiles);
-  docs.set('subagent_sessions',JSON.stringify(emptyChildDocument()));
-  docs.set('eta_memory_md',rows.memory);
+  const children=emptyChildDocument();
+  if(rows.subagents)children.settings={...rows.subagents,enabled:false};
+  docs.set('subagent_sessions',JSON.stringify(children));
+  if(!rows.preserveMemory)docs.set('eta_memory_md',rows.memory);
   docs.set('drafts',JSON.stringify({version:1,messages:[],providers:[]}));
   if(rows.roles!==undefined)docs.set('pang_local_role_library_v1',rows.roles);
-  for(const chat of rows.chats.conversations)chats.set(chat.id,JSON.stringify(chat));
+  if(!db.replaceConversations)for(const chat of rows.chats.conversations)chats.set(chat.id,JSON.stringify(chat));
   const scope=' WHERE id IN ('+Array.from(docs.keys()).map(key=>"'"+key+"'").join(',')+')';
   db.begin();
   try{
-    for(const table of ['documents','conversations']){
+    for(const table of tables){
       const condition=table==='documents'?scope:'';
       await db.run('CREATE TABLE IF NOT EXISTS backup_previous_'+table+' (id TEXT PRIMARY KEY, payload TEXT NOT NULL)',[]);
       await db.run('DELETE FROM backup_previous_'+table,[]);
       await db.run('INSERT INTO backup_previous_'+table+' SELECT id,payload FROM '+table+condition,[]);
       verify(await db.rows('SELECT id,payload FROM '+table+condition),await db.rows('SELECT id,payload FROM backup_previous_'+table));
     }
-    for(const table of ['documents','conversations']){
+    for(const table of tables){
       const expected=table==='documents'?docs:chats;
       await db.run('CREATE TEMP TABLE backup_stage_'+table+' (id TEXT PRIMARY KEY, payload TEXT NOT NULL)',[]);
       for(const [id,payload] of expected)await db.run('INSERT INTO backup_stage_'+table+' VALUES(?,?)',[id,payload]);
       verify(expected,await db.rows('SELECT id,payload FROM backup_stage_'+table));
     }
-    for(const table of ['documents','conversations']){
+    for(const table of tables){
       const condition=table==='documents'?scope:'';
       await db.run('DELETE FROM '+table+condition,[]);
       await db.run('INSERT INTO '+table+' SELECT id,payload FROM backup_stage_'+table,[]);
       verify(table==='documents'?docs:chats,await db.rows('SELECT id,payload FROM '+table+condition));
       await db.run('DROP TABLE backup_stage_'+table,[]);
     }
+    if(db.replaceConversations)await db.replaceConversations(rows.chats);
     db.finish();
   }catch(error){db.abort();throw error;}
 }

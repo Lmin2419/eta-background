@@ -42,3 +42,25 @@ test('two lines cannot claim the same tool name and an unknown name never reache
   assert.throws(()=>combineChatTools([part,part]),/工具重名/);assert.equal(combineChatTools([]),undefined);
   const result=await combineChatTools([part])!.device.execute('unknown',{},undefined as never);assert.equal(result.code,'UNKNOWN_TOOL');
 });
+
+function searchCalls(round:number,query:string,count=1):string{
+  const tool_calls=Array.from({length:count},(_,n)=>({
+    id:'call_'+round+'_'+n,type:'function',function:{name:'web_search',arguments:JSON.stringify({query})}
+  }));
+  return reply({tool_calls},'tool_calls');
+}
+test('a chat can do more than 30 distinct rounds with more than eight authorized calls in a batch',async()=>{
+  let calls=0;
+  const tools=combineChatTools([{definitions:search,device:{invalidate(){},execute:async()=>{calls++;return {ok:true};}}}]);
+  const replies=Array.from({length:31},(_,n)=>searchCalls(n,'city '+n,n===0?9:1));
+  const f=await shell([...replies,reply({content:'完成'})],tools);
+  assert.equal(calls,39);assert.equal(f.turn.status,'completed');assert.equal(f.turn.reply,'完成');
+});
+test('provider request IDs do not hide a repeated batch and a seventh retry cannot execute',async()=>{
+  let calls=0;
+  const tools=combineChatTools([{definitions:search,device:{invalidate(){},execute:async()=>{calls++;return {ok:true};}}}]);
+  const f=await shell(Array.from({length:7},(_,n)=>searchCalls(n,'same')),tools);
+  assert.equal(calls,6);assert.equal(f.turn.status,'failed');
+  assert.match(JSON.stringify(f.bodies[3].messages),/请勿原样重试/);
+  assert.match(JSON.stringify(f.bodies[6].messages),/纯文本总结/);
+});

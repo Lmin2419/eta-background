@@ -28,7 +28,7 @@ export class ConversationRun {
   private clean(text:string):string {return redactSecrets(text,this.request.secrets);}
   capture(text:string,reasoning=false):void {
     if(this.finishing||!this.turnId)return;
-    if(reasoning)this.reasoning=this.clean(text).slice(0,32000);else this.partial=this.clean(text).slice(0,32000);
+    if(reasoning)this.reasoning=this.clean(text);else this.partial=this.clean(text);
     if(this.checkpointTimer===undefined)this.checkpointTimer=setTimeout(()=>{this.checkpointTimer=undefined;this.checkpoint();},750);
   }
   private checkpoint():void {
@@ -46,7 +46,7 @@ export class ConversationRun {
     let turnId='',partial='';
     try {
       if(this.cancelled) throw new Error('CANCELLED');
-      const begun=await this.repository.begin(this.request.conversationId,this.clean(this.request.text),this.clean(this.request.modelLabel),this.request.profileId,this.request.mode,this.request.runId,this.request.reviseFromTurnId,this.request.attachments);
+      const begun=await this.repository.begin(this.request.conversationId,this.clean(this.request.text),this.clean(this.request.modelLabel),this.request.profileId,this.request.mode,this.request.runId,this.request.reviseFromTurnId,this.request.attachments,this.request.contextUsageSource?.contextWindow);
       turnId=begun.turnId;this.turnId=turnId;this.request.onAdmitted?.();
       if(this.request.revisionOf)await this.repository.annotate(this.request.conversationId,turnId,{revisionOf:this.request.revisionOf});
       if(this.cancelled) throw new Error('CANCELLED');

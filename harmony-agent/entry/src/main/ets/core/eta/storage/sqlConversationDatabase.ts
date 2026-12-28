@@ -80,6 +80,12 @@ class SqlConversationDao implements MigrationDao {
   putMigrationRecord(key: string, value: string): Promise<void> { return this.run(upsert('migration_records', 'key,value', 'key'), [key, value]); }
   diagnostic(code: string, at: number): Promise<void> { return this.run('INSERT INTO migration_diagnostics(code,at) VALUES(?,?)', [code, at]); }
 }
+/** For an app-owned restore transaction which includes non-conversation tables.
+ * The caller is responsible for begin, commit and rollback on this connection. */
+export async function withConversationDao<T>(sql: ConversationSqlConnection, work: (dao: MigrationDao) => Promise<T>): Promise<T> {
+  const dao = new SqlConversationDao(sql);
+  try { return await work(dao); } finally { dao.active = false; }
+}
 export class SqlConversationDatabase implements ConversationDatabase, MigrationDatabase {
   private gate = new SerialGate(); private initialized = false; private poisoned = false;
   constructor(private sql: ConversationSqlConnection) {}

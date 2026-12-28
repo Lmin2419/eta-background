@@ -1,6 +1,7 @@
 // Ported from ConversationPaneSections.kt, ConversationPanePanel.kt and PangDrawer.kt
 // @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { EtaMessageDefaults } from '../../eta/tokens';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../eta/conversationDrawer';
 
 export interface PangConversationPaneSection {
@@ -52,4 +53,23 @@ export function projectPangSidebar(groups:ConversationDrawerGroup[]):PangSidebar
   const visible=rows.filter(row=>row.isArchived!==true).sort(newestFirst);
   return {pinned:visible.filter(row=>row.isPinned),recent:visible.filter(row=>!row.isPinned).slice(0,RECENT_ROWS),
     archiveCount:rows.filter(row=>row.isArchived===true).length};
+}
+
+/** Retain complete search and archive counts, but instantiate only the pages
+ * reached by the user. A page boundary inside a date group must not repeat
+ * its heading, or change older ListItem keys when the next page is appended. */
+export function historyPage(source:PangConversationPaneProjection,pages:number):PangConversationPaneProjection{
+  const size=EtaMessageDefaults.PageSize;
+  let remaining=Math.max(1,Number.isSafeInteger(pages)?pages:1)*size;
+  const sections:PangConversationPaneSection[]=[];
+  for(const section of source.sections){
+    for(let offset=0;offset<section.items.length;){
+      if(!remaining)return {sections,archiveCount:source.archiveCount,showArchiveEntry:false};
+      const items=section.items.slice(offset,offset+(remaining%size||size));
+      const header=!offset&&section.header?{...section.header,items}:null;
+      sections.push({key:JSON.stringify([section.key,offset]),header,items});
+      remaining-=items.length;offset+=items.length;
+    }
+  }
+  return {sections,archiveCount:source.archiveCount,showArchiveEntry:source.showArchiveEntry};
 }

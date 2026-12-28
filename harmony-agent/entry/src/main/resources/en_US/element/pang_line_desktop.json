@@ -13,6 +13,70 @@
       "value": "Allow %1$s?"
     },
     {
+      "name": "desktop_changes_binary",
+      "value": "Binary file, not shown"
+    },
+    {
+      "name": "desktop_changes_coarse",
+      "value": "The comparison timed out, so the whole file is shown as replaced."
+    },
+    {
+      "name": "desktop_changes_failed",
+      "value": "Couldn’t load this file’s changes"
+    },
+    {
+      "name": "desktop_changes_fallback",
+      "value": "The computer no longer has this turn’s full comparison. Showing what the file tools changed."
+    },
+    {
+      "name": "desktop_changes_more",
+      "value": "%1$d more files"
+    },
+    {
+      "name": "desktop_changes_oversized",
+      "value": "File too large to show"
+    },
+    {
+      "name": "desktop_context_breakdown_missing",
+      "value": "The breakdown appears after the next reply."
+    },
+    {
+      "name": "desktop_context_free",
+      "value": "Free"
+    },
+    {
+      "name": "desktop_context_messages",
+      "value": "Messages"
+    },
+    {
+      "name": "desktop_context_note",
+      "value": "Counts come from the computer and are estimates; compacting the conversation frees room."
+    },
+    {
+      "name": "desktop_context_session_total",
+      "value": "Whole conversation"
+    },
+    {
+      "name": "desktop_context_system",
+      "value": "System prompt"
+    },
+    {
+      "name": "desktop_context_title",
+      "value": "Context Usage"
+    },
+    {
+      "name": "desktop_context_tools",
+      "value": "Tool definitions"
+    },
+    {
+      "name": "desktop_context_used_of",
+      "value": "%1$s of %2$s (%3$d%%)"
+    },
+    {
+      "name": "desktop_diff_truncated",
+      "value": "Too many changes; showing part of them"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Incorrect token (HTTP %1$d)"
     },
@@ -33,16 +97,156 @@
       "value": "The computer didn't respond in time"
     },
     {
+      "name": "desktop_error_conflict",
+      "value": "It was changed on the computer in the meantime. Reload and try again."
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "The computer plugin is too old for this. Update dsh-bridge and restart DSH."
+    },
+    {
+      "name": "desktop_exit_code",
+      "value": "Exit %1$d"
+    },
+    {
+      "name": "desktop_exit_signal",
+      "value": "Killed by %1$s"
+    },
+    {
+      "name": "desktop_files_back",
+      "value": "Back to files"
+    },
+    {
+      "name": "desktop_files_binary",
+      "value": "This isn't a text file and can't be previewed here. Open it on the computer."
+    },
+    {
+      "name": "desktop_files_empty",
+      "value": "This folder is empty."
+    },
+    {
+      "name": "desktop_files_empty_file",
+      "value": "(empty file)"
+    },
+    {
+      "name": "desktop_files_more_lines",
+      "value": "Load more"
+    },
+    {
+      "name": "desktop_files_more_matches",
+      "value": "More matches; type more to narrow it down."
+    },
+    {
+      "name": "desktop_files_no_match",
+      "value": "No matching files."
+    },
+    {
+      "name": "desktop_files_pdf_page",
+      "value": "Page %1$d"
+    },
+    {
+      "name": "desktop_files_root",
+      "value": "Workspace"
+    },
+    {
+      "name": "desktop_files_search",
+      "value": "Search file names"
+    },
+    {
+      "name": "desktop_files_title",
+      "value": "Files"
+    },
+    {
+      "name": "desktop_files_too_large",
+      "value": "Files are too large: send up to about 10 MB at a time"
+    },
+    {
+      "name": "desktop_files_truncated",
+      "value": "Only the first 1000 items are shown."
+    },
+    {
+      "name": "desktop_files_up",
+      "value": "Up one folder"
     },
     {
       "name": "desktop_forget",
       "value": "Forget this computer"
     },
     {
+      "name": "desktop_full_result",
+      "value": "Show full output"
+    },
+    {
+      "name": "desktop_full_result_failed",
+      "value": "Couldn’t load the full output"
+    },
+    {
       "name": "desktop_full_result_title",
       "value": "Full output"
+    },
+    {
+      "name": "desktop_goal_active",
+      "value": "In progress"
+    },
+    {
+      "name": "desktop_goal_blocked",
+      "value": "Stuck"
+    },
+    {
+      "name": "desktop_goal_clear",
+      "value": "Clear goal"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_body",
+      "value": "The agent stops continuing on its own. The conversation stays."
+    },
+    {
+      "name": "desktop_goal_clear_confirm_title",
+      "value": "Clear this goal?"
+    },
+    {
+      "name": "desktop_goal_complete",
+      "value": "Done"
+    },
+    {
+      "name": "desktop_goal_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "desktop_goal_hint",
+      "value": "What should be done"
+    },
+    {
+      "name": "desktop_goal_mark_complete",
+      "value": "Mark done"
+    },
+    {
+      "name": "desktop_goal_pause",
+      "value": "Pause"
+    },
+    {
+      "name": "desktop_goal_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "desktop_goal_resume",
+      "value": "Resume"
+    },
+    {
+      "name": "desktop_goal_rounds",
+      "value": "Round %1$d of %2$d"
+    },
+    {
+      "name": "desktop_goal_set",
+      "value": "Set goal"
+    },
+    {
+      "name": "desktop_goal_summary",
+      "value": "With a goal, the agent keeps working round after round until it is done."
+    },
+    {
+      "name": "desktop_goal_title",
+      "value": "Goal"
     },
     {
       "name": "desktop_idle_hint",
@@ -51,6 +255,82 @@
     {
       "name": "desktop_image",
       "value": "Image"
+    },
+    {
+      "name": "desktop_job_completed",
+      "value": "Finished"
+    },
+    {
+      "name": "desktop_job_exit",
+      "value": "Finished, exit code %1$d"
+    },
+    {
+      "name": "desktop_job_failed",
+      "value": "Failed"
+    },
+    {
+      "name": "desktop_job_killed",
+      "value": "Stopped"
+    },
+    {
+      "name": "desktop_job_output_empty",
+      "value": "No output yet"
+    },
+    {
+      "name": "desktop_job_output_gap",
+      "value": "… earlier output omitted"
+    },
+    {
+      "name": "desktop_job_running",
+      "value": "Running"
+    },
+    {
+      "name": "desktop_job_stopping",
+      "value": "Stopping"
+    },
+    {
+      "name": "desktop_jobs_empty",
+      "value": "No background jobs"
+    },
+    {
+      "name": "desktop_jobs_title",
+      "value": "Background jobs"
+    },
+    {
+      "name": "desktop_ledger_empty",
+      "value": "No finished rounds yet."
+    },
+    {
+      "name": "desktop_ledger_hit",
+      "value": "%1$d%% cached"
+    },
+    {
+      "name": "desktop_ledger_input",
+      "value": "input %1$s"
+    },
+    {
+      "name": "desktop_ledger_scheduled",
+      "value": "Scheduled"
+    },
+    {
+      "name": "desktop_ledger_title",
+      "value": "Timing"
+    },
+    {
+      "name": "desktop_ledger_total_time",
+      "value": "Total %1$s"
+    },
+    {
+      "name": "desktop_ledger_turn",
+      "value": "Round %1$d"
+    },
+    {
+      "name": "desktop_ledger_unfinished",
+      "value": "Not finished"
+    },
+    {
+      "name": "desktop_ledger_wall",
+      "value": "took %1$s"
     },
     {
       "name": "desktop_link_connected",
@@ -65,6 +345,14 @@
       "value": "Loading from the computer…"
     },
     {
+      "name": "desktop_mark_read",
+      "value": "Mark as read"
+    },
+    {
+      "name": "desktop_mark_unread",
+      "value": "Mark as unread"
+    },
+    {
       "name": "desktop_new_session",
       "value": "New session"
     },
@@ -75,6 +363,10 @@
     {
       "name": "desktop_offline_hint",
       "value": "Offline, showing the last synced content"
+    },
+    {
+      "name": "desktop_omitted",
+      "value": "%1$d characters omitted"
     },
     {
       "name": "desktop_pair",
@@ -93,12 +385,316 @@
       "value": "Not a valid pairing code"
     },
     {
+      "name": "desktop_permission_dialog_summary",
+      "value": "What the agent on the computer may do without asking you first."
+    },
+    {
+      "name": "desktop_permission_full_confirm",
+      "value": "Switch"
+    },
+    {
+      "name": "desktop_permission_full_confirm_body",
+      "value": "The agent will run commands and change any file on the computer without asking you. Only turn this on for a task you trust."
+    },
+    {
+      "name": "desktop_permission_full_confirm_title",
+      "value": "Switch to full access?"
+    },
+    {
+      "name": "desktop_permission_title",
+      "value": "Permissions"
+    },
+    {
+      "name": "desktop_permission_unavailable",
+      "value": "This computer has no permission presets to switch."
+    },
+    {
+      "name": "desktop_plan_mode",
+      "value": "Plan mode"
+    },
+    {
+      "name": "desktop_plan_mode_summary",
+      "value": "Discuss and plan first; nothing changes until you approve"
+    },
+    {
+      "name": "desktop_plan_pending",
+      "value": "Applies from the next step"
+    },
+    {
+      "name": "desktop_preview_too_large",
+      "value": "The file is too large to preview here. Open it on the computer."
+    },
+    {
+      "name": "desktop_refresh",
+      "value": "Refresh"
+    },
+    {
       "name": "desktop_retry",
       "value": "Retry"
     },
     {
       "name": "desktop_running",
       "value": "Running"
+    },
+    {
+      "name": "desktop_schedule_busy",
+      "value": "This task is still running. Try again when it finishes."
+    },
+    {
+      "name": "desktop_schedule_cron_hint",
+      "value": "Five fields: minute hour day month weekday, in this phone's time zone."
+    },
+    {
+      "name": "desktop_schedule_cwd",
+      "value": "Workspace"
+    },
+    {
+      "name": "desktop_schedule_delete_body",
+      "value": "It stops running on the computer. Conversations it already started are kept."
+    },
+    {
+      "name": "desktop_schedule_delete_title",
+      "value": "Delete this task?"
+    },
+    {
+      "name": "desktop_schedule_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "desktop_schedule_empty_summary",
+      "value": "The computer sends the prompt at the time you set, into a conversation of your choice. It runs while DSH is open."
+    },
+    {
+      "name": "desktop_schedule_entry_count",
+      "value": "%1$d active"
+    },
+    {
+      "name": "desktop_schedule_entry_empty",
+      "value": "None yet. Tap to add one"
+    },
+    {
+      "name": "desktop_schedule_entry_next",
+      "value": "%1$d active · next %2$s"
+    },
+    {
+      "name": "desktop_schedule_entry_summary",
+      "value": "Tasks the computer runs on a schedule"
+    },
+    {
+      "name": "desktop_schedule_field_cron",
+      "value": "Cron expression"
+    },
+    {
+      "name": "desktop_schedule_field_every",
+      "value": "Every"
+    },
+    {
+      "name": "desktop_schedule_field_prompt",
+      "value": "What to send"
+    },
+    {
+      "name": "desktop_schedule_field_title",
+      "value": "Name"
+    },
+    {
+      "name": "desktop_schedule_group_active",
+      "value": "Active"
+    },
+    {
+      "name": "desktop_schedule_group_ended",
+      "value": "Finished"
+    },
+    {
+      "name": "desktop_schedule_group_paused",
+      "value": "Paused"
+    },
+    {
+      "name": "desktop_schedule_history",
+      "value": "History"
+    },
+    {
+      "name": "desktop_schedule_history_empty",
+      "value": "It hasn't run yet."
+    },
+    {
+      "name": "desktop_schedule_history_pruned",
+      "value": "Older runs have been cleared on the computer."
+    },
+    {
+      "name": "desktop_schedule_keep_timing",
+      "value": "Keeps its current schedule (%1$s). Pick a kind above to change it."
+    },
+    {
+      "name": "desktop_schedule_kind_cron",
+      "value": "Cron"
+    },
+    {
+      "name": "desktop_schedule_kind_daily",
+      "value": "Daily"
+    },
+    {
+      "name": "desktop_schedule_kind_every",
+      "value": "Interval"
+    },
+    {
+      "name": "desktop_schedule_kind_once",
+      "value": "Once"
+    },
+    {
+      "name": "desktop_schedule_kind_weekly",
+      "value": "Weekly"
+    },
+    {
+      "name": "desktop_schedule_last",
+      "value": "Last %1$s"
+    },
+    {
+      "name": "desktop_schedule_new",
+      "value": "New task"
+    },
+    {
+      "name": "desktop_schedule_next",
+      "value": "Next %1$s"
+    },
+    {
+      "name": "desktop_schedule_no_sessions",
+      "value": "No conversations to pick from."
+    },
+    {
+      "name": "desktop_schedule_offline",
+      "value": "Not connected to the computer"
+    },
+    {
+      "name": "desktop_schedule_open_session",
+      "value": "Open the conversation"
+    },
+    {
+      "name": "desktop_schedule_pause",
+      "value": "Pause"
+    },
+    {
+      "name": "desktop_schedule_problem_cron",
+      "value": "A cron expression has five fields."
+    },
+    {
+      "name": "desktop_schedule_problem_date",
+      "value": "Enter the date as yyyy-MM-dd."
+    },
+    {
+      "name": "desktop_schedule_problem_interval",
+      "value": "Enter a whole number for the interval."
+    },
+    {
+      "name": "desktop_schedule_problem_past",
+      "value": "That time has already passed."
+    },
+    {
+      "name": "desktop_schedule_problem_prompt",
+      "value": "Write what to send."
+    },
+    {
+      "name": "desktop_schedule_problem_session",
+      "value": "Pick a conversation."
+    },
+    {
+      "name": "desktop_schedule_problem_time",
+      "value": "Enter the time as HH:mm, for example 09:30."
+    },
+    {
+      "name": "desktop_schedule_problem_title",
+      "value": "Give it a name."
+    },
+    {
+      "name": "desktop_schedule_problem_weekdays",
+      "value": "Pick at least one day."
+    },
+    {
+      "name": "desktop_schedule_reminders_fixed",
+      "value": "The reminder keeps going to the conversation it was made in."
+    },
+    {
+      "name": "desktop_schedule_reminders_note",
+      "value": "Your computer runs DSH 0.2.1, where a scheduled task is a reminder sent into one existing conversation. It can't be paused or run now; update DSH to 0.2.2 or later for that."
+    },
+    {
+      "name": "desktop_schedule_resume",
+      "value": "Resume"
+    },
+    {
+      "name": "desktop_schedule_rule_cron",
+      "value": "Cron %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_custom",
+      "value": "Custom schedule"
+    },
+    {
+      "name": "desktop_schedule_rule_daily",
+      "value": "Every day %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_once",
+      "value": "Once"
+    },
+    {
+      "name": "desktop_schedule_rule_weekly",
+      "value": "%1$s %2$s"
+    },
+    {
+      "name": "desktop_schedule_run_now",
+      "value": "Run now"
+    },
+    {
+      "name": "desktop_schedule_running",
+      "value": "Running now"
+    },
+    {
+      "name": "desktop_schedule_target_new",
+      "value": "New each time"
+    },
+    {
+      "name": "desktop_schedule_target_new_once",
+      "value": "New conversation"
+    },
+    {
+      "name": "desktop_schedule_target_session",
+      "value": "Existing conversation"
+    },
+    {
+      "name": "desktop_schedule_target_session_named",
+      "value": "Conversation “%1$s”"
+    },
+    {
+      "name": "desktop_schedule_title",
+      "value": "Scheduled tasks"
+    },
+    {
+      "name": "desktop_schedule_unit_days",
+      "value": "days"
+    },
+    {
+      "name": "desktop_schedule_unit_hours",
+      "value": "h"
+    },
+    {
+      "name": "desktop_schedule_unit_minutes",
+      "value": "min"
+    },
+    {
+      "name": "desktop_schedule_unsupported",
+      "value": "The plugin on the computer can't manage scheduled tasks yet"
+    },
+    {
+      "name": "desktop_schedule_when",
+      "value": "When"
+    },
+    {
+      "name": "desktop_schedule_where",
+      "value": "Send to"
+    },
+    {
+      "name": "desktop_session_settings",
+      "value": "Session settings"
     },
     {
       "name": "desktop_state_connected",
@@ -111,6 +707,86 @@
     {
       "name": "desktop_state_refused",
       "value": "Refused: %1$s"
+    },
+    {
+      "name": "desktop_stats_cache_read",
+      "value": "Cache read"
+    },
+    {
+      "name": "desktop_stats_cache_write",
+      "value": "Cache write"
+    },
+    {
+      "name": "desktop_stats_context",
+      "value": "Context in use"
+    },
+    {
+      "name": "desktop_stats_counts",
+      "value": "%1$d turns · %2$d steps"
+    },
+    {
+      "name": "desktop_stats_input",
+      "value": "Uncached input"
+    },
+    {
+      "name": "desktop_stats_llm",
+      "value": "Model time"
+    },
+    {
+      "name": "desktop_stats_output",
+      "value": "Output"
+    },
+    {
+      "name": "desktop_stats_tool",
+      "value": "Tool time"
+    },
+    {
+      "name": "desktop_stats_tps",
+      "value": "Output speed"
+    },
+    {
+      "name": "desktop_stats_ttft",
+      "value": "Avg time to first token"
+    },
+    {
+      "name": "desktop_team_blocked",
+      "value": "waiting on %1$s"
+    },
+    {
+      "name": "desktop_team_completed",
+      "value": "Done"
+    },
+    {
+      "name": "desktop_team_empty",
+      "value": "The team hasn't created any tasks yet."
+    },
+    {
+      "name": "desktop_team_enable",
+      "value": "Teamwork"
+    },
+    {
+      "name": "desktop_team_enable_summary",
+      "value": "Split work between teammates so they can work in parallel."
+    },
+    {
+      "name": "desktop_team_in_progress",
+      "value": "In progress"
+    },
+    {
+      "name": "desktop_team_off_summary",
+      "value": "Teamwork is off for this conversation."
+    },
+    {
+      "name": "desktop_team_owner",
+      "value": "by %1$s"
+    },
+    {
+      "name": "desktop_team_pending",
+      "value": "To do"
+    },
+    {
+      "name": "desktop_team_title",
+      "value": "Team Board"
     },
     {
       "name": "desktop_working_hint",

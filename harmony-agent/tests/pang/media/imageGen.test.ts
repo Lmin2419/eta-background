@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {AddressInfo} from 'node:net';
-import {ImageStudio, ImagePort, IMAGE_PRESETS, preset, imageRequest, imageResults, validImageDownload} from '../../../entry/src/main/ets/core/pang/media/imageGen';
+import {ImageStudio, ImagePort, IMAGE_PRESETS, preset, imageRequest, imageResults, validImageDownload, referenceLimit} from '../../../entry/src/main/ets/core/pang/media/imageGen';
 import {FoundationController} from '../../../entry/src/main/ets/core/foundation/controller';
 import {ConversationRepository} from '../../../entry/src/main/ets/core/conversations';
 import {ProfileRepository} from '../../../entry/src/main/ets/core/profiles';
@@ -101,4 +101,75 @@ test('real home controller to generate_image over a loopback HTTP service, durab
  assert.equal(c.openLinePage('ImageGenGallery'),true);assert.equal(await reopened.export(item.id),true);
  await reopened.remove([item.id]);assert.equal(f.byId.size,0);
  const after=f.open();await after.load();assert.deepEqual(after.snapshot().gallery,[]);
+});
+
+test('GeneratedImageStore remains browsable beyond 200 files and reopens older records beyond the 500-row Android index',async()=>{
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ f.port.request=async()=>JSON.stringify({data:Array.from({length:4},()=>({b64_json:png}))});
+ let first='';
+ for(let i=0;i<126;i++){
+  const made=await studio.generate({prompt:'tile '+i,count:4},'owner','turn'+i);
+  assert.equal(made.length,4);
+  if(i===0)first=made[0].id;
+ }
+ const long='绘'.repeat(4001);
+ f.port.request=async wire=>{
+  assert.equal(wire.body.prompt,long);
+  return JSON.stringify({data:[{b64_json:png}]});
+ };
+ const [latest]=await studio.generate({prompt:long},'owner','last');
+ assert.equal(latest.prompt,long.slice(0,1200));
+ await assert.rejects(studio.generate({prompt:'count',count:5}));
+ assert.equal(JSON.parse(f.docs.raw).gallery.length,500);
+ assert.doesNotMatch(f.docs.raw,/file:\/\/|image-secret/);
+ const cold=f.open();await cold.load();
+ const rows=cold.snapshot().gallery;
+ assert.equal(rows.length,505);assert.equal(rows[0].id,latest.id);assert.equal(rows.at(-1)?.id,first);
+ assert.equal(await cold.export(first),true);
+ await cold.remove([first,latest.id]);
+ const reopened=f.open();await reopened.load();
+ assert.equal(reopened.snapshot().gallery.length,503);
+ assert.equal(f.byId.has(first),false);assert.equal(f.byId.has(latest.id),false);
+ assert.equal(f.byId.size,503);
+});
+
+test('reference limits and multi-image requests match the Android capability for each image provider',()=>{
+ const request={prompt:'two local images',ratio:'auto',resolution:'1K',count:1,reference:''};
+ const refs=['data:image/png;base64,'+png,'data:image/jpeg;base64,QUJD'];
+ assert.deepEqual(IMAGE_PRESETS.map((_,n)=>referenceLimit(preset(n))),[14,8,5,10,3,0]);
+ assert.equal(referenceLimit({...preset(0),model:'gemini-2.5-flash-image'}),3);
+ assert.equal(referenceLimit({...preset(0),model:'gemini-3.1-flash-lite'}),1);
+ assert.equal(referenceLimit({...preset(3),model:'seedream-4-5'}),14);
+ assert.equal(referenceLimit({...preset(5),model:'Qwen-Image-Edit'}),1);
+ assert.deepEqual(imageRequest(preset(0),'k',request,refs).body.input,[
+  {type:'text',text:request.prompt},{type:'image',mime_type:'image/png',data:png},{type:'image',mime_type:'image/jpeg',data:'QUJD'}]);
+ assert.deepEqual(imageRequest(preset(1),'k',request,refs).edits,refs);
+ assert.deepEqual(imageRequest(preset(2),'k',request,refs).body.images,refs.map(url=>({url,type:'image_url'})));
+ assert.deepEqual(imageRequest(preset(3),'k',request,refs).body.image,refs);
+ assert.deepEqual(imageRequest(preset(4),'k',request,refs).body.input,{messages:[{role:'user',content:[
+  {image:refs[0]},{image:refs[1]},{text:request.prompt}]}]});
+ assert.throws(()=>imageRequest(preset(5),'k',request,refs));
+ assert.throws(()=>imageRequest(preset(4),'k',request,refs.concat(refs)));
+ assert.deepEqual(imageResults(JSON.stringify({steps:[...Array.from({length:35},()=>({thought:true})),{output_image:{b64_json:png}}]})),[png]);
+});
+
+test('multi-reference edits only read private aliases from the current chat, including after reopening',async()=>{
+ const f=fixture(),studio=f.open();await studio.load();await studio.save(openai);
+ const [mine]=await studio.generate({prompt:'mine'},'a','first');
+ const [other]=await studio.generate({prompt:'other'},'b','first');
+ const reopened=f.open();await reopened.load();
+ let hits=0,reads=0;
+ const user=async()=>{reads++;return 'data:image/png;base64,'+png;};
+ f.port.request=async wire=>{
+  hits++;assert.deepEqual(wire.edits,['data:image/png;base64,'+png,'data:image/png;base64,'+png]);
+  return JSON.stringify({data:[{b64_json:png}]});
+ };
+ for(const ref of [other.id,'file:///private/image.png','https://example.org/a.png','unknown']){
+  await assert.rejects(reopened.generate({prompt:'edit',reference_images:['latest_user_image',ref]},'a','second',user));
+ }
+ assert.equal(hits,0);assert.equal(reads,0);
+ await reopened.generate({prompt:'edit',reference_images:['latest_user_image',mine.id]},'a','second',user);
+ assert.equal(hits,1);assert.equal(reads,1);
+ await assert.rejects(reopened.generate({prompt:'edit',reference_images:Array(9).fill(mine.id)},'a','third'));
+ assert.equal(hits,1);
 });

@@ -40,8 +40,9 @@ test('invalid existing document fails closed and no overwrite, bounds, collision
  const f=fixture();
  assert.equal(validLocalRoleDraft({name:'',description:''}),false);
  assert.equal(validLocalRoleDraft({name:'x',description:'\u0000'}),false);
- assert.equal(validLocalRoleDraft({name:'x'.repeat(81),description:''}),false);
- assert.equal(validLocalRoleDraft({name:'x',description:'x'.repeat(2001)}),false);
+ // 安卓不限角色名 80 字、说明 2000 字；这里只留一个防误写的名字上限。
+ assert.equal(validLocalRoleDraft({name:'x'.repeat(81),description:'x'.repeat(2001)}),true);
+ assert.equal(validLocalRoleDraft({name:'x'.repeat(513),description:''}),false);
  await assert.rejects(f.repo.save({name:'',description:''},null));assert.equal(f.writes(),0);
  const repo=new PangLocalRoleRepository(f.storage,()=> 'fixed');
  await repo.save({name:'First',description:''},null);
@@ -83,7 +84,7 @@ test('duplicate rejects stale source, invalid name, collisions and write failure
  const raw=f.raw();
  await assert.rejects(f.repo.duplicate(old,'First Copy'));
  await assert.rejects(f.repo.duplicate(current,'First'));
- await assert.rejects(f.repo.duplicate(current,'x'.repeat(81)));
+ await assert.rejects(f.repo.duplicate(current,'x'.repeat(513)));
  const collision=new PangLocalRoleRepository(f.storage,()=>current.id);
  await assert.rejects(collision.duplicate(current,'First Copy'));
  f.fail(true);await assert.rejects(f.repo.duplicate(current,'First Copy'));

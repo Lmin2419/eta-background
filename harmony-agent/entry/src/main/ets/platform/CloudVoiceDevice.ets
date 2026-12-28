@@ -143,7 +143,6 @@ export class CloudVoiceDevice {
       if(!alive())return;
       const text=await this.service.transcribe(engine,account,pcm,network,alive);
       if(!alive())return;
-      if(text.length>8000)throw Error('识别结果过长');
       this.result(text);this.status('','completed');
     }catch(_){if(alive())this.status(this.context.resourceManager.getStringSync($r('app.string.voice_i18n_qwen_asr_failed').id),'failed');}
     finally{pcm.fill(0);if(token===this.generation)this.cancel();}

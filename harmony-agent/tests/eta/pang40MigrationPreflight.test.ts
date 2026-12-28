@@ -39,7 +39,7 @@ test('invalid selection and malformed source do not silently become another conv
   assert.equal(assessLegacyShellProjection(JSON.stringify({...synthetic(),selectedId:'missing'})),'invalid_source');
   assert.equal(assessLegacyShellProjection(JSON.stringify({...synthetic(),version:2})),'invalid_source');
 });
-test('actual synthetic old SQL snapshot with long Unicode is rejected by current shell but normalized candidate retains it and untouched source',async t=>{
+test('long Unicode replies beyond the old 32000 limit are accepted by the shell, migrate verified and leave the source untouched',async t=>{
   const oldSql=new SqliteConversationConnection(':memory:'),newSql=new SqliteConversationConnection(':memory:');
   t.after(()=>{oldSql.close();newSql.close();});
   const old=synthetic();const long='编造正文👩🏽‍💻\n'.repeat(8000);
@@ -50,7 +50,7 @@ test('actual synthetic old SQL snapshot with long Unicode is rejected by current
   await oldSql.execute('INSERT INTO documents(id,payload) VALUES(?,?)',['conversation_meta',JSON.stringify({version:1,selectedId:old.selectedId})]);
   await oldSql.execute('INSERT INTO conversations(id,payload) VALUES(?,?)',['fixture',JSON.stringify(old.conversations[0])]);
   const source=new SqlLegacySnapshotSource(oldSql),before=await source.read();
-  assert.equal(assessLegacyShellProjection(before.document),'current_shell_rejects');
+  assert.equal(assessLegacyShellProjection(before.document),'compatible_snapshot');
   const target=new SqlConversationDatabase(newSql);
   const migration=new LegacyConversationMigration(target,source,hash,{resolve:()=>null},()=>123);
   assert.equal((await migration.run()).status,'verified');

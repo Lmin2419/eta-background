@@ -1,7 +1,7 @@
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
-import { WorkspaceBackend, WorkspaceFile, safeWorkspaceName } from '../core/workspace';
+import { WORKSPACE_EDIT_BYTES,WorkspaceBackend, WorkspaceFile, safeWorkspaceName } from '../core/workspace';
 import { BackupFile, crc32, decodeBase64 } from '../core/backup';
 import { ContentPart } from '../core/types';
 
@@ -25,12 +25,11 @@ export class WorkspaceStore implements WorkspaceBackend {
     }
     return files.sort((a:WorkspaceFile,b:WorkspaceFile):number=>b.modifiedAt-a.modifiedAt);
   }
-  async read(name:string):Promise<string>{const path=this.path(name);if(fs.statSync(path).size>400000)throw new Error('文件超过文本读取上限，请缩小内容');if(/\.(png|jpg|jpeg|webp|gif|pdf|zip)$/i.test(name))throw new Error('这是二进制附件，请通过附件预览或对应工具读取');return fs.readTextSync(path);}
+  async read(name:string):Promise<string>{const path=this.path(name);if(fs.statSync(path).size>WORKSPACE_EDIT_BYTES)throw new Error('文件超过文本读取上限，请缩小内容');if(/\.(png|jpg|jpeg|webp|gif|pdf|zip)$/i.test(name))throw new Error('这是二进制附件，请通过附件预览或对应工具读取');return fs.readTextSync(path);}
   async write(name:string,text:string):Promise<void>{
-    const path=this.path(name),files=await this.list();
-    if(files.length>=100&&!fs.accessSync(path))throw new Error('工作区最多 100 个文件');
-    const bytes=new util.TextEncoder().encodeInto(text);if(bytes.byteLength>400000)throw new Error('文本文件超过 400KB');
-    if(files.reduce((sum:number,f:WorkspaceFile):number=>sum+(f.name===name?0:f.size),0)+bytes.byteLength>32_000_000)throw new Error('工作区超过 32MB，请先导出并清理');
+    const path=this.path(name);
+    const bytes=new util.TextEncoder().encodeInto(text);
+    if(bytes.byteLength>WORKSPACE_EDIT_BYTES)throw new Error('文本文件超过 512 KiB');
     const temp=this.root+'/.write-'+util.generateRandomUUID();const fd=fs.openSync(temp,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
     try{let offset=0;while(offset<bytes.length){const n=fs.writeSync(fd.fd,bytes.buffer.slice(offset));if(n<=0)throw new Error('文件写入未完成');offset+=n;}fs.fsyncSync(fd.fd);}finally{fs.closeSync(fd);}
     fs.renameSync(temp,path);
@@ -50,16 +49,28 @@ export class WorkspaceStore implements WorkspaceBackend {
   async importFiles(context:common.UIAbilityContext):Promise<string[]>{
     const document=new picker.DocumentViewPicker(context),uris=await document.select({maxSelectNumber:5});const names:string[]=[];
     for(const uri of uris){
-      const current=await this.list();if(current.length>=100)throw new Error('工作区文件数量已达上限');
+      const current=await this.list();
       const rawName=new fileUri.FileUri(uri).name.replace(/[\\/\x00-\x1f]/g,'_').trim().slice(-72).replace(/^\.+/,'').trim()||'document.txt';
       const name=current.some(f=>f.name===rawName)||/^MEMORY(?:-role-.*)?\.md$/i.test(rawName)
         ?util.generateRandomUUID().slice(0,8)+'-'+rawName:rawName;
       if(fs.accessSync(this.path(name)))throw new Error('文件名冲突');
-      const bytes=this.bytes(uri,4_000_000);
-      if(current.reduce((sum:number,f:WorkspaceFile):number=>sum+f.size,0)+bytes.length>32_000_000)throw new Error('工作区超过 32MB');
-      const temporary=this.root+'/.import-'+util.generateRandomUUID();const file=fs.openSync(temporary,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
-      try{let offset=0;while(offset<bytes.length){const n=fs.writeSync(file.fd,bytes.buffer.slice(offset));if(n<=0)throw new Error('附件导入未完成');offset+=n;}fs.fsyncSync(file.fd);}finally{fs.closeSync(file);}
-      fs.renameSync(temporary,this.path(name));names.push(name);
+      const temporary=this.root+'/.import-'+util.generateRandomUUID();
+      const source=fs.openSync(uri,fs.OpenMode.READ_ONLY);
+      try{
+        const size=fs.statSync(source.fd).size;
+        const file=fs.openSync(temporary,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.TRUNC);
+        try{
+          await fs.copyFile(source.fd,file.fd);
+          fs.fsyncSync(file.fd);
+          if(fs.statSync(file.fd).size!==size)throw new Error('附件导入未完成');
+        }finally{fs.closeSync(file);}
+        if(fs.accessSync(this.path(name)))throw new Error('文件名冲突');
+        fs.renameSync(temporary,this.path(name));
+        names.push(name);
+      }finally{
+        fs.closeSync(source);
+        if(fs.accessSync(temporary))fs.unlinkSync(temporary);
+      }
     }
     return names;
   }

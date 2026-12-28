@@ -1,5 +1,6 @@
 // Harmony port for app/src/main/kotlin/io/github/mangi/eta/agent/mcp/McpHttpClient.kt and data/repository/McpSecretStore.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11). No model tool registration; only user-requested catalog discovery.
+import { McpOAuthClient } from '../core/eta/mcp/mcpOAuth';
 import {http} from '@kit.NetworkKit';
 import {asset} from '@kit.AssetStoreKit';
 import {util} from '@kit.ArkTS';
@@ -27,7 +28,7 @@ class McpAssetSecrets implements SecretStorage {
   }
   async remove(alias:string):Promise<void>{try{await asset.remove(this.query(alias));}catch(error){if((error as BusinessError).code!==24000002)throw new Error('MCP_SECRET_REMOVE_FAILED');}}
 }
-export function createEtaMcpRepository(db:RuntimeDatabase):McpServerRepository{return new McpServerRepository(new DatabaseDocumentStorage(db,'eta_mcp_servers'),new McpAssetSecrets(),()=>util.generateRandomUUID());}
+export function createEtaMcpRepository(db:RuntimeDatabase,oauth?:McpOAuthClient):McpServerRepository{return new McpServerRepository(new DatabaseDocumentStorage(db,'eta_mcp_servers'),new McpAssetSecrets(),()=>util.generateRandomUUID(),oauth);}
 
 export class HarmonyMcpTransport implements McpTransport {
   private request:http.HttpRequest|undefined;

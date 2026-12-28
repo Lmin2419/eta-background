@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/roleplay/RoleplayRunContext.kt
 // and data/model/Character.kt @ bc97071. Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { isChatImage } from '../media/attachmentKeys';
 import { personaMessage } from '../../eta/context/roleplayRequestProjection';
 import { object, string } from '../../eta/protocol/providerTypes';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
@@ -9,6 +10,7 @@ export interface StoryMemory { characterId:string;memoryMd:string; }
 export interface StoryNotebook { persona:StoryPersona; memories:StoryMemory[]; }
 export interface CharacterStory {
   characterId:string;
+  avatarKey?:string;
   characterName:string;
   cardSnapshotJson:string;
   userName:string;
@@ -30,19 +32,21 @@ export function notebook(value:unknown):StoryNotebook{
   const ids=new Set<string>();
   const memories=doc.memories.map(item=>{
     const entry=object(item),id=entry?.characterId;
-    if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(id)||ids.has(id))throw Error('CHARACTER_MEMORY_INVALID');
+    if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(id)||ids.has(id))throw Error('CHARACTER_MEMORY_INVALID');
     ids.add(id);return {characterId:id,memoryMd:validText(entry?.memoryMd)};
   });
   return {persona:persona(doc.persona),memories};
 }
 export function parseStory(value:unknown):CharacterStory{
   const data=object(value);
-  if(!data||typeof data.characterId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(data.characterId)||
-     typeof data.characterName!=='string'||!data.characterName.trim()||data.characterName.length>256)throw Error('CHARACTER_INVALID');
+  if(!data||typeof data.characterId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(data.characterId)||
+     typeof data.characterName!=='string'||!data.characterName.trim()||data.characterName.length>512)throw Error('CHARACTER_INVALID');
   const cardSnapshotJson=validText(data.cardSnapshotJson);
   if(!object(JSON.parse(cardSnapshotJson)))throw Error('CHARACTER_INVALID');
   const user=persona({name:data.userName??'用户',description:data.userDescription??''});
-  return {characterName:data.characterName,characterId:data.characterId,cardSnapshotJson,userName:user.name,userDescription:user.description};
+  const avatar=data.avatarKey;
+  if(avatar!==undefined&&(typeof avatar!=='string'||!isChatImage(avatar)))throw Error('CHARACTER_INVALID');
+  return {...(avatar?{avatarKey:avatar as string}:{}),characterName:data.characterName,characterId:data.characterId,cardSnapshotJson,userName:user.name,userDescription:user.description};
 }
 export function storyGuidance(story:CharacterStory,memory:string):string{
   const data=object(JSON.parse(story.cardSnapshotJson))!;

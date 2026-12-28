@@ -5,7 +5,7 @@ import {object} from '../../eta/protocol/providerTypes';
 /** Only the platform transport may turn a NetworkKit error code into a model failure. */
 export function modelNetworkFailure(code:number):Error {
   if(code===2300028)return new AgentModelFailure('MODEL_TIMEOUT',true,'模型请求等待超时（连接或写入超时，或读取响应等待超过 5 分钟）。');
-  if([2300005,2300006,2300007,2300018,2300052,2300055,2300056].includes(code)){
+  if([2300005,2300006,2300007,2300016,2300018,2300052,2300055,2300056,2300092,2300095,2300096].includes(code)){
     return new AgentModelFailure('MODEL_CONNECTION_FAILED',true,'模型连接中断或暂时无法建立，请检查网络与服务商状态。');
   }
   // TLS and configuration failures are not transient network errors.

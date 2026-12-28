@@ -109,7 +109,7 @@ export struct PangProjectsHubTab {
   @Builder private editor(){
     Text(this.activeId?$r('app.string.project_edit'):$r('app.string.project_create')).fontSize(T.Title2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
     Text($r('app.string.project_name_label')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
-    TextInput({text:this.name,placeholder:$r('app.string.project_name_placeholder')}).fontSize(T.Body).height(48).maxLength(80).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md).id('project-hub-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
+    TextInput({text:this.name,placeholder:$r('app.string.project_name_placeholder')}).fontSize(T.Body).height(48).maxLength(this.activeId?Math.max(20,this.name.length):20).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Md).id('project-hub-name').enabled(!this.busy).onChange((v:string)=>{this.name=v;})
     Text($r('app.string.project_instructions_label')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
     TextArea({text:this.guidance,placeholder:$r('app.string.project_instructions_placeholder')})
       .fontSize(T.Body).constraintSize({minHeight:72,maxHeight:128}).maxLength(16000).backgroundColor($r('app.color.pang_surface'))

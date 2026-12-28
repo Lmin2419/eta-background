@@ -115,7 +115,7 @@ export struct AgentChatBody {
     }
     return {measured:this.viewportHeight>0,firstVisibleItemIndex:this.firstIndex,visibleItems:visible,isScrollInProgress:this.dragging,canScrollForward:!this.atBottom};
   }
-  private configuration():PagingConfiguration {return {entryKeys:this.entries.map(e=>e.key),messageStartIndex:this.start,messageCount:this.chat.messages.length-this.start,hasEarlier:this.earlier,loadState:'Idle',enabled:!this.chat.active,canReleasePages:!this.chat.active&&!this.chat.messageSelection.active,keepBottomAnchored:this.anchored};}
+  private configuration():PagingConfiguration {return {entryKeys:this.entries.map(e=>e.key),messageStartIndex:(this.chat.earlierTurns||0)+this.start,messageCount:this.chat.messages.length-this.start,hasEarlier:this.earlier,loadState:'Idle',enabled:!this.chat.active,canReleasePages:!this.chat.active&&!this.chat.messageSelection.active,keepBottomAnchored:this.anchored};}
   private refresh():void {
     if(!this.mounted)return;
     const switched=this.identity!==this.chat.id;
@@ -124,15 +124,18 @@ export struct AgentChatBody {
     this.lastFollow=this.chat.followBottom;
     if(!switched&&!this.anchored&&this.chat.messages.length>this.lastMessageCount)this.limit+=this.chat.messages.length-this.lastMessageCount;
     this.lastMessageCount=this.chat.messages.length;
-    const page=messagePage(this.chat.messages,this.chat.messages.length,this.limit);this.start=page.startIndex;this.earlier=page.hasEarlierMessages;
+    const page=messagePage(this.chat.messages,this.chat.messages.length,this.limit);this.start=page.startIndex;this.earlier=page.hasEarlierMessages||(this.chat.earlierTurns||0)>0;
     this.entries=toTimelineEntries(page.messages,this.entries);
     const last=this.entries[this.entries.length-1];this.activeWork=last?.kind==='work'&&this.chat.active?last.key:'';
     this.source.setSelection(this.chat.messageSelection);this.source.update(this.entries);this.reportPage(page.startIndex,page.messages);
     const retained=new Set<string>(this.chat.messages.slice(this.start).map(m=>m.id));for(const entry of this.entries)retained.add(entry.key);this.store.retain(retained);
     if(!this.paging)this.paging=new ChatHistoryPagingController(this.configuration(),{
-      loadEarlier:()=>{this.limit+=C.PageSize;this.refresh();},
+      loadEarlier:()=>{
+        if(this.start===0&&(this.chat.earlierTurns||0)>0){this.controller?.pageHistory(this.identity,true);return;}
+        this.limit+=C.PageSize;this.refresh();
+      },
       bottomAnchorChanged:(value:boolean)=>{this.anchored=value;},
-      viewportChanged:(latest:boolean)=>{if(latest&&!this.chat.messageSelection.active&&this.limit>C.PageSize*3){this.limit=C.PageSize;this.refresh();}},
+      viewportChanged:(latest:boolean)=>{if(latest&&!this.chat.messageSelection.active&&this.limit>C.PageSize*3){this.limit=C.PageSize;this.controller?.pageHistory(this.identity,false);this.refresh();}},
       requestScrollToItem:(index:number,offset:number)=>{const id=this.identity;new EtaFrameLoop(this.getUIContext(),()=>{if(this.mounted&&this.identity===id)try{this.scroller.scrollToIndex(index,false,ScrollAlign.START,{extraOffset:LengthMetrics.vp(offset)});}catch(_){}return false;}).start();}
     });
     else this.paging.configure(this.configuration(),this.viewport());

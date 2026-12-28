@@ -18,40 +18,105 @@ function nonce(header:Uint8Array,index:number,last:boolean):Uint8Array {
   iv[11]=last?1:0;
   return iv;
 }
-export async function encryptBackup(plain:Uint8Array,password:string,crypto:BackupCrypto):Promise<Uint8Array>{
-  if(!password||!plain.length)throw Error('INVALID_BACKUP');
-  const count=Math.ceil((plain.length+STREAM)/(SEGMENT-TAG));
-  const out=new Uint8Array(HEADER+STREAM+plain.length+count*TAG);
-  out.set(SIGNATURE);out[8]=1;out.set(await crypto.random(16),9);
-  out[HEADER]=STREAM;out.set(await crypto.random(39),HEADER+1);
-  const key=await crypto.derive(password,out.slice(9,HEADER),out.slice(HEADER+1,HEADER+33),out.slice(0,HEADER));
-  try{
-    let offset=0,start=HEADER+STREAM;
-    for(let index=0;index<count;index++){
-      const end=Math.min(plain.length,offset+SEGMENT-TAG-(index===0?STREAM:0));
-      const sealed=await crypto.segment(key,nonce(out,index,index===count-1),plain.slice(offset,end),true);
-      if(sealed.length!==end-offset+TAG)throw Error('INVALID_BACKUP');
-      out.set(sealed,start);offset=end;start+=sealed.length;
+export const MAX_BACKUP_BYTES=512*1024*1024; // EtaBackupJsonStreams.MAX_BACKUP_BYTES, after decryption
+export interface BackupSource {
+  length:number;
+  read(offset:number,count:number):Promise<Uint8Array>;
+}
+export function encryptedBackupSize(plain:number):number{
+  return plain+HEADER+STREAM+Math.ceil((plain+STREAM)/(SEGMENT-TAG))*TAG;
+}
+async function exact(source:BackupSource,offset:number,size:number):Promise<Uint8Array>{
+  const bytes=await source.read(offset,size);
+  if(bytes.length!==size)throw Error('BACKUP_READ');
+  return bytes;
+}
+
+/** A chunk may be used only for private staging. The caller must discard its
+ * stage on any error, including a missing or invalid final authentication tag. */
+export async function readBackup(source:BackupSource,password:string,crypto:BackupCrypto,
+    consume:(chunk:Uint8Array)=>Promise<void>):Promise<void>{
+  const size=source.length;
+  if(!Number.isSafeInteger(size)||size<=0||size>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('BACKUP_SIZE');
+  const header=await exact(source,0,Math.min(size,HEADER+STREAM));
+  if(!isEncryptedBackup(header)){
+    if(size>MAX_BACKUP_BYTES)throw Error('BACKUP_SIZE');
+    if(password)throw Error('BACKUP_CHANGED');
+    for(let offset=0;offset<size;offset+=SEGMENT){
+      const chunk=await exact(source,offset,Math.min(size-offset,SEGMENT));
+      try{await consume(chunk);}finally{chunk.fill(0);}
     }
-    return out;
+    return;
+  }
+  if(!password||size<=HEADER+STREAM+TAG||header[8]!==1||header[HEADER]!==STREAM)throw Error('INVALID_BACKUP');
+  const count=Math.ceil((size-HEADER)/SEGMENT);
+  const key=await crypto.derive(password,header.slice(9,HEADER),header.slice(HEADER+1,HEADER+33),header.slice(0,HEADER));
+  try{
+    let start=HEADER+STREAM;
+    for(let index=0;index<count;index++){
+      const end=Math.min(size,HEADER+(index+1)*SEGMENT);
+      if(end-start<=TAG)throw Error('INVALID_BACKUP');
+      const opened=await crypto.segment(key,nonce(header,index,index===count-1),await exact(source,start,end-start),false);
+      try{
+        if(opened.length!==end-start-TAG)throw Error('INVALID_BACKUP');
+        await consume(opened);
+      }finally{opened.fill(0);}
+      start=end;
+    }
   }finally{key.fill(0);}
 }
 
 export async function decryptBackup(data:Uint8Array,password:string,crypto:BackupCrypto):Promise<Uint8Array>{
-  if(!isEncryptedBackup(data)||!password||data.length<=HEADER+STREAM+TAG||data[8]!==1||data[HEADER]!==STREAM)throw Error('INVALID_BACKUP');
-  const count=Math.ceil((data.length-HEADER)/SEGMENT);
-  const plain=new Uint8Array(data.length-HEADER-STREAM-count*TAG);
-  const key=await crypto.derive(password,data.slice(9,HEADER),data.slice(HEADER+1,HEADER+33),data.slice(0,HEADER));
+  if(!isEncryptedBackup(data)||data.length<=HEADER+STREAM+TAG||data.length>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('INVALID_BACKUP');
+  const plain=new Uint8Array(data.length-HEADER-STREAM-Math.ceil((data.length-HEADER)/SEGMENT)*TAG);
+  let offset=0;
   try{
-    let offset=0,start=HEADER+STREAM;
-    for(let index=0;index<count;index++){
-      const end=Math.min(data.length,HEADER+(index+1)*SEGMENT);
-      if(end-start<=TAG)throw Error('INVALID_BACKUP');
-      const opened=await crypto.segment(key,nonce(data,index,index===count-1),data.slice(start,end),false);
-      if(opened.length!==end-start-TAG)throw Error('INVALID_BACKUP');
-      plain.set(opened,offset);opened.fill(0);
-      offset+=opened.length;start=end;
-    }
+    await readBackup({length:data.length,read:async(at,n)=>data.slice(at,at+n)},password,crypto,async bytes=>{
+      plain.set(bytes,offset);offset+=bytes.length;
+    });
     return plain;
-  }catch(error){plain.fill(0);throw error;}finally{key.fill(0);}
+  }catch(error){plain.fill(0);throw error;}
+}
+
+/** The input is an already staged JSON file. Determine the authenticated last
+ * segment from its exact size, including the smaller first Tink segment. */
+export async function writeBackup(source:BackupSource,password:string,crypto:BackupCrypto,
+    emit:(bytes:Uint8Array)=>Promise<void>):Promise<void>{
+  const size=source.length;
+  if(!Number.isSafeInteger(size)||size<=0||size>MAX_BACKUP_BYTES)throw Error('BACKUP_SIZE');
+  if(!password){
+    for(let offset=0;offset<size;offset+=SEGMENT){
+      const chunk=await exact(source,offset,Math.min(size-offset,SEGMENT));
+      try{await emit(chunk);}finally{chunk.fill(0);}
+    }
+    return;
+  }
+  const header=new Uint8Array(HEADER+STREAM);
+  header.set(SIGNATURE);header[8]=1;header.set(await crypto.random(16),9);
+  header[HEADER]=STREAM;header.set(await crypto.random(STREAM-1),HEADER+1);
+  const key=await crypto.derive(password,header.slice(9,HEADER),header.slice(HEADER+1,HEADER+33),header.slice(0,HEADER));
+  try{
+    await emit(header);
+    let offset=0;
+    for(let index=0;offset<size;index++){
+      const length=Math.min(size-offset,SEGMENT-TAG-(index===0?STREAM:0));
+      const plain=await exact(source,offset,length);
+      try{
+        const sealed=await crypto.segment(key,nonce(header,index,offset+length===size),plain,true);
+        if(sealed.length!==length+TAG)throw Error('INVALID_BACKUP');
+        await emit(sealed);
+      }finally{plain.fill(0);}
+      offset+=length;
+    }
+  }finally{key.fill(0);}
+}
+
+export async function encryptBackup(plain:Uint8Array,password:string,crypto:BackupCrypto):Promise<Uint8Array>{
+  if(!password||!plain.length||plain.length>MAX_BACKUP_BYTES)throw Error('INVALID_BACKUP');
+  const out=new Uint8Array(encryptedBackupSize(plain.length));
+  let offset=0;
+  await writeBackup({length:plain.length,read:async(at,n)=>plain.slice(at,at+n)},password,crypto,async chunk=>{
+    out.set(chunk,offset);offset+=chunk.length;
+  });
+  return out;
 }

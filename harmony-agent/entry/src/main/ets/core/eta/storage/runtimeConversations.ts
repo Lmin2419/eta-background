@@ -1,0 +1,380 @@
+// PANG adapter for ConversationDao.kt and AgentConversationStore.kt @ 3b1794d.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument, parseConversationValue } from '../../conversations';
+import { AgentConversationStore, MESSAGE_PAGE_SIZE, putConversation, putMessage } from './agentConversationStore';
+import { conversationRow, MessageRow } from './conversationDao';
+import { valueEqual } from './conversationCodec';
+import { storeText, restoreText, CHUNK_CHARS, REFERENCE_PREFIX } from './chunkedText';
+import { decodeLegacySnapshot, validateLegacySnapshot, legacyRows, readMigrationRecord } from './legacyConversationMigration';
+import { MigrationDao } from './migrationPorts';
+import { ConversationSqlConnection, SqlConversationDatabase, SqlValue, SqlRow, withConversationDao } from './sqlConversationDatabase';
+import { SystemNoticeCode } from '../model/conversation';
+
+const ACTIVE = 'pang_eta_active_v1';
+const PROJECTS = 'pang_projects_v1';
+const TABLES = ['eta_conversations', 'conversation_messages', 'conversation_context_checkpoints',
+  'agent_text_chunks', 'conversation_selection', 'migration_records', 'pang_chat_headers', 'pang_turns'];
+
+/** 0.9 already owns a table named conversations in assistant.db. Keep it intact.
+ * Only identifiers in DAO-generated statements change. Bound values and the
+ * logical chunk owner name in the deletion trigger stay untouched. */
+class NamespacedSql implements ConversationSqlConnection {
+  constructor(private raw: ConversationSqlConnection) {}
+  private rewrite(sql: string): string { return sql.replace(/\bconversations\b(?!')/g, 'eta_conversations'); }
+  execute(sql: string, args?: SqlValue[]): Promise<void> { return this.raw.execute(this.rewrite(sql), args); }
+  query(sql: string, args?: SqlValue[]): Promise<SqlRow[]> { return this.raw.query(this.rewrite(sql), args); }
+  begin(): Promise<void> { return this.raw.begin(); }
+  commit(): Promise<void> { return this.raw.commit(); }
+  rollback(): Promise<void> { return this.raw.rollback(); }
+}
+
+function header(c: Conversation): Omit<Conversation,'turns'|'modelCheckpoint'> {
+  const { turns, modelCheckpoint, ...fields } = c;
+  return fields;
+}
+function turnRows(c: Conversation,turn: ChatTurn): MessageRow[] {
+  const rows=legacyRows({...c,turns:[turn]});
+  // The one-shot 0.9 importer marks an abandoned run as interrupted. A live
+  // run gets that notice only if the repository actually recovers it.
+  if (turn.status==='running' && rows[rows.length-1].type==='system_notice') rows.pop();
+  return rows;
+}
+function turnMetadata(turn: ChatTurn): string {
+  // Bodies and attachment references have exactly one owner, the Eta message rows.
+  // The sidecar keeps lossless PANG step IDs/times, supplements and usage.
+  return JSON.stringify({ ...turn, request: '', reply: '', reasoning: turn.reasoning === undefined ? undefined : '',
+    attachments: turn.attachments === undefined ? undefined : [] });
+}
+const empty = (): ConversationDocument => ({version:1, selectedId:'', conversations:[]});
+function verify(condition: boolean): void { if (!condition) throw Error('会话迁移核验失败，原记录已保留'); }
+
+/** Check even the old backup rows through bounded cursor cells. The caller
+ * supplies a SELECT id,payload statement from the restore adapter. SQLite
+ * counts Unicode characters, so a chunk never splits an emoji. */
+export async function readBackupPayloads(sql: ConversationSqlConnection, statement: string, bindings: SqlValue[] = []): Promise<Map<string,string>> {
+  const entries=new Map<string,string>();
+  for(let offset=1;;offset+=CHUNK_CHARS){
+    const rows=await sql.query('SELECT id,substr(payload,?,?) AS part,length(payload) AS size FROM ('+statement+') WHERE length(payload)>=?',
+      [offset,CHUNK_CHARS,...bindings,offset-1]);
+    let more=false;
+    for(const row of rows){
+      verify(typeof row.id==='string'&&typeof row.part==='string'&&typeof row.size==='number');
+      const id=String(row.id);
+      entries.set(id,(entries.get(id)||'')+row.part);
+      if(offset+CHUNK_CHARS<=Number(row.size))more=true;
+    }
+    if(!more)return entries;
+  }
+}
+
+export class RuntimeConversations {
+  private sql: NamespacedSql;
+  private database: SqlConversationDatabase;
+  private store: AgentConversationStore;
+  private legacy = false;
+  constructor(private raw: ConversationSqlConnection) {
+    this.sql = new NamespacedSql(raw);
+    this.database = new SqlConversationDatabase(this.sql);
+    this.store = new AgentConversationStore(this.database);
+  }
+
+  /** Must run outside the backup transaction. Schema setup enables foreign keys. */
+  async prepare(): Promise<void> {
+    await this.database.transaction(async () => {
+      await this.sql.execute('CREATE TABLE IF NOT EXISTS pang_chat_headers (id TEXT PRIMARY KEY REFERENCES eta_conversations(id) ON DELETE CASCADE, metadata TEXT NOT NULL)');
+      await this.sql.execute('CREATE TABLE IF NOT EXISTS pang_turns (id TEXT PRIMARY KEY REFERENCES conversation_messages(id) ON DELETE CASCADE, metadata TEXT NOT NULL)');
+      // RdbStore.createTransaction() may lease a fresh connection. FK enforcement
+      // is per connection and cannot be enabled after BEGIN. Retain cascades
+      // even on a new lease with the SQLite default foreign_keys=OFF.
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_turn AFTER DELETE ON conversation_messages BEGIN DELETE FROM pang_turns WHERE id=OLD.id; END');
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_messages AFTER DELETE ON eta_conversations BEGIN DELETE FROM conversation_messages WHERE conversationId=OLD.id; END');
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_checkpoint AFTER DELETE ON eta_conversations BEGIN DELETE FROM conversation_context_checkpoints WHERE conversationId=OLD.id; END');
+      await this.sql.execute('CREATE TRIGGER IF NOT EXISTS pang_delete_header AFTER DELETE ON eta_conversations BEGIN DELETE FROM pang_chat_headers WHERE id=OLD.id; END');
+    });
+  }
+  private async active(): Promise<boolean> {
+    const rows = await this.raw.query('SELECT payload FROM documents WHERE id=?', [ACTIVE]);
+    if (!rows.length) return false;
+    verify(rows[0].payload === '1');
+    return true;
+  }
+  /** The installed 0.9 database already has one row per chat. Hold only one
+   * raw JSON payload at a time and keep the snapshot pinned until verification.
+   * No full JSON document, duplicate parse or second full-store read. */
+  private async migrateRows():Promise<ConversationDocument>{
+    await this.prepare();
+    return this.database.migrationTransaction(async dao=>{
+      verify((await dao.conversationIdentities()).length===0);
+      const meta=await readBackupPayloads(this.raw,'SELECT id,payload FROM documents WHERE id=?',['conversation_meta']);
+      const fields=JSON.parse(meta.get('conversation_meta')||'null') as ConversationDocument;
+      const doc=parseConversationValue({...fields,conversations:[]});
+      doc.selectedId=fields.selectedId;
+      for(let offset=0;;offset+=MESSAGE_PAGE_SIZE){
+        const ids=await this.raw.query('SELECT id FROM conversations ORDER BY rowid LIMIT ? OFFSET ?',[MESSAGE_PAGE_SIZE,offset]);
+        for(const row of ids){
+          const id=String(row.id);
+          const parts=await readBackupPayloads(this.raw,'SELECT id,payload FROM conversations WHERE id=?',[id]);
+          const chat=JSON.parse(parts.get(id)||'null') as Conversation;
+          const single=validateLegacySnapshot({version:1,selectedId:id,conversations:[chat]});
+          doc.conversations.push(parseConversationValue({...single,projects:doc.projects}).conversations[0]);
+        }
+        if(ids.length<MESSAGE_PAGE_SIZE)break;
+      }
+      verify(doc.conversations.length?doc.conversations.some(c=>c.id===doc.selectedId):doc.selectedId==='');
+      await this.install(dao,doc);
+      return doc;
+    });
+  }
+
+  /** Called by the same serial owner as legacy writes. Never fall back to stale
+   * data if a previously activated store is unavailable. */
+  async open(readLegacy: () => Promise<string>): Promise<ConversationDocument> {
+    if (await this.active()) {
+      await this.prepare();
+      return this.database.migrationTransaction(dao => this.read(dao));
+    }
+    if((await this.raw.query('SELECT id FROM documents WHERE id=?',['conversation_meta'])).length){
+      try{
+        const source=await this.migrateRows();
+        this.legacy=false;
+        return source;
+      }catch(error){
+        if(await this.active())throw error;
+        this.legacy=true;
+        return parseConversationDocument(await readLegacy());
+      }
+    }
+    const raw = await readLegacy();
+    const source = raw ? parseConversationDocument(raw) : empty();
+    try {
+      if (raw) decodeLegacySnapshot(raw);
+      await this.prepare();
+      await this.database.migrationTransaction(async dao => {
+        verify((await dao.conversationIdentities()).length === 0);
+        await this.install(dao, source);
+        if (raw !== await readLegacy()) throw Error('旧会话已变化');
+      });
+      this.legacy = false;
+    } catch (error) {
+      if (await this.active()) throw error;
+      this.legacy = true;
+    }
+    return source;
+  }
+
+  async save(before: ConversationDocument, after: ConversationDocument, fallback: (raw: string) => Promise<void>): Promise<void> {
+    if (this.legacy) {
+      if (!await this.active()) return fallback(JSON.stringify(after));
+      this.legacy = false;
+    }
+    await this.database.migrationTransaction(dao => this.writeChanges(dao, before, after));
+  }
+  recent(id: string) { return this.store.loadRecentMessages(id); }
+  earlier(id: string, before: number) { return this.store.loadEarlierMessages(id,before); }
+  search(query: string, codes: SystemNoticeCode[], check: () => void): Promise<Set<string> | null> {
+    if (this.legacy) return Promise.resolve(null);
+    return this.store.searchConversationIds(query, codes, check);
+  }
+
+  /** Participates in the outer backup transaction. Even the retained previous
+   * snapshot is replaced atomically. No row payload travels through a cursor. */
+  async replaceInTransaction(doc: ConversationDocument): Promise<void> {
+    for (const table of TABLES) {
+      const previous = 'backup_previous_' + table;
+      await this.sql.execute('DROP TABLE IF EXISTS ' + previous);
+      await this.sql.execute('CREATE TABLE ' + previous + ' AS SELECT * FROM ' + table);
+      const mismatch = await this.sql.query('SELECT * FROM ' + table + ' EXCEPT SELECT * FROM ' + previous + ' LIMIT 1');
+      verify(mismatch.length === 0);
+    }
+    await this.sql.execute('DELETE FROM eta_conversations');
+    await this.sql.execute('DELETE FROM migration_records');
+    await this.sql.execute('DELETE FROM agent_text_chunks');
+    await this.sql.execute('DELETE FROM conversation_selection');
+    await withConversationDao(this.sql, dao => this.install(dao, doc));
+  }
+
+  private async install(dao: MigrationDao, doc: ConversationDocument): Promise<void> {
+    await this.writeChanges(dao, empty(), doc);
+    // Validate with at most one page plus a split turn in memory. A large
+    // restore must not build a second complete copy of the backup.
+    await this.read(dao,doc);
+    await this.raw.execute('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)', [ACTIVE, '1']);
+  }
+
+  private async writeChanges(dao: MigrationDao, before: ConversationDocument, after: ConversationDocument): Promise<void> {
+    const prior = new Map(before.conversations.map(c => [c.id,c]));
+    for (const c of after.conversations) {
+      const old = prior.get(c.id);
+      prior.delete(c.id);
+      if (old === c) continue;
+      if (!old || !valueEqual(header(old),header(c))) {
+        const title=await storeText(dao,'conversations',c.id,'title',c.title);
+        await putConversation(dao,{...conversationRow(c.id,title,c.updatedAt), createdAt:c.createdAt,
+          modelId:c.preferredModel || null, reasoningEffort:c.reasoningOverride || 'default'});
+        const payload = await storeText(dao,'conversations',c.id,'header',JSON.stringify(header(c)));
+        await this.sql.execute('INSERT INTO pang_chat_headers(id,metadata) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata',[c.id,payload]);
+      }
+      if (old?.modelCheckpoint !== c.modelCheckpoint) {
+        const historyJson = await storeText(dao,'conversation_context_checkpoints',c.id,'history',JSON.stringify(c.modelCheckpoint || null));
+        await dao.putCheckpoint({conversationId:c.id, historyJson, journalJson:'[]'});
+      }
+      if (old?.turns === c.turns) continue;
+      const previous = old?.turns || [];
+      let prefix = 0;
+      while (prefix < previous.length && previous[prefix] === c.turns[prefix]) prefix++;
+      if (prefix === previous.length && prefix === c.turns.length) continue;
+      let index = 0;
+      if (prefix < previous.length) {
+        const key = JSON.stringify([c.id, previous[prefix].id, 'user']);
+        const row = await this.sql.query('SELECT sortIndex FROM conversation_messages WHERE id=? AND conversationId=?',[key,c.id]);
+        verify(row.length === 1);
+        index = Number(row[0].sortIndex);
+        if (old && previous.length===c.turns.length && c.turns[prefix].id===previous[prefix].id &&
+            c.turns.slice(prefix+1).every((turn,i)=>turn===previous[prefix+1+i]) &&
+            await this.patchTurn(dao,c,previous[prefix],c.turns[prefix],index,prefix===c.turns.length-1)) continue;
+        await dao.deleteMessagesFrom(c.id,index);
+      } else if (prefix) index = await dao.nextMessageIndex(c.id);
+      for (let i = prefix; i < c.turns.length; i++) {
+        const turn = c.turns[i];
+        for (const row of turnRows(c,turn)) {
+          row.sortIndex = index++;
+          await this.putRow(dao,row);
+          if (row.type === 'user') await this.putTurn(dao,row.id,turn);
+        }
+      }
+    }
+    for (const id of prior.keys()) await dao.deleteConversation(id);
+    if (before.selectedId !== after.selectedId) await dao.setSelectedId(after.selectedId || null);
+    if (!valueEqual(before.projects,after.projects)) {
+      const projects = JSON.stringify(after.projects ?? null);
+      await dao.putMigrationRecord(PROJECTS,await storeText(dao,'migration_records',PROJECTS,'value',projects));
+    }
+  }
+
+  private async putRow(dao: MigrationDao,row: MessageRow): Promise<void> {
+    const value=row.resultSummary;
+    if (value!==null && (value.length>CHUNK_CHARS || value.startsWith(REFERENCE_PREFIX))) {
+      const resultSummary=await storeText(dao,'conversation_messages',row.id,'result',value);
+      await putMessage(dao,{...row,resultSummary});
+    } else {
+      if (row.type==='tool'||row.type==='system_notice') await dao.deleteTextChunks('conversation_messages',row.id,'result');
+      await putMessage(dao,row);
+    }
+  }
+
+  private async putTurn(dao: MigrationDao, id: string, turn: ChatTurn): Promise<void> {
+    const metadata = await storeText(dao,'conversation_messages',id,'turn',turnMetadata(turn));
+    await this.sql.execute('INSERT INTO pang_turns(id,metadata) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata',[id,metadata]);
+  }
+
+  /** Avoid rewriting even the user message when a streaming reply is updated.
+   * A new step can displace the previous answer in the active tail. */
+  private async patchTurn(dao: MigrationDao,c: Conversation,before: ChatTurn,after: ChatTurn,start: number,last: boolean): Promise<boolean> {
+    const oldRows=turnRows(c,before),rows=turnRows(c,after);
+    let aligned=0;
+    while (aligned<oldRows.length && oldRows[aligned].id===rows[aligned]?.id) aligned++;
+    if (!last && (aligned!==oldRows.length || aligned!==rows.length)) return false;
+    if (aligned<oldRows.length) await dao.deleteMessagesFrom(c.id,start+aligned);
+    for (let i=0;i<rows.length;i++) {
+      const row=rows[i];
+      if (i<aligned && (Object.keys(row) as (keyof MessageRow)[]).every(k=>row[k]===oldRows[i][k])) continue;
+      row.sortIndex=start+i;
+      await this.putRow(dao,row);
+    }
+    await this.putTurn(dao,rows[0].id,after);
+    return true;
+  }
+
+  private async read(dao: MigrationDao, expected?: ConversationDocument): Promise<ConversationDocument> {
+    const selectedId = await dao.selectedId() || '';
+    const projects = JSON.parse(await readMigrationRecord(dao,PROJECTS) || 'null');
+    if (expected) verify(selectedId===expected.selectedId && valueEqual(projects ?? undefined,expected.projects));
+    const byId = new Map<string,Conversation>();
+    const checking = new Map<string,{source: Conversation; index: number}>();
+    for (let offset = 0;; offset += MESSAGE_PAGE_SIZE) {
+      const page = await this.sql.query(
+        'SELECT c.id,c.title,c.createdAt,c.updatedAt,h.metadata,k.historyJson FROM eta_conversations c ' +
+        'LEFT JOIN pang_chat_headers h ON h.id=c.id LEFT JOIN conversation_context_checkpoints k ON k.conversationId=c.id ' +
+        'ORDER BY c.rowid LIMIT ? OFFSET ?',[MESSAGE_PAGE_SIZE,offset]);
+      for (const row of page) {
+        const id = String(row.id);
+        const header = JSON.parse(await restoreText(dao,'conversations',id,'header',String(row.metadata)));
+        const title = await restoreText(dao,'conversations',id,'title',String(row.title));
+        verify(header && header.id===id && header.title===title && header.createdAt===row.createdAt && header.updatedAt===row.updatedAt);
+        const c: Conversation = {...header,turns:[]};
+        if (row.historyJson) {
+          const cp = JSON.parse(await restoreText(dao,'conversation_context_checkpoints',id,'history',String(row.historyJson)));
+          if (cp) c.modelCheckpoint = cp;
+        }
+        if (expected) {
+          const source = expected.conversations[byId.size];
+          verify(!!source && valueEqual({...source,turns:[]},c));
+          checking.set(c.id,{source,index:0});
+        }
+        byId.set(c.id,c);
+      }
+      if (page.length < MESSAGE_PAGE_SIZE) break;
+    }
+    if (expected) verify(expected.conversations.length === byId.size);
+    verify(selectedId ? byId.has(selectedId) : byId.size === 0);
+    const drain = (id:string,keepLast:boolean):void => {
+      const c = byId.get(id)!, cursor = checking.get(id)!;
+      const ready = c.turns.splice(0,Math.max(0,c.turns.length-(keepLast?1:0)));
+      for (const t of ready) verify(valueEqual(cursor.source.turns[cursor.index++],t));
+    };
+    let pending='';
+    for (let offset = 0;; offset += MESSAGE_PAGE_SIZE) {
+      const page = await dao.searchRowsPage(MESSAGE_PAGE_SIZE,offset);
+      if (expected && pending && pending!==page[0]?.conversationId) drain(pending,false);
+      await this.readPage(dao,byId,page);
+      if (expected) {
+        const ids = new Set(page.map(row=>row.conversationId));
+        pending=page[page.length-1]?.conversationId || '';
+        for (const id of ids) drain(id,pending===id);
+      }
+      if (page.length < MESSAGE_PAGE_SIZE) break;
+    }
+    if (expected) {
+      for (const [id,cursor] of checking) {
+        drain(id,false);
+        verify(cursor.index===cursor.source.turns.length);
+      }
+      return expected;
+    }
+    return {version:1,selectedId,conversations:[...byId.values()],...(projects ? {projects} : {})};
+  }
+
+  private async readPage(dao: MigrationDao, byId: Map<string,Conversation>, page: MessageRow[]): Promise<void> {
+    const ids = page.filter(row => row.type === 'user').map(row => row.id);
+    const metadata = new Map<string,string>();
+    if (ids.length) {
+      const rows = await this.sql.query('SELECT id,metadata FROM pang_turns WHERE id IN (' + ids.map(() => '?').join(',') + ')',ids);
+      for (const row of rows) metadata.set(String(row.id),String(row.metadata));
+      verify(metadata.size === ids.length);
+    }
+    for (const row of page) {
+      const c = byId.get(row.conversationId);
+      if (!c) throw Error('消息缺少所属会话');
+      const text = (field:string,raw:string):Promise<string> => restoreText(dao,'conversation_messages',row.id,field,raw);
+      if (row.type === 'user') {
+        const turn: ChatTurn = JSON.parse(await text('turn',metadata.get(row.id)!));
+        verify(row.id === JSON.stringify([c.id,turn.id,'user']));
+        turn.request = await text('content',row.content);
+        const images = JSON.parse(await text('images',row.imagesJson));
+        if (turn.attachments !== undefined || images.length) turn.attachments = images;
+        c.turns.push(turn);
+      } else {
+        const turn = c.turns[c.turns.length-1];
+        const key = JSON.parse(row.id);
+        verify(!!turn && key[0] === c.id && key[1] === turn.id);
+        if (row.resultSummary) row.resultSummary=await text('result',row.resultSummary);
+        if (row.type === 'assistant') turn.reply = await text('content',row.content);
+        else if (row.type === 'thinking') turn.reasoning = await text('content',row.content);
+        else if (row.type === 'tool') {
+          const step = turn.steps.find(step => 'step:' + step.id === key[2]);
+          verify(!!step && step.tool === row.toolName && (step.detail || null) === row.resultSummary);
+        } else verify(row.type === 'system_notice' && (turn.notice || null) === row.resultSummary);
+      }
+    }
+  }
+}

@@ -20,7 +20,6 @@ export struct AgentChatInputBar {
   @Prop @Watch('syncInput') state: ShellState = emptyShellState();
   controller: FoundationController | undefined = undefined;
   @State private text: string = '';
-  @State private modelSheetVisible: boolean = false;
   private identity: string = '';
   private revision: number = -1;
   private selectionStart:number=-1;
@@ -34,9 +33,16 @@ export struct AgentChatInputBar {
     }
     // 回复真的开始了才收键盘；没发出去就留着让人改。
     if(this.sentFromKeyboard&&this.state.chat.active){this.sentFromKeyboard=false;hideKeyboard(this.getUIContext());}
-    this.modelSheetVisible=this.state.sheet==='models'&&!this.state.chat.active;
   }
-  private dismissPicker(): void { if(this.state.sheet==='models')this.controller?.back(); }
+  // The controller owns visibility. An old onDisappear callback at the end
+  // of an animation could otherwise pop a newly opened picker.
+  private dismissPicker(action?:DismissSheetAction): void {
+    const owner=this.controller;
+    const current=owner?.snapshot()||this.state;
+    if(current.sheet==='models'&&current.busy)return;
+    action?.dismiss();
+    if(current.sheet==='models')owner?.back();
+  }
   private canSend(): boolean { return this.text.trim().length>0||!!this.state.chat.attachments?.length; }
   private primaryStop(): boolean { return this.state.chat.active&&!this.canSend(); }
   private send(immediate:boolean=false): void { this.sentFromKeyboard=!this.state.chat.active;this.controller?.draft(this.text);void this.controller?.send(immediate); }
@@ -195,8 +201,9 @@ export struct AgentChatInputBar {
     }.width('100%').padding({left:S.Dp10,right:S.Dp10,top:S.Dp8,bottom:S.Dp8})
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
-      .bindSheet($$this.modelSheetVisible,this.sheetModels,{height:(M.SheetHeightFraction*100)+'%',showClose:false,
-        title:()=>this.pickerHeading(),backgroundColor:$r('app.color.miuix_surface'),onDisappear:()=>this.dismissPicker()})
+      .bindSheet(this.state.sheet==='models'&&!this.state.chat.active,this.sheetModels,{height:(M.SheetHeightFraction*100)+'%',showClose:false,
+        title:()=>this.pickerHeading(),backgroundColor:$r('app.color.miuix_surface'),
+        onWillDismiss:(action:DismissSheetAction)=>this.dismissPicker(action)})
   }
   build(){Column(){
     if(this.state.chat.queuedMessages.length){AgentChatQueueStrip({items:this.state.chat.queuedMessages,streaming:this.state.chat.active,

@@ -19,7 +19,7 @@ export class McpUiStore {
   snapshot():McpUiState{return copy(this.state);}
   selected():McpServer|null{return this.state.servers.find(s=>s.id===this.state.selectedId)||null;}
   private publish():void{this.changed();}
-  private invalidate():void{this.generation++;this.client?.close();this.client=null;}
+  private invalidate():void{this.repository.oauth?.cancel();this.generation++;this.client?.close();this.client=null;}
   close():void{this.invalidate();this.state={...this.state,working:false,loading:false,modal:'',draft:{name:'',url:'',token:''},notice:''};this.publish();}
   async open(id=''):Promise<void>{this.close();const gen=this.generation;this.state={...this.state,selectedId:id,loading:true};this.publish();try{const servers=await this.repository.list();if(gen!==this.generation)return;this.state={...this.state,servers,loading:false};}catch(_){if(gen!==this.generation)return;this.state={...this.state,loading:false,notice:'save_failed'};}this.publish();}
   show(modal:'add'|'token'|'delete'):void{if(this.state.working||this.state.loading)return;this.state={...this.state,modal,draft:{name:'',url:'',token:''},notice:''};this.publish();}
@@ -33,6 +33,32 @@ export class McpUiStore {
   private validToken(value:string):boolean{return !/[\r\n\0]/.test(value)&&utf8Size(value)<=1024;}
   private fail(notice:McpNotice):void{this.state={...this.state,notice};this.publish();}
   private async discover(server:McpServer,token:string):Promise<McpServer>{const client=new McpHttpClient(server,token,this.transport());this.client=client;try{return applyMcpDiscovery(server,await client.discoverTools(),this.now());}finally{client.close();if(this.client===client)this.client=null;}}
+  get supportsOAuth():boolean{return !!this.repository.oauth;}
+  async login(clientId=''):Promise<void>{
+    const auth=this.repository.oauth,modal=this.state.modal;
+    if(!auth||this.state.working||(modal!=='add'&&modal!=='token'))return;
+    const selected=modal==='token'?this.selected():null;
+    if(modal==='token'&&!selected)return;
+    const name=selected?.name||this.state.draft.name.trim();
+    if(!name){this.fail('name_required');return;}
+    let url:string;
+    try{url=validateMcpEndpoint(selected?.url||this.state.draft.url);if(!url.startsWith('https://'))throw Error();}
+    catch{this.fail('invalid_url');return;}
+    const gen=this.generation;
+    this.state={...this.state,working:true,notice:''};this.publish();
+    try{
+      const grant=await auth.authorize(url,clientId);if(gen!==this.generation)return;
+      const server=selected||emptyMcpServer(name,url,this.now());
+      const discovered=await this.discover({...server,authorizationType:'oauth'},grant.access);
+      if(gen!==this.generation)return;
+      if(JSON.stringify(discovered.tools).includes(grant.access))throw Error('MCP_INVALID_CATALOG');
+      await this.repository.saveAuthorization(discovered,grant,selected);
+      const servers=await this.repository.list();if(gen!==this.generation)return;
+      this.state={...this.state,servers,working:false,modal:'',draft:{name:'',url:'',token:''},
+        notice:selected?'refreshed':'added',noticeCount:discovered.tools.length};
+    }catch{if(gen!==this.generation)return;this.state={...this.state,working:false,notice:'connection_failed'};}
+    this.publish();
+  }
   async add():Promise<void>{
     if(this.state.working||this.state.modal!=='add')return;
     const draft=copy(this.state.draft),name=draft.name.trim(),token=draft.token.trim();

@@ -4,11 +4,13 @@ import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
+import { ChildSettings } from '../core/pang/tools/subagents';
 import { ConversationDocument } from '../core/conversations';
 import { ProfileDocument } from '../core/profiles';
-import { BACKUP_PREVIEW_MAX_BYTES } from '../core/import/backupInventory';
-import { BackupCrypto, decryptBackup, encryptBackup, isEncryptedBackup } from '../core/pang/data/backupEncryption';
-import { BackupPlan, BackupPort, installAndroidBackup, writeAndroidBackup } from '../core/pang/data/androidBackup';
+import { PrivateBackupJournal, PrivateBackupMedia, PrivateBackupExport, appendBytes, readBackupSpan } from './BackupStage';
+import { readAndroidBackup, RestoreInput } from '../core/pang/data/streamingRestore';
+import { BackupCrypto, BackupSource, writeBackup, encryptedBackupSize, MAX_BACKUP_BYTES, isEncryptedBackup } from '../core/pang/data/backupEncryption';
+import { BackupPlan, BackupPort, installAndroidBackup, streamAndroidBackup } from '../core/pang/data/androidBackup';
 import { createPangLocalRoleRepository } from './PangLocalRoles';
 import { RuntimeDatabase } from './RuntimeStorage';
 import { AssetSecretStorage } from './ProfileStore';
@@ -40,10 +42,14 @@ class HarmonyBackupCrypto implements BackupCrypto {
 export class HarmonyBackup implements BackupPort {
   private context:common.UIAbilityContext;
   private db:RuntimeDatabase;
+  private selection:Uint8Array|null=null;
+  private uri:string='';
+  private size:number=0;
   private vault:AssetSecretStorage=new AssetSecretStorage();
   private crypto:HarmonyBackupCrypto=new HarmonyBackupCrypto();
   constructor(context:common.UIAbilityContext,db:RuntimeDatabase){this.context=context;this.db=db;}
   async choose():Promise<Uint8Array|null>{
+    this.selection=null;this.uri='';this.size=0;
     const options=new picker.DocumentSelectOptions();
     options.fileSuffixFilters=['.json','.eta-backup'];options.maxSelectNumber=1;
     const uris=await new picker.DocumentViewPicker(this.context).select(options);
@@ -52,52 +58,60 @@ export class HarmonyBackup implements BackupPort {
     const file=await fs.open(uris[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     try{
       const stat=await fs.stat(file.fd);
-      if(!stat.isFile()||stat.size<=0||stat.size>BACKUP_PREVIEW_MAX_BYTES+256)throw Error('BACKUP_SIZE');
-      const bytes=new Uint8Array(stat.size);
-      for(let at=0;at<stat.size;){
-        const chunk=new ArrayBuffer(Math.min(65536,stat.size-at));
-        const n=await fs.read(file.fd,chunk,{offset:at});
-        if(!n)throw Error('BACKUP_READ');
-        bytes.set(new Uint8Array(chunk,0,n),at);at+=n;
-      }
-      if((await fs.stat(file.fd)).size!==bytes.length)throw Error('BACKUP_CHANGED');
-      return bytes;
+      if(!stat.isFile()||stat.size<=0||stat.size>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('BACKUP_SIZE');
+      const prefix=await readBackupSpan(file.fd,0,Math.min(stat.size,9));
+      if(stat.size>MAX_BACKUP_BYTES&&!isEncryptedBackup(prefix))throw Error('BACKUP_SIZE');
+      this.selection=prefix;this.uri=uris[0];this.size=stat.size;
+      return prefix;
     }finally{await fs.close(file);}
   }
-  async open(bytes:Uint8Array,password:string):Promise<string>{
-    const plain=isEncryptedBackup(bytes)?await decryptBackup(bytes,password,this.crypto):bytes;
-    try{return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(plain);}
-    finally{if(plain!==bytes)plain.fill(0);}
+  async preview(prefix:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>{
+    if(!this.uri||prefix!==this.selection)throw Error('BACKUP_CHANGED');
+    const size=this.size;
+    const file=await fs.open(this.uri,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    const files=new PrivateBackupMedia(this.context);
+    try{
+      try{
+        const stat=await fs.stat(file.fd);
+        if(!stat.isFile()||stat.size!==size)throw Error('BACKUP_CHANGED');
+        const signature=await readBackupSpan(file.fd,0,prefix.length);
+        if(signature.some((n:number,i:number)=>n!==prefix[i]))throw Error('BACKUP_CHANGED');
+        const source:BackupSource={length:size,read:(offset:number,count:number)=>readBackupSpan(file.fd,offset,count)};
+        const decoder=util.TextDecoder.create('utf-8',{fatal:true});
+        const input:RestoreInput={source,files,uuid,crypto:this.crypto,journal:await PrivateBackupJournal.create(this.context),
+          decode:(bytes:Uint8Array,more:boolean):string=>decoder.decodeToString(bytes,{stream:more})};
+        const plan=await readAndroidBackup(input,password);
+        const after=await fs.stat(file.fd);
+        if(after.size!==stat.size||after.mtime!==stat.mtime){plan.secrets.clear();throw Error('BACKUP_CHANGED');}
+        this.selection=null;this.uri='';this.size=0;
+        return plan;
+      }finally{await fs.close(file);}
+    }catch(error){await files.discard();throw error as Error;}
   }
   apply(plan:BackupPlan):Promise<void>{
     return installAndroidBackup(plan,this.vault,rows=>this.db.applyAndroidRows(rows));
   }
-  async save(chats:ConversationDocument,profiles:ProfileDocument,password:string):Promise<boolean>{
+  async save(chats:ConversationDocument,profiles:ProfileDocument,password:string,subagents?:ChildSettings):Promise<boolean>{
     const options=new picker.DocumentSaveOptions();
     options.newFileNames=['PANG-'+Date.now()+'.json'];
     const uris=await new picker.DocumentViewPicker(this.context).save(options);
     if(!uris.length)return false;
     if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
     const roles=createPangLocalRoleRepository(this.db,()=>util.generateRandomUUID());
-    const raw=await writeAndroidBackup(chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes());
-    const plain=new util.TextEncoder().encodeInto(raw);
+    const staging=await PrivateBackupExport.create(this.context);
     try{
-      const bytes=password?await encryptBackup(plain,password,this.crypto):plain;
+      await streamAndroidBackup(staging,chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes(),subagents);
+      const source=await staging.source();
       const file=await fs.open(uris[0],fs.OpenMode.READ_WRITE|fs.OpenMode.NOFOLLOW);
       try{
         const stat=await fs.stat(file.fd);
         if(!stat.isFile()||stat.size!==0)throw Error('BACKUP_TARGET');
-        let at=0;
-        while(at<bytes.length){
-          const chunk=bytes.slice(at,at+65536);
-          const n=await fs.write(file.fd,chunk.buffer);
-          if(!n)throw Error('BACKUP_WRITE');
-          at+=n;
-        }
+        const expected=password?encryptedBackupSize(source.length):source.length;
+        await writeBackup(source,password,this.crypto,(bytes:Uint8Array)=>appendBytes(file.fd,bytes));
         await fs.fsync(file.fd);
-        if((await fs.stat(file.fd)).size!==bytes.length)throw Error('BACKUP_WRITE');
+        if((await fs.stat(file.fd)).size!==expected)throw Error('BACKUP_WRITE');
       }finally{await fs.close(file);}
-    }finally{plain.fill(0);}
+    }finally{await staging.close();}
     return true;
   }
 }

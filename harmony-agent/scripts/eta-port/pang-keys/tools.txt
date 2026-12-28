@@ -24,3 +24,11 @@ mcp_host_calls
 mcp_host_calls_empty
 mcp_host_group_connection
 mcp_host_group_tiers
+mcp_oauth_add_hint
+mcp_oauth_authorize_and_add
+mcp_oauth_waiting_browser
+mcp_oauth_client_id_optional
+mcp_oauth_status_authorized
+mcp_oauth_action_reauthorize
+mcp_auth_mode_oauth
+mcp_oauth_action_clear

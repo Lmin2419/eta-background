@@ -22,7 +22,7 @@ export function exceedsLocalJsonByteLimit(raw:string,max:number):boolean {
 
 /** JSON.parse silently accepts duplicate keys. The bounded scanner checks nesting,
  * token count, normalized keys (including escaped aliases), and grammar first. */
-export function parseBoundedLocalJson(raw:string,maxValues:number):unknown {
+export function parseBoundedLocalJson(raw:string,maxValues:number,maxDepth=MAX_DEPTH):unknown {
   let i=raw.charCodeAt(0)===0xfeff?1:0;const start=i;let nodes=0;
   function ws():void{while(i<raw.length&&/[ \r\n\t]/.test(raw[i]))i++;}
   function stringToken():string {
@@ -36,7 +36,7 @@ export function parseBoundedLocalJson(raw:string,maxValues:number):unknown {
     return invalid();
   }
   function value(depth:number):void{
-    ws();if(++nodes>maxValues||depth>MAX_DEPTH||i>=raw.length)return invalid();
+    ws();if(++nodes>maxValues||depth>maxDepth||i>=raw.length)return invalid();
     const c=raw[i];
     if(c==='{'){
       i++;ws();if(raw[i]==='}'){i++;return;}

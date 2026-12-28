@@ -13,6 +13,70 @@
       "value": "允許 %1$s 執行？"
     },
     {
+      "name": "desktop_changes_binary",
+      "value": "二進位檔案，不顯示內容"
+    },
+    {
+      "name": "desktop_changes_coarse",
+      "value": "對比逾時，整個檔案顯示為替換。"
+    },
+    {
+      "name": "desktop_changes_failed",
+      "value": "沒取到這個檔案的改動"
+    },
+    {
+      "name": "desktop_changes_fallback",
+      "value": "電腦上已沒有這一輪的完整對比，下面是檔案工具改動的部分。"
+    },
+    {
+      "name": "desktop_changes_more",
+      "value": "還有 %1$d 個檔案"
+    },
+    {
+      "name": "desktop_changes_oversized",
+      "value": "檔案太大，不顯示內容"
+    },
+    {
+      "name": "desktop_context_breakdown_missing",
+      "value": "下一次回覆後就能看到明細。"
+    },
+    {
+      "name": "desktop_context_free",
+      "value": "剩餘"
+    },
+    {
+      "name": "desktop_context_messages",
+      "value": "訊息"
+    },
+    {
+      "name": "desktop_context_note",
+      "value": "數字由電腦估算；壓縮上下文可以騰出空間。"
+    },
+    {
+      "name": "desktop_context_session_total",
+      "value": "整個會話"
+    },
+    {
+      "name": "desktop_context_system",
+      "value": "系統提示"
+    },
+    {
+      "name": "desktop_context_title",
+      "value": "上下文用量"
+    },
+    {
+      "name": "desktop_context_tools",
+      "value": "工具定義"
+    },
+    {
+      "name": "desktop_context_used_of",
+      "value": "%1$s / %2$s（%3$d%%）"
+    },
+    {
+      "name": "desktop_diff_truncated",
+      "value": "改動太多，只顯示了一部分"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Token 不正確（HTTP %1$d）"
     },
@@ -33,16 +97,156 @@
       "value": "電腦回應逾時"
     },
     {
+      "name": "desktop_error_conflict",
+      "value": "電腦上剛改過，重新整理後再試。"
+    },
+    {
       "name": "desktop_error_old_plugin",
       "value": "電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。"
+    },
+    {
+      "name": "desktop_exit_code",
+      "value": "結束碼 %1$d"
+    },
+    {
+      "name": "desktop_exit_signal",
+      "value": "被 %1$s 終止"
+    },
+    {
+      "name": "desktop_files_back",
+      "value": "返回檔案列表"
+    },
+    {
+      "name": "desktop_files_binary",
+      "value": "這不是文字檔，手機上沒法預覽，請在電腦上打開。"
+    },
+    {
+      "name": "desktop_files_empty",
+      "value": "這個資料夾是空的。"
+    },
+    {
+      "name": "desktop_files_empty_file",
+      "value": "（空檔案）"
+    },
+    {
+      "name": "desktop_files_more_lines",
+      "value": "載入更多"
+    },
+    {
+      "name": "desktop_files_more_matches",
+      "value": "還有更多結果，多輸入幾個字縮小範圍。"
+    },
+    {
+      "name": "desktop_files_no_match",
+      "value": "沒有找到匹配的檔案。"
+    },
+    {
+      "name": "desktop_files_pdf_page",
+      "value": "第 %1$d 頁"
+    },
+    {
+      "name": "desktop_files_root",
+      "value": "工作區"
+    },
+    {
+      "name": "desktop_files_search",
+      "value": "搜尋檔名"
+    },
+    {
+      "name": "desktop_files_title",
+      "value": "檔案"
+    },
+    {
+      "name": "desktop_files_too_large",
+      "value": "檔案太大：一次最多傳約 10 MB"
+    },
+    {
+      "name": "desktop_files_truncated",
+      "value": "只顯示前 1000 項。"
+    },
+    {
+      "name": "desktop_files_up",
+      "value": "上一層"
     },
     {
       "name": "desktop_forget",
       "value": "刪除連線設定"
     },
     {
+      "name": "desktop_full_result",
+      "value": "看全文"
+    },
+    {
+      "name": "desktop_full_result_failed",
+      "value": "沒取到全文"
+    },
+    {
       "name": "desktop_full_result_title",
       "value": "完整輸出"
+    },
+    {
+      "name": "desktop_goal_active",
+      "value": "進行中"
+    },
+    {
+      "name": "desktop_goal_blocked",
+      "value": "卡住了"
+    },
+    {
+      "name": "desktop_goal_clear",
+      "value": "清除目標"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_body",
+      "value": "Agent 不再自己接著做，對話內容保留。"
+    },
+    {
+      "name": "desktop_goal_clear_confirm_title",
+      "value": "清除這個目標？"
+    },
+    {
+      "name": "desktop_goal_complete",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_goal_edit",
+      "value": "修改"
+    },
+    {
+      "name": "desktop_goal_hint",
+      "value": "要做成什麼"
+    },
+    {
+      "name": "desktop_goal_mark_complete",
+      "value": "標記完成"
+    },
+    {
+      "name": "desktop_goal_pause",
+      "value": "暫停"
+    },
+    {
+      "name": "desktop_goal_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "desktop_goal_resume",
+      "value": "繼續"
+    },
+    {
+      "name": "desktop_goal_rounds",
+      "value": "第 %1$d/%2$d 輪"
+    },
+    {
+      "name": "desktop_goal_set",
+      "value": "設定目標"
+    },
+    {
+      "name": "desktop_goal_summary",
+      "value": "設定目標後，Agent 會一輪接一輪地做，直到完成。"
+    },
+    {
+      "name": "desktop_goal_title",
+      "value": "目標"
     },
     {
       "name": "desktop_idle_hint",
@@ -51,6 +255,82 @@
     {
       "name": "desktop_image",
       "value": "圖片"
+    },
+    {
+      "name": "desktop_job_completed",
+      "value": "已結束"
+    },
+    {
+      "name": "desktop_job_exit",
+      "value": "已結束，退出碼 %1$d"
+    },
+    {
+      "name": "desktop_job_failed",
+      "value": "失敗"
+    },
+    {
+      "name": "desktop_job_killed",
+      "value": "已停止"
+    },
+    {
+      "name": "desktop_job_output_empty",
+      "value": "還沒有輸出"
+    },
+    {
+      "name": "desktop_job_output_gap",
+      "value": "…更早的輸出已省略"
+    },
+    {
+      "name": "desktop_job_running",
+      "value": "執行中"
+    },
+    {
+      "name": "desktop_job_stopping",
+      "value": "正在停止"
+    },
+    {
+      "name": "desktop_jobs_empty",
+      "value": "沒有背景任務"
+    },
+    {
+      "name": "desktop_jobs_title",
+      "value": "背景任務"
+    },
+    {
+      "name": "desktop_ledger_empty",
+      "value": "還沒有跑完的輪次。"
+    },
+    {
+      "name": "desktop_ledger_hit",
+      "value": "快取命中 %1$d%%"
+    },
+    {
+      "name": "desktop_ledger_input",
+      "value": "輸入 %1$s"
+    },
+    {
+      "name": "desktop_ledger_scheduled",
+      "value": "定時"
+    },
+    {
+      "name": "desktop_ledger_title",
+      "value": "耗時統計"
+    },
+    {
+      "name": "desktop_ledger_total_time",
+      "value": "共 %1$s"
+    },
+    {
+      "name": "desktop_ledger_turn",
+      "value": "第 %1$d 輪"
+    },
+    {
+      "name": "desktop_ledger_unfinished",
+      "value": "未結束"
+    },
+    {
+      "name": "desktop_ledger_wall",
+      "value": "用時 %1$s"
     },
     {
       "name": "desktop_link_connected",
@@ -65,6 +345,14 @@
       "value": "正在從電腦載入…"
     },
     {
+      "name": "desktop_mark_read",
+      "value": "標為已讀"
+    },
+    {
+      "name": "desktop_mark_unread",
+      "value": "標為未讀"
+    },
+    {
       "name": "desktop_new_session",
       "value": "新增會話"
     },
@@ -75,6 +363,10 @@
     {
       "name": "desktop_offline_hint",
       "value": "已中斷，顯示的是上次同步的內容"
+    },
+    {
+      "name": "desktop_omitted",
+      "value": "中間省略了 %1$d 字"
     },
     {
       "name": "desktop_pair",
@@ -93,12 +385,316 @@
       "value": "配對碼無效"
     },
     {
+      "name": "desktop_permission_dialog_summary",
+      "value": "電腦上的 Agent 能做什麼、做之前要不要先問你。"
+    },
+    {
+      "name": "desktop_permission_full_confirm",
+      "value": "切換"
+    },
+    {
+      "name": "desktop_permission_full_confirm_body",
+      "value": "Agent 會不經詢問直接在電腦上執行命令、修改任何檔案。只在你信任這次任務時開啟。"
+    },
+    {
+      "name": "desktop_permission_full_confirm_title",
+      "value": "切換到完全存取？"
+    },
+    {
+      "name": "desktop_permission_title",
+      "value": "權限"
+    },
+    {
+      "name": "desktop_permission_unavailable",
+      "value": "這台電腦沒有可切換的權限預設。"
+    },
+    {
+      "name": "desktop_plan_mode",
+      "value": "計畫模式"
+    },
+    {
+      "name": "desktop_plan_mode_summary",
+      "value": "先討論、出計畫，你批准前不改東西"
+    },
+    {
+      "name": "desktop_plan_pending",
+      "value": "從下一步起生效"
+    },
+    {
+      "name": "desktop_preview_too_large",
+      "value": "檔案太大，手機上沒法預覽，請在電腦上打開。"
+    },
+    {
+      "name": "desktop_refresh",
+      "value": "重新整理"
+    },
+    {
       "name": "desktop_retry",
       "value": "重試"
     },
     {
       "name": "desktop_running",
       "value": "執行中"
+    },
+    {
+      "name": "desktop_schedule_busy",
+      "value": "這個任務還在執行，跑完再試。"
+    },
+    {
+      "name": "desktop_schedule_cron_hint",
+      "value": "五段：分 時 日 月 週，按這台手機的時區。"
+    },
+    {
+      "name": "desktop_schedule_cwd",
+      "value": "工作區"
+    },
+    {
+      "name": "desktop_schedule_delete_body",
+      "value": "電腦上不再執行它；它已經開出的會話會保留。"
+    },
+    {
+      "name": "desktop_schedule_delete_title",
+      "value": "刪除這個任務？"
+    },
+    {
+      "name": "desktop_schedule_edit",
+      "value": "修改"
+    },
+    {
+      "name": "desktop_schedule_empty_summary",
+      "value": "到了設定的時間，電腦會把提示詞發到你選的會話裡。DSH 開著時才會執行。"
+    },
+    {
+      "name": "desktop_schedule_entry_count",
+      "value": "%1$d 個進行中"
+    },
+    {
+      "name": "desktop_schedule_entry_empty",
+      "value": "還沒有，點這裡新建"
+    },
+    {
+      "name": "desktop_schedule_entry_next",
+      "value": "%1$d 個進行中 · 下次 %2$s"
+    },
+    {
+      "name": "desktop_schedule_entry_summary",
+      "value": "電腦按時間自動執行的任務"
+    },
+    {
+      "name": "desktop_schedule_field_cron",
+      "value": "Cron 表達式"
+    },
+    {
+      "name": "desktop_schedule_field_every",
+      "value": "間隔"
+    },
+    {
+      "name": "desktop_schedule_field_prompt",
+      "value": "要發送的內容"
+    },
+    {
+      "name": "desktop_schedule_field_title",
+      "value": "名稱"
+    },
+    {
+      "name": "desktop_schedule_group_active",
+      "value": "進行中"
+    },
+    {
+      "name": "desktop_schedule_group_ended",
+      "value": "已結束"
+    },
+    {
+      "name": "desktop_schedule_group_paused",
+      "value": "已暫停"
+    },
+    {
+      "name": "desktop_schedule_history",
+      "value": "執行記錄"
+    },
+    {
+      "name": "desktop_schedule_history_empty",
+      "value": "還沒有執行過。"
+    },
+    {
+      "name": "desktop_schedule_history_pruned",
+      "value": "更早的記錄已在電腦上清理。"
+    },
+    {
+      "name": "desktop_schedule_keep_timing",
+      "value": "保持原來的時間（%1$s）；要改的話在上面選一種。"
+    },
+    {
+      "name": "desktop_schedule_kind_cron",
+      "value": "Cron"
+    },
+    {
+      "name": "desktop_schedule_kind_daily",
+      "value": "每天"
+    },
+    {
+      "name": "desktop_schedule_kind_every",
+      "value": "間隔"
+    },
+    {
+      "name": "desktop_schedule_kind_once",
+      "value": "一次"
+    },
+    {
+      "name": "desktop_schedule_kind_weekly",
+      "value": "每週"
+    },
+    {
+      "name": "desktop_schedule_last",
+      "value": "上次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_new",
+      "value": "新建任務"
+    },
+    {
+      "name": "desktop_schedule_next",
+      "value": "下次 %1$s"
+    },
+    {
+      "name": "desktop_schedule_no_sessions",
+      "value": "沒有可選的會話。"
+    },
+    {
+      "name": "desktop_schedule_offline",
+      "value": "沒有連上電腦"
+    },
+    {
+      "name": "desktop_schedule_open_session",
+      "value": "打開對應會話"
+    },
+    {
+      "name": "desktop_schedule_pause",
+      "value": "暫停"
+    },
+    {
+      "name": "desktop_schedule_problem_cron",
+      "value": "Cron 表達式是五段。"
+    },
+    {
+      "name": "desktop_schedule_problem_date",
+      "value": "日期按「年-月-日」填，例如 2026-12-08。"
+    },
+    {
+      "name": "desktop_schedule_problem_interval",
+      "value": "間隔填一個整數。"
+    },
+    {
+      "name": "desktop_schedule_problem_past",
+      "value": "這個時間已經過了。"
+    },
+    {
+      "name": "desktop_schedule_problem_prompt",
+      "value": "寫上要發送的內容。"
+    },
+    {
+      "name": "desktop_schedule_problem_session",
+      "value": "選一個會話。"
+    },
+    {
+      "name": "desktop_schedule_problem_time",
+      "value": "時間按「時:分」填，例如 09:30。"
+    },
+    {
+      "name": "desktop_schedule_problem_title",
+      "value": "起個名字吧。"
+    },
+    {
+      "name": "desktop_schedule_problem_weekdays",
+      "value": "至少選一天。"
+    },
+    {
+      "name": "desktop_schedule_reminders_fixed",
+      "value": "提醒一直發到建立它的那個會話，不能改。"
+    },
+    {
+      "name": "desktop_schedule_reminders_note",
+      "value": "電腦上的 DSH 是 0.2.1：定時任務是發到某個已有會話裡的提醒，不能暫停，也不能立即執行。要這些功能請把 DSH 升到 0.2.2 或更新。"
+    },
+    {
+      "name": "desktop_schedule_resume",
+      "value": "恢復"
+    },
+    {
+      "name": "desktop_schedule_rule_cron",
+      "value": "Cron %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_custom",
+      "value": "自訂規則"
+    },
+    {
+      "name": "desktop_schedule_rule_daily",
+      "value": "每天 %1$s"
+    },
+    {
+      "name": "desktop_schedule_rule_once",
+      "value": "一次"
+    },
+    {
+      "name": "desktop_schedule_rule_weekly",
+      "value": "每%1$s %2$s"
+    },
+    {
+      "name": "desktop_schedule_run_now",
+      "value": "立即執行"
+    },
+    {
+      "name": "desktop_schedule_running",
+      "value": "正在執行"
+    },
+    {
+      "name": "desktop_schedule_target_new",
+      "value": "每次新會話"
+    },
+    {
+      "name": "desktop_schedule_target_new_once",
+      "value": "新會話"
+    },
+    {
+      "name": "desktop_schedule_target_session",
+      "value": "已有會話"
+    },
+    {
+      "name": "desktop_schedule_target_session_named",
+      "value": "會話「%1$s」"
+    },
+    {
+      "name": "desktop_schedule_title",
+      "value": "定時任務"
+    },
+    {
+      "name": "desktop_schedule_unit_days",
+      "value": "天"
+    },
+    {
+      "name": "desktop_schedule_unit_hours",
+      "value": "小時"
+    },
+    {
+      "name": "desktop_schedule_unit_minutes",
+      "value": "分鐘"
+    },
+    {
+      "name": "desktop_schedule_unsupported",
+      "value": "電腦上的插件還不能管理定時任務"
+    },
+    {
+      "name": "desktop_schedule_when",
+      "value": "時間"
+    },
+    {
+      "name": "desktop_schedule_where",
+      "value": "發到"
+    },
+    {
+      "name": "desktop_session_settings",
+      "value": "會話設定"
     },
     {
       "name": "desktop_state_connected",
@@ -111,6 +707,86 @@
     {
       "name": "desktop_state_refused",
       "value": "連線被拒絕：%1$s"
+    },
+    {
+      "name": "desktop_stats_cache_read",
+      "value": "快取讀取"
+    },
+    {
+      "name": "desktop_stats_cache_write",
+      "value": "快取寫入"
+    },
+    {
+      "name": "desktop_stats_context",
+      "value": "上下文佔用"
+    },
+    {
+      "name": "desktop_stats_counts",
+      "value": "%1$d 輪 %2$d 步"
+    },
+    {
+      "name": "desktop_stats_input",
+      "value": "未快取輸入"
+    },
+    {
+      "name": "desktop_stats_llm",
+      "value": "模型用時"
+    },
+    {
+      "name": "desktop_stats_output",
+      "value": "輸出"
+    },
+    {
+      "name": "desktop_stats_tool",
+      "value": "工具呼叫用時"
+    },
+    {
+      "name": "desktop_stats_tps",
+      "value": "輸出速度（TPS）"
+    },
+    {
+      "name": "desktop_stats_ttft",
+      "value": "首 token 平均（TTFT）"
+    },
+    {
+      "name": "desktop_team_blocked",
+      "value": "等 %1$s"
+    },
+    {
+      "name": "desktop_team_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "desktop_team_empty",
+      "value": "團隊還沒有建任務。"
+    },
+    {
+      "name": "desktop_team_enable",
+      "value": "團隊協作"
+    },
+    {
+      "name": "desktop_team_enable_summary",
+      "value": "把任務分給多位隊友，同時處理。"
+    },
+    {
+      "name": "desktop_team_in_progress",
+      "value": "進行中"
+    },
+    {
+      "name": "desktop_team_off_summary",
+      "value": "此對話尚未開啟團隊協作。"
+    },
+    {
+      "name": "desktop_team_owner",
+      "value": "由 %1$s 負責"
+    },
+    {
+      "name": "desktop_team_pending",
+      "value": "待辦"
+    },
+    {
+      "name": "desktop_team_title",
+      "value": "團隊看板"
     },
     {
       "name": "desktop_working_hint",

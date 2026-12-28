@@ -1,0 +1,80 @@
+// Android DesktopDesk.kt, DesktopDeskSheets.kt, DesktopSessionState.kt @ bc97071.
+import {DeskFrame,list,num,object,seq,str} from './desktopControls';
+export interface DeskUsage {
+  system:number;tools:number;messages:number;used:number;window:number;breakdown:boolean;
+  uncached:number;cacheRead:number;cacheWrite:number;output:number;turns:number;steps:number;totalMs:number;
+}
+export function emptyUsage():DeskUsage{
+  return {system:0,tools:0,messages:0,used:0,window:0,breakdown:false,
+    uncached:0,cacheRead:0,cacheWrite:0,output:0,turns:0,steps:0,totalMs:0};
+}
+export function usageProjection(old:DeskUsage,frame:DeskFrame):DeskUsage{
+  const state={...old};
+  if('breakdown' in frame){
+    const parts=object(frame.breakdown);
+    state.system=num(parts.system);state.tools=num(parts.tools);state.messages=num(parts.messages);
+    state.breakdown=!!frame.breakdown;
+  }
+  if(frame.pressure){
+    const pressure=object(frame.pressure);
+    if(seq(pressure.pressureTokens)>=0)state.used=num(pressure.pressureTokens);
+    if(seq(pressure.contextWindow)>=0)state.window=num(pressure.contextWindow);
+  }
+  if(frame.usage){
+    const totals=object(frame.usage);
+    state.uncached=num(totals.uncachedInputTokens);state.cacheRead=num(totals.cacheReadTokens);
+    state.cacheWrite=num(totals.cacheWriteTokens);state.output=num(totals.outputTokens);
+  }
+  if(frame.stats){
+    const stats=object(frame.stats);
+    state.turns=num(stats.turns);state.steps=num(stats.steps);state.totalMs=num(stats.toolMs)+num(stats.llmMs);
+  }
+  return state;
+}
+export interface DeskTurn {
+  seq:number;turn:number;prompt:string;scheduled:boolean;wall:number;steps:number;model:number;tools:number;calls:number;
+  first:number;speed:number;input:number;output:number;hit:number;peak:number;
+}
+export interface DeskLedger {items:DeskTurn[];next:number}
+export function readLedger(frame:DeskFrame):DeskLedger{
+  const items=list(frame.turns).filter(row=>seq(row.seq)>=0&&seq(row.turn)>=0).map(row=>{
+    const started=num(row.startedAt),ended=seq(row.endedAt),count=num(row.ttftSteps),decode=num(row.decodeMs);
+    const input=num(row.inputTokens);
+    return {seq:num(row.seq),turn:num(row.turn),prompt:str(row.prompt),scheduled:row.scheduled===true,
+      wall:ended<0?-1:Math.max(0,ended-started),steps:num(row.steps),model:num(row.llmMs),tools:num(row.toolMs),
+      calls:num(row.toolCalls),first:count?Math.floor(num(row.ttftMs)/count):-1,
+      speed:decode&&num(row.decodeTokens)?num(row.decodeTokens)*1000/decode:0,input,
+      output:num(row.outputTokens),hit:input?Math.floor(num(row.cacheReadTokens)*100/input):-1,peak:num(row.peakContext)};
+  });
+  return {items,next:frame.hasMore===true?seq(frame.nextBefore):-1};
+}
+export interface DeskFile {path:string;name:string;folder:boolean;size:number}
+export interface DeskDirectory {items:DeskFile[];truncated:boolean}
+export interface DeskPreview {text:string;image:string;pdf:string;next:number;truncated:boolean}
+export function workspacePath(path:string):boolean{
+  return path===''||(!/^[a-z]:/i.test(path)&&!/[\\\u0000]/.test(path)&&path.split('/').every(p=>p!==''&&p!=='.'&&p!=='..'));
+}
+export function directory(frame:DeskFrame,path:string,search:boolean):DeskDirectory{
+  const items:DeskFile[]=[];
+  for(const row of list(search?frame.matches:frame.entries)){
+    const name=search?str(row.path):str(row.name);
+    if(!name||(!search&&name.includes('/'))||!workspacePath(name))continue;
+    const full=search||!path?name:path+'/'+name;
+    if(!workspacePath(full)||!['file','directory'].includes(str(row.type)))continue;
+    items.push({path:full,name,folder:row.type==='directory',size:seq(row.size)});
+  }
+  return {items,truncated:frame.truncated===true};
+}
+export function workspaceType(path:string):string{
+  const ext=path.includes('.')?path.split('.').pop()?.toLowerCase():'';
+  if(ext==='pdf')return 'pdf';
+  if(ext&&['png','jpg','jpeg','gif','webp','bmp','avif','heic','heif'].includes(ext))return 'image/'+(ext==='jpg'?'jpeg':ext);
+  return '';
+}
+export function workspacePreview(frame:DeskFrame,type:string,offset:number):DeskPreview|null{
+  const bytes=str(frame.data);
+  if(type&&(!bytes||!/^[a-zA-Z0-9+/]+={0,2}$/.test(bytes)))return null;
+  const start=num(frame.offset)||offset;
+  return {text:type?'':str(frame.text),image:type.startsWith('image/')?'data:'+type+';base64,'+bytes:'',
+    pdf:type==='pdf'?bytes:'',next:!type&&!frame.eof&&num(frame.lines)>0?start+num(frame.lines):0,truncated:frame.truncated===true};
+}
