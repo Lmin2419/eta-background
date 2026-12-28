@@ -45,6 +45,8 @@ internal class PokerPicture(val scale: Float = 2f, private val wide: Float = 412
     }
 
     fun hole(cards: String) = apply { Card.parse(cards).forEachIndexed { i, card -> card(card, 190f + i * 33, 780f, 29f) } }
+    /** 右下角的对手摊牌，自己已经弃牌。 */
+    fun shown(cards: String) = apply { Card.parse(cards).forEachIndexed { i, card -> card(card, 343f + i * 27, 623f, 24f) } }
     fun board(cards: String) = apply { Card.parse(cards).forEachIndexed { i, card -> card(card, 206f - 132f + listOf(0f, 49f, 98f, 158f, 218f)[i], 400f, 46f) } }
     fun stack(amount: Int) = apply { money(amount, 192f, 826f, 11f, rgb(227, 200, 0)) }
     fun pot(total: Int, bets: Int) = apply { money(total, 60f, 8f, 10f, rgb(153, 213, 0)); money(bets, 60f, 24f, 8.5f, rgb(122, 168, 0)) }

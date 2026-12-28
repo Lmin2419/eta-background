@@ -144,7 +144,10 @@ internal object PokerTableReader {
         val rows = mutableListOf<MutableList<TableBox>>()
         for (card in cards.sortedBy { it.centerY })
             rows.lastOrNull()?.takeIf { abs(it.first().centerY - card.centerY) < card.height / 4 }?.add(card) ?: rows.add(mutableListOf(card))
-        val hole = rows.lastOrNull { it.size == 2 && it.first().centerY > frame.height / 2 }.orEmpty().sortedBy { it.left }
+        // 自己的座位在正中间。摊牌时左右两列的对手也会亮出两张牌，不能算成自己的。
+        val mine = frame.width * 35 / 100..frame.width * 70 / 100
+        val hole = rows.lastOrNull { it.size == 2 && it.first().centerY > frame.height / 2 && (it[0].centerX + it[1].centerX) / 2 in mine }
+            .orEmpty().sortedBy { it.left }
         val board = rows.filter { it.size in 3..5 && it !== hole }.minByOrNull { abs(it.first().centerY - frame.height * 0.45) }.orEmpty().sortedBy { it.left }
         return hole to board.takeIf { complete(frame, it) }.orEmpty()
     }

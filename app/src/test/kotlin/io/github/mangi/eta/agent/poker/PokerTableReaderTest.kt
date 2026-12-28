@@ -80,6 +80,15 @@ class PokerTableReaderTest {
         }
     }
 
+    /** 弃牌以后，别人摊开的两张牌不是我的新一手。 */
+    @Test fun aRivalsShownCardsAreNotMine() {
+        val table = PokerTableReader.read(PokerPicture().board("6s 3d Ad Ah 8d").shown("9d 9h").pot(230, 0).frame())
+        assertTrue(table.hole.isEmpty())
+        assertNull(table.stack)
+        assertEquals(5, table.board.size)
+        assertEquals(2, PokerTableReader.read(PokerPicture().hole("Qs Tc").shown("9d 9h").frame()).hole.size)
+    }
+
     @Test fun redInTheMenuBackgroundIsNotAFoldButton() {
         val table = PokerTableReader.read(PokerPicture().menu().frame())
         assertNull(table.fold)
