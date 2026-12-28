@@ -29,16 +29,26 @@ export struct TurnSelectionContent {
       if(generation===this.generation)this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});
     }
   }
-  private label(part:string):Resource {
-    if(this.copiedPart===part)return $r('app.string.copy_copied');
+  private actionLabel(part:string):Resource {
     return part==='all'?$r('app.string.eta_copy_all'):$r('app.string.eta_copy_answer_only');
   }
   @Builder private copyButton(part:string){
     Button({type:ButtonType.Normal}){
-      Text(this.label(part)).fontSize(F.Body2).fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
-    }.constraintSize({minHeight:S.Dp48}).padding({left:S.Dp8,right:S.Dp8,top:S.Dp6,bottom:S.Dp6})
-      .layoutWeight(1).borderRadius(S.Dp12).backgroundColor($r('app.color.pang_surface_sunken'))
-      .accessibilityText(this.label(part)).id('pang-answer-copy-'+part).onClick(()=>{void this.copy(part);})
+      // Android's small EtaButton has a 34dp fill. Keep a larger target
+      // around it and measure both captions so feedback never shifts a row.
+      Stack(){
+        Text(this.actionLabel(part)).fontSize(F.Footnote1).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+          .visibility(this.copiedPart===part?Visibility.Hidden:Visibility.Visible)
+        Text($r('app.string.copy_copied')).fontSize(F.Footnote1).fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center)
+          .visibility(this.copiedPart===part?Visibility.Visible:Visibility.Hidden)
+      }.constraintSize({minHeight:S.Dp34}).padding({left:S.Dp12,right:S.Dp12,top:S.Dp6,bottom:S.Dp6})
+        .borderRadius(S.Dp17).backgroundColor($r('app.color.pang_surface_sunken'))
+    }.constraintSize({minWidth:S.Dp48,minHeight:S.Dp48,maxWidth:'48%'}).padding(S.Dp0)
+      .backgroundColor($r('app.color.eta_transparent')).id('pang-answer-copy-'+part)
+      .accessibilityText(this.copiedPart===part?$r('app.string.copy_copied'):this.actionLabel(part))
+      .onClick(()=>{void this.copy(part);})
   }
   build(){
     Column({space:S.Dp10}){
