@@ -8,7 +8,7 @@ archive="$ROOT/ohos-sdk-26.tar.gz"
 url=https://mirrors.huaweicloud.com/openharmony/os/7.0-Release/ohos-sdk-windows_linux-public.tar.gz
 sha=130a438cbcddd46a2a5b09ee9925339cddf4cca99223329b860f96a5c72f338f
 if [[ ! -f "$archive" ]]; then
-  # Keep the same three requests and 30-minute total limit. When the mirror
+  # Stop at three consecutive stalls or the 30-minute total limit. If the mirror
   # supports ranges, a retry continues from the last received byte.
   rc=0
   timeout --kill-after=10s 1800s bash "$(dirname "$0")/../download-sdk.sh" "$url" "$archive.part" 3 || rc=$?
