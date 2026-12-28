@@ -1,0 +1,64 @@
+{
+  "string": [
+    {
+      "name": "pang_failure_intro",
+      "value": "本轮未完成。请检查连接和配置后再发送；不会自动重复执行。"
+    },
+    {
+      "name": "pang_failure_partial",
+      "value": "已保留收到的部分内容，不代表任务已完成。"
+    },
+    {
+      "name": "pang_failure_limit",
+      "value": "模型接口暂时限流（HTTP 429）。"
+    },
+    {
+      "name": "pang_failure_network",
+      "value": "连接中断，请检查网络后重试。"
+    },
+    {
+      "name": "pang_failure_timeout",
+      "value": "模型请求等待超时（连接或写入超时，或读取响应等待超过 5 分钟）。"
+    },
+    {
+      "name": "pang_failure_outage",
+      "value": "服务商暂时不可用，请稍后重试。"
+    },
+    {
+      "name": "pang_failure_frame",
+      "value": "服务返回的数据不完整，请检查模型接口再重试。"
+    },
+    {
+      "name": "pang_failure_bad_request",
+      "value": "模型请求参数无效（HTTP 400），请检查模型配置。"
+    },
+    {
+      "name": "pang_failure_unauthorized",
+      "value": "模型接口认证失败（HTTP 401），请检查 API Key。"
+    },
+    {
+      "name": "pang_failure_billing",
+      "value": "服务商额度不足，请检查余额或换模型。"
+    },
+    {
+      "name": "pang_failure_forbidden",
+      "value": "模型接口拒绝访问（HTTP 403），请检查账户与模型权限。"
+    },
+    {
+      "name": "pang_failure_not_found",
+      "value": "模型接口或模型不存在（HTTP 404），请检查接口地址与模型名称。"
+    },
+    {
+      "name": "pang_failure_too_large",
+      "value": "请求过大，请缩小图片或减少附件。"
+    },
+    {
+      "name": "pang_failure_auth",
+      "value": "模型接口认证失败，请检查 API Key。"
+    },
+    {
+      "name": "pang_failure_context",
+      "value": "模型上下文超过容量限制。"
+    }
+  ]
+}

@@ -158,5 +158,9 @@
   {
     "file": "96-pang-home-compaction-reopen.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "97-pang-home-rate-limit.json",
+    "page": "pages/FoundationPreview"
   }
 ]

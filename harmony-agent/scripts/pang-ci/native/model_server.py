@@ -17,7 +17,7 @@ def asked(body):
     if isinstance(content, str): return content
     return content[0].get('text', '') if isinstance(content, list) and len(content) == 1 else ''
 # 额度用完、服务出错：带一段绝不能显示出来的原文。
-FAILURES = {'model-failure-402-fixture': 402, 'model-failure-503-fixture': 503}
+FAILURES = {'limit-48': 429, 'model-failure-402-fixture': 402, 'model-failure-503-fixture': 503}
 PRIVATE = 'SYNTHETIC PRIVATE BODY MUST NOT DISPLAY'
 BROKEN = '743030'  # 说到一半就断，没有结束标记
 SEARCH = {'index': 0, 'id': 'fixture-45', 'type': 'function', 'function': {'name': 'web_search', 'arguments': json.dumps({'query': 'Fixture weather'})}}
