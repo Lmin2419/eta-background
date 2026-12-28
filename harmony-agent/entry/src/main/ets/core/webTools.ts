@@ -1,7 +1,8 @@
 import { ToolSettings, toolDefaults, remoteWeb } from './pang/tools/toolSettings';
 import {webUrl} from './eta/web/webUrl';
 import {configuredSearch} from './eta/web/configuredSearch';
-import {extractWebPage} from './eta/web/webPageContent';
+import {RenderedRoutes,RenderPage,safeRenderError} from './eta/web/renderedWeb';
+import {extractWebPage,prefix} from './eta/web/webPageContent';
 import {webReadProblem} from './eta/web/webReadQuality';
 import {WebSnapshots} from './eta/web/webSnapshots';
 import { builtInSearch } from './builtInSearch';
@@ -29,6 +30,26 @@ export class WebTools implements DeviceTools {
   searchUrl='';
   private closed=false;
   private runs=new WeakMap<RunControl,WebSnapshots>();
+  private routes=new WeakMap<RunControl,RenderedRoutes>();
+  private async rendered(routes:RenderedRoutes,snapshots:WebSnapshots,control:RunControl,url:string,
+    started:number,offset:number,max:number):Promise<ToolResult>{
+    try{
+      const page=await routes.render(url,started,control,()=>!this.closed);
+      control.check();
+      const doc=extractWebPage(page.text,'text/plain',page.finalUrl,page.truncated,()=>control.check());
+      doc.title=prefix(page.title,512)||null;doc.titleTruncated=page.title.length>512;
+      if(page.challengeDetected||/^(just a moment\.{0,3}|attention required! \| cloudflare)$/i.test(page.title.trim()))throw Error('WEB_CHALLENGE');
+      if(!doc.content.trim())throw Error('WEB_EMPTY_CONTENT');
+      const result=snapshots.result('',offset,max,doc,'arkweb','builtin_local',{
+        requestedUrl:url,route:'browser',reason:'WEB_JAVASCRIPT_REQUIRED',charset:'UTF-8',duration:this.now()-started
+      });
+      if(result.ok)routes.remember(url);
+      return result;
+    }catch(error){
+      control.check();
+      return {ok:false,code:safeRenderError((error as Error).message),message:'未读取动态网页。请确认浏览器中已打开此页并允许读取。'};
+    }
+  }
   private async fetch(args:Record<string,unknown>,control:RunControl):Promise<ToolResult>{
     const offset=args.offset_chars??0,max=args.max_chars??12000;
     if(('url' in args)===('document_id' in args)||typeof offset!=='number'||!Number.isSafeInteger(offset)||offset<0||
@@ -44,7 +65,7 @@ export class WebTools implements DeviceTools {
     let url:string;
     try{url=webUrl(args.url);}
     catch(e){return {ok:false,code:(e as Error).message,message:'请输入不含用户凭据的有效 HTTPS 地址'};}
-    const backend=this.settings.fetch.backend,started=Date.now();
+    const backend=this.settings.fetch.backend,started=this.now();
     if(backend!=='builtin'){
       const remote=await remoteWeb(this.transport,this.settings,'fetch',url,1,control);
       control.check();
@@ -52,9 +73,12 @@ export class WebTools implements DeviceTools {
         const doc=extractWebPage(remote.data.text,'text/markdown',url,false,()=>control.check());
         if(typeof remote.data.title==='string'&&remote.data.title)doc.title=remote.data.title;
         doc.titleTruncated=Boolean(remote.data.title_truncated);
-        return snapshots.result('',offset,max,doc,backend,'',{requestedUrl:url,duration:Date.now()-started});
+        return snapshots.result('',offset,max,doc,backend,'',{requestedUrl:url,duration:this.now()-started});
       }
     }
+    let routes=this.routes.get(control);
+    if(!routes&&this.render){routes=new RenderedRoutes(this.render,this.now);this.routes.set(control,routes);}
+    if(routes?.proven(url))return this.rendered(routes,snapshots,control,url,started,offset,max);
     let response:WebText;
     try{
       const accept='text/html,application/xhtml+xml,text/plain,text/markdown,application/json;q=0.9,*/*;q=0.1';
@@ -78,18 +102,32 @@ export class WebTools implements DeviceTools {
     control.check();
     const doc=extractWebPage(response.text,response.contentType||'text/plain',response.finalUrl,response.truncated,()=>control.check());
     const problem=webReadProblem(response.status,doc,response.text,response.challengeDetected);
+    if(routes&&problem==='WEB_JAVASCRIPT_REQUIRED'&&response.finalUrl===url)
+      return this.rendered(routes,snapshots,control,url,started,offset,max);
     if(problem)return {ok:false,code:problem,message:'网页没有返回可读正文，请检查链接或在浏览器打开',data:{http_status:response.status}};
     if(response.lossy){doc.truncated=true;doc.truncationReasons.push('decoding_lossy');}
     return snapshots.result('',offset,max,doc,'builtin_local',backend!=='builtin'?backend:'',{
-      requestedUrl:url,charset:response.charset,status:response.status,lossy:response.lossy,duration:Date.now()-started
+      requestedUrl:url,charset:response.charset,status:response.status,lossy:response.lossy,duration:this.now()-started
     });
   }
-  constructor(private transport:WebBackend,private settings:ToolSettings=toolDefaults()){}
+  private transport:WebBackend;
+  private settings:ToolSettings;
+  private render?:RenderPage;
+  private now:()=>number;
+  constructor(transport:WebBackend,settings:ToolSettings=toolDefaults(),render?:RenderPage,now=()=>Date.now()){
+    this.transport=transport;this.settings=settings;this.render=render;this.now=now;
+  }
   invalidate():void{}
   cancel():void{this.closed=true;this.transport.cancel();}
   async execute(name:string,args:Record<string,unknown>,control:RunControl):Promise<ToolResult>{
     if(this.closed)return {ok:false,code:'WEB_CANCELLED'};
-    await control.checkpoint();if(!this.transport.get)throw new Error('网页传输不可用');
+    await control.checkpoint();
+    const unsubscribe=control.onStop(()=>this.transport.cancel());
+    try{return await this.dispatch(name,args,control);}
+    finally{unsubscribe();}
+  }
+  private async dispatch(name:string,args:Record<string,unknown>,control:RunControl):Promise<ToolResult>{
+    if(!this.transport.get)throw new Error('网页传输不可用');
     let url:string,searchLimit=5;
     if(name==='web_fetch')return this.fetch(args,control);
     if(name==='web_search'){

@@ -3,7 +3,7 @@
 import {RunControl,ToolResult} from '../../types';
 import {WebPageDocument,WebPageLink,webPage} from './webPageContent';
 
-export interface FetchMeta {requestedUrl:string;status?:number;charset?:string;lossy?:boolean;duration:number}
+export interface FetchMeta {requestedUrl:string;status?:number;route?:string;reason?:string;charset?:string;lossy?:boolean;duration:number}
 interface Snapshot {meta?:FetchMeta;document:WebPageDocument;time:string;provider:string;fallback:string}
 let serial=0;
 function visibleLinks(doc:WebPageDocument,first:number,end:number):WebPageLink[]{
@@ -52,7 +52,8 @@ export class WebSnapshots{
     return {ok:true,data:{document_id:id,snapshot_scope:'current_run',provider:snapshot.provider,
       requested_url:snapshot.meta?.requestedUrl||doc.url,http_status:snapshot.meta?.status,
       charset:snapshot.meta?.charset,decoding_lossy:!!snapshot.meta?.lossy,
-      fetch_duration_ms:snapshot.meta?.duration,read_route:snapshot.provider==='builtin_local'?'http':'remote_service',
+      fetch_duration_ms:snapshot.meta?.duration,read_route:snapshot.meta?.route||(snapshot.provider==='builtin_local'?'http':'remote_service'),
+      upgrade_reason:snapshot.meta?.reason,
       fallback_from:snapshot.fallback||undefined,retrieved_at:snapshot.time,url:doc.url,final_url:doc.url,title:doc.title,
       title_truncated:doc.titleTruncated,content_type:doc.contentType,format:doc.format,text:page.content,
       offset_chars:offset,next_offset_chars:page.nextOffsetChars,total_chars:page.totalChars,returned_chars:page.content.length,

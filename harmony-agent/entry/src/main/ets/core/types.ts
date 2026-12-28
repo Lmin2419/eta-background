@@ -25,7 +25,19 @@ export class RunControl {
   cancelled = false;
   paused = false;
   private wake: (() => void) | undefined;
-  stop(): void { this.cancelled = true; this.wake?.(); }
+  private stopHandlers=new Set<()=>void>();
+  onStop(handler:()=>void):()=>void{
+    if(this.cancelled){handler();return ()=>{};}
+    this.stopHandlers.add(handler);
+    return ()=>{this.stopHandlers.delete(handler);};
+  }
+  stop(): void {
+    this.cancelled=true;this.wake?.();
+    for(const handler of this.stopHandlers){
+      try{handler();}catch{/* One failed cleanup must not strand another request. */}
+    }
+    this.stopHandlers.clear();
+  }
   pause(): void { this.paused = true; }
   resume(): void { this.paused = false; this.wake?.(); }
   check(): void { if (this.cancelled) throw new Error('CANCELLED'); }
