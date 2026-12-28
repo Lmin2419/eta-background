@@ -1,5 +1,5 @@
 // User-selected ZIP packages contribute instructions only after an explicit switch.
-import { ImportedSkill,UserSkills } from '../../../core/pang/tools/userSkills';
+import { ImportedSkill,SkillReference,UserSkills } from '../../../core/pang/tools/userSkills';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
 import { EtaTextButton } from '../../eta/components/EtaControls';
 import { EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
@@ -31,6 +31,17 @@ export struct UserSkillSettings {
     }catch(_){this.notice=$r('app.string.state_unable_to_update_skills_04e56c');}
     finally{this.busy=false;}
   }
+  @Builder private referencePreview(item:ImportedSkill){
+    if(item.references?.length){
+      ForEach(item.references,(ref:SkillReference)=>{
+        Text(ref.path).fontSize(F.Body2).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary')).width('100%')
+        Scroll(){Text(ref.content).width('100%').fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))}
+          .constraintSize({maxHeight:160}).width('100%')
+      },(ref:SkillReference)=>ref.path)
+    }else if(item.loadedReferences?.length){
+      Text(item.loadedReferences.join('\n')).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).copyOption(CopyOptions.InApp).width('100%')
+    }
+  }
   @Builder private row(item:ImportedSkill){
     Column(){
       EtaSwitchPreference({title:item.name,summary:item.description,checked:item.active,isEnabled:!this.busy,
@@ -50,10 +61,7 @@ export struct UserSkillSettings {
         Text(this.review.name).fontSize(F.Body1).fontWeight(FontWeight.Bold).fontColor($r('app.color.pang_text_primary'))
         Text(this.deleting?$r('app.string.skills_delete_summary',this.review.name):this.review.description).fontColor($r('app.color.pang_text_primary'))
         if(!this.deleting){
-          if(this.review.loadedReferences?.length){
-            Text(this.review.loadedReferences.join('\n')).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))
-              .copyOption(CopyOptions.InApp).width('100%')
-          }
+          this.referencePreview(this.review)
           Scroll(){Text(this.review.instructions).width('100%').fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))}
             .constraintSize({maxHeight:200}).width('100%')
         }
