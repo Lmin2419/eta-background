@@ -201,10 +201,31 @@ export class ProviderEditor {
   }
   async resetBuiltIn():Promise<void>{
     if(this.state.busy||!this.state.draft.isBuiltIn)return;
-    this.cancelRequest();const id=this.state.draft.id;this.state.busy=true;this.state.working='保存';this.publish();
-    try{await this.profiles.resetBuiltIn(id);this.drafts.removeProvider(id);await this.flush();await this.open(id);this.state.message='已重置';}
-    catch(e){this.state.error=(e as Error).message;}
-    finally{this.state.busy=false;this.state.working='';this.publish();}
+    this.cancelRequest();
+    const epoch=this.epoch,id=this.state.draft.id;
+    this.state.busy=true;this.state.working='保存';this.publish();
+    try{
+      const restored=await this.profiles.resetBuiltIn(id);
+      this.drafts.removeProvider(id);
+      // An address change invalidates the old key. Never republish it, even
+      // if persisting the draft deletion or reading a retained key fails.
+      if(epoch===this.epoch)this.state.draft=profileDraft(restored,'');
+      await this.flush();
+      if(epoch!==this.epoch)return;
+      const key=await this.profiles.key(restored);
+      if(epoch!==this.epoch)return;
+      // Replace all fields together. open() first publishes an empty, custom
+      // provider, unmounting built-in fields while ArkUI is laying them out.
+      const next=fresh();
+      next.draft=profileDraft(restored,key);
+      next.draft.headerDrafts=[];
+      next.message='已重置';
+      this.state=next;
+    }catch(e){
+      if(epoch===this.epoch)this.state.error=(e as Error).message;
+    }finally{
+      if(epoch===this.epoch){this.state.busy=false;this.state.working='';this.publish();}
+    }
   }
   async remove(): Promise<boolean> {
     if (this.state.busy || !this.state.draft.id) return false;

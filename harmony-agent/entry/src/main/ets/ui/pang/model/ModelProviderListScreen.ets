@@ -82,7 +82,7 @@ export struct ModelProviderListScreen {
         Image(this.ordering?$r('app.media.ic_rounded_check'):$r('app.media.ic_rounded_swap_vert'))
           .width(S.Dp24).height(S.Dp24)
           .fillColor(this.ordering?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface'))
-      }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+      }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
         .accessibilityText(this.ordering?$r('app.string.provider_i18n_reorder_done'):$r('app.string.provider_i18n_reorder'))
         .id('provider-order-toggle').enabled(!this.orderSaving&&(this.ordering||!this.orderLocked()))
         .onClick(()=>{this.ordering=!this.ordering;this.orderFailed=false;})
@@ -103,16 +103,16 @@ export struct ModelProviderListScreen {
         if(this.query.length){
           Button({type:ButtonType.Normal}){
             Image($r('app.media.ic_rounded_close')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.pang_text_tertiary'))
-          }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+          }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
             .focusOnTouch(false).id('provider-search-clear').accessibilityText($r('app.string.eta_clear_search'))
             .onClick(()=>{this.query='';this.getUIContext().getFocusController().requestFocus('provider-search');})
         }
-      }.layoutWeight(1).constraintSize({minHeight:S.Dp44}).borderRadius(S.Dp24)
+      }.layoutWeight(1).constraintSize({minHeight:S.Dp48}).borderRadius(S.Dp24)
         .backgroundColor($r('app.color.miuix_secondary')).padding({left:S.Dp14,right:S.Dp4})
       if(this.searchFocused){
         Button($r('app.string.action_cancel')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
           .backgroundColor($r('app.color.eta_transparent')).padding({left:S.Dp8,right:S.Dp8})
-          .constraintSize({minHeight:S.Dp44}).focusOnTouch(false).id('provider-search-cancel')
+          .constraintSize({minHeight:S.Dp48}).focusOnTouch(false).id('provider-search-cancel')
           .onClick(()=>{this.query='';hideKeyboard(this.getUIContext());})
       }
     }.width('100%')
@@ -159,8 +159,8 @@ export struct ModelProviderListScreen {
     EtaHaptics.perform(EtaHaptic.LongPress);
     this.getUIContext().showAlertDialog({
       title:$r('app.string.ui_remove_provider_9f848f'),message:$r('app.string.provider_delete_summary',p.name),
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
-      secondaryButton:{value:$r('app.string.ui_delete_3755f5'),action:()=>{void this.controller?.removeProviderFromList(p.id);}}
+      primaryButton:{value:$r('app.string.action_cancel'),fontColor:$r('app.color.pang_text_primary'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.ui_delete_3755f5'),fontColor:$r('app.color.miuix_error'),action:()=>{void this.controller?.removeProviderFromList(p.id);}}
     });
   }
   @Builder private logo(p:ModelProfile) {
@@ -197,7 +197,7 @@ export struct ModelProviderListScreen {
       Image(p.id===this.state.selectedProviderId?$r('app.media.pang_symbol_check_circle_filled'):$r('app.media.ic_rounded_radio_button_unchecked'))
         .width(S.Dp22).height(S.Dp22)
         .fillColor(p.id===this.state.selectedProviderId?$r('app.color.pang_text_primary'):$r('app.color.pang_text_tertiary'))
-    }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+    }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .enabled(p.isEnabled!==false&&implementedProtocol(p.protocol)).accessibilitySelected(p.id===this.state.selectedProviderId)
       .accessibilityText(p.id===this.state.selectedProviderId?$r('app.string.provider_selected'):$r('app.string.provider_set_current'))
       .id('provider-select-'+p.id).onClick(()=>{void this.controller?.selectDefaultProvider(p.id);})
@@ -233,7 +233,7 @@ export struct ModelProviderListScreen {
     Button({type:ButtonType.Normal}){
       Image(direction<0?$r('app.media.ic_rounded_keyboard_arrow_up'):$r('app.media.pang_symbol_keyboard_arrow_down'))
         .width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface_variant_actions'))
-    }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
+    }.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .enabled(this.canMove(p.id,direction))
       .id('provider-order-'+(direction<0?'up-':'down-')+p.id)
       .accessibilityText(direction<0?$r('app.string.pang_provider_order_up',p.name):$r('app.string.pang_provider_order_down',p.name))
@@ -243,7 +243,7 @@ export struct ModelProviderListScreen {
     Row(){
       Image($r('app.media.pang_symbol_menu')).width(S.Dp22).height(S.Dp22)
         .fillColor($r('app.color.miuix_on_surface_variant_actions'))
-    }.width(S.Dp44).height(S.Dp44).justifyContent(FlexAlign.Center)
+    }.width(S.Dp48).height(S.Dp48).justifyContent(FlexAlign.Center)
       .accessibilityText($r('app.string.provider_i18n_drag_handle'))
       .gesture(PanGesture({direction:PanDirection.Vertical})
         .onActionStart(()=>{
