@@ -45,6 +45,7 @@ desktop_changes_binary
 desktop_changes_oversized
 desktop_changes_coarse
 desktop_diff_truncated
+desktop_permission_full
 desktop_permission_full_confirm_title
 desktop_permission_full_confirm_body
 desktop_permission_full_confirm

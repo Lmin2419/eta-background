@@ -106,7 +106,7 @@ export struct DesktopSchedules {
       this.choice({label:$r('app.string.desktop_schedule_kind_cron'),selected:this.draft.kind==='cron',choose:()=>{this.draft.kind='cron';}})
     }
     if(this.draft.kind==='at'){
-      TextInput({text:this.draft.date,placeholder:'YYYY-MM-DD'}).onChange((v:string)=>{this.draft.date=v;})
+      TextInput({text:this.draft.date,placeholder:'YYYY-MM-DD'}).id('desktop-schedule-date').onChange((v:string)=>{this.draft.date=v;})
     }
     if(this.draft.kind==='weekly'){
       Flex({wrap:FlexWrap.Wrap}){
@@ -116,7 +116,7 @@ export struct DesktopSchedules {
       }
     }
     if(this.draft.kind==='every'){
-      TextInput({text:this.draft.interval,placeholder:$r('app.string.desktop_schedule_field_every')})
+      TextInput({text:this.draft.interval,placeholder:$r('app.string.desktop_schedule_field_every')}).id('desktop-schedule-interval')
         .type(InputType.Number).onChange((v:string)=>{this.draft.interval=v;})
       Flex({wrap:FlexWrap.Wrap}){
         this.choice({label:$r('app.string.desktop_schedule_unit_minutes'),selected:this.draft.unit===60,choose:()=>{this.draft.unit=60;}})
@@ -124,12 +124,12 @@ export struct DesktopSchedules {
         this.choice({label:$r('app.string.desktop_schedule_unit_days'),selected:this.draft.unit===86400,choose:()=>{this.draft.unit=86400;}})
       }
     }else if(this.draft.kind==='cron'){
-      TextInput({text:this.draft.cron,placeholder:$r('app.string.desktop_schedule_field_cron')}).onChange((v:string)=>{this.draft.cron=v;})
+      TextInput({text:this.draft.cron,placeholder:$r('app.string.desktop_schedule_field_cron')}).id('desktop-schedule-cron').onChange((v:string)=>{this.draft.cron=v;})
       this.caption({label:$r('app.string.desktop_schedule_cron_hint')})
     }else if(this.draft.kind==='keep'){
       this.caption({label:$r('app.string.desktop_schedule_keep_timing',this.original?.expression||this.original?.kind||'')})
     }else{
-      TextInput({text:this.draft.time,placeholder:'HH:mm'}).onChange((v:string)=>{this.draft.time=v;})
+      TextInput({text:this.draft.time,placeholder:'HH:mm'}).id('desktop-schedule-time').onChange((v:string)=>{this.draft.time=v;})
     }
   }
   @Builder private targets(){
