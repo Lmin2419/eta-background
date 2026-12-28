@@ -15,7 +15,29 @@ export class SkillPackageInstaller {
  private async archive<T>(open:SkillArchiveReader,cancel:()=>boolean,action:(operation:string,root:string,sha:string)=>Promise<T>):Promise<T|SkillInstallResult>{let operation='';try{operation=await makeSkillOperation(this.fs);checkSkillCancelled(cancel);const bytes=await open(this.limits.maxArchiveBytes);if(bytes.length>this.limits.maxArchiveBytes)skillFail('ARCHIVE_TOO_LARGE');checkSkillCancelled(cancel);const sha=await this.codec.sha256(bytes);await extractSkillZip(bytes,operation+'/extracted',this.fs,this.codec,this.limits,cancel);return await action(operation,operation+'/extracted',sha);}catch(error){return skillFailure(error);}finally{if(operation&&await this.fs.kind(operation+'/'+SKILL_JOURNAL)===null)try{await removeSkillTree(this.fs,operation);}catch(_){/* no journal, no committed data in this directory */}}}
  private async discover(root:string,cancel:()=>boolean):Promise<SkillCandidate[]>{const result:SkillCandidate[]=[];for(const file of await skillFiles(this.fs,root)){checkSkillCancelled(cancel);let raw:string;try{raw=this.fs.decode(await this.fs.read(file,this.limits.maxSkillFileBytes));}catch(_){skillFail('INVALID_SKILL');}const meta=validateSkillText(raw),directory=file.slice(0,-9);result.push({id:meta.name,name:meta.name,description:meta.description,relativePath:directory===root?'.':directory.slice(root.length+1),directory});}return result.sort((a,b)=>a.relativePath<b.relativePath?-1:a.relativePath>b.relativePath?1:0);}
  private async repositoryRoot(extracted:string):Promise<string>{const children=await this.fs.list(extracted);return children.length===1&&await this.fs.kind(extracted+'/'+children[0])==='directory'?extracted+'/'+children[0]:extracted;}
- async installLocalZip(open:SkillArchiveReader,options:LocalSkillInstallOptions={}):Promise<SkillInstallResult>{const cancel=options.isCancelled||(()=>false);return await this.archive(open,cancel,async(operation,root,sha)=>{const candidates=await this.discover(root,cancel);if(!candidates.length)skillFail('NO_SKILL_FOUND');if(candidates.length>1)skillFail('MULTIPLE_SKILLS_FOUND');if(options.replaceUserSkill){if(!options.expectedReplacementId?.trim()||candidates[0].id!==options.expectedReplacementId.trim()||!options.expectedArchiveSha256||!/^[a-f0-9]{64}$/.test(options.expectedArchiveSha256.trim())||sha!==options.expectedArchiveSha256.trim())skillFail('INVALID_SELECTION');}else if(options.expectedReplacementId!=null||options.expectedArchiveSha256!=null)skillFail('INVALID_SELECTION');return this.commit(operation,candidates,!!options.replaceUserSkill,cancel,sha);}) as SkillInstallResult;}
+ private async singleCandidate(root:string,cancel:()=>boolean):Promise<SkillCandidate>{
+  const candidates=await this.discover(root,cancel);
+  if(!candidates.length)skillFail('NO_SKILL_FOUND');
+  if(candidates.length>1)skillFail('MULTIPLE_SKILLS_FOUND');
+  return candidates[0];
+ }
+ async inspectLocalZip(open:SkillArchiveReader,cancel:()=>boolean=()=>false):Promise<{kind:'inspection';candidates:SkillCandidate[];archiveSha256:string}|SkillInstallResult>{
+  return this.archive(open,cancel,async(_operation,root,archiveSha256)=>{
+   const candidate=await this.singleCandidate(root,cancel);
+   return {kind:'inspection' as const,candidates:[{...candidate,directory:candidate.relativePath}],archiveSha256};
+  });
+ }
+ async installLocalZip(open:SkillArchiveReader,options:LocalSkillInstallOptions={}):Promise<SkillInstallResult>{
+  const cancel=options.isCancelled||(()=>false);
+  return await this.archive(open,cancel,async(operation,root,sha)=>{
+   const candidate=await this.singleCandidate(root,cancel),digest=options.expectedArchiveSha256?.trim();
+   if(options.expectedArchiveSha256!=null&&(!digest||!/^[a-f0-9]{64}$/.test(digest)||sha!==digest))skillFail('INVALID_SELECTION');
+   if(options.replaceUserSkill){
+    if(!digest||candidate.id!==options.expectedReplacementId?.trim())skillFail('INVALID_SELECTION');
+   }else if(options.expectedReplacementId!=null)skillFail('INVALID_SELECTION');
+   return this.commit(operation,[candidate],!!options.replaceUserSkill,cancel,sha);
+  }) as SkillInstallResult;
+ }
  async inspectRepositoryZip(open:SkillArchiveReader,isCancelled:()=>boolean=()=>false):Promise<{kind:'inspection';candidates:SkillCandidate[]}|SkillInstallResult>{return this.archive(open,isCancelled,async(_operation,root)=>{const candidates=await this.discover(await this.repositoryRoot(root),isCancelled);if(!candidates.length)skillFail('NO_SKILL_FOUND');return {kind:'inspection' as const,candidates};});}
  async installRepositoryZip(open:SkillArchiveReader,paths:string[],options:RepositorySkillInstallOptions={}):Promise<SkillInstallResult>{const selection=[...paths],expected=[...new Set(options.expectedReplacementIds||[])],cancel=options.isCancelled||(()=>false);return await this.archive(open,cancel,async(operation,root)=>{if(!selection.length)skillFail('INVALID_SELECTION');const all=await this.discover(await this.repositoryRoot(root),cancel);if(!all.length)skillFail('NO_SKILL_FOUND');const normalized=selection.map(p=>{const value=p.trim().replace(/\/$/,'');return value==='.'?value:validateSkillRelativePath(value,'INVALID_SELECTION').join('/');});if(new Set(normalized).size!==normalized.length)skillFail('INVALID_SELECTION');const selected=normalized.map(path=>{const found=all.find(c=>c.relativePath===path);if(!found)skillFail('INVALID_SELECTION');return found;});if(selected.some(c=>all.some(n=>n.directory.startsWith(c.directory+'/'))))skillFail('INVALID_SELECTION');const ids=[...new Set(selected.map(c=>c.id))].sort();if(options.replaceUserSkills?(!expected.length||JSON.stringify(ids)!==JSON.stringify(expected.sort())):expected.length>0)skillFail('INVALID_SELECTION');return this.commit(operation,selected,!!options.replaceUserSkills,cancel,null);}) as SkillInstallResult;}
  private commit(operation:string,candidates:SkillCandidate[],replace:boolean,cancel:()=>boolean,sha:string|null):Promise<SkillInstallResult>{return this.index.locked(async()=>{
