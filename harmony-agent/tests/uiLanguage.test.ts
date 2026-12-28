@@ -14,3 +14,38 @@ test('ArkUI display text must use localized resources',()=>{
   assert.equal(messages("Text(`${label}`); // 注释").length,0);
   execFileSync(process.execPath,['scripts/check-ui-language.cjs'],{stdio:'inherit'});
 });
+
+import {readFileSync,readdirSync} from 'node:fs';
+function labels(locale:string):Map<string,string>{
+  const dir='entry/src/main/resources/'+locale+'/element/';
+  const strings=new Map<string,string>();
+  for(const name of readdirSync(dir).filter(n=>n.endsWith('.json'))){
+    const data=JSON.parse(readFileSync(dir+name,'utf8'));
+    for(const row of data.string||[]){
+      assert.ok(!strings.has(row.name),locale+' '+row.name+' duplicate');
+      strings.set(row.name,row.value);
+    }
+  }
+  return strings;
+}
+
+test('all app strings resolve in three locales and English UI has no untranslated Han labels',()=>{
+  const base=labels('base'),english=labels('en_US'),traditional=labels('zh_Hant');
+  for(const key of base.keys()){
+    assert.ok(english.has(key),'Missing English '+key);
+    assert.ok(traditional.has(key),'Missing Traditional Chinese '+key);
+  }
+  // Author credit is mandatory. Language names are displayed as endonyms.
+  // The original converter test pins module_desc in all locales. Manifest
+  // descriptions now use the separate, translated pang_module_summary.
+  const manifest=readFileSync('entry/src/main/module.json5','utf8');
+  assert.ok(manifest.includes('$string:pang_module_summary'));
+  assert.ok(!manifest.includes('$string:module_desc'));
+  for(const [key,value] of english){
+    if(key==='module_desc'||key==='eta_language_hans'||key==='eta_language_hant')continue;
+    assert.doesNotMatch(value.replaceAll('蛮吉',''),/\p{Script=Han}/u,key);
+  }
+  assert.equal(english.get('web_tools_settings_title'),'Web Search and Reading');
+  assert.equal(english.get('chat_queue_steer_now'),'Send now');
+  assert.equal(english.get('speech_recognition_enabled'),'Enable speech recognition');
+});
