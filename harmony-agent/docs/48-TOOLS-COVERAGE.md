@@ -25,6 +25,7 @@
 
 ## 浏览器调用与网页失败
 
+- tools48-browser-companion.json 验证聊天区剩余宽度足够时，浏览器在右边打开。按安卓 AgentChatBody 的计算，聊天区小于 840vp 时改用输入框上方布局。开关、错误提示和关闭后重开从同一个首页进入。
 - browserContracts.test.ts 核对滚动后面的无效点击坐标会在第一步之前拒绝，审批和网页脚本均不触发。取消旧页面的读取时，停止余下操作，下一页仍能读取。
 - 同一文件覆盖主文档加载失败、迟到的旧页面与子资源报错、同网址重试。ArkWeb 回调只在当前主文档失败时显示提示，失败后的结束回调不会把错误页保存为最近站点。
 
@@ -61,7 +62,7 @@
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
 | browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
 | browser/BrowserEngine20Test | 待逐项核对 | toolRoundTrip.test.ts 可测网页打开、读取、输入、点击和网页截图。未等同设备 WebView 全套测试。 |
-| browser/BrowserMergeContractTest | browserActions.test.ts、browserContracts.test.ts | 核对八种单步的实际注册和逐步验参，拒绝批中再嵌套批。顶层采用独立的 browser_batch 接口。 |
+| browser/BrowserMergeContractTest | browserActions.test.ts、browserContracts.test.ts、browserCompanion.test.ts | 核对八种单步的实际注册和逐步验参，拒绝批中再嵌套批。顶层采用独立的 browser_batch 接口。 |
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
 | browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
@@ -128,7 +129,6 @@
 
 - batchStepsAcceptSnapshotRefsAndNewEngineActions
 - selectorBasedSnapshotScriptsResolveOpenShadowPaths
-- companionPaneUsesChatAreaWidthSoTheDockedConversationListDoesNotSqueezeChat
 
 ### browser/BrowserScreenshotTest
 
