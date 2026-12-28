@@ -36,6 +36,12 @@ export function previewReplyChunks(body:string):string[] {
     const parts=array(last?.content);
     const part=parts.length===1?object(parts[0]):null;
     const command=last?.role==='user'?(part?.type==='text'?part.text:last.content):null;
+    // Explicit offline inputs shared with the installable home scenarios.
+    if(command==='table-48')return ["| Team | Count |\n| --- | ---: |\n", "| Gold | 42 |\n| Blue | 13 |"];
+    if(command==='code-48')return ["```text\n", "copy the entire source\n", "line 48\n```"];
+    if(command==='math-48')return ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."];
+    if(command==='link-48')return ["[Inspect reference](https://example.invalid/guide?q=48#part)"];
+    if(command==='work-48')return ["Recorded final answer."];
     if(command==='paragraphs-48')return [
       '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
     ];
@@ -118,6 +124,10 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         if(failure)throw failure;
         const incomplete=previewOrdinaryIncompleteChunk(_body);
         if(incomplete){chunk(incomplete);return;}
+        const parts=array(last?.content),one=parts.length===1?object(parts[0]):null;
+        if(last?.role==='user'&&(last.content==='work-48'||one?.type==='text'&&one.text==='work-48')){
+          chunk('data: '+JSON.stringify({choices:[{delta:{reasoning_content:'Recorded thought 48.'},finish_reason:null}]})+'\n\n');
+        }
         for (const text of previewReplyChunks(_body)) {
           await new Promise(resolve => setTimeout(resolve, 300)); if (cancelled) throw new Error('CANCELLED');
           chunk('data: ' + JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: null }] }) + '\n\n');
