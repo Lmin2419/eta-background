@@ -10,8 +10,9 @@ import { PangTextReader } from '../../entry/src/main/ets/core/import/pangTextRea
 import { backupContainer } from '../../entry/src/main/ets/core/import/backupInventory';
 import { inspectAndroidInventory } from '../../entry/src/main/ets/core/import/streamBackupInventory';
 import { RuntimeConversations, readBackupPayloads } from '../../entry/src/main/ets/core/eta/storage/runtimeConversations';
-import { BackupCrypto, encryptBackup } from '../../entry/src/main/ets/core/pang/data/backupEncryption';
+import { BackupCrypto, encryptBackup, MAX_BACKUP_BYTES } from '../../entry/src/main/ets/core/pang/data/backupEncryption';
 import { installAndroidBackup, streamAndroidBackup } from '../../entry/src/main/ets/core/pang/data/androidBackup';
+import { backupFailure } from '../../entry/src/main/ets/core/pang/data/backupFailure';
 import { readAndroidBackup } from '../../entry/src/main/ets/core/pang/data/streamingRestore';
 import { swapBackupRows } from '../../entry/src/main/ets/core/pang/data/restoreRows';
 import { attachmentAlias } from '../../entry/src/main/ets/core/pang/media/attachmentKeys';
@@ -307,3 +308,81 @@ async function longIdRoundtrip():Promise<void>{
   }finally{db.close();}
 }
 await longIdRoundtrip();
+
+// Mirror Main.kt's JsonTail around the same original v6 file. Only the byte
+// boundary is exercised here. The independent large-message case is unchanged.
+async function inputByteLimit():Promise<void>{
+  const bytes=readFileSync(join(root,'android6.json'));
+  const dir=join(root,'restore-byte-limit'),path=join(dir,'assistant.db');
+  mkdirSync(dir);
+  assert.equal(MAX_BACKUP_BYTES,536870912);
+  for(const [length,damaged] of [[MAX_BACKUP_BYTES,false],[MAX_BACKUP_BYTES,true],[MAX_BACKUP_BYTES+1,false]] as const){
+    let consumed=0,reads=0,closed=false,discarded=false;
+    const decoder=new TextDecoder('utf-8',{fatal:true}),spool:string[]=[];
+    const images:string[]=[];
+    const load=readAndroidBackup({
+      source:{length,async read(at,size){
+        assert.equal(at,consumed);
+        if(reads++===0)assert.equal(size,65);
+        else{assert.equal(size,1024*1024);consumed+=size;}
+        const part=Buffer.alloc(size,0x20);
+        if(at<bytes.length)bytes.copy(part,0,at,Math.min(at+size,bytes.length));
+        if(damaged&&at+size===length)part[size-1]=0x21;
+        return part;
+      }},
+      crypto,uuid:randomUUID,decode:(chunk,stream)=>decoder.decode(chunk,{stream}),
+      journal:{
+        async put(raw){return spool.push(raw)-1;},async get(index){return spool[index];},
+        async close(){spool.length=0;closed=true;}
+      },
+      files:{
+        async stage(owner,key,data){
+          const image=join(dir,owner+'_'+attachmentAlias(key));
+          writeFileSync(image+'.tmp',Buffer.from(data,'base64'));images.push(image);return true;
+        },
+        async publish(){for(const image of images)renameSync(image+'.tmp',image);},
+        installed(){},
+        async discard(){for(const image of images)rmSync(image+'.tmp',{force:true});discarded=true;}
+      }
+    },'');
+    if(damaged||length>MAX_BACKUP_BYTES){
+      await assert.rejects(load,e=>backupFailure(e)===(damaged?'format':'size'));
+      assert.ok(discarded);
+      assert.equal(images.length,0);
+    }else{
+      const plan=await load;
+      assert.deepEqual(plan.skipped,[]);
+      assert.equal(plan.inventory.counts.records,142);
+      assert.equal(plan.roles?.[0].name,'讲解员');
+      await installFile(plan,path);
+      assert.equal(images.length,2);
+      for(const image of images)assert.deepEqual(readFileSync(image),readFileSync(join(root,'image.png')));
+      assert.equal(discarded,false);
+    }
+    assert.equal(closed,true);
+    assert.equal(spool.length,0);
+    assert.equal(consumed,length===MAX_BACKUP_BYTES?length:0);
+    assert.equal(reads,length===MAX_BACKUP_BYTES?513:1);
+  }
+  const db=new PagedConnection(path);
+  try{
+    const doc=await new RuntimeConversations(db).open(async()=>{throw Error('unexpected fallback');});
+    assert.equal(db.pages,0);
+    assert.equal(doc.selectedId,'c1');
+    assert.equal(doc.conversations.length,2);
+    const [chat,role]=doc.conversations;
+    assert.equal(chat.turns.length,70);
+    for(const [i,turn] of chat.turns.entries()){
+      assert.equal(turn.request,'问题 '+i);
+      assert.equal(turn.reply,'文'.repeat(5500)+'回复 '+i);
+      assert.equal(turn.usage?.input,6);
+      assert.equal(turn.usage?.output,7);
+    }
+    assert.equal(role.story?.characterId,'role1');
+    assert.equal(role.turns[0].request,'你好');
+    assert.equal(role.turns[0].reply,'早上好');
+    assert.equal(db.pages,3);
+    console.log('PANG byte limit OK: source='+bytes.length+', 512 blocks with JSON whitespace, 142 messages after cold reopen, bad last byte and one-byte overflow rejected');
+  }finally{db.close();}
+}
+await inputByteLimit();
