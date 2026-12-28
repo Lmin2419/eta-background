@@ -9,7 +9,13 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 @Component
 struct PangSelectionFailurePreview {
   @State private state:ShellState=emptyShellState();
-  private controller=previewController();
+  private failedOnce:boolean=false;
+  private controller=previewController(false,undefined,undefined,(document:string):void=>{
+    if(!this.failedOnce&&document.includes('"deletedAssistant":true')){
+      this.failedOnce=true;
+      throw Error('preview storage unavailable');
+    }
+  });
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
