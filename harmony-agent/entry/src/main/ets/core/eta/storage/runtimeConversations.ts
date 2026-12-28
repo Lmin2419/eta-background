@@ -117,14 +117,46 @@ export class RuntimeConversations {
           const parts=await readBackupPayloads(this.raw,'SELECT id,payload FROM conversations WHERE id=?',[id]);
           const chat=JSON.parse(parts.get(id)||'null') as Conversation;
           const single=validateLegacySnapshot({version:1,selectedId:id,conversations:[chat]});
-          doc.conversations.push(parseConversationValue({...single,projects:doc.projects}).conversations[0]);
+          const source=parseConversationValue({...single,projects:doc.projects}).conversations[0];
+          if(this.raw.queryCommitted){
+            // Release this legacy JSON and its decoded bodies before reading
+            // the next chat. Keep the header for the final cross-check only.
+            await this.writeChanges(dao,empty(),{version:1,selectedId:'',conversations:[source]});
+            await this.verifyMigratedChat(dao,source);
+            doc.conversations.push({...source,turns:[]});
+          }else doc.conversations.push(source);
         }
         if(ids.length<MESSAGE_PAGE_SIZE)break;
       }
       verify(doc.conversations.length?doc.conversations.some(c=>c.id===doc.selectedId):doc.selectedId==='');
-      await this.install(dao,doc);
-      return doc;
+      if(!this.raw.queryCommitted){
+        await this.install(dao,doc);
+        return doc;
+      }
+      await this.writeChanges(dao,empty(),{...doc,conversations:[]});
+      const indexed=await this.read(dao);
+      verify(indexed.selectedId===doc.selectedId&&valueEqual(indexed.projects,doc.projects));
+      verify(indexed.conversations.length===doc.conversations.length);
+      for(const [i,c] of indexed.conversations.entries())verify(valueEqual({...c,turns:[]},doc.conversations[i]));
+      await this.raw.execute('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',[ACTIVE,'1']);
+      return indexed;
     });
+  }
+
+  private async verifyMigratedChat(dao:MigrationDao,source:Conversation):Promise<void>{
+    const loaded:Conversation={...source,turns:[]};
+    const byId=new Map([[source.id,loaded]]);
+    let next=0;
+    for(let offset=0;;offset+=MESSAGE_PAGE_SIZE){
+      const page=await dao.messageRowsPage(source.id,MESSAGE_PAGE_SIZE,offset);
+      await this.readPage(dao,byId,page);
+      // A message page can end between a user's request and the answer.
+      const keep=page.length===MESSAGE_PAGE_SIZE?1:0;
+      const ready=loaded.turns.splice(0,Math.max(0,loaded.turns.length-keep));
+      for(const turn of ready)verify(valueEqual(source.turns[next++],turn));
+      if(!keep)break;
+    }
+    verify(next===source.turns.length);
   }
 
   /** Called by the same serial owner as legacy writes. Never fall back to stale
@@ -150,12 +182,14 @@ export class RuntimeConversations {
     try {
       if (raw) decodeLegacySnapshot(raw);
       await this.prepare();
-      await this.database.migrationTransaction(async dao => {
+      const installed=await this.database.migrationTransaction(async dao => {
         verify((await dao.conversationIdentities()).length === 0);
         await this.install(dao, source);
         if (raw !== await readLegacy()) throw Error('旧会话已变化');
+        return this.raw.queryCommitted&&source.conversations.length?this.read(dao):source;
       });
       this.legacy = false;
+      return installed;
     } catch (error) {
       if (await this.active()) throw error;
       this.legacy = true;
@@ -192,6 +226,12 @@ export class RuntimeConversations {
     await this.sql.execute('DELETE FROM agent_text_chunks');
     await this.sql.execute('DELETE FROM conversation_selection');
     await withConversationDao(this.sql, dao => this.install(dao, doc));
+  }
+
+  /** Called after verification but before the outer COMMIT. Do not publish
+   * this view (or read a deferred body) until the commit succeeds. */
+  stagedView(doc:ConversationDocument):Promise<ConversationDocument>{
+    return this.raw.queryCommitted?withConversationDao(this.sql,dao=>this.read(dao)):Promise.resolve(doc);
   }
 
   private async install(dao: MigrationDao, doc: ConversationDocument): Promise<void> {

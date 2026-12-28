@@ -153,8 +153,8 @@ function copyTurn(t:ChatTurn):ChatTurn{
     ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),
     ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
 }
-function copyChat(c:Conversation):Conversation{
-  return {...c,turns:c.turns.map(t=>copyTurnView(t,copyTurn)),...(c.story?{story:clone(c.story)}:{}),
+function copyChat(c:Conversation,mode:'view'|'owner'|'presented'='view'):Conversation{
+  return {...c,turns:c.turns.map(t=>copyTurnView(t,copyTurn,mode)),...(c.story?{story:clone(c.story)}:{}),
     ...(c.modelCheckpoint?{modelCheckpoint:{...c.modelCheckpoint,sourceTurnIds:c.modelCheckpoint.sourceTurnIds.slice()}}:{})};
 }
 
@@ -171,7 +171,7 @@ export class ConversationRepository {
   private hasAttachments:(id:string)=>boolean=()=>false;
   useEtaEmptyConversationPolicy(hasAttachments:(id:string)=>boolean=()=>false):void{this.skipEmpty=true;this.hasAttachments=hasAttachments;}
   constructor(private storage:ConversationStorage,private id:()=>string,private now:()=>number=Date.now,private changed:()=>void=()=>{},private concurrentLimit=1,private gate?:DataGate) {}
-  snapshot():ConversationDocument{return {...this.state,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(copyChat)};}
+  snapshot():ConversationDocument{return {...this.state,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{}),conversations:this.state.conversations.map(c=>copyChat(c))};}
   get textImportLimits():typeof ETA_TEXT_IMPORT{return this.storage.writeChanges?ETA_TEXT_IMPORT:CHAT_LIMITS;}
   get canSearchStorage():boolean{return !!this.storage.searchMessages;}
   searchMessages(query:string,codes:SystemNoticeCode[],check:()=>void):Promise<Set<string>|null>{
@@ -192,7 +192,7 @@ export class ConversationRepository {
     return {...this.state,conversations,...(this.state.projects?{projects:this.state.projects.map(p=>({...p}))}:{})};
   }
   acceptCommitted(raw:string):void{this.acceptDocument(parseConversationDocument(raw));}
-  acceptDocument(document:ConversationDocument):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state={...document,conversations:document.conversations.map(copyChat),...(document.projects?{projects:document.projects.map(p=>({...p}))}:{})};this.durable=this.state;this.committedRevision++;this.loaded=true;this.changed();}
+  acceptDocument(document:ConversationDocument):void{if(this.state.conversations.some(c=>c.turns.some(t=>t.status==='running')))throw new Error('请先停止任务');this.state={...document,conversations:document.conversations.map(c=>copyChat(c,'owner')),...(document.projects?{projects:document.projects.map(p=>({...p}))}:{})};this.durable=this.state;this.committedRevision++;this.loaded=true;this.changed();}
   async annotate(id:string,turnId:string,meta:{revisionOf?:string;attachments?:string[];contextNote?:string;usage?:TokenUsage;contextUsageSource?:ContextUsageSource}):Promise<void>{return this.queue(async()=>{const next=this.edit(id,turnId),c=this.find(next,id),turn=c.turns.find(t=>t.id===turnId);if(!turn)throw new Error('轮次不存在');if(meta.revisionOf)turn.revisionOf=meta.revisionOf;if(meta.attachments)turn.attachments=meta.attachments.slice();
     if(meta.usage){
       // The per-turn counters may accumulate multiple replies. A context-window comparison
@@ -210,7 +210,10 @@ export class ConversationRepository {
     return c?{profileId:c.profileId,preferredModel:c.preferredModel}:undefined;
   }
   get selectedId():string {return this.state.selectedId;}
-  get(id:string):Conversation|undefined {const c=this.state.conversations.find(c=>c.id===id);return c?copyChat(c):undefined;}
+  get(id:string,presented=false):Conversation|undefined {
+    const c=this.state.conversations.find(c=>c.id===id);
+    return c?copyChat(c,presented?'presented':'view'):undefined;
+  }
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();
     return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0||this.hasAttachments(c.id)).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))

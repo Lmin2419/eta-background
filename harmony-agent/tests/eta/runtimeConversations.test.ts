@@ -446,6 +446,9 @@ test('runtime cold open indexes 500 chats and pages 2000 turns on demand, with a
   controller.pageHistory('c0',true);
   assert.equal(controller.snapshot().chat.rows[0].id,'t1744');
   const paged=performance.now();
+  const projectedReads=sql.bodyPages.length;
+  assert.equal(controller.snapshot().chat.rows[0].id,'t1744');
+  assert.equal(sql.bodyPages.length,projectedReads);
   await repo.select('c1');
   assert.equal(controller.snapshot().chat.rows[0].request,'@eta:chunks:v1:1:6');
   const switched=performance.now();
@@ -473,4 +476,69 @@ test('runtime cold open indexes 500 chats and pages 2000 turns on demand, with a
   const next=fixture(sql).repo;
   await next.load();
   assert.deepEqual(next.snapshot(),repo.snapshot());
+});
+
+test('the first 0.9 SQL upgrade and a committed backup release bodies before the next restart',async t=>{
+  const sql=new PagedSql();
+  t.after(()=>sql.close());
+  const {repo,db,legacy}=fixture(sql);
+  const old=chat(3,143);
+  old.turns[63].reasoning='跨页推理';
+  old.turns[63].reply='完整'.repeat(50000);
+  old.turns[90].steps=[{id:'call',tool:'web_search',startedAt:90,status:'completed',detail:'说明'}];
+  const archived=chat(4,0);
+  archived.archived=true;
+  await sql.execute("INSERT INTO documents VALUES('conversation_meta',?)",[JSON.stringify({version:1,selectedId:'c3'})]);
+  for(const c of [old,archived])await sql.execute('INSERT INTO conversations VALUES(?,?)',[c.id,JSON.stringify(c)]);
+  await repo.load();
+  assert.equal(legacy.reads,0);
+  assert.equal(repo.get('c3')!.turns.length,143);
+  assert.equal(repo.get('c4')!.archived,true);
+  assert.deepEqual(sql.bodyPages,[] as string[][]);
+  assert.equal(repo.get('c3')!.turns[63].reply,old.turns[63].reply);
+  assert.ok(sql.bodyPages.length>0);
+  assert.equal(sql.chunkReads,1);
+  sql.bodyPages.length=0;
+  const backup:ConversationDocument={version:1,selectedId:'c8',conversations:[chat(8,120),chat(9,120)]};
+  backup.conversations[1].turns[37].reply='恢复'.repeat(50000);
+  await sql.begin();
+  await db.replaceInTransaction(backup);
+  const staged=await db.stagedView(backup);
+  await sql.commit();
+  repo.acceptDocument(staged);
+  assert.equal(repo.list().length,2);
+  assert.equal(repo.get('c9')!.turns.length,120);
+  assert.equal(repo.snapshot().selectedId,'c8');
+  assert.deepEqual(sql.bodyPages,[] as string[][]);
+  assert.equal(repo.get('c9')!.turns[37].reply,backup.conversations[1].turns[37].reply);
+  assert.equal(sql.bodyPages.length,1);
+  assert.equal(sql.chunkReads,2);
+  await repo.annotate('c9','t37',{contextNote:'备注'});
+  await repo.truncateFrom('c8','t1');
+  assert.equal(repo.get('c8')!.turns[0].reply,backup.conversations[0].turns[0].reply);
+  const opened=fixture(sql);
+  await opened.repo.load();
+  assert.equal(opened.repo.get('c9')!.turns[37].contextNote,'备注');
+  assert.equal(opened.repo.get('c9')!.turns[37].reply,backup.conversations[1].turns[37].reply);
+});
+
+test('streamed SQL migration verifies each conversation before setting the activation marker',async t=>{
+  class BadPage extends PagedSql {
+    override async query(sql:string,args:SqlValue[]=[]):Promise<SqlRow[]>{
+      const rows=await super.query(sql,args);
+      if(rows.length&&sql.includes('FROM conversation_messages WHERE conversationId=?')&&sql.includes('ORDER BY sortIndex LIMIT')&&args[0]==='c2')
+        rows[0].content='页内容不一致';
+      return rows;
+    }
+  }
+  const sql=new BadPage();
+  t.after(()=>sql.close());
+  const {repo,legacy}=fixture(sql);
+  await sql.execute("INSERT INTO documents VALUES('conversation_meta',?)",[JSON.stringify({version:1,selectedId:'c0'})]);
+  for(let i=0;i<3;i++)await sql.execute('INSERT INTO conversations VALUES(?,?)',['c'+i,JSON.stringify(chat(i))]);
+  await repo.load();
+  assert.equal(legacy.reads,1);
+  assert.equal((await sql.query("SELECT id FROM documents WHERE id='pang_eta_active_v1'")).length,0);
+  assert.equal((await sql.query('SELECT id FROM conversations')).length,3);
+  assert.equal((await sql.query('SELECT id FROM eta_conversations')).length,0);
 });

@@ -16,17 +16,25 @@ const indexed=new WeakMap<ChatTurn,IndexedTurn>();
 // The repository keeps the turn identities, journal, flags and request previews.
 // Keep the same enumerable document shape for backup, editing and context, but
 // copying a view or inspecting an ID must not implicitly resolve a body.
-function bind(turn:ChatTurn,body:Body):void {
-  Object.defineProperty(turn,body.field,{enumerable:true,configurable:true,get:body.read,
+function bind(turn:ChatTurn,body:Body,remember=false):void {
+  // The controller already retains all presented rows until it releases the
+  // earlier window. Reusing those strings avoids cache churn on every token.
+  const read=remember?function(this:ChatTurn):string{
+    const value=body.read();
+    Object.defineProperty(this,body.field,{enumerable:true,configurable:true,writable:true,value});
+    return value;
+  }:body.read;
+  Object.defineProperty(turn,body.field,{enumerable:true,configurable:true,get:read,
     set(this:ChatTurn,value:string){
       Object.defineProperty(this,body.field,{enumerable:true,configurable:true,writable:true,value});
     }});
 }
-export function copyTurnView(turn:ChatTurn,copy:(source:ChatTurn)=>ChatTurn):ChatTurn {
+export function copyTurnView(turn:ChatTurn,copy:(source:ChatTurn)=>ChatTurn,mode:'view'|'owner'|'presented'):ChatTurn {
   const entry=indexed.get(turn);
   if(!entry)return copy(turn);
   const result=copy(entry.metadata);
-  for(const field of entry.fields)bind(result,field);
+  if(mode==='owner')indexed.set(result,{metadata:{...result},fields:entry.fields});
+  for(const field of entry.fields)bind(result,field,mode==='presented');
   return result;
 }
 export function requestPreview(turn:ChatTurn|undefined):string {

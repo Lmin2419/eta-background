@@ -151,7 +151,9 @@ export class RuntimeDatabase {
       try{
         await swapBackupRows(adapter,rows);
         if(!adapter.replaced)await store.replaceInTransaction(rows.chats);
+        const indexed=await store.stagedView(rows.chats);
         await db.commit();
+        rows.chats.conversations=indexed.conversations;
       }catch(e){
         try{await db.rollback();}
         catch(_){if(backupFailure(e)!=='space')throw Error('BACKUP_CLEANUP_FAILED');}
