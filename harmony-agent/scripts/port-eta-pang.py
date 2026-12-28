@@ -171,6 +171,14 @@ def current_strings(root, output, check):
         old=legacy_json(rootPath+'string.json')['string']
         oldPlurals=legacy_json(rootPath+'plural.json')['plural']
         existing={item['name'] for item in old}
+        # Additional Harmony labels, absent from the three-language Android
+        # intersection. Preserve placeholders and reject stale keys.
+        overrides = {}
+        if locale == 'en_US':
+            source = PROJECT/'scripts/eta-port/pang-english.json'
+            overrides = json.loads(source.read_text())
+            if set(overrides)-existing or set(overrides)&(wanted_by_lines|desired):
+                raise ValueError('Invalid Harmony English override')
         def brand(value): return value.replace('随身助手','PANG').replace('隨身助手','PANG')
         changed=[]
         # This Harmony-only compatibility message is absent from Android's keys.
@@ -195,6 +203,11 @@ def current_strings(root, output, check):
             key=item['name']
             oldValue=item['value']
             if key in desired or key in wanted_by_lines: item['value']=strings[key]
+            elif key in overrides:
+                translated=overrides[key]
+                if not translated.strip() or re.findall(r'%[0-9$]*[dfs]',translated)!=re.findall(r'%[0-9$]*[dfs]',oldValue):
+                    raise ValueError('Invalid Harmony English translation: '+key)
+                item['value']=translated
             else: item['value']=brand(oldValue)
             if locale=='zh_Hant' and key=='eta_language_restart':
                 if oldValue!='切换为跟随系统后，重新打开应用生效':

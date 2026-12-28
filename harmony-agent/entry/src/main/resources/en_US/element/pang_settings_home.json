@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "settings_model_save_failed",
+      "value": "Could not save the default model. Try again."
+    },
+    {
+      "name": "pang_module_summary",
+      "value": "An AI assistant for your phone"
+    }
+  ]
+}

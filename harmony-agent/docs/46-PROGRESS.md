@@ -171,3 +171,23 @@
 - 已合入通过子分支检查的首批修复。三个预览分片和整包下载公开 SDK 时收到提前结束的响应，解包失败，尚未更新交付分支。
 - 集成 `64c96e74a`，下载续传修复 `2e4adff62`、`84f0cb553`，不改变固定校验值。
 - [base 线 52250191598](https://github.com/Lmin2419/eta-background/actions/runs/52250191598) 未通过。另用本地 HTTP 服务检查中断续传、拒绝区间时重新下载、损坏内容拒绝解包。
+
+### 原五条预览逐条查验
+- [本地记忆](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406520)、[记忆生命周期](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406498)、[上下文](https://github.com/Lmin2419/eta-background/actions/runs/52249070720/job/161581142613)、[目录](https://github.com/Lmin2419/eta-background/actions/runs/52252822049/job/161588959550)、[排队](https://github.com/Lmin2419/eta-background/actions/runs/52251272561/job/161584011538) 均已在云端分片明细中出现 pass。
+- 核查提交 `057d02330`、`cd1082444`、`c082defdf`、`d9b655688`。案例仍保留。
+- 同时查到 [角色](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406507)、[收藏](https://github.com/Lmin2419/eta-background/actions/runs/52246033519/job/161566406493)、[提供商](https://github.com/Lmin2419/eta-background/actions/runs/52252822049/job/161588959550)、[外屏提供商](https://github.com/Lmin2419/eta-background/actions/runs/52249070720/job/161581142555) 通过。各条分片通过不等于所在整版通过，52249070720 另有分片下载中断。
+
+### 初次加载失败重试和技能资源
+- 从会话加载报错页关闭反馈后仍能重试。技能读取子资源，首次安装绑定预览审阅的内容，清理目录数量限制。
+- 提交 `bcf69e79d`、`c2aa80324`、`6deca38d8`、`41b2bb1b8`。
+- [chat 线 52251709819](https://github.com/Lmin2419/eta-background/actions/runs/52251709819) 和 [tools 线 52253455696](https://github.com/Lmin2419/eta-background/actions/runs/52253455696) 全绿。合入集成候选 `059035d78`。
+
+### 标题、搜索清除、浏览器和附件
+- 设置空搜索可清除并返回分类，标题随滚动连续变化，文本附件面板支持滚动及 48 vp 操作区。浏览器回执按会话和当前页面检查。
+- 提交 `9195ffda8`、`5be44a82b`、`ec64fd11e`、`3c7b79b2f`，集成候选 `81ef21484`。
+- 子线 [shell](https://github.com/Lmin2419/eta-background/actions/runs/52254004704)、[浏览器](https://github.com/Lmin2419/eta-background/actions/runs/52254329860)、[附件](https://github.com/Lmin2419/eta-background/actions/runs/52255947856)、[MCP](https://github.com/Lmin2419/eta-background/actions/runs/52256435667) 均通过。前一轮 [base](https://github.com/Lmin2419/eta-background/actions/runs/52254628828/job/161593703651) 编包前下载三次中断，已合入 [续传改进](https://github.com/Lmin2419/eta-background/actions/runs/52256045495)。
+
+### 工作区导入、逐页对图
+- 安卓 AgentFileReferenceGateway 保留前 80 个 UTF-16 单元，去掉额外的 5 件、后 72 字符和 128 字符限制。写失败清除临时文件，文件名按系统字节数检查。逐页对照见 [48-VISUAL](48-VISUAL.md)。
+- 工作区提交 `883a422c7`。采集器修正录帧文件和索引相差一帧的问题，二次确认切页已停稳。
+- 本机工作区、备份及扩展相关 40 项通过。ArkTS 0 错、283 条警告。云端等待前一轮结束。无真机文件选择器验收结果。

@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "eta_anthropic_version",
+      "value": "anthropic-version"
+    },
+    {
+      "name": "eta_gemini_thinking_unknown",
+      "value": "Reasoning levels for this model are unconfirmed. PANG uses Default and sends no custom level."
+    },
+    {
+      "name": "eta_gemini_thinking_default",
+      "value": "Use the default reasoning level"
+    },
+    {
+      "name": "eta_gemini_thinking_mandatory",
+      "value": "This model requires reasoning. Off is unavailable. Default uses the model’s own level."
+    },
+    {
+      "name": "eta_gemini_thinking_hint",
+      "value": "Native Gemini connections send only confirmed reasoning levels."
+    }
+  ]
+}

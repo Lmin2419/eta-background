@@ -15,14 +15,16 @@ MODES = ('cover', 'unfolded', 'dark', 'font200')
 REFERENCES = {
     'Home':'home-new', 'Chat':'home-chat', 'Sidebar':'hub-sidebar',
     'Projects':'hub-projects', 'ModelSheet':'panel-model', 'AttachmentSheet':'panel-add',
-    'Settings':'settings-home', 'SettingsSearch':'settings-search-controls',
+    'Settings':'settings-home', 'DefaultModelChooser':'settings-home-model-chooser', 'SettingsSearch':'settings-search-controls',
     'SettingsSearchEmpty':'settings-search-no-theme', 'GlobalSearch':'global-search',
     'AppearanceSettings':'appearance', 'Import':'LocalConversationImport',
     'Characters':'role-grid', 'Usage':'usage', 'ModelPresets':'model-presets',
     'BackupEncryption':'backup-password', 'BackupPassword':'backup-password',
     'DesktopChat':'desktop-chat', 'Replying':'capsule-thinking',
     'Selection':'home-multiselect', 'ReplyingAfter':'capsule-thinking', 'HubHome':'hub-home-compose',
-    'SelectionEmpty':'selection-panel', 'MoreMenu':'hub-home-actions', 'MemoryEditor':'MemoryEditor',
+    'AfterSelection':'home-chat', 'FinishedAfter':'home-chat',
+    'SettingsSearchCleared':'settings-home', 'LocalDiagnostics':'local-crash-diagnostics',
+    'MoreMenu':'hub-home-actions', 'MemoryEditor':'MemoryEditor',
 }
 
 

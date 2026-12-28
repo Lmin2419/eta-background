@@ -30,5 +30,13 @@
   {
     "file": "shell48-title-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-default-model-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-background-reply-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

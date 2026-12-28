@@ -2,7 +2,7 @@
   "module": {
     "name": "entry",
     "type": "entry",
-    "description": "$string:module_desc",
+    "description": "$string:pang_module_summary",
     "mainElement": "EntryAbility",
     "deviceTypes": [
       "phone",
@@ -15,7 +15,7 @@
       {
         "name": "EntryAbility",
         "srcEntry": "./ets/entryability/EntryAbility.ets",
-        "description": "$string:module_desc",
+        "description": "$string:pang_module_summary",
         "icon": "$media:app_icon",
         "label": "$string:app_name",
         "startWindowIcon": "$media:app_icon",

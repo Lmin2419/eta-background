@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "settings_model_save_failed",
+      "value": "無法儲存預設模型，請再試一次"
+    },
+    {
+      "name": "pang_module_summary",
+      "value": "在手機上執行的 AI 助手"
+    }
+  ]
+}

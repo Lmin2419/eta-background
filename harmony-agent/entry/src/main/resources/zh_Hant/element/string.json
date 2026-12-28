@@ -3610,15 +3610,15 @@
     },
     {
       "name": "speech_gemini_connection_note",
-      "value": "使用 Google AI Studio 的 API Key。自定义地址须支持 Gemini 语音接口，填写服务根地址。"
+      "value": "使用 Google AI Studio 的 API Key。自訂地址須支持 Gemini 語音介面，填寫服務根地址。"
     },
     {
       "name": "speech_gemini_flash",
-      "value": "Gemini 3.8 Flash · 品质优先"
+      "value": "Gemini 3.8 Flash · 品質優先"
     },
     {
       "name": "speech_gemini_flash_lite",
-      "value": "Gemini 3.8 Flash-Lite · 更低延迟"
+      "value": "Gemini 3.8 Flash-Lite · 更低延遲"
     },
     {
       "name": "speech_gemini_style",
@@ -3626,7 +3626,7 @@
     },
     {
       "name": "speech_gemini_voice_note",
-      "value": "音色可用于中文及其他支持的语言。朗读风格可填写“自然、温和，语速稍慢”；留空使用默认风格。也可填写账号已有的音色 ID。"
+      "value": "音色可用於中文及其他支援的語言。朗讀風格可填寫「自然、溫和，語速稍慢」；留空使用預設風格。也可填寫帳號已有的音色 ID。"
     },
     {
       "name": "speech_group_assistant",
@@ -3674,19 +3674,19 @@
     },
     {
       "name": "speech_minimax_connection_note",
-      "value": "默认连接 MiniMax 中国站。海外账号请填写对应的服务根地址，API Key 须与站点匹配。"
+      "value": "預設連接 MiniMax 中國站。海外帳號請填寫對應的服務根地址，API Key 須與站點比對。"
     },
     {
       "name": "speech_minimax_hd",
-      "value": "Speech 2.8 HD · 品质优先"
+      "value": "Speech 2.8 HD · 品質優先"
     },
     {
       "name": "speech_minimax_turbo",
-      "value": "Speech 2.8 Turbo · 响应更快"
+      "value": "Speech 2.8 Turbo · 響應更快"
     },
     {
       "name": "speech_minimax_voice_note",
-      "value": "预设为普通话音色，也可填写账号已有的系统或自定义音色 ID。"
+      "value": "預設為普通話音色，也可填寫帳號已有的系統或自訂音色 ID。"
     },
     {
       "name": "speech_open_settings",
@@ -3718,7 +3718,7 @@
     },
     {
       "name": "speech_preview_default_text",
-      "value": "你好，我是 PANG。今天下午三点半有一场会议，预计持续 45 分钟。我们也可以用中文聊聊 Android 和 AI。"
+      "value": "你好，我是 PANG。今天下午三點半有一場會議，預計持續 45 分鐘。我們也可以用中文聊聊 Android 和 AI。"
     },
     {
       "name": "speech_preview_loading",
@@ -3734,7 +3734,7 @@
     },
     {
       "name": "speech_preview_text",
-      "value": "试听文本（最多 500 字）"
+      "value": "試聽文本（最多 500 字）"
     },
     {
       "name": "speech_preview_voice",
@@ -3762,19 +3762,19 @@
     },
     {
       "name": "speech_recognition_disabled",
-      "value": "已关闭"
+      "value": "已關閉"
     },
     {
       "name": "speech_recognition_disabled_note",
-      "value": "保存后隐藏聊天和助手浮窗中的麦克风入口。全局唤醒会在入场动画结束后打开文字输入和键盘，可使用输入法自带的语音输入。原服务配置会保留。"
+      "value": "儲存后隱藏聊天和助手浮窗中的麥克風入口。全局喚醒會在入場動畫結束后打開文字輸入和鍵盤，可使用輸入法自帶的語音輸入。原服務配置會保留。"
     },
     {
       "name": "speech_recognition_enabled",
-      "value": "启用语音识别"
+      "value": "啟用語音辨識"
     },
     {
       "name": "speech_recognition_enabled_summary",
-      "value": "使用 PANG 的系统或云端语音输入"
+      "value": "使用 PANG 的系統或云端語音輸入"
     },
     {
       "name": "speech_recognition_title",
@@ -3838,7 +3838,7 @@
     },
     {
       "name": "speech_speed",
-      "value": "语速"
+      "value": "語速"
     },
     {
       "name": "speech_synthesis_title",
@@ -3874,7 +3874,7 @@
     },
     {
       "name": "speech_tts_model",
-      "value": "语音模型"
+      "value": "語音模型"
     },
     {
       "name": "speech_tts_none",
@@ -3886,7 +3886,7 @@
     },
     {
       "name": "speech_tts_service",
-      "value": "播报服务"
+      "value": "播報服務"
     },
     {
       "name": "speech_voice",
@@ -3898,7 +3898,7 @@
     },
     {
       "name": "speech_voice_breezy",
-      "value": "轻松"
+      "value": "輕松"
     },
     {
       "name": "speech_voice_bright",
@@ -3978,7 +3978,7 @@
     },
     {
       "name": "speech_voice_firm",
-      "value": "坚定"
+      "value": "堅定"
     },
     {
       "name": "speech_voice_gemini_achernar",
@@ -4018,7 +4018,7 @@
     },
     {
       "name": "speech_voice_informative",
-      "value": "解说"
+      "value": "解說"
     },
     {
       "name": "speech_voice_male",
@@ -4030,7 +4030,7 @@
     },
     {
       "name": "speech_voice_minimax_executive",
-      "value": "沉稳高管"
+      "value": "沉穩高管"
     },
     {
       "name": "speech_voice_minimax_girl",
@@ -4038,19 +4038,19 @@
     },
     {
       "name": "speech_voice_minimax_mature",
-      "value": "成熟女声"
+      "value": "成熟女聲"
     },
     {
       "name": "speech_voice_minimax_news",
-      "value": "新闻女声"
+      "value": "新聞女聲"
     },
     {
       "name": "speech_voice_minimax_sweet",
-      "value": "甜美女声"
+      "value": "甜美女聲"
     },
     {
       "name": "speech_voice_minimax_young",
-      "value": "青涩青年"
+      "value": "青澀青年"
     },
     {
       "name": "speech_voice_minimax_yujie",
@@ -4130,15 +4130,15 @@
     },
     {
       "name": "speech_voice_upbeat",
-      "value": "轻快"
+      "value": "輕快"
     },
     {
       "name": "speech_voice_warm",
-      "value": "温暖"
+      "value": "溫暖"
     },
     {
       "name": "speech_voice_youthful",
-      "value": "年轻"
+      "value": "年輕"
     },
     {
       "name": "state_accessibility_permissions_f80103",
@@ -4894,11 +4894,11 @@
     },
     {
       "name": "tool_edit_file",
-      "value": "精确编辑文件"
+      "value": "精確編輯檔案"
     },
     {
       "name": "tool_edit_file_description",
-      "value": "使用旧文本定位片段，检查匹配和版本后替换。"
+      "value": "使用舊文本定位片段，檢查比對和版本后替換。"
     },
     {
       "name": "tool_elapsed_seconds",
@@ -4906,11 +4906,11 @@
     },
     {
       "name": "tool_fetch_url",
-      "value": "读取网页正文"
+      "value": "讀取網頁正文"
     },
     {
       "name": "tool_fetch_url_description",
-      "value": "读取网页正文并分页续读，支持内置静态抓取、DeepSeek 或自定义接口，失败时自动回退到本地静态抓取。"
+      "value": "讀取網頁正文并分頁續讀，支持內建靜態抓取、DeepSeek 或自訂介面，失敗時自動回退到本地靜態抓取。"
     },
     {
       "name": "tool_get_clipboard",
@@ -4926,19 +4926,19 @@
     },
     {
       "name": "tool_glob_files",
-      "value": "按路径查找文件"
+      "value": "按路徑查找檔案"
     },
     {
       "name": "tool_glob_files_description",
-      "value": "使用路径模式递归查找文件，支持有界续查。"
+      "value": "使用路徑模式遞迴查找檔案，支持有界續查。"
     },
     {
       "name": "tool_grep_files",
-      "value": "搜索文件内容"
+      "value": "搜尋檔案內容"
     },
     {
       "name": "tool_grep_files_description",
-      "value": "搜索 UTF-8 文本，返回匹配路径、行号与采集范围。"
+      "value": "搜尋 UTF-8 文本，傳回比對路徑、行號與采集范圍。"
     },
     {
       "name": "tool_input_text",
@@ -4946,11 +4946,11 @@
     },
     {
       "name": "tool_inspect_app",
-      "value": "检查应用"
+      "value": "檢查應用程式"
     },
     {
       "name": "tool_inspect_app_description",
-      "value": "查看指定应用的版本、UID、安装信息、启用状态与权限。"
+      "value": "查看指定應用程式的版本、UID、安裝資訊、啟用狀態與權限。"
     },
     {
       "name": "tool_launch_app",
@@ -5078,11 +5078,11 @@
     },
     {
       "name": "tool_stat_file",
-      "value": "查看文件信息"
+      "value": "查看檔案資訊"
     },
     {
       "name": "tool_stat_file_description",
-      "value": "查询 Android 或 Linux 文件的类型、大小和版本。"
+      "value": "查詢 Android 或 Linux 檔案的類型、大小和版本。"
     },
     {
       "name": "tool_status_failed",
@@ -5702,11 +5702,11 @@
     },
     {
       "name": "tool_web_search",
-      "value": "搜索网页"
+      "value": "搜尋網頁"
     },
     {
       "name": "tool_web_search_description",
-      "value": "未使用 Provider 托管搜索时检索公开网页，返回标题、链接与摘要，可在网页工具服务中切换内置、DeepSeek 或自定义接口。"
+      "value": "未使用 Provider 托管搜尋時檢索公開網頁，傳回標題、連結與摘要，可在網頁工具服務中切換內建、DeepSeek 或自訂介面。"
     },
     {
       "name": "tool_wifi_credentials",
