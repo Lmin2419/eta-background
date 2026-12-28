@@ -229,3 +229,18 @@ Android long IDs import, selection, project, model, checkpoint and image OK
 核对原版限制后，两次执行 `PANG_REFERENCE=/workspace/steps-ref JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=1 -Xmx1200m" taskset --cpu-list 2 bash tests/interop/run.sh`，脚本退出码均为 0，两份日志逐字节相同。此前 14 个互读样本全部保留并再次通过。第二次含 Kotlin 编译和原有双向测试，整轮 328.7 秒，Linux 统计子进程中最大的常驻内存峰值为 649,644 KiB。每秒采样时磁盘最低可用 1,626 MiB。此耗时和用量包含完整脚本，不能用于估计设备导入耗时和峰值。另跑 `npm run check` 通过。
 
 取消恢复清理、重试和错误分类的 `4468e9c74` 在 [52284300997](https://github.com/Lmin2419/eta-background/actions/runs/52284300997) 全部十项检查通过。
+
+## 10 万字回复连续保存
+
+在文件 SQLite 开 WAL 后预置 500 个会话，主会话 2,000 轮，第 13 轮有 10 万个汉字的旧回复。关闭数据库后重开，在主会话以 32,000 的上下文窗口发新消息，读两页正文，写入 10 万字回复，再连续追加 50 次，每次一个汉字，每次走一次完整提交。前后分别执行三次 `taskset --cpu-list 2 node --import tsx --test tests/eta/runtimeStreamingWrites.test.ts`。计时只包括 50 次进度提交，未包括建库、首次写入、UI 刷新和结束回复。
+
+| 版本 | 保存期间正文页读取 | 删除整份分块 | 写入块数 | 对分块正文绑定的 UTF-8 字节 | 三次总耗时，毫秒 | 中位数 |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| `fa03f4270` | 0 | 50 | 350 | 15,003,825 | 425.0、611.9、650.2 | 611.9 |
+| 仅追加变化的块 | 0 | 0 | 50 | 258,225 | 470.7、534.8、507.1 | 507.1 |
+
+写入量是 SQLite 参数中正文部分的字节数，不能换算成磁盘实际写入或设备耗时。计时在共享主机上有波动。每次追加时仍在原事务中按主键查当前分块引用和块号范围，核对块连续、原长度和前缀，沿用安卓 `ChunkedTextDao.kt` 的 16,384 字符边界和代理对处理。块缺失、原引用不匹配、内容被改写或变短时仍完整写入。
+
+测试另有表情跨块、推理和回复同时追加、提交失败再试、重开核对、损坏一块后从完整的运行态内容重写。首版优化在普通短文本替换时也复用了相同的轮次元数据，导致原有第 153 行断连注入没有触发。随后将复用限定到核对过的长文本分块追加，普通替换保留完整提交，另加修订时必须写回轮次元数据的断言。
+
+按相同的 50 次追加回归，修正短文本写入后为 407.7 毫秒、0 次整份分块删除、50 个写入块、258,225 个字节。联跑 `tests/eta/{runtimeConversations,runtimeStreamingWrites,runtimePagedEdit,conversationSqlMigration,conversationStorageBoundaries,agentConversationStore}.test.ts`、`tests/pang/chat/selectedDeletion.test.ts` 和 `tests/pang/data/{androidBackup,platformBackupResources}.test.ts`，108 项全过，包含原断连测试。字节边界的 `fa03f4270` 云端 [52286641197](https://github.com/Lmin2419/eta-background/actions/runs/52286641197) 也已全绿。

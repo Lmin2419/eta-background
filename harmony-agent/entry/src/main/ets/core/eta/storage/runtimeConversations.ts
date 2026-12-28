@@ -4,7 +4,7 @@ import { ChatTurn, Conversation, ConversationDocument, parseConversationDocument
 import { AgentConversationStore, MESSAGE_PAGE_SIZE, putConversation, putMessage } from './agentConversationStore';
 import { conversationRow, MessageRow } from './conversationDao';
 import { valueEqual } from './conversationCodec';
-import { storeText, restoreText, CHUNK_CHARS, REFERENCE_PREFIX } from './chunkedText';
+import { storeText, restoreText, extendMessageText, CHUNK_CHARS, REFERENCE_PREFIX } from './chunkedText';
 import { decodeLegacySnapshot, validateLegacySnapshot, legacyRows, readMigrationRecord } from './legacyConversationMigration';
 import { MigrationDao } from './migrationPorts';
 import { ConversationSqlConnection, SqlConversationDatabase, SqlValue, SqlRow, withConversationDao } from './sqlConversationDatabase';
@@ -365,6 +365,23 @@ export class RuntimeConversations {
     await this.sql.execute('INSERT INTO pang_turns(id,metadata) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata',[id,metadata]);
   }
 
+  /** These rows belong to the running turn and their previous strings were
+   * committed by this owner. Inspect only the reference and chunk indices.
+   * Missing chunks, unexpected layouts and corrections use the full writer. */
+  private async extendProgress(dao: MigrationDao, row: MessageRow, previous: MessageRow): Promise<boolean> {
+    if ((row.type !== 'assistant' && row.type !== 'thinking') || row.imagesJson !== '[]' ||
+        previous.content.length <= CHUNK_CHARS || row.content.length <= previous.content.length) return false;
+    const [info] = await this.sql.query(
+      "SELECT m.content AS reference,COUNT(k.chunkIndex) AS n,MIN(k.chunkIndex) AS first,MAX(k.chunkIndex) AS last " +
+      "FROM conversation_messages m JOIN agent_text_chunks k ON k.ownerTable='conversation_messages' " +
+      "AND k.ownerId=m.id AND k.field='content' WHERE m.id=? GROUP BY m.id", [row.id]);
+    if (!info || info.first !== 0 || info.last !== Number(info.n) - 1) return false;
+    const content = await extendMessageText(dao,row.id,previous.content,row.content,String(info.reference),Number(info.n));
+    if (content === null) return false;
+    await dao.putMessage({...row,content});
+    return true;
+  }
+
   /** Avoid rewriting even the user message when a streaming reply is updated.
    * A new step can displace the previous answer in the active tail. */
   private async patchTurn(dao: MigrationDao,c: Conversation,before: ChatTurn,after: ChatTurn,start: number,last: boolean): Promise<boolean> {
@@ -373,13 +390,20 @@ export class RuntimeConversations {
     while (aligned<oldRows.length && oldRows[aligned].id===rows[aligned]?.id) aligned++;
     if (!last && (aligned!==oldRows.length || aligned!==rows.length)) return false;
     if (aligned<oldRows.length) await dao.deleteMessagesFrom(c.id,start+aligned);
+    let extended=false;
     for (let i=0;i<rows.length;i++) {
       const row=rows[i];
       if (i<aligned && (Object.keys(row) as (keyof MessageRow)[]).every(k=>row[k]===oldRows[i][k])) continue;
       row.sortIndex=start+i;
+      if (i<aligned && before.status==='running' && await this.extendProgress(dao,row,oldRows[i])) {
+        extended=true;
+        continue;
+      }
       await this.putRow(dao,row);
     }
-    await this.putTurn(dao,rows[0].id,after);
+    // Only a verified chunk append can reuse the earlier checkpoint. A
+    // replacement retains the normal full turn write, including its sidecar.
+    if (!extended || turnMetadata(before)!==turnMetadata(after)) await this.putTurn(dao,rows[0].id,after);
     return true;
   }
 
