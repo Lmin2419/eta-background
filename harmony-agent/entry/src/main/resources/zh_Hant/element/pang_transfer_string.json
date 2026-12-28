@@ -114,7 +114,11 @@
     },
     {
       "name": "pang_backup_cleanup_failed",
-      "value": "還原失敗，部分暫存資料未清理。請重新啟動應用程式並檢查原有紀錄。"
+      "value": "部分備份資料未能清除。請重新啟動應用程式，檢查原始記錄和匯出檔案。"
+    },
+    {
+      "name": "pang_backup_crypto_unavailable",
+      "value": "系統加密服務暫時無法使用，請稍後再試。"
     },
     {
       "name": "pang_backup_busy",

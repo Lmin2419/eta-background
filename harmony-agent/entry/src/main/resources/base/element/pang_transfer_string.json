@@ -114,7 +114,11 @@
     },
     {
       "name": "pang_backup_cleanup_failed",
-      "value": "恢复失败，部分临时数据未清理。请重启应用后检查原记录。"
+      "value": "部分备份数据未能清理。请重启应用，检查原记录和导出文件。"
+    },
+    {
+      "name": "pang_backup_crypto_unavailable",
+      "value": "系统加密服务暂不可用，请稍后重试。"
     },
     {
       "name": "pang_backup_busy",

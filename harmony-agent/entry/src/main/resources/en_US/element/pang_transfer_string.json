@@ -114,7 +114,11 @@
     },
     {
       "name": "pang_backup_cleanup_failed",
-      "value": "Restore failed and cleanup was incomplete. Restart the app and check your original data."
+      "value": "Some backup data could not be cleared. Restart the app and check your original records and exported file."
+    },
+    {
+      "name": "pang_backup_crypto_unavailable",
+      "value": "The system encryption service is unavailable. Try again later."
     },
     {
       "name": "pang_backup_busy",

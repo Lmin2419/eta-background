@@ -8,11 +8,21 @@ import { SystemNoticeCode } from '../core/eta/model/conversation';
 import { localProjectConversationMeta } from '../core/eta/presentation/localProjects';
 import { parseProfileDocument, ProfileStorage } from '../core/profiles';
 import { BackupDocument } from '../core/backup';
-import { backupFailure } from '../core/pang/data/backupFailure';
+import { backupFailure, storageFailure } from '../core/pang/data/backupFailure';
 import { RestoreRows } from '../core/pang/data/androidBackup';
 import { RestoreSql, swapBackupRows } from '../core/pang/data/restoreRows';
 import { TaskDocument } from '../core/runtime';
 
+
+function closeResult(result:relationalStore.ResultSet):void{
+  try{result.close();}
+  catch(error){throw storageFailure(error,'cleanup','close cursor');}
+}
+
+function legacyDocument(path:string):string|undefined{
+  try{return fs.accessSync(path)?fs.readTextSync(path):undefined;}
+  catch(error){throw storageFailure(error,'read','read legacy document');}
+}
 
 class HarmonyConversationConnection implements ConversationSqlConnection {
   private db:relationalStore.RdbStore;
@@ -22,35 +32,48 @@ class HarmonyConversationConnection implements ConversationSqlConnection {
   private transaction:relationalStore.Transaction|undefined;
   async begin():Promise<void>{
     if(this.transaction)throw Error('会话事务尚未完成');
-    this.transaction=await this.db.createTransaction();
+    try{this.transaction=await this.db.createTransaction();}
+    catch(error){throw storageFailure(error,'write','begin');}
   }
   async commit():Promise<void>{
     if(!this.transaction)throw Error('没有可提交的会话事务');
-    await this.transaction.commit();
+    // Leave a failed commit available to the caller for rollback.
+    try{await this.transaction.commit();}
+    catch(error){throw storageFailure(error,'write','commit');}
     this.transaction=undefined;
   }
   async rollback():Promise<void>{
     if(!this.transaction)throw Error('没有可回滚的会话事务');
-    try{await this.transaction.rollback();}finally{this.transaction=undefined;}
+    try{await this.transaction.rollback();}
+    catch(error){throw storageFailure(error,'cleanup','rollback');}
+    finally{this.transaction=undefined;}
   }
   async execute(sql:string,args:SqlValue[]=[]):Promise<void>{
-    if(this.transaction)await this.transaction.execute(sql,args);
-    else await this.db.execute(sql,args);
+    try{
+      if(this.transaction)await this.transaction.execute(sql,args);
+      else await this.db.execute(sql,args);
+    }catch(error){throw storageFailure(error,'write','execute statement');}
   }
   async query(sql:string,args:SqlValue[]=[]):Promise<SqlRow[]>{
     // PRAGMA foreign_keys is connection-local. Use the same writer as the
     // corresponding PRAGMA foreign_keys=ON outside a transaction.
-    if(!this.transaction&&sql==='PRAGMA foreign_keys'){
-      const row:SqlRow={foreign_keys:Number(await this.db.execute(sql))};
-      return [row];
-    }
-    const result=this.transaction?await this.transaction.querySql(sql,args):await this.db.querySql(sql,args);
+    let result:relationalStore.ResultSet;
+    try{
+      if(!this.transaction&&sql==='PRAGMA foreign_keys'){
+        const row:SqlRow={foreign_keys:Number(await this.db.execute(sql))};
+        return [row];
+      }
+      result=this.transaction?await this.transaction.querySql(sql,args):await this.db.querySql(sql,args);
+    }catch(error){throw storageFailure(error,'read','query');}
     return this.rows(result);
   }
   queryCommitted(sql:string,args:SqlValue[]):SqlRow[]{
     // A projected page belongs to the last committed WAL snapshot. Do not
     // observe a temporary replacement or an unfinished writer transaction.
-    return this.rows(this.db.querySqlSync(sql,args));
+    let result:relationalStore.ResultSet;
+    try{result=this.db.querySqlSync(sql,args);}
+    catch(error){throw storageFailure(error,'read','query committed page');}
+    return this.rows(result);
   }
   private rows(result:relationalStore.ResultSet):SqlRow[]{
     try{
@@ -66,7 +89,8 @@ class HarmonyConversationConnection implements ConversationSqlConnection {
         rows.push(row);
       }
       return rows;
-    }finally{result.close();}
+    }catch(error){throw storageFailure(error,'read','read row');}
+    finally{closeResult(result);}
   }
 }
 
@@ -103,15 +127,18 @@ export class RuntimeDatabase {
     if(!this.connection)this.connection=this.open().catch((e:Error):never=>{this.connection=undefined;throw e;});return this.connection;
   }
   private async open():Promise<relationalStore.RdbStore>{
-    const db=await relationalStore.getRdbStore(this.context,{name:'assistant.db',securityLevel:relationalStore.SecurityLevel.S1});
+    let db:relationalStore.RdbStore;
+    try{db=await relationalStore.getRdbStore(this.context,{name:'assistant.db',securityLevel:relationalStore.SecurityLevel.S1});}
+    catch(error){throw storageFailure(error,'read','open database');}
     try{
       await db.executeSql('CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
       await db.executeSql('CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
       await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');
       return db;
     }catch(error){
-      await db.close();
-      throw error as Error;
+      try{await db.close();}
+      catch(cleanup){throw storageFailure(cleanup,'cleanup','close after schema setup');}
+      throw storageFailure(error,'write','schema');
     }
   }
   serial<T>(fn:()=>Promise<T>):Promise<T>{const p=this.tail.then(fn);this.tail=p.then(()=>{},()=>{});return p;}
@@ -123,7 +150,9 @@ export class RuntimeDatabase {
     const db=await this.database(),table=chat?'conversations':'documents';
     const parts:string[]=[];
     for(let offset=1;;offset+=16384){
-      const rows=await db.querySql('SELECT substr(payload,?,16384),length(payload) FROM '+table+' WHERE id=?',[offset,key]);
+      let rows:relationalStore.ResultSet;
+      try{rows=await db.querySql('SELECT substr(payload,?,16384),length(payload) FROM '+table+' WHERE id=?',[offset,key]);}
+      catch(error){throw storageFailure(error,'read','query document');}
       try{
         if(!rows.goToFirstRow()){
           if(offset===1&&!chat)return '';
@@ -131,21 +160,34 @@ export class RuntimeDatabase {
         }
         parts.push(rows.getString(0));
         if(offset+16384>rows.getLong(1))return parts.join('');
-      }finally{rows.close();}
+      }catch(error){throw storageFailure(error,'read','read document');}
+      finally{closeResult(rows);}
+    }
+  }
+  private async documentTransaction(db:relationalStore.RdbStore,work:()=>Promise<void>):Promise<void>{
+    try{db.beginTransaction();}
+    catch(error){throw storageFailure(error,'write','begin document transaction');}
+    try{
+      await work();
+      db.commit();
+    }catch(error){
+      // SQLITE_FULL may have rolled back before we can explicitly abort.
+      try{db.rollBack();}
+      catch(cleanup){
+        if(backupFailure(error)!=='space')throw storageFailure(cleanup,'cleanup','rollback document transaction');
+      }
+      throw storageFailure(error,'write','write document');
     }
   }
   async write(key:string,raw:string):Promise<void>{return this.serial(async()=>{
     const db=await this.database();
-    db.beginTransaction();
-    try{
+    await this.documentTransaction(db,async():Promise<void>=>{
       await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',[key,raw]);
       if(key==='tasks'){
         const tasks=(JSON.parse(raw) as TaskDocument).tasks;
         for(const t of tasks)await db.executeSql('INSERT OR IGNORE INTO task_events(run_id,seq,state,phase,reason,at) VALUES(?,?,?,?,?,?)',[t.id,t.seq,t.state,t.phase,t.reason,t.updatedAt]);
-        await db.executeSql('DELETE FROM task_events WHERE rowid NOT IN (SELECT rowid FROM task_events ORDER BY at DESC LIMIT 5000)');
       }
-      db.commit();
-    }catch(e){db.rollBack();throw e as Error;}
+    });
   });}
   applyAndroidRows(rows:RestoreRows):Promise<void>{
     return this.serial(async()=>{
@@ -177,7 +219,13 @@ export class RuntimeDatabase {
       docs.set('settings',JSON.stringify(backup.settings||{}));docs.set('drafts',JSON.stringify({version:1,messages:backup.editors||[],providers:[]}));docs.set('tasks',JSON.stringify({version:1,nextNotificationId,tasks:[]}));
       for(const key of docs.keys())await db.execute('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',[key,docs.get(key)||'']);
       await db.execute('DELETE FROM task_events');await db.commit();
-    }catch(e){await db.rollback();throw e as Error;}
+    }catch(error){
+      try{await db.rollback();}
+      catch(cleanup){
+        if(backupFailure(error)!=='space')throw storageFailure(cleanup,'cleanup','rollback restore');
+      }
+      throw error as Error;
+    }
   });}
   readConversationDocument(filesDir:string):Promise<ConversationDocument>{
     return this.serial(async()=>{
@@ -186,7 +234,7 @@ export class RuntimeDatabase {
         const legacy=await this.readConversationsUnlocked();
         if(legacy)return legacy;
         const file=filesDir+'/conversations.json';
-        return fs.accessSync(file)?fs.readTextSync(file):'';
+        return legacyDocument(file)||'';
       });
     });
   }
@@ -202,14 +250,23 @@ export class RuntimeDatabase {
       return store.search(query,codes,check);
     });
   }
+  private async conversationIds(ordered:boolean):Promise<string[]>{
+    const db=await this.database(),ids:string[]=[];
+    let rows:relationalStore.ResultSet;
+    try{rows=await db.querySql(ordered?'SELECT id FROM conversations ORDER BY rowid':'SELECT id FROM conversations');}
+    catch(error){throw storageFailure(error,'read','query conversation IDs');}
+    try{
+      while(rows.goToNextRow())ids.push(rows.getString(0));
+      return ids;
+    }catch(error){throw storageFailure(error,'read','read conversation IDs');}
+    finally{closeResult(rows);}
+  }
   private async readConversationsUnlocked():Promise<string>{
     const meta=await this.readUnlocked('conversation_meta');
     if(!meta)return '';
     const document=JSON.parse(meta) as ConversationDocument;
     document.conversations=[];
-    const db=await this.database(),rows=await db.querySql('SELECT id FROM conversations ORDER BY rowid');
-    const ids:string[]=[];
-    try{while(rows.goToNextRow())ids.push(rows.getString(0));}finally{rows.close();}
+    const ids=await this.conversationIds(true);
     for(const id of ids){
       const chat=JSON.parse(await this.readPayload(id,true)) as Conversation;
       if(chat.id!==id)throw Error('会话标识不匹配，原记录已保留');
@@ -219,15 +276,12 @@ export class RuntimeDatabase {
   }
   private async writeConversationsUnlocked(raw:string):Promise<void>{
     const document=parseConversationDocument(raw),db=await this.database();
-    const rows=await db.querySql('SELECT id FROM conversations');const existing:Set<string>=new Set();
-    try{while(rows.goToNextRow())existing.add(rows.getString(0));}finally{rows.close();}
-    db.beginTransaction();
-    try{
+    const existing=new Set<string>(await this.conversationIds(false));
+    await this.documentTransaction(db,async():Promise<void>=>{
       for(const c of document.conversations){const payload=JSON.stringify(c);if(!existing.has(c.id)||await this.readPayload(c.id,true)!==payload)await db.executeSql('INSERT OR REPLACE INTO conversations(id,payload) VALUES(?,?)',[c.id,payload]);existing.delete(c.id);}
       for(const id of existing.keys())await db.executeSql('DELETE FROM conversations WHERE id=?',[id]);
       await db.executeSql('INSERT OR REPLACE INTO documents(id,payload) VALUES(?,?)',['conversation_meta',localProjectConversationMeta(document)]);
-      db.commit();
-    }catch(e){db.rollBack();throw e as Error;}
+    });
   }
 }
 
@@ -259,8 +313,8 @@ export class DatabaseProfileStorage implements ProfileStorage {
     const current=await this.db.read('profiles');
     if(current)return current;
     const path=this.filesDir+'/model-profiles.json';
-    if(!fs.accessSync(path))return '';
-    const raw=fs.readTextSync(path);
+    const raw=legacyDocument(path);
+    if(raw===undefined)return '';
     parseProfileDocument(raw);
     await this.db.write('profiles',raw);
     return raw;

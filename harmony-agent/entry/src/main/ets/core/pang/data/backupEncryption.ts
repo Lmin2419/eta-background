@@ -60,7 +60,10 @@ export async function readBackup(source:BackupSource,password:string,crypto:Back
       // Keep filesystem and staging errors distinct from authentication errors.
       let opened:Uint8Array;
       try{opened=await crypto.segment(key,nonce(header,index,index===count-1),raw,false);}
-      catch(_){throw Error('BACKUP_UNLOCK');}
+      catch(error){
+        if(error instanceof Error&&error.message==='BACKUP_CRYPTO_UNAVAILABLE')throw error;
+        throw Error('BACKUP_UNLOCK');
+      }
       try{
         if(opened.length!==end-start-TAG)throw Error('INVALID_BACKUP');
         await consume(opened);

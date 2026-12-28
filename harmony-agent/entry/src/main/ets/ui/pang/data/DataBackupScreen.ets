@@ -110,6 +110,7 @@ export struct DataBackupScreen {
       case 'cleanup':return $r('app.string.pang_backup_cleanup_failed');
       case 'busy':return $r('app.string.pang_backup_busy');
       case 'unlock':return $r('app.string.backup_encryption_unreadable');
+      case 'crypto':return $r('app.string.pang_backup_crypto_unavailable');
       default:return $r('app.string.data_backup_failed');
     }
   }

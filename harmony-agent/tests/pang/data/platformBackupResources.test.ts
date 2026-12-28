@@ -249,3 +249,339 @@ test('native file errors preserve quota and full storage signals and otherwise i
     await assert.rejects(api.appendBytes(3,Uint8Array.of(1)),e=>backupFailure(e)===(full?'space':'write'));
   }
 });
+
+test('staging failures retain quota or write diagnostics, close handles and keep unsuccessful images removable',async()=>{
+  for(const fault of ['open','sync','stat','rename','quota','encode']){
+    const removed:string[]=[],closed:number[]=[];
+    const fail=()=>{throw Object.assign(Error('sensitive file location'),{code:fault==='quota'||fault==='encode'?13900025:13900002});};
+    const fs={
+      OpenMode:{},async open(){if(fault==='open')fail();return {fd:7};},
+      async close(file:{fd:number}){closed.push(file.fd);},
+      async write(_fd:number,data:ArrayBuffer){return data.byteLength;},
+      async fsync(){if(fault==='sync'||fault==='quota')fail();},
+      async stat(){if(fault==='stat')fail();return {size:4};},
+      async access(path:string){return path.startsWith('/cache/')||path.endsWith('/owner');},
+      async rename(){fail();},async unlink(path:string){removed.push(path);}
+    };
+    const util={generateRandomUUID:()=> 'temp',Base64Helper:class{async decode(){
+      if(fault==='encode')fail();return new Uint8Array(4);
+    }}};
+    const image={createImageSource(){return {async getImageInfo(){return {size:{width:1,height:1}};},async release(){}};}};
+    const api=adapter<Stage>('BackupStage',{'@kit.ArkTS':{util},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{image}});
+    const files=new api.PrivateBackupMedia(context);
+    const pending=files.stage('owner',key,'AAAA',false);
+    if(fault==='rename')assert.equal(await pending,true);
+    await assert.rejects(fault==='rename'?files.publish():pending,e=>backupFailure(e)===(['encode','quota'].includes(fault)?'space':'write'),fault);
+    await files.discard();
+    assert.deepEqual(closed,['open','encode'].includes(fault)?[]:[7]);
+    assert.deepEqual(removed,['open','encode'].includes(fault)?[]:['/cache/temp.tmp']);
+  }
+});
+
+test('a private spool closes its handle if unlink or decoder construction fails before first use',async()=>{
+  for(const fault of ['unlink','decoder']){
+    let closed=0;
+    const fs={OpenMode:{},async open(){return {fd:2};},async close(){closed++;},
+      async unlink(){if(fault==='unlink')throw Error('private cache location');}};
+    const util={TextEncoder,generateRandomUUID:()=> 'spool',TextDecoder:{create(){throw Error('unavailable');}}};
+    const api=adapter<{PrivateBackupJournal:{create(ctx:object):Promise<unknown>}}>('BackupStage',{
+      '@kit.ArkTS':{util},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{}
+    });
+    await assert.rejects(api.PrivateBackupJournal.create(context),e=>backupFailure(e)===(fault==='unlink'?'cleanup':'write'));
+    assert.equal(closed,1);
+  }
+});
+
+test('native selection and final metadata errors are readable without exposing paths and always close acquired files',async()=>{
+  for(const operation of ['open','stat','isFile','close']){
+    let closed=0;
+    const fail=()=>{throw Error('/private/selected-file');};
+    const fs={OpenMode:{},async open(){if(operation==='open')fail();return {fd:5};},
+      async stat(){if(operation==='stat')fail();return {size:9,isFile(){if(operation==='isFile')fail();return true;}};},
+      async close(){closed++;if(operation==='close')fail();}
+    };
+    const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){return ['file://docs/test'];}}};
+    const api=adapter<{HarmonyBackup:new(context:object,db:object)=>BackupSession}>('HarmonyBackup',{
+      '@kit.ArkTS':{},'@kit.CoreFileKit':{picker,fileIo:fs},'@kit.CryptoArchitectureKit':{},
+      './PangLocalRoles':{},'./ProfileStore':{AssetSecretStorage:class{}},
+      './BackupStage':{readBackupSpan:async()=>new Uint8Array(9)}
+    });
+    const session=new api.HarmonyBackup(context,{});
+    await assert.rejects(session.choose(),e=>e instanceof Error&&!e.message.includes('/private/')&&
+      backupFailure(e)===(operation==='close'?'cleanup':'read'));
+    assert.equal(closed,operation==='open'?0:1);
+    await assert.rejects(session.preview(new Uint8Array(9),'',()=> 'id'),e=>backupFailure(e)==='changed');
+  }
+});
+
+test('export never clears preexisting or independently changed content and removes its own incomplete bytes',async()=>{
+  for(const fault of ['nonempty','partial','space','flush','outside','truncate','ok']){
+    const initial=fault==='nonempty'?[77]:[];
+    const output=initial.slice(),closed:string[]=[];
+    let truncated=0;
+    const fs={
+      OpenMode:{},async open(){return {fd:8};},async close(){closed.push('file');},
+      async stat(){return {size:output.length,isFile:()=>true};},
+      async write(_fd:number,data:ArrayBuffer){
+        if(output.length)throw Object.assign(Error('write'),{code:fault==='space'?13900025:13900002});
+        const take=['partial','space'].includes(fault)?2:data.byteLength;
+        output.push(...new Uint8Array(data,0,take));return take;
+      },
+      async fsync(){
+        if(fault==='outside')output.push(76);
+        if(['flush','outside','truncate'].includes(fault))throw Error('flush');
+      },
+      async truncate(fd:number,len:number){
+        assert.equal(fd,8);assert.equal(len,0);truncated++;
+        if(fault==='truncate')throw Error('busy');output.length=0;
+      }
+    };
+    const ports={'@kit.ArkTS':{},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{}};
+    const stage=adapter<{appendBytes:unknown}>('BackupStage',ports);
+    const picker={DocumentSaveOptions:class{},DocumentViewPicker:class{async save(){return ['file://docs/b'];}}};
+    const api=adapter<{HarmonyBackup:new(ctx:object,db:object)=>{save(c:object,p:object,pw:string):Promise<boolean>}}>('HarmonyBackup',{
+      '@kit.ArkTS':{},'@kit.CoreFileKit':{picker,fileIo:fs},'@kit.CryptoArchitectureKit':{},
+      './PangLocalRoles':{createPangLocalRoleRepository:()=>({async list(){return [];},async notes(){return [];}})},
+      './ProfileStore':{AssetSecretStorage:class{}},
+      './BackupStage':{appendBytes:stage.appendBytes,PrivateBackupExport:{async create(){return {
+        async source(){return {length:4,read:async()=>Uint8Array.of(1,2,3,4)};},async close(){closed.push('stage');}
+      };}}},
+      '../core/pang/data/androidBackup':{async streamAndroidBackup(){}}
+    });
+    const job=new api.HarmonyBackup(context,{async read(){return '';}}).save({}, {}, '');
+    if(fault==='ok')assert.equal(await job,true);
+    else await assert.rejects(job,e=>backupFailure(e)===(fault==='space'?'space':['outside','truncate'].includes(fault)?'cleanup':'write'),fault);
+    assert.deepEqual(closed,['file','stage']);
+    assert.equal(truncated,['partial','space','flush','truncate'].includes(fault)?1:0);
+    assert.deepEqual(output,fault==='outside'?[1,2,3,4,76]:['ok','truncate'].includes(fault)?[1,2,3,4]:initial,fault);
+  }
+});
+
+test('reading native document pages never leaks a cursor, returns partial text or exposes failure details',async()=>{
+  for(const phase of ['open','query','advance','value','length','close','next query']){
+    let cursors=0,closed=0;
+    const fail=()=>{throw Error('sensitive database content');};
+    const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){
+      if(phase==='open')fail();
+      return {
+        async executeSql(){},
+        async querySql(){
+          if(phase==='query'||cursors>0)fail();
+          cursors++;
+          return {
+            goToFirstRow(){if(phase==='advance')fail();return true;},
+            getString(){if(phase==='value')fail();return 'first page';},
+            getLong(){if(phase==='length')fail();return phase==='next query'?20000:10;},
+            close(){closed++;if(phase==='close')fail();}
+          };
+        }
+      };
+    }};
+    const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
+    await assert.rejects(new api.RuntimeDatabase(context).read('drafts'),e=>e instanceof Error&&
+      !e.message.includes('sensitive')&&backupFailure(e)===(phase==='close'?'cleanup':'read'),phase);
+    assert.equal(closed,cursors);
+    assert.equal(cursors,['open','query'].includes(phase)?0:1);
+  }
+});
+
+test('legacy provider files are absent only when access reports absent, and failures cannot initialize a blank document',async()=>{
+  for(const phase of ['missing','access','read','empty']){
+    let writes=0,reads=0;
+    const db={async read(){return '';},async write(){writes++;}};
+    const fileIo={
+      accessSync(){if(phase==='access')throw Error('private metadata');return phase!=='missing';},
+      readTextSync(){reads++;if(phase==='read')throw Error('private metadata');return '';}
+    };
+    const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{},'@kit.CoreFileKit':{fileIo}});
+    const read=new api.DatabaseProfileStorage(db,context.filesDir).read();
+    if(phase==='missing')assert.equal(await read,'');
+    else if(phase==='empty')await assert.rejects(read);
+    else await assert.rejects(read,e=>backupFailure(e)==='read');
+    assert.equal(writes,0);
+    assert.equal(reads,['empty','read'].includes(phase)?1:0);
+  }
+});
+
+test('native task documents keep more than 5000 events, including their original timestamps after reopening',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'task-events-')),path=join(dir,'assistant.db');
+  let sql=new DatabaseSync(path);
+  try{
+    const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+      async executeSql(statement:string,args:(string|number)[]=[]){sql.prepare(statement).run(...args);},
+      beginTransaction(){sql.exec('BEGIN');},commit(){sql.exec('COMMIT');},rollBack(){sql.exec('ROLLBACK');}
+    };}};
+    const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
+    const doc=(seq:number)=>JSON.stringify({tasks:[{id:'run',seq,state:'active',phase:'reply',reason:'',updatedAt:seq+1000}]});
+    const db=new api.RuntimeDatabase(context);
+    await db.write('tasks',doc(1));
+    sql.exec("WITH RECURSIVE n(x) AS (SELECT 2 UNION ALL SELECT x+1 FROM n WHERE x<5000) "+
+      "INSERT INTO task_events SELECT 'run',x,'active','reply','',x+1000 FROM n");
+    await db.write('tasks',doc(5001));
+    await db.write('tasks',doc(5001));
+    sql.close();sql=new DatabaseSync(path);
+    const rows=sql.prepare('SELECT seq,at FROM task_events ORDER BY seq').all();
+    assert.equal(rows.length,5001);
+    rows.forEach((row,index)=>{assert.equal(row.seq,index+1);assert.equal(row.at,index+1001);});
+    assert.equal(sql.prepare("SELECT payload FROM documents WHERE id='tasks'").get()?.payload,doc(5001));
+  }finally{sql.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('document transaction failures preserve committed data, distinguish rollback from full disk and permit retry',async()=>{
+  for(const target of ['begin','write','commit','rollback','full']){
+    const sql=new DatabaseSync(':memory:');
+    let phase='',rollbacks=0;
+    try{
+      const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+        async executeSql(statement:string,args:string[]=[]){
+          sql.prepare(statement).run(...args);
+          if(phase==='full'){
+            sql.exec('ROLLBACK');
+            throw Object.assign(Error('directory'),{code:14800029});
+          }
+          if(phase==='write'||phase==='rollback')throw Error('statement');
+        },
+        beginTransaction(){if(phase==='begin')throw Error('busy');sql.exec('BEGIN');},
+        commit(){if(phase==='commit')throw Error('commit');sql.exec('COMMIT');},
+        rollBack(){rollbacks++;sql.exec('ROLLBACK');if(phase==='rollback')throw Error('rollback');}
+      };}};
+      const api=adapter<Runtime>('RuntimeStorage',{'@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{}});
+      const db=new api.RuntimeDatabase(context);
+      const current=()=>sql.prepare("SELECT payload FROM documents WHERE id='drafts'").get()?.payload;
+      await db.write('drafts','original');
+      phase=target;
+      await assert.rejects(db.write('drafts','replacement'),e=>
+        backupFailure(e)===(phase==='full'?'space':phase==='rollback'?'cleanup':'write'),target);
+      assert.equal(current(),'original');
+      assert.equal(rollbacks,target==='begin'?0:1);
+      phase='';
+      await db.write('drafts','retry');
+      assert.equal(current(),'retry');
+    }finally{sql.close();}
+  }
+});
+
+test('conversation adapters release both pooled and transaction cursors and retain failed commits for rollback',async()=>{
+  type Connection=import('../../../entry/src/main/ets/core/eta/storage/sqlConversationDatabase').ConversationSqlConnection;
+  let phase='',opened=0,closed=0,rollbacks=0;
+  const fail=()=>{throw Error('private SQL statement');};
+  function cursor(){
+    if(phase==='query')fail();
+    opened++;
+    let first=true;
+    return {columnNames:['value'],goToNextRow(){if(phase==='advance')fail();const result=first;first=false;return result;},
+      getValue(){if(phase==='value')fail();return 'read';},close(){closed++;if(phase==='close')fail();}};
+  }
+  const tx={async querySql(){return cursor();},async execute(){if(phase==='write')fail();},
+    async commit(){if(phase==='commit')fail();},async rollback(){rollbacks++;if(phase==='rollback')fail();}};
+  const relationalStore={SecurityLevel:{S1:1},async getRdbStore(){return {
+    async executeSql(){},async querySql(){return cursor();},querySqlSync:cursor,
+    async createTransaction(){if(phase==='begin')fail();return tx;}
+  };}};
+  let current:Connection|undefined;
+  const api=adapter<{RuntimeDatabase:new(context:object)=>{readConversationDocument(folder:string):Promise<unknown>}}>('RuntimeStorage',{
+    '@kit.ArkData':{relationalStore},'@kit.CoreFileKit':{},
+    '../core/eta/storage/runtimeConversations':{RuntimeConversations:class{
+      constructor(conn:Connection){current=conn;}
+      async open(){return {};}
+    }}
+  });
+  await new api.RuntimeDatabase(context).readConversationDocument(context.filesDir);
+  const connection=current;
+  assert.ok(connection?.queryCommitted);
+  const readFault=(e:unknown)=>backupFailure(e)===(phase==='close'?'cleanup':'read');
+  for(phase of ['query','advance','value','close']){
+    await assert.rejects(connection.query('select'),readFault);
+    assert.throws(()=>connection.queryCommitted!('select',[]),readFault);
+    await connection.begin();
+    await assert.rejects(connection.query('select'),readFault);
+    await connection.rollback();
+    assert.equal(opened,closed);
+  }
+  assert.equal(opened,9);
+  assert.equal(rollbacks,4);
+  phase='begin';
+  await assert.rejects(connection.begin(),e=>backupFailure(e)==='write');
+  phase='write';await connection.begin();
+  await assert.rejects(connection.execute('update'),e=>backupFailure(e)==='write');
+  await connection.rollback();
+  phase='commit';await connection.begin();
+  await assert.rejects(connection.commit(),e=>backupFailure(e)==='write');
+  await connection.rollback();
+  assert.equal(rollbacks,6);
+  phase='rollback';await connection.begin();
+  await assert.rejects(connection.rollback(),e=>backupFailure(e)==='cleanup');
+  assert.equal(rollbacks,7);
+});
+
+test('backup service setup failures are distinct from authentication, release provider handles and never return a restore plan',async()=>{
+  type Provider=import('../../../entry/src/main/ets/core/pang/data/backupEncryption').BackupCrypto;
+  for(const fault of ['random','first','second','convert','cipher','init','verify','seal']){
+    let closed=0,discarded=0,cleared=0,generated=0;
+    const material=new Uint8Array(32).fill(7);
+    const fail=()=>{throw Error('sensitive provider diagnostic');};
+    const cryptoFramework={
+      createRandom(){fail();},
+      createKdf(){return {async generateSecret(){
+        generated++;
+        if(fault==='first'||generated===2)fail();
+        return {data:material};
+      }};},
+      createSymKeyGenerator(){return {async convertKey(){
+        if(fault==='convert')fail();
+        return {clearMem(){cleared++;}};
+      }};},
+      CryptoMode:{ENCRYPT_MODE:1,DECRYPT_MODE:2},
+      createCipher(){
+        if(fault==='cipher')fail();
+        return {async init(){if(fault==='init')fail();},async doFinal(){fail();}};
+      }
+    };
+    const fs={OpenMode:{},async open(){return {fd:9};},async close(){closed++;},
+      async stat(){return {size:12,isFile:()=>true};}};
+    const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){return ['file://docs/test'];}}};
+    const session=adapter<{HarmonyBackup:new(context:object,db:object)=>BackupSession}>('HarmonyBackup',{
+      '@kit.ArkTS':{util:{TextDecoder:{create:()=>new TextDecoder()}}},'@kit.CoreFileKit':{picker,fileIo:fs},
+      '@kit.CryptoArchitectureKit':{cryptoFramework},'./PangLocalRoles':{},'./ProfileStore':{AssetSecretStorage:class{}},
+      './BackupStage':{readBackupSpan:async()=>new Uint8Array(9),PrivateBackupJournal:{create:async()=>({})},
+        PrivateBackupMedia:class{async discard(){discarded++;}}},
+      '../core/pang/data/streamingRestore':{async readAndroidBackup(input:{crypto:Provider}){
+        const bytes=new Uint8Array(32);
+        if(fault==='random')await input.crypto.random(32);
+        else if(fault==='first'||fault==='second')await input.crypto.derive('fixture',bytes,bytes,bytes);
+        else await input.crypto.segment(bytes,new Uint8Array(12),bytes,fault==='seal');
+        throw Error('unexpected provider success');
+      }}
+    });
+    const port=new session.HarmonyBackup(context,{});
+    await assert.rejects(port.preview(await port.choose(),'fixture',()=> 'id'),e=>
+      e instanceof Error&&!e.message.includes('sensitive')&&backupFailure(e)===(fault==='verify'?'unlock':'crypto'),fault);
+    assert.equal(closed,2);
+    assert.equal(discarded,1);
+    assert.equal(cleared,['cipher','init','verify','seal'].includes(fault)?1:0);
+    if(fault==='second')assert.ok(material.every(b=>b===0));
+  }
+});
+
+test('export rejects images that grow or change during the read and closes both files before returning',async()=>{
+  for(const phase of ['growth','mtime']){
+    const closed:number[]=[];
+    let opened=0,stats=0;
+    const fs={
+      OpenMode:{},async open(){return {fd:++opened};},async unlink(){},
+      async stat(){
+        const changed=++stats===2;
+        return {isFile:()=>true,size:phase==='growth'&&changed?5:4,mtime:phase==='mtime'&&changed?2:1};
+      },
+      async read(){return 4;},async close(file:{fd:number}){closed.push(file.fd);}
+    };
+    let decoded=false;
+    const image={createImageSource(){decoded=true;throw Error('changed image reached decoder');}};
+    const util={TextEncoder,generateRandomUUID:()=> 'spool'};
+    const api=adapter<Stage>('BackupStage',{'@kit.ArkTS':{util},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{image}});
+    const output=await api.PrivateBackupExport.create(context);
+    try{await assert.rejects(output.image('owner',key,false),e=>backupFailure(e)==='image');}
+    finally{await output.close();}
+    assert.equal(stats,2);assert.equal(decoded,false);assert.deepEqual(closed,[2,1]);
+  }
+});
