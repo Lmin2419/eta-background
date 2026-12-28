@@ -40,6 +40,7 @@ export struct McpHostSettings {
   @State private busy:boolean=false;
   @State private notice:ResourceStr='';
   @State private availableTools:string='';
+  private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     const host=this.controller?.ports.localMcp;
     if(!host)return;
@@ -49,6 +50,16 @@ export struct McpHostSettings {
     this.portText=String(host.settings().port);
     this.calls=host.calls();
     if(this.hostEnabled&&!this.listening)this.notice=$r('app.string.mcp_host_status_bind_failed');
+    this.unsubscribe=host.observeActivity((visible:boolean)=>{
+      this.listening=host.active();
+      this.hostEnabled=host.settings().enabled;
+      this.calls=host.calls();
+      if(!visible){
+        this.confirmation?.close();
+        this.confirmation=undefined;
+      }
+      if(!this.busy)this.notice=visible&&this.hostEnabled&&!this.listening?$r('app.string.mcp_host_status_bind_failed'):'';
+    });
   }
   private async change(enabled:boolean,rotate:boolean=false):Promise<void>{
     const host=this.controller?.ports.localMcp;
@@ -61,7 +72,10 @@ export struct McpHostSettings {
     finally{this.listening=host.active();this.hostEnabled=host.settings().enabled;this.busy=false;}
   }
   private confirmation:CustomDialogController|undefined;
-  aboutToDisappear():void{this.confirmation?.close();this.confirmation=undefined;}
+  aboutToDisappear():void{
+    this.unsubscribe?.();this.unsubscribe=undefined;
+    this.confirmation?.close();this.confirmation=undefined;
+  }
   private confirmRotate():void{
     if(!this.listening||this.busy)return;
     this.confirmation=new CustomDialogController({
