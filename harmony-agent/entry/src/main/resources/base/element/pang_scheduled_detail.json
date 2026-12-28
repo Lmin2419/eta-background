@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "scheduled_detail_section_config",
+      "value": "任务指令与配置"
+    },
+    {
+      "name": "scheduled_detail_field_notify_session",
+      "value": "通知与会话"
+    },
+    {
+      "name": "scheduled_detail_field_capabilities",
+      "value": "能力范围"
+    },
+    {
+      "name": "scheduled_action_stop_summary",
+      "value": "停止这次运行"
+    },
+    {
+      "name": "pang_schedule_run_summary",
+      "value": "不改排期，不受免打扰限制，在前台试跑一次"
+    },
+    {
+      "name": "pang_scheduled_with_alarm",
+      "value": "已设系统提醒，结果保存在本任务"
+    },
+    {
+      "name": "pang_scheduled_no_alarm",
+      "value": "未设系统提醒，结果保存在本任务"
+    },
+    {
+      "name": "pang_scheduled_foreground_text",
+      "value": "前台文字对话，最长运行 %1$d 秒"
+    },
+    {
+      "name": "scheduled_summary_once",
+      "value": "一次性 %1$s"
+    },
+    {
+      "name": "scheduled_summary_daily",
+      "value": "每天 %1$s"
+    },
+    {
+      "name": "scheduled_summary_weekdays",
+      "value": "工作日 %1$s"
+    },
+    {
+      "name": "scheduled_summary_weekly",
+      "value": "每周%1$s %2$s"
+    },
+    {
+      "name": "scheduled_summary_interval",
+      "value": "每 %1$d 分钟"
+    },
+    {
+      "name": "scheduled_summary_cron",
+      "value": "Cron %1$s"
+    }
+  ]
+}

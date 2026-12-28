@@ -10,3 +10,9 @@ The new component takes only narrow metadata, never request/reply/error/step/cre
 
 
 D5 follows section 6 of docs/45-HANDOVER.md. The three scheduled pages now have real implementations. Their previously absent routes are checked against all declaration fields, and all three still reject navigation when no scheduler service is installed. Timed model execution requires the app in the foreground. A system reminder can cover the next occurrence while the app is closed. Power management gives no fixed upper bound on notification delay.
+
+## D5 · 定时任务详情
+
+对照安卓 `ScheduledTaskDetailScreen.kt` 和 `k10-ScheduledTaskDetail-{cover,unfolded,dark,font200}.png`。从首页保存一项后，详情使用任务名和铅笔图标。首组显示排期、下次运行和立即试跑。第二组显示实际指令、模型、系统提醒和本端可用能力，下面保留运行记录与删除确认。鸿蒙当前只能在前台运行文字任务，手动试跑不修改排期。界面不承诺后台执行或调用本端没有的工具。
+
+`task48-cancel-invalid-reopen.json` 保留原有 40 步，补保存后立即查看详情、编辑名称并放弃、再查看任务及重开后核对旧名称与指令。预览验证页面重开，安装包专用步骤另外重启进程。安卓 `ScheduledTaskEditorScreen.kt` 第 417、425、479 行分别限制名称 80、指令 8000、Cron 120，`ScheduledTaskRepository.kt` 第 243 行每项保留 100 条运行记录，以上限制与原版一致。

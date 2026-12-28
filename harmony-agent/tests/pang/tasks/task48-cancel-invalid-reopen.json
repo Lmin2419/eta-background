@@ -121,6 +121,123 @@
       "screenshot": "schedule-saved"
     },
     {
+      "tap": {
+        "text": "daily task"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-run",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "a brief greeting"
+      }
+    },
+    {
+      "expect": {
+        "id": "scheduled-edit",
+        "enabled": true
+      }
+    },
+    {
+      "screenshot": "scheduled-detail-before-restart"
+    },
+    {
+      "tap": {
+        "id": "scheduled-edit"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-name",
+        "text": "daily task"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "id": "scheduled-prompt",
+        "text": "a brief greeting"
+      }
+    },
+    {
+      "tap": {
+        "id": "scheduled-name"
+      },
+      "expectChange": false
+    },
+    {
+      "key": "End"
+    },
+    {
+      "type": " temp"
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-name",
+        "text": "daily task temp"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "a11y": "返回"
+      },
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-run",
+        "enabled": true
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "daily task"
+      }
+    },
+    {
+      "expect": {
+        "text": "a brief greeting"
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "daily task temp"
+      }
+    },
+    {
+      "screenshot": "scheduled-edit-cancelled"
+    },
+    {
+      "back": true,
+      "settle": 1.5
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-count",
+        "text": "全部任务 · 1/1 已开启"
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "daily task"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "scheduled-run"
+      }
+    },
+    {
       "back": true
     },
     {
@@ -194,6 +311,25 @@
     },
     {
       "screenshot": "scheduled-fields-reopened"
+    },
+    {
+      "expect": {
+        "text": "daily task"
+      }
+    },
+    {
+      "expect": {
+        "id": "scheduled-edit",
+        "enabled": true
+      }
+    },
+    {
+      "expectMissing": {
+        "contains": "daily task temp"
+      }
+    },
+    {
+      "screenshot": "scheduled-no-cancelled-edit"
     }
   ]
 }
