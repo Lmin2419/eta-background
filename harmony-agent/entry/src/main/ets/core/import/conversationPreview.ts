@@ -1,6 +1,7 @@
 // Local, inert text preview only. The caller must supply a user-selected JSON document.
 // Android PANG schema reference: bc97071646536047e93e2c1f2ca8a19f68e89816,
 // EtaBackupRepository.kt / ConversationEntities.kt. No runtime or storage imports.
+import { EXTERNAL_LIMITS } from './externalChatReader';
 import { exceedsLocalJsonByteLimit, parseBoundedLocalJson } from './boundedLocalJson';
 export type ConversationImportSource = 'chatgpt' | 'claude' | 'pang';
 export type ImportedTextRole = 'user' | 'assistant';
@@ -28,17 +29,17 @@ function list(value: unknown, max: number): unknown[] {
   if (!Array.isArray(value) || value.length > max) return fail();
   return value;
 }
-function identifier(value: unknown): string {
-  if (typeof value !== 'string' || value.length < 1 || value.length > 200) return fail();
+function identifier(value: unknown,max=200): string {
+  if (typeof value !== 'string' || value.length < 1 || value.length > max) return fail();
   return value;
 }
-function title(value: unknown): string {
+function title(value: unknown,max=1000): string {
   if (value === null || value === undefined || value === '') return '未命名会话';
-  if (typeof value !== 'string' || value.length > 1000) return fail();
+  if (typeof value !== 'string' || value.length > max) return fail();
   return value;
 }
-function text(value: unknown): string {
-  if (typeof value !== 'string' || value.length > MAX_TEXT) return fail();
+function text(value: unknown,max=MAX_TEXT): string {
+  if (typeof value !== 'string' || value.length > max) return fail();
   return value;
 }
 class PreviewBuilder {
@@ -47,13 +48,16 @@ class PreviewBuilder {
   private totalMessages = 0;
   private inspected = 0;
   private omitted = 0;
-  constructor(private readonly source: ConversationImportSource) {}
+  constructor(private readonly source: ConversationImportSource,readonly framed=false) {}
+  get maxText():number {return this.framed?EXTERNAL_LIMITS.textChars:MAX_TEXT;}
+  get maxMessages():number {return this.framed?EXTERNAL_LIMITS.messages:MAX_MESSAGES;}
+  get maxParts():number {return this.framed?Number.MAX_SAFE_INTEGER:300;}
   inspect(n = 1): void { this.inspected += n; if (this.inspected > MAX_MESSAGES) fail(); }
   skip(n = 1): void { this.omitted += n; }
   message(role: ImportedTextRole, value: string, order: number): ImportTextMessage | undefined {
     if (!value.trim()) { this.skip(); return undefined; }
     this.totalChars += value.length; this.totalMessages++;
-    if (value.length > MAX_TEXT || this.totalChars > MAX_TOTAL_TEXT || this.totalMessages > MAX_MESSAGES) return fail();
+    if (value.length > this.maxText || this.totalChars > MAX_TOTAL_TEXT || this.totalMessages > MAX_MESSAGES) return fail();
     return Object.freeze({role, text: value, sourceOrder: order});
   }
   add(name: string, messages: ImportTextMessage[]): void {
@@ -67,30 +71,30 @@ class PreviewBuilder {
       limitations: Object.freeze(['只读文字预览；尚未写入会话库。', '附件、工具、系统消息、配置、凭据和其他非文字内容不导入。', '不恢复任务、不执行文本、不自动联网；需另行明确确认和接线。'])});
   }
 }
-function unique(ids: Set<string>, value: unknown): string {
-  const id = identifier(value); if (ids.has(id)) return fail(); ids.add(id); return id;
+function unique(ids: Set<string>, value: unknown,max=200): string {
+  const id = identifier(value,max); if (ids.has(id)) return fail(); ids.add(id); return id;
 }
 function chatgpt(raw: unknown, b: PreviewBuilder): void {
   const ids = new Set<string>();
   for (const value of list(raw, MAX_CONVERSATIONS)) {
     const conversation = obj(value);
     if(Array.isArray(conversation.chat_messages))return fail();
-    unique(ids, conversation.id ?? conversation.conversation_id);
-    const name = title(conversation.title);
+    unique(ids, conversation.id ?? conversation.conversation_id,b.framed?EXTERNAL_LIMITS.id:200);
+    const name = title(conversation.title,b.framed?EXTERNAL_LIMITS.title:1000);
     const mapping = obj(conversation.mapping);
-    const keys = Object.keys(mapping); b.inspect(keys.length);
+    const keys = Object.keys(mapping); if(!b.framed)b.inspect(keys.length);
     const chain: JsonObject[] = [], visited = new Set<string>();
     let next: unknown = conversation.current_node;
     if (typeof next !== 'string') return fail();
     while (next !== null) {
-      const id = identifier(next);
+      const id = identifier(next,b.framed?Number.MAX_SAFE_INTEGER:200);
       if (visited.has(id) || !Object.prototype.hasOwnProperty.call(mapping, id)) return fail();
       visited.add(id);
       const node = obj(mapping[id]);
       if (node.id !== undefined && node.id !== id) return fail();
       chain.push(node);
       next = node.parent ?? null;
-      if (chain.length > MAX_MESSAGES) return fail();
+      if (chain.length > b.maxMessages) return fail();
     }
     b.skip(keys.length - visited.size);
     const messages: ImportTextMessage[] = [];
@@ -102,8 +106,8 @@ function chatgpt(raw: unknown, b: PreviewBuilder): void {
       const content = obj(message.content);
       if (content.content_type !== 'text' && content.content_type !== 'multimodal_text') { b.skip(); continue; }
       const parts: string[] = [];
-      for (const part of list(content.parts, 300)) {
-        if (typeof part === 'string') parts.push(text(part)); else b.skip();
+      for (const part of list(content.parts,b.maxParts)) {
+        if (typeof part === 'string') parts.push(text(part,b.maxText)); else b.skip();
       }
       const m = b.message(role, parts.join('\n'), order); if (m) messages.push(m);
     }
@@ -115,23 +119,23 @@ function claude(raw: unknown, b: PreviewBuilder): void {
   for (const value of list(raw, MAX_CONVERSATIONS)) {
     const conversation = obj(value);
     if(conversation.mapping !== null && conversation.mapping !== undefined)return fail();
-    unique(ids, conversation.uuid);
-    const name = title(conversation.name);
-    const rows = list(conversation.chat_messages, MAX_MESSAGES); b.inspect(rows.length);
+    unique(ids, conversation.uuid,b.framed?EXTERNAL_LIMITS.id:200);
+    const name = title(conversation.name,b.framed?EXTERNAL_LIMITS.title:1000);
+    const rows = list(conversation.chat_messages,b.maxMessages); b.inspect(rows.length);
     const messages: ImportTextMessage[] = [], messageIds = new Set<string>();
     for (const [order,row] of rows.entries()) {
       const message = obj(row);
-      if(message.uuid !== undefined && message.uuid !== null)unique(messageIds, message.uuid);
+      if(message.uuid !== undefined && message.uuid !== null)unique(messageIds, message.uuid,b.framed?Number.MAX_SAFE_INTEGER:200);
       const role = message.sender === 'human' ? 'user' : message.sender === 'assistant' ? 'assistant' : undefined;
       if (!role) { b.skip(); continue; }
       const parts: string[] = [];
       if (message.content !== undefined && message.content !== null) {
-        for (const value of list(message.content, 300)) {
+        for (const value of list(message.content,b.maxParts)) {
           const block = obj(value);
-          if (block.type === 'text') parts.push(text(block.text)); else b.skip();
+          if (block.type === 'text') parts.push(text(block.text,b.maxText)); else b.skip();
         }
       }
-      if (!parts.length && typeof message.text === 'string') parts.push(text(message.text));
+      if (!parts.length && typeof message.text === 'string') parts.push(text(message.text,b.maxText));
       const m = b.message(role, parts.join('\n'), order); if (m) messages.push(m);
     }
     b.add(name, messages);
@@ -179,4 +183,11 @@ export function previewSelectedConversationJson(raw: string, source: Conversatio
   else if (source === 'pang') pang(value, b);
   else return fail();
   return b.finish();
+}
+
+/** Called only after ExternalChatFrames has bounded and parsed a single row. */
+export function previewExternalChat(value:unknown,source:'chatgpt'|'claude'):ImportTextPreview {
+  const builder=new PreviewBuilder(source,true);
+  if(source==='chatgpt')chatgpt([value],builder);else claude([value],builder);
+  return builder.finish();
 }

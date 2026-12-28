@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_import_intro",
-      "value": "選擇一個本機 JSON（最多 8 MB）。ChatGPT、Claude 支援 ZIP（最多 64 MiB，其中對話 JSON 合計最多 8 MB）。僅匯入使用者和助手文字，不匯入附件、工具、設定、金鑰或背景任務。不會自動傳送。"
+      "value": "選擇一個本機 JSON 檔案。ChatGPT 和 Claude 的 JSON 或 ZIP 最大 512 MB，解壓縮後也不能超過 512 MB。PANG 文字預覽最大 8 MB，大檔案請用「匯入資料」。這裡只匯入使用者和助手文字，不匯入附件、工具、設定、金鑰或背景任務，不會自動傳送。"
     },
     {
       "name": "pang_import_choose",

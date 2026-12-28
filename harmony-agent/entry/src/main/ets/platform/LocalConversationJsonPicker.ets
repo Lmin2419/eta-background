@@ -3,12 +3,14 @@
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
-import { CHAT_ARCHIVE_BYTES,externalChatJson } from '../core/import/externalChatArchive';
+import { ConversationImportSource, ImportTextPreview } from '../core/import/conversationPreview';
+import { ETA_TEXT_IMPORT } from '../core/conversations';
+import { CHAT_ARCHIVE_BYTES,externalArchivePages,ExternalChatSelection } from '../core/import/externalChatArchive';
 import { DocumentCodec } from './pang/media/ChatAttachmentStore';
 
-const MAX_BYTES: number = 8000000;
+const PANG_TEXT_PREVIEW_BYTES=8_000_000;
 export async function chooseLocalConversationJson(context:common.UIAbilityContext,
-  stillCurrent:()=>boolean,archive:boolean=false):Promise<string|null> {
+  stillCurrent:()=>boolean,archive:boolean,source:ConversationImportSource):Promise<string|ImportTextPreview[]|null> {
   const options=new picker.DocumentSelectOptions();
   options.maxSelectNumber=1;
   options.fileSuffixFilters=archive?['.zip']:['.json'];
@@ -16,25 +18,41 @@ export async function chooseLocalConversationJson(context:common.UIAbilityContex
   if(!stillCurrent()||selected.length===0)return null;
   if(selected.length!==1||!selected[0].startsWith('file://'))throw new Error('请选择一个本地 JSON 文件。');
   // Use only the exact URI returned by this picker. Never take an arbitrary path.
-  const file=fs.openSync(selected[0],fs.OpenMode.READ_ONLY);
+  const file=await fs.open(selected[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
   try{
-    const size=fs.statSync(file.fd).size;
-    if(!Number.isSafeInteger(size)||size<=0||size>(archive?CHAT_ARCHIVE_BYTES:MAX_BYTES))throw new Error('文件为空或过大。');
-    const bytes=new Uint8Array(size);
+    const before=await fs.stat(file.fd),size=before.size;
+    if(!before.isFile()||!Number.isSafeInteger(size)||size<=0||size>(source==='pang'?PANG_TEXT_PREVIEW_BYTES:CHAT_ARCHIVE_BYTES))throw new Error('文件为空或过大。');
+    const selection=!archive&&source!=='pang'?new ExternalChatSelection(source,ETA_TEXT_IMPORT):undefined;
+    const reader=selection?.framer();
+    const decoder=util.TextDecoder.create('utf-8',{fatal:true});
+    const bytes=new Uint8Array(reader?0:size);
     let at=0;
     while(at<size){
       if(!stillCurrent())return null;
       const buffer=new ArrayBuffer(Math.min(size-at,65536));
       const n=await fs.read(file.fd,buffer,{offset:at});
       if(n<=0||n>buffer.byteLength)throw new Error('文件读取不完整。');
-      bytes.set(new Uint8Array(buffer,0,n),at);at+=n;
+      const part=new Uint8Array(buffer,0,n);
+      if(reader)reader.feed(decoder.decodeToString(part,{stream:at+n<size}));
+      else bytes.set(part,at);
+      at+=n;
     }
-    if(fs.statSync(file.fd).size!==size)throw new Error('文件已变化，请重新选择。');
+    const after=await fs.stat(file.fd);
+    if(after.size!==size||after.mtime!==before.mtime)throw new Error('文件已变化，请重新选择。');
     if(!stillCurrent())return null;
     const decode=(data:Uint8Array):string=>util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(data);
-    if(!archive)return decode(bytes);
+    if(reader&&selection){reader.finish();return selection.pages();}
+    if(source==='pang')return decode(bytes);
     const codec=new DocumentCodec();
-    return await externalChatJson(bytes,{decode:decode,
-      inflateRaw:(data:Uint8Array,size:number)=>codec.inflateRaw(data,size)},stillCurrent);
-  } finally { fs.closeSync(file); }
+    const member=(data:Uint8Array,consume:(text:string)=>void):void=>{
+      const utf8=util.TextDecoder.create('utf-8',{fatal:true});
+      for(let offset=0;offset<data.length;offset+=65536){
+        if(!stillCurrent())throw Error('CANCELLED');
+        const end=Math.min(data.length,offset+65536);
+        consume(utf8.decodeToString(data.subarray(offset,end),{stream:end<data.length}));
+      }
+    };
+    return await externalArchivePages(bytes,{decode:decode,decodeMember:member,
+      inflateRaw:(data:Uint8Array,size:number)=>codec.inflateRaw(data,size)},stillCurrent,source,ETA_TEXT_IMPORT);
+  } finally { await fs.close(file); }
 }

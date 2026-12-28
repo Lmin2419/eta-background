@@ -62,3 +62,73 @@ test('rejects unsafe or duplicate ZIP entries, invalid archives, duplicate JSON 
   await assert.rejects(externalChatJson(zip([valid],true),input,()=>false));
   await assert.rejects(externalChatJson(zip([valid],true).slice(0,-1),input,()=>true));
 });
+
+import { ETA_TEXT_IMPORT } from '../../../entry/src/main/ets/core/conversations';
+import { CHAT_ARCHIVE_BYTES, externalArchivePages } from '../../../entry/src/main/ets/core/import/externalChatArchive';
+import { EXTERNAL_LIMITS, ExternalChatFrames } from '../../../entry/src/main/ets/core/import/externalChatReader';
+
+test('Android record framing retains quotes, braces and split escapes at every chunk size',()=>{
+  const record={...claude,name:'A [title] } " title \\ 😀'};
+  const json='\ufeff  '+JSON.stringify([record,chatgpt])+'\n';
+  for(const size of [1,2,3,7,16,127,65536]){
+    const result:unknown[]=[];
+    const reader=new ExternalChatFrames(item=>result.push(item));
+    for(let at=0;at<json.length;at+=size)reader.feed(json.slice(at,at+size));
+    reader.finish();
+    assert.deepEqual(result,[record,chatgpt]);
+  }
+  for(const raw of ['[{},]','[{"a":1,"a":2}]','[{}]{}','[{"x":[1}]','[{"x":"unterminated','[[]]']){
+    const reader=new ExternalChatFrames(()=>{});
+    assert.throws(()=>{reader.feed(raw);reader.finish();});
+  }
+});
+
+test('Android external files and inflated conversation shards accept more than 8 MB with 512 Ki characters per message',async()=>{
+  assert.equal(CHAT_ARCHIVE_BYTES,512*1024*1024);
+  const body='文'.repeat(512*1024);
+  const records=Array.from({length:6},(_,i)=>({uuid:String(i),name:'标题'.repeat(512),chat_messages:[
+    {sender:'human',text:'question'},{sender:'assistant',text:body}
+  ]}));
+  const invalid={...records[0],uuid:'bad',chat_messages:[{sender:'human',text:body+'extra'}]};
+  const raw=JSON.stringify([invalid,...records]);
+  assert.ok(Buffer.byteLength(raw)>8_000_000);
+  const pages=externalChatPages(raw,'claude',ETA_TEXT_IMPORT);
+  assert.deepEqual(pages[0].counts,{conversations:6,messages:12,omitted:1});
+  assert.equal(pages[0].conversations[5].messages[1].text,body);
+  assert.equal(pages[0].conversations[5].title,'标题'.repeat(30));
+  const compressed=zip([['conversations.json',raw]],true);
+  let parts=0;
+  const archived=await externalArchivePages(compressed,{...input,decodeMember(data,consume){
+    const decoder=new TextDecoder('utf-8',{fatal:true});
+    for(let at=0;at<data.length;at+=65536){
+      parts++;
+      consume(decoder.decode(data.subarray(at,at+65536),{stream:at+65536<data.length}));
+    }
+  }},()=>true,'claude',ETA_TEXT_IMPORT);
+  assert.ok(parts>120);
+  assert.deepEqual(archived,pages);
+});
+
+test('limits belong to individual external records, not the sum of valid message counts',()=>{
+  const messages=Array.from({length:10000},(_,i)=>({sender:i%2?'assistant':'human',text:'row '+i}));
+  const good={uuid:'x'.repeat(256),chat_messages:messages};
+  const broken={...good,uuid:'broken',chat_messages:messages.concat(messages[0])};
+  const raw=JSON.stringify([good,broken,{...good,uuid:'second'},{...good,uuid:'third'}]);
+  const [page]=externalChatPages(raw,'claude',ETA_TEXT_IMPORT);
+  assert.deepEqual(page.counts,{conversations:3,messages:30000,omitted:1});
+  assert.equal(page.conversations[2].messages[9999].text,'row 9999');
+  const many=Array.from({length:1001},(_,n)=>({uuid:String(n),chat_messages:[{sender:'human',text:'Hello'}]}));
+  const pages=externalChatPages(JSON.stringify(many),'claude',ETA_TEXT_IMPORT);
+  assert.equal(pages.length,21);
+  assert.equal(pages[20].conversations[0].candidateId,'preview-1001');
+  assert.throws(()=>externalChatPages(JSON.stringify([claude,...Array(20000).fill({})]),'claude',ETA_TEXT_IMPORT));
+});
+
+test('oversize or overly nested external chat skips only that record; structural errors reject the file',()=>{
+  const raw='[{"padding":"'+'a'.repeat(EXTERNAL_LIMITS.recordChars)+'"},{"deep":'+'['.repeat(50)+'0'+']'.repeat(50)+'},'+JSON.stringify(chatgpt)+']';
+  const [page]=externalChatPages(raw,'chatgpt',ETA_TEXT_IMPORT);
+  assert.equal(page.conversations.length,1);
+  assert.equal(page.conversations[0].messages[1].text,'First\nSecond');
+  assert.equal(page.counts.omitted,4);
+  assert.throws(()=>externalChatPages(raw.slice(0,-1),'chatgpt',ETA_TEXT_IMPORT));
+});

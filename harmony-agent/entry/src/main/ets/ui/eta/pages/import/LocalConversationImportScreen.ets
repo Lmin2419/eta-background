@@ -56,10 +56,10 @@ export struct LocalConversationImportScreen {
     try{
       const testInput=this.controller?.ports.testOnlyLocalImportInput;
       const raw=!archive&&testInput?await testInput(format,()=>this.current(token)):
-        await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token),archive);
+        await chooseLocalConversationJson(this.getUIContext().getHostContext() as common.UIAbilityContext,()=>this.current(token),archive,format);
       if(!this.current(token))return;
       if(raw===null){this.status=$r('app.string.pang_import_cancelled');return;}
-      this.batches=format==='pang'?[previewSelectedConversationJson(raw,format)]:externalChatPages(raw,format,ETA_TEXT_IMPORT);
+      this.batches=typeof raw!=='string'?raw:format==='pang'?[previewSelectedConversationJson(raw,format)]:externalChatPages(raw,format,ETA_TEXT_IMPORT);
       const preview=this.batches[0];
       this.preview=preview;
       try{planLocalTextImport(preview,ETA_TEXT_IMPORT);this.selectedIds=preview.conversations.map(c=>c.candidateId);this.eligible=true;}
