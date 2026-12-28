@@ -26,3 +26,14 @@ test('A15 reserved portrait survives reopen, duplicate owns a separate copy and 
   assert.deepEqual(removed,['role_third/'+second]);
   assert.equal(roleThumbnail(shelf,'first','../other'),'');
 });
+
+test('duplicating a role without a portrait consumes the reserved identifier exactly once',async()=>{
+  let value='',counter=0;
+  const storage={read:async()=>value,write:async(next:string)=>{value=next;}};
+  const repository=new PangLocalRoleRepository(storage,()=>String(++counter));
+  const original=await repository.save({name:'Heron',description:''},null);
+  const copy=await duplicatePortrait(repository,undefined,original.record,'Heron 2',repository.reserveId());
+  assert.equal(copy.record.id,'2');
+  assert.equal(counter,2);
+  assert.deepEqual((await repository.list()).map(role=>role.id),['1','2']);
+});
