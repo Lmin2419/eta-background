@@ -1,8 +1,10 @@
 // Ported from ui/screens/scheduled/{ScheduledTasksScreen,ScheduledTaskDetailScreen,ScheduledTaskEditorScreen}.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { i18n } from '@kit.LocalizationKit';
+import { scheduleDayShortName, toggleScheduleDay } from '../../../core/pang/tasks/scheduleWeekdays';
 import { FoundationController } from '../../../core/foundation/controller';
 import { ScheduleSnapshot, emptyTasks, newTask, ScheduledTask, TaskDraft, TaskRecord } from '../../../core/pang/tasks/scheduledTasks';
-import { Schedule, triggers, dateLabel, timeLabel, parseTime, parseDateTime } from '../../../core/pang/tasks/schedule';
+import { Schedule, Trigger, dateLabel, timeLabel, parseTime, parseDateTime } from '../../../core/pang/tasks/schedule';
 import { EtaControlDefaults as C } from '../../../core/eta/tokens';
 import { PangShapes as R, PangSpacing as G, PangTypography as T } from '../../../core/eta/pangTokens';
 import { schedulerWarning,taskRecordText } from './TaskNotices';
@@ -35,6 +37,8 @@ export struct ScheduledPages{
   @State private dismissedNotice:string='';
   @State private models:ModelOption[]=[];
   @State private modelPickerOpen:boolean=false;
+  @State private triggerPickerOpen:boolean=false;
+  private triggerKinds:Trigger[]=['daily','weekdays','weekly','interval','once','cron'];
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     const service=this.controller?.ports.scheduled;
@@ -79,9 +83,19 @@ export struct ScheduledPages{
         const dayLabels:Resource[]=[$r('app.string.port_day_0'),$r('app.string.port_day_1'),$r('app.string.port_day_2'),
           $r('app.string.port_day_3'),$r('app.string.port_day_4'),$r('app.string.port_day_5'),$r('app.string.port_day_6')];
         const manager=this.getUIContext().getHostContext()?.resourceManager;
+        let language=this.controller?.ports.language?.()||'default';
+        if(language==='default'){
+          try{language=i18n.System.getSystemLanguage()||'zh';}
+          catch(_){language='zh';}
+        }
         const days=plan.days.map((day:number):string=>{
           const label=dayLabels[day-1];
-          return label&&manager?manager.getStringSync(label.id):String(day);
+          let short='';
+          if(label&&manager){
+            try{short=manager.getStringSync(label.id)||'';}
+            catch(_){return scheduleDayShortName(day,language,'');}
+          }
+          return scheduleDayShortName(day,language,short);
         }).join(' ');
         return $r('app.string.scheduled_summary_weekly',days,time);
       }
@@ -306,10 +320,53 @@ export struct ScheduledPages{
       },(option:ModelOption)=>renderKey(option.id,option.model))
     }
   }
+  private triggerTitle(kind:Trigger):Resource{
+    switch(kind){
+      case 'once':return $r('app.string.scheduled_trigger_once');
+      case 'daily':return $r('app.string.scheduled_trigger_daily');
+      case 'weekdays':return $r('app.string.scheduled_trigger_weekdays');
+      case 'weekly':return $r('app.string.scheduled_trigger_weekly');
+      case 'interval':return $r('app.string.scheduled_trigger_interval');
+      case 'cron':return $r('app.string.scheduled_trigger_cron');
+    }
+    return $r('app.string.schedule_trigger_kind');
+  }
+  @Builder private triggerChoices(){
+    Menu(){
+      ForEach(this.triggerKinds,(kind:Trigger)=>{
+        MenuItem({content:this.triggerTitle(kind)}).id('scheduled-kind-'+kind).selected(kind===this.plan.kind)
+          .accessibilityText(this.triggerTitle(kind))
+          .onClick(()=>{
+            this.triggerPickerOpen=false;
+            this.plan.kind=kind;
+            this.error='';
+          })
+      },(kind:Trigger)=>kind)
+    }
+  }
+  private toggleWeekday(day:number):void{
+    const next=toggleScheduleDay(this.plan.days,day);
+    if(!next){this.error=$r('app.string.pang_task_issue_day');return;}
+    this.plan.days=next;
+    this.error='';
+  }
+  // EtaWeekdayPicker.kt @ bc970716 uses short visible labels and full spoken names.
+  @Builder private weekday(day:number){
+    Button({type:ButtonType.Normal}){
+      Text([$r('app.string.port_day_0'),$r('app.string.port_day_1'),$r('app.string.port_day_2'),$r('app.string.port_day_3'),$r('app.string.port_day_4'),$r('app.string.port_day_5'),$r('app.string.port_day_6')][day-1])
+        .fontSize(T.Footnote).textAlign(TextAlign.Center).width(38).height(38).borderRadius(19)
+        .fontColor(this.plan.days.includes(day)?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_primary'))
+        .backgroundColor(this.plan.days.includes(day)?$r('app.color.pang_primary_button'):$r('app.color.pang_control_fill'))
+    }.id('scheduled-weekday-'+day).width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0)
+      .borderRadius(R.Md).backgroundColor(Color.Transparent).accessibilitySelected(this.plan.days.includes(day))
+      .accessibilityText([$r('app.string.pang_schedule_monday'),$r('app.string.pang_schedule_tuesday'),$r('app.string.pang_schedule_wednesday'),
+        $r('app.string.pang_schedule_thursday'),$r('app.string.pang_schedule_friday'),$r('app.string.pang_schedule_saturday'),$r('app.string.pang_schedule_sunday')][day-1])
+      .onClick(()=>this.toggleWeekday(day))
+  }
   @Builder private editor(){
     Column({space:10}){
       this.label($r('app.string.scheduled_editor_name_label'))
-      TextInput({text:this.task.name,placeholder:$r('app.string.scheduled_editor_name_label')}).maxLength(80).id('scheduled-name').accessibilityText($r('app.string.scheduled_editor_name_label'))
+      TextInput({text:this.task.name,placeholder:$r('app.string.scheduled_editor_name_label')}).constraintSize({minHeight:G.MinTouchTarget}).maxLength(80).id('scheduled-name').accessibilityText($r('app.string.scheduled_editor_name_label'))
         .onChange((v:string)=>{this.task.name=v;this.error='';})
       this.label($r('app.string.scheduled_field_prompt'))
       TextArea({text:this.task.prompt,placeholder:$r('app.string.scheduled_ed_prompt_label')}).height('100fp').constraintSize({minHeight:100}).maxLength(8000).id('scheduled-prompt').accessibilityText($r('app.string.scheduled_field_prompt'))
@@ -326,55 +383,49 @@ export struct ScheduledPages{
     }.padding(16).width('100%').backgroundColor($r('app.color.pang_canvas')).borderRadius(R.Md)
     Column({space:10}){
       this.toggleField($r('app.string.scheduled_detail_enable_schedule_title'),this.task.enabled,(v:boolean)=>{this.task.enabled=v;})
-      Select([{value:$r('app.string.scheduled_trigger_once')},{value:$r('app.string.scheduled_trigger_daily')},
-        {value:$r('app.string.scheduled_trigger_weekdays')},{value:$r('app.string.scheduled_trigger_weekly')},
-        {value:$r('app.string.scheduled_trigger_interval')},{value:$r('app.string.scheduled_trigger_cron')}])
-        .width('100%').selected(triggers.indexOf(this.plan.kind)).id('scheduled-kind').value([$r('app.string.port_once'),$r('app.string.port_daily'),$r('app.string.port_weekdays'),$r('app.string.port_weekly'),$r('app.string.port_interval'),'Cron'][triggers.indexOf(this.plan.kind)])
-        .onSelect((i:number)=>{this.plan.kind=triggers[i];})
+      EtaArrowPreference({controlId:'scheduled-kind',title:$r('app.string.schedule_trigger_kind'),
+        summary:this.triggerTitle(this.plan.kind),holding:this.triggerPickerOpen,
+        onAction:()=>{this.triggerPickerOpen=!this.triggerPickerOpen;}})
+        .bindMenu(this.triggerPickerOpen,this.triggerChoices,{onDisappear:()=>{this.triggerPickerOpen=false;}})
       if(this.plan.kind==='once'){
         this.note($r('app.string.port_datetime'))
-        TextInput({text:this.once}).id('scheduled-once').accessibilityText($r('app.string.port_datetime')).onChange((v:string)=>{this.once=v;})
+        TextInput({text:this.once}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-once').accessibilityText($r('app.string.port_datetime')).onChange((v:string)=>{this.once=v;})
       }else if(this.plan.kind==='interval'){
         this.note($r('app.string.port_interval_range'))
-        TextInput({text:this.interval}).id('scheduled-interval').accessibilityText($r('app.string.port_interval_range')).type(InputType.Number).onChange((v:string)=>{this.interval=v;})
+        TextInput({text:this.interval}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-interval').accessibilityText($r('app.string.port_interval_range')).type(InputType.Number).onChange((v:string)=>{this.interval=v;})
       }else if(this.plan.kind==='cron'){
         this.note($r('app.string.scheduled_ed_cron_label'))
-        TextInput({text:this.plan.cron}).id('scheduled-cron').accessibilityText($r('app.string.scheduled_ed_cron_label')).maxLength(120).onChange((v:string)=>{this.plan.cron=v;})
+        TextInput({text:this.plan.cron}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-cron').accessibilityText($r('app.string.scheduled_ed_cron_label')).maxLength(120).onChange((v:string)=>{this.plan.cron=v;})
       }else{
-        this.note($r('app.string.port_time'))
-        TextInput({text:this.time}).id('scheduled-time').accessibilityText($r('app.string.port_time')).onChange((v:string)=>{this.time=v;})
         if(this.plan.kind==='weekly'){
-          Row({space:4}){
-            ForEach([1,2,3,4,5,6,7],(day:number)=>{
-              Button([$r('app.string.port_day_0'),$r('app.string.port_day_1'),$r('app.string.port_day_2'),$r('app.string.port_day_3'),$r('app.string.port_day_4'),$r('app.string.port_day_5'),$r('app.string.port_day_6')][day-1]).fontSize(T.Subhead).layoutWeight(1).height(G.MinTouchTarget)
-                .fontColor(this.plan.days.includes(day)?$r('app.color.miuix_primary'):$r('app.color.pang_text_secondary'))
-                .backgroundColor(this.plan.days.includes(day)?$r('app.color.pang_surface_sunken'):Color.Transparent)
-                .onClick(()=>{this.plan.days=this.plan.days.includes(day)?this.plan.days.filter((v:number)=>v!==day):this.plan.days.concat(day).sort();})
-            })
+          Flex({wrap:FlexWrap.Wrap}){
+            ForEach([1,2,3,4,5,6,7],(day:number)=>{this.weekday(day)})
           }.width('100%')
         }
+        this.note($r('app.string.port_time'))
+        TextInput({text:this.time}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-time').accessibilityText($r('app.string.port_time')).onChange((v:string)=>{this.time=v;})
       }
       this.toggleField($r('app.string.port_remind_next'),this.task.remind,(v:boolean)=>{this.task.remind=v;})
       this.note($r('app.string.port_remind_note'))
       this.toggleField($r('app.string.scheduled_ed_quiet_hours'),this.plan.quiet,(v:boolean)=>{this.plan.quiet=v;})
       if(this.plan.quiet){
         Row({space:8}){
-          TextInput({text:this.start}).id('scheduled-start').accessibilityText($r('app.string.scheduled_ed_quiet_hours')).layoutWeight(1).onChange((v:string)=>{this.start=v;})
+          TextInput({text:this.start}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-start').accessibilityText($r('app.string.pang_schedule_quiet_start')).layoutWeight(1).onChange((v:string)=>{this.start=v;})
           Text('–').fontColor($r('app.color.pang_text_secondary'))
-          TextInput({text:this.end}).id('scheduled-end').accessibilityText($r('app.string.scheduled_ed_quiet_hours')).layoutWeight(1).onChange((v:string)=>{this.end=v;})
+          TextInput({text:this.end}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-end').accessibilityText($r('app.string.pang_schedule_quiet_end')).layoutWeight(1).onChange((v:string)=>{this.end=v;})
         }
       }
       this.toggleField($r('app.string.port_catchup'),this.plan.catchUp,(v:boolean)=>{this.plan.catchUp=v;})
       if(this.plan.catchUp){
         this.note($r('app.string.port_catchup_range'))
-        TextInput({text:this.windowMinutes}).id('scheduled-windowMinutes').accessibilityText($r('app.string.port_catchup_range')).type(InputType.Number).onChange((v:string)=>{this.windowMinutes=v;})
+        TextInput({text:this.windowMinutes}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-windowMinutes').accessibilityText($r('app.string.port_catchup_range')).type(InputType.Number).onChange((v:string)=>{this.windowMinutes=v;})
       }
       this.label($r('app.string.scheduled_ed_timeout'))
       this.note($r('app.string.port_task_timeout'))
-      TextInput({text:this.timeout}).id('scheduled-timeout').accessibilityText($r('app.string.scheduled_ed_timeout')).type(InputType.Number).onChange((v:string)=>{this.timeout=v;})
+      TextInput({text:this.timeout}).constraintSize({minHeight:G.MinTouchTarget}).id('scheduled-timeout').accessibilityText($r('app.string.scheduled_ed_timeout')).type(InputType.Number).onChange((v:string)=>{this.timeout=v;})
       if(this.successors().length){
         this.label($r('app.string.scheduled_chain_then'))
-        Select(this.successorLabels()).width('100%').selected(this.successors().findIndex((t:ScheduledTask)=>t.id===this.task.then)+1)
+        Select(this.successorLabels()).width('100%').constraintSize({minHeight:G.MinTouchTarget}).accessibilityText($r('app.string.scheduled_chain_then')).selected(this.successors().findIndex((t:ScheduledTask)=>t.id===this.task.then)+1)
           .value(this.successors().find((t:ScheduledTask)=>t.id===this.task.then)?.name||$r('app.string.scheduled_chain_none'))
           .onSelect((i:number)=>{this.task.then=this.successors()[i-1]?.id||'';})
         this.note($r('app.string.port_task_chain'))
@@ -395,8 +446,11 @@ export struct ScheduledPages{
       }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
         .accessibilityText($r('app.string.action_edit')).id('scheduled-edit').enabled(!!this.current()&&this.data.active!==this.argument).onClick(()=>this.controller?.openLinePage('ScheduledTaskEditor',this.argument))
     }else{
-      Button($r('app.string.action_save')).fontSize(T.Callout).fontColor($r('app.color.miuix_primary')).backgroundColor(Color.Transparent)
-        .id('scheduled-save').constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget}).accessibilityText($r('app.string.action_save')).enabled(!this.busy&&this.data.loaded).onClick(()=>{void this.save();})
+      Button({type:ButtonType.Circle}){
+        Image($r('app.media.pang_symbol_check')).width(G.Xxl).height(G.Xxl)
+          .fillColor(!this.busy&&this.data.loaded?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary')).accessibilityLevel('no')
+      }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+        .id('scheduled-save').accessibilityText($r('app.string.action_save')).enabled(!this.busy&&this.data.loaded).onClick(()=>{void this.save();})
     }
   }
   @Builder private body(){
@@ -415,7 +469,7 @@ export struct ScheduledPages{
   }
   build(){
     MiuixScaffoldPage({title:this.name==='ScheduledTasks'?$r('app.string.route_scheduled_tasks'):this.name==='ScheduledTaskDetail'?this.current()?.name||$r('app.string.route_scheduled_task_detail'):
-      this.argument?$r('app.string.route_scheduled_task_edit'):$r('app.string.route_scheduled_task_new'),compactTitle:this.name==='ScheduledTaskDetail',pageColor:$r('app.color.pang_grouped_canvas'),
+      this.argument?$r('app.string.route_scheduled_task_edit'):$r('app.string.route_scheduled_task_new'),compactTitle:this.name==='ScheduledTaskDetail'||this.name==='ScheduledTaskEditor',pageColor:$r('app.color.pang_grouped_canvas'),
       onBack:()=>this.controller?.back(),actions:()=>{this.actions();},content:()=>{this.body();},overlayContent:()=>{this.warning();}})
   }
 }

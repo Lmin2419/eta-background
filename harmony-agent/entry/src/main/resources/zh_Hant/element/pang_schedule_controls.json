@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "pang_schedule_monday",
+      "value": "星期一"
+    },
+    {
+      "name": "pang_schedule_tuesday",
+      "value": "星期二"
+    },
+    {
+      "name": "pang_schedule_wednesday",
+      "value": "星期三"
+    },
+    {
+      "name": "pang_schedule_thursday",
+      "value": "星期四"
+    },
+    {
+      "name": "pang_schedule_friday",
+      "value": "星期五"
+    },
+    {
+      "name": "pang_schedule_saturday",
+      "value": "星期六"
+    },
+    {
+      "name": "pang_schedule_sunday",
+      "value": "星期日"
+    },
+    {
+      "name": "pang_schedule_quiet_start",
+      "value": "勿擾開始時間"
+    },
+    {
+      "name": "pang_schedule_quiet_end",
+      "value": "勿擾結束時間"
+    },
+    {
+      "name": "schedule_trigger_kind",
+      "value": "觸發方式"
+    }
+  ]
+}
