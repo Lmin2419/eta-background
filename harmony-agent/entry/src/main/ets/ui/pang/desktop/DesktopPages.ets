@@ -177,7 +177,7 @@ export struct DesktopPages {
   }
   @Builder private status(){
     Row({space:S.Sm}){
-      Circle({width:8,height:8}).fill(this.desk.online?$r('app.color.pang_accent'):$r('app.color.pang_text_tertiary'))
+      Row().width(8).height(8).borderRadius(4).backgroundColor(this.desk.online?$r('app.color.pang_accent'):$r('app.color.pang_text_tertiary'))
       Text(this.statusLabel()).layoutWeight(1).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).id('desktop-status')
       if(this.desk.error&&this.desk.address&&!this.desk.connecting){
         Button($r('app.string.desktop_retry')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.desk.loading).onClick(()=>{this.invalid=false;this.client?.reconnect();})
@@ -227,9 +227,9 @@ export struct DesktopPages {
   }
   @Builder private resultRow(row:DesktopReferenceRow,scope:string){
     Row({space:8}){
-      if(referenceRowStatus(row)!=='none'){Circle({width:12,height:12}).fill(Color.Transparent).stroke(referenceRowStatus(row)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')).strokeWidth(2)}
+      if(referenceRowStatus(row)!=='none'){Row().width(12).height(12).borderRadius(6).border({width:2,color:referenceRowStatus(row)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')})}
       Text(row.title.length?row.title:$r('app.string.desktop_untitled')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).layoutWeight(1).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-      if(referenceRowShowsUnread(row)){Circle({width:7,height:7}).fill($r('app.color.pang_accent'))}
+      if(referenceRowShowsUnread(row)){Row().width(7).height(7).borderRadius(3.5).backgroundColor($r('app.color.pang_accent'))}
     }.width('100%').constraintSize({minHeight:48}).padding({left:12,right:12,top:8,bottom:8}).id('desktop-row-'+scope+'-'+row.id).onClick(()=>this.open(row.id))
       .bindContextMenu(this.readMenu,ResponseType.LongPress,{onAppear:()=>{this.readId=row.id;}})
   }
@@ -242,7 +242,7 @@ export struct DesktopPages {
       if(group.kind!=='recent'){Text(' · '+group.rows.length.toString()).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
       Stack(){
         if(referenceGroupStatus(group)!=='none'){
-          Circle({width:12,height:12}).fill(Color.Transparent).stroke(referenceGroupStatus(group)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')).strokeWidth(2)
+          Row().width(12).height(12).borderRadius(6).border({width:2,color:referenceGroupStatus(group)==='attention'?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary')})
         }
       }.width(16).height(16)
       Image($r('app.media.ic_rounded_chevron_right')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).rotate({angle:group.expanded?90:0})
