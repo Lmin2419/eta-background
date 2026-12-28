@@ -249,3 +249,110 @@ test('native file errors preserve quota and full storage signals and otherwise i
     await assert.rejects(api.appendBytes(3,Uint8Array.of(1)),e=>backupFailure(e)===(full?'space':'write'));
   }
 });
+
+test('staging failures retain quota or write diagnostics, close handles and keep unsuccessful images removable',async()=>{
+  for(const fault of ['open','sync','stat','rename','quota','encode']){
+    const removed:string[]=[],closed:number[]=[];
+    const fail=()=>{throw Object.assign(Error('sensitive file location'),{code:fault==='quota'||fault==='encode'?13900025:13900002});};
+    const fs={
+      OpenMode:{},async open(){if(fault==='open')fail();return {fd:7};},
+      async close(file:{fd:number}){closed.push(file.fd);},
+      async write(_fd:number,data:ArrayBuffer){return data.byteLength;},
+      async fsync(){if(fault==='sync'||fault==='quota')fail();},
+      async stat(){if(fault==='stat')fail();return {size:4};},
+      async access(path:string){return path.startsWith('/cache/')||path.endsWith('/owner');},
+      async rename(){fail();},async unlink(path:string){removed.push(path);}
+    };
+    const util={generateRandomUUID:()=> 'temp',Base64Helper:class{async decode(){
+      if(fault==='encode')fail();return new Uint8Array(4);
+    }}};
+    const image={createImageSource(){return {async getImageInfo(){return {size:{width:1,height:1}};},async release(){}};}};
+    const api=adapter<Stage>('BackupStage',{'@kit.ArkTS':{util},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{image}});
+    const files=new api.PrivateBackupMedia(context);
+    const pending=files.stage('owner',key,'AAAA',false);
+    if(fault==='rename')assert.equal(await pending,true);
+    await assert.rejects(fault==='rename'?files.publish():pending,e=>backupFailure(e)===(['encode','quota'].includes(fault)?'space':'write'),fault);
+    await files.discard();
+    assert.deepEqual(closed,['open','encode'].includes(fault)?[]:[7]);
+    assert.deepEqual(removed,['open','encode'].includes(fault)?[]:['/cache/temp.tmp']);
+  }
+});
+
+test('a private spool closes its handle if unlink or decoder construction fails before first use',async()=>{
+  for(const fault of ['unlink','decoder']){
+    let closed=0;
+    const fs={OpenMode:{},async open(){return {fd:2};},async close(){closed++;},
+      async unlink(){if(fault==='unlink')throw Error('private cache location');}};
+    const util={TextEncoder,generateRandomUUID:()=> 'spool',TextDecoder:{create(){throw Error('unavailable');}}};
+    const api=adapter<{PrivateBackupJournal:{create(ctx:object):Promise<unknown>}}>('BackupStage',{
+      '@kit.ArkTS':{util},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{}
+    });
+    await assert.rejects(api.PrivateBackupJournal.create(context),e=>backupFailure(e)===(fault==='unlink'?'cleanup':'write'));
+    assert.equal(closed,1);
+  }
+});
+
+test('native selection and final metadata errors are readable without exposing paths and always close acquired files',async()=>{
+  for(const operation of ['open','stat','isFile','close']){
+    let closed=0;
+    const fail=()=>{throw Error('/private/selected-file');};
+    const fs={OpenMode:{},async open(){if(operation==='open')fail();return {fd:5};},
+      async stat(){if(operation==='stat')fail();return {size:9,isFile(){if(operation==='isFile')fail();return true;}};},
+      async close(){closed++;if(operation==='close')fail();}
+    };
+    const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){return ['file://docs/test'];}}};
+    const api=adapter<{HarmonyBackup:new(context:object,db:object)=>BackupSession}>('HarmonyBackup',{
+      '@kit.ArkTS':{},'@kit.CoreFileKit':{picker,fileIo:fs},'@kit.CryptoArchitectureKit':{},
+      './PangLocalRoles':{},'./ProfileStore':{AssetSecretStorage:class{}},
+      './BackupStage':{readBackupSpan:async()=>new Uint8Array(9)}
+    });
+    const session=new api.HarmonyBackup(context,{});
+    await assert.rejects(session.choose(),e=>e instanceof Error&&!e.message.includes('/private/')&&
+      backupFailure(e)===(operation==='close'?'cleanup':'read'));
+    assert.equal(closed,operation==='open'?0:1);
+    await assert.rejects(session.preview(new Uint8Array(9),'',()=> 'id'),e=>backupFailure(e)==='changed');
+  }
+});
+
+test('export never clears preexisting or independently changed content and removes its own incomplete bytes',async()=>{
+  for(const fault of ['nonempty','partial','space','flush','outside','truncate','ok']){
+    const initial=fault==='nonempty'?[77]:[];
+    const output=initial.slice(),closed:string[]=[];
+    let truncated=0;
+    const fs={
+      OpenMode:{},async open(){return {fd:8};},async close(){closed.push('file');},
+      async stat(){return {size:output.length,isFile:()=>true};},
+      async write(_fd:number,data:ArrayBuffer){
+        if(output.length)throw Object.assign(Error('write'),{code:fault==='space'?13900025:13900002});
+        const take=['partial','space'].includes(fault)?2:data.byteLength;
+        output.push(...new Uint8Array(data,0,take));return take;
+      },
+      async fsync(){
+        if(fault==='outside')output.push(76);
+        if(['flush','outside','truncate'].includes(fault))throw Error('flush');
+      },
+      async truncate(fd:number,len:number){
+        assert.equal(fd,8);assert.equal(len,0);truncated++;
+        if(fault==='truncate')throw Error('busy');output.length=0;
+      }
+    };
+    const ports={'@kit.ArkTS':{},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{}};
+    const stage=adapter<{appendBytes:unknown}>('BackupStage',ports);
+    const picker={DocumentSaveOptions:class{},DocumentViewPicker:class{async save(){return ['file://docs/b'];}}};
+    const api=adapter<{HarmonyBackup:new(ctx:object,db:object)=>{save(c:object,p:object,pw:string):Promise<boolean>}}>('HarmonyBackup',{
+      '@kit.ArkTS':{},'@kit.CoreFileKit':{picker,fileIo:fs},'@kit.CryptoArchitectureKit':{},
+      './PangLocalRoles':{createPangLocalRoleRepository:()=>({async list(){return [];},async notes(){return [];}})},
+      './ProfileStore':{AssetSecretStorage:class{}},
+      './BackupStage':{appendBytes:stage.appendBytes,PrivateBackupExport:{async create(){return {
+        async source(){return {length:4,read:async()=>Uint8Array.of(1,2,3,4)};},async close(){closed.push('stage');}
+      };}}},
+      '../core/pang/data/androidBackup':{async streamAndroidBackup(){}}
+    });
+    const job=new api.HarmonyBackup(context,{async read(){return '';}}).save({}, {}, '');
+    if(fault==='ok')assert.equal(await job,true);
+    else await assert.rejects(job,e=>backupFailure(e)===(fault==='space'?'space':['outside','truncate'].includes(fault)?'cleanup':'write'),fault);
+    assert.deepEqual(closed,['file','stage']);
+    assert.equal(truncated,['partial','space','flush','truncate'].includes(fault)?1:0);
+    assert.deepEqual(output,fault==='outside'?[1,2,3,4,76]:['ok','truncate'].includes(fault)?[1,2,3,4]:initial,fault);
+  }
+});

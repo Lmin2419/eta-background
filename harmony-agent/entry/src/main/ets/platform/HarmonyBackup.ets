@@ -4,6 +4,7 @@ import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
+import { storageFailure } from '../core/pang/data/backupFailure';
 import { backupFileName, backupFileSuffixes } from '../core/pang/data/backupFile';
 import { ChildSettings } from '../core/pang/tools/subagents';
 import { ConversationDocument } from '../core/conversations';
@@ -49,6 +50,22 @@ export class HarmonyBackup implements BackupPort {
   private vault:AssetSecretStorage=new AssetSecretStorage();
   private crypto:HarmonyBackupCrypto=new HarmonyBackupCrypto();
   constructor(context:common.UIAbilityContext,db:RuntimeDatabase){this.context=context;this.db=db;}
+  private async openFile(uri:string,write:boolean):Promise<fs.File>{
+    const mode=write?fs.OpenMode.READ_WRITE:fs.OpenMode.READ_ONLY;
+    try{return await fs.open(uri,mode|fs.OpenMode.NOFOLLOW);}
+    catch(error){throw storageFailure(error,write?'write':'read','open');}
+  }
+  private async inputStat(fd:number,preview:boolean):Promise<fs.Stat>{
+    try{
+      const stat=await fs.stat(fd);
+      if(!stat.isFile()||stat.size<=0)throw Error(preview?'BACKUP_CHANGED':'INVALID_BACKUP');
+      return stat;
+    }catch(error){throw storageFailure(error,'read','stat');}
+  }
+  private async closeFile(file:fs.File):Promise<void>{
+    try{await fs.close(file);}
+    catch(error){throw storageFailure(error,'cleanup','close');}
+  }
   async choose():Promise<Uint8Array|null>{
     this.selection=null;this.uri='';this.size=0;
     const options=new picker.DocumentSelectOptions();
@@ -57,15 +74,14 @@ export class HarmonyBackup implements BackupPort {
     if(!uris.length)return null;
     if(uris.length!==1||!uris[0].startsWith('file://docs/'))throw Error('BACKUP_URI');
     let size:number,prefix:Uint8Array;
-    const file=await fs.open(uris[0],fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    const file=await this.openFile(uris[0],false);
     try{
-      const stat=await fs.stat(file.fd);
-      if(!stat.isFile()||stat.size<=0)throw Error('INVALID_BACKUP');
+      const stat=await this.inputStat(file.fd,false);
       if(stat.size>encryptedBackupSize(MAX_BACKUP_BYTES))throw Error('BACKUP_SIZE');
       prefix=await readBackupSpan(file.fd,0,Math.min(stat.size,9));
       if(stat.size>MAX_BACKUP_BYTES&&!isEncryptedBackup(prefix))throw Error('BACKUP_SIZE');
       size=stat.size;
-    }finally{await fs.close(file);}
+    }finally{await this.closeFile(file);}
     this.selection=prefix;this.uri=uris[0];this.size=size;
     return prefix;
   }
@@ -74,11 +90,11 @@ export class HarmonyBackup implements BackupPort {
     const size=this.size;
     const files=new PrivateBackupMedia(this.context);
     let plan:BackupPlan|undefined;
-    const file=await fs.open(this.uri,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    const file=await this.openFile(this.uri,false);
     try{
       try{
-        const stat=await fs.stat(file.fd);
-        if(!stat.isFile()||stat.size!==size)throw Error('BACKUP_CHANGED');
+        const stat=await this.inputStat(file.fd,true);
+        if(stat.size!==size)throw Error('BACKUP_CHANGED');
         const signature=await readBackupSpan(file.fd,0,prefix.length);
         if(signature.some((n:number,i:number)=>n!==prefix[i]))throw Error('BACKUP_CHANGED');
         const source:BackupSource={length:size,read:(offset:number,count:number)=>readBackupSpan(file.fd,offset,count)};
@@ -86,9 +102,9 @@ export class HarmonyBackup implements BackupPort {
         const input:RestoreInput={source,files,uuid,crypto:this.crypto,journal:await PrivateBackupJournal.create(this.context),
           decode:(bytes:Uint8Array,more:boolean):string=>decoder.decodeToString(bytes,{stream:more})};
         plan=await readAndroidBackup(input,password);
-        const after=await fs.stat(file.fd);
+        const after=await this.inputStat(file.fd,true);
         if(after.size!==stat.size||after.mtime!==stat.mtime)throw Error('BACKUP_CHANGED');
-      }finally{await fs.close(file);}
+      }finally{await this.closeFile(file);}
       this.selection=null;this.uri='';this.size=0;
       return plan;
     }catch(error){
@@ -111,15 +127,26 @@ export class HarmonyBackup implements BackupPort {
     try{
       await streamAndroidBackup(staging,chats,profiles,await this.db.read('eta_memory_md'),await roles.list(),this.vault,Date.now(),await roles.notes(),subagents);
       const source=await staging.source();
-      const file=await fs.open(uris[0],fs.OpenMode.READ_WRITE|fs.OpenMode.NOFOLLOW);
+      const file=await this.openFile(uris[0],true);
+      let written=0;
       try{
         const stat=await fs.stat(file.fd);
         if(!stat.isFile()||stat.size!==0)throw Error('BACKUP_TARGET');
         const expected=password?encryptedBackupSize(source.length):source.length;
-        await writeBackup(source,password,this.crypto,(bytes:Uint8Array)=>appendBytes(file.fd,bytes));
+        await writeBackup(source,password,this.crypto,(bytes:Uint8Array)=>appendBytes(file.fd,bytes,(count:number)=>{written+=count;}));
         await fs.fsync(file.fd);
         if((await fs.stat(file.fd)).size!==expected)throw Error('BACKUP_WRITE');
-      }finally{await fs.close(file);}
+      }catch(error){
+        // Only clear a partial export we wrote to an initially empty file.
+        // Never unlink the user's document or truncate an outside writer.
+        if(written>0){
+          try{
+            if((await fs.stat(file.fd)).size!==written)throw Error('BACKUP_CLEANUP_FAILED');
+            await fs.truncate(file.fd,0);
+          }catch(cleanup){throw storageFailure(cleanup,'cleanup','clear incomplete export');}
+        }
+        throw storageFailure(error,'write','export');
+      }finally{await this.closeFile(file);}
     }finally{await staging.close();}
     return true;
   }
