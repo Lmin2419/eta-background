@@ -14,7 +14,7 @@ import { EtaDropdownPreference, EtaDropdownItem } from '../../eta/components/Eta
 import { ItemDescriptionDialog } from '../../eta/components/EtaDialogs';
 import { linePageForSettingRow } from '../../../core/pang/base/linePages';
 import { AgentModelOptionUi,AgentModelProviderGroupUi,filterModelGroups,modelCount } from '../../../core/eta/modelPicker';
-import { SettingsActivity,settingsActivity } from '../../../core/pang/shell/settingsActivity';
+import { SettingsActivity,settingsActivity,defaultModelPresentation } from '../../../core/pang/shell/settingsActivity';
 import { common } from '@kit.AbilityKit';
 import { openEtaLink } from '../../../platform/EtaTextActions';
 
@@ -36,6 +36,7 @@ export struct PangSettingsHome {
   @State private localCategory:PangSettingsCategoryKey|''='';
   @State private query:string='';
   @State private choosing:boolean=false;
+  @State private menuOpen:boolean=false;
   @State private modelQuery:string='';
   @State private saveFailed:boolean=false;
   @State private contentWidth:number=360;
@@ -337,44 +338,63 @@ export struct PangSettingsHome {
     return doc?.selectedId===option.providerId&&doc?.profiles.find(p=>p.id===option.providerId)?.model===option.modelId;
   }
   private async pick(option:AgentModelOptionUi):Promise<void>{
-    if(!this.controller||!this.choosing||this.state.busy)return;
+    if(!this.controller||(!this.choosing&&!this.menuOpen)||this.state.busy)return;
     this.saveFailed=false;
-    if(await this.controller.chooseSettingsModel(option))this.choosing=false;
+    if(await this.controller.chooseSettingsModel(option)){this.choosing=false;this.menuOpen=false;}
     else this.saveFailed=true;
   }
-  @Builder private defaultModels(){
-    Column({space:G.Sm}){
+  @Builder private chooserHeading(){
       Row({space:G.Sm}){
         Text($r('app.string.hub_me_pick_default_model')).fontSize(T.Headline).fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
         Button($r('app.string.action_cancel')).id('settings-model-close').type(ButtonType.Normal)
           .fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.eta_transparent'))
-          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).onClick(()=>{this.choosing=false;})
+          .constraintSize({minWidth:G.MinTouchTarget,minHeight:G.MinTouchTarget}).onClick(()=>{this.choosing=false;this.menuOpen=false;})
       }.width('100%')
-      if(modelCount(this.state.picker)>5){
-        Search({value:this.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')}).id('settings-model-search')
-          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
-          .onChange((value:string)=>{this.modelQuery=value;})
-      }
       if(this.saveFailed){
         Text($r('app.string.settings_model_save_failed')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).width('100%')
       }
+  }
+  @Builder private modelOption(item:AgentModelOptionUi,label:string){
+              Button({type:ButtonType.Normal}){
+                Row({space:G.Sm}){
+                  Text(label).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+                  if(this.selectedDefault(item)){Image($r('app.media.ic_rounded_check')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')}
+                }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
+              }.enabled(!this.state.busy).width('100%').backgroundColor($r('app.color.eta_transparent')).padding(0)
+                .accessibilityText(label).accessibilitySelected(this.selectedDefault(item))
+                .onClick(()=>{void this.pick(item);})
+  }
+  @Builder private modelMenu(){
+    Column(){
+      this.chooserHeading()
+      Scroll(){
+        Column(){
+          ForEach(this.state.picker.providerGroups,(group:AgentModelProviderGroupUi,index:number)=>{
+            if(index>0){EtaPreferenceDivider()}
+            ForEach(group.models,(item:AgentModelOptionUi)=>{
+              this.modelOption(item,this.state.picker.providerGroups.length>1?group.providerName+' · '+item.displayName:item.displayName)
+            },(item:AgentModelOptionUi)=>JSON.stringify([item.providerId,item.modelId,item.displayName,this.selectedDefault(item)]))
+          },(group:AgentModelProviderGroupUi)=>JSON.stringify([group.providerId,group.providerName,group.models.map((m:AgentModelOptionUi)=>m.id),this.modelName()]))
+        }.width('100%')
+      }.constraintSize({maxHeight:320}).width('100%')
+    }.width(Math.min(360,this.contentWidth-2*G.Lg)).padding({left:G.Lg,right:G.Lg,bottom:G.Sm})
+  }
+  @Builder private defaultModels(){
+    Column({space:G.Sm}){
+      this.chooserHeading()
+        Search({value:this.modelQuery,placeholder:$r('app.string.ui_search_model_df5586')}).id('settings-model-search')
+          .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill'))
+          .onChange((value:string)=>{this.modelQuery=value;})
       if(filterModelGroups(this.state.picker,this.modelQuery).length===0){
         Text($r('app.string.page_no_matching_model_found_ae7e96')).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_secondary'))
       }
       List(){
         ForEach(filterModelGroups(this.state.picker,this.modelQuery),(group:AgentModelProviderGroupUi)=>{
-          ListItem(){Text(group.providerName).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).padding({top:G.Md}).width('100%')}
+          if(filterModelGroups(this.state.picker,this.modelQuery).length>1){ListItem(){Text(group.providerName).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary')).padding({top:G.Md}).width('100%')}}
           ForEach(group.models,(item:AgentModelOptionUi)=>{
             ListItem(){
-              Button({type:ButtonType.Normal}){
-                Row({space:G.Sm}){
-                  Text(item.displayName).fontSize(T.RowTitle).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
-                  if(this.selectedDefault(item)){Image($r('app.media.ic_rounded_check')).width(G.Xl).height(G.Xl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')}
-                }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({top:G.Sm,bottom:G.Sm})
-              }.enabled(!this.state.busy).width('100%').backgroundColor($r('app.color.eta_transparent')).padding(0)
-                .accessibilityText(item.displayName).accessibilitySelected(this.selectedDefault(item))
-                .onClick(()=>{void this.pick(item);})
+              this.modelOption(item,item.displayName)
             }
           },(item:AgentModelOptionUi)=>JSON.stringify([item.providerId,item.modelId,item.displayName,this.selectedDefault(item)]))
         },(group:AgentModelProviderGroupUi)=>JSON.stringify([group.providerId,group.providerName,group.models.map((m:AgentModelOptionUi)=>m.id),this.modelName()]))
@@ -419,9 +439,13 @@ export struct PangSettingsHome {
     }.width('100%').padding(0).borderRadius(SH.Lg).backgroundColor($r('app.color.eta_transparent'))
       .id('settings-default-model').enabled(this.state.ready&&!this.state.busy&&!!this.controller)
       .onClick(()=>{
-        if(modelCount(this.state.picker)===0){this.controller?.navigate('providers');return;}
-        this.modelQuery='';this.saveFailed=false;this.choosing=true;
+        const presentation=defaultModelPresentation(modelCount(this.state.picker));
+        if(presentation==='providers'){this.controller?.navigate('providers');return;}
+        this.modelQuery='';this.saveFailed=false;
+        this.menuOpen=presentation==='menu';this.choosing=presentation==='sheet';
       })
+      .bindPopup(this.menuOpen,{builder:this.modelMenu,placement:Placement.Bottom,enableArrow:false,
+        popupColor:$r('app.color.pang_surface'),onStateChange:(event)=>{this.menuOpen=event.isVisible;}})
       .bindSheet($$this.choosing,this.defaultModels,{height:SheetSize.MEDIUM,showClose:false,backgroundColor:$r('app.color.pang_surface')})
   }
   @Builder private home(){

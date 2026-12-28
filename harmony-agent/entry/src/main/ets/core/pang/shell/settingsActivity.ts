@@ -14,3 +14,9 @@ export function settingsActivity(conversations:readonly ConversationSummary[],is
   for(const row of desktopRows)if(row.updatedAt>=start)desktop++;
   return {today,running,desktop};
 }
+
+// RegenerateWithModel.kt uses RegenerateMenuLimit = 8. This chooses a
+// presentation only. The same full set remains selectable above the cutoff.
+export function defaultModelPresentation(count:number):'providers'|'menu'|'sheet' {
+  return count===0?'providers':count<=8?'menu':'sheet';
+}
