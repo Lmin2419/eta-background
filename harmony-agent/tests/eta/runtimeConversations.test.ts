@@ -571,3 +571,84 @@ test('Android manual rename and role titles preserve complete names across 80 UT
     assert.equal(after.bodyPages.length,0);
   }finally{after.close();}
 });
+
+for(const point of ['during-write','before-commit','after-commit']){
+  test('0.9 paged WAL migration, process death '+point+' and two cold opens',async t=>{
+    const root=mkdtempSync(join(tmpdir(),'pang-paged-upgrade-'));
+    t.after(()=>rmSync(root,{recursive:true,force:true}));
+    const path=join(root,'assistant.db'),report=join(root,'death.json');
+    const chats=Array.from({length:130},(_,i)=>chat(i,0));
+    const archived=chat(65,129),unfinished=chat(129);
+    archived.archived=true;
+    const key=attachmentKey('00000000-0000-4000-8000-000000000007','会议纪要.md');
+    const dir=join(root,'chat-attachments',archived.id);
+    mkdirSync(dir,{recursive:true});
+    const file=join(dir,attachmentAlias(key)),contents=Buffer.from('章节一\n记录📝');
+    writeFileSync(file,contents);
+    archived.turns[64].attachments=[key];
+    archived.turns[64].reply='长'.repeat(100_000);
+    archived.turns[64].reasoning='跨页推理';
+    unfinished.turns[0]={...turn(0),status:'running',reply:'未完成的回答',endedAt:undefined,
+      steps:[{id:'unfinished',tool:'web_search',status:'running',startedAt:1}]};
+    chats[65]=archived;
+    chats[129]=unfinished;
+    const rows=chats.map(c=>({id:c.id,payload:JSON.stringify(c)}));
+    const meta=JSON.stringify({version:1,selectedId:unfinished.id});
+    const initial=new PagedSql(path);
+    try{
+      fixture(initial);
+      initial.native.exec('PRAGMA journal_mode=WAL');
+      await initial.begin();
+      await initial.execute("INSERT INTO documents VALUES('conversation_meta',?)",[meta]);
+      for(const row of rows)await initial.execute('INSERT INTO conversations VALUES(?,?)',[row.id,row.payload]);
+      await initial.commit();
+    }finally{initial.close();}
+    const worker=fileURLToPath(new URL('./support/pagedMigrationCrash48.ts',import.meta.url));
+    const crash=spawnSync(process.execPath,['--import','tsx',worker,path,report,point],{encoding:'utf8',timeout:30000});
+    assert.equal(crash.signal,'SIGKILL',crash.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(report,'utf8')),
+      {at:point,inserted:point==='during-write'?64:130,activated:point!=='during-write'});
+    const original=async(sql:PagedSql)=>{
+      assert.deepEqual(await sql.query('SELECT id,payload FROM conversations ORDER BY rowid'),rows);
+      assert.deepEqual(await sql.query("SELECT payload FROM documents WHERE id='conversation_meta'"),[{payload:meta}]);
+      assert.deepEqual(readFileSync(file),contents);
+    };
+    const activated=async(sql:PagedSql,committed:boolean)=>{
+      assert.deepEqual(await sql.query("SELECT payload FROM documents WHERE id='pang_eta_active_v1'"),committed?[{payload:'1'}]:[]);
+      assert.deepEqual(await sql.query('SELECT COUNT(*) AS n FROM eta_conversations'),[{n:committed?130:0}]);
+      assert.deepEqual(await sql.query('SELECT COUNT(*) AS n FROM pang_turns'),[{n:committed?130:0}]);
+      assert.deepEqual(await sql.query('PRAGMA foreign_key_check'),[]);
+    };
+    let recovered:ConversationDocument|undefined;
+    for(const launch of [1,2]){
+      const sql=new PagedSql(path);
+      try{
+        await original(sql);
+        await activated(sql,launch===2||point==='after-commit');
+        const {repo,legacy}=fixture(sql);
+        assert.equal(await repo.load(),launch===1?1:0);
+        assert.equal(legacy.reads,0);
+        assert.equal(repo.selectedId,unfinished.id);
+        assert.equal(repo.get(chats[128].id)?.turns.length,0);
+        assert.equal(repo.get(archived.id)?.archived,true);
+        assert.equal(sql.chunkReads,0);
+        assert.ok(sql.bodyPages.every(page=>page.every(id=>JSON.parse(id)[0]===unfinished.id)));
+        const old=repo.get(archived.id)!.turns;
+        assert.equal(old.length,129);
+        assert.deepEqual(old[64].attachments,[key]);
+        assert.equal(old[64].reply,archived.turns[64].reply);
+        assert.equal(old[64].reasoning,archived.turns[64].reasoning);
+        assert.ok(sql.chunkReads>0);
+        const last=repo.get(unfinished.id)!.turns[0];
+        assert.equal(last.reply,unfinished.turns[0].reply);
+        assert.equal(last.status,'interrupted');
+        assert.equal(last.steps[0].status,'interrupted');
+        const current=repo.snapshot();
+        if(recovered)assert.deepEqual(current,recovered);
+        else recovered=structuredClone(current);
+        await activated(sql,true);
+        await original(sql);
+      }finally{sql.close();}
+    }
+  });
+}
