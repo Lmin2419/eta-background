@@ -6,6 +6,7 @@
 
 - tests/pang/tools/protocolMatrix.test.ts 逐格运行四种协议的文字、图片、单次工具、多轮工具、停止、失败后重试，核对重开。
 - tests/pang/tools/toolRoundTrip.test.ts 与 tests/pang/media/imageGen.test.ts 核对模型发起、步骤卡、审批、回复和重开，以及拒绝、超时、长结果和连续调用。网络和系统端口使用合成数据。
+- tests/pang/tools/browserActionJourney.test.ts 已覆盖有界正文、滚动和同页批量操作。tests/eta/browserActions.test.ts 核对 400 个控件的分页、不同页面、取消和未知结果不重放。
 - tests/pang/tools/chatSkills.test.ts、chatSkillInstaller.test.ts 对六种技能调用核对进行中、结果、应答和重开。启用后仅按需读取已复核的 UTF-8 参考资料，安装默认关闭。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
@@ -34,11 +35,11 @@
 | mcp/server/McpServerForegroundServiceTest | 待逐项核对 | 鸿蒙当前随应用前后台暂停和恢复，不假定等同安卓前台服务。 |
 | mcp/server/McpServerToolPolicyTest | 待逐项核对 |  |
 | browser/BrowserActionArgumentsTest | browserReceipts.test.ts |  |
-| browser/BrowserActionBatchTest | browserReceipts.test.ts |  |
+| browser/BrowserActionBatchTest | browserActions.test.ts、browserReceipts.test.ts | 同一可见网页最多 8 步，先验参。写入仍须有效观察及用户确认。未对任意选择器、跨域内容或隐藏页面执行操作。 |
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
-| browser/BrowserDomScriptsTest | 待逐项核对 |  |
+| browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
 | browser/BrowserEngine20Test | 待逐项核对 | toolRoundTrip.test.ts 可测网页打开、读取、输入、点击和网页截图。未等同设备 WebView 全套测试。 |
-| browser/BrowserMergeContractTest | 待逐项核对 |  |
+| browser/BrowserMergeContractTest | browserActions.test.ts |  |
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
 | browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
@@ -91,19 +92,9 @@
 - everyLocalToolIsClassifiedOrExplicitlyExcluded
 - toolResultMapsErrorsAndDataUrlImages
 
-### browser/BrowserActionBatchTest
-
-- validatesAllStepsBeforeAnyActionCanRun
-- stopAtUncertainSubmitAndNeverExecuteFollowingAction
-- lostSubmitContextStopsBatchDespiteAChangedCurrentUrl
-- pendingDelayedFeedbackStopsBeforeNextInput
-- returnsFinalReadAndOnlyLastImageWithoutRepeatingEarlierBody
-
 ### browser/BrowserDomScriptsTest
 
-- readable extraction is bounded and preserves absolute urls
 - target resolution does not apply visibility or hit target guards
-- scroll script uses instant behavior and reports boundary metrics
 
 ### browser/BrowserEngine20Test
 
@@ -122,7 +113,6 @@
 
 - catalogActionsMatchEngineActionsAndBatchStaysTopLevelOnly
 - batchStepsAcceptSnapshotRefsAndNewEngineActions
-- fillWithoutTextOrTargetIsRejectedBeforeAnyStepRuns
 - selectorBasedSnapshotScriptsResolveOpenShadowPaths
 - companionPaneUsesChatAreaWidthSoTheDockedConversationListDoesNotSqueezeChat
 

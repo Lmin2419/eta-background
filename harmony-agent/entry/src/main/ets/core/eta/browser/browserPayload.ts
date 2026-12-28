@@ -11,10 +11,21 @@ export function limitBrowserPayload(envelope:Payload,maxBytes=12*1024):Payload{
   for(const key of ['nodes','elements']){
     const original=page[key];
     if(!Array.isArray(original)||!exceeds())continue;
-    const elements=original.slice();page[key]=elements;
     page.elements_truncated=true;page.truncated=true;
-    while(elements.length&&exceeds()){elements.pop();page.element_count=elements.length;}
-    if(elements.length===original.length)delete page.elements_truncated;
+    const reduce=(count:number)=>{
+      page[key]=original.slice(0,count);
+      page.element_count=count;
+      if(key==='nodes'&&typeof page.node_offset==='number')page.next_node_offset=page.node_offset+count;
+    };
+    // Leave room for the first observed control even on pages with long CJK text.
+    // Otherwise node_offset could repeat forever while the text page advances.
+    let low=key==='nodes'&&typeof page.text==='string'&&original.length?1:0,high=original.length;
+    while(low<high){
+      const middle=Math.ceil((low+high)/2);
+      reduce(middle);
+      if(exceeds())high=middle-1;else low=middle;
+    }
+    reduce(low);
   }
   if(Array.isArray(page.responses)){
     const rows:Payload[]=page.responses.map(item=>({...item}));page.responses=rows;
