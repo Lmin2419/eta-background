@@ -46,6 +46,7 @@ export struct PangSettingsHome {
   private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
   private available():string[]{
     return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+      completionReview:!!this.controller?.ports.appearance,
       defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       workspace:!!this.controller?.ports.workspace,
       localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
@@ -62,6 +63,7 @@ export struct PangSettingsHome {
       case 'appearance_title':return $r('app.string.appearance_title');
       case 'appearance_turn_stats':return $r('app.string.appearance_turn_stats');
       case 'settings_default_reasoning_effort':return $r('app.string.settings_default_reasoning_effort');
+      case 'completion_review_setting':return $r('app.string.completion_review_setting');
       case 'settings_language':return $r('app.string.settings_language');
       case 'pang_backup_inventory_title':return $r('app.string.pang_backup_inventory_title');
       case 'pang_import_title':return $r('app.string.pang_import_title');
@@ -303,6 +305,12 @@ export struct PangSettingsHome {
       EtaArrowPreference({controlId:'eta-appearance-open',title:$r('app.string.appearance_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_palette'))},onAction:()=>this.controller?.openAppearance()})
     }else if(key==='settings_default_reasoning_effort'){
       this.effortRow(this.controller?.defaultEffortChoices().efforts??[])
+    }else if(key==='completion_review_setting'){
+      EtaSwitchPreference({controlId:this.state.appearance.completionReviewEnabled?'pang-review-on':'pang-review-off',
+        title:$r('app.string.completion_review_setting'),summary:$r('app.string.completion_review_setting_summary'),
+        checked:this.state.appearance.completionReviewEnabled,isEnabled:this.state.ready&&!this.state.busy,
+        hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_checklist'))},
+        onCheckedChange:(enabled:boolean)=>{void this.controller?.updateAppearance({completionReviewEnabled:enabled});}})
     }else if(key==='settings_language'){
       EtaDropdownPreference({controlId:'pang-settings-language',title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
         items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:preferredLanguageIndex(this.state.language),onSelectedIndexChange:(index:number)=>{const choice=languageChoiceAt(index);if(choice!==null)void this.controller?.setLanguage(choice);}})

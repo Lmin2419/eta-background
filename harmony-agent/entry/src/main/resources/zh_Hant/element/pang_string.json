@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "completion_review_setting",
+      "value": "回答前自動複核"
+    },
+    {
+      "name": "completion_review_setting_summary",
+      "value": "有步驟沒做成時，先自己排查一次再給結論"
+    },
+    {
       "name": "context_usage_ring",
       "value": "上下文已用 %1$d%%"
     },

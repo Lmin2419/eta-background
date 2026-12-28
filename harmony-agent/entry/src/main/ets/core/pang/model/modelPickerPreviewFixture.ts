@@ -3,6 +3,7 @@
 import { FoundationController } from '../../foundation/controller';
 import { ConversationRepository } from '../../conversations';
 import { RuntimePreferencesRepository } from '../../eta/runtimePreferences';
+import { AppearanceSettingsRepository } from '../../eta/appearanceSettings';
 import { DraftRepository } from '../../drafts';
 import { ProfileRepository } from '../../profiles';
 import { HttpTransport } from '../../model';
@@ -33,10 +34,11 @@ export function modelPickerPreviewFixture(many=false):ModelPickerPreviewFixture 
   const reject=async():Promise<string>=>{requests++;throw Error('Preview has no model requests');};
   const transport=():HttpTransport=>({post:reject,get:reject,cancel(){}});
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller.changed());
-  controller=new FoundationController({chats,profiles,drafts,transport,runtimePreferences,
+  const appearance=new AppearanceSettingsRepository(memory(),{apply:async()=>{}},()=>controller.changed());
+  controller=new FoundationController({chats,profiles,drafts,transport,runtimePreferences,appearance,
     ...(many?{modelPresets:new ModelPresetRepository(memory(JSON.stringify({version:1,presets:[{
       id:'fixture-preset',name:'Fixture preset',profileId:'model41-preview',modelId:'fixture-reasoning',effort:'medium'}]})),()=>String(++next))}:{}),
     uuid:()=>String(++next),
-    load:async()=>{await profiles.load();await chats.load();await drafts.load();await runtimePreferences.load();}});
+    load:async()=>{await profiles.load();await chats.load();await drafts.load();await runtimePreferences.load();await appearance.load();}});
   return {controller,requestCount:()=>requests};
 }
