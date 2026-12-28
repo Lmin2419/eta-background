@@ -28,7 +28,7 @@ LINE_PAGES = {
     "data": ("pages/PangSelectedCsvArtifactPreview", "pages/PangLocalLibraryPreview"),
     "media": ("pages/PangSelectedPngPreview",),
     "tasks": (),
-    "tools": (),
+    "tools": ("pages/PangMcpSavedPreview",),
     "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
     "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview", "pages/PangCharacterOriginalLayoutPreview", "pages/PangMemorySeededLifecyclePreview", "pages/PangProjectHubArchivePreview", "pages/PangMemoryInAppPreview"),
 }

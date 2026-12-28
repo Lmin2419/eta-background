@@ -5,9 +5,30 @@ import { LocalCall } from '../../../core/pang/tools/localMcp';
 import { FoundationController } from '../../../core/foundation/controller';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaSwitchPreference } from '../../eta/components/EtaSelectionPreferences';
-import { EtaPreferenceGroupTitle } from '../../eta/components/EtaPreferenceStyle';
+import { EtaPreferenceGroup,EtaPreferenceGroupTitle,EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
+import { EtaDialogContent } from '../../eta/components/EtaDialogs';
+
+interface HostAction {title:ResourceStr;summary?:ResourceStr;controlId:string;isEnabled?:boolean;onAction:()=>void;}
+
+@CustomDialog
+struct RotateMcpTokenDialog {
+  controller?:CustomDialogController;
+  confirm:()=>void=()=>{};
+  @Builder private actions(){
+    Column({space:S.Dp8}){
+      EtaTextButton({text:$r('app.string.mcp_host_token_regenerate'),controlId:'local-mcp-confirm',destructive:true,fill:true,
+        onAction:()=>{this.controller?.close();this.confirm();}})
+      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'local-mcp-cancel',fill:true,onAction:()=>this.controller?.close()})
+    }.width('100%')
+  }
+  build(){
+    EtaDialogContent({title:$r('app.string.mcp_host_token_regenerate'),summary:$r('app.string.mcp_host_token_regenerate_summary'),
+      content:()=>{this.actions();}}).margin(S.Dp16)
+  }
+}
+
 @Component
 export struct McpHostSettings {
   controller:FoundationController|undefined=undefined;
@@ -39,6 +60,18 @@ export struct McpHostSettings {
     catch(_){this.notice=$r('app.string.mcp_host_status_bind_failed');}
     finally{this.listening=host.active();this.hostEnabled=host.settings().enabled;this.busy=false;}
   }
+  private confirmation:CustomDialogController|undefined;
+  aboutToDisappear():void{this.confirmation?.close();this.confirmation=undefined;}
+  private confirmRotate():void{
+    if(!this.listening||this.busy)return;
+    this.confirmation=new CustomDialogController({
+      builder:RotateMcpTokenDialog({confirm:()=>{
+        if(this.controller?.ports.localMcp?.active())void this.change(true,true);
+      }}),
+      customStyle:true,closeAnimation:{duration:0}
+    });
+    this.confirmation.open();
+  }
   private async copyConfig():Promise<void>{
     const host=this.controller?.ports.localMcp;
     if(!host?.active())return;
@@ -56,26 +89,66 @@ export struct McpHostSettings {
         .width('100%').fontColor($r('app.color.pang_text_primary')).padding(S.Dp12)
     },(item:LocalCall,i:number)=>String(item.time)+'-'+i)
   }
-  @Builder private prefs(){
+  @Builder private stateRow(){
     EtaSwitchPreference({title:$r('app.string.mcp_host_enable'),checked:this.hostEnabled,isEnabled:!this.busy&&!!this.controller?.ports.localMcp,
       controlId:'local-mcp-enable',onCheckedChange:(v:boolean)=>{void this.change(v);}})
-    if(this.notice!==''){Text(this.notice).id('local-mcp-feedback').fontColor($r('app.color.pang_text_primary'))}
-    if(this.listening){Text($r('app.string.mcp_host_status_running')).id('local-mcp-running').fontColor($r('app.color.pang_text_primary'))}
-    EtaPreferenceGroupTitle({title:$r('app.string.mcp_host_group_connection')})
+    Row({space:S.Dp8}){
+      if(this.listening){
+        Text($r('app.string.mcp_host_status_running')).id('local-mcp-running').fontColor($r('app.color.pang_text_primary')).fontSize(F.Body2)
+      }
+      if(this.notice!==''){
+        Text(this.notice).id('local-mcp-feedback').layoutWeight(1).fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
+      }
+    }.width('100%').constraintSize({minHeight:S.Dp32}).padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp8})
+  }
+  @Builder private connection(){
+    Column({space:S.Dp4}){
+      Text($r('app.string.mcp_host_url')).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary'))
+      Text('http://127.0.0.1:'+this.portText+'/mcp').fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Dp16)
+    EtaPreferenceDivider({hasLeading:false})
     Row(){
-      Text($r('app.string.mcp_host_port')).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
+      Text($r('app.string.mcp_host_port')).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
       TextInput({text:this.portText}).type(InputType.Number).maxLength(5).enabled(!this.hostEnabled&&!this.busy)
-        .width('44%').id('local-mcp-port').onChange((s:string)=>{this.portText=s;})
-    }.width('100%').padding(S.Dp12)
-    Text('http://127.0.0.1:'+this.portText+'/mcp').fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
-    if(this.listening){
-      EtaTextButton({text:$r('app.string.mcp_host_copy_json'),onAction:()=>{void this.copyConfig();}})
-      EtaTextButton({text:$r('app.string.mcp_host_token_regenerate'),onAction:()=>{void this.change(true,true);}})
-      Text($r('app.string.mcp_host_token_regenerate_summary')).fontColor($r('app.color.pang_text_secondary')).fontSize(F.Body2)
-    }
-    EtaPreferenceGroupTitle({title:$r('app.string.mcp_host_group_tiers')})
+        .width('44%').constraintSize({minHeight:48}).id('local-mcp-port').accessibilityText($r('app.string.mcp_host_port'))
+        .onChange((s:string)=>{this.portText=s;this.notice='';})
+    }.width('100%').padding(S.Dp16)
+  }
+  @Builder private capabilities(){
     Text(this.availableTools||$r('app.string.mcp_no_tools')).fontColor($r('app.color.pang_text_primary')).fontSize(F.Body1)
-    Button($r('app.string.mcp_host_calls')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48}).id('local-mcp-calls').margin(S.Dp12).onClick(()=>{this.controller?.openLinePage('McpServerCalls');})
+      .width('100%').padding(S.Dp16)
+  }
+  @Builder private action(item:HostAction){
+    Button({type:ButtonType.Normal}){
+      Row({space:S.Dp8}){
+        Column(){
+          Text(item.title).fontSize(F.Body1).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+          if(item.summary){Text(item.summary).fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary'))}
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        Image($r('app.media.ic_miuix_basic_arrow_right')).width(S.Dp8).height(S.Dp14)
+          .fillColor($r('app.color.eta_preference_arrow')).matchTextDirection(true).accessibilityLevel('no')
+      }.width('100%').constraintSize({minHeight:48}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})
+    }.width('100%').backgroundColor(Color.Transparent).padding(0).id(item.controlId)
+      .enabled(item.isEnabled!==false).onClick(item.onAction)
+  }
+  @Builder private security(){
+    this.action({title:$r('app.string.mcp_host_calls'),summary:$r('app.string.mcp_host_calls_summary',this.calls.length),
+      controlId:'local-mcp-calls',onAction:()=>{this.controller?.openLinePage('McpServerCalls');}})
+    EtaPreferenceDivider({hasLeading:false})
+    this.action({title:$r('app.string.mcp_host_copy_json'),isEnabled:this.listening&&!this.busy,
+      controlId:'local-mcp-copy',onAction:()=>{void this.copyConfig();}})
+    EtaPreferenceDivider({hasLeading:false})
+    this.action({title:$r('app.string.mcp_host_token_regenerate'),summary:$r('app.string.mcp_host_token_regenerate_summary'),
+      isEnabled:this.listening&&!this.busy,controlId:'local-mcp-rotate',onAction:()=>this.confirmRotate()})
+  }
+  @Builder private prefs(){
+    EtaPreferenceGroup({content:()=>{this.stateRow();}})
+    EtaPreferenceGroupTitle({title:$r('app.string.mcp_host_group_connection')})
+    EtaPreferenceGroup({content:()=>{this.connection();}})
+    EtaPreferenceGroupTitle({title:$r('app.string.mcp_host_group_tiers')})
+    EtaPreferenceGroup({content:()=>{this.capabilities();}})
+    EtaPreferenceGroupTitle({title:$r('app.string.mcp_host_group_security')})
+    EtaPreferenceGroup({content:()=>{this.security();}})
   }
   @Builder private content(){
     if(this.showCalls){this.log()}else{this.prefs()}

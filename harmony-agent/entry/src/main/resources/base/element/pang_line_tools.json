@@ -17,6 +17,10 @@
       "value": "24 小时内暂无调用"
     },
     {
+      "name": "mcp_host_calls_summary",
+      "value": "24 小时内 %1$d 次"
+    },
+    {
       "name": "mcp_host_copied",
       "value": "已复制"
     },
@@ -31,6 +35,10 @@
     {
       "name": "mcp_host_group_connection",
       "value": "连接"
+    },
+    {
+      "name": "mcp_host_group_security",
+      "value": "安全与记录"
     },
     {
       "name": "mcp_host_group_tiers",
@@ -63,6 +71,10 @@
     {
       "name": "mcp_host_token_regenerate_summary",
       "value": "使用旧令牌的客户端将立即失效"
+    },
+    {
+      "name": "mcp_host_url",
+      "value": "连接地址"
     },
     {
       "name": "mcp_oauth_action_clear",

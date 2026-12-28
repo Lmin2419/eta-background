@@ -17,6 +17,10 @@
       "value": "No calls in the last 24 hours"
     },
     {
+      "name": "mcp_host_calls_summary",
+      "value": "%1$d in the last 24 hours"
+    },
+    {
       "name": "mcp_host_copied",
       "value": "Copied"
     },
@@ -31,6 +35,10 @@
     {
       "name": "mcp_host_group_connection",
       "value": "Connection"
+    },
+    {
+      "name": "mcp_host_group_security",
+      "value": "Security & activity"
     },
     {
       "name": "mcp_host_group_tiers",
@@ -63,6 +71,10 @@
     {
       "name": "mcp_host_token_regenerate_summary",
       "value": "Clients using the old token stop working immediately"
+    },
+    {
+      "name": "mcp_host_url",
+      "value": "Address"
     },
     {
       "name": "mcp_oauth_action_clear",
