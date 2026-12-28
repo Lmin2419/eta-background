@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/EtaControls.kt, MiuixDialogActions.kt, ItemDescriptionDialog.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { PangSpacing as G } from '../../../core/eta/pangTokens';
 import { EtaControlDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, MiuixDialogDefaults as D } from '../../../core/eta/tokens';
 import { EmptyEtaSlot } from './EtaCard';
 import { EtaTextButton } from './EtaControls';
@@ -80,7 +81,7 @@ export struct ItemDescriptionDialog {
     Column({ space: S.Dp12 }) {
       Scroll() {
         Text(this.description).width('100%').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-      }.constraintSize({ maxHeight: S.Dp360 - C.ButtonMinHeight - S.Dp12 }).scrollBar(BarState.Auto).width('100%')
+      }.constraintSize({ maxHeight: S.Dp360 - Math.max(C.ButtonMinHeight, G.MinTouchTarget) - S.Dp12 }).scrollBar(BarState.Auto).width('100%')
       EtaTextButton({ text: $r('app.string.action_close'), onAction: () => {
         this.controller?.close(); this.onDismiss();
       } }).width('100%')
