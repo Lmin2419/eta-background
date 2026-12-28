@@ -163,8 +163,10 @@ export struct DesktopInspect {
   }
   @Builder private directory(){
     TextInput({text:this.query,placeholder:$r('app.string.desktop_files_search')})
+      .id('desktop-file-query').accessibilityText($r('app.string.desktop_files_search'))
+      .constraintSize({minHeight:S.MinTouchTarget})
       .onChange((value:string)=>{this.query=value;}).onSubmit(()=>{void this.browse(this.folder,this.query);})
-    Button($r('app.string.desktop_files_search'))
+    Button($r('app.string.desktop_files_search')).id('desktop-file-go')
       .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
       .enabled(!this.busy).onClick(()=>{void this.browse(this.folder,this.query);})
     if(this.searched){Button($r('app.string.desktop_files_back'))
@@ -178,6 +180,7 @@ export struct DesktopInspect {
     ForEach(this.files,(file:DeskFile)=>{
       Text(file.name+(file.folder?'/':file.size<0?'':'  ·  '+file.size+' B')).width('100%').fontSize(T.Body)
         .fontColor(file.folder?$r('app.color.pang_accent'):$r('app.color.pang_text_primary')).padding(S.Md)
+        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText(file.name)
         .onClick(()=>{if(file.folder)void this.browse(file.path);else void this.view(file.path);})
     },(file:DeskFile)=>renderKey(file.path,file))
     if(this.clipped){this.note({message:this.searched?$r('app.string.desktop_files_more_matches'):$r('app.string.desktop_files_truncated')})}
@@ -211,13 +214,13 @@ export struct DesktopInspect {
   build(){
     Column({space:S.Sm}){
       Flex({wrap:FlexWrap.Wrap}){
-        if(this.features.includes('browse')){Button($r('app.string.desktop_files_title'))
+        if(this.features.includes('browse')){Button($r('app.string.desktop_files_title')).id('desktop-files')
           .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
           .onClick(()=>this.show('browse'))}
-        if(this.features.includes('context-breakdown')){Button($r('app.string.desktop_context_title'))
+        if(this.features.includes('context-breakdown')){Button($r('app.string.desktop_context_title')).id('desktop-context')
           .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
           .onClick(()=>this.show('context'))}
-        if(this.features.includes('ledger')){Button($r('app.string.desktop_ledger_title'))
+        if(this.features.includes('ledger')){Button($r('app.string.desktop_ledger_title')).id('desktop-ledger')
           .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
           .onClick(()=>this.show('ledger'))}
       }
