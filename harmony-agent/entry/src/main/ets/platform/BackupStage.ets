@@ -9,6 +9,7 @@ import { MAX_DOCUMENT_BYTES } from '../core/pang/media/chatAttachments';
 import { BackupSource, MAX_BACKUP_BYTES } from '../core/pang/data/backupEncryption';
 import { MAX_AVATAR_BYTES, validAvatarPng } from '../core/pang/data/backupImage';
 import { BackupMedia, BackupOutput } from '../core/pang/data/androidBackup';
+import { backupFailure } from '../core/pang/data/backupFailure';
 import { BackupJournal } from '../core/pang/data/streamingRestore';
 
 export async function readBackupSpan(fd:number,offset:number,size:number):Promise<Uint8Array>{
@@ -16,7 +17,12 @@ export async function readBackupSpan(fd:number,offset:number,size:number):Promis
   let at=0;
   while(at<size){
     const chunk=at===0?result.buffer:new ArrayBuffer(size-at);
-    const n=await fs.read(fd,chunk,{offset:offset+at});
+    let n:number;
+    try{n=await fs.read(fd,chunk,{offset:offset+at});}
+    catch(error){
+      if(backupFailure(error)==='space')throw error as Error;
+      throw Error('BACKUP_READ');
+    }
     if(n<=0||at+n>size)throw Error('BACKUP_READ');
     if(at>0)result.set(new Uint8Array(chunk,0,n),at);
     at+=n;
@@ -27,8 +33,13 @@ export async function readBackupSpan(fd:number,offset:number,size:number):Promis
 export async function appendBytes(fd:number,data:Uint8Array):Promise<void>{
   let at=0;
   while(at<data.length){
-    const n=await fs.write(fd,data.buffer.slice(data.byteOffset+at,data.byteOffset+data.length));
-    if(n<=0)throw Error('BACKUP_WRITE');
+    let n:number;
+    try{n=await fs.write(fd,data.buffer.slice(data.byteOffset+at,data.byteOffset+data.length));}
+    catch(error){
+      if(backupFailure(error)==='space')throw error as Error;
+      throw Error('BACKUP_WRITE');
+    }
+    if(n<=0||n>data.length-at)throw Error('BACKUP_WRITE');
     at+=n;
   }
 }
@@ -83,16 +94,22 @@ export class PrivateBackupMedia implements BackupMedia {
   constructor(context:common.UIAbilityContext){this.context=context;}
   async stage(owner:string,key:string,base64:string,avatar:boolean):Promise<boolean>{
     let bytes:Uint8Array;
+    let source:image.ImageSource|undefined;
     try{
       bytes=await new util.Base64Helper().decode(base64);
       if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))return false;
       if(avatar&&!validAvatarPng(bytes))return false;
-      const source=image.createImageSource(bytes.buffer);
-      try{
-        const size=(await source.getImageInfo()).size;
-        if(!size.width||!size.height)return false;
-      }finally{await source.release();}
+      source=image.createImageSource(bytes.buffer);
+      const size=(await source.getImageInfo()).size;
+      if(!size.width||!size.height)return false;
     }catch(_){return false;}
+    finally{
+      // A malformed image may be skipped. Resource failures must abort the import.
+      if(source){
+        try{await source.release();}
+        catch(_){throw Error('BACKUP_CLEANUP_FAILED');}
+      }
+    }
     const entry=new PrivateFile(this.context,owner,key);
     const file=await fs.open(entry.temporary,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW);
     this.files.push(entry);
@@ -113,13 +130,13 @@ export class PrivateBackupMedia implements BackupMedia {
   }
   installed():void{this.files=[];}
   async discard():Promise<void>{
-    let failed=false;
+    const remaining:PrivateFile[]=[];
     for(const entry of this.files){
       const path=entry.moved?entry.finalPath:entry.temporary;
-      try{if(await fs.access(path))await fs.unlink(path);}catch(_){failed=true;}
+      try{if(await fs.access(path))await fs.unlink(path);}catch(_){remaining.push(entry);}
     }
-    this.files=[];
-    if(failed)throw Error('BACKUP_CLEANUP_FAILED');
+    this.files=remaining;
+    if(remaining.length)throw Error('BACKUP_CLEANUP_FAILED');
   }
 }
 
@@ -162,6 +179,13 @@ export class PrivateBackupExport implements BackupOutput {
   }
   async image(owner:string,key:string,avatar:boolean):Promise<string>{
     const entry=new PrivateFile(this.context,owner,key);
+    try{return await this.encodeImage(entry,avatar);}
+    catch(error){
+      if(backupFailure(error)==='space')throw error as Error;
+      throw Error('BACKUP_IMAGE');
+    }
+  }
+  private async encodeImage(entry:PrivateFile,avatar:boolean):Promise<string>{
     const file=await fs.open(entry.finalPath,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
     let bytes:Uint8Array;
     try{
@@ -176,11 +200,14 @@ export class PrivateBackupExport implements BackupOutput {
       let mime=prefix.startsWith('iVBORw0KGgo')?'image/png':prefix.startsWith('/9j/')?'image/jpeg':
         prefix.startsWith('UklGR')?'image/webp':prefix.startsWith('R0lGOD')?'image/gif':'';
       if((avatar&&mime!=='image/png')||!['image/png','image/jpeg','image/webp','image/gif'].includes(mime)){
-        const packer=image.createImagePacker(),pixels=await source.createPixelMap();
+        const packer=image.createImagePacker();
         try{
-          const converted=await packer.packToData(pixels,{format:'image/png',quality:100});
-          bytes=new Uint8Array(converted);mime='image/png';
-        }finally{await pixels.release();await packer.release();}
+          const pixels=await source.createPixelMap();
+          try{
+            const converted=await packer.packToData(pixels,{format:'image/png',quality:100});
+            bytes=new Uint8Array(converted);mime='image/png';
+          }finally{await pixels.release();}
+        }finally{await packer.release();}
       }
       if(bytes.length>(avatar?MAX_AVATAR_BYTES:MAX_DOCUMENT_BYTES))throw Error('BACKUP_IMAGE');
       if(avatar&&!validAvatarPng(bytes))throw Error('BACKUP_IMAGE');

@@ -7,7 +7,7 @@ import { foundationReasoningConfig } from '../eta/foundationReasoningConfig';
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationRunProjection } from '../eta/foundationRunProjection';
 import { AgentChatMessageUi } from '../eta/model/conversation';
-import { ConversationRepository, redactSecrets } from '../conversations';
+import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS, redactSecrets } from '../conversations';
 import { storyGuidance } from '../pang/library/story';
 import { projectGuidance } from '../eta/presentation/localProjects';
 import { ConversationRun } from '../conversationRun';
@@ -26,6 +26,7 @@ export interface ChatActivity {
   id: string; conversationId: string; text: string; model: string;
   reply: string; reasoning: string; phase: string; error: string; active: boolean;
 }
+interface ChatPreferences extends RuntimePreferences { completionReview?: boolean; }
 interface Execution { activity: ChatActivity; run: ConversationRun; done: Promise<void>; admitted:Promise<void>; projection:FoundationRunProjection; stoppedByUser:boolean; acceptsSupplement?:boolean; transport?:LifecycleTextTransport }
 
 /** A text run may finish a request it already issued, but cannot start another while hidden.
@@ -86,7 +87,7 @@ export class FoundationChatRuntime {
   constructor(private chats: ConversationRepository, private profiles: ProfileRepository,
     private transport: () => HttpTransport, private uuid: () => string, private changed: () => void,
     private diagnostics?: DiagnosticLog, private clock:()=>number=()=>0,
-    private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>RuntimePreferences=defaultRuntimePreferences,
+    private settled:(id:string,stoppedByUser:boolean,saved:boolean)=>Promise<void>=async()=>{},private preferences:()=>ChatPreferences=defaultRuntimePreferences,
     private tools:(conversationId:string)=>ChatTools|undefined|Promise<ChatTools|undefined>=()=>undefined,
     private takeSupplement:(id:string,runId:string)=>Promise<string>=async()=>'',
     private plotMemory:(characterId:string)=>Promise<string>=async()=>'',
@@ -109,14 +110,15 @@ export class FoundationChatRuntime {
   start(conversationId: string, text: string, profileId: string, model: string, reviseFromTurnId = '',attachments?:AttachmentInput,queueId=''): string {
     if (!this.foreground) throw new Error('请返回助手后发送');
     if (this.active(conversationId)) throw new Error('本会话正在回复，请先停止或等待完成');
-    if ([...this.executions.values()].filter(e => e.activity.active).length >= 2) throw new Error('已有两个会话正在回复，请先等待其中一个完成');
+    if ([...this.executions.values()].filter(e => e.activity.active).length >= MAX_ACTIVE_CHAT_RUNS) throw new Error('运行和等待中的任务已达上限，请等待完成或取消排队任务后再试');
     const conversation=this.chats.get(conversationId);
     if (!conversation) throw new Error('会话不存在');
     if (!text.trim()) throw new Error('请输入消息');
     const profile = this.profiles.document.profiles.find(p => p.id === profileId);
     if (!profile || profile.isEnabled===false || profile.metadata?.find(m=>m.id===model)?.enabled===false || !model.trim() || !modelCatalog(profile.models,profile.model).includes(model)) throw new Error('请先添加服务并选择模型');
     if(!implementedProtocol(profile.protocol))throw Error('鸿蒙版尚未接入此协议');
-    const snapshot = { ...modelRoute(profile,model), ...foundationReasoningConfig(profile,model,this.preferences(),conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
+    const preferences=this.preferences();
+    const snapshot = { ...modelRoute(profile,model), ...foundationReasoningConfig(profile,model,preferences,conversation.profileId===profileId&&conversation.preferredModel===model?conversation.reasoningOverride:undefined), model, extraHeaders: { ...profile.extraHeaders } };
     const project=projectGuidance(this.chats.projectFor(conversation.projectId||''));
     const secrets: string[] = [];
     const activity: ChatActivity = { id: queueId||this.uuid(), conversationId, text, model, reply: '', reasoning: '', phase: '正在准备', error: '', active: true };
@@ -167,7 +169,7 @@ export class FoundationChatRuntime {
               projection.step(event,redactSecrets(event.detail||'',secrets));
             }
             if(event.kind!=='stream'&&event.kind!=='reasoning')this.changed();
-          }, { allowDevice: false, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts,
+          }, { allowDevice: false, completionReview:preferences.completionReview, contextPrompt:guidance&&!snapshot.systemPrompt?.trim()?'\n\n'+guidance:'', attachments:attachments?.parts,
             takeSupplement:async()=>{
               execution.acceptsSupplement=false;
               if(stopped||!this.foreground)return '';

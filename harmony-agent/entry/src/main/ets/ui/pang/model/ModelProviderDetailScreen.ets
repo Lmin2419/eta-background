@@ -1,4 +1,5 @@
 import { providerStatusText } from './ProviderStatus';
+import { customBodyError } from '../../../core/pang/model/customBody';
 import { ProviderCustomBody } from './ProviderCustomBody';
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/pages/providers/ModelProviderDetailScreen.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
@@ -48,7 +49,7 @@ export struct ModelProviderDetailScreen {
   @Prop state:ShellState=emptyShellState();controller:FoundationController|undefined=undefined;
   @State private widthVp:number=S.Dp0;
   private canSave():boolean{
-    if(this.state.editor.busy||!this.state.editor.draft.name.trim())return false;
+    if(this.state.editor.busy||!this.state.editor.draft.name.trim()||customBodyError(this.state.editor.draft.customBody||''))return false;
     try{modelEndpoint(this.state.editor.draft);return true;}catch(_){return false;}
   }
   private remove():void{
@@ -84,7 +85,9 @@ export struct ModelProviderDetailScreen {
   @Builder private preferences(){Column(){
     EtaSwitchPreference({title:$r('app.string.ui_enable_this_provider_683a76'),checked:this.state.editor.draft.isEnabled!==false,isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('isEnabled',v)});EtaPreferenceDivider({hasLeading:false})
     Column(){
-      TextArea({text:this.typedPrompt.show(this.state.editor.draft.systemPrompt||''),placeholder:$r('app.string.ui_system_prompt_word_193981')}).height(S.Dp120).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(!this.state.editor.busy).onChange((v:string)=>this.controller?.editor.text('systemPrompt',this.typedPrompt.typed(v)))
+      TextArea({text:this.typedPrompt.show(this.state.editor.draft.systemPrompt||''),placeholder:$r('app.string.ui_system_prompt_word_193981')})
+        .id('provider-system-prompt').accessibilityText($r('app.string.ui_system_prompt_word_193981'))
+        .height(S.Dp120).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).enabled(!this.state.editor.busy).onChange((v:string)=>this.controller?.editor.text('systemPrompt',this.typedPrompt.typed(v)))
       Text($r('app.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8')).fontSize(F.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp8})
     }.padding(S.Dp16)
     EtaPreferenceDivider({hasLeading:false})
@@ -100,7 +103,7 @@ export struct ModelProviderDetailScreen {
     Column(){
       EtaTextButton({controlId:'provider-save-existing',fill:true,
         text:this.state.editor.busy?$r('app.string.page_saving_d70d42'):$r('app.string.page_save_configuration_817af1'),
-        primary:true,isEnabled:!this.state.editor.busy,onAction:()=>{void this.controller?.saveProvider();}})
+        primary:true,isEnabled:!this.state.editor.busy&&!customBodyError(this.state.editor.draft.customBody||''),onAction:()=>{void this.controller?.saveProvider();}})
       this.status()
       Button({type:ButtonType.Normal}){
         Text(this.state.editor.draft.isBuiltIn?$r('app.string.page_reset_built_in_configuration_35b6ec'):$r('app.string.page_remove_provider_9f848f'))
@@ -109,6 +112,7 @@ export struct ModelProviderDetailScreen {
       }.id(this.state.editor.draft.isBuiltIn?'provider-reset-built-in':'provider-delete')
         .width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp14,bottom:S.Dp14,left:S.Dp16,right:S.Dp16})
         .backgroundColor($r('app.color.miuix_surface')).borderRadius(S.Dp16)
+        .accessibilityText(this.state.editor.draft.isBuiltIn?$r('app.string.page_reset_built_in_configuration_35b6ec'):$r('app.string.page_remove_provider_9f848f'))
         .enabled(!this.state.editor.busy).margin({top:S.Dp12})
         .onClick(()=>{if(this.state.editor.draft.isBuiltIn)this.reset();else this.remove();})
     }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})
@@ -117,6 +121,7 @@ export struct ModelProviderDetailScreen {
     ProviderSection({title:$r('app.string.ui_connection_configuration_7d057b'),content:() => { this.connection(); }})
     ProviderHeadersEditor({state:this.state,controller:this.controller})
     ProviderCustomBody({value:this.state.editor.draft.customBody||'',isEnabled:!this.state.editor.busy,
+      canRevert:this.controller?.editor.canRevertRequestBody()===true,revert:()=>this.controller?.editor.revertRequestBody(),
       change:(v:string)=>this.controller?.editor.text('customBody',v)}).padding({left:S.Dp20,right:S.Dp20,top:S.Dp8})
     ProviderSection({title:$r('app.string.ui_preferences_and_strategies_2abd3c'),content:() => { this.preferences(); }})
     if(this.state.editor.draft.id){this.savedActions()}else{this.status()}
@@ -128,12 +133,12 @@ export struct ModelProviderDetailScreen {
         Text($r('app.string.page_configuration_d7d7ce')).fontSize(F.Body1)
           .fontColor(this.state.editor.tab==='config'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.state.editor.tab==='config'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
-        .height(S.Dp38).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
+        .height(S.Dp48).id('provider-config-tab').onClick(()=>this.controller?.editor.tab('config'))
       Button({type:ButtonType.Capsule}){
         Text($r('app.string.page_model_98fd0c')).fontSize(F.Body1)
           .fontColor(this.state.editor.tab==='models'?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
       }.layoutWeight(1).backgroundColor(this.state.editor.tab==='models'?$r('app.color.miuix_surface'):$r('app.color.eta_transparent'))
-        .height(S.Dp38).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
+        .height(S.Dp48).id('provider-models-tab').onClick(()=>this.controller?.editor.tab('models'))
     }.width('100%').borderRadius(S.Dp24).padding(S.Dp3).backgroundColor($r('app.color.miuix_secondary'))
   }
   @Builder private saveNew(){

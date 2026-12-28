@@ -3,37 +3,18 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
+import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../../../core/pang/desktop/desktopSessionSearch';
 import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
 import { DesktopSchedules } from './DesktopSchedules';
 import { DesktopControls } from './DesktopControls';
 import { DesktopPairingCard } from './DesktopPairingCard';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
-import { EtaTextButton } from '../../eta/components/EtaControls';
-import { EtaDialogContent } from '../../eta/components/EtaDialogs';
+import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
 
 interface DetailText {value:ResourceStr}
-
-@CustomDialog
-struct DesktopForgetDialog {
-  controller?:CustomDialogController;
-  address:string='';
-  confirm:()=>void=()=>{};
-  @Builder private actions(){
-    Column({space:S.Sm}){
-      EtaTextButton({text:$r('app.string.action_delete'),controlId:'desktop-forget-confirm',destructive:true,fill:true,
-        onAction:():void=>{this.controller?.close();this.confirm();}})
-      EtaTextButton({text:$r('app.string.action_cancel'),controlId:'desktop-forget-cancel',fill:true,
-        onAction:():void=>{this.controller?.close();}})
-    }.width('100%')
-  }
-  build(){
-    EtaDialogContent({title:$r('app.string.desktop_forget'),summary:this.address,
-      content:()=>{this.actions();}}).margin(S.Lg)
-  }
-}
 
 @Component
 export struct DesktopPages {
@@ -61,8 +42,8 @@ export struct DesktopPages {
   private forgetDialog:CustomDialogController|undefined;
   private request:number=0;
   private toggled:string[]=[];
-  private hits:DesktopReferenceRow[]=[];
-  private timer:number=-1;
+  @State private searchState:DesktopSearchState={pending:false,failed:false,hits:[]};
+  private sessionSearch:DesktopSessionSearch=new DesktopSessionSearch();
   private scroller:Scroller=new Scroller();
   private unsubscribe:(()=>void)|undefined;
   private client():DesktopClient|undefined{return this.controller?.ports.desktop;}
@@ -73,31 +54,30 @@ export struct DesktopPages {
       if(!next)return;
       const scroll=this.name==='DesktopChat'&&(!this.desk.loaded||this.desk.live!==next.live||
         this.desk.items[this.desk.items.length-1]?.seq!==next.items[next.items.length-1]?.seq);
+      const changedConnection=this.desk.online!==next.online||this.desk.address!==next.address;
       this.desk=next;
-      if(this.name==='DesktopSessions')this.refresh();
+      if(this.name==='DesktopSessions'){
+        if(changedConnection&&this.query.trim())this.search(this.query);
+        else this.refresh();
+      }
       if(scroll)setTimeout(()=>{if(this.unsubscribe)this.scroller.scrollEdge(Edge.Bottom);},30);
     });
   }
   aboutToDisappear():void{
     this.forgetDialog?.close();this.forgetDialog=undefined;
-    this.unsubscribe?.();this.unsubscribe=undefined;clearTimeout(this.timer);this.photos=[];this.request++;
+    this.unsubscribe?.();this.unsubscribe=undefined;this.sessionSearch.clear();this.photos=[];this.request++;
     if(this.name==='DesktopChat'&&this.client()?.snapshot().sessionId===this.argument)this.client()?.select('');
   }
   private refresh():void{
     const projected=projectDesktopReference(this.desk.rows,this.desk.workspaces,this.query,this.toggled);
-    const local=projected.results;
-    if(projected.searching)projected.results=local.concat(this.hits.filter(hit=>!local.some(row=>row.id===hit.id)));
+    if(projected.searching)projected.results=mergeSessionHits(this.desk.rows,projected.results,this.searchState.hits);
     this.projected=projected;
   }
   private search(text:string):void{
-    clearTimeout(this.timer);
-    this.query=text;this.hits=[];this.refresh();
-    if(!text.trim())return;
-    this.timer=setTimeout(()=>{
-      this.client()?.search(text).then((rows:DesktopReferenceRow[])=>{
-        if(this.unsubscribe&&this.query===text){this.hits=rows;this.refresh();}
-      });
-    },350);
+    this.query=text;
+    const client=this.client();
+    this.sessionSearch.run(text,this.desk.online,async(query:string)=>client?await client.searchSessions(query):null,
+      (state:DesktopSearchState)=>{this.searchState=state;this.refresh();});
   }
   private toggle(key:string):void{this.toggled=toggleDesktopReferenceGroup(this.toggled,key);this.refresh();}
   private configure():void{this.controller?.openLinePage('DesktopBridgeSettings');}
@@ -110,7 +90,8 @@ export struct DesktopPages {
     const address=this.desk.address;
     if(!address||this.desk.loading)return;
     this.forgetDialog=new CustomDialogController({
-      builder:DesktopForgetDialog({address,confirm:():void=>{
+      builder:DesktopConfirmDialog({prefix:'desktop-forget',title:$r('app.string.desktop_forget'),summary:address,
+        action:$r('app.string.action_delete'),confirm:():void=>{
         const client=this.client();
         if(client&&client.snapshot().address===address)void client.pair('');
       }}),
@@ -119,7 +100,7 @@ export struct DesktopPages {
     this.forgetDialog.open();
   }
   private open(id:string):void{if(id)this.controller?.openLinePage('DesktopChat',id);}
-  private async create(workspaceId:string=''):Promise<void>{
+  private async createConversation(workspaceId:string=''):Promise<void>{
     const id=await this.client()?.create(workspaceId);
     if(id&&this.unsubscribe&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
   }
@@ -197,8 +178,8 @@ export struct DesktopPages {
       Button({type:ButtonType.Circle}){
         Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
       }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface'))
-        .enabled(!this.desk.pending).accessibilityText($r('app.string.desktop_new_session'))
-        .onClick(()=>{void this.create();})
+        .enabled(!this.desk.pending).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
+        .onClick(()=>{void this.createConversation();})
     }
     Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
       .width(S.MinTouchTarget).height(S.MinTouchTarget).borderRadius(24).backgroundColor($r('app.color.pang_surface'))
@@ -274,13 +255,22 @@ export struct DesktopPages {
           Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))
         }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
           .accessibilityText($r('app.string.desktop_new_session_in',group.title)).enabled(!this.desk.pending)
-          .onClick(()=>{void this.create(group.key.slice(10));})
+          .onClick(()=>{void this.createConversation(group.key.slice(10));})
       }else{Blank().width(48)}
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{this.toggle(group.key);})
   }
   @Builder private grouped(){
     if(this.projected.searching){
-      if(this.projected.results.length===0){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{this.search('');})}
+      if(this.searchState.failed){
+        Row({space:S.Sm}){
+          Text($r('app.string.desktop_err_request_failed')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error')).layoutWeight(1)
+          Button($r('app.string.action_retry')).id('desktop-search-retry').constraintSize({minHeight:S.MinTouchTarget})
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).onClick(()=>this.search(this.query))
+        }.width('100%').padding(S.Md)
+      }
+      if(!this.projected.results.length&&this.searchState.pending){
+        Text($r('app.string.desktop_loading')).id('desktop-search-pending').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).padding(S.Md)
+      }else if(this.projected.results.length===0&&!this.searchState.failed){Text($r('app.string.desktop_search_empty')).fontSize(T.Headline).fontColor($r('app.color.pang_text_secondary')).padding(24); Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).onClick(()=>{this.search('');})}
       else{ForEach(this.projected.results,(row:DesktopReferenceRow)=>{this.resultRow(row,'search')},(row:DesktopReferenceRow)=>renderKey(row.id,row))}
     }else{
       ForEach(this.projected.groups,(group:DesktopReferenceGroup)=>{
@@ -527,7 +517,7 @@ export struct DesktopPages {
           if(this.desk.running&&!this.draft.trim()&&!this.photos.length){
             Button($r('app.string.action_stop')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client()?.cancel();})
           }else{
-            Button($r('app.string.chat_send')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
+            Button($r('app.string.chat_send')).id('desktop-send').backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
               .onClick(()=>{void this.send();})
           }
         }.width('100%').padding(S.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface'))

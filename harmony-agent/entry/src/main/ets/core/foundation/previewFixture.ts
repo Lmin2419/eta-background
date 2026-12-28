@@ -5,6 +5,7 @@ import { WorkspaceFiles } from '../pang/tools/workspaceFiles';
 import { Subagents } from '../pang/tools/subagents';
 import {CloudSpeechStore} from '../speech/cloudSpeech';
 import {VoicePreferencesRepository} from '../speech/voicePreferences';
+import { UserSkills } from '../pang/tools/userSkills';
 import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
@@ -12,7 +13,7 @@ import { McpTransport } from '../eta/mcp/mcpHttpClient';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
 import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
-import { ConversationRepository } from '../conversations';
+import { ConversationRepository, MAX_ACTIVE_CHAT_RUNS } from '../conversations';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository,SecretStorage } from '../profiles';
 import { AppearanceSettingsRepository, defaultAppearance } from '../eta/appearanceSettings';
@@ -119,7 +120,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, services.profileSecrets??{ put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
-  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), 2), drafts = new DraftRepository(draftData);
+  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), MAX_ACTIVE_CHAT_RUNS), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {
     let cancelled = false;
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
@@ -207,6 +208,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
+    userSkills:new UserSkills(memory(),async()=>null),
     images:previewImageStudio(),
     scheduled:new ScheduledTasks(memory(),()=> 'task-'+ ++counter,textTaskRunner(profiles,transport)),
     workspace:new WorkspaceFiles({

@@ -145,6 +145,26 @@
       "value": "伺服器目錄超過單伺服器 2048 個工具上限，剩餘工具未匯入。"
     },
     {
+      "name": "skill_package_preview",
+      "value": "預覽技能包"
+    },
+    {
+      "name": "skill_transfer_failed",
+      "value": "無法匯出此技能。"
+    },
+    {
+      "name": "skill_transfer_link",
+      "value": "分享連結"
+    },
+    {
+      "name": "skill_transfer_paste",
+      "value": "貼上技能連結"
+    },
+    {
+      "name": "skill_transfer_share",
+      "value": "分享技能"
+    },
+    {
       "name": "subagent_default_model",
       "value": "預設模型"
     },

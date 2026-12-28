@@ -32,6 +32,15 @@
     {"waitFor":{"id":"reminder-error","text":"请按 YYYY-MM-DD HH:mm 填写有效日期和时间"}},
     {"expectMissing":{"id":"reminder-review"}},
     {"screenshot":"invalid-local-time"},
+    {"waitFor":{"id":"reminder-error-close","enabled":true}},
+    {"tap":{"id":"reminder-error-close"}},
+    {"expectMissing":{"id":"reminder-error"}},
+    {"waitFor":{"id":"reminder-title","text":"malformed"}},
+    {"waitFor":{"id":"reminder-time","contains":"x"}},
+    {"screenshot":"invalid-warning-dismissed"},
+    {"tap":{"id":"reminder-save"}},
+    {"waitFor":{"id":"reminder-error","text":"请按 YYYY-MM-DD HH:mm 填写有效日期和时间"}},
+    {"expectMissing":{"id":"reminder-review"}},
     {"tap":{"id":"reminder-new"}},
     {"waitFor":{"id":"reminder-empty","text":"没有待办提醒"}},
     {"expectMissing":{"id":"reminder-error"}},
@@ -92,6 +101,10 @@
     {"waitFor":{"id":"reminder-empty","text":"没有待办提醒"}},
     {"expectMissing":{"a11y":"撤销提醒「f11 check notes」"}},
     {"expectMissing":{"text":"f11 check notes"}},
-    {"screenshot":"reopened-empty"}
+    {"screenshot":"reopened-empty"},
+    {"waitFor":{"id":"reminder-refresh","a11y":"刷新系统提醒","enabled":true}},
+    {"tap":{"id":"reminder-refresh"},"expectChange":false},
+    {"waitFor":{"id":"reminder-refresh","enabled":true}},
+    {"waitFor":{"id":"reminder-empty","text":"没有待办提醒"}}
   ]
 }

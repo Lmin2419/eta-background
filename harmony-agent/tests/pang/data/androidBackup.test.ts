@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createCipheriv, createDecipheriv, randomBytes, pbkdf2Sync, hkdfSync } from 'node:crypto';
 import { parseConversationDocument } from '../../../entry/src/main/ets/core/conversations';
 import { ProfileRepository, parseProfileDocument } from '../../../entry/src/main/ets/core/profiles';
-import { prepareAndroidBackup, installAndroidBackup, writeAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/androidBackup';
+import { prepareAndroidBackup, installAndroidBackup, discardBackupPreview, writeAndroidBackup } from '../../../entry/src/main/ets/core/pang/data/androidBackup';
 import { swapBackupRows, RestoreSql } from '../../../entry/src/main/ets/core/pang/data/restoreRows';
 import { BackupCrypto, decryptBackup, encryptBackup } from '../../../entry/src/main/ets/core/pang/data/backupEncryption';
 
@@ -853,5 +853,34 @@ test('long Android record IDs retain selection, group, checkpoint, image and mes
     assert.equal(readFileSync(join(dir,selected.id+'_'+alias)).toString('base64'),tinyPng);
     assert.throws(()=>prepareAndroidBackup(JSON.stringify({...doc,messages:[...messages,{...messages[0],sortIndex:4}]}),()=>''));
     assert.throws(()=>prepareAndroidBackup(JSON.stringify({...doc,conversationState:{id:'main',selectedConversationId:owner+'x'}}),()=>''));
+  }finally{h.db.close();}
+});
+
+
+test('cancel clears provider values before file cleanup, retries once and preserves the previous store',async()=>{
+  const h=harness();
+  try{
+    for(const failures of [0,1,2]){
+      const plan=h.plan();
+      let attempts=0;
+      plan.files={
+        stage:async()=>assert.fail('no new images'),
+        publish:async()=>assert.fail('no image publication'),
+        installed:()=>assert.fail('no install'),
+        async discard(){
+          assert.equal(plan.secrets.size,0);
+          if(++attempts<=failures)throw Error('BACKUP_CLEANUP_FAILED');
+        }
+      };
+      assert.ok(plan.secrets.size>0);
+      const pending=discardBackupPreview(plan);
+      assert.equal(plan.secrets.size,0);
+      if(failures===2)await assert.rejects(pending,e=>backupFailure(e)==='cleanup');
+      else await pending;
+      assert.equal(attempts,failures===0?1:2);
+      assert.equal(h.vault.size,0);
+      assert.equal((await h.sql.rows('SELECT * FROM documents')).get('profiles'),'old');
+      assert.equal((await h.sql.rows('SELECT * FROM conversations')).get('old'),'chat');
+    }
   }finally{h.db.close();}
 });

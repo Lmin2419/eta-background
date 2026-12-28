@@ -166,7 +166,7 @@ export struct SpeechSettingsScreen {
         items:[new EtaDropdownItem('beijing',$r('app.string.speech_region_beijing')),
           new EtaDropdownItem('singapore',$r('app.string.speech_region_singapore'))],selectedIndex:this.international?1:0,
         onSelectedIndexChange:(i:number)=>{this.modified();this.international=i===1;}})
-      SpeechField({label:$r('app.string.voice_i18n_field_qwen_asr_api_key'),value:this.keyText,secret:true,
+      SpeechField({controlId:'speech-asr-key',label:$r('app.string.voice_i18n_field_qwen_asr_api_key'),value:this.keyText,secret:true,
         change:(value:string)=>{this.modified();this.keyText=value;}})
       if(this.engine==='file'){
         EtaArrowPreference({controlId:'speech-oss-open',title:$r('app.string.speech_oss_configure'),
@@ -213,7 +213,7 @@ export struct SpeechSettingsScreen {
         Text(this.speed.toFixed(1)+'×').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface'))
       }.width('100%')
       if(this.voice.available){
-        TextArea({text:this.sample,placeholder:$r('app.string.speech_preview_text')}).maxLength(500).minLines(2).maxLines(5)
+        TextArea({text:this.sample,placeholder:$r('app.string.speech_preview_text')}).id('speech-sample').maxLength(500).minLines(2).maxLines(5)
           .onChange((text:string)=>{this.sample=text;})
       }
     }.width('100%').padding(S.Dp16)

@@ -19,11 +19,40 @@ export class BrowserPanels<T> {
   }
 }
 export class BrowserNavigation {
-  private pending='';
-  begin(url:string):void{this.pending=url;}
+  private page={url:'',loading:false,interrupted:false,progress:0};
+  get loading():boolean{return this.page.loading;}
+  get progress():number{return this.page.progress;}
+  begin(url:string):void{
+    this.page={url,loading:true,interrupted:false,progress:0};
+  }
+  progressChanged(value:number):void{
+    // Progress can reach 100 before onPageEnd and regress after a redirect.
+    // Only main-document callbacks and the user's stop button own loading.
+    if(this.loading&&Number.isFinite(value))this.page.progress=Math.max(0,Math.min(100,Math.round(value)));
+  }
+  stopFromUser(stop:()=>void):void{
+    if(!this.loading)return;
+    const page=this.page;
+    page.loading=false;
+    page.interrupted=true;
+    try{stop();}
+    catch(_){
+      // A native stop may synchronously publish a new page or an end event.
+      if(this.page===page){page.loading=true;page.interrupted=false;}
+      throw Error('BROWSER_STOP_FAILED');
+    }
+  }
+  fail(url:string,mainFrame:boolean):boolean{
+    if(!mainFrame||!url||!this.loading||url!==this.page.url)return false;
+    this.page.loading=false;
+    this.page.interrupted=true;
+    return true;
+  }
   end(url:string,current:string):boolean{
-    if(!url||url!==current||this.pending&&url!==this.pending)return false;
-    this.pending='';
+    // ArkWeb can report onPageEnd for an error document or a cancelled load.
+    // Neither should be remembered as a successful visit.
+    if(!url||this.page.interrupted||url!==current||this.loading&&this.page.url&&url!==this.page.url)return false;
+    this.page.loading=false;
     return true;
   }
 }

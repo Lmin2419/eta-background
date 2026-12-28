@@ -140,7 +140,10 @@ class Review:
             node = self.p.find(spec)
             if node:
                 x, y, w, h = node['rect']
-                if h >= 16 and 50 < y + h/2 < self.p.height - 24:
+                # The synthetic share bar on the launch fixture covers the
+                # last rows in the tree. Scroll the target above the bar.
+                bottom = self.p.height - (180 if self.p.page == 'pages/PangLaunchHomePreview' else 24)
+                if h >= 16 and 50 < y + h/2 < bottom:
                     return node
             if attempt in (5,9):
                 w, h = self.p.width, self.p.height
@@ -340,6 +343,38 @@ class Review:
         await self.find('eta-composer')
         await asyncio.sleep(2)
         await self.show('Home')
+        if 'Notices' in groups:
+            if self.p.page != 'pages/PangLaunchHomePreview':
+                raise ValueError('notice review requires the synthetic notification service')
+            await self.settings()
+            await self.tap('pang-settings-category-Permissions')
+            await self.tap('pang-settings-row-ui_permission_health_3048bb')
+            key = 'permission-chat-notifications'
+            for page, label in [('NoticeDisabled','pang_chat_notice_preference_off'),
+                                ('NoticeDenied','pang_local_notice_failed'),
+                                ('NoticeEnabled','pang_chat_notice_preference_on'),
+                                ('NoticeOffAgain','pang_chat_notice_preference_off')]:
+                if page != 'NoticeDisabled':
+                    await self.tap(key)
+                await self.find({'text':self.labels[label]})
+                await self.show(page)
+            return
+        if 'Picker' in groups:
+            await self.tap({'a11yContains':self.labels['model_switch_current'].split('%')[0].strip()})
+            await self.find('model-picker-close')
+            full = self.p.page == 'pages/PangModelPickerProductPreview'
+            if full:
+                await self.find('effort-slider')
+                await self.find('model-picker-search')
+            else:
+                await self.find('manage-models')
+            await self.show('ReasoningPicker' if full else 'ModelSheet')
+            await self.tap('model-picker-close')
+            await self.find('eta-composer')
+            await self.p.inspect()
+            if self.p.find({'id':'model-preset-picker-list'}):
+                raise RuntimeError('picker did not close')
+            return
         if 'Calendar' in groups:
             await self.calendar()
             return
@@ -491,7 +526,7 @@ async def main(build, mode, out):
     if mode == 'font200' and not os.environ.get('PREVIEW_FONT_200'):
         raise RuntimeError('font200 requires a verified native 2x font configuration')
     fixture = os.getenv('REVIEW_FIXTURE','FoundationPreview')
-    if fixture not in ('FoundationPreview','PangMemoryInAppPreview','PangCharacterOriginalLayoutPreview'):
+    if fixture not in ('FoundationPreview','PangMemoryInAppPreview','PangCharacterOriginalLayoutPreview','PangModelPickerProductPreview','PangLaunchHomePreview'):
         raise ValueError('unknown review fixture')
     p = Recorder(build,'pages/'+fixture,folder,width,height,320,'dark' if mode=='dark' else 'light')
     p.locale = os.getenv('REVIEW_LOCALE', 'zh_CN')

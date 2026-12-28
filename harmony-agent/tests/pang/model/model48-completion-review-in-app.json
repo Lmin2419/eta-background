@@ -1,0 +1,180 @@
+{
+  "name": "model48-completion-review-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-review-on"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "completion-enabled"
+    },
+    {
+      "back": true,
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-review-on"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-review-on"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "pang-review-off"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "completion-disabled"
+    },
+    {
+      "back": true,
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 20
+    },
+    {
+      "back": true,
+      "settle": 1.8
+    },
+    {
+      "waitFor": {
+        "a11y": "关闭"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "关闭"
+      },
+      "settle": 1.7
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "a11y": "会话历史"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "会话历史"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "设置"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "设置"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-settings-category-Models"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "id": "pang-settings-category-Models"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "pang-review-off"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "completion-reopened"
+    },
+    {
+      "tap": {
+        "id": "pang-review-off"
+      },
+      "settle": 1.6
+    },
+    {
+      "waitFor": {
+        "id": "pang-review-on"
+      },
+      "timeout": 20
+    }
+  ]
+}

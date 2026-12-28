@@ -11,12 +11,31 @@
 - tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
+## 用户技能分享
+
+- skillTransfer.test.ts 按安卓上限验证 12 KiB 的离线链接、规范编码、二进制资源和审批前后的目录。设置页只对用户审核过、完整保留的单技能包提供复制链接。仓库安装、旧版只留文本的技能和含未审核文件的压缩包没有分享入口。
+- tools48-skill-link.json 从首页进入技能管理，验证粘贴、错误反馈、取消、重开和返回。链接来自输入框，不后台读取剪贴板。大包导出和系统二维码图片选择尚未接入。安卓 CharacterQr 使用 ZXing。公开 OpenHarmony API 26 的 QRCode 组件只负责显示，超过 512 个字符会直接截断。当前不生成不完整的二维码，也未引入新的解码依赖。
+
 ## 从首页进入 MCP
 
+- localMcpLifecycle.test.ts 通过本地监听接口的延迟回调，验证切换到后台立刻停用，回到前台等上一轮监听完全关闭才重启。改端口时同时恢复，服务只使用新端口。绑定失败可重试，停用后保持关闭。设置页打开时同步暂停、恢复失败、重试成功，不需要退出再进入。
 - tools48-mcp-confirm.json 通过工具与扩展进入本地服务，核对启用前后端口及敏感操作的可用性、重置确认取消、两次返回重开。仅监听回环的正式实现另有自动测试。
 - tools48-mcp-saved.json 通过内存中的真实 MCP 客户端和服务端保存两项工具并进入详情，切换服务器，返回重开，取消删除。
 - tools48-mcp-refresh.json 与 mcpSavedRefresh.test.ts 从停用的空目录进入，点击刷新工具，再次进入后核对列表。刷新不自动启用服务器和工具，断网保留旧目录。预览只用内存数据，未连接外部服务器。
 - tools48-mcp-add.json 与 mcpAdd.test.ts 在新增页切换不需要、令牌和浏览器授权。名称和地址在切换时保留，未选令牌时不发送已填的令牌。检查地址报错、取消后清空、发现工具、保存和重开。预览只在内存中发现示例目录，浏览器授权在正式应用使用系统入口。原生公开客户端的高级选项仅提供客户端 ID。
+
+## 浏览器调用与网页失败
+
+- browserProgress.test.ts 按安卓 progressCallbacksCannotFinishOrRestartMainPageLoading 覆盖进度到 100 和回退，只有主文档完成、失败或用户点击停止才结束加载。停止后迟到的回调不会记为访问成功，原生停止失败可重试。
+- tools48-browser-back.json 按安卓 ui/screens/browser/BrowserBarLayoutTest 的返回行为核对外屏，检查空白页和地址报错后的返回都能退出浏览器。有历史时仍优先返回上一页。地址输入框留足 48vp 触控高度。
+- tools48-browser-companion.json 验证聊天区剩余宽度足够时，浏览器在右边打开。按安卓 AgentChatBody 的计算，聊天区小于 840vp 时改用输入框上方布局。开关、错误提示和关闭后重开从同一个首页进入。
+- browserContracts.test.ts 核对滚动后面的无效点击坐标会在第一步之前拒绝，审批和网页脚本均不触发。取消旧页面的读取时，停止余下操作，下一页仍能读取。
+- 同一文件覆盖主文档加载失败、迟到的旧页面与子资源报错、同网址重试。ArkWeb 回调只在当前主文档失败时显示提示，失败后的结束回调不会把错误页保存为最近站点。
+
+## 原生接口异常
+
+- browserAwait.test.ts 通过用户允许的本地模拟页面和真实动作等待期限，检查迟到回调、对话暂停后取消及取消中的截图，未访问外部网页。
+- nativeToolErrors.test.ts 以离线替身触发 ArkWeb 导航、脚本、截图、像素释放，以及技能文件打开、读取、短读和关闭失败。核对错误不带文件 URI、脚本参数或网页正文，切换面板或旋转后不展示旧截图，关闭旧视图不会影响当前页面。模拟接口测试不替代手机上的真实浏览器和文件选择器。
 
 ## 逐组核对
 
@@ -35,30 +54,30 @@
 | web/WebPageContentTest | webPageContent.test.ts |  |
 | web/WebReadQualityTest | webPageContent.test.ts |  |
 | web/WebResponseDecoderTest | webResponseDecoder.test.ts |  |
-| mcp/BackgroundToolResultTest | 待逐项核对 | 手机控制相关用例依交接范围排除。 |
+| mcp/BackgroundToolResultTest | 范围外 | 已逐项核对，三项依赖 screen_tap、screen_open 或 screen_swipe，按手机操作范围排除。 |
 | mcp/McpOAuthClientTest | mcpOAuthMetadata.test.ts | 仅原生公开客户端、HTTPS 及原生回调。已测服务发现、S256、必填 issuer、重开、刷新、清除。未实现需保密密钥的客户端或安卓回环监听。 |
 | mcp/McpProtocolValidationTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts |  |
 | mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts、mcpRunContext.test.ts | 已测 64 项直连、84 项目录尾部、同名消歧、48 KiB 分页、停止与迟到确认。调用前重查授权，已撤销的配置不再使用。 |
 | mcp/server/McpServerDispatcherTest | mcpDispatcher.test.ts | 客户端和服务端经真实本机回环测试，覆盖新旧协议、分块及跨块 UTF-8。仅启用本机回环地址。 |
-| mcp/server/McpServerForegroundServiceTest | 待逐项核对 | 鸿蒙当前随应用前后台暂停和恢复，不假定等同安卓前台服务。 |
+| mcp/server/McpServerForegroundServiceTest | localMcpLifecycle.test.ts、localMcp.test.ts | 鸿蒙随应用前后台暂停和恢复，覆盖切换时端口的关闭、重绑、设置变更和失败重试。尚无安卓常驻通知与跳转。 |
 | mcp/server/McpServerToolPolicyTest | mcpServerToolPolicy.test.ts | 已逐项分类本机对话工具，回环服务只提供状态和时间，随工具开关即时更新并复查。结果保留错误与图片，忽略本地路径，预算同安卓 4 MiB。 |
 | browser/BrowserActionArgumentsTest | browserReceipts.test.ts |  |
 | browser/BrowserActionBatchTest | browserActions.test.ts、browserReceipts.test.ts | 同一可见网页最多 8 步，先验参。写入仍须有效观察及用户确认。未对任意选择器、跨域内容或隐藏页面执行操作。 |
 | browser/BrowserDocumentStateTest | browserReceipts.test.ts |  |
 | browser/BrowserDomScriptsTest | browserActions.test.ts | 可见文本按节点和字数预算读取，滚动返回边界。保留鸿蒙已有的遮挡和点击保护。 |
-| browser/BrowserEngine20Test | 待逐项核对 | toolRoundTrip.test.ts 可测网页打开、读取、输入、点击和网页截图。未等同设备 WebView 全套测试。 |
-| browser/BrowserMergeContractTest | browserActions.test.ts |  |
+| browser/BrowserEngine20Test | nativeToolErrors.test.ts、browserContracts.test.ts | 实测 ArkWeb 适配层 1280×800 初始视口、画布尺寸、旋转与可见性。toolRoundTrip.test.ts 测网页打开、读取、输入、点击和网页截图。仍缺安卓 WebView 专有行为，见下表。 |
+| browser/BrowserMergeContractTest | browserActions.test.ts、browserContracts.test.ts、browserCompanion.test.ts | 核对八种单步的实际注册和逐步验参，拒绝批中再嵌套批。顶层采用独立的 browser_batch 接口。 |
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
-| browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
+| browser/BrowserScreenshotTest | browserPanelState.test.ts、browserAwait.test.ts、nativeToolErrors.test.ts | 真实等待 8 秒超时，网页继续加载，不重放动作。折叠瞬间若画布宽高四舍五入为 0，保留原视口，不用无效尺寸截图。 |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
-| browser/BrowserSessionRegistryTest | browserPanelState.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
+| browser/BrowserSessionRegistryTest | browserPanelState.test.ts、browserProgress.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
 | skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
 | skill/PublicGitHubSkillSourceTest | publicGitHubSkillSource.test.ts | 公开来源用合成响应验证。仅启用 skill-installer 后经确认读取，固定提交，压缩包只在内存中复核，不使用账号。遇到限流直接告知等待时间，不再走其他下载通道。 |
-| skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts | 已测本地包复核和安装。分享链接及带资源的安装包导出另列。 |
+| skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts、skillTransfer.test.ts | 已测本地包审核、重开、离线链接分享、带资源的安装包转存和导入。 |
 | skill/SkillRecoveryJournalTest | skillRecovery.test.ts、skillResources.test.ts |  |
 | skill/SkillResourceReaderTest | skillResources.test.ts |  |
 | skill/SkillRuntimeTest | skillRetirement.test.ts、skillRuntime.test.ts | 新清单移除旧内置技能时归档原目录，保留同名用户技能。测试使用安卓两项清单验证升级，保留鸿蒙随包交付的三项和原测试。 |
-| skill/SkillTransferImageTest | 待逐项核对 |  |
+| skill/SkillTransferImageTest | 尚缺扫码入口 | 已测链接审核，二维码选图、解码及内容锁定仍缺，见用户技能分享。 |
 
 ## 尚缺同名用例或有平台差异
 
@@ -70,7 +89,7 @@
 
 - challengeSignalUsesCloudflareRouteAndCannotReturnVerificationAsSuccess
 
-### mcp/BackgroundToolResultTest
+### mcp/BackgroundToolResultTest（用户排除的手机操作）
 
 - feedbackImagesReachTheModelWithoutBecomingCoordinatesOrRawHistoryText
 - engineAndObserverFailureHintsCannotAppearAsSuccessfulCompletion
@@ -112,14 +131,11 @@
 
 ### browser/BrowserMergeContractTest
 
-- catalogActionsMatchEngineActionsAndBatchStaysTopLevelOnly
 - batchStepsAcceptSnapshotRefsAndNewEngineActions
 - selectorBasedSnapshotScriptsResolveOpenShadowPaths
-- companionPaneUsesChatAreaWidthSoTheDockedConversationListDoesNotSqueezeChat
 
 ### browser/BrowserScreenshotTest
 
-- uncertainActionTimeoutDoesNotStopOrPretendToFinishPendingNavigation
 - offscreenCapturesPreserveRenderingMode
 - failedOffscreenCapturePreservesRenderingMode
 - modelScreenshotRetainsViewportPixelsWhilePreviewStaysIndependent
@@ -131,7 +147,6 @@
 - deletionWaitsForTheRunAndAttachedPageToRelease
 - attachingAnOffscreenPageRestoresWindowRenderingWithoutReplacingThePage
 - resettingOnePageKeepsOtherPagesCookiesAndSharedCache
-- progressCallbacksCannotFinishOrRestartMainPageLoading
 - cancellingAnAgentWaitingForThePageLockDoesNotExecuteItsAction
 - globalClearingInterruptsNavigationAndResetsEveryPageAndCookie
 - navigationTotalDeadlineStopsOwnedLoadWithoutReplayingIt
@@ -143,10 +158,6 @@
 - inspect falls back to git smart http and codeload archive on api rate limit and reuses staged zip
 - close deletes unused staged fallback archive
 - git smart http resolves annotated tag peeled commit and maps 401 to not found
-
-### skill/SkillPackageInstallerTest
-
-- installedSkillExportsWithAssetsAndImportsFromTheReviewedLink
 
 ### skill/SkillTransferImageTest
 

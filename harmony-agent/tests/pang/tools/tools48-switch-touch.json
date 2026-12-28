@@ -1,0 +1,28 @@
+{
+  "name":"tools48-switch-touch",
+  "page":"pages/FoundationPreview",
+  "screen":{"width":822,"height":1792,"density":320},
+  "steps":[
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"a11y":"会话历史"},"settle":1},
+    {"tap":{"a11y":"设置"},"settle":1},
+    {"waitFor":{"id":"pang-settings-category-Tools"}},
+    {"tap":{"id":"pang-settings-category-Tools"},"settle":1},
+    {"tap":{"id":"pang-settings-row-settings_tools_list"},"settle":1},
+    {"waitFor":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"tool-web_search"}}},
+    {"tap":{"type":"Toggle","within":{"id":"tool-web_search"}},"offset":[0,34],"settle":1},
+    {"waitFor":{"type":"Toggle","attrs":{"isOn":"false"},"within":{"id":"tool-web_search"}}},
+    {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"tool-web_fetch"}}},
+    {"screenshot":"ToolsSwitchOff"},
+    {"back":true,"settle":1},
+    {"waitFor":{"id":"pang-settings-row-settings_tools_list"}},
+    {"tap":{"id":"pang-settings-row-settings_tools_list"},"settle":1},
+    {"waitFor":{"type":"Toggle","attrs":{"isOn":"false"},"within":{"id":"tool-web_search"}}},
+    {"tap":{"type":"Toggle","within":{"id":"tool-web_search"}},"offset":[0,-34],"settle":1},
+    {"waitFor":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"tool-web_search"}}},
+    {"expect":{"type":"Toggle","attrs":{"isOn":"true"},"within":{"id":"tool-web_fetch"}}},
+    {"screenshot":"ToolsSwitchOn"},
+    {"back":true,"settle":1},
+    {"waitFor":{"id":"pang-settings-row-settings_tools_list"}}
+  ]
+}

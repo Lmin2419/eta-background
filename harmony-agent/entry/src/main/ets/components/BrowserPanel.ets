@@ -19,6 +19,8 @@ export struct BrowserPanel {
   @State private failed:boolean=false;
   @State private shortcutsUnavailable:boolean=false;
   @State private loading:boolean=false;
+  @State private progress:number=0;
+  @State private canGoBack:boolean=false;
   private typed:TypedText=new TypedText();
   private host:BrowserHost=new BrowserHost();
   private navigation:BrowserNavigation=new BrowserNavigation();
@@ -63,12 +65,34 @@ export struct BrowserPanel {
       this.host.controller.loadUrl(this.url);
     }catch(_){this.failed=true;}
   }
+  private refreshOrStop():void{
+    if(!this.host.ready())return;
+    this.host.invalidate();
+    try{
+      if(this.navigation.loading){
+        this.navigation.stopFromUser(()=>this.host.controller.stop());
+        this.loading=this.navigation.loading;
+      }else{
+        this.host.controller.refresh();
+      }
+    }catch(_){this.failed=true;}
+  }
+  private loadFailed(request:WebResourceRequest|undefined):void{
+    if(!request||!this.host.ready())return;
+    try{
+      if(!this.navigation.fail(request.getRequestUrl(),request.isMainFrame()))return;
+    }catch(_){return;}
+    this.host.invalidate();
+    this.loading=false;
+    this.failed=true;
+  }
   private loaded(url:string):void{
     if(!this.host.ready()||!url)return;
     try{
       if(!this.navigation.end(url,this.host.controller.getUrl()))return;
       this.loading=false;
-      if(url==='about:blank')return;
+      if(url==='about:blank'){this.canGoBack=false;return;}
+      this.canGoBack=this.host.controller.accessBackward();
       this.url=browserAddress(url);
       if(this.sites){
         try{this.displaySites(this.sites.visit(this.url));this.shortcutsUnavailable=false;}
@@ -85,16 +109,22 @@ export struct BrowserPanel {
   build(){
     Column(){
       Row(){
-        this.icon($r('app.media.ic_rounded_arrow_back'),$r('app.string.browser_back'),'browser-back',()=>{
-          this.host.invalidate();if(this.host.controller.accessBackward())this.host.controller.backward();
+        this.icon($r('app.media.ic_rounded_arrow_back'),this.canGoBack?$r('app.string.browser_back'):$r('app.string.action_back'),'browser-back',()=>{
+          this.host.invalidate();
+          if(!this.canGoBack){this.onClose();return;}
+          try{
+            if(this.host.controller.accessBackward())this.host.controller.backward();
+            else this.onClose();
+          }catch(_){this.failed=true;}
         })
         TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
-          .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);this.failed=false;})
+          .layoutWeight(1).constraintSize({minHeight:48}).padding({left:8,right:8})
+          .accessibilityText($r('app.string.browser_search_or_address')).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);this.failed=false;})
           .onSubmit(()=>this.open(this.url))
         Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').onClick(()=>this.open(this.url))
-        this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
-          this.host.invalidate();this.host.controller.refresh();
-        })
+        this.icon(this.loading?$r('app.media.ic_rounded_close'):$r('app.media.ic_rounded_refresh'),
+          this.loading?$r('app.string.browser_stop_loading'):$r('app.string.browser_refresh'),
+          'browser-refresh',()=>this.refreshOrStop())
         this.icon($r('app.media.ic_rounded_close'),$r('app.string.browser_close_page'),'browser-close',this.onClose)
       }.width('100%')
       // The status and shortcuts share one row. A new page or an invalid
@@ -105,7 +135,7 @@ export struct BrowserPanel {
         if(this.failed){
           Text($r('app.string.browser_user_action_failed')).fontSize(12).fontColor($r('app.color.miuix_error')).id('browser-error')
         }else if(this.loading){
-          Text($r('app.string.tool_browser_loading')).fontSize(12).fontColor($r('app.color.pang_text_secondary'))
+          Text($r('app.string.tool_browser_loading',this.progress)).fontSize(12).fontColor($r('app.color.pang_text_secondary'))
         }else if(this.siteCount&&!this.shortcutsUnavailable){
           Row(){
             List({space:6}){
@@ -129,9 +159,18 @@ export struct BrowserPanel {
         .onPageBegin((event)=>{
           if(this.host.ready()){
             this.navigation.begin(event?.url||'');
+            if(event?.url&&event.url!=='about:blank')this.failed=false;
+            this.progress=this.navigation.progress;
             this.loading=true;this.host.invalidate();
           }
         })
+        .onProgressChange((event)=>{
+          if(!this.host.ready()||!this.navigation.loading||!event)return;
+          this.navigation.progressChanged(event.newProgress);
+          this.progress=this.navigation.progress;
+        })
+        .onErrorReceive((event)=>this.loadFailed(event?.request))
+        .onHttpErrorReceive((event)=>this.loadFailed(event?.request))
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch(()=>this.host.invalidate())
         // The SDK 26 Previewer has no onLoadIntercept method. Keep the URL

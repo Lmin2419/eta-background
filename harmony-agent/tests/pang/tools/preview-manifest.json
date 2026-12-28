@@ -1,5 +1,21 @@
 [
   {
+    "file": "tools48-switch-touch.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools48-browser-back.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools48-browser-companion.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "tools48-skill-link.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
     "file": "tools48-mcp-saved.json",
     "page": "pages/PangMcpSavedPreview"
   },

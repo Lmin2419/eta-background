@@ -100,13 +100,15 @@ export class ProfileRepository {
       const extraHeaders=safeHeaders(profile.extraHeaders);
       if(Object.keys(extraHeaders).length){newHeadersRef='model-headers-'+this.newId();await this.secrets.put(newHeadersRef,JSON.stringify(extraHeaders));}
       const customBody=profile.customBody?.trim()||undefined;
-      const modelBodies=profile.modelBodies?.filter(row=>row.json.trim()&&modelCatalog(profile.models,profile.model).includes(row.id)).map(row=>({id:row.id,json:row.json.trim()}));
+      const models=modelCatalog(profile.models,profile.model.trim());
+      const knownIds=new Set<string>(models);
+      const modelBodies=profile.modelBodies?.filter(row=>row.json.trim()&&knownIds.has(row.id)).map(row=>({id:row.id,json:row.json.trim()}));
       for(const text of bodyChunks({customBody,modelBodies})){
         const alias='model-body-'+this.newId()+'-'+bodyRefs.length;
         await this.secrets.put(alias,text);bodyRefs.push(alias);
       }
       // Explicit projection prevents plaintext keys or unrelated caller fields from entering metadata.
-      const saved: ModelProfile = {anthropicVersion:anthropicVersion(profile.anthropicVersion),isBuiltIn:old?.isBuiltIn===true,hasApiKey:!!apiKey.trim(),id:old?.id || this.newId(),name:profile.name.trim(),baseUrl:profile.baseUrl.trim(),model:profile.model.trim(),screenshots:profile.screenshots,allowInsecureHttp:profile.allowInsecureHttp,secretRef:newRef || undefined,models:modelCatalog(profile.models,profile.model.trim()),streaming:profile.streaming!==false,protocol:validProtocol(profile.protocol),maxOutputTokens:outputBudget(profile.maxOutputTokens),reasoningEffort:reasoningEffort(profile.reasoningEffort),metadata:parseMetadata(profile.metadata),extraHeaders,headersRef:newHeadersRef||undefined,customBody,modelBodies,bodyRefs:bodyRefs.length?bodyRefs:undefined,systemPrompt:providerPrompt(profile.systemPrompt),isEnabled:profile.isEnabled!==false};
+      const saved: ModelProfile = {anthropicVersion:anthropicVersion(profile.anthropicVersion),isBuiltIn:old?.isBuiltIn===true,hasApiKey:!!apiKey.trim(),id:old?.id || this.newId(),name:profile.name.trim(),baseUrl:profile.baseUrl.trim(),model:profile.model.trim(),screenshots:profile.screenshots,allowInsecureHttp:profile.allowInsecureHttp,secretRef:newRef || undefined,models,streaming:profile.streaming!==false,protocol:validProtocol(profile.protocol),maxOutputTokens:outputBudget(profile.maxOutputTokens),reasoningEffort:reasoningEffort(profile.reasoningEffort),metadata:parseMetadata(profile.metadata),extraHeaders,headersRef:newHeadersRef||undefined,customBody,modelBodies,bodyRefs:bodyRefs.length?bodyRefs:undefined,systemPrompt:providerPrompt(profile.systemPrompt),isEnabled:profile.isEnabled!==false};
       const profiles = old ? this.document.profiles.map(p=>p.id===saved.id?saved:p) : this.document.profiles.concat([saved]);
       const next: ProfileDocument = {...this.document,profiles,selectedId:saved.isEnabled!==false?saved.id:this.document.selectedId};
       await this.metadata.write(durableProfiles(next));

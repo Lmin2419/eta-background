@@ -1,0 +1,17 @@
+{
+  "plural": [
+    {
+      "name": "provider_i18n_custom_body_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "%d field set"
+        },
+        {
+          "quantity": "other",
+          "value": "%d fields set"
+        }
+      ]
+    }
+  ]
+}

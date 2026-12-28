@@ -2,11 +2,16 @@
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
 import { DesktopClient,DeskMessage,DeskState,emptyDesk } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
+import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
+  workspacePreview } from './desktopInspect';
+import { DeskDraft, DeskHistory, DeskSchedule, checkDraft, readHistory, readSchedule } from './desktopSchedules';
+import { DeskControls, DeskFrame, DeskJobOutput, emptyControls, object, projectControls } from './desktopControls';
+import { DeskQueued,desktopQueue } from './desktopQueue';
 import { previewController } from '../../foundation/previewFixture';
 import { FoundationController } from '../../foundation/controller';
 
 function unavailable():never{throw Error('DESKTOP_PREVIEW_OFFLINE');}
-function item(seq:number,kind:string,text:string,tool='',detail=''):DeskMessage{
+function itemMessage(seq:number,kind:string,text:string,tool='',detail=''):DeskMessage{
   return {seq,kind,text,tool,detail,images:[],metadata:'',truncated:false,failed:false,omitted:0,signal:''};
 }
 
@@ -14,14 +19,20 @@ class LinkedPreview extends DesktopClient {
   private view:DeskState=emptyDesk();
   private observers=new Set<()=>void>();
   private threads=new Map<string,DeskMessage[]>();
+  private inbox=new Map<string,DeskQueued[]>();
+  private settings=new Map<string,DeskControls>();
+  private tasks=new Map<string,DeskFrame>();
+  private reports=new Map<string,DeskFrame[]>();
+  private firstHistory=true;
+  private sequence=0;
   constructor(){
     super({read:unavailable,save:unavailable,clear:unavailable,tls:unavailable,uuid:unavailable,
       codec:{encode:unavailable,decode:unavailable,base64:unavailable,random:unavailable,sha1:unavailable}});
-    this.threads.set('s1',[item(1,'user','检查登录页的空值处理。'),
-      item(2,'tool_result','','read_file','Login.ets · 24'),
-      item(3,'assistant','找到了一个没有处理空值的分支。')]);
+    this.threads.set('s1',[itemMessage(1,'user','检查登录页的空值处理。'),
+      itemMessage(2,'tool_result','','read_file','Login.ets · 24'),
+      itemMessage(3,'assistant','找到了一个没有处理空值的分支。')]);
     this.view={...emptyDesk(),address:'studio.example',latency:18,online:true,
-      features:['reading','schedule','plan'],scheduleReady:true,
+      features:['reading','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows(),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
   }
@@ -30,19 +41,27 @@ class LinkedPreview extends DesktopClient {
   }
   override snapshot():DeskState{
     const state=this.view;
-    return {...state,rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)})),
+    const extra=state.sessionId==='s6'?['permissions','goal']:state.sessionId==='s4'?['jobs','team']:[];
+    return {...state,features:state.features.concat(extra),rows:state.rows.map(row=>({...row,attention:state.approvals.some(a=>a.sessionId===row.id)})),
       approvals:state.approvals.filter(a=>a.sessionId===state.sessionId),items:this.threads.get(state.sessionId)||[]};
   }
   private publish():void{for(const fn of this.observers)fn();}
   override select(id:string):void{
     const row=this.view.rows.find(entry=>entry.id===id);
-    this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy};
+    this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
+    this.view.controls=this.settings.get(id)||emptyControls();
+    this.view.usage=id==='s2'?usageProjection(emptyUsage(),{
+      pressure:{pressureTokens:1536,contextWindow:8192},breakdown:{system:512,tools:256,messages:768},
+      usage:{uncachedInputTokens:2048,cacheReadTokens:1024,cacheWriteTokens:128,outputTokens:640},
+      stats:{turns:1,steps:3,llmMs:2800,toolMs:650}
+    }):emptyUsage();
     if(row)void this.mark(id,false);
     else this.publish();
   }
   override async pair(code:string):Promise<boolean>{
     if(code)return false;
-    this.threads.clear();this.view=emptyDesk();this.publish();
+    this.threads.clear();this.inbox.clear();this.settings.clear();
+    this.tasks.clear();this.reports.clear();this.view=emptyDesk();this.publish();
     return true;
   }
   // Exercise the normal offline action on a lost connection during a refresh.
@@ -51,6 +70,48 @@ class LinkedPreview extends DesktopClient {
     if(!this.view.online)return;
     this.view={...this.view,online:false,error:'network'};this.publish();
   }
+  private listSchedules():void{
+    this.view.schedules=Array.from(this.tasks.values()).map(readSchedule);
+    this.publish();
+  }
+  override async saveSchedule(draft:DeskDraft,item?:DeskSchedule):Promise<string>{
+    if(!this.view.online)return 'request';
+    const checked=checkDraft(draft,item);
+    if(checked.problem)return checked.problem;
+    const id=item?.id||'task'+(++this.sequence);
+    const previous=this.tasks.get(id);
+    if(item&&previous?.updatedAt!==item.updatedAt)return 'conflict';
+    const fields=checked.fields,rule=object(fields.timing||previous?.rule);
+    this.tasks.set(id,{...previous,...fields,id,kind:rule.kind,rule,
+      scheduledAt:rule.at,updatedAt:String(++this.sequence)});
+    this.listSchedules();
+    return '';
+  }
+  override async scheduleAction(item:DeskSchedule,action:string):Promise<void>{
+    const task=this.tasks.get(item.id);
+    if(!this.view.online||!task||task.updatedAt!==item.updatedAt)return;
+    if(action==='delete'){
+      this.tasks.delete(item.id);this.reports.delete(item.id);
+    }else if(action==='run'){
+      const sessionId=item.sessionId||await this.create();
+      if(!sessionId)return;
+      const deliveredAt=new Date().toISOString(),thread=this.threads.get(sessionId)||[];
+      this.threads.set(sessionId,[...thread,itemMessage(thread.length+1,'user',item.prompt)]);
+      this.view.rows=this.view.rows.map(row=>row.id===sessionId?{...row,title:row.title||item.title,blank:false}:row);
+      const record={messageId:'delivery'+(++this.sequence),prompt:item.prompt,targetSessionId:sessionId,deliveredAt};
+      this.reports.set(item.id,[record,...(this.reports.get(item.id)||[])]);
+      this.tasks.set(item.id,{...task,lastDelivery:record});
+    }else if(action==='pause'||action==='resume'){
+      this.tasks.set(item.id,{...task,status:action==='pause'?'paused':'active',updatedAt:String(++this.sequence)});
+    }
+    this.listSchedules();
+  }
+  override async historyPage(id:string):Promise<DeskHistory|null>{
+    if(!this.view.online||!this.tasks.has(id))return null;
+    // Simulate one failed read before the first successful, empty history.
+    if(this.firstHistory){this.firstHistory=false;return null;}
+    return readHistory({records:this.reports.get(id)||[]});
+  }
   override reconnect():void{
     if(!this.view.address)return;
     this.view={...this.view,online:true,error:''};this.publish();
@@ -58,8 +119,17 @@ class LinkedPreview extends DesktopClient {
   override async mark(id:string,unread:boolean):Promise<void>{
     this.view.rows=this.view.rows.map(row=>row.id===id?{...row,unread}:row);this.publish();
   }
-  override async search(query:string):Promise<DesktopReferenceRow[]>{
-    return this.view.rows.filter(row=>row.title.toLowerCase().includes(query.toLowerCase()));
+  override async searchSessions(query:string):Promise<DesktopReferenceRow[]|null>{
+    if(!this.view.online)return null;
+    const needle=query.trim().toLowerCase();
+    const results:DesktopReferenceRow[]=[];
+    for(const row of this.view.rows){
+      const thread=this.threads.get(row.id)||[];
+      const match=thread.find(item=>(item.text||item.detail).toLowerCase().includes(needle));
+      if(match)results.push({...row,title:row.title+' · '+(match.text||match.detail)});
+      else if(row.title.toLowerCase().includes(needle))results.push(row);
+    }
+    return results;
   }
   override async answer(id:string,allow:boolean):Promise<void>{
     const session=this.view.sessionId;
@@ -69,16 +139,121 @@ class LinkedPreview extends DesktopClient {
     this.view.rows=this.view.rows.map(row=>row.id===session?{...row,busy:false}:row);
     this.append('notice',allow?'已允许本次操作。':'已拒绝本次操作。');
   }
+  override async create(workspaceId=''):Promise<string>{
+    if(!this.view.online||workspaceId&&!this.view.workspaces.some(w=>w.id===workspaceId))return '';
+    const id='new'+(++this.sequence);
+    this.view.rows=[...this.view.rows,{id,title:'',workspaceId:workspaceId||null,updatedAt:Date.now(),
+      busy:false,blank:true,attention:false,pinned:false,archived:false,subagent:false,unread:false}];
+    this.publish();
+    return id;
+  }
+  private projectQueue(rows:DeskQueued[]):void{
+    const queue=rows.map(row=>({id:row.id,rpcId:row.rpcId,text:row.text,placement:row.steering?'steering':'queued'}));
+    this.view.queue=desktopQueue(this.view.queue,{queue},this.view.running,Date.now());
+    this.inbox.set(this.view.sessionId,this.view.queue);
+    this.publish();
+  }
   override async send(text:string):Promise<boolean>{
-    if(!this.view.sessionId||!text.trim())return false;
-    this.append('user',text);return true;
+    const id=this.view.sessionId,value=text.trim();
+    if(!this.view.online||!this.view.loaded||!id||!value)return false;
+    if(this.view.running){
+      const label=String(++this.sequence);
+      this.projectQueue([...this.view.queue,{id:'q'+label,rpcId:'r'+label,text:value,steering:false,echo:false,leaving:0}]);
+    }else{
+      this.view.rows=this.view.rows.map(row=>row.id===id?
+        {...row,title:row.title||value,blank:false,busy:true,updatedAt:Date.now()}:row);
+      this.view.title=this.view.title||value;
+      this.view.running=true;
+      this.append('user',value);
+    }
+    return true;
+  }
+  override async queueAction(id:string,steer:boolean):Promise<boolean>{
+    const rows=this.view.queue;
+    if(!this.view.online||!this.view.loaded||!rows.some(row=>row.id===id&&!row.steering))return false;
+    this.projectQueue(steer?rows.map(row=>row.id===id?{...row,steering:true}:row):rows.filter(row=>row.id!==id));
+    return true;
+  }
+  override async files(path:string,search=''):Promise<DeskDirectory|null>{
+    if(!this.view.loaded||!this.view.online)return null;
+    if(this.view.sessionId!=='s2')return directory({entries:[]},path,false);
+    const files=[{path:'notes/Cache.md',type:'file',size:23},{path:'README.md',type:'file',size:0}];
+    if(search.trim()){
+      const matches=files.filter(file=>file.path.toLowerCase().includes(search.trim().toLowerCase()));
+      return directory({matches},path,true);
+    }
+    if(!path)return directory({entries:[{name:'notes',type:'directory'},{name:'empty',type:'directory'},
+      {name:'README.md',type:'file',size:0}]},path,false);
+    if(path==='empty')return directory({entries:[]},path,false);
+    // A file disappeared between listing and selection. The user can
+    // return to the directory and still open the remaining file.
+    return path==='notes'?directory({entries:[{name:'Cache.md',type:'file',size:23},
+      {name:'Missing.md',type:'file',size:45}]},path,false):null;
+  }
+  override async previewFile(path:string,offset=1):Promise<DeskPreview|null>{
+    if(!this.view.online||this.view.sessionId!=='s2')return null;
+    if(path==='README.md')return workspacePreview({text:'',eof:true},'',1);
+    if(path!=='notes/Cache.md'||(offset!==1&&offset!==2))return null;
+    return workspacePreview({text:offset===1?'build cache':'cache ready',offset,lines:1,eof:offset===2},'',offset);
+  }
+  override async ledger(beforeSeq?:number):Promise<DeskLedger|null>{
+    if(!this.view.online||!this.view.loaded)return null;
+    const turns=this.view.sessionId==='s2'&&beforeSeq===undefined?[{
+      seq:4,turn:1,prompt:'整理 CI 缓存',startedAt:1000,endedAt:4700,steps:3,llmMs:2800,toolMs:650,toolCalls:1,
+      ttftMs:300,ttftSteps:2,decodeMs:1600,decodeTokens:64,inputTokens:3072,outputTokens:640,
+      cacheReadTokens:1024,peakContext:1536
+    }]:[];
+    return readLedger({turns,hasMore:false});
+  }
+  private sampleControls(frame:DeskFrame):void{
+    this.view.controls=projectControls(this.view.controls,frame);
+    this.settings.set(this.view.sessionId,this.view.controls);
+    this.publish();
   }
   override async plan(active:boolean):Promise<void>{
-    this.view.controls={...this.view.controls,plan:active};this.publish();
+    if(this.view.online&&this.view.loaded)this.sampleControls({plan:{active}});
+  }
+  override async permissions():Promise<void>{
+    if(!this.view.online||this.view.sessionId!=='s6')return;
+    this.view.controls={...this.view.controls,permissions:[{value:'read-only',name:'Read only',description:''}]};
+    this.sampleControls({});
+  }
+  override async permission(value:string):Promise<boolean>{
+    if(!this.view.online||this.view.sessionId!=='s6'||!this.view.controls.permissions.some(p=>p.value===value))return false;
+    this.sampleControls({permission:{currentValue:value}});
+    return true;
+  }
+  override async goal(action:string,text=''):Promise<boolean>{
+    if(!this.view.online||this.view.sessionId!=='s6')return false;
+    const goal=this.view.controls.goal;
+    if(action==='create'||action==='edit'){
+      if(!text.trim())return false;
+      this.sampleControls({goal:{objective:text.trim(),phase:action==='edit'?goal?.phase:'active'}});
+    }else{
+      if(!goal||!['pause','resume','complete','clear'].includes(action))return false;
+      const phase=action==='pause'?'paused':action==='resume'?'active':'complete';
+      this.sampleControls({goal:action==='clear'?null:{...goal,phase}});
+    }
+    return true;
+  }
+  override async jobs():Promise<void>{
+    if(this.view.online&&this.view.sessionId==='s4'&&!this.view.controls.jobs.length){
+      this.sampleControls({jobs:[{id:'report',label:'Weekly report',status:'completed',exitCode:0}]});
+    }
+  }
+  override async jobOutput(id:string):Promise<DeskJobOutput|null>{
+    if(!this.view.online||this.view.sessionId!=='s4'||id!=='report')return null;
+    return {text:'Report ready',next:12,running:false,gap:false};
+  }
+  override async team(enabled:boolean):Promise<void>{
+    if(!this.view.online||this.view.sessionId!=='s4')return;
+    const tasks=enabled?[{id:'draft',subject:'Draft report',status:'in_progress',owner:'PANG'},
+      {id:'review',subject:'Review report',status:'pending',blockedBy:['draft']}]:[];
+    this.sampleControls({team:{enabled,tasks}});
   }
   private append(kind:string,text:string):void{
     const session=this.view.sessionId,thread=this.threads.get(session)||[];
-    this.threads.set(session,[...thread,item(thread.length+1,kind,text)]);this.publish();
+    this.threads.set(session,[...thread,itemMessage(thread.length+1,kind,text)]);this.publish();
   }
 }
 

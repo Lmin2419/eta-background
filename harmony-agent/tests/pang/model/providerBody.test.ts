@@ -4,7 +4,7 @@ import { ProfileRepository, ModelProfile } from '../../../entry/src/main/ets/cor
 import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
 import { ProviderEditor } from '../../../entry/src/main/ets/core/foundation/providerEditor';
 import { modelRoute } from '../../../entry/src/main/ets/core/eta/catalogRouting';
-import { parseBody,requestBody,outputOverride,formattedBody } from '../../../entry/src/main/ets/core/pang/model/customBody';
+import { parseBody,requestBody,outputOverride,formattedBody,requestBodySummary } from '../../../entry/src/main/ets/core/pang/model/customBody';
 import { buildChatRequest } from '../../../entry/src/main/ets/core/eta/protocol/openAiChatCompletionsProvider';
 import { buildResponsesRequest } from '../../../entry/src/main/ets/core/eta/protocol/responsesRequestBuilder';
 import { buildAnthropicRequest } from '../../../entry/src/main/ets/core/eta/protocol/anthropicMessagesProvider';
@@ -81,4 +81,67 @@ test('failed profile commit rolls back all fresh chunks and retains original bod
  const first=await repo.save({...provider,customBody:'{"seed":42}'},'',false);const saved=[...f.secure];
  f.rejectWrite();await assert.rejects(repo.save({...first,customBody:JSON.stringify({note:'中'.repeat(1500)})},'',false),/interrupted/);
  assert.deepEqual([...f.secure],saved);assert.equal((await f.start()).repo.document.profiles[0].customBody,first.customBody);
+});
+
+test('one provider can cold-open and replace more than 256 secure records, preserving rollback',async()=>{
+ const f=fixture(),{repo}=await f.start();
+ const models=Array.from({length:24},(_,i)=>'extension-'+i);
+ const modelBodies=models.map((id,i)=>({id,json:JSON.stringify({note:'fixture-note-'+i+'📝'.repeat(3100)})}));
+ const saved=await repo.save({...provider,model:models[0],models,modelBodies},'',false);
+ assert.ok(saved.bodyRefs!.length>256);assert.equal(f.secure.size,saved.bodyRefs!.length);
+ assert.doesNotMatch(f.disk()+f.cache(),/fixture-note-/);
+ const fresh=await f.start();
+ assert.deepEqual(fresh.repo.document.profiles[0].modelBodies,modelBodies);
+ const fewer=modelBodies.slice(0,1);
+ await fresh.repo.save({...saved,modelBodies:fewer},'',false);
+ const prior=Array.from(f.secure.entries());
+ assert.ok(prior.length<20);
+ f.rejectWrite();
+ await assert.rejects(fresh.repo.save({...saved,modelBodies},'',false),/write interrupted/);
+ assert.deepEqual(Array.from(f.secure.entries()),prior);
+ assert.deepEqual((await f.start()).repo.document.profiles[0].modelBodies,fewer);
+});
+
+test('nested JSON and long model names retain request extensions, subject to Android per-body byte validation',async()=>{
+ const f=fixture(),{repo}=await f.start();
+ const id='long-model-'+ 'a'.repeat(280);
+ const json='{"note":'+'['.repeat(85)+'true'+']'.repeat(85)+'}';
+ const modelBodies=[{id,json}];
+ await repo.save({...provider,model:'m',models:['m',id],modelBodies},'',false);
+ assert.deepEqual((await f.start()).repo.document.profiles[0].modelBodies,modelBodies);
+ assert.throws(()=>parseBody(json.replace('true','1e400')),/数值/);
+});
+
+test('reverting a request extension keeps other edits and never restores it to a different origin',async()=>{
+ const f=fixture(),{repo}=await f.start();
+ const saved='{"temperature":0.6}';
+ await repo.save({...provider,customBody:saved},'',false);
+ const {editor}=await f.start();
+ assert.equal(editor.canRevertRequestBody(),false);
+ editor.text('name','Changed label');
+ editor.text('customBody','1');
+ assert.equal(editor.canRevertRequestBody(),true);
+ editor.revertRequestBody();
+ assert.equal(editor.state.draft.name,'Changed label');
+ assert.equal(editor.state.draft.customBody,saved);
+ assert.equal(editor.canRevertRequestBody(),false);
+ editor.text('baseUrl','https://changed.invalid/v1');
+ editor.text('customBody','2');
+ editor.revertRequestBody();
+ assert.equal(editor.state.draft.customBody,'');
+ assert.equal(editor.state.draft.baseUrl,'https://changed.invalid/v1');
+ await editor.flush();
+ assert.doesNotMatch(f.cache(),/temperature/);
+});
+
+test('request-body validation gives the editor field counts and typed reasons, never the input values',()=>{
+ assert.deepEqual(requestBodySummary('{}'),{count:0,thinking:false});
+ assert.deepEqual(requestBodySummary('{"temperature":0,"thinking":false}'),{count:2,thinking:true});
+ for(const [raw,reason] of [['{','json'],['1','object'],['{" ":1}','blank'],['{"input":"private-note"}','protected'],
+   ['{"n":1e400}','number'],[JSON.stringify({note:'中'.repeat(5500)}),'size']]){
+  const issue=requestBodySummary(raw).issue;
+  assert.equal(issue?.kind,reason);
+  assert.equal(issue?.key,reason==='protected'?'input':'');
+  assert.doesNotMatch(issue?.message||'',/private-note/);
+ }
 });

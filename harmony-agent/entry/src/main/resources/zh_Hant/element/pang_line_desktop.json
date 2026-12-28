@@ -673,6 +673,10 @@
       "value": "每%1$s %2$s"
     },
     {
+      "name": "desktop_schedule_rule_workdays",
+      "value": "工作日 %1$s"
+    },
+    {
       "name": "desktop_schedule_run_now",
       "value": "立即執行"
     },

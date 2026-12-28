@@ -1,4 +1,11 @@
 [
+  {"file":"desktop-search.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-schedule-rules.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-schedule-life.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-goals.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-board.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-inspect.json","page":"pages/PangDesktopLinkedPreview"},
+  {"file":"desktop-compose.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-forget.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-schedule-offline.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-controls.json","page":"pages/PangDesktopLinkedPreview"},

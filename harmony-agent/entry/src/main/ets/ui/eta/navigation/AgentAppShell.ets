@@ -1,5 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/app/AgentAppShell.kt, AgentAppRoot.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { browserCompanionPaneWidth } from '../../../core/eta/browser/browserCompanion';
 import { BrowserPanel } from '../../../components/BrowserPanel';
 import { ConversationPanePanel } from '../components/ConversationPanePanel';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
@@ -63,6 +64,7 @@ export struct AgentAppShell {
   private galleryFullOwner:GalleryFullOwner=new GalleryFullOwner();
   private legacyCharacterBack:(()=>boolean)|null=null;
   private attachLegacyCharacterBack(handler:()=>boolean):()=>void{this.legacyCharacterBack=handler;return ()=>{if(this.legacyCharacterBack===handler)this.legacyCharacterBack=null;};}
+  @State private browserWidthVp:number=0;
   @State private widthVp: number = S.Dp0;
   @State private sheetVisible: boolean = false;
   aboutToAppear(): void { this.sync(); }
@@ -93,6 +95,8 @@ export struct AgentAppShell {
   }
   private settingAvailability():PangSettingsAvailability{
     return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,runtimePreferences:!!this.controller?.ports.runtimePreferences,
+      completionReview:!!this.controller?.ports.appearance,
+      defaultEffort:(this.controller?.defaultEffortChoices().efforts.length??0)>1,
       localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction(),harmonyEntries:!!this.harmonyEntryAction(),sourceLink:true,linePages:this.localPanelsReady()};
   }
   private localPanelIdentity():string{
@@ -164,19 +168,32 @@ export struct AgentAppShell {
           onSelectMessages:(token:number,conversationId:string)=>{this.controller?.startMessageSelection(token,conversationId);},
           onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); },localSearch:this.localPanelsReady(),onOpenLocalSearch:()=>{this.controller?.openLocalSearch();} })
         this.error()
-        if(this.state.browserOpen){
-          BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()}).height(this.keyboardVisible?'30%':'44%')
-        }
-        Stack({alignContent:Alignment.Top}) {
-          AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
-          Row({space:S.Dp4}) {
-            PangTaskCapsule({ view: localTasksFor(this.controller, this.state),
-              action:capsuleAction(this.state,localTasksFor(this.controller,this.state)),
-              onAct:(action:CapsuleAction)=>{if(this.controller)void performCapsuleAction(this.controller,action);},
-              onOpen: () => { this.controller?.navigate('tasks'); } })
-            PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
-          }.width('96%').justifyContent(FlexAlign.Center).hitTestBehavior(HitTestMode.Transparent)
-        }.width('100%').layoutWeight(1)
+        // The browser stays mounted when the available width changes on fold.
+        Flex({direction:this.state.browserOpen&&this.browserWidthVp>0?FlexDirection.RowReverse:FlexDirection.Column,
+          alignItems:ItemAlign.Stretch}){
+          if(this.state.browserOpen){
+            Column(){
+              BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()})
+            }.id(this.browserWidthVp>0?'pang-browser-companion':'pang-browser-inline')
+              .width(this.browserWidthVp>0?this.browserWidthVp:'100%')
+              .height(this.browserWidthVp>0?'100%':(this.keyboardVisible?'30%':'44%')).flexShrink(0)
+          }
+          Column(){
+            Stack({alignContent:Alignment.Top}) {
+              AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
+              Row({space:S.Dp4}) {
+                PangTaskCapsule({ view: localTasksFor(this.controller, this.state),
+                  action:capsuleAction(this.state,localTasksFor(this.controller,this.state)),
+                  onAct:(action:CapsuleAction)=>{if(this.controller)void performCapsuleAction(this.controller,action);},
+                  onOpen: () => { this.controller?.navigate('tasks'); } })
+                PangLocalChatNotice({ shell: this.state, controller: this.controller, preview: this.preview })
+              }.width('96%').justifyContent(FlexAlign.Center).hitTestBehavior(HitTestMode.Transparent)
+            }.width('100%').layoutWeight(1)
+          }.flexBasis(0).flexGrow(1)
+        }.width('100%').layoutWeight(1).onAreaChange((_before:Area,current:Area)=>{
+          const pane=browserCompanionPaneWidth(Number(current.width));
+          if(this.browserWidthVp!==pane)this.browserWidthVp=pane;
+        })
       }.width('100%').height('100%').backgroundColor($r('app.color.miuix_background')).enabled(!this.state.chat.messageSelection.previewOpen)
       if(this.state.chat.messageSelection.previewOpen){
         ChatLongImagePreviewPage({conversationId:this.state.chat.messageSelection.conversationId,session:this.state.chat.messageSelection.session,controller:this.controller,

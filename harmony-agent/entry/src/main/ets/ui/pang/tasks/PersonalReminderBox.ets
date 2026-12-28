@@ -12,15 +12,16 @@ export struct PersonalReminderBox{
   @State private when:string=dateLabel(Date.now()+3600000);
   @State private expanded:boolean=false;
   @State private busy:boolean=false;
-  @State private error:ResourceStr='';
+  @State private listLoaded:boolean=false;
+  onWarning:(message:ResourceStr)=>void=()=>{};
   @State private confirming:boolean=false;
   @State private removing:boolean=false;
   @State private pending:PersonalReminder={id:-1,title:'',when:0};
   aboutToAppear():void{void this.refresh();}
   private async read():Promise<void>{
-    this.error='';
-    try{this.items=await this.service?.list()||[];}
-    catch(_){this.error=$r('app.string.port_reminder_read');}
+    this.onWarning('');
+    try{this.items=await this.service?.list()||[];this.listLoaded=true;}
+    catch(_){this.listLoaded=false;this.onWarning($r('app.string.port_reminder_read'));}
   }
   private async refresh():Promise<void>{
     if(this.busy)return;
@@ -29,7 +30,7 @@ export struct PersonalReminderBox{
     finally{this.busy=false;}
   }
   private edit(expanded:boolean):void{
-    this.title='';this.when=dateLabel(Date.now()+3600000);this.error='';this.expanded=expanded;
+    this.title='';this.when=dateLabel(Date.now()+3600000);this.onWarning('');this.expanded=expanded;
   }
   private failure(cause:Error):ResourceStr{
     if(cause instanceof ReminderError){
@@ -44,12 +45,12 @@ export struct PersonalReminderBox{
   }
   private review(row?:PersonalReminder):void{
     if(!this.service||this.busy||this.confirming)return;
-    this.error='';
+    this.onWarning('');
     try{
       this.pending=row||this.service.prepare(this.title,this.when);
       this.removing=!!row;
       this.confirming=true;
-    }catch(e){this.error=this.failure(e as Error);}
+    }catch(e){this.onWarning(this.failure(e as Error));}
   }
   private async commit():Promise<void>{
     if(!this.service||this.busy||!this.confirming)return;
@@ -58,10 +59,11 @@ export struct PersonalReminderBox{
       if(this.removing)await this.service.cancel(this.pending);
       else{
         await this.service.create(this.pending.title,dateLabel(this.pending.when));
+        this.listLoaded=false;
         this.edit(false);
       }
       await this.read();
-    }catch(e){this.error=this.removing?$r('app.string.port_reminder_retry'):this.failure(e as Error);}
+    }catch(e){this.onWarning(this.removing?$r('app.string.port_reminder_retry'):this.failure(e as Error));}
     finally{this.confirming=false;this.busy=false;}
   }
   @Builder private confirmation(){
@@ -93,11 +95,11 @@ export struct PersonalReminderBox{
     TextInput({text:this.title,placeholder:$r('app.string.port_reminder_text')})
       .id('reminder-title').accessibilityText($r('app.string.port_reminder_text')).constraintSize({minHeight:G.MinTouchTarget})
       .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).borderRadius(R.Sm)
-      .onChange((v:string)=>{this.title=v;this.error='';})
+      .onChange((v:string)=>{this.title=v;this.onWarning('');})
     TextInput({text:this.when,placeholder:'YYYY-MM-DD HH:mm'})
       .id('reminder-time').accessibilityText($r('app.string.pang_reminder_time')).constraintSize({minHeight:G.MinTouchTarget})
       .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary')).borderRadius(R.Sm)
-      .onChange((v:string)=>{this.when=v;this.error='';})
+      .onChange((v:string)=>{this.when=v;this.onWarning('');})
     Text($r('app.string.port_reminder_privacy'))
       .fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
     Button($r('app.string.port_reminder_set')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
@@ -108,19 +110,18 @@ export struct PersonalReminderBox{
     Column({space:G.Sm}){
       Row(){
         Text($r('app.string.port_reminders')).layoutWeight(1).fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
-        Button($r('app.string.port_refresh')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary')).backgroundColor(Color.Transparent)
-          .constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget}).id('reminder-refresh')
-          .accessibilityText($r('app.string.pang_reminder_refresh')).enabled(!this.busy).onClick(()=>{void this.refresh();})
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_refresh')).width(G.Xxl).height(G.Xxl).fillColor($r('app.color.pang_text_primary')).accessibilityLevel('no')
+        }.width(G.MinTouchTarget).height(G.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
+          .id('reminder-refresh').accessibilityText($r('app.string.pang_reminder_refresh')).enabled(!this.busy)
+          .onClick(()=>{void this.refresh();})
         Button(this.expanded?$r('app.string.action_cancel'):$r('app.string.port_add')).fontColor($r('app.color.pang_text_primary'))
           .backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:G.MinTouchTarget,minWidth:G.MinTouchTarget})
           .fontSize(T.Subhead).id('reminder-new').accessibilityText(this.expanded?$r('app.string.action_cancel'):$r('app.string.port_reminder_create'))
           .enabled(!this.busy).onClick(()=>this.edit(!this.expanded))
       }.width('100%')
       if(this.expanded){this.editor()}
-      if(this.error!==''){
-        Text(this.error).id('reminder-error').fontSize(T.Subhead).fontColor($r('app.color.miuix_error')).width('100%')
-      }
-      if(!this.items.length&&this.error===''&&!this.expanded&&!this.busy){
+      if(!this.items.length&&this.listLoaded&&!this.expanded){
         Text($r('app.string.port_reminders_empty')).id('reminder-empty').fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
       }
       ForEach(this.items,(row:PersonalReminder)=>{this.item(row)},(row:PersonalReminder)=>renderKey(String(row.id),row))

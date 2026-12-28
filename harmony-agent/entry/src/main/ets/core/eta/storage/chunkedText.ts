@@ -4,18 +4,43 @@
 import { ConversationDao } from './conversationDao';
 export const CHUNK_CHARS = 16_384;
 export const REFERENCE_PREFIX = '@eta:chunks:v1:';
-export async function storeText(dao: ConversationDao, table: string, owner: string, field: string, text: string): Promise<string> {
-  await dao.deleteTextChunks(table, owner, field);
-  if (text.length <= CHUNK_CHARS && !text.startsWith(REFERENCE_PREFIX)) return text;
-  let count = 0;
-  for (let offset = 0; offset < text.length;) {
-    let end = Math.min(offset + CHUNK_CHARS, text.length);
-    const code = text.charCodeAt(end - 1);
-    if (end < text.length && code >= 0xd800 && code <= 0xdbff) end--;
+function chunkEnd(text: string, offset: number): number {
+  const end = Math.min(offset + CHUNK_CHARS, text.length);
+  const code = text.charCodeAt(end - 1);
+  return end < text.length && code >= 0xd800 && code <= 0xdbff ? end - 1 : end;
+}
+async function writeChunks(dao: ConversationDao, table: string, owner: string, field: string,
+  text: string, offset: number, count: number): Promise<string> {
+  while (offset < text.length) {
+    const end = chunkEnd(text, offset);
     await dao.putTextChunk({ ownerTable: table, ownerId: owner, field, chunkIndex: count++, content: text.slice(offset, end) });
     offset = end;
   }
   return `${REFERENCE_PREFIX}${count}:${text.length}`;
+}
+export async function storeText(dao: ConversationDao, table: string, owner: string, field: string, text: string): Promise<string> {
+  await dao.deleteTextChunks(table, owner, field);
+  if (text.length <= CHUNK_CHARS && !text.startsWith(REFERENCE_PREFIX)) return text;
+  return writeChunks(dao, table, owner, field, text, 0, 0);
+}
+
+/** Only a live append may keep committed chunks. Recompute boundaries from
+ * the previous string since a surrogate pair can shorten any chunk by one.
+ * The partially filled last chunk is overwritten in the same transaction. */
+export async function extendMessageText(dao: ConversationDao, owner: string, previous: string, text: string,
+  reference: string, count: number): Promise<string | null> {
+  if (previous.length <= CHUNK_CHARS || text.length <= previous.length || !text.startsWith(previous)) return null;
+  let offset = 0, index = 0;
+  while (offset + CHUNK_CHARS < previous.length) {
+    offset = chunkEnd(previous, offset);
+    index++;
+  }
+  if (index + 1 !== count || reference !== `${REFERENCE_PREFIX}${count}:${previous.length}`) return null;
+  if (chunkEnd(text, offset) === previous.length) {
+    offset = previous.length;
+    index++;
+  }
+  return writeChunks(dao, 'conversation_messages', owner, 'content', text, offset, index);
 }
 /** Constant-sized source buffer; callers may retain only their own required result. */
 export class TextReader {

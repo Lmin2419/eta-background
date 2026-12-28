@@ -145,6 +145,26 @@
       "value": "服务端目录超过单服务器 2048 个工具上限，剩余工具未导入。"
     },
     {
+      "name": "skill_package_preview",
+      "value": "预览技能包"
+    },
+    {
+      "name": "skill_transfer_failed",
+      "value": "未能导出此技能。"
+    },
+    {
+      "name": "skill_transfer_link",
+      "value": "分享链接"
+    },
+    {
+      "name": "skill_transfer_paste",
+      "value": "粘贴技能链接"
+    },
+    {
+      "name": "skill_transfer_share",
+      "value": "分享技能"
+    },
+    {
       "name": "subagent_default_model",
       "value": "默认模型"
     },

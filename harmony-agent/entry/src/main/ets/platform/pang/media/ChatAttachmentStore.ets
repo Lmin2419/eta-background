@@ -13,7 +13,7 @@ import { readOffice,OfficeCodec } from '../../../core/pang/media/officeReader';
 import { readDelimited,readTextLines,DocumentQuery } from '../../../core/pang/media/tableReader';
 import { util } from '@kit.ArkTS';
 import { AttachmentKind, AttachmentPage, AttachmentShelf, AttachmentUnavailableError, MAX_DOCUMENT_BYTES } from '../../../core/pang/media/chatAttachments';
-import { discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
+import { AttachmentCleanupError, discardAttachmentBatch, stageAttachmentSelection } from '../../../core/pang/media/attachmentBatch';
 import { attachmentExt, attachmentAlias, attachmentKey, isChatImage, isTextDocument, MAX_IMAGES } from '../../../core/pang/media/attachmentKeys';
 
 async function encodePhoto(path:string,budget:number):Promise<string>{
@@ -30,8 +30,11 @@ async function encodePhoto(path:string,budget:number):Promise<string>{
         const packer=image.createImagePacker();
         try{
           const bytes=await packer.packToData(pixels,{format:'image/jpeg',quality:quality});
-          if(bytes.byteLength<=budget)return 'data:image/jpeg;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
-        }finally{await packer.release();}
+          if(bytes.byteLength<=budget){
+            return 'data:image/jpeg;base64,'+await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
+          }
+        }catch(_){throw Error('图片编码失败');}
+        finally{await packer.release();}
       }
       throw Error('图片过大，请缩小后再试');
     }finally{await pixels.release();}
@@ -42,30 +45,32 @@ async function encodePhoto(path:string,budget:number):Promise<string>{
  * The input URI is never a filename, a stored message field or a model argument. */
 async function copySelection(uri:string,path:string):Promise<void>{
   if(!uri.startsWith('file://'))throw Error('附件不可用');
-  const file=await fs.open(uri,fs.OpenMode.READ_ONLY);
   try{
-    const stat=await fs.stat(file.fd);
-    if(!stat.isFile()||stat.size<0||stat.size>MAX_DOCUMENT_BYTES)throw Error('请选择不超过 50 MB 的文件');
-    const target=await fs.open(path,fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
+    const file=await fs.open(uri,fs.OpenMode.READ_ONLY);
     try{
-      let copied=0;
-      const buffer=new ArrayBuffer(256*1024);
-      while(true){
-        const count=await fs.read(file.fd,buffer);
-        if(!count)break;
-        copied+=count;
-        if(copied>MAX_DOCUMENT_BYTES)throw Error('文件超过 50 MB');
-        let written=0;
-        while(written<count){
-          const n=await fs.write(target.fd,buffer.slice(written,count));
-          if(n<=0)throw Error('附件写入失败');
-          written+=n;
+      const stat=await fs.stat(file.fd);
+      if(!stat.isFile()||stat.size<0||stat.size>MAX_DOCUMENT_BYTES)throw Error('请选择不超过 50 MB 的文件');
+      const target=await fs.open(path,fs.OpenMode.WRITE_ONLY|fs.OpenMode.CREATE|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
+      try{
+        let copied=0;
+        const buffer=new ArrayBuffer(256*1024);
+        while(true){
+          const count=await fs.read(file.fd,buffer);
+          if(!count)break;
+          copied+=count;
+          if(copied>MAX_DOCUMENT_BYTES)throw Error('文件超过 50 MB');
+          let written=0;
+          while(written<count){
+            const n=await fs.write(target.fd,buffer.slice(written,count));
+            if(n<=0)throw Error('附件写入失败');
+            written+=n;
+          }
         }
-      }
-      if(copied!==stat.size)throw Error('附件已变化，请重新选择');
-      await fs.fsync(target.fd);
-    }finally{await fs.close(target);}
-  }finally{await fs.close(file);}
+        if(copied!==stat.size)throw Error('附件已变化，请重新选择');
+        await fs.fsync(target.fd);
+      }finally{await fs.close(target);}
+    }finally{await fs.close(file);}
+  }catch(_){throw Error('附件复制失败，请检查文件和可用空间');}
 }
 
 export class DocumentCodec implements OfficeCodec {
@@ -74,30 +79,35 @@ export class DocumentCodec implements OfficeCodec {
     return util.TextDecoder.create(encoding,{fatal:true}).decodeToString(bytes);
   }
   async inflateRaw(bytes:Uint8Array,size:number):Promise<Uint8Array>{
-    const zip=await zlib.createZip();
-    const buffer=new ArrayBuffer(size+1);
-    const stream:zlib.ZStream={nextIn:bytes.buffer,availableIn:bytes.length,nextOut:buffer,availableOut:buffer.byteLength};
-    if(await zip.inflateInit2(stream,-15)!==zlib.ReturnStatus.OK)throw Error('文档解压失败');
     try{
-      const status=await zip.inflate(stream,zlib.CompressFlushMode.FINISH);
-      if(status!==zlib.ReturnStatus.STREAM_END||stream.totalOut!==size||stream.totalIn!==bytes.length)throw Error('文档大小不符');
-      return new Uint8Array(buffer,0,size);
-    }finally{await zip.inflateEnd(stream);}
+      const zip=await zlib.createZip();
+      const buffer=new ArrayBuffer(size+1);
+      const stream:zlib.ZStream={nextIn:bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.slice().buffer,availableIn:bytes.length,nextOut:buffer,availableOut:buffer.byteLength};
+      if(await zip.inflateInit2(stream,-15)!==zlib.ReturnStatus.OK)throw Error('文档解压失败');
+      try{
+        const status=await zip.inflate(stream,zlib.CompressFlushMode.FINISH);
+        if(status!==zlib.ReturnStatus.STREAM_END||stream.totalOut!==size||stream.totalIn!==bytes.length)throw Error('文档大小不符');
+        return new Uint8Array(buffer,0,size);
+      }finally{await zip.inflateEnd(stream);}
+    }catch(_){throw Error('文档解压失败');}
   }
 }
 async function documentBytes(path:string,size:number):Promise<Uint8Array>{
   if(size<=0||size>MAX_DOCUMENT_BYTES)throw Error('文档大小无效');
-  const file=await fs.open(path,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
   try{
-    const result=new Uint8Array(size),chunk=new ArrayBuffer(Math.min(size,256*1024));
-    let offset=0;
-    while(offset<size){
-      const count=await fs.read(file.fd,chunk);
-      if(!count||offset+count>size)throw Error('文档读取失败');
-      result.set(new Uint8Array(chunk,0,count),offset);offset+=count;
-    }
-    return result;
-  }finally{await fs.close(file);}
+    const file=await fs.open(path,fs.OpenMode.READ_ONLY|fs.OpenMode.NOFOLLOW);
+    try{
+      const result=new Uint8Array(size),chunk=new ArrayBuffer(Math.min(size,256*1024));
+      let offset=0;
+      while(offset<size){
+        const count=await fs.read(file.fd,chunk);
+        if(!count||offset+count>size)throw Error('文档读取失败');
+        result.set(new Uint8Array(chunk,0,count),offset);offset+=count;
+      }
+      if(await fs.read(file.fd,chunk)!==0)throw Error('附件已变化，请重新选择');
+      return result;
+    }finally{await fs.close(file);}
+  }catch(_){throw Error('文档读取失败');}
 }
 
 export class ChatAttachmentStore implements AttachmentShelf {
@@ -110,31 +120,33 @@ export class ChatAttachmentStore implements AttachmentShelf {
   private path(owner:string,key:string):string{return this.root(owner)+'/'+attachmentAlias(key);}
   thumbnail(owner:string,key:string):string{return fileUri.getUriFromPath(this.path(owner,key));}
   private async selectedUris(kind:AttachmentKind,capture:string):Promise<string[]>{
-    if(kind==='file'){
-      const options=new picker.DocumentSelectOptions();
-      // DocumentSelectOptions defaults to unlimited on our API 23+ targets.
-      return new picker.DocumentViewPicker(this.context).select(options);
-    }
-    if(kind==='image'){
-      const options=new photoAccessHelper.PhotoSelectOptions();
-      options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
-      options.maxSelectNumber=MAX_IMAGES;
-      return (await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris;
-    }
-    const target=fileUri.getUriFromPath(capture);
-    const file=await fs.open(capture,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
-    await fs.close(file);
-    const profile:cameraPicker.PickerProfile={cameraPosition:camera.CameraPosition.CAMERA_POSITION_BACK,saveUri:target};
-    const result=await cameraPicker.pick(this.context,[cameraPicker.PickerMediaType.PHOTO],profile);
-    if(result.resultCode!==0)return [];
-    if(result.resultUri!==target)throw Error('拍照失败');
-    return [target];
+    try{
+      if(kind==='file'){
+        const options=new picker.DocumentSelectOptions();
+        // DocumentSelectOptions defaults to unlimited on our API 23+ targets.
+        return await new picker.DocumentViewPicker(this.context).select(options);
+      }
+      if(kind==='image')return this.choosePhotos(MAX_IMAGES);
+      const target=fileUri.getUriFromPath(capture);
+      const file=await fs.open(capture,fs.OpenMode.CREATE|fs.OpenMode.WRITE_ONLY|fs.OpenMode.NOFOLLOW|fs.OpenMode.TRUNC);
+      await fs.close(file);
+      const profile:cameraPicker.PickerProfile={cameraPosition:camera.CameraPosition.CAMERA_POSITION_BACK,saveUri:target};
+      const result=await cameraPicker.pick(this.context,[cameraPicker.PickerMediaType.PHOTO],profile);
+      if(result.resultCode!==0)return [];
+      if(result.resultUri!==target)throw Error('拍照失败');
+      return [target];
+    }catch(_){throw Error('附件选择失败，请重新选择');}
   }
-  async portrait(owner:string):Promise<string>{
+  private async choosePhotos(max:number):Promise<string[]>{
     const options=new photoAccessHelper.PhotoSelectOptions();
     options.MIMEType=photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
-    options.maxSelectNumber=1;
-    const uris=(await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris;
+    options.maxSelectNumber=max;
+    try{
+      return (await new photoAccessHelper.PhotoViewPicker().select(options)).photoUris;
+    }catch(_){throw Error('图片选择失败，请重新选择');}
+  }
+  async portrait(owner:string):Promise<string>{
+    const uris=await this.choosePhotos(1);
     if(!uris.length)return '';
     const selected:ShareFile={uri:uris[0],image:true};
     const keys=await this.copyFiles(owner,[selected],false);
@@ -198,6 +210,8 @@ export class ChatAttachmentStore implements AttachmentShelf {
   }
   async remove(owner:string,key:string):Promise<void>{
     const path=this.path(owner,key);
-    if(await fs.access(path))await fs.unlink(path);
+    try{
+      if(await fs.access(path))await fs.unlink(path);
+    }catch(_){throw new AttachmentCleanupError();}
   }
 }

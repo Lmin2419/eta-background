@@ -3,6 +3,7 @@
 import { ReasoningEffort, REASONING_EFFORTS } from './protocol/providerTypes';
 export interface RuntimePreferences {
   thinkingEnabled:boolean;
+  defaultEffort?:ReasoningEffort;
   autoCompactionEnabled:boolean;
   backgroundCompaction?:boolean;
   compactionModel?:string;
@@ -18,6 +19,7 @@ export interface RuntimePreferencesStorage { read(): Promise<string>; write(raw:
 
 function validated(value:RuntimePreferences):RuntimePreferences {
   if(!value||typeof value.thinkingEnabled!=='boolean'||typeof value.autoCompactionEnabled!=='boolean'||
+    (value.defaultEffort!==undefined&&!REASONING_EFFORTS.includes(value.defaultEffort))||
     (value.backgroundCompaction!==undefined&&typeof value.backgroundCompaction!=='boolean')||
     (value.compactionModel!==undefined&&(typeof value.compactionModel!=='string'||value.compactionModel.length>385))||
     (value.compactionEffort!=null&&!REASONING_EFFORTS.includes(value.compactionEffort))||
@@ -27,6 +29,7 @@ function validated(value:RuntimePreferences):RuntimePreferences {
     (value.titleModel!==undefined&&(typeof value.titleModel!=='string'||value.titleModel.length>385))||
     (value.titleEffort!=null&&!REASONING_EFFORTS.includes(value.titleEffort)))throw Error('运行偏好无效，原文件已保留');
   const result:RuntimePreferences={thinkingEnabled:value.thinkingEnabled,autoCompactionEnabled:value.autoCompactionEnabled};
+  if(value.defaultEffort!==undefined)result.defaultEffort=value.defaultEffort;
   if(value.backgroundCompaction!==undefined)result.backgroundCompaction=value.backgroundCompaction;
   if(value.compactionModel!==undefined)result.compactionModel=value.compactionModel;
   if(value.compactionEffort!==undefined)result.compactionEffort=value.compactionEffort;

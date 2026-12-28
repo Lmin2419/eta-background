@@ -98,5 +98,21 @@
   {
     "file": "model48-catalog-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model48-usage-history-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model48-custom-body-in-app.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model48-default-effort-in-app.json",
+    "page": "pages/PangModelPickerProductPreview"
+  },
+  {
+    "file": "model48-completion-review-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

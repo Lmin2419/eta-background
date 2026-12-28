@@ -1,10 +1,11 @@
 // Ported page entry from app/src/main/kotlin/io/github/mangi/eta/ui/screens/backup/DataBackupScreen.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { BackupIssue, BackupPlan, prepareAndroidBackup, SkipKind } from '../../../core/pang/data/androidBackup';
+import { BackupIssue, BackupPlan, discardBackupPreview, prepareAndroidBackup, SkipKind } from '../../../core/pang/data/androidBackup';
 import { BODY_FAILURE, OVERRIDE_FAILURE } from '../../../core/pang/data/androidModelFields';
 import { backupFailure } from '../../../core/pang/data/backupFailure';
 import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
 import { BackupInventory } from '../../../core/import/backupInventory';
+import { EtaComponentSizes as D } from '../../../core/eta/tokens';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { PangSpacing as S, PangShapes as R } from '../../../core/eta/pangTokens';
@@ -28,12 +29,21 @@ export struct DataBackupScreen {
   @State private working:boolean=false;
   @State private preview:BackupInventory|null=null;
   @State private skipped:BackupIssue[]=[];
-  @State private notice:ResourceStr='';
+  @State @Watch('noticeChanged') private notice:ResourceStr='';
+  private noticeTimer:number=-1;
   private bytes:Uint8Array|null=null;
   private plan:BackupPlan|null=null;
   private epoch:number=0;
   private childCanLeave:(()=>boolean)|null=null;
   private mounted:boolean=false;
+  private noticeChanged():void{
+    clearTimeout(this.noticeTimer);
+    if(this.notice!==''&&this.section==='home'){
+      this.noticeTimer=setTimeout(()=>{
+        if(this.mounted&&this.section==='home')this.notice='';
+      },4000);
+    }
+  }
   private active():boolean {
     const stack=this.controller?.navigation.linePages.snapshot();
     if(!this.mounted||!stack||stack.length===0)return false;
@@ -45,6 +55,7 @@ export struct DataBackupScreen {
   }
   aboutToDisappear():void{
     if(this.active())this.controller?.navigation.linePages.onBack(null);
+    clearTimeout(this.noticeTimer);
     this.mounted=false;this.reset();this.childCanLeave=null;this.section='home';
   }
   private consumeChildBack():boolean{
@@ -73,10 +84,14 @@ export struct DataBackupScreen {
     return ()=>{if(this.childCanLeave===check)this.childCanLeave=null;};
   }
   private reset():void{
-    this.epoch++;this.bytes?.fill(0);this.bytes=null;this.preview=null;
-    this.plan?.secrets.clear();
-    if(this.plan?.files)void this.plan.files.discard().catch(()=>{});
+    const epoch=++this.epoch,plan=this.plan;
+    this.bytes?.fill(0);this.bytes=null;this.preview=null;
     this.plan=null;this.skipped=[];this.password='';this.repeat='';this.notice='';
+    if(plan)void discardBackupPreview(plan).catch(()=>{
+      if(this.epoch===epoch&&this.active()&&this.section==='home'){
+        this.notice=$r('app.string.pang_backup_cancel_cleanup_failed');
+      }
+    });
   }
   private failure(error:Error):Resource{
     if(error?.message===BODY_FAILURE)return $r('app.string.pang_backup_body_invalid');
@@ -89,6 +104,8 @@ export struct DataBackupScreen {
       case 'size':return $r('app.string.pang_backup_oversize');
       case 'read':return $r('app.string.data_backup_file_open_failed');
       case 'write':return $r('app.string.pang_backup_write_failed');
+      case 'image':return $r('app.string.pang_backup_image_failed');
+      case 'collision':return $r('app.string.pang_backup_attachment_exists');
       case 'verify':return $r('app.string.pang_backup_verify_failed');
       case 'cleanup':return $r('app.string.pang_backup_cleanup_failed');
       case 'busy':return $r('app.string.pang_backup_busy');
@@ -114,7 +131,7 @@ export struct DataBackupScreen {
       else throw Error('BACKUP_UNAVAILABLE');
       bytes.fill(0);this.bytes=null;
       if(epoch!==this.epoch||!this.active()){
-        plan.secrets.clear();await plan.files?.discard();return;
+        await discardBackupPreview(plan);return;
       }
       this.password='';
       this.plan=plan;this.skipped=plan.skipped||[];this.preview=plan.inventory;this.section='confirm';
@@ -313,14 +330,32 @@ export struct DataBackupScreen {
       hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_chat'));},
       summary:$r('app.string.pang_import_row_summary'),isEnabled:this.canOpen('import'),onAction:()=>this.open('import')})
   }
+  // EtaToast.kt uses an elevated capsule on top of the existing page. Keep
+  // the action rows mounted during I/O and let canOpen disable each one.
+  @Builder private result(){
+    if(this.working||(this.notice!==''&&!this.passwordVisible())){
+      Column(){
+        Stack({alignContent:Alignment.Start}){
+          if(this.working){
+            LoadingProgress().width(D.Dp16).height(D.Dp16).color($r('app.color.pang_accent')).accessibilityLevel('no')
+          }else{
+            Image($r('app.media.pang_paw')).width(D.Dp16).height(D.Dp16).objectFit(ImageFit.Contain).accessibilityLevel('no')
+          }
+          Text(this.working?$r('app.string.data_backup_working'):this.notice).fontSize(T.Subhead)
+            .fontColor($r('app.color.pang_text_primary')).padding({left:D.Dp26})
+        }.id('pang-backup-result').constraintSize({minHeight:D.Dp44,maxWidth:'100%'})
+          .padding({left:D.Dp14,right:D.Dp16,top:D.Dp10,bottom:D.Dp10}).borderRadius(R.Xl)
+          .backgroundColor($r('app.color.pang_surface_raised')).shadow({radius:S.Sm,color:$r('app.color.eta_input_shadow')})
+      }.width('100%').constraintSize({maxWidth:S.ConversationMaxWidth}).padding({left:S.Lg,right:S.Lg,top:S.Sm})
+        .hitTestBehavior(HitTestMode.None)
+        .transition(TransitionEffect.asymmetric(
+          TransitionEffect.opacity(0).combine(TransitionEffect.translate({y:'-100%'})).animation({duration:300,curve:Curve.FastOutSlowIn}),
+          TransitionEffect.opacity(0).combine(TransitionEffect.translate({y:'-100%'})).animation({duration:200,curve:Curve.FastOutSlowIn})))
+    }
+  }
   @Builder private content(){
     Column(){
-      if(this.notice!==''&&!this.passwordVisible()){
-        Text(this.notice).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding(S.Lg)
-      }
-      if(this.working){
-        Text($r('app.string.data_backup_working')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding(S.Lg)
-      }else if(this.section==='home'||this.passwordVisible()){
+      if(this.working||this.section==='home'||this.passwordVisible()){
         EtaPreferenceGroup({content:()=>{this.warning();}})
         EtaPreferenceGroupTitle({title:$r('app.string.data_backup_actions')})
         EtaPreferenceGroup({content:()=>{this.rows();}})
@@ -342,7 +377,8 @@ export struct DataBackupScreen {
         attachCanLeave:(check:()=>boolean)=>this.attachImportBack(check)})
     }else{
       MiuixScaffoldPage({title:$r('app.string.data_backup_title'),alignContentTop:true,blurEnabled:this.state.appearance.blurEnabled,
-        progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.content();},onBack:()=>this.back()})
+        progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.content();},
+        overlayContent:()=>{this.result();},onBack:()=>this.back()})
         .bindSheet(this.passwordVisible(),this.passwordBody,{
           height:SheetSize.FIT_CONTENT,showClose:false,title:()=>this.passwordHeading(),
           backgroundColor:$r('app.color.miuix_surface'),keyboardAvoidMode:SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL,

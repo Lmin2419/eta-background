@@ -119,6 +119,18 @@
     {
       "name": "pang_backup_busy",
       "value": "Wait for the current task to finish before restoring."
+    },
+    {
+      "name": "pang_backup_cancel_cleanup_failed",
+      "value": "Restore canceled. Your records are unchanged. Some temporary images remain in the app cache."
+    },
+    {
+      "name": "pang_backup_image_failed",
+      "value": "Could not read or convert an image. No backup was created. Check chat attachments and character portraits and try again."
+    },
+    {
+      "name": "pang_backup_attachment_exists",
+      "value": "An attachment already exists. The original was left intact. Select the backup again and retry."
     }
   ]
 }

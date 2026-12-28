@@ -36,8 +36,8 @@ import { BackupPort, BackupPlan } from '../pang/data/androidBackup';
 import { DraftRepository } from '../drafts';
 import { ProfileRepository, ModelProfile, modelCatalog } from '../profiles';
 import { HttpTransport } from '../model';
-import { foundationReasoningChoices } from '../eta/foundationReasoningConfig';
-import { ReasoningEffort } from '../eta/protocol/providerTypes';
+import { foundationReasoningChoices, foundationReasoningConfig } from '../eta/foundationReasoningConfig';
+import { ReasoningEffort, REASONING_EFFORTS } from '../eta/protocol/providerTypes';
 import { FoundationChatRuntime } from './chatRuntime';
 import { ProviderEditor, ProviderEditorState } from './providerEditor';
 import { EtaShellNavigation, Screen, Sheet, PangLocalPanel } from '../eta/etaShellNavigation';
@@ -181,14 +181,15 @@ export class FoundationController {
   private messageCache = new Map<string,AgentChatMessageUi[]>();
   // Snapshotting on every token, scroll and draft change must not clone the
   // complete conversation each time. This copy never backs an edit or retry.
-  private projectedChat?:{id:string;revision:number;value:Conversation|undefined;ordinary:boolean};
+  private projectedChat?:{id:string;revision:number;value:Conversation|undefined;ordinary:boolean;read:()=>Conversation|undefined};
   private projectedSteps?:{revision:number;id:string;start:number;value:ReturnType<typeof chatToolSteps>};
   private currentChat(){
     const chats=this.ports.chats,id=chats.selectedId,revision=chats.contentRevision;
     const cached=this.projectedChat;
     if(cached&&cached.id===id&&cached.revision===revision)return cached;
-    const value=chats.get(id,true);
-    this.projectedChat={id,revision,value,ordinary:ordinaryFailedRetryHistory(value,id)};
+    const read=cached?.id===id?cached.read:chats.createChatView(id);
+    const value=read();
+    this.projectedChat={id,revision,value,read,ordinary:ordinaryFailedRetryHistory(value,id)};
     return this.projectedChat;
   }
   private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
@@ -221,7 +222,10 @@ export class FoundationController {
     this.memory=ports.memory?new AgentMemoryUiStore(ports.memory,()=>this.changed()):undefined;
     this.editor = new ProviderEditor(ports.profiles, ports.drafts, () => ports.transport(), () => this.changed());
     this.community=ports.communityCatalog?new CommunityCatalogStore(ports.communityCatalog,async draft=>(await ports.profiles.save(draft,'',false)).id,()=>this.changed()):undefined;
-    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>ports.runtimePreferences?.snapshot()||defaultRuntimePreferences(),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
+    this.runtime = new FoundationChatRuntime(ports.chats, ports.profiles, () => ports.transport(), () => ports.uuid(), () => this.changed(), ports.diagnostics,ports.elapsed, (id,stopped,saved)=>this.runSettled(id,stopped,saved),()=>({
+      ...(ports.runtimePreferences?.snapshot()||defaultRuntimePreferences()),
+      completionReview:ports.appearance?.snapshot().completionReviewEnabled??true
+    }),(id)=>ports.chatTools?.(id),(id,run)=>this.takeSupplement(id,run),async id=>{
       if(!ports.localRoles||(ports.memory&&!await ports.memory.isEnabled()))return '';
       return (await ports.localRoles.notes()).memories.find(m=>m.characterId===id)?.memoryMd||'';
     },()=>[ports.activeSkills?.guidance(),ports.userSkills?.guidance()].filter(Boolean).join('\n\n'),ports.subagents,
@@ -1046,6 +1050,24 @@ export class FoundationController {
         });
       }catch(_){throw Error('模型不可用，请重新选择');}
       this.navigation.sheet='none';this.pickerSession.cancel();
+    });
+  }
+  defaultEffortChoices():{efforts:ReasoningEffort[];index:number}{
+    const document=this.ports.profiles.document;
+    const profile=document.profiles.find(p=>p.id===document.selectedId);
+    const prefs=this.ports.runtimePreferences;
+    if(!prefs||!profile||profile.isEnabled===false)return {efforts:[],index:-1};
+    // Reasoning.kt selectableEfforts puts OFF before DEFAULT in Settings.
+    const encodable=foundationReasoningChoices(profile,profile.model);
+    const efforts=REASONING_EFFORTS.filter(e=>encodable.includes(e));
+    const effective=foundationReasoningConfig(profile,profile.model,prefs.snapshot()).reasoningEffort;
+    return {efforts,index:efforts.length?Math.max(0,efforts.findIndex(e=>e===effective)):-1};
+  }
+  async setDefaultEffort(effort:ReasoningEffort):Promise<boolean>{
+    return this.action(async()=>{
+      const prefs=this.ports.runtimePreferences;
+      if(!prefs||!this.defaultEffortChoices().efforts.includes(effort))throw Error('当前模型不支持该思考深度');
+      await prefs.update({thinkingEnabled:effort!=='off',defaultEffort:effort});
     });
   }
   reasoningChoices(id=this.ports.chats.selectedId):{efforts:ReasoningEffort[];override:ReasoningEffort|null;locked:boolean}{
