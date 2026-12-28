@@ -89,6 +89,11 @@ class Table(Smoke):
         self.main_frame("stopped")
         self.record("network after: " + self.network())
         self.record("displays: " + str(len(re.findall(r"mDisplayId=", self.shell("dumpsys", "display")))))
+        # 游戏自己的牌局记录：拿来逐手核对手数和手牌。
+        logs = self.shell("sh", "-c", f"find /data/data/{GAME} /data/local/tmp -name '*.pdb' 2>/dev/null || true").split()
+        for i, path in enumerate(logs):
+            (self.out / f"game{i}.pdb").write_bytes(self.adb("exec-out", "cat", path))
+        self.record(f"game logs: {len(logs)}")
         self.record_events()
         check("allow" in self.network(), "the network was not restored")
         check(hands > 0, "no hand was played")
