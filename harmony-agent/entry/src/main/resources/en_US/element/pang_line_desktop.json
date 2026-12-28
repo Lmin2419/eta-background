@@ -673,6 +673,10 @@
       "value": "%1$s %2$s"
     },
     {
+      "name": "desktop_schedule_rule_workdays",
+      "value": "Weekdays %1$s"
+    },
+    {
       "name": "desktop_schedule_run_now",
       "value": "Run now"
     },

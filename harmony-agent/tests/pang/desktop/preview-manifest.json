@@ -1,4 +1,5 @@
 [
+  {"file":"desktop-schedule-rules.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-schedule-life.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-goals.json","page":"pages/PangDesktopLinkedPreview"},
   {"file":"desktop-board.json","page":"pages/PangDesktopLinkedPreview"},

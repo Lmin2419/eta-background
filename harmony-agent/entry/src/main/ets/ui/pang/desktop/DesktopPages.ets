@@ -100,7 +100,7 @@ export struct DesktopPages {
     this.forgetDialog.open();
   }
   private open(id:string):void{if(id)this.controller?.openLinePage('DesktopChat',id);}
-  private async create(workspaceId:string=''):Promise<void>{
+  private async createConversation(workspaceId:string=''):Promise<void>{
     const id=await this.client()?.create(workspaceId);
     if(id&&this.unsubscribe&&this.controller?.snapshot().linePages.slice(-1)[0]?.name==='DesktopSessions')this.open(id);
   }
@@ -179,7 +179,7 @@ export struct DesktopPages {
         Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_primary'))
       }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface'))
         .enabled(!this.desk.pending).id('desktop-create').accessibilityText($r('app.string.desktop_new_session'))
-        .onClick(()=>{void this.create();})
+        .onClick(()=>{void this.createConversation();})
     }
     Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
       .width(S.MinTouchTarget).height(S.MinTouchTarget).borderRadius(24).backgroundColor($r('app.color.pang_surface'))
@@ -255,7 +255,7 @@ export struct DesktopPages {
           Image($r('app.media.pang_symbol_add')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))
         }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor(Color.Transparent)
           .accessibilityText($r('app.string.desktop_new_session_in',group.title)).enabled(!this.desk.pending)
-          .onClick(()=>{void this.create(group.key.slice(10));})
+          .onClick(()=>{void this.createConversation(group.key.slice(10));})
       }else{Blank().width(48)}
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding({left:8,right:4,top:8,bottom:8}).accessibilityText(group.expanded?$r('app.string.desktop_group_expanded'):$r('app.string.desktop_group_collapsed')).id('desktop-group-'+group.key).onClick(()=>{this.toggle(group.key);})
   }

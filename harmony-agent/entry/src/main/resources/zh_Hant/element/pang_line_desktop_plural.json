@@ -1,0 +1,31 @@
+{
+  "plural": [
+    {
+      "name": "desktop_schedule_every_days",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "每 %1$d 天"
+        }
+      ]
+    },
+    {
+      "name": "desktop_schedule_every_hours",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "每 %1$d 小時"
+        }
+      ]
+    },
+    {
+      "name": "desktop_schedule_every_minutes",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "每 %1$d 分鐘"
+        }
+      ]
+    }
+  ]
+}
