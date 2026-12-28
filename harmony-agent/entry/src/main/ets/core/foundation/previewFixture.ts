@@ -76,13 +76,18 @@ export function previewTerminalChunk(body:string):string{
 }
 
 /** Preview-only data and transport. The production entry does not import this module. */
-export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string, beforeLoad?:()=>void): FoundationController {
+export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string, beforeLoad?:()=>void,
+  beforeChatWrite?:(document:string)=>void): FoundationController {
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
   setPhoneOpsPreviewTransport(() => new FakePhoneOpsTransport());
   let counter = 0;
   let roleCounter=0;
   const memory = (initial = '') => { let raw = initial; return { read: async () => raw, write: async (value: string) => { raw = value; } }; };
   const chatData=memory(),draftData=memory();
+  if(beforeChatWrite){
+    const write=chatData.write;
+    chatData.write=async(document:string)=>{beforeChatWrite(document);await write(document);};
+  }
   const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
   const profiles = new ProfileRepository(profileData, { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;

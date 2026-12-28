@@ -90,5 +90,13 @@
   {
     "file": "79-pang-chat-delete-assistant.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "80-pang-chat-delete-retry.json",
+    "page": "pages/PangSelectionFailurePreview"
+  },
+  {
+    "file": "81-pang-chat-delete-unmapped.json",
+    "page": "pages/PangThinkingPreview"
   }
 ]

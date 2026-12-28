@@ -1,6 +1,7 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/MessageSelection.kt and AgentChatBody.kt @ bc970716.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { common } from '@kit.AbilityKit';
+import { ChatMessageDeletionDialog } from './ChatMessageDeletionDialog';
 import { DeleteSelectedResult } from '../../../core/pang/data/selectedMessageDeletion';
 import { FoundationController } from '../../../core/foundation/controller';
 import { ChatMessageSelectionView,emptyChatMessageSelection } from '../../../core/pang/data/presentedChatSelection';
@@ -19,13 +20,15 @@ export struct ChatMessageSelectionBar {
   @State private confirming:boolean=false;
   @State private failure:string='';
   private mounted:boolean=false;
+  private deletion?:CustomDialogController;
+  private generation:number=0;
 
   aboutToAppear():void{
     this.mounted=true;
     this.mountedId=this.selection.conversationId;
     this.mountedSession=this.selection.session;
   }
-  aboutToDisappear():void{this.mounted=false;}
+  aboutToDisappear():void{this.mounted=false;this.dismissDelete(this.generation);}
   private countLabel():ResourceStr {
     return $r('app.string.pang_message_selection_count_fallback',String(this.selection.selectedIds.length));
   }
@@ -69,34 +72,41 @@ export struct ChatMessageSelectionBar {
     // The selection prop can change while a system dialog is displayed.
     const target:ChatMessageSelectionView={active:s.active,session:s.session,conversationId:s.conversationId,
       selectedIds:s.selectedIds.slice(),eligibleIds:s.eligibleIds.slice(),previewOpen:s.previewOpen,pageToken:s.pageToken};
-    this.deleteDialog(target,controller.ports.chats.contentRevision);
-  }
-  private deleteDialog(view:ChatMessageSelectionView,revision:number,result?:DeleteSelectedResult):void {
-    if(!this.mounted||this.working)return;
-    const count=view.selectedIds.length;
+    const revision=controller.ports.chats.contentRevision;
+    const token=++this.generation;
     this.confirming=true;
-    const title=$r('app.string.chat_delete_selected');
-    if(result==='Changed'||result==='Unmapped'){
-      this.getUIContext().showAlertDialog({title,
-        message:result==='Changed'?$r('app.string.chat_delete_changed'):$r('app.string.chat_delete_unmapped'),
-        cancel:()=>{this.confirming=false;},
-        confirm:{value:$r('app.string.action_confirm'),action:()=>{this.confirming=false;}}});
-      return;
-    }
-    this.getUIContext().showAlertDialog({title,
-      message:result==='WriteFailed'?$r('app.string.chat_delete_write_failed'):$r('app.plural.chat_delete_count',count,count),
-      cancel:()=>{this.confirming=false;},
-      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{this.confirming=false;}},
-      secondaryButton:{value:result==='WriteFailed'?$r('app.string.action_retry'):$r('app.string.action_delete'),
-        fontColor:$r('app.color.pang_danger'),action:()=>{this.confirming=false;void this.confirmDelete(view,revision);}}});
+    this.deletion=new CustomDialogController({
+      builder:ChatMessageDeletionDialog({count:target.selectedIds.length,
+        onCancel:()=>this.dismissDelete(token),
+        onSave:()=>this.confirmDelete(token,target,revision)}),
+      customStyle:true,
+      onWillDismiss:(action:DismissDialogAction)=>{
+        if(!this.working&&token===this.generation){this.dismissDelete(token,false);action.dismiss();}
+      },
+      cancel:()=>this.dismissDelete(token,false)
+    });
+    this.deletion.open();
   }
-  private async confirmDelete(view:ChatMessageSelectionView,revision:number):Promise<void>{
-    if(!this.mounted||this.working||!this.controller)return;
+  private dismissDelete(token:number,close:boolean=true):void{
+    if(!this.deletion||token!==this.generation)return;
+    const dialog=this.deletion;
+    this.generation++;
+    this.deletion=undefined;
+    if(this.mounted)this.confirming=false;
+    if(close)dialog.close();
+  }
+  private async confirmDelete(token:number,view:ChatMessageSelectionView,revision:number):Promise<DeleteSelectedResult>{
+    if(!this.mounted||token!==this.generation||this.working||!this.controller)return 'Changed';
     this.working=true;
-    const result=await this.controller.deleteSelectedMessages(view,revision);
-    if(!this.mounted)return;
-    this.working=false;
-    if(result!=='Saved')this.deleteDialog(view,revision,result);
+    try{
+      const result=await this.controller.deleteSelectedMessages(view,revision);
+      if(result==='Saved')this.dismissDelete(token);
+      return result;
+    }catch(_){
+      return 'WriteFailed';
+    }finally{
+      if(this.mounted)this.working=false;
+    }
   }
   @Builder private trash(){
     Button({type:ButtonType.Circle}){
