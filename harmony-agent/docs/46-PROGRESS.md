@@ -285,4 +285,84 @@
 ### 第二版集成快进
 - 集成时复现深色及窄屏提供商重置问题，修复中间空表单后再跑全部分片。没有更改原 37 步或其他失败场景的断言。
 - `harmony/pang` 从 `4564ce09b` 快进到 `7d1232524`。下一版 `c2eb88802` 已送检，包含语言切换、任务详情、角色、语音、首页系统工具和电脑离线场景。
-- [集成检查](https://github.com/Lmin2419/eta-background/actions/runs/52272640546) 全绿。[主工作线](https://github.com/Lmin2419/eta-background/actions/runs/52276552729) 和 [下一版集成](https://github.com/Lmin2419/eta-background/actions/runs/52276563601) 等待结果。
+- [集成检查](https://github.com/Lmin2419/eta-background/actions/runs/52272640546) 全绿。[主工作线](https://github.com/Lmin2419/eta-background/actions/runs/52276552729) 也全绿，模拟器安装一次并完成三轮聊天重启。后续集成见下文。
+
+### 首页工具和模型错误场景一起运行
+- [原集成](https://github.com/Lmin2419/eta-background/actions/runs/52276563601) 的 70、74、model43 报红。故障模拟只识别 web_search，首页接入系统状态和日历后实际发出三项工具，失败截图里出现了普通示例回复。增加三项精确集合匹配，继续拒绝多余项、重复项和非用户回包。
+- `0738c9dad`。本地复跑上述三个场景和三个系统工具场景，共 251 步通过，新增否定测试，保留原超时和断言。
+- [子线](https://github.com/Lmin2419/eta-background/actions/runs/52280237463) 通过，合入 `63ee91ffc` 后由[集成检查](https://github.com/Lmin2419/eta-background/actions/runs/52281304555) 再验全部分片。
+
+### 模型面板和混合用量
+- 面板按内容调整高度，长列表可展开。新场景验证一轮未上报、一轮输入 12 输出 3，从历史重新打开，再核对今日只记录 15、另一轮未知。
+- `4b8fc0a23`、`63bf71661`。原有四个面板场景 116 步，新场景预览 51 步，设备另有进程重启。
+- [面板](https://github.com/Lmin2419/eta-background/actions/runs/52278385068)和[混合用量](https://github.com/Lmin2419/eta-background/actions/runs/52280340974)云端通过。
+
+### 附件和相机清理
+- 移除接收分享时的文件数量门槛，核对 132 份文档。相机临时文件清理失败则撤回本次复制，批量撤回不会在首个错误处中断。不在用户提示中暴露原路径。
+- `2b800eaf3`、`7632a45b3`。已跑本地故障注入，仍待实体设备相机授权和其他应用的系统分享面板。
+- [分享](https://github.com/Lmin2419/eta-background/actions/runs/52277316236)和[相机清理](https://github.com/Lmin2419/eta-background/actions/runs/52279506093)云端通过。
+
+### 通知设置及本机诊断
+- 首页进权限健康，拒绝后显示失败，再开、关闭并重入。检查本应用前可以返回，复制失败给提示，退出后清除报告。
+- `a5e49b8a6`、`f6b4394bd`。通知用预览授权服务，设备需验证系统授权和投递。诊断预览 73 步，安装版另验复制成功、进程重启。
+- [通知](https://github.com/Lmin2419/eta-background/actions/runs/52279134098)通过，[诊断](https://github.com/Lmin2419/eta-background/actions/runs/52281284583)通过。
+
+### MCP 新增与刷新
+- 云端记录显示输入 weather 只留下首字母，按键时旧的整页状态覆盖新文字。改由输入框本地持有编辑值，提交时核对当前页面。保留 66 步用例和输入全文断言。
+- `11822cfcb`、`f1b4be3ea`。四档对照空工具目录、刷新及返回后再打开。另测服务停启、密钥轮换确认和空调用记录。
+- [刷新](https://github.com/Lmin2419/eta-background/actions/runs/52275017333)与[新增](https://github.com/Lmin2419/eta-background/actions/runs/52279900775)通过。
+
+### 电脑消息与文件
+- 合成会话从首页进入电脑页。59 步检查发消息、新建、排队、编辑、删除和插话。91 步检查空文件夹、空文件、文件消失、翻页、搜索、用量与耗时，退出再重开。
+- `a47cd0b69`、`6336a134e`。另在回环地址复跑 `595d87ec8` 真实插件，切换地址、重启、确认丢失后的发送次数与重读配对通过。不能外推到实际手机 Wi-Fi 切换。
+- [消息操作](https://github.com/Lmin2419/eta-background/actions/runs/52281150243)和[文件、上下文及耗时](https://github.com/Lmin2419/eta-background/actions/runs/52282542265)云端通过。
+
+### 模型请求体容量
+- 按安卓 CustomBodyFilter.kt 第 17 和 91 行保留单个 JSON 的 16 KiB 限制，去掉额外的 256 块、64 层及请求体模型名长度限制。非有限数字和保留字段仍拒绝。
+- `00e035a54`。24 个模型、每个 3100 个补充字符，重开、覆盖，模拟写失败后旧分块不变。另一例包含 85 层嵌套和长模型名。
+- [云端通过](https://github.com/Lmin2419/eta-background/actions/runs/52281135445)。分块测试使用内存安全存储替身，ASSET 真实配额仍以设备为准。
+
+### MCP 注入合并修正
+- `63ee91ffc` [集成单测](https://github.com/Lmin2419/eta-background/actions/runs/52281304555/job/161682008334)发现两条新增测试在合并时将传输工厂传给加载回调。其他预览与测试也改用具名参数，正文、断言和计时不变。
+- `6d7bc4760`。本地 TypeScript 及 10 项回归通过，重新核对目录、加载、写入失败、MCP 四个接口。
+- [子线](https://github.com/Lmin2419/eta-background/actions/runs/52283182775)全部通过。本机全量 2201 项通过，旧版未推到主工作线。
+
+### 聊天气泡、宽屏和长文本
+- 触控记录显示长按时 SDK 有时一起接收按下和抬起，1 秒被压成几毫秒。长按驱动先等按下回执，另解决大字时正文选字手势截走气泡菜单。局部复制在文本选择面板完成。
+- `5acf723b9`、`42ecf1dcd`。本机四档各 44 步。另测 1500 段流式到底与重开，四档和 900vp 宽屏的末句纵坐标相同，实挂载 3 至 4 个列表项。仍需安装版复测停顿和真实选择手势。
+- [聊天](https://github.com/Lmin2419/eta-background/actions/runs/52283660836)和[气泡](https://github.com/Lmin2419/eta-background/actions/runs/52286032753)通过。
+
+### 安卓原版大文件与备份失败界面
+- 原版 Kotlin 导出内容用 JSON 合法空格补到 512 MiB，两端都能读，多一字节和坏尾字节都拒绝。另用 69,291,935 字节真实长内容跑导入、冷启动、导出及安卓回读。两遍互读日志一致。
+- `4468e9c74`、`c46c87f4e`、`fa03f4270`。取消时清理可重试，区分图片、冲突及空间错误。报错前后四档五个备份入口位置不变，原先下推 99 至 274 像素。
+- [恢复](https://github.com/Lmin2419/eta-background/actions/runs/52284300997)、[提示](https://github.com/Lmin2419/eta-background/actions/runs/52285622374)和[边界](https://github.com/Lmin2419/eta-background/actions/runs/52286641197)通过。原版互读在本机运行，模拟器整机导入待测。
+
+### 电脑设置和看板
+- 修正清除目标确认时底下的设置页被一起关闭，提交前复核当前会话。权限、计划、目标 63 步，后台任务和团队看板 48 步。原断言保留。
+- `ddc6e5322`、`67670d28f`。从含合成配对信息的首页启动，退出重入后核对状态。真实插件的回环联调单列。
+- [原结果](https://github.com/Lmin2419/eta-background/actions/runs/52284531195)第 53 步失败，[修复后](https://github.com/Lmin2419/eta-background/actions/runs/52286434489)全部通过。
+
+### 请求体编辑
+- 补上非法 JSON、保留字段和超限提示，停用错误表单的保存操作。可以只撤销本次请求体修改。服务地址已改时不带回旧地址的参数。
+- `932f01d65`。首页经模型设置进入编辑器，改写、撤销、退出和重开，本机 80 步及 8 项单测通过。
+- [云端通过](https://github.com/Lmin2419/eta-background/actions/runs/52283929690)。安装后的安全存储写入及重启待核。
+
+### 截图适配与第三版集成
+- [82d330e4e 的单测](https://github.com/Lmin2419/eta-background/actions/runs/52286073423/job/161697766289)发现测试替身还在模拟旧的 packing。更新为 packToData，保留“截图期间网页已变化”检查，再核对 PNG 参数和资源释放。
+- `4bee5efe9`。在原集成提交上单独套用这处修复，本机 2238 条通过，零跳过、取消或失败。
+- [工具线通过](https://github.com/Lmin2419/eta-background/actions/runs/52287564583)。`f85e4b5de` 已送[集成检查](https://github.com/Lmin2419/eta-background/actions/runs/52289420871)，待汇总。
+
+### 思考深度设置
+- 对照安卓模型设置，按模型能力显示可用档位，保留单会话覆盖。原先双倍字号切换时下方控件移动 75 像素，调整后四档坐标不变。
+- `2c6312fa2` 增加设置，`1e166c170` 增加安装测试可选模型能力。另在本机验证双倍字号修复，四档各 36 步，安装版重启另测。
+- [默认思考深度](https://github.com/Lmin2419/eta-background/actions/runs/52286699714)和[安装测试入口](https://github.com/Lmin2419/eta-background/actions/runs/52288883877)通过。双倍字号修改单独送检。
+
+### 电脑定时任务
+- 配对样本从首页底栏进电脑，创建、验证无效输入、编辑、取消、启停及移除任务，重进后核对。
+- `525d4279c`。预览 100 步。真实插件回环另验，安装版切换网络待测。
+- [电脑线全绿](https://github.com/Lmin2419/eta-background/actions/runs/52288317295)。
+
+### 长回复、选文与对话增量写入
+- 1500 段回复结束与重进在四档及 900vp 宽屏保持同一末行位置。选文、复制全部和仅复制回答四档各 60 步。另测 10 万字符后逐字加 50 次，分块写入从 350 次降到 50 次。
+- `0d9beae58`、`709ae67db`。两端图片及明细见对照包，未用预览器耗时替代安装版冷启动。
+- [聊天线通过](https://github.com/Lmin2419/eta-background/actions/runs/52288925760)，[数据线通过](https://github.com/Lmin2419/eta-background/actions/runs/52288626037)。
