@@ -139,6 +139,10 @@
     {
       "name": "conversation_title_settings_title",
       "value": "自动生成对话标题"
+    },
+    {
+      "name": "message_selection_share",
+      "value": "分享"
     }
   ]
 }
