@@ -19,6 +19,7 @@ import { displayedMessageUsageCounts,replyTiming } from '../../../core/eta/prese
 import { failureNoticeParts } from '../../../core/pang/chat/terminalModelFailureNotice';
 import { hasRepeatedStopNotice } from '../../../core/pang/chat/stoppedNoticePresentation';
 import { TurnSegment, TurnTextSource } from '../../../core/pang/chat/turnTextSelection';
+import { AnswerExportDialog } from './AnswerExportDialog';
 import { TurnSelectionContent } from './TurnSelectionContent';
 import { ChatSelectionRow } from '../../../core/pang/data/presentedChatSelection';
 @Component
@@ -69,7 +70,8 @@ export struct ChatMessageItem {
   @Consume('pangTurnTextSource') private turnTextSource:TurnTextSource={read:(_id:string,_content:string):TurnSegment[]=>[]};
   @State private replySegments:TurnSegment[]=[];
   @State private selectingText:boolean=false;
-  private menuChoice:'select'|'edit'|'delete'|'fragment'|''='';
+  private exportDialog:CustomDialogController|undefined=undefined;
+  private menuChoice:'select'|'edit'|'delete'|'fragment'|'export'|'regenerate'|'read'|''='';
   private menuSelectionToken:number=0;
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
@@ -81,7 +83,7 @@ export struct ChatMessageItem {
       this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
     }
   }
-  aboutToDisappear():void {this.menuChoice='';this.selectingText=false;clearTimeout(this.timer);}
+  aboutToDisappear():void {this.exportDialog?.close();this.exportDialog=undefined;this.menuChoice='';this.selectingText=false;clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
   private failureReason(key:string):Resource|undefined {
@@ -144,6 +146,28 @@ export struct ChatMessageItem {
       void c.requestMessageMutation(noticeId,'regenerate');
     }
   }
+  private exportAnswerConversation():void{
+    const owner=this.controller,id=this.menuSelectionConversation;
+    if(!id||!owner||owner.ports.chats.selectedId!==id)return;
+    const chat=owner.ports.chats.get(id);
+    if(!chat)return;
+    const prompt=this.getUIContext().getPromptAction();
+    this.exportDialog=new CustomDialogController({customStyle:true,builder:AnswerExportDialog({
+      conversationTitle:chat.title,available:owner.canExportConversation(),choose:()=>{
+        if(this.controller!==owner||id!==owner.ports.chats.selectedId||this.selection.active){
+          prompt.showToast({message:$r('app.string.pang_markdown_export_unavailable')});
+          return;
+        }
+        void owner.exportConversation(id).then(status=>{
+          const message=status==='saved'?$r('app.string.pang_markdown_export_saved'):
+            status==='cancelled'?$r('app.string.pang_markdown_export_cancelled'):
+            status==='unavailable'?$r('app.string.pang_markdown_export_unavailable'):$r('app.string.pang_markdown_export_failed');
+          prompt.showToast({message});
+        });
+      }
+    })});
+    this.exportDialog.open();
+  }
   private captureSelectionMenu():void{
     // onAppear can be skipped when the user acts before the menu finishes
     // animating. Record the original conversation before the first frame.
@@ -170,6 +194,14 @@ export struct ChatMessageItem {
       this.selectingText=true;
     }else if(choice==='fragment'&&this.message.kind==='user'&&this.message.content===this.menuText){
       this.selectingText=true;
+    }else if(this.message.kind==='assistant'&&!this.message.isStreaming&&this.message.content===this.menuText){
+      if(choice==='export')this.exportAnswerConversation();
+      else if(choice==='read'&&this.controller?.canReadReply()&&this.selection.conversationId===this.menuSelectionConversation){
+        this.controller.readReply(this.menuSelectionConversation,this.menuSelectionMessage,this.menuText);
+      }
+      else if(this.actionsEnabled&&!this.message.unpaired&&(choice==='regenerate'||choice==='delete')){
+        void this.controller?.requestMessageMutation(this.message.id,choice);
+      }
     }else if(this.actionsEnabled&&this.message.kind==='user'&&this.message.content===this.menuText){
       if(choice==='edit')this.controller?.editMessage(this.message.id);
       else if(choice==='delete')void this.controller?.requestMessageMutation(this.message.id,'delete');
@@ -188,11 +220,31 @@ export struct ChatMessageItem {
     if(!this.selection.active){
       MenuItem({content:$r('app.string.eta_select_text'),startIcon:$r('app.media.ic_outlined_short_text')})
         .id('pang-answer-select-text').enabled(this.content().length>0).onClick(()=>{this.menuChoice='fragment';})
-      MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')})
+      MenuItem({content:$r('app.string.copy_answer'),startIcon:$r('app.media.pang_native_reply_content_copy')})
         .id('pang-answer-copy').onClick(()=>this.copy())
+      if(this.controller?.canReadReply()&&this.selection.conversationId){
+        MenuItem({content:$r('app.string.speech_read_aloud'),startIcon:$r('app.media.ic_rounded_volume_up')})
+          .id('pang-answer-read').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming)
+          .onClick(()=>{this.menuChoice='read';})
+      }
+      if(!(this.message as AgentMessageUi).unpaired){
+        MenuItem({content:$r('app.string.action_regenerate'),startIcon:$r('app.media.pang_native_reply_refresh')})
+          .id('pang-answer-regenerate').enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming)
+          .onClick(()=>{this.menuChoice='regenerate';})
+      }
     }
     if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')})
       .id('pang-message-select-menu').onClick(()=>{this.menuChoice='select';})}
+    if(!this.selection.active){
+      MenuItem({content:$r('app.string.action_export'),startIcon:$r('app.media.ic_rounded_download')})
+        .id('pang-answer-export').enabled(!(this.message as AgentMessageUi).isStreaming)
+        .onClick(()=>{this.menuChoice='export';})
+      if(!(this.message as AgentMessageUi).unpaired){
+        MenuItem({content:$r('app.string.action_delete'),startIcon:$r('app.media.ic_rounded_delete')})
+          .id('pang-answer-delete').contentFontColor($r('app.color.pang_danger'))
+          .enabled(this.actionsEnabled&&!(this.message as AgentMessageUi).isStreaming).onClick(()=>{this.menuChoice='delete';})
+      }
+    }
   }}
   // Native selection and bindContextMenu both use LongPress. Keep the
   // bubble's entire surface for the menu, and selection handles in a sheet.

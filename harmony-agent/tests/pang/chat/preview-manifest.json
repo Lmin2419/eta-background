@@ -166,5 +166,9 @@
   {
     "file": "98-pang-home-secure-profile.json",
     "page": "pages/PangSecureProfilePreview"
+  },
+  {
+    "file": "99-pang-home-answer-menu.json",
+    "page": "pages/FoundationPreview"
   }
 ]
