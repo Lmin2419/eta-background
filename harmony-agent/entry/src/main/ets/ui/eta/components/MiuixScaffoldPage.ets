@@ -3,7 +3,6 @@
 import { EtaPageDefaults as P, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
 import { EtaBlurDefaults as B } from '../../../core/eta/tokens';
-import { PangTopBarDefaults as T } from '../../../core/eta/adaptivePageLayout';
 import { progressiveTopStops } from '../../../core/eta/progressiveBlur';
 import { isShortPageWindow } from '../../../core/eta/adaptivePageLayout';
 import { ScrollEndHapticGate, EtaHaptic } from '../../../core/eta/hapticFeedback';
