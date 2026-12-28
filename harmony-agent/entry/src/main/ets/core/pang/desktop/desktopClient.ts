@@ -231,8 +231,14 @@ export class DesktopClient {
         op==='sessions.prompt'&&fields.images?120000:20000;
       const timer=setTimeout(()=>this.drop('timeout'),limit);
       this.calls.set(id,{done:resolve,timer,quiet});
-      if(!link.send(JSON.stringify({id,op,...fields}))){
-        clearTimeout(timer);this.calls.delete(id);this.state.error='large';resolve(null);this.emit();
+      try{
+        if(!link.send(JSON.stringify({id,op,...fields}))){
+          clearTimeout(timer);this.calls.delete(id);this.state.error='large';resolve(null);this.emit();
+        }
+      }catch{
+        // Frame encoding can fail synchronously. Drain the registered calls
+        // and their timers before retrying the link. Never send a fallback frame.
+        this.drop('network');
       }
     });
   }
