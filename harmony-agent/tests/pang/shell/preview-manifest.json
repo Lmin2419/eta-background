@@ -78,5 +78,9 @@
   {
     "file": "shell48-report-reopen-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-bubble-selection-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

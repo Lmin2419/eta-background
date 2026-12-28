@@ -61,7 +61,8 @@ export struct ChatMessageItem {
   @State private copied:boolean=false;
   @State private revealed:boolean=false;
   private timer:number=-1;
-  private menuChoice:'select'|'edit'|'delete'|''='';
+  @State private selectingText:boolean=false;
+  private menuChoice:'select'|'edit'|'delete'|'fragment'|''='';
   private menuSelectionToken:number=0;
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
@@ -73,7 +74,7 @@ export struct ChatMessageItem {
       this.revealed=!!state?.snapshot?.completedDocumentFor(this.message.content)&&state.revealCoordinator.drained;
     }
   }
-  aboutToDisappear():void {this.menuChoice='';clearTimeout(this.timer);}
+  aboutToDisappear():void {this.menuChoice='';this.selectingText=false;clearTimeout(this.timer);}
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {if(this.selection.active)return;void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});}
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
@@ -125,6 +126,8 @@ export struct ChatMessageItem {
     if(choice==='select'){
       if(this.selection.pageToken===this.menuSelectionToken&&this.selection.conversationId===this.menuSelectionConversation)
         this.startSelection();
+    }else if(choice==='fragment'&&this.message.kind==='user'&&this.message.content===this.menuUserText){
+      this.selectingText=true;
     }else if(this.actionsEnabled&&this.message.kind==='user'&&this.message.content===this.menuUserText){
       if(choice==='edit')this.controller?.editMessage(this.message.id);
       else if(choice==='delete')void this.controller?.requestMessageMutation(this.message.id,'delete');
@@ -142,8 +145,30 @@ export struct ChatMessageItem {
     if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')})
       .id('pang-message-select-menu').onClick(()=>{this.menuChoice='select';})}
   }}
+  // Native selection and bindContextMenu both use LongPress. Keep the
+  // bubble's entire surface for the menu, and selection handles in a sheet.
+  @Builder private selectionHeading(){
+    Row(){
+      Blank().width(S.Dp48)
+      Text($r('app.string.eta_select_text')).fontSize(F.Headline1).fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).layoutWeight(1)
+      Button({type:ButtonType.Normal}){
+        Image($r('app.media.ic_rounded_close')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.pang_text_primary'))
+      }.width(S.Dp48).height(S.Dp48).padding(0).backgroundColor($r('app.color.eta_transparent'))
+        .accessibilityText($r('app.string.action_close')).id('pang-user-select-close').onClick(()=>{this.selectingText=false;})
+    }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
+  }
+  @Builder private selectableText(){
+    Scroll(){
+      Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.pang_text_primary'))
+        .copyOption(CopyOptions.LocalDevice).id('pang-user-select-content')
+        .padding({left:S.Dp20,right:S.Dp20,top:S.Dp12,bottom:S.Dp24}).width('100%')
+    }.scrollBar(BarState.Auto).width('100%').constraintSize({maxWidth:600})
+  }
   @Builder private userMenu(){Menu(){if(this.selection.selectable&&!this.selection.active){MenuItem({content:$r('app.string.message_selection_menu'),startIcon:$r('app.media.ic_rounded_checklist')}).id('pang-message-select-menu').onClick(()=>{this.menuChoice='select';})}
     MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')}).onClick(()=>this.copy())
+    MenuItem({content:$r('app.string.eta_select_text'),startIcon:$r('app.media.ic_outlined_short_text')})
+      .id('pang-user-select-text').enabled(this.content().length>0).onClick(()=>{this.menuChoice='fragment';})
     MenuItem({content:$r('app.string.ui_edit_a7f814'),startIcon:$r('app.media.ic_rounded_edit')}).enabled(this.actionsEnabled).onClick(()=>{this.menuChoice='edit';})
     MenuItem({content:$r('app.string.ui_delete_3755f5'),startIcon:$r('app.media.ic_rounded_delete')}).contentFontColor($r('app.color.pang_danger')).enabled(this.actionsEnabled).onClick(()=>{this.menuChoice='delete';})
   }}
@@ -171,9 +196,12 @@ export struct ChatMessageItem {
       if((this.message as UserMessageUi).attachments?.length){
         ChatAttachmentStrip({controller:this.controller,refs:(this.message as UserMessageUi).attachments||[]})
       }
-      Row(){Column(){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
+      Row(){Column(){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface'))
         if((this.message as UserMessageUi).isEdited){Text($r('app.string.ui_edited_c36776')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp4})}
       }.constraintSize({maxWidth:S.Dp320}).padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12}).alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.pang_user_bubble')).borderRadius({topLeft:S.Dp20,topRight:S.Dp20,bottomLeft:S.Dp20,bottomRight:S.Dp6})
+        .bindSheet(this.selectingText,this.selectableText,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],
+          showClose:false,title:()=>this.selectionHeading(),backgroundColor:$r('app.color.miuix_surface'),
+          onWillDismiss:(action:DismissSheetAction)=>{this.selectingText=false;action.dismiss();}})
         .bindContextMenu(this.userMenu,ResponseType.LongPress,{backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
           outlineColor:$r('app.color.pang_outline'),outlineWidth:S.Dp1,
           transition:TransitionEffect.opacity(0).animation({duration:PangMotion.Micro,curve:Curve.EaseOut}),
