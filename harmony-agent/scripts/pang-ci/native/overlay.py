@@ -7,23 +7,18 @@ def once(text, old, new):
     if text.count(old) != 1: raise SystemExit('产品代码变了，验收补丁要跟着改：' + old)
     return text.replace(old, new)
 
+def emulator_services(main_dir):
+    """公开 SDK 没有朗读、PDF、分享这几个系统服务，模拟器包换成 src/emulator 里的替身。"""
+    for device, service in (('VoiceDevice', 'SpeechService'), ('IncomingShare', 'ShareInput'), ('PdfDevice', 'PdfService'), ('ShareDevice', 'ShareService')):
+        file = main_dir / f'ets/platform/{device}.ets'
+        file.write_text(once(file.read_text(), f"from '../../../default/ets/platform/{service}'", f"from '../../../emulator/ets/platform/{service}'"))
+
 def main(app, overlay):
     app, overlay = Path(app), Path(overlay)
     if (app / '.git').exists(): raise SystemExit('只能改一次性副本')
     main_dir = app / 'entry/src/main'
     for name in ('ChatProduct.ets', 'NativeBridge.ets'): shutil.copy(overlay / name, main_dir / 'ets/platform' / name)
-    voice = main_dir / 'ets/platform/VoiceDevice.ets'
-    voice.write_text(once(voice.read_text(), "from '../../../default/ets/platform/SpeechService'",
-                          "from '../../../emulator/ets/platform/SpeechService'"))
-    share = main_dir / 'ets/platform/IncomingShare.ets'
-    share.write_text(once(share.read_text(), "from '../../../default/ets/platform/ShareInput'",
-                          "from '../../../emulator/ets/platform/ShareInput'"))
-    pdf = main_dir / 'ets/platform/PdfDevice.ets'
-    pdf.write_text(once(pdf.read_text(), "from '../../../default/ets/platform/PdfService'",
-                        "from '../../../emulator/ets/platform/PdfService'"))
-    output = main_dir / 'ets/platform/ShareDevice.ets'
-    output.write_text(once(output.read_text(), "from '../../../default/ets/platform/ShareService'",
-                          "from '../../../emulator/ets/platform/ShareService'"))
+    emulator_services(main_dir)
     storage = main_dir / 'ets/platform/RuntimeStorage.ets'
     tasks = "await db.executeSql('CREATE TABLE IF NOT EXISTS task_events (run_id TEXT, seq INTEGER, state TEXT, phase TEXT, reason TEXT, at INTEGER, PRIMARY KEY(run_id,seq))');\n"
     storage.write_text("import { NativeBridge } from './NativeBridge';\n" + once(storage.read_text(), tasks, tasks + '    await NativeBridge.oldChats(db);\n'))
@@ -41,4 +36,6 @@ def main(app, overlay):
     text = once(text, "await stage.loadContent('pages/Index');", 'await stage.loadContent(NativeBridge.content());NativeBridge.start(stage, this.context);')
     ability.write_text(text)
 
-if __name__ == '__main__': main(*sys.argv[1:3])
+if __name__ == '__main__':
+    if sys.argv[1] == '--services': emulator_services(Path(sys.argv[2]) / 'entry/src/main')
+    else: main(*sys.argv[1:3])

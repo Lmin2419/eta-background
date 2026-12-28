@@ -28,6 +28,7 @@ hap() { # 工程目录 模块目标 输出 签名参数…
 }
 
 copy harmony-agent "$ROOT/main"
+python3 "$PROJECT/scripts/pang-ci/native/overlay.py" --services "$ROOT/main"
 copy harmony-agent/probes/float-ball "$ROOT/ball"
 
 bash "$PROJECT/scripts/pang-ci/x86-lib.sh"

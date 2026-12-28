@@ -30,7 +30,7 @@ export class NativeBridge {
     if (!NativeBridge.old) return;
     const found = await db.querySql("SELECT id FROM documents WHERE id='conversation_meta'");
     try { if (found.goToFirstRow()) return; } finally { found.close(); }
-    const long = '旧版长回复 '.repeat(4000) + '到此为止';
+    const long = '旧版长回复，正常分段。\\n\\n'.repeat(1500) + '到此为止', solid = '旧版一整段 '.repeat(4000) + '到此为止';
     const turn = (id: string, ask: string, reply: string, at: number): string =>
       `{"id":"${id}","request":"${ask}","reply":"${reply}","status":"completed","mode":"chat","modelLabel":"示例模型","startedAt":${at},"endedAt":${at + 900},"steps":[],"notice":"","reasoning":"","revisionOf":"","usage":{"input":12,"output":3,"total":15},"contextNote":"","attachments":[]}`;
     const now = Date.now();
@@ -39,6 +39,7 @@ export class NativeBridge {
     const rows: string[][] = [
       chat('old-1', '旧版第一条', now - 60000, '', [turn('t1', '旧问题一', '旧回答一', now - 60000), turn('t2', '旧问题二', '旧回答二', now - 59000)]),
       chat('old-2', '旧版很长的一条', now - 120000, '', [turn('t3', '旧长问题', long, now - 120000)]),
+      chat('old-4', '旧版不换行的一条', now - 150000, '', [turn('t5', '旧整段问题', solid, now - 150000)]),
       chat('old-3', '旧版归档的一条', now - 180000, ',"archived":true', [turn('t4', '旧归档问题', '旧归档回答', now - 180000)])];
     for (const row of rows) await db.executeSql('INSERT INTO conversations(id,payload) VALUES(?,?)', row);
     await db.executeSql('INSERT INTO documents(id,payload) VALUES(?,?)', ['conversation_meta', '{"version":1,"selectedId":"old-1"}']);

@@ -1,0 +1,9 @@
+{"name": "device-old-solid-paragraph", "page": "pages/FoundationPreview", "old": true, "steps": [
+  {"waitFor": {"id": "eta-composer"}, "timeout": 30},
+  {"tap": {"a11y": "会话历史"}},
+  {"waitFor": {"text": "旧版不换行的一条", "within": {"id": "pang-sidebar-list"}}, "timeout": 10},
+  {"tap": {"text": "旧版不换行的一条", "within": {"id": "pang-sidebar-list"}}},
+  {"waitFor": {"contains": "旧整段问题"}, "timeout": 15},
+  {"waitFor": {"contains": "旧版一整段"}, "timeout": 15},
+  {"dump": "solid-paragraph"}
+]}
