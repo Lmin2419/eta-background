@@ -7,7 +7,7 @@ import { PangShapes as R, PangSpacing as S, PangTypography as T } from '../../..
 import { renderKey } from '../../../core/eta/renderKey';
 
 interface ControlCaption {value:ResourceStr}
-interface ControlToggle {label:ResourceStr;value:boolean;pending:boolean;action:(on:boolean)=>void}
+interface ControlToggle {label:Resource;value:boolean;pending:boolean;action:(on:boolean)=>void}
 @Component
 export struct DesktopControls {
   client:DesktopClient|undefined=undefined;
@@ -85,13 +85,15 @@ export struct DesktopControls {
   @Builder private toggle(model:ControlToggle){
     Row(){
       Text(model.label).fontSize(T.Body).layoutWeight(1).fontColor($r('app.color.pang_text_primary'))
-      Toggle({type:ToggleType.Switch,isOn:model.value}).enabled(this.ready&&!model.pending).onChange(model.action)
+      Toggle({type:ToggleType.Switch,isOn:model.value}).enabled(this.ready&&!model.pending).accessibilityText(model.label).onChange(model.action)
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget})
   }
   @Builder private permissionSection(){
     this.title($r('app.string.desktop_permission_title'))
     this.caption({value:$r('app.string.desktop_permission_dialog_summary')})
-    Button(this.controls.permission||$r('app.string.desktop_permission_title')).enabled(this.ready)
+    Button(this.controls.permission||$r('app.string.desktop_permission_title'))
+      .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+      .enabled(this.ready)
       .onClick(()=>{this.permissions=!this.permissions;if(this.permissions)void this.client?.permissions();})
     if(this.permissions){
       if(!this.controls.permissions.length){this.caption({value:$r('app.string.desktop_permission_unavailable')})}
@@ -115,22 +117,35 @@ export struct DesktopControls {
       }
       Flex({wrap:FlexWrap.Wrap}){
         if(this.controls.goal.phase==='active'){
-          Button($r('app.string.desktop_goal_pause')).onClick(()=>{void this.client?.goal('pause');})
+          Button($r('app.string.desktop_goal_pause'))
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+            .onClick(()=>{void this.client?.goal('pause');})
         }else if(this.controls.goal.phase==='paused'||this.controls.goal.phase==='blocked'){
-          Button($r('app.string.desktop_goal_resume')).onClick(()=>{void this.client?.goal('resume');})
+          Button($r('app.string.desktop_goal_resume'))
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+            .onClick(()=>{void this.client?.goal('resume');})
         }
         if(this.controls.goal.phase!=='complete'){
-          Button($r('app.string.desktop_goal_mark_complete')).onClick(()=>{void this.client?.goal('complete');})
+          Button($r('app.string.desktop_goal_mark_complete'))
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+            .onClick(()=>{void this.client?.goal('complete');})
         }
-        Button($r('app.string.desktop_goal_edit')).onClick(()=>{this.editing=true;this.objective=this.controls.goal?.objective||'';})
-        Button($r('app.string.desktop_goal_clear')).onClick(()=>this.clearGoal())
+        Button($r('app.string.desktop_goal_edit'))
+          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+          .onClick(()=>{this.editing=true;this.objective=this.controls.goal?.objective||'';})
+        Button($r('app.string.desktop_goal_clear'))
+          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.miuix_error')).constraintSize({minHeight:S.MinTouchTarget})
+          .onClick(()=>this.clearGoal())
       }.enabled(this.ready)
     }else{
       this.caption({value:$r('app.string.desktop_goal_summary')})
       TextArea({text:this.objective,placeholder:$r('app.string.desktop_goal_hint')}).onChange((text:string)=>{this.objective=text;})
       Row({space:S.Md}){
-        if(this.editing){Button($r('app.string.action_cancel')).onClick(()=>{this.editing=false;this.objective='';})}
+        if(this.editing){Button($r('app.string.action_cancel'))
+          .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
+          .onClick(()=>{this.editing=false;this.objective='';})}
         Button(this.controls.goal&&this.controls.goal.phase!=='complete'?$r('app.string.action_save'):$r('app.string.desktop_goal_set'))
+          .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
           .enabled(this.ready&&!!this.objective.trim()).onClick(()=>{void this.saveGoal();})
       }
     }
@@ -150,7 +165,9 @@ export struct DesktopControls {
         if(this.gap){this.caption({value:$r('app.string.desktop_job_output_gap')})}
         this.caption({value:this.output||$r('app.string.desktop_job_output_empty')})
         if(job.status==='running'){
-          Button($r('app.string.action_stop')).enabled(this.ready).onClick(()=>{void this.client?.killJob(job.id);})
+          Button($r('app.string.action_stop'))
+            .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.miuix_error')).constraintSize({minHeight:S.MinTouchTarget})
+            .enabled(this.ready).onClick(()=>{void this.client?.killJob(job.id);})
         }
       }
     },(job:DeskJob)=>renderKey(job.id,job))

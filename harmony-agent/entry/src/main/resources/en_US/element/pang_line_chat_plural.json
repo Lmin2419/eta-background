@@ -1,0 +1,30 @@
+{
+  "plural": [
+    {
+      "name": "chat_delete_count",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Delete only the %1$d selected message from this chat and its model history? Other messages and branches will be kept."
+        },
+        {
+          "quantity": "other",
+          "value": "Delete only the %1$d selected messages from this chat and its model history? Other messages and branches will be kept."
+        }
+      ]
+    },
+    {
+      "name": "message_selection_copied",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Copied %d message"
+        },
+        {
+          "quantity": "other",
+          "value": "Copied %d messages"
+        }
+      ]
+    }
+  ]
+}

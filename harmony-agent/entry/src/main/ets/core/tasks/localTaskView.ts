@@ -1,6 +1,6 @@
 // 随身助手原创代码：PANG 40 D1/D6 的本机聊天运行投影。
 // The existing controller owns execution. This module neither starts nor schedules tasks.
-import { FoundationController, ShellState } from '../foundation/controller';
+import { ChatView, FoundationController, ShellState } from '../foundation/controller';
 
 export type LocalTaskPhase = 'preparing' | 'replying' | 'organizing' | 'stopping';
 export type LocalTaskAvailability = 'unavailable' | 'idle' | 'active' | 'unmapped';
@@ -126,7 +126,18 @@ export interface CapsuleAction {
   conversationId:string;
   id:string;
   queued:number;
+  inlineFailure?:boolean;
 }
+
+/** The failure belongs to the last turn. When its real notice is present
+ * the action lives there, so a sticky duplicate cannot obscure history. */
+export function inlineFailureId(chat:ChatView):string{
+  const last=chat.rows[chat.rows.length-1],message=chat.messages[chat.messages.length-1];
+  if(!last||last.active||last.resultStatus!=='failed'||!message||message.kind!=='notice'||
+    message.running||message.code!=='RuntimeFailed'||message.id!==last.id+'-notice')return '';
+  return last.id;
+}
+
 export function capsuleAction(shell:ShellState,tasks:LocalTaskView):CapsuleAction{
   const chat=shell.chat,queued=chat.queuedMessages.length;
   const action:CapsuleAction={kind:'idle',conversationId:chat.id,id:'',queued};
@@ -139,7 +150,7 @@ export function capsuleAction(shell:ShellState,tasks:LocalTaskView):CapsuleActio
   const last=chat.rows[chat.rows.length-1];
   if(!last||last.resultStatus!=='failed'||last.active)return action;
   const retry=!!last.reply||chat.failedRetryNoticeIds.includes(last.id+'-notice');
-  return {...action,id:last.id,kind:retry?'retry':'failed'};
+  return {...action,id:last.id,kind:retry?'retry':'failed',inlineFailure:inlineFailureId(chat)===last.id};
 }
 
 /** A tap from an old render must never stop or regenerate the replacement turn. */

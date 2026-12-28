@@ -56,7 +56,11 @@ export async function readBackup(source:BackupSource,password:string,crypto:Back
     for(let index=0;index<count;index++){
       const end=Math.min(size,HEADER+(index+1)*SEGMENT);
       if(end-start<=TAG)throw Error('INVALID_BACKUP');
-      const opened=await crypto.segment(key,nonce(header,index,index===count-1),await exact(source,start,end-start),false);
+      const raw=await exact(source,start,end-start);
+      // Keep filesystem and staging errors distinct from authentication errors.
+      let opened:Uint8Array;
+      try{opened=await crypto.segment(key,nonce(header,index,index===count-1),raw,false);}
+      catch(_){throw Error('BACKUP_UNLOCK');}
       try{
         if(opened.length!==end-start-TAG)throw Error('INVALID_BACKUP');
         await consume(opened);

@@ -5,6 +5,22 @@
       "value": "回复下方显示速度与用量"
     },
     {
+      "name": "chat_delete_changed",
+      "value": "会话已变更，请核对选择后重试。"
+    },
+    {
+      "name": "chat_delete_selected",
+      "value": "删除所选消息"
+    },
+    {
+      "name": "chat_delete_unmapped",
+      "value": "所选消息与已保存的模型历史无法逐条对应。已保留全部消息和当前选择。"
+    },
+    {
+      "name": "chat_delete_write_failed",
+      "value": "保存失败，已保留当前选择。可以重试。"
+    },
+    {
       "name": "compaction_marker_done",
       "value": "上下文已压缩"
     },
@@ -139,6 +155,10 @@
     {
       "name": "conversation_title_settings_title",
       "value": "自动生成对话标题"
+    },
+    {
+      "name": "message_selection_share",
+      "value": "分享"
     }
   ]
 }

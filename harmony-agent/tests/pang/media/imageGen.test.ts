@@ -7,6 +7,7 @@ import {FoundationController} from '../../../entry/src/main/ets/core/foundation/
 import {ConversationRepository} from '../../../entry/src/main/ets/core/conversations';
 import {ProfileRepository} from '../../../entry/src/main/ets/core/profiles';
 import {DraftRepository} from '../../../entry/src/main/ets/core/drafts';
+import {chatToolSteps} from '../../../entry/src/main/ets/core/pang/chat/chatToolSteps';
 import {RunControl} from '../../../entry/src/main/ets/core/types';
 
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -96,6 +97,9 @@ test('real home controller to generate_image over a loopback HTTP service, durab
  assert.equal(JSON.parse(bodies[0]).tools[0].function.name,'generate_image');
  assert.doesNotMatch(bodies.join(' '),/image-secret|iVBORw|file:\/\//);assert.doesNotMatch(history.raw,/image-secret|iVBORw/);
  const reopened=f.open();await reopened.load();assert.equal(reopened.snapshot().settings.hasKey,true);
+ const restoredChats=new ConversationRepository(history,f.uuid);await restoredChats.load();
+ const cards=chatToolSteps(restoredChats.get(chats.selectedId));
+ assert.deepEqual(Array.from(cards.values()).flat().map(card=>[card.toolName,card.status]),[['generate_image','Success']]);
  const item=reopened.snapshot().gallery[0];assert.equal(item.owner,chats.selectedId);
  assert.equal(item.turn,chats.get(chats.selectedId)?.turns[0].id);assert.equal(chats.get(chats.selectedId)?.turns[0].reply,'Done');
  assert.equal(c.openLinePage('ImageGenGallery'),true);assert.equal(await reopened.export(item.id),true);
@@ -172,4 +176,25 @@ test('multi-reference edits only read private aliases from the current chat, inc
  assert.equal(hits,1);assert.equal(reads,1);
  await assert.rejects(reopened.generate({prompt:'edit',reference_images:Array(9).fill(mine.id)},'a','third'));
  assert.equal(hits,1);
+});
+
+import { readFileSync } from 'node:fs';
+import { STUDIO_FAILURES } from '../../../entry/src/main/ets/core/pang/media/imageGen';
+
+test('every image settings and gallery failure has a label in all locales, not a raw exception in the view',()=>{
+  const base=new URL('../../../entry/src/main/',import.meta.url);
+  const ui=readFileSync(new URL('ets/ui/pang/media/ImageGenPages.ets',base),'utf8');
+  assert.doesNotMatch(ui,/this\.error=\(e as Error\)\.message|Text\(this\.error\|\|this\.data\.error/);
+  for(const locale of ['base','zh_Hant','en_US']){
+    const rows=JSON.parse(readFileSync(new URL('resources/'+locale+'/element/pang_studio_errors.json',base),'utf8')).string;
+    assert.equal(rows.length,Object.keys(STUDIO_FAILURES).length);
+    for(const [kind,source] of Object.entries(STUDIO_FAILURES)){
+      const key='pang_studio_'+kind.toLowerCase();
+      assert.ok(ui.includes("case STUDIO_FAILURES."+kind+":return $r('app.string."+key+"');"));
+      const value=rows.find((row:{name:string})=>row.name===key)?.value;
+      assert.ok(value?.trim());
+      if(locale==='base')assert.equal(value,source);
+      if(locale==='en_US')assert.doesNotMatch(value,/[\u3400-\u9fff]/);
+    }
+  }
 });

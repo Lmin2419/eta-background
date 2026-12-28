@@ -3,7 +3,8 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { TypedText } from '../../../core/eta/typedText';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { AgentModelOptionUi } from '../../../core/eta/modelPicker';
+import { EtaChoiceChip } from '../../eta/components/EtaSmallComponents';
+import { AgentModelOptionUi, AgentModelProviderGroupUi } from '../../../core/eta/modelPicker';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { pickerShowsSearch, pickerCapabilities, pickerEffortLevels, commitPickerEffort, SliderChoice, EffortSnapshot } from '../../../core/pang/model/modelPickerPresentation';
 import { modelBrandResource } from '../../eta/components/ModelBrandResources';
@@ -23,6 +24,7 @@ class PickerEntry {
 }
 @Component
 export struct AgentModelPicker {
+  @State private searchFocused:boolean=false;
   private typedQuery:TypedText=new TypedText();
   @Prop @Watch('sync') state:ShellState=emptyShellState();
   controller:FoundationController|undefined=undefined;
@@ -67,8 +69,9 @@ export struct AgentModelPicker {
     }
     const key=JSON.stringify(entries);
     if(key!==this.entriesKey) {this.entriesKey=key;this.dataSource.replace(entries);}
-    if(this.queryKey!==this.state.modelQuery){
-      this.queryKey=this.state.modelQuery;try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
+    const queryKey=JSON.stringify([this.state.modelQuery,this.state.pickerFilter]);
+    if(this.queryKey!==queryKey){
+      this.queryKey=queryKey;try{this.scroller.scrollEdge(Edge.Top);}catch(_){}
     }
   }
   private presetOption(preset:ModelPreset):AgentModelOptionUi|null{return this.controller?.localPresetModel(preset,this.state.picker)||null;}
@@ -295,11 +298,28 @@ export struct AgentModelPicker {
         TextInput({text:this.typedQuery.show(this.state.modelQuery),placeholder:$r('app.string.ui_search_model_df5586')})
           .fontSize(F.Body1).fontColor($r('app.color.pang_text_primary')).placeholderColor($r('app.color.pang_text_secondary'))
           .backgroundColor($r('app.color.pang_surface_sunken')).caretColor($r('app.color.pang_accent'))
+          .constraintSize({minHeight:S.Dp48})
+          .border({width:1,color:this.searchFocused?$r('app.color.pang_accent'):$r('app.color.eta_transparent'),radius:S.Dp24})
+          .onFocus(()=>{this.searchFocused=true;}).onBlur(()=>{this.searchFocused=false;})
+          .id('model-picker-search').accessibilityText($r('app.string.ui_search_model_df5586'))
           .onChange((query:string)=>this.controller?.searchModels(this.typedQuery.typed(query)))
           .margin({bottom:S.Dp8})
+        if(this.state.picker.providerGroups.length>1){
+          Scroll(){
+            Row({space:S.Dp8}){
+              EtaChoiceChip({text:$r('app.string.model_picker_filter_all'),selected:this.state.pickerFilter===null,
+                onAction:()=>this.controller?.filterPickerProvider(null)})
+              ForEach(this.state.picker.providerGroups.slice(),(group:AgentModelProviderGroupUi)=>{
+                EtaChoiceChip({text:group.providerName,selected:this.state.pickerFilter===group.providerId,
+                  onAction:()=>this.controller?.filterPickerProvider(group.providerId)})
+                  .id('model-picker-filter-'+group.providerId)
+              },(group:AgentModelProviderGroupUi)=>renderKey(group.providerId,group.providerName))
+            }.padding({left:S.Dp12,right:S.Dp12})
+          }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).margin({bottom:S.Dp6})
+        }
       }
       List({scroller:this.scroller}){
-        if(!this.state.modelQuery.trim()){
+        if(!this.state.modelQuery.trim()&&this.state.pickerFilter===null){
           if(this.levels.length>1){ListItem(){this.slider()}}
           ForEach(this.presets,(preset:ModelPreset,index:number)=>{
             ListItem(){this.presetRow(preset,index,this.state.chat.id)}
@@ -327,7 +347,7 @@ export struct AgentModelPicker {
               Text(entry.title).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).width('100%')
                 .padding({left:S.Dp12,top:S.Dp12,bottom:S.Dp4}).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
             }
-          }
+          }.id(entry.model===null?entry.key:'model-picker-option-'+entry.model.providerId+':'+entry.model.modelId)
         },(entry:PickerEntry)=>renderKey(entry.key,entry))
         ListItem(){Divider().color($r('app.color.eta_preference_divider')).margin({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})}
         if(this.state.voice.ready&&this.state.voice.preferences.synthesis){

@@ -21,6 +21,7 @@ export interface TokenUsageUi { contextTokens: number | null; inputTokens: numbe
 export interface MessageBase { id: string; kind: string; }
 export interface UserMessageUi extends MessageBase { attachments?:string[]; kind: 'user'; content: string; images: string[]; isEdited: boolean; }
 export interface AgentMessageUi extends MessageBase {
+  unpaired?:boolean;
   kind: 'assistant'; content: string; isStreaming: boolean; renderMarkdown: boolean;
   elapsedMs?:number|null; decodeMs?:number; decodeTokens?:number;
   usage: TokenUsageUi | null; characterEditable: boolean; candidateCount: number;
@@ -42,6 +43,7 @@ export function thinkingMessage(id: string, content: string, isStreaming: boolea
 export function toolActivityMessage(id: string, toolName: string, status: ToolActivityStatusUi, argumentsSummary: string = '', command: string | null = null, resultSummary: string | null = null, imageCount: number = 0): ToolActivityMessageUi { return { kind: 'tool', id, toolName, status, argumentsSummary, command, resultSummary, imageCount }; }
 export function noticeMessage(id: string, code: SystemNoticeCode, detail: string | null = null): SystemNoticeMessageUi { return { kind: 'notice', id, code, detail, contextTokens: null, running: false }; }
 export interface ConversationMessage {
+  compactionArchiveId?:string;
   role: string; content: string; contentJson: string; toolCallId: string; reasoningContent: string;
   toolCallsJson: string; contextSummary: boolean; compactedUserTurns: number; summaryThroughUserTurn: number; messageId: string;
 }

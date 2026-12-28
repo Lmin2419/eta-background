@@ -23,7 +23,7 @@ const BUNDLED_SKILL_METADATA:readonly SkillDirectoryItem[] = [
 ];
 
 export function projectBundledSkillCatalog(items:readonly SkillDirectoryItem[]):SkillDirectoryItem[]|null {
-  if(!Array.isArray(items)||items.length>500)return null;
+  if(!Array.isArray(items))return null;
   const result:SkillDirectoryItem[]=[],ids=new Set<string>();
   for(const item of items){
     if(!item||typeof item.id!=='string'||!validSkillId(item.id)||ids.has(item.id)||

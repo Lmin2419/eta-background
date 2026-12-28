@@ -1,0 +1,60 @@
+{
+  "string": [
+    {
+      "name": "pang_studio_load",
+      "value": "无法载入生图设置与图库"
+    },
+    {
+      "name": "pang_studio_unavailable",
+      "value": "生图服务暂不可用"
+    },
+    {
+      "name": "pang_studio_key",
+      "value": "密钥无效"
+    },
+    {
+      "name": "pang_studio_missing",
+      "value": "请先填写生图密钥，更改服务地址后需重新填写"
+    },
+    {
+      "name": "pang_studio_base",
+      "value": "请填写 HTTPS 服务根地址"
+    },
+    {
+      "name": "pang_studio_model",
+      "value": "请填写有效模型 ID"
+    },
+    {
+      "name": "pang_studio_config",
+      "value": "生图配置无效"
+    },
+    {
+      "name": "pang_studio_keycleanup",
+      "value": "旧密钥未能清理"
+    },
+    {
+      "name": "pang_studio_save",
+      "value": "未能保存配置，请检查设备安全存储"
+    },
+    {
+      "name": "pang_studio_imagecleanup",
+      "value": "部分图片文件未能清理"
+    },
+    {
+      "name": "pang_studio_credentials",
+      "value": "请先保存生图服务与密钥"
+    },
+    {
+      "name": "pang_studio_prompt",
+      "value": "请输入生图提示词"
+    },
+    {
+      "name": "pang_studio_size",
+      "value": "请检查图片尺寸或数量"
+    },
+    {
+      "name": "pang_studio_failed",
+      "value": "生图失败，请检查接口、密钥、参考图片和剩余额度"
+    }
+  ]
+}

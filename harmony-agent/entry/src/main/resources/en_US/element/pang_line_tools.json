@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "desktop_advanced",
+      "value": "Advanced"
+    },
+    {
       "name": "mcp_auth_mode_oauth",
       "value": "OAuth"
     },
@@ -89,6 +93,30 @@
       "value": "Waiting for the browser to finish. Come back to PANG when you're done."
     },
     {
+      "name": "mcp_server_row_summary_truncated",
+      "value": "%1$d of %2$d tools enabled (truncated)"
+    },
+    {
+      "name": "mcp_tools_truncated_cursor_loop",
+      "value": "The server returned a duplicate pagination cursor; discovery stopped early."
+    },
+    {
+      "name": "mcp_tools_truncated_page_limit",
+      "value": "Pagination exceeded the 64-page limit; remaining tools were not imported."
+    },
+    {
+      "name": "mcp_tools_truncated_size_limit",
+      "value": "The serialized tool catalog exceeded the safety size budget; remaining tools were not imported."
+    },
+    {
+      "name": "mcp_tools_truncated_title",
+      "value": "Tool List Truncated (%1$d Imported)"
+    },
+    {
+      "name": "mcp_tools_truncated_tool_limit",
+      "value": "The server catalog exceeded the 2,048-tool per-server limit; remaining tools were not imported."
+    },
+    {
       "name": "subagent_default_model",
       "value": "Default model"
     },
@@ -125,8 +153,24 @@
       "value": "Follow model default"
     },
     {
+      "name": "tool_generate_image",
+      "value": "AI image generation"
+    },
+    {
+      "name": "tool_generate_image_description",
+      "value": "Create images from a text description with the configured image model, or edit a reference image and transfer its style."
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "Subagents"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_get_desc",
+      "value": "Character chats only. Read long-term story events and relationships for the current character."
+    },
+    {
+      "name": "ui_misc_tool_character_memory_write_desc",
+      "value": "Character chats only. Update the current character’s story memory without writing to MEMORY.md."
     }
   ]
 }

@@ -133,7 +133,7 @@ export struct ArtifactLibraryScreen {
   @Builder private filter(label: Resource, value: GalleryDisplayFilter) {
     Button({ type: ButtonType.Normal }) {
       Text(label).fontSize(T.Callout).fontColor(this.kind === value ? $r('app.color.pang_on_primary_button') : $r('app.color.pang_text_primary'))
-    }.id('pang-gallery-filter-'+(value??'all')).constraintSize({ minHeight: S.MinTouchTarget, minWidth: S.MinTouchTarget })
+    }.id('pang-gallery-filter-'+(value??'all')).accessibilitySelected(this.kind===value).accessibilityText(label).constraintSize({ minHeight: S.MinTouchTarget, minWidth: S.MinTouchTarget })
       .padding({left:S.Md,right:S.Md,top:S.Sm,bottom:S.Sm})
       .borderRadius(R.Md).backgroundColor(this.kind === value ? $r('app.color.pang_primary_button') : $r('app.color.pang_surface_raised'))
       .onClick(() => { this.closePreview(); this.kind = value; this.pages = 1; })
@@ -156,7 +156,7 @@ export struct ArtifactLibraryScreen {
       if (entry.reference.kind==='chart' || entry.reference.kind==='table' || entry.graphicPreview===true) {
         Row({space:S.Sm}){
         Button(this.previewId===entry.id?$r('app.string.pang_artifact_close_preview'):$r('app.string.pang_artifact_preview'))
-          .id('pang-artifact-preview-'+entry.id)
+          .id('pang-artifact-preview-'+entry.id).accessibilityDescription(entry.title)
           .constraintSize({minHeight:S.MinTouchTarget}).layoutWeight(1)
           .fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_raised'))
           .enabled(!this.opening).onClick(() => {
@@ -210,6 +210,7 @@ export struct ArtifactLibraryScreen {
         Text($r('app.string.pang_gallery_unavailable')).fontSize(T.Body).fontColor($r('app.color.pang_text_primary'))
       } else {
         TextInput({placeholder:$r('app.string.pang_gallery_search'),text:this.query})
+          .accessibilityText($r('app.string.pang_gallery_search'))
           .fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface'))
           .constraintSize({minHeight:S.MinTouchTarget}).borderRadius(R.Lg)
           .onChange((value:string) => { this.closePreview(); this.query=value; this.pages=1; })

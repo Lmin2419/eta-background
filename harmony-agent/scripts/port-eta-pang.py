@@ -122,6 +122,16 @@ def emit_line_resources(path, table, check):
         path.unlink()
 
 
+def emit_line_files(folder, line, table, check):
+    # restool 26 rejects multiple resource kinds in a single JSON object.
+    # Preserve the existing primary file for string-only and plural-only lines.
+    mixed = bool(table.get('string') and table.get('plural'))
+    primary = {'string':table['string']} if mixed else table
+    additional = {'plural':table['plural']} if mixed else {}
+    emit_line_resources(folder/f'pang_line_{line}.json', primary, check)
+    emit_line_resources(folder/f'pang_line_{line}_plural.json', additional, check)
+
+
 def legacy_json(relative):
     # Compatibility resources are pinned to the pre-port Harmony baseline, not
     # whatever previous generated values happen to be on disk.
@@ -229,7 +239,7 @@ def current_strings(root, output, check):
         emit_json(output/(rootPath+'plural.json'),{'plural':oldPlurals},check)
         emit_json(output/(rootPath+'pang_string.json'),{'string':[{'name':k,'value':strings[k]} for k in additional]},check)
         # 别的资源文件里已经有的名字不再写一遍，重复声明编不过。
-        folder=output/rootPath; mine={f'pang_line_{line}.json' for line in LINES}|{'string.json','plural.json','pang_string.json'}
+        folder=output/rootPath; mine={f'pang_line_{line}{suffix}.json' for line in LINES for suffix in ('','_plural')}|{'string.json','plural.json','pang_string.json'}
         taken=existing|set(additional)|{item['name'] for item in oldPlurals}
         for path in sorted(folder.glob('*.json')) if folder.exists() else []:
             if path.name not in mine:
@@ -238,7 +248,7 @@ def current_strings(root, output, check):
             fresh=[key for key in sorted(keys) if key not in taken]; taken|=set(fresh)
             table={'string':[{'name':k,'value':strings[k]} for k in fresh if k in strings],
                 'plural':[{'name':k,'value':[{'quantity':q,'value':v} for q,v in plurals[k].items()]} for k in fresh if k in plurals]}
-            emit_line_resources(folder/f'pang_line_{line}.json',table,check)
+            emit_line_files(folder,line,table,check)
         report[locale]={'sourceStrings':len(strings),'sourcePlurals':len(plurals),'updatedExisting':sorted(changed),
                         'newShellKeys':additional,'omittedUnsupported':excluded,'sourceInputs':inputs}
         if locale=='zh_Hant':

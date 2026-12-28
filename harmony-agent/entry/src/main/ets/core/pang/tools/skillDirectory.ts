@@ -11,7 +11,7 @@ export interface SkillDirectoryGroups {builtin:SkillDirectoryItem[];user:SkillDi
  * or duplicate records cannot be presented as an empty/installed directory. No caller
  * paths, package bytes, reference/script contents, enable flags or execution callbacks. */
 export function projectSkillDirectory(snapshot:SkillDirectoryEntry[]|null):SkillDirectoryGroups|null {
-  if(!Array.isArray(snapshot)||snapshot.length>500)return null;
+  if(!Array.isArray(snapshot))return null;
   const result:SkillDirectoryGroups={builtin:[],user:[],removed:[]};const ids=new Set<string>();
   for(const entry of snapshot){
     if(!entry||typeof entry.id!=='string'||!validSkillId(entry.id)||ids.has(entry.id)||

@@ -9,11 +9,14 @@ import { ProfileDocument, ModelProfile, parseProfileDocument, SecretStorage } fr
 import { mergeBuiltinProviders } from '../../eta/builtinProviders';
 import { modelEndpoint } from '../../model';
 import { parseMetadata, safeHeaders } from '../../modelMetadata';
+import type { ImportTextPreview } from '../../import/conversationPreview';
 import { restoreInventory, BackupInventory } from '../../import/backupInventory';
 import { parseBoundedLocalJson, exceedsLocalJsonByteLimit } from '../../import/boundedLocalJson';
+import { BackupRecordIds } from './backupRecordIds';
 import { MAX_BACKUP_BYTES } from './backupEncryption';
 import { ChildSettings, childDefaults, efforts } from '../tools/subagents';
 import { isChatImage } from '../media/attachmentKeys';
+import { textCheckpointJournal } from '../../eta/context/legacyContextCheckpoint';
 import { decodeContextSnapshot } from '../../eta/context/agentContextSession';
 import { encodeTranscript } from '../../eta/storage/conversationCodec';
 import { usageOf } from '../../usage';
@@ -46,6 +49,9 @@ export interface BackupPlan {
 }
 export interface RestoreRows {chats:ConversationDocument; profiles:string; memory:string; preserveMemory?:boolean; roles?:string; subagents?:ChildSettings;}
 export interface BackupPort {
+  protectedExport?:boolean;
+  /** Previewer only. The system file picker is unavailable there. */
+  previewTextDocument?:()=>Promise<ImportTextPreview[]>;
   choose():Promise<Uint8Array|null>;
   open?(bytes:Uint8Array,password:string):Promise<string>;
   preview?(bytes:Uint8Array,password:string,uuid:()=>string):Promise<BackupPlan>;
@@ -103,12 +109,25 @@ export function backupProvider(value:JsonObject,selected:string,models:Map<strin
   return profile;
 }
 
+/** EtaBackupRepository.import clears pins from legacy or archived rows. */
+export function androidPinDate(c:JsonObject,schema:number):number|undefined{
+  return schema>=6&&c.archived_at==null&&c.pinned_at!=null?time(c.pinned_at,0):undefined;
+}
+
 export function appendBackupMessages(messages:JsonObject[],created:number,result:ChatTurn[]=[]):ChatTurn[]{
   for(const message of messages){
     const type=text(message.type).toLowerCase(),content=text(message.content);
     let turn=result[result.length-1];
-    if(type==='user'||!turn){
+    // Android rows are individual speakers. Preserve a gap when a reply
+    // immediately follows a different turn whose question was not deleted.
+    // The explicit marker on our own exported row prevents accidental folding
+    // into a preceding answer even when there are several orphaned messages.
+    const singleAnswer=type==='assistant'&&!!content&&(!turn||turn.deletedAssistant||/^pang-single-assistant-[0-9]+$/.test(text(message.id)));
+    const singleQuestion=type==='user'&&!!content&&/^pang-single-user-[0-9]+$/.test(text(message.id));
+    if(type==='user'||!turn||singleAnswer){
       turn={id:text(message.id),request:'',reply:'',modelLabel:'',status:'completed',startedAt:created,endedAt:created,steps:[],notice:'',mode:'chat'};
+      if(singleAnswer)turn.deletedUser=true;
+      if(singleQuestion)turn.deletedAssistant=true;
       result.push(turn);
     }
     if(type==='user')turn.request=content;
@@ -174,6 +193,11 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
   if(exceedsLocalJsonByteLimit(raw,MAX_BACKUP_BYTES))invalid();
   const doc=row(parseBoundedLocalJson(raw,raw.length,128)),memory=text(doc.memoryMd);
   const inventory=restoreInventory(doc);
+  const local=new BackupRecordIds();
+  for(const key of ['conversationGroups','conversations','messages','contextCheckpoints','providers'])
+    for(const record of array(doc[key]))local.translate(key,row(record));
+  local.translate('header',doc);
+  if(doc.conversationState!=null)local.translate('conversationState',row(doc.conversationState));
   if(utf8Size(memory)>1024*1024)invalid();
   const now=time(doc.exportedAt,0),secrets=new Map<string,string>(),models=new Map<string,{id:string;model:string}>();
   const imported=array(doc.providers).map(row).sort((a,b)=>integer(row(a.provider).sortOrder,0)-integer(row(b.provider).sortOrder,0))
@@ -196,8 +220,10 @@ export function prepareAndroidBackup(raw:string,uuid:()=>string):BackupPlan {
     const id=text(c.id),createdAt=time(c.createdAt,now),model=models.get(text(c.modelId));
     const story=text(c.roleplayJson).trim()?parseStory({...row(JSON.parse(text(c.roleplayJson))),avatarKey:undefined}):undefined;
     const projectId=inventory.schema>=6?text(c.group_id)||undefined:undefined;
-    return {id,title:text(c.title),createdAt,updatedAt:time(c.updatedAt,createdAt),mode:'chat',pinned:c.pinned_at!=null,
-      archived:c.archived_at!=null,story,projectId,profileId:model?.id||profiles.selectedId,preferredModel:model?.model,
+    const pinnedAt=androidPinDate(c,inventory.schema);
+    return {id,title:text(c.title),createdAt,updatedAt:time(c.updatedAt,createdAt),mode:'chat',pinned:pinnedAt!==undefined,
+      archived:c.archived_at!=null,...(pinnedAt!==undefined?{pinnedAt}:{}),
+      ...(c.archived_at!=null?{archivedAt:time(c.archived_at,createdAt)}:{}),story,projectId,profileId:model?.id||profiles.selectedId,preferredModel:model?.model,
       turns:appendBackupMessages(perChat.get(id)||[],createdAt)};
   });
   if(!conversations.length)conversations.push({id:uuid(),title:'',createdAt:now,updatedAt:now,profileId:profiles.selectedId,mode:'chat',turns:[]});
@@ -302,24 +328,24 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
   for(const c of chats.conversations){
     const model=c.preferredModel||profiles.profiles.find(p=>p.id===c.profileId)?.model;
     await out.write((count++?',':'')+JSON.stringify({id:c.id,title:c.title,roleplayJson:c.story?JSON.stringify({...c.story,avatarKey:undefined}):'',thinkingEnabled:true,createdAt:c.createdAt,updatedAt:c.updatedAt,
-      modelId:modelIds.get(JSON.stringify([c.profileId,model]))||null,group_id:c.projectId,archived_at:c.archived?c.updatedAt:null,
-      pinned_at:c.pinned?c.updatedAt:null}));
+      modelId:modelIds.get(JSON.stringify([c.profileId,model]))||null,group_id:c.projectId,archived_at:c.archived?c.archivedAt??c.updatedAt:null,
+      pinned_at:c.pinned?c.pinnedAt??c.updatedAt:null}));
   }
   await out.write('],"messages":[');
   let messages=0;
   for(const c of chats.conversations){
     let sortIndex=0;
-    const append=(type:string,content:string,fields:JsonObject={}):Promise<void>=>{
+    const append=(type:string,content:string,fields:JsonObject={},single=false):Promise<void>=>{
       const index=messages++;
-      return out.write((index?',':'')+JSON.stringify({id:'message_'+index,conversationId:c.id,sortIndex:sortIndex++,type,content,...fields}));
+      return out.write((index?',':'')+JSON.stringify({id:single?'pang-single-'+type+'-'+index:'message_'+index,conversationId:c.id,sortIndex:sortIndex++,type,content,...fields}));
     };
     for(const t of c.turns){
       const images:string[]=[];
       if(out.image)for(const key of t.attachments||[])if(isChatImage(key))images.push(await out.image(c.id,key,false));
-      await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)});
+      if(!t.deletedUser)await append('user',[t.request,...(t.supplements||[]).map(s=>s.text)].join('\n'),{imagesJson:JSON.stringify(images)},!!t.deletedAssistant);
       if(t.reasoning)await append('thinking',t.reasoning);
       for(const step of t.steps)await append('tool','',{toolName:step.tool,toolStatus:step.status,resultSummary:step.detail});
-      if(t.reply)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output});
+      if(t.reply&&!t.deletedAssistant)await append('assistant',t.reply,{inputTokens:t.usage?.input,outputTokens:t.usage?.output},!!t.deletedUser);
       if(t.notice)await append('system',t.notice);
     }
   }
@@ -329,7 +355,8 @@ export async function streamAndroidBackup(out:BackupOutput,chats:ConversationDoc
     const checkpoint=c.modelCheckpoint;
     if(!checkpoint||checkpoint.sourceTurnIds.length!==c.turns.length||checkpoint.sourceTurnIds.some((id,i)=>id!==c.turns[i].id))continue;
     const snapshot=decodeContextSnapshot(checkpoint.snapshot);
-    if(snapshot)await out.write((count++?',':'')+JSON.stringify({conversationId:c.id,historyJson:encodeTranscript(snapshot.messages),journalJson:'[]'}));
+    if(snapshot)await out.write((count++?',':'')+JSON.stringify({conversationId:c.id,historyJson:encodeTranscript(snapshot.messages),
+      journalJson:checkpoint.journalJson?textCheckpointJournal(checkpoint.journalJson):'[]'}));
   }
   await out.write('],"roleplay":{"characters":[');
   count=0;

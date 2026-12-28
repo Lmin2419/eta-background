@@ -4,6 +4,7 @@ import { DesktopCodec, DesktopError, DesktopSocket, DesktopTls, desktopPair } fr
 
 import {DeskControls, DeskFrame, DeskJobOutput, deskJob, emptyControls, list, needsPermissionConfirmation,
   num, object, projectControls, seq, str} from './desktopControls';
+import {DeskQueued,DESK_HANDOFF_MS,desktopQueue} from './desktopQueue';
 import {DeskDraft,DeskHistory,DeskSchedule,checkDraft,readSchedule,readHistory} from './desktopSchedules';
 import {DeskUsage,DeskDirectory,DeskLedger,DeskPreview,directory,emptyUsage,usageProjection,readLedger,
   workspaceType,workspacePath,workspacePreview} from './desktopInspect';
@@ -39,11 +40,11 @@ export interface DeskState {
   schedules:DeskSchedule[];scheduleReady:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
-  live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
+  queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
   return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
-    running:false,loaded:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
+    running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
   read():Promise<string>;save(value:string):Promise<void>;clear():Promise<void>;
@@ -101,6 +102,7 @@ export class DesktopClient {
   private retry?:ReturnType<typeof setTimeout>;
   private heartbeat?:ReturnType<typeof setTimeout>;
   private refollow?:ReturnType<typeof setTimeout>;
+  private handoff?:ReturnType<typeof setTimeout>;
   private failures=0;
   private started=0;
   private foregrounded=true;
@@ -159,7 +161,7 @@ export class DesktopClient {
   }
   reconnect():void{if(!this.busyStorage){this.stop();void this.restore();}}
   stop():void{
-    ++this.generation;
+    ++this.generation;clearTimeout(this.handoff);this.state.queuePending=false;
     clearTimeout(this.retry);clearTimeout(this.heartbeat);clearTimeout(this.refollow);
     this.followed='';this.state.loaded=false;this.preview++;this.state.imagePending=false;
     this.link?.close();this.link=undefined;
@@ -310,14 +312,14 @@ export class DesktopClient {
   }
   select(id:string):void{
     if(this.state.sessionId===id)return;
-    ++this.selected;
+    ++this.selected;clearTimeout(this.handoff);
     if(this.followed)void this.call('sessions.unfollow',{sessionId:this.followed},true);
     this.followed='';clearTimeout(this.refollow);
     this.readingOnOpen=!!id;
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
     this.state={...old,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
-      items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
+      queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
   }
@@ -489,9 +491,48 @@ export class DesktopClient {
       if(!image){this.state.error='request';this.emit();return false;}
       images.push(image);
     }
-    const data=await this.mutate('sessions.prompt',{sessionId:this.state.sessionId,text:text.trim(),mode:'queue',
-      images:images.length?images:undefined,requestId:this.ports.uuid()});
+    const s=this.state,requestId=this.ports.uuid();
+    if(s.pending||!s.online)return false;
+    if(s.running&&s.features.includes('queue-by-request')){
+      const echo:DeskQueued={id:'echo-'+requestId,rpcId:requestId,text:text.trim(),steering:false,echo:true,leaving:0};
+      s.queue=s.queue.concat(echo);
+    }
+    const data=await this.mutate('sessions.prompt',{sessionId:s.sessionId,text:text.trim(),mode:'queue',
+      images:images.length?images:undefined,requestId});
+    if(data?.accepted!==true&&s===this.state){
+      s.queue=s.queue.filter(row=>!row.echo||row.rpcId!==requestId);this.emit();
+    }
     return data?.accepted===true;
+  }
+  private updateQueue(frame:Frame):void{
+    const s=this.state;
+    clearTimeout(this.handoff);
+    const now=Date.now();
+    s.queue=desktopQueue(s.queue,frame,s.running,now);
+    const leaving=s.queue.filter(row=>row.leaving>0);
+    if(leaving.length){
+      const first=leaving.reduce((time,row)=>Math.min(time,row.leaving),now);
+      this.handoff=setTimeout(()=>{this.updateQueue({});this.emit();},Math.max(0,first+DESK_HANDOFF_MS-now));
+    }
+  }
+  async queueAction(id:string,steer:boolean):Promise<boolean>{
+    const s=this.state,version=this.generation;
+    const item=s.queue.find(row=>row.id===id&&!row.steering);
+    if(!s.loaded||!s.online||s.queuePending||!item)return false;
+    s.queuePending=true;s.error='';s.requestError='';this.emit();
+    const data=await this.call('sessions.queue',{sessionId:s.sessionId,action:steer?'steer':'remove',
+      itemId:item.echo?undefined:id,requestId:item.echo?item.rpcId:undefined});
+    if(this.state!==s||this.generation!==version)return false;
+    s.queuePending=false;
+    const accepted=data?.accepted===true;
+    if(accepted||s.requestError==='not-queued'){
+      const matches=(row:DeskQueued):boolean=>row.id===id||!!item.rpcId&&row.rpcId===item.rpcId;
+      if(steer&&accepted)s.queue=s.queue.map(row=>matches(row)?{...row,steering:true}:row);
+      else s.queue=s.queue.filter(row=>!matches(row));
+      if(steer&&!accepted){s.error='';s.requestError='';}
+    }else if(!s.error)s.error='request';
+    this.emit();
+    return accepted;
   }
   async cancel():Promise<void>{if(this.state.sessionId)await this.mutate('sessions.cancel',{sessionId:this.state.sessionId});}
   async answer(id:string,allow:boolean):Promise<void>{
@@ -576,9 +617,12 @@ export class DesktopClient {
         else s.items=mergeDesktopMessages(s.items,list(frame.items));
         this.cursor=seq(frame.cursor);s.loaded=true;s.running=frame.running===true;
         if(typeof frame.title==='string')s.title=frame.title;
+        this.updateQueue(frame);
         const live=object(frame.live);
         this.resetLive(str(live.attemptId));this.delta(list(live.blocks));
       }
+      if(frame.t==='projection'&&Array.isArray(frame.queue))this.updateQueue(frame);
+      if(frame.t==='status'&&!s.running)this.updateQueue(frame);
       if(frame.t==='projection')s.usage=usageProjection(s.usage,frame);
       if(frame.t==='projection'||frame.t==='jobs')s.controls=projectControls(s.controls,frame);
       if(frame.t==='item'){
@@ -589,6 +633,7 @@ export class DesktopClient {
           if(f.k==='turn_start')s.running=true;
           if(f.k==='turn_end'){s.running=false;this.resetLive('');}
         }
+        if(f.k==='user'||f.k==='turn_end')this.updateQueue(frame);
         if(f.k==='assistant'&&at===this.committed)this.resetLive('');
       }
       if(frame.t==='live'){

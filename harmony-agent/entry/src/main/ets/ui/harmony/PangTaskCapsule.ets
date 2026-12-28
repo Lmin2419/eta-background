@@ -10,7 +10,7 @@ export struct PangTaskCapsule {
   onOpen: () => void = () => {};
 
   build() {
-    if(this.action.kind!=='idle'){
+    if(this.action.kind!=='idle'&&!this.action.inlineFailure){
       Row({space:S.Dp8}){
         Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor(this.action.kind==='retry'||this.action.kind==='failed'?$r('app.color.pang_danger'):$r('app.color.pang_text_primary'))
         Row({space:S.Dp6}){

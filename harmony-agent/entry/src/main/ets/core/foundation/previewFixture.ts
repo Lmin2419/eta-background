@@ -6,6 +6,7 @@ import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
+import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
 import { ConversationRepository } from '../conversations';
 import { DraftRepository } from '../drafts';
@@ -34,6 +35,9 @@ export function previewReplyChunks(body:string):string[] {
     const parts=array(last?.content);
     const part=parts.length===1?object(parts[0]):null;
     const command=last?.role==='user'?(part?.type==='text'?part.text:last.content):null;
+    if(command==='paragraphs-48')return [
+      '旧版很多段。\n\n'.repeat(750), '旧版很多段。\n\n'.repeat(750), '到此为止'
+    ];
     if(command==='page-card-47')return [
       '```html\n<!doctype html><html><head><title>Sample page</title></head>\n',
       '<body><button onclick="this.textContent=2">1</button></body></html>\n```'
@@ -72,15 +76,17 @@ export function previewTerminalChunk(body:string):string{
 }
 
 /** Preview-only data and transport. The production entry does not import this module. */
-export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string): FoundationController {
+export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string, beforeLoad?:()=>void): FoundationController {
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
   setPhoneOpsPreviewTransport(() => new FakePhoneOpsTransport());
   let counter = 0;
   let roleCounter=0;
   const memory = (initial = '') => { let raw = initial; return { read: async () => raw, write: async (value: string) => { raw = value; } }; };
-  const profiles = new ProfileRepository(memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] })), { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
+  const chatData=memory(),draftData=memory();
+  const profileData=memory(JSON.stringify({ selectedId: 'preview', profiles: [{ id: 'preview', name: '示例模型服务', baseUrl: 'https://preview.example/v1', model: '示例模型', models: ['示例模型', '示例推理模型'], streaming: true, screenshots: false, allowInsecureHttp: false }] }));
+  const profiles = new ProfileRepository(profileData, { put: async () => {}, get: async () => '', remove: async () => {} }, () => 'p' + ++counter);
   let controller: FoundationController;
-  const chats = new ConversationRepository(memory(), () => 'c' + ++counter, Date.now, () => controller?.changed(), 2), drafts = new DraftRepository(memory());
+  const chats = new ConversationRepository(chatData, () => 'c' + ++counter, Date.now, () => controller?.changed(), 2), drafts = new DraftRepository(draftData);
   const transport = (): HttpTransport => {
     let cancelled = false;
     return { cancel: () => { cancelled = true; }, post: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] }),
@@ -117,9 +123,13 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
   const appearance = new AppearanceSettingsRepository(memory(JSON.stringify(defaultAppearance())), { apply: async () => {} }, () => controller?.changed());
   const runtimePreferences=new RuntimePreferencesRepository(memory(),()=>controller?.changed());
   const workspaceData=new Map<string,string>();
-  controller = new FoundationController({ voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
+  const toolSettings=new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter);
+  // Linux Previewer returns empty labels from the mocked resourceManager.
+  // Use the same localized fixture labels as the in-memory long image page.
+  controller = new FoundationController({ selectionLabels:{user:configuredLanguage?.startsWith('en')?'Me':'我',app:'PANG'},
+    voicePreferences:new VoicePreferencesRepository(memory()),chats, profiles, drafts, transport, appearance, runtimePreferences,
     localMcp:new LocalMcp(memory(),{put:async()=>{},get:async()=>'preview-only'.repeat(4),remove:async()=>{}},
-      ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture'),
+      ()=>'fixture-'+ ++counter,{bind:async()=>({close:async()=>{}})},async()=>'local fixture',Date.now,()=>toolSettings.disabledTools()),
     subagents:new Subagents(memory()),
     activeSkills:new ActiveSkills(memory()),
     images:previewImageStudio(),
@@ -130,11 +140,12 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
       write:async(name,text)=>{workspaceData.set(name,text);},
       remove:async name=>{workspaceData.delete(name);}
     },{importFiles:async()=>[],exportFile:async()=>false}),
-    toolSettings:new ToolSettingsStore(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'web-'+ ++counter),
+    toolSettings,
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
     mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),
+    backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
-    chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'),device:{
+    chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
       invalidate(){},
       execute:async(_name,_args,control)=>{
         await new Promise(resolve=>setTimeout(resolve,2200));
@@ -146,6 +157,6 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     // lifetime as its other in-memory settings and exercise the real menu.
     language:()=>configuredLanguage||'default',
     setLanguage:(language:string):void=>{configuredLanguage=language;},
-    localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
+    localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate: () => ({ now: Date.now(), locale: 'zh', timeZone: 'UTC', use24HourClock: true, yesterdayLabel: '昨天', recentLabel: '最近', formatter: { calendarDate: (ms:number) => { const d=new Date(ms); return { year: d.getUTCFullYear(), month: d.getUTCMonth()+1, day: d.getUTCDate() }; }, format: (ms:number) => new Date(ms).toISOString().slice(11,16), mediumDate: (ms:number) => new Date(ms).toISOString().slice(0,10) } }), uuid: () => 'r' + ++counter, load: async () => { beforeLoad?.(); await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
   return controller;
 }

@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "desktop_address",
+      "value": "位址"
+    },
+    {
+      "name": "desktop_address_invalid",
+      "value": "請填寫類似 https://desk.example.com 的位址"
+    },
+    {
       "name": "desktop_approval_allow",
       "value": "允許一次"
     },
@@ -99,6 +107,10 @@
     {
       "name": "desktop_error_conflict",
       "value": "電腦上剛改過，重新整理後再試。"
+    },
+    {
+      "name": "desktop_error_not_queued",
+      "value": "這則訊息已經送達，不在佇列裡了"
     },
     {
       "name": "desktop_error_old_plugin",
@@ -345,6 +357,10 @@
       "value": "正在從電腦載入…"
     },
     {
+      "name": "desktop_manual_title",
+      "value": "手動填寫"
+    },
+    {
       "name": "desktop_mark_read",
       "value": "標為已讀"
     },
@@ -383,6 +399,10 @@
     {
       "name": "desktop_pairing_invalid",
       "value": "配對碼無效"
+    },
+    {
+      "name": "desktop_paste_pair",
+      "value": "貼上並連線"
     },
     {
       "name": "desktop_permission_dialog_summary",
@@ -787,6 +807,10 @@
     {
       "name": "desktop_team_title",
       "value": "團隊看板"
+    },
+    {
+      "name": "desktop_token",
+      "value": "Token"
     },
     {
       "name": "desktop_working_hint",

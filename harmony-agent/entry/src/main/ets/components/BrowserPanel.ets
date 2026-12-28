@@ -1,8 +1,9 @@
 // Embedded ArkWeb counterpart of the PANG browser. Only site origins are saved.
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
+import { BrowserNavigation } from '../core/eta/browser/browserPanelState';
 import { BrowserHost } from '../platform/BrowserHost';
-import { browserAddress,rememberSite } from '../core/pang/tools/chatBrowser';
+import { browserAddress,browserNavigationAllowed,rememberSite } from '../core/pang/tools/chatBrowser';
 import { TypedText } from '../core/eta/typedText';
 
 @Component
@@ -14,11 +15,11 @@ export struct BrowserPanel {
   @State private failed:boolean=false;
   @State private loading:boolean=false;
   private typed:TypedText=new TypedText();
-  private host:BrowserHost=BrowserHost.instance;
+  private host:BrowserHost=new BrowserHost();
+  private navigation:BrowserNavigation=new BrowserNavigation();
   private store:preferences.Preferences|undefined;
   aboutToAppear():void{
-    this.host.owner=this.chatId;
-    this.host.enabled=true;
+    this.host.activate(this.chatId);
     try{
       this.store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
       const sites=JSON.parse(String(this.store.getSync('origins','[]'))) as string[];
@@ -26,8 +27,7 @@ export struct BrowserPanel {
     }catch(_){this.tabs=[];}
   }
   aboutToDisappear():void{
-    this.host.release(this.chatId);this.host.enabled=false;this.host.attached=false;
-    this.host.invalidate();
+    this.host.release(this.chatId);
   }
   private open(text:string):void{
     try{
@@ -38,9 +38,11 @@ export struct BrowserPanel {
     }catch(_){this.failed=true;}
   }
   private loaded(url:string):void{
-    this.loading=false;
-    if(url==='about:blank'||!url)return;
+    if(!this.host.ready()||!url)return;
     try{
+      if(!this.navigation.end(url,this.host.controller.getUrl()))return;
+      this.loading=false;
+      if(url==='about:blank')return;
       this.url=browserAddress(url);
       this.tabs=rememberSite(this.tabs,url);
       this.store?.putSync('origins',JSON.stringify(this.tabs));
@@ -80,16 +82,26 @@ export struct BrowserPanel {
       Web({src:'about:blank',controller:this.host.controller}).javaScriptAccess(true).fileAccess(false)
         .domStorageAccess(true).mixedMode(MixedMode.None).layoutWeight(1).width('100%')
         .onAppear(()=>{this.host.attached=true;}).onDisAppear(()=>{this.host.attached=false;this.host.invalidate();})
-        .onPageBegin(()=>{this.loading=true;this.host.invalidate();})
+        .onAreaChange((_previous:Area,current:Area)=>{
+          this.host.setViewport(this.getUIContext().vp2px(Number(current.width)),this.getUIContext().vp2px(Number(current.height)));
+        })
+        .onPageBegin((event)=>{
+          if(this.host.ready()){
+            this.navigation.begin(event?.url||'');
+            this.loading=true;this.host.invalidate();
+          }
+        })
         .onPageEnd((event)=>{this.loaded(event?.url||'');})
         .onTouch(()=>this.host.invalidate())
-        // Some ArkWeb runtimes expose only the API 8 callback. Apply the same
-        // navigation policy to both its URL and request variants.
+        // The SDK 26 Previewer has no onLoadIntercept method. Keep the URL
+        // callback on every runtime and enforce one policy for both data shapes.
         .onUrlLoadIntercept((event)=>{
           const data=event?.data;
-          const url=typeof data==='string'?data:data?.getRequestUrl()||'';
-          if(url==='about:blank')return false;
-          try{browserAddress(url);return !url.startsWith('https://');}catch(_){this.failed=true;return true;}
+          let url='';
+          try{url=typeof data==='string'?data:data?.getRequestUrl()||'';}catch(_){this.failed=true;return true;}
+          if(browserNavigationAllowed(url))return false;
+          this.failed=true;
+          return true;
         })
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }

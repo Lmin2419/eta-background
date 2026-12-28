@@ -33,7 +33,7 @@ function params(values:Record<string,string>):string{
   return Object.keys(values).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(values[k])).join('&');
 }
 function body(raw:string):JsonObject{const json=object(JSON.parse(raw));if(!json||json.error)invalid();return json;}
-function callback(uri:string,state:string,issuer:string):string{
+function callback(uri:string,state:string,issuer:string,issuerRequired:boolean):string{
   if(!uri.startsWith(oauthRedirect+'?')||uri.includes('#'))invalid();
   const fields=new Map<string,string>();
   for(const pair of uri.slice(oauthRedirect.length+1).split('&')){
@@ -43,7 +43,7 @@ function callback(uri:string,state:string,issuer:string):string{
     if(fields.has(name))invalid();
     fields.set(name,decodeURIComponent(pair.slice(split+1).replace(/\+/g,' ')));
   }
-  if(fields.has('error')||fields.get('state')!==state||(fields.has('iss')&&fields.get('iss')!==issuer))invalid();
+  if(fields.has('error')||fields.get('state')!==state||((issuerRequired||fields.has('iss'))&&fields.get('iss')!==issuer))invalid();
   return field(fields.get('code'));
 }
 export class McpOAuthClient {
@@ -91,13 +91,20 @@ export class McpOAuthClient {
     check();
     if(!server||server.issuer!==issuer)invalid();
     const auth=secure(server.authorization_endpoint),tokenUrl=secure(server.token_endpoint);
-    if(Array.isArray(server.code_challenge_methods_supported)&&!server.code_challenge_methods_supported.includes('S256'))invalid();
+    const pkce=server.code_challenge_methods_supported;
+    if(pkce!==undefined&&(!Array.isArray(pkce)||!pkce.includes('S256')))invalid();
+    const issuerSupport=server.authorization_response_iss_parameter_supported;
+    if(issuerSupport!==undefined&&typeof issuerSupport!=='boolean')invalid();
+    // Native public client. Do not register or open a browser for a flow that requires client secrets.
+    const methods=server.token_endpoint_auth_methods_supported;
+    if(methods!==undefined&&(!Array.isArray(methods)||!methods.includes('none')))invalid();
     let clientId=configuredId.trim();
     if(!clientId){
       const registration=body(await this.io.json(secure(server.registration_endpoint),JSON.stringify({
         client_name:'PANG',redirect_uris:[oauthRedirect],grant_types:['authorization_code','refresh_token'],
         response_types:['code'],token_endpoint_auth_method:'none',application_type:'native'
       })));
+      check();
       if(registration.client_secret)invalid();
       clientId=field(registration.client_id);
     }
@@ -117,7 +124,7 @@ export class McpOAuthClient {
         void this.io.open(link).catch(fail);
       });
       check();
-      const code=callback(uri,state,issuer);
+      const code=callback(uri,state,issuer,issuerSupport===true);
       const result=await this.exchange({resource,issuer,tokenUrl,clientId,access:'',refresh:'',expiresAt:0},
         {grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:oauthRedirect});
       check();return result;

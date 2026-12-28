@@ -84,6 +84,7 @@ export struct ScheduledPages{
     this.busy=true;this.error='';
     try{
       if(this.argument&&!this.current()){this.error=$r('app.string.port_task_removed');return;}
+      if(!this.task.name.trim()||!this.task.prompt.trim()){this.error=$r('app.string.pang_scheduled_missing_fields');return;}
       if(this.modelIndex()<0){this.error=$r('app.string.port_task_add_model');return;}
       if(this.plan.kind==='once')this.plan.once=parseDateTime(this.once);
       else if(this.plan.kind==='interval')this.plan.interval=Number(this.interval);
@@ -205,16 +206,16 @@ export struct ScheduledPages{
         .onSelect((i:number)=>{this.plan.kind=triggers[i];})
       if(this.plan.kind==='once'){
         this.note($r('app.string.port_datetime'))
-        TextInput({text:this.once}).onChange((v:string)=>{this.once=v;})
+        TextInput({text:this.once}).id('scheduled-once').accessibilityText($r('app.string.port_datetime')).onChange((v:string)=>{this.once=v;})
       }else if(this.plan.kind==='interval'){
         this.note($r('app.string.port_interval_range'))
-        TextInput({text:this.interval}).type(InputType.Number).onChange((v:string)=>{this.interval=v;})
+        TextInput({text:this.interval}).id('scheduled-interval').accessibilityText($r('app.string.port_interval_range')).type(InputType.Number).onChange((v:string)=>{this.interval=v;})
       }else if(this.plan.kind==='cron'){
         this.note($r('app.string.scheduled_ed_cron_label'))
-        TextInput({text:this.plan.cron}).maxLength(120).onChange((v:string)=>{this.plan.cron=v;})
+        TextInput({text:this.plan.cron}).id('scheduled-cron').accessibilityText($r('app.string.scheduled_ed_cron_label')).maxLength(120).onChange((v:string)=>{this.plan.cron=v;})
       }else{
         this.note($r('app.string.port_time'))
-        TextInput({text:this.time}).onChange((v:string)=>{this.time=v;})
+        TextInput({text:this.time}).id('scheduled-time').accessibilityText($r('app.string.port_time')).onChange((v:string)=>{this.time=v;})
         if(this.plan.kind==='weekly'){
           Row({space:4}){
             ForEach([1,2,3,4,5,6,7],(day:number)=>{
@@ -231,19 +232,19 @@ export struct ScheduledPages{
       this.toggleField($r('app.string.scheduled_ed_quiet_hours'),this.plan.quiet,(v:boolean)=>{this.plan.quiet=v;})
       if(this.plan.quiet){
         Row({space:8}){
-          TextInput({text:this.start}).layoutWeight(1).onChange((v:string)=>{this.start=v;})
+          TextInput({text:this.start}).id('scheduled-start').accessibilityText($r('app.string.scheduled_ed_quiet_hours')).layoutWeight(1).onChange((v:string)=>{this.start=v;})
           Text('–').fontColor($r('app.color.pang_text_secondary'))
-          TextInput({text:this.end}).layoutWeight(1).onChange((v:string)=>{this.end=v;})
+          TextInput({text:this.end}).id('scheduled-end').accessibilityText($r('app.string.scheduled_ed_quiet_hours')).layoutWeight(1).onChange((v:string)=>{this.end=v;})
         }
       }
       this.toggleField($r('app.string.port_catchup'),this.plan.catchUp,(v:boolean)=>{this.plan.catchUp=v;})
       if(this.plan.catchUp){
         this.note($r('app.string.port_catchup_range'))
-        TextInput({text:this.windowMinutes}).type(InputType.Number).onChange((v:string)=>{this.windowMinutes=v;})
+        TextInput({text:this.windowMinutes}).id('scheduled-windowMinutes').accessibilityText($r('app.string.port_catchup_range')).type(InputType.Number).onChange((v:string)=>{this.windowMinutes=v;})
       }
       this.label($r('app.string.scheduled_ed_timeout'))
       this.note($r('app.string.port_task_timeout'))
-      TextInput({text:this.timeout}).type(InputType.Number).onChange((v:string)=>{this.timeout=v;})
+      TextInput({text:this.timeout}).id('scheduled-timeout').accessibilityText($r('app.string.scheduled_ed_timeout')).type(InputType.Number).onChange((v:string)=>{this.timeout=v;})
       if(this.successors().length){
         this.label($r('app.string.scheduled_chain_then'))
         Select(this.successorLabels()).width('100%').selected(this.successors().findIndex((t:ScheduledTask)=>t.id===this.task.then)+1)

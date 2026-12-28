@@ -15,7 +15,7 @@ struct SkillDescriptionRow {
   private description():ResourceStr{return this.item.description.trim()?this.item.description:$r('app.string.skills_no_description');}
   private showDescription():void{
     this.menuVisible=false;
-    this.descriptionDialog=new CustomDialogController({builder:ItemDescriptionDialog({title:this.item.name,description:this.description()}),customStyle:true});
+    this.descriptionDialog=new CustomDialogController({builder:ItemDescriptionDialog({title:this.item.name,description:this.description()}),customStyle:true,closeAnimation:{duration:0}});
     this.descriptionDialog.open();
   }
   @Builder private menu(){Menu(){MenuItem({content:$r('app.string.ui_view_description')}).id('pang-skill-description-'+this.item.id).onClick(()=>this.showDescription())}}
@@ -26,7 +26,7 @@ struct SkillDescriptionRow {
         Text(this.description()).width('100%').maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).margin({top:S.Dp2})
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       Button({type:ButtonType.Normal}){Image($r('app.media.ic_rounded_more_horiz')).width(S.Dp20).height(S.Dp20).fillColor($r('app.color.miuix_on_surface_variant_actions'))}
-        .width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).id('pang-skill-more-'+this.item.id)
+        .width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent')).id('pang-skill-more-'+this.item.id)
         .accessibilityText($r('app.string.skills_more_named',this.item.name)).onClick(()=>{this.menuVisible=true;})
         .bindMenu(this.menuVisible,this.menu,{onDisappear:()=>{this.menuVisible=false;}})
     }.width('100%').constraintSize({minHeight:P.RowMinHeight}).padding({left:P.SidePadding,right:P.SidePadding,top:S.Dp12,bottom:S.Dp12}).id('pang-skill-row-'+this.item.id)

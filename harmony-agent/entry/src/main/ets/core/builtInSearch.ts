@@ -1,5 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/web/{BuiltInWebSearch,BingWebSearch,PublicWebSearch,SearchRelevance,AgentWebTools}.kt @ bc97071
-import { HttpTransport } from './model';
+import { WebBackend,WebRequestFailure } from './eta/web/webHttpTransport';
 import { RunControl, ToolResult } from './types';
 
 interface Result { title:string; url:string; snippet:string }
@@ -128,7 +128,11 @@ function identifiers(query:string):RegExp[]{
   });
 }
 
-function parse(raw:string,query:string,provider:string,limit:number,control:RunControl):Record<string,unknown>{
+export function parseWebSearch(raw:string,query:string,provider:string,limit:number,control:RunControl,finalUrl:string):Record<string,unknown>{
+  control.check();
+  const host=/^https:\/\/([a-z0-9.-]+)(?::\d+)?(?:[/?#]|$)/i.exec(finalUrl)?.[1].toLowerCase();
+  const domain=provider===BING?'bing.com':'duckduckgo.com';
+  if(!host||host!==domain&&!host.endsWith('.'+domain))throw new Error(INVALID);
   if(raw.length>512000)throw new Error('SEARCH_RESPONSE_TOO_LARGE');
   if(raw.includes('\uFFFD'))throw new Error('SEARCH_ENCODING_ERROR');
   const items=provider===BING?rss(raw,control):duck(raw,control);
@@ -172,11 +176,12 @@ function failure(provider:string,error:unknown):Attempt{
       [401,403].includes(http_status)?'WEB_ACCESS_DENIED':'WEB_HTTP_ERROR';
     return {provider,code,http_status};
   }
+  if(error instanceof WebRequestFailure)return {provider,code:message};
   if(/2300006|ENOTFOUND|EAI_AGAIN/.test(message))return {provider,code:'WEB_DNS_ERROR'};
   return {provider,code:[INVALID,'SEARCH_RESPONSE_TOO_LARGE','SEARCH_ENCODING_ERROR','SEARCH_RATE_LIMITED','SEARCH_CHALLENGE','SEARCH_LOW_RELEVANCE'].includes(message)?message:'WEB_NETWORK_ERROR'};
 }
 
-export async function builtInSearch(transport:HttpTransport,query:string,limit:number,control:RunControl):Promise<ToolResult>{
+export async function builtInSearch(transport:WebBackend,query:string,limit:number,control:RunControl):Promise<ToolResult>{
   const invalid:ToolResult={ok:false,code:'INVALID_ARGUMENT',message:'查询编码后的网址无效，请缩短 query'};
   let encoded:string;
   try{encoded=encodeURIComponent(query.trim());}catch{return invalid;}
@@ -187,16 +192,25 @@ export async function builtInSearch(transport:HttpTransport,query:string,limit:n
     await control.checkpoint();
     const provider=i===0?BING:DUCK;
     try{
-      const raw=await transport.get!(urls[i],{Accept:i===0?'application/rss+xml, application/xml':'text/html'},
-        {timeoutMs:10000,maxBytes:1024*1024,rejectAccepted:true});
+      const accept=i===0?'application/rss+xml, application/xml':'text/html';
+      let raw:string,finalUrl=urls[i];
+      if(transport.webGet){
+        const response=await transport.webGet(urls[i],{accept,timeoutMs:10000,maxBytes:1024*1024,allowXml:i===0});
+        if(response.challengeDetected)throw Error('SEARCH_CHALLENGE');
+        if(response.status===202||response.status<200||response.status>=300)throw Error('HTTP '+response.status);
+        if(response.truncated)throw Error('SEARCH_RESPONSE_TOO_LARGE');
+        if(response.lossy)throw Error('SEARCH_ENCODING_ERROR');
+        raw=response.text;finalUrl=response.finalUrl;
+      }else raw=await transport.get!(urls[i],{Accept:accept},{timeoutMs:10000,maxBytes:1024*1024,rejectAccepted:true});
       control.check();
-      const data=parse(raw,query,provider,limit,control);
+      const data=parseWebSearch(raw,query,provider,limit,control,finalUrl);
       control.check();
       attempts.push({provider,code:'OK'});
       return {ok:true,data:{...data,attempts,search_url:urls[i],fallback_from:i?BING:undefined}};
     }catch(error){
       control.check();
       if(error instanceof Error&&error.message==='CANCELLED')throw error;
+      if(error instanceof Error&&error.message==='WEB_CANCELLED')return {ok:false,code:'WEB_CANCELLED'};
       attempts.push(failure(provider,error));
     }
   }

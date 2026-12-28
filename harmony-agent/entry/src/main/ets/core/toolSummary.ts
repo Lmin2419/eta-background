@@ -6,6 +6,7 @@ export function toolSummary(name:string,raw:string):string{
  if(name==='launch_app')return String(a.bundle||'')+' / '+String(a.ability||'');
  if(name==='web_search')return typeof a.query==='string'?a.query.trim().slice(0,300):'';
  if(name.startsWith('file_'))return typeof a.name==='string'?a.name.slice(0,128):'工作区';
+ if(name.startsWith('skills_'))return typeof a.skillId==='string'?a.skillId.slice(0,64):'';
  if(name.startsWith('mcp_'))return '远程工具；结果需核对';
  if(name.startsWith('browser_')||name==='web_fetch')return typeof a.url==='string'?a.url.split('?')[0].slice(0,160):'助手内网页';
  return '';
@@ -24,6 +25,11 @@ export function toolOutcome(name:string,result:import('./types').ToolResult):str
 }
 
 const chatTools = new Set(['memory_get','memory_write','character_memory_get','character_memory_write','read_file','web_fetch','web_search','calendar_draft','system_status','file_list',
+  'skills_list_curated','skills_inspect_github','skills_install_from_github',
+  'skills_list','skills_read','skills_read_resource',
+  'time_now','set_reminder','list_reminders','cancel_reminder','generate_image','subagent',
+  'browser_batch','browser_readable','browser_scroll',
+  'browser_open','browser_read','browser_snapshot','browser_input','browser_click',
   'file_search','file_read','file_write','file_edit','file_delete','mcp_call']);
 export function chatStepName(name:string):string {
   if (name.startsWith('mcp_')) return 'mcp_call';

@@ -55,7 +55,7 @@ export struct BundledSkillCatalogScreen {
   @Builder private pageContent(){
     if(this.managing){this.switches()}else{
     if(this.store&&this.catalog!==null){
-      Button($r('app.string.character_detail_section_manage')).id('skill-manage')
+      Button($r('app.string.character_detail_section_manage')).id('skill-manage').constraintSize({minHeight:48,minWidth:48})
         .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
         .margin({bottom:S.Dp12}).onClick(()=>{this.result='';this.managing=true;})
     }

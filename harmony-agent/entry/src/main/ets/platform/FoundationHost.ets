@@ -1,8 +1,14 @@
+import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
+import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
-import { importSkill } from './ImportSkill';
+import { importSkill,SkillCodec } from './ImportSkill';
+import { PublicSkillNetwork } from './SkillNetwork';
+import { PublicGitHubSkillSource } from '../core/eta/skills/publicGitHubSkillSource';
+import { chatSkillInstaller } from '../core/pang/tools/chatSkillInstaller';
 import { LocalMcp } from '../core/pang/tools/localMcp';
 import { LocalMcpSocket } from './LocalMcpSocket';
 import { chatBrowser } from '../core/pang/tools/chatBrowser';
+import { panelRenderer, RenderPage } from '../core/eta/web/renderedWeb';
 import { BrowserHost } from './BrowserHost';
 import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
@@ -113,6 +119,8 @@ export class FoundationHost {
     };
     const cloudSpeech=new CloudSpeechStore(new DatabaseDocumentStorage(db,'speech_account'),new AssetSecretStorage(),uuid);
     const cloudVoice=new CloudVoiceDevice(context,cloudSpeech,new DatabaseDocumentStorage(db,'speech_oss_cleanup'),uuid);
+    const userSkills=new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context));
+    const activeSkills=new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills'));
     const dependencies: FoundationDependencies = {
       approveMemory:approveFor,
       reminders,
@@ -120,10 +128,9 @@ export class FoundationHost {
       voicePreferences:new VoicePreferencesRepository(new DatabaseDocumentStorage(db,'speech_preferences')),
       desktop:createDesktopClient(),
       localMcp:new LocalMcp(new DatabaseDocumentStorage(db,'mcp_local'),new AssetSecretStorage(),uuid,
-        new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status()),
+        new LocalMcpSocket(),()=>new HarmonySystemPort(()=>context,()=>true).status(),Date.now,()=>toolSettings.disabledTools()),
       subagents:new Subagents(new DatabaseDocumentStorage(db,'subagent_sessions')),
-      userSkills:new UserSkills(new DatabaseDocumentStorage(db,'user_skills'),()=>importSkill(context)),
-      activeSkills:new ActiveSkills(new DatabaseDocumentStorage(db,'active_skills')),
+      userSkills,activeSkills,
       scheduled:new ScheduledTasks(new DatabaseDocumentStorage(db,'pang_scheduled_tasks'),uuid,
         textTaskRunner(profiles,():HttpTransport=>new HarmonyHttpTransport()),alarms),
       workspace:new WorkspaceFiles(files,{
@@ -137,7 +144,11 @@ export class FoundationHost {
         const visible = ():boolean=>this.controller.canConfirmTool(id);
         const approve:ApproveTool = async (label:string,args:Object):Promise<boolean>=>approveFor(id,label,args);
         const remote=await mcpChatTools(mcp,()=>new HarmonyMcpTransport(),approve);
-        const extra:ChatTools[]=[remote];
+        const extra:ChatTools[]=[remote,chatSkills(activeSkills,userSkills)];
+        if(activeSkills.snapshot().includes('skill-installer')){
+          extra.push(chatSkillInstaller(activeSkills,userSkills,new PublicGitHubSkillSource(new PublicSkillNetwork()),
+            new SkillCodec(),approve,visible));
+        }
         extra.push(images.tools(id,():string=>{
           const turns=chats.get(id)?.turns;
           return turns?.length?turns[turns.length-1].id:'';
@@ -150,11 +161,21 @@ export class FoundationHost {
           return '';
         }));
         extra.push(reminderTools(reminders,approve,visible,toolSettings.snapshot().disabled));
-        if(this.controller.browserAvailable(id)){
-          const host=BrowserHost.instance;
-          extra.push(chatBrowser(host.tools,()=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id),approve));
+        let render:RenderPage|undefined;
+        const host=BrowserHost.current;
+        if(host&&host.owner===id&&this.controller.browserAvailable(id)){
+          host.setVisibleCheck(()=>this.controller.browserAvailable(id));
+          const available=():boolean=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id);
+          const companion=chatBrowser(host.tools,available,approve);
+          extra.push(companion);
+          extra.push(chatBrowserActions(host.tools,companion,available,approve,():string=>host.controller.getUrl()));
+          render=panelRenderer({
+            available:available,currentUrl:():string=>host.controller.getUrl(),
+            approve:(url:string):Promise<boolean>=>approve('读取本次聊天已打开网页的动态正文',{url:url}),
+            script:(code:string):Promise<string>=>host.script(code)
+          });
         }
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime());
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),
@@ -190,11 +211,11 @@ export class FoundationHost {
       recordProductChatStage('LOAD_START');
       await this.diagnostics.load(); recordProductChatStage('DIAGNOSTICS_READY');
       await this.runtimePreferences.load();
+      await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       try{await this.controller.ports.localMcp?.load();}catch(_){this.diagnostics.record('app','启动本地 MCP 失败','');}
       try{await this.controller.ports.subagents?.load();}catch(_){this.diagnostics.record('app','恢复分身失败','');}
       try{await this.controller.ports.userSkills?.load();}catch(_){this.diagnostics.record('app','恢复用户技能失败','');}
       try{await this.controller.ports.activeSkills?.load();}catch(_){this.diagnostics.record('app','恢复技能失败','');}
-      await this.controller.ports.toolSettings?.load(); recordProductChatStage('PREFERENCES_READY');
       await profiles.load(); recordProductChatStage('PROFILES_READY');
       await profiles.ensureBuiltInsMerged(PANG_CATALOG_REVISION); recordProductChatStage('CATALOG_READY');
       await chats.load(); recordProductChatStage('CONVERSATIONS_READY');

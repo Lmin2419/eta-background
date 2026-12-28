@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "desktop_advanced",
+      "value": "進階"
+    },
+    {
       "name": "mcp_auth_mode_oauth",
       "value": "瀏覽器授權"
     },
@@ -89,6 +93,30 @@
       "value": "正在等瀏覽器那邊完成授權，完成後回到 PANG。"
     },
     {
+      "name": "mcp_server_row_summary_truncated",
+      "value": "已啟用 %1$d/%2$d 個工具（已截斷）"
+    },
+    {
+      "name": "mcp_tools_truncated_cursor_loop",
+      "value": "伺服器傳回了重複的分頁游標，已停止繼續拉取。"
+    },
+    {
+      "name": "mcp_tools_truncated_page_limit",
+      "value": "伺服器分頁超過 64 頁上限，剩餘工具未匯入。"
+    },
+    {
+      "name": "mcp_tools_truncated_size_limit",
+      "value": "工具目錄序列化體積超過安全上限，剩餘工具未匯入。"
+    },
+    {
+      "name": "mcp_tools_truncated_title",
+      "value": "工具清單已截斷（已匯入 %1$d 個）"
+    },
+    {
+      "name": "mcp_tools_truncated_tool_limit",
+      "value": "伺服器目錄超過單伺服器 2048 個工具上限，剩餘工具未匯入。"
+    },
+    {
       "name": "subagent_default_model",
       "value": "預設模型"
     },
@@ -125,8 +153,24 @@
       "value": "跟隨模型預設"
     },
     {
+      "name": "tool_generate_image",
+      "value": "AI 生圖"
+    },
+    {
+      "name": "tool_generate_image_description",
+      "value": "使用已設定的生圖模型根據文字描述創作圖片，或基於參考圖進行影像編輯與風格遷移。"
+    },
+    {
       "name": "ui_misc_route_subagents",
       "value": "分身"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_get_desc",
+      "value": "僅角色對話可用，讀取目前角色的長期劇情與關係。"
+    },
+    {
+      "name": "ui_misc_tool_character_memory_write_desc",
+      "value": "僅角色對話可用，更新目前角色的劇情記憶，不寫入現實 MEMORY.md。"
     }
   ]
 }
