@@ -1,5 +1,6 @@
 // Dedicated test-only local catalog Previewer. Absent from production main_pages.
 // Reads existing fixed rawfile only. No network adapter or keys are instantiated.
+import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
 import { util } from '@kit.ArkTS';
 import { modelCatalogPreviewFixture } from '../core/pang/model/modelCatalogPreviewFixture';
 import { ShellState,emptyShellState } from '../core/foundation/controller';
@@ -11,6 +12,7 @@ import { EtaComponentSizes as S,MiuixFontSizes as F } from '../core/eta/tokens';
 @Component
 struct PangModelCatalogPreview {
   private fixture=modelCatalogPreviewFixture(async()=>{
+    if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
     if(!context)throw Error('Bundled catalog unavailable');
     return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(await context.resourceManager.getRawFileContent('catalog/models-dev-api.json'));

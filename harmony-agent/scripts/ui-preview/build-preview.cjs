@@ -19,6 +19,13 @@ for (const d of ['ets', 'cache', 'res']) fs.mkdirSync(path.join(out, d), { recur
 // Linux Previewer is the public OpenHarmony target, never the device target.
 const {project,moduleDir,src}=require('../target-source-stage.cjs').stageTargetSources(originalProject,path.join(out,'target-project'),'emulator');
 
+// SDK 26 mocks getRawFileContent in Previewer. Feed only the dedicated catalog
+// preview the identical raw resource, never a hand-authored set of test rows.
+const catalog = fs.readFileSync(path.join(moduleDir, 'src/main/resources/rawfile/catalog/models-dev-api.json'), 'utf8');
+JSON.parse(catalog);
+fs.writeFileSync(path.join(src, 'core/pang/model/previewCatalogAsset.ts'),
+  'export const previewCatalog:string=' + JSON.stringify(catalog) + ';\n');
+
 // 1. module.json as the build would merge it.
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const app = read(path.join(project, 'AppScope/app.json5')).app;

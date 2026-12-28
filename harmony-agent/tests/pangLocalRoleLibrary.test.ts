@@ -91,3 +91,15 @@ test('duplicate rejects stale source, invalid name, collisions and write failure
  assert.equal(f.raw(),raw);assert.equal(f.writes(),2);
  assert.deepEqual(await f.repo.list(),[current]);
 });
+
+test('staged portraits use the same id factory as role creation and duplication',async()=>{
+ const f=fixture();
+ const id=f.repo.reserveId();
+ assert.equal(id,'1');
+ assert.equal(f.writes(),0);
+ const first=await f.repo.save({name:'Character',description:''},null,id);
+ const copy=await f.repo.duplicate(first.record,'Copy',f.repo.reserveId());
+ assert.deepEqual(copy.records.map(role=>role.id),['1','2']);
+ await assert.rejects(f.repo.duplicate(first.record,'Another',id),/role id invalid/);
+ assert.deepEqual(await f.repo.list(),copy.records);
+});

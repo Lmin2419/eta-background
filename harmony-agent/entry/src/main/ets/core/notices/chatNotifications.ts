@@ -15,6 +15,7 @@ export class ChatNotifications {
   enabled=false;
   busy=false;
   failed=false;
+  private offerPending=false;
   private queue:Promise<void>=Promise.resolve();
   private signatures=new Map<string,string>();
   private notifications:TaskNotifications;
@@ -24,14 +25,26 @@ export class ChatNotifications {
   }
   private warn():void{if(!this.failed){this.failed=true;this.changed();}}
   async load():Promise<void>{
-    this.enabled=(await this.preference.read())==='1';
+    const saved=await this.preference.read();
+    this.enabled=saved==='1';
+    this.offerPending=!saved;
     this.notifications.initialize();
     if(this.enabled)this.notifications.changed(true);
+  }
+  /** Empty means the user has never seen the offer. Persist the existing
+   * disabled value first, so acknowledging cannot race with an opt-in. */
+  takeOffer():boolean{
+    if(!this.offerPending||this.enabled||this.busy)return false;
+    this.offerPending=false;
+    this.queue=this.queue.then(()=>this.preference.write('0')).catch(()=>this.warn());
+    return true;
   }
   async toggle():Promise<void>{
     if(this.busy)return;
     this.busy=true;this.failed=false;this.changed();
     try{
+      this.offerPending=false;
+      await this.queue;
       const target=!this.enabled;
       if(target&&!await this.driver.request()){this.warn();return;}
       await this.preference.write(target?'1':'0');

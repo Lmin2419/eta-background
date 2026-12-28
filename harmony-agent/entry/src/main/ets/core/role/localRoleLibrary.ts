@@ -98,6 +98,12 @@ export class PangLocalRoleRepository {
         cardSnapshotJson:roleCard(current)});
     });
   }
+  /** Allocate once, before staging a portrait. save and duplicate still check the committed document. */
+  reserveId():string{
+    const id=this.id();
+    if(!validId(id))throw Error('role id invalid');
+    return id;
+  }
   save(draft:LocalRoleDraft,expected:LocalRole|null,reservedId=''):Promise<LocalRoleWriteResult>{
     const copy={name:draft.name,description:draft.description,avatarKey:draft.avatarKey};
     const old=expected?{...expected}:null;
@@ -111,7 +117,7 @@ export class PangLocalRoleRepository {
         next=copyLocalRole({...doc.roles[index],avatarKey:copy.avatarKey??doc.roles[index].avatarKey,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});
         doc.roles[index]=next;
       }else{
-        const id=reservedId||this.id();
+        const id=reservedId||this.reserveId();
         if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
         next=copyLocalRole({id,name:copy.name.trim(),description:copy.description,avatarKey:copy.avatarKey});doc.roles.push(next);
       }
@@ -130,7 +136,7 @@ export class PangLocalRoleRepository {
       if(index<0||!same(doc.roles[index],old))throw Error('role changed');
       const copy={name:copyName,description:doc.roles[index].description};
       if(!validLocalRoleDraft(copy)||copy.name.trim()===old.name)throw Error('role draft invalid');
-      const id=reservedId||this.id();
+      const id=reservedId||this.reserveId();
       if(portrait&&!isChatImage(portrait))throw Error('role portrait invalid');
       if(!validId(id)||doc.roles.some(role=>role.id===id))throw Error('role id invalid');
       const next=copyLocalRole({id,avatarKey:portrait,cardJson:old.cardJson,name:copy.name.trim(),description:copy.description,favorite:doc.roles[index].favorite});

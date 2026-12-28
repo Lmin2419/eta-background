@@ -3,6 +3,10 @@
     {
       "name": "pang_model_reset_address_changed",
       "value": "将恢复“%1$s”的默认配置和官方模型列表。旧地址的 API Key 不会保留，请重新填写。"
+    },
+    {
+      "name": "pang_model_same_origin",
+      "value": "模型地址必须与服务商使用相同的 HTTPS 来源"
     }
   ]
 }

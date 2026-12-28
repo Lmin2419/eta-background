@@ -8,8 +8,6 @@ import { ProviderCustomBody } from '../../../pang/model/ProviderCustomBody';
 import { EtaDropdownPreference, EtaDropdownItem } from '../../components/EtaDropdownPreference';
 import { TypedText } from '../../../../core/eta/typedText';
 import { implementedProtocol } from '../../../../core/eta/protocol/foundationProviderBridge';
-import { window } from '@kit.ArkUI';
-import { common } from '@kit.AbilityKit';
 import { FoundationController, ShellState, emptyShellState } from '../../../../core/foundation/controller';
 import { ProviderModelUi, contextWindowInputError, contextWindowPresets } from '../../../../core/eta/providerConfigDraft';
 import { EtaComponentSizes as S, EtaProviderDefaults as P, MiuixFontSizes as F } from '../../../../core/eta/tokens';
@@ -31,7 +29,7 @@ import { renderKey } from '../../../../core/eta/renderKey';
 struct ModelEditDialog {
   controller?:CustomDialogController;
   model:ProviderModelUi={id:'',modelId:'',displayName:'',sortOrder:0,enabled:true};
-  @State private name:string='';@State private modelIdText:string='';@State private contextWindow:string='';@State private bodyHeight:number=P.ModelDialogHeight;@State private error:string='';
+  @State private name:string='';@State private modelIdText:string='';@State private contextWindow:string='';@State private error:string='';
   nativeGemini:boolean=false;
   providerUrl:string='';
   savedBody:string='';
@@ -56,8 +54,6 @@ struct ModelEditDialog {
     this.output=String(this.model.metadata?.maxOutputTokensOverride??this.model.metadata?.maxOutputTokens??'');
     this.api=this.model.metadata?.protocolOverride;
     this.overrideUrl=this.model.metadata?.baseUrlOverride||'';
-    const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
-    void window.getLastWindow(context).then(w=>{this.bodyHeight=Math.max(S.Dp48,Math.min(P.ModelDialogHeight,this.getUIContext().px2vp(w.getWindowProperties().windowRect.height)-P.ModelDialogChrome-S.Dp48));}).catch(()=>{});
   }
   @Builder private body(){Column(){
     Scroll(){Column({space:S.Dp12}){
@@ -85,7 +81,7 @@ struct ModelEditDialog {
           }})
         if(this.api||this.overrideUrl){
           ProviderTextField({value:this.overrideUrl,label:$r('app.string.provider_i18n_model_base_url_override_label'),onChange:(v:string)=>{this.overrideUrl=v;}})
-          if(!this.addressValid()){Text('模型地址必须与服务商使用相同的 HTTPS 来源').fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
+          if(!this.addressValid()){Text($r('app.string.pang_model_same_origin')).fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
         }
       }
       ProviderCustomBody({forModel:true,value:this.customBody,change:(v:string)=>{this.customBody=v;}})
@@ -94,7 +90,7 @@ struct ModelEditDialog {
         if(this.model.id){EtaTextButton({text:$r('app.string.ui_delete_model_cf24da'),destructive:true,onAction:()=>{this.onDelete();this.controller?.close();}})}
       }.width('100%')
       if(this.error){Text(this.error).fontColor($r('app.color.miuix_error')).fontSize(F.Body2)}
-    }.width('100%')}.constraintSize({maxHeight:this.bodyHeight}).width('100%').scrollBar(BarState.Auto)
+    }.width('100%')}.height('calc(100% - 160vp)').constraintSize({minHeight:S.Dp48,maxHeight:P.ModelDialogHeight}).width('100%').scrollBar(BarState.Auto)
     MiuixDialogActions({confirmEnabled:!!this.name.trim()&&!!this.modelIdText.trim()&&!contextWindowInputError(this.contextWindow)&&this.outputValid()&&this.addressValid()&&!customBodyError(this.customBody),onCancel:():void=>{this.controller?.close();},onConfirm:()=>{if(this.onSubmit(this.model.id,this.modelIdText,this.name,this.contextWindow,this.model.vision,updatedCapabilities(this.capabilities,this.model.metadata,this.nativeGemini),this.requestEdit()))this.controller?.close();else this.error=this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.provider_save_failed').id);}}).margin({top:S.Dp16})
   }}
   build(){EtaDialogContent({title:this.model.id?$r('app.string.page_edit_model_29e31e'):$r('app.string.page_add_model_532a64'),content:() => { this.body(); }}).margin(S.Dp24)}

@@ -52,7 +52,8 @@ export struct PangCharacterScreen {
  private portraitId:string='';
  private savingPortrait:boolean=false;
  private startPortrait():void{
-   this.portraitId=this.selected?.id||this.controller?.ports.uuid()||'';
+   // A cancelled, untouched editor must not consume an identifier.
+   this.portraitId=this.selected?.id||'';
    this.portraitKey=this.selected?.avatarKey||'';
  }
  private thumbnail(id:string,key:string|undefined):string{
@@ -68,10 +69,12 @@ export struct PangCharacterScreen {
    this.portraitKey=key;
  }
  private async pickPortrait():Promise<void>{
-   const shelf=this.controller?.ports.attachments,id=this.portraitId,token=this.generation;
-   if(this.busy||!this.editing||!id||!shelf?.portrait)return;
+   const shelf=this.controller?.ports.attachments,token=this.generation;
+   if(this.busy||!this.editing||!this.repository||!shelf?.portrait)return;
    this.busy=true;this.notice=null;
    try{
+     if(!this.portraitId)this.portraitId=this.repository.reserveId();
+     const id=this.portraitId;
      const key=await shelf.portrait('role_'+id);
      if(!key)return;
      if(token!==this.generation||id!==this.portraitId||!this.editing||!this.activeRoute){
@@ -145,7 +148,7 @@ export struct PangCharacterScreen {
    if(!locale||locale==='default'){try{locale=i18n.System.getSystemLanguage()||'';}catch(_){locale='';}}
    const name=characterDuplicateCopyName(this.selected.name,locale,nativeName);
    if(name===null)throw Error('role copy name missing');
-   const copied=await duplicatePortrait(this.repository,this.controller?.ports.attachments,this.selected,name,this.controller?.ports.uuid()||'');
+   const copied=await duplicatePortrait(this.repository,this.controller?.ports.attachments,this.selected,name,this.repository?.reserveId()||'');
    if(token!==this.generation)return;
    this.records=copied.records;this.selected=copied.record;
   }catch(_){if(token===this.generation)this.notice=$r('app.string.character_error_duplicate');}
@@ -177,7 +180,7 @@ export struct PangCharacterScreen {
  @Builder private grid(){Column({space:12}){
     ForEach(characterTileRows(this.records,this.query,this.columns()),(row:CharacterTileRow)=>{Row({space:12}){ForEach(row.tiles,(tile:CharacterTile)=>{if(tile.kind==='create'){this.addTile()}else if(tile.record){this.portrait(tile.record)}else{Blank().layoutWeight(1)}},(tile:CharacterTile)=>tile.key)}.width('100%')},(row:CharacterTileRow)=>row.key+':'+this.columns().toString())
   }.width('100%').onAreaChange((_old,area)=>{const width=Number(area.width);if(width!==this.measuredWidth)this.measuredWidth=width;this.refreshScale()})}
- @Builder private empty(){Column({space:12}){Image($r('app.media.pang_paw')).width(56).height(56).objectFit(ImageFit.Contain);Text(this.records.length?$r('app.string.character_library_no_results_title'):$r('app.string.character_library_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'));if(this.records.length){Button($r('app.string.eta_clear_search')).id('character-clear-search').onClick(()=>{this.query='';})}else{Button($r('app.string.character_action_create')).enabled(!this.busy).id('character-create-empty').onClick(()=>{this.startEdit(null);})}}.width('100%').padding(32)}
+ @Builder private empty(){Column({space:12}){Image($r('app.media.pang_paw')).width(56).height(56).objectFit(ImageFit.Contain);Text(this.records.length?$r('app.string.character_library_no_results_title'):$r('app.string.character_library_empty_title')).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'));if(this.records.length){Button($r('app.string.eta_clear_search')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).id('character-clear-search').onClick(()=>{this.query='';})}else{Button($r('app.string.character_action_create')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(!this.busy).id('character-create-empty').onClick(()=>{this.startEdit(null);})}}.width('100%').padding(32)}
  @Builder private library(){
    Row({space:8}){Image($r('app.media.pang_symbol_search')).width(20).height(20).fillColor($r('app.color.pang_text_secondary')).accessibilityLevel('no').id('character-search-icon')
      TextInput({placeholder:$r('app.string.hub_settings_search'),text:this.query}).fontSize(T.Body).backgroundColor(Color.Transparent).padding({left:0,right:8}).layoutWeight(1).constraintSize({minHeight:44}).id('character-search').onChange((v:string)=>{this.query=v;})
