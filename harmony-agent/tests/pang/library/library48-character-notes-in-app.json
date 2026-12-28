@@ -1,6 +1,7 @@
 {
   "name": "library48-character-notes-in-app",
   "page": "pages/PangCharacterOriginalLayoutPreview",
+  "devicePage": "pages/Index",
   "steps": [
     {
       "waitFor": {
