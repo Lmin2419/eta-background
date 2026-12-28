@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "pang_skill_improvement_description",
+      "value": "Record significant errors, user corrections and reusable practices for future reference."
+    },
+    {
+      "name": "pang_skill_creator_description",
+      "value": "Create a skill or improve an existing one at the user’s request."
+    },
+    {
+      "name": "pang_skill_installer_description",
+      "value": "Find and install skills from the curated catalog or public GitHub repositories. Use only when the user explicitly asks to list, install or update skills or invokes $skill-installer."
+    }
+  ]
+}

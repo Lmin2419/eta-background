@@ -397,3 +397,13 @@ python3 -B scripts/ui-preview/stable-controls.py dist/stable4 \
 | svg-expanded | 参 | 参 | 参 | 参 | 检查卡片和只读源码展开 | 无安全隔离能力的预览器不能证明设备渲染 |
 | web-card | 参 | 参 | 参 | 参 | 检查卡片和只读源码展开 | 无安全隔离能力的预览器不能证明设备渲染 |
 | web-expanded | 参 | 参 | 参 | 参 | 检查卡片和只读源码展开 | 无安全隔离能力的预览器不能证明设备渲染 |
+
+## 外屏三语对照
+
+分别以 REVIEW_LOCALE=zh_CN、zh_TW、en_US 运行相同采集组，输出目录必须不同。目录中要同时保留 review.json、locale.txt、截图和原始控件树。可以对控件树单独做 gzip 压缩。
+
+```bash
+python3 -B scripts/ui-preview/compare-locales.py dist/lang-zh_CN/cover dist/lang-zh_TW/cover dist/lang-en_US/cover dist/lang-compare
+```
+
+第一次对照在同一份编译产物各取 55 个页面或状态。脚本先核对三份目录的场景名、采集结果和尺寸，再按原尺寸横拼。英语目录有 34 处控件文本含汉字，包含重复出现的测试模型、提供商名称以及内置技能介绍。检查结果写入 english-review.csv，模型名称属于数据，技能介绍属于显示文案。逐图另发现新建提供商英文标题、分身默认模型和思考强度行在 300vp 下过窄。长内容仍需分批复核滚动。
