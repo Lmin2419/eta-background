@@ -64,6 +64,7 @@ export struct ChatMessageItem {
   private menuSelectionToken:number=0;
   private menuSelectionConversation:string='';
   private menuSelectionMessage:string='';
+  private menuUserText:string='';
   private tappedSelection:ChatSelectionRow|null=null;
   aboutToAppear():void {
     if(this.replyPage&&!this.replyPage.prefix&&this.message.kind==='assistant'&&!this.message.isStreaming){
@@ -98,17 +99,26 @@ export struct ChatMessageItem {
     void c.requestMessageMutation(noticeId,'regenerate');
   }
   private captureSelectionMenu():void{
-    this.menuSelectionToken=this.selection.pageToken;this.menuSelectionConversation=this.selection.conversationId;this.menuSelectionMessage=this.message.id;
+    // onAppear can be skipped when the user acts before the menu finishes
+    // animating. Record the original conversation before the first frame.
+    this.menuSelectionToken=this.selection.pageToken;
+    this.menuSelectionConversation=this.controller?.ports.chats.selectedId||'';
+    this.menuSelectionMessage=this.message.id;
+    this.menuUserText=this.message.kind==='user'?this.message.content:'';
   }
   // The native popup intercepts taps until its closing animation finishes.
   // Never expose the new editor/selection controls under that invisible mask.
   private finishMenu():void {
     const choice=this.menuChoice;
     this.menuChoice='';
-    if(!choice||this.selection.active||this.selection.pageToken!==this.menuSelectionToken||
-       this.menuSelectionConversation!==this.selection.conversationId||this.menuSelectionMessage!==this.message.id)return;
-    if(choice==='select')this.startSelection();
-    else if(this.actionsEnabled&&this.message.kind==='user'){
+    if(!choice||this.selection.active||!this.menuSelectionConversation||
+      this.menuSelectionConversation!==this.controller?.ports.chats.selectedId||this.menuSelectionMessage!==this.message.id)return;
+    // A streamed answer finishing can refresh selection eligibility without
+    // changing the user question. Only selection depends on its page token.
+    if(choice==='select'){
+      if(this.selection.pageToken===this.menuSelectionToken&&this.selection.conversationId===this.menuSelectionConversation)
+        this.startSelection();
+    }else if(this.actionsEnabled&&this.message.kind==='user'&&this.message.content===this.menuUserText){
       if(choice==='edit')this.controller?.editMessage(this.message.id);
       else if(choice==='delete')void this.controller?.requestMessageMutation(this.message.id,'delete');
     }
@@ -158,7 +168,7 @@ export struct ChatMessageItem {
         .bindContextMenu(this.userMenu,ResponseType.LongPress,{backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
           outlineColor:$r('app.color.pang_outline'),outlineWidth:S.Dp1,
           transition:TransitionEffect.opacity(0).animation({duration:PangMotion.Micro,curve:Curve.EaseOut}),
-          onDisappear:()=>this.finishMenu(),onAppear:()=>{this.captureSelectionMenu();EtaHaptics.perform(EtaHaptic.LongPress);}})
+          onDisappear:()=>this.finishMenu(),onWillAppear:()=>{this.captureSelectionMenu();EtaHaptics.perform(EtaHaptic.LongPress);}})
       }.width('100%').justifyContent(FlexAlign.End)
       if(this.controller?.ports.images){GeneratedStrip({controller:this.controller,messageId:this.message.id})}
     }else if(this.message.kind==='assistant'){
@@ -171,7 +181,7 @@ export struct ChatMessageItem {
       }.width('100%').bindContextMenu(this.selectionMenu,ResponseType.LongPress,{backgroundColor:$r('app.color.pang_surface_raised'),backgroundBlurStyle:BlurStyle.NONE,
           outlineColor:$r('app.color.pang_outline'),outlineWidth:S.Dp1,
           transition:TransitionEffect.opacity(0).animation({duration:PangMotion.Micro,curve:Curve.EaseOut}),
-          onDisappear:()=>this.finishMenu(),onAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})
+          onDisappear:()=>this.finishMenu(),onWillAppear:()=>{this.captureSelectionMenu();if(this.selection.selectable)EtaHaptics.perform(EtaHaptic.LongPress);}})
       if(this.citation){
         ChatAttachmentStrip({controller:this.controller,refs:[this.citation.key],citation:this.citation,
           onDismiss:()=>{this.citation=undefined;}})
