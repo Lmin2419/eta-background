@@ -110,6 +110,17 @@ def listing(nodes):
 
 def center(node, offset=(0, 0)): x, y, w, h = node['seen']; return int(x + w / 2 + offset[0]), int(y + h / 2 + offset[1])
 
+def device_page(scene):
+    # A preview-only setup wrapper can seed an in-memory port. Its journey
+    # must open the real home page on a device, including after force-stop.
+    # Explicit overrides may never redirect a device check to a fixture.
+    override = scene.get('devicePage')
+    if override is not None and override != 'pages/Index':
+        raise Stop('设备入口只能指定正式首页 pages/Index')
+    page = scene['page']
+    return 'pages/Index' if override or page == 'pages/FoundationPreview' else page
+
+
 class Phone:
     """一次性模拟器里的 PANG。"""
     def __init__(self, width, height): self.width, self.height, self.asked, self.pid, self.tree, self.nodes, self.spot, self.field, self.keyboard, self.silent = width, height, 0, '', None, [], None, None, 0, 0
@@ -135,8 +146,7 @@ class Phone:
         out = self.hdc('-t', KEY, 'install', '-r', str(hap), timeout=180)
         if 'successfully' not in out: raise Stop('装不上：' + out[-400:])
     def launch(self, scene, fresh=True):
-        color, page = scene.get('screen', {}).get('color', 'light'), scene['page']
-        page = 'pages/Index' if page == 'pages/FoundationPreview' else page
+        color, page = scene.get('screen', {}).get('color', 'light'), device_page(scene)
         clean = f'bm clean -d -n {APP}; ' if fresh else ''
         out = self.sh(f'aa force-stop {APP}; {clean}hilog -r; rm -f {FILES}/pang-native-*; aa start -b {APP} -a EntryAbility --ps pangPage {page} --ps pangColor {color}' + ('' if scene.get('seed', True) else ' --ps pangSeed no') + (' --ps pangOld yes' if fresh and scene.get('old') else ''))
         if 'start ability successfully' not in out: raise Stop('打不开 PANG：' + out[-300:])
@@ -291,8 +301,8 @@ def play(phone, path, out):
     if failure:
         (report / '没走通-界面.txt').write_text('\n'.join(listing(phone.nodes)) + '\n')
         (report / '没走通-日志.txt').write_text('\n'.join(seen) + '\n' + phone.faults() + '\n' + phone.sh('tail -n 200 /data/local/tmp/pang.log'))
-    whole = scene['page'] == 'pages/FoundationPreview'
-    result = {'name': scene['name'], 'page': scene['page'], 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': sum(s.get('only') != 'preview' for s in scene['steps']), 'offscreen': sum(s.get('note') == '在屏幕外' for s in steps), 'covered': sum(s.get('note', '').startswith('被键盘') for s in steps), 'seconds': round(time.time() - began, 1)}
+    whole = scene['page'] == 'pages/FoundationPreview' or scene.get('devicePage') == 'pages/Index'
+    result = {'name': scene['name'], 'page': scene.get('devicePage', scene['page']), 'kind': '整机' if whole else '部件', 'ok': not failure, 'why': failure, 'done': sum(s['ok'] for s in steps), 'steps': sum(s.get('only') != 'preview' for s in scene['steps']), 'offscreen': sum(s.get('note') == '在屏幕外' for s in steps), 'covered': sum(s.get('note', '').startswith('被键盘') for s in steps), 'seconds': round(time.time() - began, 1)}
     (report / 'result.json').write_text(json.dumps({**result, 'detail': steps}, ensure_ascii=False, indent=1))
     print(('PASS ' if result['ok'] else 'FAIL ') + f"{result['kind']} {result['name']} {result['done']}/{result['steps']} {result['seconds']}s  {failure}", flush=True)
     return result

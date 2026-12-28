@@ -9,6 +9,14 @@ import drive, model_server, overlay, plan  # noqa: E402
 def node(kind, box, children=(), **attrs): return {'$type': kind, '$rect': box, '$attrs': attrs, '$children': list(children)}
 
 class Native(unittest.TestCase):
+    def test_home_journey_maps_preview_only_setup_to_real_index(self):
+        wrapper = 'pages/PangCharacterOriginalLayoutPreview'
+        self.assertEqual(drive.device_page({'page': wrapper}), wrapper)
+        self.assertEqual(drive.device_page({'page': 'pages/FoundationPreview'}), 'pages/Index')
+        self.assertEqual(drive.device_page({'page': wrapper, 'devicePage': 'pages/Index'}), 'pages/Index')
+        with self.assertRaises(drive.Stop):
+            drive.device_page({'page': 'pages/FoundationPreview', 'devicePage': wrapper})
+
     def test_rects_from_both_engines(self):
         self.assertEqual(drive.rect('10,20,30,40'), [10, 20, 30, 40])
         self.assertEqual(drive.rect('[10.00, 20.00],[40.00,60.00]'), [10, 20, 30, 40]); self.assertEqual(drive.rect(''), [0, 0, 0, 0])
