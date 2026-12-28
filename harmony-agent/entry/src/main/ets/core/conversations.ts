@@ -53,6 +53,7 @@ export interface ConversationContext { messages: Message[]; omittedTurns: number
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
 export const ETA_TEXT_IMPORT:ImportLimits = { title:Infinity, conversations:Infinity, turns:Infinity, request:Infinity, reply:Infinity };
 export const TOOL_LABELS: Record<string,string> = {
+  browser_batch:'连续网页操作',browser_readable:'网页正文',browser_scroll:'滚动网页',
   skills_list_curated:'精选技能',skills_inspect_github:'查看 GitHub 技能',skills_install_from_github:'安装 GitHub 技能',
   skills_list:'已启用技能',skills_read:'读取技能',skills_read_resource:'读取技能资料',
   set_reminder:'设置系统提醒',list_reminders:'查看待办提醒',cancel_reminder:'撤销系统提醒',generate_image:'生成图片',subagent:'分身',

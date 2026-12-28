@@ -1,3 +1,4 @@
+import { chatBrowserActions } from '../core/pang/tools/chatBrowserActions';
 import { chatSkills } from '../core/pang/tools/chatSkills';
 import { UserSkills } from '../core/pang/tools/userSkills';
 import { importSkill,SkillCodec } from './ImportSkill';
@@ -165,7 +166,9 @@ export class FoundationHost {
         if(host&&host.owner===id&&this.controller.browserAvailable(id)){
           host.setVisibleCheck(()=>this.controller.browserAvailable(id));
           const available=():boolean=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id);
-          extra.push(chatBrowser(host.tools,available,approve));
+          const companion=chatBrowser(host.tools,available,approve);
+          extra.push(companion);
+          extra.push(chatBrowserActions(host.tools,companion,available,approve,():string=>host.controller.getUrl()));
           render=panelRenderer({
             available:available,currentUrl:():string=>host.controller.getUrl(),
             approve:(url:string):Promise<boolean>=>approve('读取本次聊天已打开网页的动态正文',{url:url}),

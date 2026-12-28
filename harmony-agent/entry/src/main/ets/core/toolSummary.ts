@@ -28,6 +28,7 @@ const chatTools = new Set(['memory_get','memory_write','character_memory_get','c
   'skills_list_curated','skills_inspect_github','skills_install_from_github',
   'skills_list','skills_read','skills_read_resource',
   'time_now','set_reminder','list_reminders','cancel_reminder','generate_image','subagent',
+  'browser_batch','browser_readable','browser_scroll',
   'browser_open','browser_read','browser_snapshot','browser_input','browser_click',
   'file_search','file_read','file_write','file_edit','file_delete','mcp_call']);
 export function chatStepName(name:string):string {
