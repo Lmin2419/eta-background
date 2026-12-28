@@ -513,3 +513,75 @@ test('conversation adapters release both pooled and transaction cursors and reta
   await assert.rejects(connection.rollback(),e=>backupFailure(e)==='cleanup');
   assert.equal(rollbacks,7);
 });
+
+test('backup service setup failures are distinct from authentication, release provider handles and never return a restore plan',async()=>{
+  type Provider=import('../../../entry/src/main/ets/core/pang/data/backupEncryption').BackupCrypto;
+  for(const fault of ['random','first','second','convert','cipher','init','verify','seal']){
+    let closed=0,discarded=0,cleared=0,generated=0;
+    const material=new Uint8Array(32).fill(7);
+    const fail=()=>{throw Error('sensitive provider diagnostic');};
+    const cryptoFramework={
+      createRandom(){fail();},
+      createKdf(){return {async generateSecret(){
+        generated++;
+        if(fault==='first'||generated===2)fail();
+        return {data:material};
+      }};},
+      createSymKeyGenerator(){return {async convertKey(){
+        if(fault==='convert')fail();
+        return {clearMem(){cleared++;}};
+      }};},
+      CryptoMode:{ENCRYPT_MODE:1,DECRYPT_MODE:2},
+      createCipher(){
+        if(fault==='cipher')fail();
+        return {async init(){if(fault==='init')fail();},async doFinal(){fail();}};
+      }
+    };
+    const fs={OpenMode:{},async open(){return {fd:9};},async close(){closed++;},
+      async stat(){return {size:12,isFile:()=>true};}};
+    const picker={DocumentSelectOptions:class{},DocumentViewPicker:class{async select(){return ['file://docs/test'];}}};
+    const session=adapter<{HarmonyBackup:new(context:object,db:object)=>BackupSession}>('HarmonyBackup',{
+      '@kit.ArkTS':{util:{TextDecoder:{create:()=>new TextDecoder()}}},'@kit.CoreFileKit':{picker,fileIo:fs},
+      '@kit.CryptoArchitectureKit':{cryptoFramework},'./PangLocalRoles':{},'./ProfileStore':{AssetSecretStorage:class{}},
+      './BackupStage':{readBackupSpan:async()=>new Uint8Array(9),PrivateBackupJournal:{create:async()=>({})},
+        PrivateBackupMedia:class{async discard(){discarded++;}}},
+      '../core/pang/data/streamingRestore':{async readAndroidBackup(input:{crypto:Provider}){
+        const bytes=new Uint8Array(32);
+        if(fault==='random')await input.crypto.random(32);
+        else if(fault==='first'||fault==='second')await input.crypto.derive('fixture',bytes,bytes,bytes);
+        else await input.crypto.segment(bytes,new Uint8Array(12),bytes,fault==='seal');
+        throw Error('unexpected provider success');
+      }}
+    });
+    const port=new session.HarmonyBackup(context,{});
+    await assert.rejects(port.preview(await port.choose(),'fixture',()=> 'id'),e=>
+      e instanceof Error&&!e.message.includes('sensitive')&&backupFailure(e)===(fault==='verify'?'unlock':'crypto'),fault);
+    assert.equal(closed,2);
+    assert.equal(discarded,1);
+    assert.equal(cleared,['cipher','init','verify','seal'].includes(fault)?1:0);
+    if(fault==='second')assert.ok(material.every(b=>b===0));
+  }
+});
+
+test('export rejects images that grow or change during the read and closes both files before returning',async()=>{
+  for(const phase of ['growth','mtime']){
+    const closed:number[]=[];
+    let opened=0,stats=0;
+    const fs={
+      OpenMode:{},async open(){return {fd:++opened};},async unlink(){},
+      async stat(){
+        const changed=++stats===2;
+        return {isFile:()=>true,size:phase==='growth'&&changed?5:4,mtime:phase==='mtime'&&changed?2:1};
+      },
+      async read(){return 4;},async close(file:{fd:number}){closed.push(file.fd);}
+    };
+    let decoded=false;
+    const image={createImageSource(){decoded=true;throw Error('changed image reached decoder');}};
+    const util={TextEncoder,generateRandomUUID:()=> 'spool'};
+    const api=adapter<Stage>('BackupStage',{'@kit.ArkTS':{util},'@kit.CoreFileKit':{fileIo:fs},'@kit.ImageKit':{image}});
+    const output=await api.PrivateBackupExport.create(context);
+    try{await assert.rejects(output.image('owner',key,false),e=>backupFailure(e)==='image');}
+    finally{await output.close();}
+    assert.equal(stats,2);assert.equal(decoded,false);assert.deepEqual(closed,[2,1]);
+  }
+});

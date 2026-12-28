@@ -19,25 +19,34 @@ import { AssetSecretStorage } from './ProfileStore';
 
 class HarmonyBackupCrypto implements BackupCrypto {
   async random(length:number):Promise<Uint8Array>{
-    return (await cryptoFramework.createRandom().generateRandom(length)).data;
+    try{return (await cryptoFramework.createRandom().generateRandom(length)).data;}
+    catch(_){throw Error('BACKUP_CRYPTO_UNAVAILABLE');}
   }
   async derive(password:string,salt:Uint8Array,streamSalt:Uint8Array,info:Uint8Array):Promise<Uint8Array>{
     const source:cryptoFramework.PBKDF2Spec={algName:'PBKDF2',password:password,salt:salt,iterations:600000,keySize:32};
-    const material=await cryptoFramework.createKdf('PBKDF2|SHA256').generateSecret(source);
+    let material:cryptoFramework.DataBlob|undefined;
     try{
+      material=await cryptoFramework.createKdf('PBKDF2|SHA256').generateSecret(source);
       const stream:cryptoFramework.HKDFSpec={algName:'HKDF',key:material.data,salt:streamSalt,info:info,keySize:32};
       return (await cryptoFramework.createKdf('HKDF|SHA256').generateSecret(stream)).data;
-    }finally{material.data.fill(0);}
+    }catch(_){throw Error('BACKUP_CRYPTO_UNAVAILABLE');}
+    finally{material?.data.fill(0);}
   }
   async segment(bytes:Uint8Array,iv:Uint8Array,input:Uint8Array,encrypt:boolean):Promise<Uint8Array>{
-    const key=await cryptoFramework.createSymKeyGenerator('AES256').convertKey({data:bytes});
+    let key:cryptoFramework.SymKey|undefined;
+    let verifying=false;
     try{
+      key=await cryptoFramework.createSymKeyGenerator('AES256').convertKey({data:bytes});
       const cipher=cryptoFramework.createCipher('AES256|GCM|NoPadding');
       const params:cryptoFramework.GcmParamsSpec={algName:'GcmParamsSpec',iv:{data:iv},aad:{data:new Uint8Array(0)},
         authTag:{data:encrypt?new Uint8Array(16):input.slice(input.length-16)}};
       await cipher.init(encrypt?cryptoFramework.CryptoMode.ENCRYPT_MODE:cryptoFramework.CryptoMode.DECRYPT_MODE,key,params);
+      // A service setup failure says nothing about the supplied password.
+      // Once verification starts, keep the same single authentication failure.
+      verifying=!encrypt;
       return (await cipher.doFinal({data:encrypt?input:input.slice(0,input.length-16)})).data;
-    }finally{key.clearMem();}
+    }catch(_){throw Error(verifying?'BACKUP_UNLOCK':'BACKUP_CRYPTO_UNAVAILABLE');}
+    finally{key?.clearMem();}
   }
 }
 

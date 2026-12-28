@@ -884,3 +884,12 @@ test('cancel clears provider values before file cleanup, retries once and preser
     }
   }finally{h.db.close();}
 });
+
+test('an unavailable system service fails closed without a misleading password error',async()=>{
+  const bytes=new TextEncoder().encode('backup fixture'),password='temporary fixture password';
+  const file=await encryptBackup(bytes,password,crypto);
+  const offline:BackupCrypto={...crypto,async segment(){throw Error('BACKUP_CRYPTO_UNAVAILABLE');}};
+  await assert.rejects(decryptBackup(file,password,offline),e=>backupFailure(e)==='crypto');
+  await assert.rejects(decryptBackup(file,password+'!',crypto),e=>backupFailure(e)==='unlock');
+  assert.deepEqual(await decryptBackup(file,password,crypto),bytes);
+});
