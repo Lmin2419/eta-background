@@ -705,3 +705,89 @@ test('Android .eta-backup.enc and .eta-backup.json appear in both pickers, older
   assert.equal(backupContainer(raw.subarray(0,8)),'json');
   assert.equal(backupContainer((await encryptBackup(raw,'样本',crypto)).subarray(0,8)),'encrypted');
 });
+
+import { restoredCheckpointContext } from '../../../entry/src/main/ets/core/eta/context/legacyContextCheckpoint';
+import { ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
+
+test('archive and pin dates and the Android transcript journal survive reopening without replacing model context',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-roundtrip-dates-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const historyJson=JSON.stringify([{role:'user',content:'q'},{role:'assistant',content:'condensed'}]);
+  const journalJson=JSON.stringify([{role:'user',content:'q'},{role:'assistant',content:'full journal',unused:'omit this'}]);
+  const doc={...sample(),contextCheckpoints:[{conversationId:'a',historyJson,journalJson}]};
+  const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(doc)),dir);
+  const plan=await readAndroidBackup(fixture.input,'');
+  assert.deepEqual(plan.skipped,[]);
+  const raw=JSON.stringify(plan.chats),reopened=parseConversationDocument(raw);
+  const chat=reopened.conversations[0];
+  assert.equal(chat.pinnedAt,1);
+  assert.equal(reopened.conversations[1].archivedAt,3);
+  assert.deepEqual(restoredCheckpointContext(chat)?.messages,[{role:'user',content:'q'},{role:'assistant',content:'condensed'}]);
+  assert.doesNotMatch(raw,/omit this/);
+  const parts:string[]=[],h=harness();
+  try{
+    await installAndroidBackup(plan,h.secrets,async()=>{});
+    await streamAndroidBackup({async write(s){parts.push(s);}},reopened,plan.profiles,plan.memory,plan.roles!,h.secrets,123,plan.notebook);
+    const saved=JSON.parse(parts.join(''));
+    assert.equal(saved.conversations[0].pinned_at,1);
+    assert.equal(saved.conversations[0].updatedAt,2);
+    assert.equal(saved.conversations[1].archived_at,3);
+    assert.equal(JSON.parse(saved.contextCheckpoints[0].historyJson)[1].content,'condensed');
+    assert.equal(JSON.parse(saved.contextCheckpoints[0].journalJson)[1].content,'full journal');
+  }finally{h.db.close();}
+  let current=reopened;
+  const repo=new ConversationRepository({read:async()=>{throw Error('legacy');},write:async()=>{throw Error('legacy');},
+    readDocument:async()=>current,writeChanges:async(_,after)=>{current=after;}},()=>'new-id',()=>87);
+  await repo.load();
+  await repo.setListFlag('a','pinned',false);
+  assert.equal(repo.get('a')!.pinnedAt,undefined);
+  await repo.setListFlag('a','pinned',true);
+  assert.equal(repo.get('a')!.pinnedAt,87);
+  assert.equal(repo.get('a')!.updatedAt,2);
+  await repo.setListFlag('b','archived',false);
+  assert.equal(repo.get('b')!.archivedAt,undefined);
+  await repo.setListFlag('b','archived',true);
+  assert.equal(repo.get('b')!.archivedAt,87);
+});
+
+test('a journal with unsupported active fields reports one skipped revision and never enters a model checkpoint',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-roundtrip-journal-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const historyJson=JSON.stringify([{role:'assistant',content:'summary'}]);
+  for(const raw of ['not-json',[{role:'tool',content:'hidden'}],[{role:'assistant',content:'hidden',toolCallsJson:'[{}]'}],
+      [{role:'user',content:'hidden',contentJson:'[]'}]]){
+    const doc={...sample(),contextCheckpoints:[{conversationId:'a',historyJson,journalJson:JSON.stringify(raw)}]};
+    const fixture=streamFixture(new TextEncoder().encode(JSON.stringify(doc)),dir);
+    const plan=await readAndroidBackup(fixture.input,'');
+    assert.deepEqual(plan.skipped?.map(issue=>issue.kind),['revision']);
+    assert.ok(plan.chats.conversations[0].modelCheckpoint);
+    assert.equal(plan.chats.conversations[0].modelCheckpoint!.journalJson,undefined);
+    assert.doesNotMatch(JSON.stringify(plan.chats),/hidden/);
+  }
+});
+
+test('EtaBackupRepository clears old-version and archived pins and retains nonarchived dates independently of updatedAt',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pang-archive-pins-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  for(const schemaVersion of [5,6]){
+    const source=sample();
+    const doc={...source,schemaVersion,conversationGroups:[],conversations:[
+      {...source.conversations[0],group_id:undefined,pinned_at:17,updatedAt:23},
+      {...source.conversations[1],pinned_at:21,archived_at:29,updatedAt:35}
+    ]};
+    const raw=JSON.stringify(doc),fixture=streamFixture(new TextEncoder().encode(raw),dir);
+    const streamed=await readAndroidBackup(fixture.input,'');
+    const parsed=prepareAndroidBackup(raw,()=>randomBytes(12).toString('hex'));
+    for(const plan of [streamed,parsed]){
+      const [active,archived]=plan.chats.conversations;
+      assert.equal(active.pinned,schemaVersion===6);
+      assert.equal(active.pinnedAt,schemaVersion===6?17:undefined);
+      assert.equal(active.updatedAt,23);
+      assert.equal(archived.archived,true);
+      assert.equal(archived.archivedAt,29);
+      assert.equal(archived.pinned,false);
+      assert.equal(archived.pinnedAt,undefined);
+      assert.equal(archived.updatedAt,35);
+    }
+  }
+});

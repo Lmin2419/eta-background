@@ -2,10 +2,11 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import assert from 'node:assert/strict';
 import { createCipheriv, createDecipheriv, randomBytes, pbkdf2Sync, hkdfSync, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { openSync, readSync, closeSync, statSync, fstatSync, appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SqliteConversationConnection } from '../eta/support/sqliteConversationConnection';
 import type { SqlRow, SqlValue } from '../../entry/src/main/ets/core/eta/storage/sqlConversationDatabase';
+import { PangTextReader } from '../../entry/src/main/ets/core/import/pangTextReader';
 import { backupContainer } from '../../entry/src/main/ets/core/import/backupInventory';
 import { inspectAndroidInventory } from '../../entry/src/main/ets/core/import/streamBackupInventory';
 import { RuntimeConversations, readBackupPayloads } from '../../entry/src/main/ets/core/eta/storage/runtimeConversations';
@@ -49,6 +50,17 @@ for(const schema of [1,2,3,4,5,6])for(const encrypted of [false,true]){
   const bytes=readFileSync(join(root,file));
   assert.equal(backupContainer(bytes.subarray(0,8)),encrypted?'encrypted':'json');
   if(!encrypted){
+    if(schema===6){
+      const reader=new PangTextReader(),utf8=new TextDecoder('utf8',{fatal:true});
+      for(let i=0;i<bytes.length;i+=65536){
+        const part=bytes.subarray(i,i+65536);
+        await reader.feed(utf8.decode(part,{stream:i+part.length<bytes.length}),part.length);
+      }
+      const [preview]=reader.pages();
+      assert.deepEqual(preview.counts,{conversations:2,messages:142,omitted:0});
+      assert.equal(preview.conversations[0].messages[139].text,'文'.repeat(5500)+'回复 69');
+      assert.equal(preview.conversations[1].messages[1].text,'早上好');
+    }
     const inspectDecoder=new TextDecoder('utf-8',{fatal:true});
     const inventory=await inspectAndroidInventory({
       length:bytes.length,read:async(at,size)=>bytes.subarray(at,at+size)
@@ -132,6 +144,8 @@ for(const schema of [1,2,3,4,5,6])for(const encrypted of [false,true]){
     assert.equal(chat.turns[0].attachments?.length,1);
     if(schema===6){
       assert.equal(chat.pinned,true);
+      assert.equal(chat.pinnedAt,4);
+      assert.equal(chat.updatedAt,2);
       assert.equal(chat.projectId,'g1');
       assert.equal(doc.projects?.[0].instructions,'使用中文');
       assert.equal(role.story?.characterId,'role1');
@@ -154,3 +168,79 @@ for(const schema of [1,2,3,4,5,6])for(const encrypted of [false,true]){
     console.log('PANG imported and reopened '+file+', verified 142 messages');
   }finally{after.close();}
 }
+
+// Large Android exporter case. Keep the source and the destination file-based;
+// never manufacture or reserialize the Android input inside TypeScript.
+async function largeRoundtrip():Promise<void>{
+  const dir=join(root,'restore-large'),path=join(dir,'assistant.db'),file=join(root,'android-large.json');
+  mkdirSync(dir);
+  const fd=openSync(file,'r'),length=fstatSync(fd).size;
+  assert.ok(length>64*1024*1024);
+  let consumed=0,reads=0;
+  const source={length,async read(at:number,size:number){
+    assert.equal(at,consumed);
+    if(!reads++)assert.equal(size,65);
+    else{assert.equal(size,Math.min(length-at,1024*1024));consumed+=size;}
+    const part=Buffer.allocUnsafe(size);
+    assert.equal(readSync(fd,part,0,size,at),size);
+    return part;
+  }};
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  let slots=0;
+  const plan=await readAndroidBackup({
+    source,crypto,uuid:randomUUID,decode:(chunk,stream)=>decoder.decode(chunk,{stream}),
+    journal:{
+      async put(raw){const n=++slots;writeFileSync(join(dir,'row'+n),raw);return n;},
+      async get(slot){return readFileSync(join(dir,'row'+slot),'utf8');},
+      async close(){for(let i=1;i<=slots;i++)rmSync(join(dir,'row'+i));}
+    },
+    files:{async stage(){throw Error('unexpected media');},async publish(){},installed(){},async discard(){}}
+  },'').finally(()=>closeSync(fd));
+  assert.equal(consumed,length);
+  assert.equal(reads,1+Math.ceil(length/(1024*1024)));
+  assert.deepEqual(plan.skipped,[]);
+  assert.equal(plan.inventory.counts.records,132);
+  assert.equal(plan.inventory.counts.checkpoints,1);
+  const vault=new Map<string,string>();
+  const secrets={async put(k:string,v:string){vault.set(k,v);},async get(k:string){return vault.get(k)||'';},async remove(k:string){vault.delete(k);}};
+  const sql=new SqliteConversationConnection(path);
+  try{
+    sql.native.exec('CREATE TABLE documents(id TEXT PRIMARY KEY,payload TEXT NOT NULL); CREATE TABLE conversations(id TEXT PRIMARY KEY,payload TEXT NOT NULL)');
+    const target=new RuntimeConversations(sql);
+    await target.prepare();
+    await installAndroidBackup(plan,secrets,rows=>swapBackupRows({
+      begin(){sql.native.exec('BEGIN');},
+      run:(q,params)=>sql.execute(q,params),
+      rows:q=>readBackupPayloads(sql,q),
+      replaceConversations:doc=>target.replaceInTransaction(doc),
+      finish(){sql.native.exec('COMMIT');},
+      abort(){sql.native.exec('ROLLBACK');}
+    },rows));
+  }finally{sql.close();}
+  const db=new PagedConnection(path);
+  try{
+    const doc=await new RuntimeConversations(db).open(async()=>{throw Error('unexpected fallback');});
+    assert.equal(db.pages,0);
+    assert.equal(doc.conversations.length,1);
+    const chat=doc.conversations[0];
+    assert.equal(chat.archivedAt,7);
+    assert.equal(chat.pinnedAt,undefined);
+    assert.equal(chat.pinned,false);
+    assert.equal(chat.updatedAt,9);
+    assert.equal(chat.turns.length,66);
+    const body='首行😀\n"\\\t'+'x'.repeat(512*1024);
+    for(const [i,turn] of chat.turns.entries()){
+      assert.ok(turn.request===body+String(2*i));
+      assert.ok(turn.reply===body+String(2*i+1));
+    }
+    assert.equal(db.pages,2);
+    const documents=await readBackupPayloads(db,'SELECT id,payload FROM documents');
+    const profiles=parseProfileDocument(documents.get('profiles')!);
+    const out=join(root,'harmony-large.json');
+    await streamAndroidBackup({async write(value){appendFileSync(out,value);}},doc,profiles,plan.memory,
+      plan.roles!,secrets,123,plan.notebook,plan.subagents);
+    assert.ok(statSync(out).size>64*1024*1024);
+    console.log('PANG large import, cold reopen and export OK: '+length+' bytes, 132 records, '+db.pages+' pages');
+  }finally{db.close();}
+}
+await largeRoundtrip();

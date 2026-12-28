@@ -7,13 +7,13 @@ import { BackupInventory } from '../../import/backupInventory';
 import { ModelProfile, parseProfileDocument } from '../../profiles';
 import { LocalRole, validLocalRoleDraft } from '../../role/localRoleLibrary';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
-import { parseLegacyCheckpoint } from '../../eta/context/legacyContextCheckpoint';
+import { parseLegacyCheckpoint, textCheckpointJournal } from '../../eta/context/legacyContextCheckpoint';
 import { encodeContextSnapshot } from '../../eta/context/agentContextSession';
 import { contextSnapshot } from '../../eta/model/conversation';
 import { decodeTranscript } from '../../eta/storage/conversationCodec';
 import { notebook, parseStory } from '../library/story';
 import { attachmentKey } from '../media/attachmentKeys';
-import { BackupIssue, BackupMedia, BackupPlan, SkipKind, appendBackupMessages, backupProfiles, backupProvider, backupSubagents } from './androidBackup';
+import { BackupIssue, BackupMedia, BackupPlan, SkipKind, androidPinDate, appendBackupMessages, backupProfiles, backupProvider, backupSubagents } from './androidBackup';
 import { MAX_AVATAR_BYTES } from './backupImage';
 import { BackupJsonStream } from './backupJsonStream';
 import { BackupCrypto, BackupSource, readBackup } from './backupEncryption';
@@ -275,8 +275,10 @@ class Stage {
         const projectId=schema>=6?str(c.group_id):'';
         if(projectId&&!projectIds.has(projectId))this.skip('project',item.idx);
         if(c.modelId&&!model)this.skip('selection',item.idx);
+        const pinnedAt=androidPinDate(c,schema);
         const candidate:Conversation={id:key,createdAt,updatedAt:time(c.updatedAt,createdAt),title:c.title,
-          mode:'chat',pinned:c.pinned_at!=null,archived:c.archived_at!=null,
+          mode:'chat',pinned:pinnedAt!==undefined,archived:c.archived_at!=null,
+          ...(pinnedAt!==undefined?{pinnedAt}:{}),...(c.archived_at!=null?{archivedAt:time(c.archived_at)}:{}),
           profileId:model?.id||selectedProfile,preferredModel:model?.model,turns:[]};
         // Check a single header, not a JSON copy of every message in the backup.
         chat=parseConversationDocument(JSON.stringify({version:1,conversations:[candidate],selectedId:key})).conversations[0];
@@ -299,7 +301,12 @@ class Stage {
         try{checkpoint(chat,str(cp.historyJson));this.checkpointCount++;}
         catch(_){this.skip('checkpoint',slot?.idx??item.idx);}
       }
-      if(cp.journalJson&&cp.journalJson!=='[]'&&cp.journalJson!==cp.historyJson)this.skip('revision',slot?.idx??item.idx);
+      if(cp.journalJson&&cp.journalJson!=='[]'){
+        try{
+          if(!chat.modelCheckpoint)invalid();
+          chat.modelCheckpoint.journalJson=textCheckpointJournal(str(cp.journalJson));
+        }catch(_){this.skip('revision',slot?.idx??item.idx);}
+      }
       chats.push(chat);
     }
     for(const records of this.messages.values())for(const r of records)this.skip('message',r.idx);
