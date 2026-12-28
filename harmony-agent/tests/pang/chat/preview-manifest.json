@@ -62,5 +62,9 @@
   {
     "file": "72-pang-chat-menu-dismiss.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "74-pang-chat-inline-retry.json",
+    "page": "pages/FoundationPreview"
   }
 ]
