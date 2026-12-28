@@ -29,6 +29,20 @@ def image_endpoint():
     raise RuntimeError('cannot reserve a Previewer image port')
 
 
+def evidence_node(node, hidden=False):
+    # Keep the inspector used by assertions untouched. Raw input values must
+    # never appear in the UI report accompanying a screenshot or a failure.
+    if isinstance(node, list): return [evidence_node(child, hidden) for child in node]
+    if not isinstance(node, dict): return node
+    attrs = node.get('$attrs')
+    hidden = hidden or isinstance(attrs, dict) and attrs.get('id') == 'provider-api-key'
+    out = {key: evidence_node(value, hidden) for key, value in node.items()}
+    if hidden:
+        for key in ('content', 'label', 'text', 'value', 'accessibilityText', 'accessibilityDescription'):
+            if isinstance(out.get(key), str) and out[key]: out[key] = '••••'
+    return out
+
+
 class Preview:
     locale = 'zh_CN'
     def __init__(self, build, page, report, width=1264, height=1848, density=320, color='light'):
@@ -131,7 +145,7 @@ class Preview:
             await asyncio.sleep(0.05)
         raise RuntimeError('inspector did not answer')
 
-    def nodes(self):
+    def nodes(self, evidence=False):
         found = []
         def walk(n):
             if isinstance(n, dict):
@@ -149,7 +163,7 @@ class Preview:
                              and c.get('$attrs', {}).get('visibility') not in ('Visibility.Hidden', 'Visibility.None')]
                     if pages: children = pages[-1:]
                 for c in children: walk(c)
-        walk(self.tree or {}); return found
+        walk((evidence_node(self.tree) if evidence else self.tree) or {}); return found
 
     def find(self, target):
         # Every given key must match; nodes with no size are not on screen and are skipped.
@@ -186,7 +200,7 @@ class Preview:
     def elements(self):
         """Visible nodes that a selector can target, one per line: type | id | text | a11y | placeholder | enabled | rect."""
         lines, seen = [], set()
-        for n in self.nodes():
+        for n in self.nodes(evidence=True):
             if n['rect'][2] <= 0 or n['rect'][3] <= 0: continue
             if not (n['id'] or n['text'] or n['a11y'] or n['placeholder'] or n['type'] in self.INTERACTIVE): continue
             row = ' | '.join([n['type'] or '?', 'id=' + n['id'] if n['id'] else '', repr(n['text'][:40]) if n['text'] else '',
@@ -283,7 +297,11 @@ class Preview:
 
     def screenshot(self, name):
         if self.frame: (self.report / (name + '.jpg')).write_bytes(self.frame)
-        if self.tree is not None: (self.report / (name + '-tree.json')).write_text(json.dumps(self.tree, ensure_ascii=False, indent=1))
+        if self.tree is not None:
+            tree = json.dumps(self.tree, ensure_ascii=False, indent=1)
+            if '"provider-api-key"' in tree:
+                tree = json.dumps(evidence_node(self.tree), ensure_ascii=False, indent=1)
+            (self.report / (name + '-tree.json')).write_text(tree)
 
 async def run(build, scenario_file, report):
     scenario = json.loads(pathlib.Path(scenario_file).read_text())

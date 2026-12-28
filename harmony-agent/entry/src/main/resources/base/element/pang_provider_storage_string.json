@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "pang_profile_saved",
+      "value": "服务已保存"
+    },
+    {
+      "name": "pang_profile_key_too_long",
+      "value": "安全存储的 API Key 不能超过 1024 字节，可关闭保存密钥"
+    },
+    {
+      "name": "pang_profile_headers_too_long",
+      "value": "自定义请求头合计超过安全存储 1024 字节上限，请精简后保存"
+    },
+    {
+      "name": "pang_profile_key_write_failed",
+      "value": "系统安全存储写入失败，密钥未保存；可关闭保存密钥后重试"
+    },
+    {
+      "name": "pang_profile_key_read_failed",
+      "value": "无法读取已保存密钥，请重新填写；原配置尚未改动"
+    },
+    {
+      "name": "pang_profile_key_cleanup_failed",
+      "value": "配置已更新，但旧密钥清理失败；卸载应用可清理其安全存储"
+    }
+  ]
+}

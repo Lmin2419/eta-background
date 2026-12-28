@@ -162,5 +162,9 @@
   {
     "file": "97-pang-home-rate-limit.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "98-pang-home-secure-profile.json",
+    "page": "pages/PangSecureProfilePreview"
   }
 ]

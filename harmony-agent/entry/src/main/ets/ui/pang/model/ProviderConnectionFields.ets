@@ -75,7 +75,7 @@ export struct ProviderConnectionFields {
             .fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
             .backgroundColor($r('app.color.eta_transparent')).enabled(!this.state.editor.busy)
             .id('provider-api-key').onChange((v:string)=>this.controller?.editor.text('apiKey',this.typedKey.typed(v)))
-        }
+        }.id(this.state.editor.draft.apiKey?'provider-key-present':'provider-key-empty')
         if(this.currentProtocol()==='anthropic'){
           ProviderTextField({value:this.state.editor.draft.anthropicVersion||'',label:$r('app.string.eta_anthropic_version'),
             isEnabled:!this.state.editor.busy,onChange:(v:string)=>this.controller?.editor.text('anthropicVersion',v)})
@@ -85,7 +85,8 @@ export struct ProviderConnectionFields {
       EtaSwitchPreference({title:$r('app.string.eta_provider_http'),checked:this.state.editor.draft.allowInsecureHttp,
         isEnabled:!this.state.editor.busy,onCheckedChange:(v:boolean)=>this.controller?.editor.flag('allowInsecureHttp',v)})
       EtaPreferenceDivider({hasLeading:false})
-      EtaSwitchPreference({title:$r('app.string.eta_provider_secure_key'),summary:$r('app.string.eta_provider_secure_key_summary'),
+      EtaSwitchPreference({controlId:this.state.editor.draft.rememberKey?'provider-key-secure':'provider-key-session',
+        title:$r('app.string.eta_provider_secure_key'),summary:$r('app.string.eta_provider_secure_key_summary'),
         checked:this.state.editor.draft.rememberKey,isEnabled:!this.state.editor.busy,
         onCheckedChange:(v:boolean)=>this.controller?.editor.flag('rememberKey',v)})
     }

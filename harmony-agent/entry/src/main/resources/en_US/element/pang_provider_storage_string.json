@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "pang_profile_saved",
+      "value": "Provider saved"
+    },
+    {
+      "name": "pang_profile_key_too_long",
+      "value": "An API key in secure storage cannot exceed 1024 bytes. Turn off secure saving to use it for this session."
+    },
+    {
+      "name": "pang_profile_headers_too_long",
+      "value": "Custom headers exceed the 1024-byte secure storage limit. Shorten them before saving."
+    },
+    {
+      "name": "pang_profile_key_write_failed",
+      "value": "Secure storage failed. The key was not saved. You can turn off secure saving and try again."
+    },
+    {
+      "name": "pang_profile_key_read_failed",
+      "value": "Could not read the saved key. Enter it again. The original configuration is unchanged."
+    },
+    {
+      "name": "pang_profile_key_cleanup_failed",
+      "value": "Configuration updated. The old key could not be removed. Uninstalling the app clears its secure storage."
+    }
+  ]
+}
