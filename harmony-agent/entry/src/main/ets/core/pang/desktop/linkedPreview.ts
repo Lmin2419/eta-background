@@ -22,7 +22,7 @@ class LinkedPreview extends DesktopClient {
       item(3,'assistant','找到了一个没有处理空值的分支。')]);
     this.view={...emptyDesk(),address:'studio.example',latency:18,online:true,
       features:['reading','schedule','plan'],scheduleReady:true,
-      rows:desktopReferenceRows(),workspaces:desktopReferenceWorkspaces(),
+      rows:desktopReferenceRows(),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
   }
   override observe(fn:()=>void):()=>void{

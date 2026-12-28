@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/screens/desktop/{DesktopSessionsScreen,DesktopBridgeSettingsScreen,DesktopChatScreen}.kt @ bc97071
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
+import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
 import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
@@ -10,7 +10,7 @@ import { DesktopPairingCard } from './DesktopPairingCard';
 import { PangShapes as R,PangSpacing as S,PangTypography as T } from '../../../core/eta/pangTokens';
 import { renderKey } from '../../../core/eta/renderKey';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { MiuixBackButton } from '../../eta/components/MiuixBackButton';
+import { needsPermissionConfirmation } from '../../../core/pang/desktop/desktopControls';
 
 interface DetailText {value:ResourceStr}
 @Component
@@ -399,20 +399,46 @@ export struct DesktopPages {
       }.width('100%').enabled(this.desk.online&&this.desk.loaded&&!this.desk.queuePending)
     }.width('100%').padding(S.Md).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
   }
+  private workspace():string{
+    const id=this.desk.rows.find((row:DesktopReferenceRow)=>row.id===this.desk.sessionId)?.workspaceId;
+    return this.desk.workspaces.find((workspace:DesktopReferenceWorkspace)=>workspace.id===id)?.title||'';
+  }
+  private highAccess():boolean{return needsPermissionConfirmation(this.desk.controls.permission);}
+  @Builder private conversationTitle(){
+    Column(){
+      Text(this.desk.title||$r('app.string.desktop_untitled')).width('100%').fontSize(T.Headline).fontWeight(FontWeight.Medium)
+        .textAlign(TextAlign.Center).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+      Text(){
+        if(this.highAccess()){
+          Span($r('app.string.desktop_permission_full')).fontColor($r('app.color.miuix_error'))
+          Span(' · ')
+        }
+        if(this.desk.controls.plan){Span($r('app.string.desktop_plan_mode'));Span(' · ')}
+        if(this.desk.running){Span($r('app.string.desktop_running'));Span(' · ')}
+        Span($r('app.string.desktop_title'))
+        if(this.workspace()){Span(' · '+this.workspace())}
+      }.width('100%').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
+        .textAlign(TextAlign.Center).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).id('desktop-chat-subtitle')
+    }.layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget}).justifyContent(FlexAlign.Center)
+      .accessibilityGroup(true).id('desktop-chat-title').onClick(()=>{if(this.hasControls())this.showControls=true;})
+  }
   @Builder private chat(){
     Column(){
-      Row({space:S.Md}){
-        MiuixBackButton({onAction:()=>this.controller?.back()})
-        Text(this.desk.title||$r('app.string.desktop_untitled')).layoutWeight(1).fontSize(T.Headline)
-          .fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-        if(this.desk.running){Text($r('app.string.desktop_running')).fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))}
+      Row({space:S.Sm}){
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_arrow_back')).width(22).height(22)
+            .fillColor($r('app.color.pang_text_primary')).matchTextDirection(true)
+        }.width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
+          .accessibilityText($r('app.string.action_back')).accessibilityRole(AccessibilityRoleType.BACK_BUTTON)
+          .onClick(()=>this.controller?.back())
+        this.conversationTitle()
         if(this.hasControls()){
-          Button(){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
-            .width(S.MinTouchTarget).height(S.MinTouchTarget).backgroundColor(Color.Transparent)
+          Button({type:ButtonType.Circle}){Image($r('app.media.pang_symbol_settings')).width(22).height(22).fillColor($r('app.color.pang_text_secondary'))}
+            .width(S.MinTouchTarget).height(S.MinTouchTarget).padding(0).backgroundColor($r('app.color.pang_surface_sunken'))
             .accessibilityText($r('app.string.desktop_session_settings')).id('desktop-controls')
             .onClick(()=>{this.showControls=true;})
             .bindSheet($$this.showControls,this.controlsPanel,{height:SheetSize.LARGE,title:{title:$r('app.string.desktop_session_settings')}})
-        }
+        }else{Blank().width(S.MinTouchTarget)}
       }.width('100%').padding(S.Sm)
       if(this.desk.error||!this.desk.online){this.status()}
       Scroll(this.scroller){
@@ -453,20 +479,26 @@ export struct DesktopPages {
           }
         }.scrollable(ScrollDirection.Horizontal).width('100%').height(80)
       }
-      Row({space:S.Sm}){
-        Button('+').width(S.MinTouchTarget).height(S.MinTouchTarget).fontSize(T.Title2)
-          .backgroundColor($r('app.color.pang_surface_sunken')).fontColor($r('app.color.pang_text_primary'))
-          .enabled(!this.attaching&&!this.desk.pending).id('desktop-attach').accessibilityText($r('app.string.desktop_image'))
-          .onClick(()=>{void this.attach();})
-        TextArea({text:this.draft,placeholder:this.desk.running?$r('app.string.desktop_working_hint'):$r('app.string.desktop_idle_hint')})
-          .layoutWeight(1).fontSize(T.Body).maxLines(5).onChange((text:string)=>{this.draft=text;}).id('desktop-composer')
-        if(this.desk.running&&!this.draft.trim()&&!this.photos.length){
-          Button($r('app.string.action_stop')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:48}).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client()?.cancel();})
-        }else{
-          Button($r('app.string.chat_send')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:48}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
-            .onClick(()=>{void this.send();})
-        }
-      }.width('100%').padding(S.Md)
+      Column(){
+        Row({space:S.Sm}){
+          Button('+').width(S.MinTouchTarget).height(S.MinTouchTarget).fontSize(T.Title2)
+            .backgroundColor(Color.Transparent).fontColor($r('app.color.pang_text_primary'))
+            .enabled(!this.attaching&&!this.desk.pending).id('desktop-attach').accessibilityText($r('app.string.desktop_image'))
+            .onClick(()=>{void this.attach();})
+          TextArea({text:this.draft,placeholder:this.desk.running?$r('app.string.desktop_working_hint'):$r('app.string.desktop_idle_hint')})
+            .layoutWeight(1).fontSize(T.Body).maxLines(5).backgroundColor(Color.Transparent)
+            .constraintSize({minHeight:S.MinTouchTarget}).fontColor($r('app.color.pang_text_primary'))
+            .placeholderColor($r('app.color.pang_text_secondary')).padding({left:0,right:0,top:S.Md,bottom:S.Md})
+            .onChange((text:string)=>{this.draft=text;}).id('desktop-composer')
+          if(this.desk.running&&!this.draft.trim()&&!this.photos.length){
+            Button($r('app.string.action_stop')).backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.online&&!this.desk.pending).onClick(()=>{void this.client()?.cancel();})
+          }else{
+            Button($r('app.string.chat_send')).backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget,minWidth:64}).enabled(this.desk.loaded&&this.desk.online&&!this.desk.pending&&!this.attaching&&(!!this.draft.trim()||this.photos.length>0))
+              .onClick(()=>{void this.send();})
+          }
+        }.width('100%').padding(S.Xs).borderRadius(R.Xl).backgroundColor($r('app.color.pang_surface'))
+          .border({width:1,color:$r('app.color.pang_outline')})
+      }.width('100%').constraintSize({maxWidth:S.ConversationMaxWidth}).padding(S.Md)
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
   }
   // An inline component in a scaffold slot is emitted as a direct class

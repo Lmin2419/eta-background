@@ -409,6 +409,10 @@
       "value": "What the agent on the computer may do without asking you first."
     },
     {
+      "name": "desktop_permission_full",
+      "value": "Full access"
+    },
+    {
       "name": "desktop_permission_full_confirm",
       "value": "Switch"
     },

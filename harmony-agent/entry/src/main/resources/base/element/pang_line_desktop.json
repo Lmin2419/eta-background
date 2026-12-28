@@ -409,6 +409,10 @@
       "value": "电脑上的 Agent 能做什么、做之前要不要先问你。"
     },
     {
+      "name": "desktop_permission_full",
+      "value": "完全访问"
+    },
+    {
       "name": "desktop_permission_full_confirm",
       "value": "切换"
     },
