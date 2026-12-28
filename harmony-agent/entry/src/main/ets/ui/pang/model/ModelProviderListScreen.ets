@@ -137,20 +137,24 @@ export struct ModelProviderListScreen {
     return n===1?$r('app.string.pang_model_count_one',n):$r('app.string.pang_model_count_other',n);
   }
   @Builder private listSummary(p:ModelProfile){
-    Flex({direction:FlexDirection.Row,alignItems:ItemAlign.Center}){
+    // Keep Android's summary order. Wrap whole fields on a narrow screen
+    // instead of ellipsizing the default, count and host independently.
+    Flex({direction:FlexDirection.Row,wrap:FlexWrap.Wrap,alignItems:ItemAlign.Center}){
       if(p.id===this.state.selectedProviderId){
-        Text($r('app.string.pang_model_provider_default')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
-        Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).flexShrink(0)
-          .margin({left:S.Dp4,right:S.Dp4})
+        Row(){
+          Text($r('app.string.pang_model_provider_default')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+          Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            .margin({left:S.Dp4,right:S.Dp4})
+        }
       }
       Text(this.modelCountLabel(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-        .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
       if(providerCustomHost(p)){
-        Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).flexShrink(0)
-          .margin({left:S.Dp4,right:S.Dp4})
-        Text(providerCustomHost(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(2)
+        Row(){
+          Text('·').fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            .margin({left:S.Dp4,right:S.Dp4})
+          Text(providerCustomHost(p)).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
+            .wordBreak(WordBreak.BREAK_ALL).flexShrink(1)
+        }.constraintSize({maxWidth:'100%'})
       }
     }.width('100%')
   }

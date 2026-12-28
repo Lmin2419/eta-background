@@ -416,3 +416,53 @@
 - 压缩进入聊天内容区域，取消与失败分别提示。限流明确显示原因，保留部分回复、重试和返回底部操作。
 - `ef3dbdbc5`、`1a284a627`。合并时保留宽屏的浏览器并排模式，旧顶栏不再占位。
 - [A11](https://github.com/Lmin2419/eta-background/actions/runs/52298310173)与[B7](https://github.com/Lmin2419/eta-background/actions/runs/52300364588)均通过。另以 600×1540 双倍字检查重试和回底。
+
+### 第三版主线与下次合测
+- 主线完成安装和三轮重启，下一版合测在短外屏设置滚动时失败。该次合测没有推主线。
+- `bd6637025` 主线、`23660b61f` 首次合测、`c02fc5a80` 修正后合测。后者本机校验 50 个图标、原生脚本 15 项。SDK 26.0.0.38 为 0 错误、235 条警告，检查器另列 12 项已知误报。
+- [主线通过](https://github.com/Lmin2419/eta-background/actions/runs/52300712254)，[首次合测日志](https://github.com/Lmin2419/eta-background/actions/runs/52300730140/job/161747132132)，[重新合测](https://github.com/Lmin2419/eta-background/actions/runs/52307506271)。
+
+### 短外屏滚动与技能页返回
+- 600×714 滑动后通用分类距可视范围还差 8 px。实测相对等待会累积指令延迟，改为按单调时钟调度原 12 个点并确认收到。返回指令排队时同样从派发回执开始计时。
+- `5d8b73560`、`343129a47`。手势测试 10 项，原 32 步和技能启用、返回、禁用 41 步通过。一次本机检查器在第 8 步无响应，独立复测通过。
+- [滑动](https://github.com/Lmin2419/eta-background/actions/runs/52305524359)与[返回](https://github.com/Lmin2419/eta-background/actions/runs/52307758048)两次云检均通过，保留原超时、滚动距离、断言和取证。
+
+### 对话库激活前后中断
+- 分页迁移写入中、事务提交前及提交后三次强制终止，各查两次重开。核对旧表、附件、归档、缺尾的回复及外键。112 个数据测试两轮通过。
+- `7fc66d906`、`3a72dc54e`。500 会话、2000 轮和 10 万字样本的两次存储层启动分别为 317 和 445 ms。详细边界见 [存储复核](48-DATA.md)。
+- [首页与存储](https://github.com/Lmin2419/eta-background/actions/runs/52300332077)、[中断](https://github.com/Lmin2419/eta-background/actions/runs/52303185008)均通过。SQLite 进程中断不能代替安装版系统数据库掉电和真实设备渲染计时。
+
+### 任务胶囊、历史与定时模型
+- 首页运行时展开胶囊，停止、完成和失败分别从历史回到对话。查任务选择模型、表单报错和恢复。首次模型菜单视频落后一帧，补采四档确认选择项实际可见。
+- `9c6dbf186`、`d2cd8a40b`。胶囊 49 步、完成 41 步、失败 47 步均含设备重启指令。预览只执行对应步骤。
+- [历史](https://github.com/Lmin2419/eta-background/actions/runs/52302310409)和[模型选择](https://github.com/Lmin2419/eta-background/actions/runs/52306315372)通过。设备恢复、系统通知、后台调度未验。
+
+### 密钥保存与工具设置
+- 密钥保存、仅本次使用、异常和删除确认分开测试。技能、分身、MCP 客户端和本机服务都从首页进入、返回、再检查。
+- `78ff8c31a`、`52f8d811f`、`735a32068`。密钥样本只用合成数据。设备重启指令保留在原文件。
+- [密钥](https://github.com/Lmin2419/eta-background/actions/runs/52304719385)、[技能与分身](https://github.com/Lmin2419/eta-background/actions/runs/52305105183)、[MCP](https://github.com/Lmin2419/eta-background/actions/runs/52306537221)通过。设备密钥库、用户授权和系统选择器未验。
+
+### Office 预览与图片移除
+- 真实 OOXML 读取 21 段，关闭再开、上一页、下一页、损坏文档分别核验。修正末页居中。图片移除热区改为独立占位，避免点击 64vp 缩略图中心时误删除。
+- `f99305f89`、`ba1c1524c`。四档对齐测试核对正文起点、段号、按钮位置与 48vp 触区。原 65、68、70 和 data48-attachment-in-app 共 104 个预览步骤通过。
+- [分页场景](https://github.com/Lmin2419/eta-background/actions/runs/52302310109)通过，[对齐版](https://github.com/Lmin2419/eta-background/actions/runs/52308318779)已送检。安卓图库没有同页 Word 截图，按 DocumentPreview.kt 对照，仍缺系统文档选择与安装升级。
+
+### 电脑日期、工具取消和语言
+- 电脑列表与详情按安卓顺序显示日期和状态，工具反馈不拦截下一次点击。网页操作停止后不再继续下一来源或提交晚到的内容。内置技能摘要使用当前语言。
+- `0112b7716`、`dae285004`、`dcfb8d3cc`、`1e4948653`。较早壳线没有合入语音输入控件稳定标识，OSS 设置预览中断，合入后重跑。
+- [电脑日期](https://github.com/Lmin2419/eta-background/actions/runs/52301370581)、[工具反馈](https://github.com/Lmin2419/eta-background/actions/runs/52302878344)、[取消](https://github.com/Lmin2419/eta-background/actions/runs/52307471293)、[技能语言及 OSS](https://github.com/Lmin2419/eta-background/actions/runs/52305720345)均通过。
+
+### 逐步核对两份云端运行记录
+- 读取两次完整运行的十个分片，核对每个场景的动作、参数、编号和顺序。另测缺步、重复、错误参数类型、顺序错误和设备步骤混入，均能拒绝。
+- `bd6637025`。每次共 228 个预览场景，逐条匹配 9053 步。281 个设备专用步骤未在预览执行，其中 60 个为重启。
+- [集成](https://github.com/Lmin2419/eta-background/actions/runs/52297011154)与[主线](https://github.com/Lmin2419/eta-background/actions/runs/52300712254)已核实。附件 PANG-48-Cloud.zip 的分项索引可按任务号查证，后续版本分开记录。
+
+### 分身菜单与三语摘要
+- 分身思考强度、步数、并发改用带读屏文字的浮层菜单，设置重进后保留。内置技能开关提示浮在下方，不拦截点击。新建提供商英文标题在外屏完整显示。
+- `63427817d`。四档原场景各 83 步，两个设备重启仅登记。位置检查发现 200% 字号从默认切换成高时后两行上移 57 像素，另行修复。
+- [分身与技能](https://github.com/Lmin2419/eta-background/actions/runs/52307824200)通过。原 41 步技能管理和原分身开关单独重跑均通过。外屏 12 页三语对照余下 11 个英文页汉字命中均为示例模型和提供商名。
+
+### 图片文件、菜单与重开
+- 复核修复后的移除和预览操作。处理图片准备时取消、文件读取期间长短变化、读取不满和写入不满。答复菜单增加重新生成、会话导出和删除确认。
+- `ba1c1524c`、`990e1640b`、`837376399`。图库 5 个回归修复前均失败，修复后媒体 99 项通过。ImageStudioPort 的未处理异常告警 16 条归零，保留两条网络权限声明提示。
+- [图片打开及文档对齐](https://github.com/Lmin2419/eta-background/actions/runs/52308318779)和[答复菜单](https://github.com/Lmin2419/eta-background/actions/runs/52307418413)均通过，[图库](https://github.com/Lmin2419/eta-background/actions/runs/52310181891)另行送检。

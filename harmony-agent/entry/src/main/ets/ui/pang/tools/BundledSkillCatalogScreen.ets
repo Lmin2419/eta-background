@@ -20,6 +20,12 @@ export struct BundledSkillCatalogScreen {
   @State private busy:boolean=false;
   @State private enabledIds:string[]=[];
   @State private result:ResourceStr='';
+  private dismissTimer:number=-1;
+  private feedback(message:ResourceStr):void{
+    if(this.dismissTimer>=0)clearTimeout(this.dismissTimer);
+    this.result=message;
+    this.dismissTimer=setTimeout(()=>{this.result='';this.dismissTimer=-1;},3000);
+  }
   aboutToAppear():void{
     this.enabledIds=this.store?.snapshot()||[];
     this.release=this.registerBack(()=>{
@@ -28,21 +34,20 @@ export struct BundledSkillCatalogScreen {
       return true;
     });
   }
-  aboutToDisappear():void{this.release();}
+  aboutToDisappear():void{this.release();if(this.dismissTimer>=0)clearTimeout(this.dismissTimer);}
   private async toggle(item:SkillDirectoryItem,enabled:boolean):Promise<void>{
     if(!this.store||this.busy)return;
     this.busy=true;
     try{
       await this.store.set(item.id,enabled);
       this.enabledIds=this.store.snapshot();
-      this.result=enabled?$r('app.string.skill_enabled_message',item.name):$r('app.string.ui_disabled_0fe5a9');
-    }catch(_){this.result=$r('app.string.state_the_skill_switch_has_not_changed_please_try_again_la_fa262f');}
+      this.feedback(enabled?$r('app.string.skill_enabled_message',item.name):$r('app.string.ui_disabled_0fe5a9'));
+    }catch(_){this.feedback($r('app.string.state_the_skill_switch_has_not_changed_please_try_again_la_fa262f'));}
     finally{this.busy=false;}
   }
   onBack:()=>void=()=>{};
   private catalog:SkillDirectoryItem[]|null=bundledSkillCatalog();
   @Builder private switches(){
-    if(this.result!==''){Text(this.result).fontColor($r('app.color.miuix_on_surface')).id('skill-change-result')}
     if(this.catalog!==null){
       ForEach(this.catalog,(item:SkillDirectoryItem)=>{
         EtaSwitchPreference({title:item.name,summary:this.enabledIds.includes(item.id)?$r('app.string.status_enabled'):$r('app.string.ui_disabled_0fe5a9'),
@@ -68,6 +73,13 @@ export struct BundledSkillCatalogScreen {
     }
   }
   build(){
-    MiuixScaffoldPage({title:$r('app.string.route_skills'),onBack:this.onBack,content:()=>{this.pageContent();}})
+    Stack({alignContent:Alignment.Bottom}){
+      MiuixScaffoldPage({title:$r('app.string.route_skills'),onBack:this.onBack,content:()=>{this.pageContent();}})
+      if(this.managing&&this.result!==''){
+        Text(this.result).id('skill-change-result').fontSize(F.Body2).textAlign(TextAlign.Center)
+          .fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button'))
+          .borderRadius(S.Dp16).padding(S.Dp12).margin(S.Dp16).hitTestBehavior(HitTestMode.None)
+      }
+    }.width('100%').height('100%')
   }
 }
