@@ -28,8 +28,8 @@
 | mcp/BackgroundToolResultTest | 待逐项核对 | 手机控制相关用例依交接范围排除。 |
 | mcp/McpOAuthClientTest | 待逐项核对 | mcpOAuth.test.ts 已测授权、重开、刷新、清除和状态不符。尚缺完整服务发现等对照。 |
 | mcp/McpProtocolValidationTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts |  |
-| mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts | mcpChatTools.test.ts 已测 64 项直连、目录尾部、同名消歧、拒绝、取消、超长结果和不重放，仍需逐条对照。 |
-| mcp/server/McpServerDispatcherTest | 待逐项核对 | localMcp.test.ts 覆盖本机现代头部、旧版握手与调用。当前仅支持回环地址。 |
+| mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts、mcpRunContext.test.ts | 已测 64 项直连、84 项目录尾部、同名消歧、48 KiB 分页、停止与迟到确认。调用前重查授权，已撤销的配置不再使用。 |
+| mcp/server/McpServerDispatcherTest | mcpDispatcher.test.ts | 客户端和服务端经真实本机回环测试，覆盖新旧协议、分块及跨块 UTF-8。仅启用本机回环地址。 |
 | mcp/server/McpServerForegroundServiceTest | 待逐项核对 | 鸿蒙当前随应用前后台暂停和恢复，不假定等同安卓前台服务。 |
 | mcp/server/McpServerToolPolicyTest | 待逐项核对 |  |
 | browser/BrowserActionArgumentsTest | browserReceipts.test.ts |  |
@@ -74,23 +74,11 @@
 - rejectsServerWithoutPkceS256Support
 - loopbackReceiverEnforcesRequiredIssuerForRfc9207
 
-### mcp/McpRunContextTest
-
-- snapshotUsesFrozenTokenAndReportsTruncatedOrUnsupportedContent
-- closedExecutorDoesNotStartFirstRemoteCall
-- upToDirectLimitProjectsAllToolsDirectlyWithoutCatalogMetaTools
-- exceedingDirectLimitSwitchesToCatalogModeAndKeepsTailToolsReachable
-- catalogSearchPaginatesRespectsByteBudgetAndDisambiguatesDuplicateNames
-
 ### mcp/server/McpServerDispatcherTest
 
-- etaOwnClientDiscoversAndCallsToolsWithModernProtocol
-- legacyClientsUseInitializeAndSessions
-- modernRequestsValidateMirroredHeadersAndVersion
 - accessPolicyRejectsBrowsersForeignHostsAndBadTokens
 - lanRequestsMustArriveOnLanInterface
 - repeatedAuthFailuresAreRateLimited
-- chunkedRequestBodiesAreAccepted
 
 ### mcp/server/McpServerForegroundServiceTest
 
