@@ -24,7 +24,7 @@ async function refresh(repo:McpServerRepository,server:McpServer,transport:()=>M
     const timeout=new Promise<never>((_,reject)=>{
       timer=setTimeout(()=>reject(Error('MCP_TIMEOUT')),Math.max(1,deadline-Date.now()));
     });
-    const discovered=await Promise.race([client.discoverTools(),timeout]);
+    const discovered=await Promise.race([client.discoverCatalog(),timeout]);
     const updated=applyMcpDiscovery(server,discovered,Date.now());
     if(token&&JSON.stringify(updated.tools).includes(token))throw Error('MCP_INVALID_CATALOG');
     await repo.saveDiscovery(server,updated);
@@ -81,16 +81,20 @@ export async function mcpChatTools(repo:McpServerRepository,transport:()=>McpTra
   let servers:McpServer[]=[];
   try{servers=await repo.list();}catch(_){return {definitions:[],device:{invalidate:()=>{},execute:async()=>failure('MCP_STORAGE_INVALID','无法读取 MCP 服务器')}};}
   const deadline=Date.now()+3000;
+  let truncated=false;
   for(const configured of servers){
-    if(tools.length>=4096)break;
+    if(tools.length>=4096){if(activeMcpTools(configured).length)truncated=true;continue;}
     if(!activeMcpTools(configured).length)continue;
     try{
       const server=await refresh(repo,configured,transport,deadline);
       const token=await repo.chatToken(server);
       const prefix=server.id.replace(/[^A-Za-z0-9]/g,'').slice(0,8)||'server';
+      const counts=new Map<string,number>();
+      server.tools.forEach(item=>counts.set(item.name,(counts.get(item.name)||0)+1));
+      if(server.discoveryTruncation)truncated=true;
       for(const tool of activeMcpTools(server)){
-        if(tools.length>=4096)break;
-        if(!tool.name.trim()||/[\r\n\0]/.test(tool.name)||server.tools.filter(item=>item.name===tool.name).length!==1)continue;
+        if(tools.length>=4096){truncated=true;break;}
+        if(!tool.name.trim()||/[\r\n\0]/.test(tool.name)||counts.get(tool.name)!==1)continue;
         if(token&&JSON.stringify(tool).includes(token))continue;
         const slug=tool.name.replace(/[^A-Za-z0-9_-]/g,'_').replace(/^_+|_+$/g,'').slice(0,30)||'tool';
         // Aliases live for this run only. Ordinals disambiguate normalized names.
@@ -104,7 +108,11 @@ export async function mcpChatTools(repo:McpServerRepository,transport:()=>McpTra
     invalidate:():void=>{for(const client of clients)client.close();clients.clear();},
     execute:async(name:string,args:JsonObject,control:RunControl):Promise<ToolResult>=>{
       control.check();
-      if(catalog&&name===SEARCH)return {ok:true,data:search(tools,args)};
+      if(catalog&&name===SEARCH){
+        const data=search(tools,args);
+        if(truncated){data.snapshot_truncated=true;data.truncated=true;}
+        return {ok:true,data};
+      }
       let target:RunTool|undefined,params=args;
       if(catalog&&name===CALL){
         const matches=resolveTargets(tools,string(args.tool).trim(),string(args.server).trim());
