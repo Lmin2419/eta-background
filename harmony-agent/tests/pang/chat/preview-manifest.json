@@ -138,5 +138,17 @@
   {
     "file": "91-pang-home-read-work.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "92-pang-home-wide-title.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "93-pang-home-wide-edit.json",
+    "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "94-pang-home-wide-long.json",
+    "page": "pages/FoundationPreview"
   }
 ]

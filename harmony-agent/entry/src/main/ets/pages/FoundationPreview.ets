@@ -4,7 +4,8 @@ import { previewCatalog } from '../core/pang/model/previewCatalogAsset';
 import { util } from '@kit.ArkTS';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState, emptyShellState } from '../core/foundation/controller';
-import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
+import { PangShellWorkspace } from '../ui/pang/shell/PangShellWorkspace';
+import { WorkspaceMetrics as W } from '../core/pang/shell/workspaceSizing';
 import { registerEtaFonts } from '../platform/EtaFonts';
 import { LongImagePaletteInput } from '../ui/pang/data/PangLongImageMemoryPreview';
 
@@ -32,7 +33,7 @@ struct PreviewCalendarConfirmation {
 @Entry
 @Component
 struct FoundationPreview {
-  @State private state: ShellState = emptyShellState();
+  @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
   private controller = previewController(false,undefined,undefined,undefined,async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
@@ -68,5 +69,11 @@ struct FoundationPreview {
   onBackPress(): boolean { return this.controller.back(); }
   // Dedicated Previewer synthetic input, exact light tokens from existing bitmap fixture.
   private longImagePalette():LongImagePaletteInput{return {paperArgb:0xFFFFFFFF,inkArgb:0xFF1A1A19,secondaryArgb:0xFF555450,questionArgb:0xFFF0EFEC,userLabel:'我'};}
-  build() { Column() { AgentAppShell({ state: this.state, keyboardVisible: false, preview: true, controller: this.controller,readLongImagePreviewFixturePalette:()=>this.longImagePalette() }) }.width('100%').height('100%') }
+  @State private preferredVp:number=W.DefaultListWidth;
+  build() {
+    Column() {
+      PangShellWorkspace({controller:this.controller,preview:true,preferredVp:this.preferredVp,
+        onResizeEnd:(width:number)=>{this.preferredVp=width;},readLongImagePreviewFixturePalette:()=>this.longImagePalette()})
+    }.width('100%').height('100%')
+  }
 }

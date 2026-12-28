@@ -11,7 +11,12 @@ export struct PangAdaptiveWorkspace {
   @BuilderParam listContent:()=>void=EmptyEtaSlot;
   @BuilderParam railContent:()=>void=EmptyEtaSlot;
   @BuilderParam detailContent:()=>void=EmptyEtaSlot;
+  initialViewportVp:number=0;
+  @Prop canResize:boolean=true;
+  onMeasureWidth:(width:number)=>void=()=>{};
   @State private viewportVp:number=0;
+  aboutToAppear():void{this.viewportVp=this.initialViewportVp;}
+
   onResizeEnd:(width:number)=>void=()=>{};
   @State private draggingVp:number=0;
   private startWidth:number=0;
@@ -26,8 +31,12 @@ export struct PangAdaptiveWorkspace {
         Stack({alignContent:Alignment.End}){
           Column(){this.listContent()}.width('100%').height('100%')
           Column(){
-            Column().height(36).width(3).borderRadius(2).backgroundColor($r('app.color.pang_outline_strong'))
+            if(this.viewportVp>W.ListMinWidth+W.DetailMinWidth){
+              Column().height(36).width(3).borderRadius(2).backgroundColor($r('app.color.pang_outline_strong'))
+            }
           }.width(12).height('100%').justifyContent(FlexAlign.Center).id('pang-workspace-divider')
+            .accessibilityText($r('app.string.fold37_resize'))
+            .enabled(this.canResize&&this.viewportVp>W.ListMinWidth+W.DetailMinWidth)
             .gesture(PanGesture({direction:PanDirection.Horizontal,distance:2})
               .onActionStart(()=>{this.startWidth=this.sizes().listVp;})
               .onActionUpdate((event:GestureEvent)=>{
@@ -49,7 +58,10 @@ export struct PangAdaptiveWorkspace {
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_canvas'))
       .onAreaChange((_old,area)=>{
         const width=Number(area.width);
-        if(Number.isFinite(width)&&width>=0&&width!==this.viewportVp)this.viewportVp=width;
+        if(Number.isFinite(width)&&width>0&&width!==this.viewportVp){
+          this.viewportVp=width;
+          this.onMeasureWidth(width);
+        }
       })
   }
 }
