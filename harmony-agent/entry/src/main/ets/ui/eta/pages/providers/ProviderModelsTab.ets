@@ -81,7 +81,7 @@ struct ModelEditDialog {
           }})
         if(this.api||this.overrideUrl){
           ProviderTextField({value:this.overrideUrl,label:$r('app.string.provider_i18n_model_base_url_override_label'),onChange:(v:string)=>{this.overrideUrl=v;}})
-          if(!this.addressValid()){Text('模型地址必须与服务商使用相同的 HTTPS 来源').fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
+          if(!this.addressValid()){Text($r('app.string.pang_model_same_origin')).fontColor($r('app.color.miuix_error')).fontSize(F.Footnote1)}
         }
       }
       ProviderCustomBody({forModel:true,value:this.customBody,change:(v:string)=>{this.customBody=v;}})

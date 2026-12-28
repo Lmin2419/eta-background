@@ -95,6 +95,18 @@
     {
       "name": "pang_trial_copy_failed",
       "value": "没有复制成功，请再点一次"
+    },
+    {
+      "name": "pang_report_preview",
+      "value": "预览"
+    },
+    {
+      "name": "pang_report_title",
+      "value": "PANG 试一试 %1$s"
+    },
+    {
+      "name": "pang_report_system",
+      "value": "系统：%1$s（API %2$s）"
     }
   ]
 }
