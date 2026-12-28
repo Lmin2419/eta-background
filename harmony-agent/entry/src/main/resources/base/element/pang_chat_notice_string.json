@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_chat_partial_stop",
+      "value": "已停止生成，收到的内容已保留。这不代表任务已完成。"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "pang_chat_partial_stop",
+      "value": "Generation stopped. The partial reply was saved. The task may still be incomplete."
+    }
+  ]
+}
