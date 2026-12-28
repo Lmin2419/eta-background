@@ -106,3 +106,27 @@ test('returning while settings change opens the selected port and never reopens 
   await host.foreground(false);
   assert.deepEqual(events,['open 8790','close 8790','open 9000','close 9000']);
 });
+
+test('an open settings page observes pause, failed resume and recovery until it leaves',async()=>{
+  let available=true,closed=0;
+  const host=example({async bind(){
+    if(!available)throw Error('unavailable');
+    return {async close(){closed++;}};
+  }});
+  await host.configure(true,8790);
+  const states:{visible:boolean;active:boolean;enabled:boolean}[]=[];
+  const release=host.observeActivity(visible=>states.push({visible,active:host.active(),enabled:host.settings().enabled}));
+  const pause=host.foreground(false);
+  assert.deepEqual(states,[{visible:false,active:false,enabled:true}]);
+  await pause;
+  available=false;
+  await assert.rejects(host.foreground(true),/unavailable/);
+  assert.deepEqual(states[1],{visible:true,active:false,enabled:true});
+  available=true;
+  await host.foreground(true);
+  assert.deepEqual(states[2],{visible:true,active:true,enabled:true});
+  release();
+  await host.foreground(false);
+  assert.equal(states.length,3);
+  assert.equal(closed,2);
+});

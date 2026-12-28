@@ -1,0 +1,25 @@
+{
+  "name":"tools48-browser-back",
+  "page":"pages/FoundationPreview",
+  "screen":{"width":600,"height":1540},
+  "steps":[
+    {"waitFor":{"id":"eta-composer"},"timeout":20},
+    {"tap":{"id":"pang-chat-browser"}},
+    {"waitFor":{"id":"pang-browser-inline"}},
+    {"expect":{"id":"browser-address","within":{"id":"pang-browser-inline"}}},
+    {"expect":{"id":"browser-back","a11y":"返回"}},
+    {"expect":{"id":"eta-composer"}},
+    {"screenshot":"BrowserCoverBar"},
+    {"tap":{"id":"browser-back"}},
+    {"waitFor":{"id":"pang-chat-browser"}},
+    {"expectMissing":{"id":"browser-address"}},
+    {"tap":{"id":"pang-chat-browser"}},
+    {"waitFor":{"id":"browser-open"}},
+    {"tap":{"id":"browser-open"}},
+    {"waitFor":{"id":"browser-error"}},
+    {"tap":{"id":"browser-back","a11y":"返回"}},
+    {"waitFor":{"id":"eta-composer"}},
+    {"expectMissing":{"id":"browser-error"}},
+    {"expectMissing":{"id":"pang-browser-inline"}}
+  ]
+}

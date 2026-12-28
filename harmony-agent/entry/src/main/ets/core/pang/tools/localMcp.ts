@@ -33,6 +33,8 @@ export class LocalMcp {
   private generation=0;
   private writes=Promise.resolve();
   private listener=Promise.resolve();
+  private visibilityChange=0;
+  private observers=new Set<(visible:boolean)=>void>();
   private configuration=Promise.resolve();
   private sessions=new Map<string,number>();
   constructor(private storage:ProfileStorage,private secrets:SecretStorage,private random:()=>string,private socket:LocalSocket,
@@ -65,13 +67,32 @@ export class LocalMcp {
       (doc.alias&&!/^pang-local-mcp-[a-z0-9-]+$/i.test(doc.alias)))throw Error('INVALID_HOST');
     this.doc=doc;await this.start();
   }
+  observeActivity(listener:(visible:boolean)=>void):()=>void{
+    this.observers.add(listener);
+    return ()=>{this.observers.delete(listener);};
+  }
+  private publishActivity():void{
+    for(const listener of this.observers){
+      try{listener(this.visible);}catch(_){/* A disappearing view cannot interrupt listener cleanup. */}
+    }
+  }
   async foreground(visible:boolean):Promise<void>{
+    const change=++this.visibilityChange;
     this.visible=visible;
-    if(!visible){await this.stop();return;}
+    if(!visible){
+      const closing=this.stop();
+      this.publishActivity();
+      await closing;
+      return;
+    }
     // A settings change first releases the old port, then saves the selected
     // port. Resuming between those steps must not open the old listener.
-    await this.configuration;
-    await this.start();
+    try{
+      await this.configuration;
+      if(change===this.visibilityChange)await this.start();
+    }finally{
+      if(change===this.visibilityChange)this.publishActivity();
+    }
   }
   private async start():Promise<void>{
     if(!this.visible||!this.doc.enabled||this.binding)return;
