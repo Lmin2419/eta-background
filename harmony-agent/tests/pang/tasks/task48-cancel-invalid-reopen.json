@@ -1,0 +1,199 @@
+{
+  "name": "task48-cancel-invalid-reopen",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-tasks"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-tasks"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "tasks-create-schedule"
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "tasks-create-schedule"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-name"
+      }
+    },
+    {
+      "tap": {
+        "id": "scheduled-save"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-error",
+        "text": "请填写任务名称与指令"
+      }
+    },
+    {
+      "screenshot": "empty-editor-validation"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "tasks-schedule"
+      }
+    },
+    {
+      "expectMissing": {
+        "id": "scheduled-name"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "tasks-schedule"
+      }
+    },
+    {
+      "tap": {
+        "id": "tasks-schedule"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-first"
+      }
+    },
+    {
+      "tap": {
+        "id": "scheduled-first"
+      }
+    },
+    {
+      "waitFor": {
+        "id": "scheduled-name"
+      }
+    },
+    {
+      "tap": {
+        "id": "scheduled-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "daily task"
+    },
+    {
+      "tap": {
+        "id": "scheduled-prompt"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "a brief greeting"
+    },
+    {
+      "screenshot": "schedule-editor"
+    },
+    {
+      "tap": {
+        "id": "scheduled-save"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "daily task"
+      }
+    },
+    {
+      "expect": {
+        "text": "全部任务 · 1/1 已开启"
+      }
+    },
+    {
+      "screenshot": "schedule-saved"
+    },
+    {
+      "back": true
+    },
+    {
+      "waitFor": {
+        "id": "tasks-schedule"
+      }
+    },
+    {
+      "tap": {
+        "id": "tasks-schedule"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "daily task"
+      }
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-tasks"
+      },
+      "timeout": 20,
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-tasks"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "tasks-schedule"
+      },
+      "only": "device"
+    },
+    {
+      "tap": {
+        "id": "tasks-schedule"
+      },
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "text": "daily task"
+      }
+    },
+    {
+      "expect": {
+        "text": "全部任务 · 1/1 已开启"
+      }
+    },
+    {
+      "tap": {
+        "text": "daily task"
+      }
+    },
+    {
+      "waitFor": {
+        "text": "a brief greeting"
+      }
+    },
+    {
+      "expect": {
+        "id": "scheduled-run"
+      }
+    },
+    {
+      "screenshot": "scheduled-fields-reopened"
+    }
+  ]
+}
