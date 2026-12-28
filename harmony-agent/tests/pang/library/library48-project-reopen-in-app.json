@@ -1,0 +1,338 @@
+{
+  "name": "library48-project-reopen-in-app",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-create"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-create"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name"
+      },
+      "timeout": 20
+    },
+    {
+      "expect": {
+        "id": "project-hub-save",
+        "enabled": false
+      }
+    },
+    {
+      "screenshot": "ProjectBlank"
+    },
+    {
+      "tap": {
+        "id": "project-hub-name"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "project48"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-save",
+        "enabled": true
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "a11y": "project48 的更多操作"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ProjectCreated"
+    },
+    {
+      "waitFor": {
+        "a11y": "project48 的更多操作"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "project48 的更多操作"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-edit"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-edit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name",
+        "text": "project48"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-instructions"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "discard this"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-instructions",
+        "text": "discard this"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ProjectDraft"
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "a11y": "project48 的更多操作"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "project48 的更多操作"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-edit"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-edit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name",
+        "text": "project48"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-instructions",
+        "text": ""
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ProjectUndo"
+    },
+    {
+      "tap": {
+        "id": "project-hub-instructions"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "keep this"
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-instructions",
+        "text": "keep this"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-save"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "a11y": "project48 的更多操作"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "restart": true,
+      "only": "device"
+    },
+    {
+      "waitFor": {
+        "id": "pang-hub-tab-projects"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-projects"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "a11y": "project48 的更多操作"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "project48 的更多操作"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-edit"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-edit"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-name",
+        "text": "project48"
+      },
+      "timeout": 20
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-instructions",
+        "text": "keep this"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ProjectReopened"
+    },
+    {
+      "tap": {
+        "id": "project-hub-cancel"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "a11y": "project48 的更多操作"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "a11y": "project48 的更多操作"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-delete"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "project-hub-delete"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-delete-confirm"
+      },
+      "timeout": 20
+    },
+    {
+      "screenshot": "ProjectRemove"
+    },
+    {
+      "tap": {
+        "id": "project-hub-delete-confirm"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "project-hub-create"
+      },
+      "timeout": 20
+    },
+    {
+      "expectMissing": {
+        "a11y": "project48 的更多操作"
+      }
+    },
+    {
+      "tap": {
+        "id": "pang-hub-tab-chat"
+      },
+      "settle": 1.4
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    }
+  ]
+}
