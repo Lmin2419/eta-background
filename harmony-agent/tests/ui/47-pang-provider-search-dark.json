@@ -84,13 +84,13 @@
       "only": "preview"
     },
     {
-      "type": "127.0.0.1",
+      "type": "10.0.2.2",
       "only": "device"
     },
     {
       "waitFor": {
         "id": "provider-search",
-        "text": "127.0.0.1"
+        "text": "10.0.2.2"
       },
       "timeout": 10,
       "only": "device"
@@ -102,11 +102,24 @@
     },
     {
       "expect": {
+        "text": "示例模型服务"
+      },
+      "only": "device"
+    },
+    {
+      "expect": {
         "text": "示例模型服务",
         "within": {
           "id": "provider-row-preview"
         }
-      }
+      },
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "text": "默认"
+      },
+      "only": "device"
     },
     {
       "expect": {
@@ -114,7 +127,14 @@
         "within": {
           "id": "provider-row-preview"
         }
-      }
+      },
+      "only": "preview"
+    },
+    {
+      "expect": {
+        "text": "2 个模型"
+      },
+      "only": "device"
     },
     {
       "expect": {
@@ -122,7 +142,8 @@
         "within": {
           "id": "provider-row-preview"
         }
-      }
+      },
+      "only": "preview"
     },
     {
       "screenshot": "dark-provider-match"
