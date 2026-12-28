@@ -309,12 +309,18 @@ export struct DesktopSchedules {
     else if(this.pruned){this.caption({label:$r('app.string.desktop_schedule_history_pruned')})}
     if(this.loading){this.caption({label:$r('app.string.desktop_loading')})}
   }
+  // The list card owns its entire tap target. Selectable text captures a
+  // tap on a long schedule rule before the surrounding Column sees it.
+  // Keep selection in the detail sheet, where the text is read directly.
+  @Builder private rowCaption(model:ScheduleCaption){
+    Text(model.label).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).hitTestBehavior(HitTestMode.None)
+  }
   @Builder private row(item:DeskSchedule){
     Column({space:S.Sm}){
-      Text(item.title).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary'))
-      this.caption({label:this.rule(item)})
-      this.caption({label:this.target(item)})
-      if(item.running){this.caption({label:$r('app.string.desktop_schedule_running')})}
+      Text(item.title).fontSize(T.Headline).fontColor($r('app.color.pang_text_primary')).hitTestBehavior(HitTestMode.None)
+      this.rowCaption({label:this.rule(item)})
+      this.rowCaption({label:this.target(item)})
+      if(item.running){this.rowCaption({label:$r('app.string.desktop_schedule_running')})}
     }.padding(S.Md).alignItems(HorizontalAlign.Start).width('100%').borderRadius(R.Lg)
       .backgroundColor($r('app.color.pang_surface')).constraintSize({minHeight:S.MinTouchTarget})
       .accessibilityGroup(true).accessibilityText(item.title).onClick(()=>this.details(item))
