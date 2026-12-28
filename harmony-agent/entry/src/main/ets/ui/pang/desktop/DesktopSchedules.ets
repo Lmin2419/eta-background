@@ -3,6 +3,8 @@ import { DesktopClient, DeskState, emptyDesk } from '../../../core/pang/desktop/
 import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
 import { DesktopReferenceRow, DesktopReferenceWorkspace, referenceListed } from '../../../core/pang/desktop/desktopReference';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
+import { EtaTextButton } from '../../eta/components/EtaControls';
+import { ListEmptyState } from '../../eta/components/EtaSmallComponents';
 import { renderKey } from '../../../core/eta/renderKey';
 
 interface ScheduleCaption {label:ResourceStr}
@@ -11,6 +13,7 @@ interface ScheduleChoice {label:ResourceStr;selected:boolean;choose:()=>void}
 export struct DesktopSchedules {
   client:DesktopClient|undefined=undefined;
   open:(id:string)=>void=()=>{};
+  configure:()=>void=()=>{};
   @Prop desk:DeskState=emptyDesk();
   @State private editing:boolean=false;
   @State private draft:DeskDraft=scheduleDraft();
@@ -224,25 +227,48 @@ export struct DesktopSchedules {
       ForEach(this.group(status),(item:DeskSchedule)=>{this.row(item)},(item:DeskSchedule)=>renderKey(item.id,item))
     }
   }
+  @Builder private emptyIcon(){
+    Image($r('app.media.pang_paw')).width(48).height(48).objectFit(ImageFit.Contain).accessibilityLevel('no')
+  }
+  @Builder private setupAction(){
+    EtaTextButton({text:$r('app.string.desktop_configure'),controlId:'desktop-schedule-configure',onAction:()=>{this.configure();}})
+  }
+  @Builder private createAction(){
+    EtaTextButton({text:$r('app.string.desktop_schedule_new'),controlId:'desktop-schedule-create',
+      isEnabled:this.ready(),onAction:()=>{this.begin();}})
+  }
+  @Builder private retryAction(){
+    EtaTextButton({text:$r('app.string.action_retry'),controlId:'desktop-schedule-retry',
+      isEnabled:this.ready(),onAction:()=>{void this.client?.schedules();}})
+  }
   build(){
     Column({space:S.Md}){
-      if(!this.desk.online){this.caption({label:$r('app.string.desktop_schedule_offline')})}
-      else if(!this.desk.features.includes('schedule')){this.caption({label:$r('app.string.desktop_schedule_unsupported')})}
-      else{
+      if(!this.desk.online){
+        ListEmptyState({title:$r('app.string.desktop_schedule_offline'),
+          hasIcon:true,icon:()=>{this.emptyIcon();},hasAction:true,action:()=>{this.setupAction();}})
+      }else if(!this.desk.features.includes('schedule')){
+        ListEmptyState({title:$r('app.string.desktop_schedule_unsupported'),
+          summary:$r('app.string.desktop_plugin_update_hint','1.0.0'),hasIcon:true,icon:()=>{this.emptyIcon();}})
+      }else{
         if(this.reminders()){this.caption({label:$r('app.string.desktop_schedule_reminders_note')})}
         if(this.editing){this.editor()}
-        else{
-          if(this.desk.error){this.caption({label:this.problem(this.desk.requestError)})}
-          Row({space:S.Md}){
-            Button($r('app.string.desktop_schedule_new'))
-              .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
-              .id('desktop-schedule-create').onClick(()=>this.begin())
-            Button($r('app.string.desktop_refresh'))
-              .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
-              .onClick(()=>{void this.client?.schedules();})
+        else if(!this.desk.scheduleReady){
+          if(this.desk.scheduleFailed){
+            ListEmptyState({title:$r('app.string.desktop_err_request_failed'),hasIcon:true,icon:()=>{this.emptyIcon();},
+              hasAction:true,action:()=>{this.retryAction();}})
+          }else{
+            Row(){LoadingProgress().width(32).height(32).accessibilityText($r('app.string.desktop_loading'))}
+              .width('100%').padding(S.Xxl).justifyContent(FlexAlign.Center)
           }
-          if(!this.desk.scheduleReady){this.caption({label:$r('app.string.desktop_loading')})}
-          else if(!this.desk.schedules.length){this.caption({label:$r('app.string.desktop_schedule_empty_summary')})}
+        }else if(!this.desk.schedules.length){
+          if(this.desk.scheduleFailed){this.caption({label:$r('app.string.desktop_err_request_failed')})}
+          else if(this.desk.error){this.caption({label:this.problem(this.desk.requestError)})}
+          ListEmptyState({title:$r('app.string.desktop_schedule_empty'),summary:$r('app.string.desktop_schedule_empty_summary'),
+            hasIcon:true,icon:()=>{this.emptyIcon();},hasAction:true,action:()=>{this.createAction();}})
+        }else{
+          if(this.desk.scheduleFailed){this.caption({label:$r('app.string.desktop_err_request_failed')})}
+          else if(this.desk.error){this.caption({label:this.problem(this.desk.requestError)})}
+          this.createAction()
           this.section('active',$r('app.string.desktop_schedule_group_active'))
           this.section('paused',$r('app.string.desktop_schedule_group_paused'))
           this.section('ended',$r('app.string.desktop_schedule_group_ended'))

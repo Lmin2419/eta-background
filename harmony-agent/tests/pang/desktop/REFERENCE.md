@@ -26,3 +26,7 @@ The script prints the tested revision and extracts its unchanged plugin into a d
 The SDK Previewer starts `PangDesktopLinkedPreview.ets` on the regular home screen with sample threads in memory. The wrapper stays out of `main_pages.json` and provides no network or credential access. The scenario `desktop-linked.json` opens the desktop tab, rejects a sample approval, reads a tool result, sends a local draft, revisits the conversation, and opens the schedule list. This path exercises `DesktopPages` and `DesktopSchedules` in the compiled ArkUI runtime.
 
 Check pairing, transport, approval delivery and reconnection separately with the plugin command above. The preview keeps sample state only while that wrapper is alive.
+
+The connected preview also covers both controls entry points and both outcomes of the forget dialog. `desktop-schedule-offline.json` opens an empty schedule list, cancels a new draft and simulates a connection loss on refresh. It then uses the offline page's setup action, reconnects, returns to the schedule and opens it again. The ordinary Android `page-DesktopSchedules.png` corresponds to the offline state. The connected empty list and the draft are separate states.
+
+`desktopScheduleReload.test.ts` checks initial read failure, retry, retention of the previous list on another failed refresh, and a successful empty result. A schedule read failure must not change connection status.

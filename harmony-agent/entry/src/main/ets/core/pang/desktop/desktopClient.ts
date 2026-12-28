@@ -37,13 +37,13 @@ function metadata(meta:Frame):string{
 }
 export interface DeskState {
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
-  schedules:DeskSchedule[];scheduleReady:boolean;workPaths:string[];requestError:string;
+  schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
   sessionId:string;title:string;running:boolean;loaded:boolean;items:DeskMessage[];more:boolean;
   queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
@@ -358,9 +358,13 @@ export class DesktopClient {
   }
   async schedules():Promise<void>{
     if(!this.state.features.includes('schedule'))return;
-    const request=++this.scheduleVersion;
-    const data=await this.call('schedule.list');
-    if(!data||request!==this.scheduleVersion)return;
+    // A refresh can race a reconnect or another list event. Keep a failed
+    // read local to this page and retain the last successful schedule list.
+    const request=++this.scheduleVersion,version=this.generation;
+    const data=await this.call('schedule.list',{},true);
+    if(version!==this.generation||request!==this.scheduleVersion||!this.state.online)return;
+    this.state.scheduleFailed=!data;
+    if(!data){this.emit();return;}
     this.state.schedules=list(data.items).map(readSchedule).filter(item=>item.id);
     this.state.scheduleReady=true;this.emit();
   }
