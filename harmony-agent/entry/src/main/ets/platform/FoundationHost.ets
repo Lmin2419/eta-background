@@ -3,6 +3,7 @@ import { importSkill } from './ImportSkill';
 import { LocalMcp } from '../core/pang/tools/localMcp';
 import { LocalMcpSocket } from './LocalMcpSocket';
 import { chatBrowser } from '../core/pang/tools/chatBrowser';
+import { panelRenderer, RenderPage } from '../core/eta/web/renderedWeb';
 import { BrowserHost } from './BrowserHost';
 import { Subagents } from '../core/pang/tools/subagents';
 import {VoicePreferencesRepository} from '../core/speech/voicePreferences';
@@ -150,11 +151,18 @@ export class FoundationHost {
           return '';
         }));
         extra.push(reminderTools(reminders,approve,visible,toolSettings.snapshot().disabled));
+        let render:RenderPage|undefined;
         if(this.controller.browserAvailable(id)){
           const host=BrowserHost.instance;
-          extra.push(chatBrowser(host.tools,()=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id),approve));
+          const available=():boolean=>host.ready()&&host.owner===id&&this.controller.browserAvailable(id);
+          extra.push(chatBrowser(host.tools,available,approve));
+          render=panelRenderer({
+            available:available,currentUrl:():string=>host.controller.getUrl(),
+            approve:(url:string):Promise<boolean>=>approve('读取本次聊天已打开网页的动态正文',{url:url}),
+            script:(code:string):Promise<string>=>host.script(code)
+          });
         }
-        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime());
+        return productTools(new HarmonyHttpTransport(),new HarmonySystemPort(()=>context,visible),files,approve,extra,toolSettings.runtime(),render);
       },
       mcp,mcpTransport:()=>new HarmonyMcpTransport(),
       memory:createEtaMemoryRepository(db),localRoles:createPangLocalRoleRepository(db,uuid),modelPresets:createModelPresetRepository(db,uuid),

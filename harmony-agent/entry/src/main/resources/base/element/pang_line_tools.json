@@ -89,6 +89,30 @@
       "value": "正在等浏览器那边完成授权，完成后回到 PANG。"
     },
     {
+      "name": "mcp_server_row_summary_truncated",
+      "value": "已启用 %1$d/%2$d 个工具（已截断）"
+    },
+    {
+      "name": "mcp_tools_truncated_cursor_loop",
+      "value": "服务端返回了重复的分页游标，已停止继续拉取。"
+    },
+    {
+      "name": "mcp_tools_truncated_page_limit",
+      "value": "服务端分页超过 64 页上限，剩余工具未导入。"
+    },
+    {
+      "name": "mcp_tools_truncated_size_limit",
+      "value": "工具目录序列化体积超过安全上限，剩余工具未导入。"
+    },
+    {
+      "name": "mcp_tools_truncated_title",
+      "value": "工具列表已截断（已导入 %1$d 个）"
+    },
+    {
+      "name": "mcp_tools_truncated_tool_limit",
+      "value": "服务端目录超过单服务器 2048 个工具上限，剩余工具未导入。"
+    },
+    {
       "name": "subagent_default_model",
       "value": "默认模型"
     },

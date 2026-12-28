@@ -32,7 +32,7 @@ export class McpUiStore {
   }
   private validToken(value:string):boolean{return !/[\r\n\0]/.test(value)&&utf8Size(value)<=1024;}
   private fail(notice:McpNotice):void{this.state={...this.state,notice};this.publish();}
-  private async discover(server:McpServer,token:string):Promise<McpServer>{const client=new McpHttpClient(server,token,this.transport());this.client=client;try{return applyMcpDiscovery(server,await client.discoverTools(),this.now());}finally{client.close();if(this.client===client)this.client=null;}}
+  private async discover(server:McpServer,token:string):Promise<McpServer>{const client=new McpHttpClient(server,token,this.transport());this.client=client;try{return applyMcpDiscovery(server,await client.discoverCatalog(),this.now());}finally{client.close();if(this.client===client)this.client=null;}}
   get supportsOAuth():boolean{return !!this.repository.oauth;}
   async login(clientId=''):Promise<void>{
     const auth=this.repository.oauth,modal=this.state.modal;
