@@ -54,6 +54,11 @@ export struct CommunityCatalogProviderScreen {
   private source:EtaListDataSource<CommunityCatalogModel>=new EtaListDataSource<CommunityCatalogModel>();private entriesKey:string='';
   aboutToAppear():void{this.refreshRows();}
   private refreshRows():void{const rows=this.controller?.community?.models()||[];const key=this.state.catalog.selection?.id+'\n'+rows.map(m=>m.modelId).join('\n');if(key!==this.entriesKey){this.entriesKey=key;this.source.replace(rows);}}
+  private selectedProvider():CommunityCatalogProvider|null{
+    const header=this.state.catalog.selection;
+    const provider=this.controller?.community?.state.selection;
+    return header&&provider&&header.id===provider.id?provider:header;
+  }
   @Builder private importButton(){EtaTextButton({text:$r('app.string.eta_catalog_import',this.state.catalog.selectedIds.length),isEnabled:!!this.state.catalog.selection&&!!this.state.catalog.selectedIds.length&&!this.state.catalog.importing,onAction:()=>{void this.controller?.importCommunity();}})}
   @Builder private filterChip(label:ResourceStr,count:number,protocol?:ModelProtocol){
     Button({type:ButtonType.Capsule}){
@@ -68,25 +73,25 @@ export struct CommunityCatalogProviderScreen {
   @Builder private providerInfo(){Column(){
     EtaPreferenceRow({title:$r('app.string.ui_name_1be7ae'),summary:this.state.catalog.selection?.name||''});EtaPreferenceDivider({hasLeading:false})
     if(this.state.catalog.selection){
-      EtaPreferenceRow({controlId:'catalog41-protocol-row',title:$r('app.string.provider_i18n_api_protocol'),summary:catalogProtocolNames(this.state.catalog.selection)});EtaPreferenceDivider({hasLeading:false})
+      EtaPreferenceRow({controlId:'catalog41-protocol-row',title:$r('app.string.provider_i18n_api_protocol'),summary:catalogProtocolNames(this.selectedProvider())});EtaPreferenceDivider({hasLeading:false})
     }
     EtaPreferenceRow({title:$r('app.string.eta_provider_base_url'),summary:this.state.catalog.selection?.baseUrl||''})
   }}
   @Builder private body(){List(){
     ListItem(){ProviderSection({title:$r('app.string.eta_catalog_provider'),content:() => { this.providerInfo(); }})}
     ListItem(){Column({space:S.Dp4}){
-      Text($r('app.string.eta_catalog_selected',this.state.catalog.selectedIds.length,this.state.catalog.selection?.models.length||0)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+      Text($r('app.string.eta_catalog_selected',this.state.catalog.selectedIds.length,this.selectedProvider()?.models.length||0)).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       Text($r('app.string.eta_catalog_import_hint')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       if(this.state.catalog.importError){Text($r('app.string.pang_catalog_save_error')).fontSize(F.Body2).fontColor($r('app.color.miuix_error'))}
     }.padding({left:S.Dp20,right:S.Dp20,top:S.Dp4,bottom:S.Dp4}).width('100%').alignItems(HorizontalAlign.Start)}
     ListItem(){TextInput({text:this.typedModelQuery.show(this.state.catalog.modelQuery),placeholder:$r('app.string.eta_catalog_search_models')}).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_secondary')).margin({left:S.Dp16,right:S.Dp16,top:S.Dp8,bottom:S.Dp8}).onChange((v:string)=>this.controller?.community?.searchModels(this.typedModelQuery.typed(v)))}
-    if(catalogProtocols(this.state.catalog.selection).length>1){
+    if(catalogProtocols(this.selectedProvider()).length>1){
       ListItem(){
         Scroll(){
           Row(){
-            this.filterChip($r('app.string.model_picker_filter_all'),this.state.catalog.selection?.models.length||0)
-            ForEach(catalogProtocols(this.state.catalog.selection),(protocol:ModelProtocol)=>{
-              this.filterChip(catalogProtocolLabel(protocol),protocolCount(this.state.catalog.selection,protocol),protocol)
+            this.filterChip($r('app.string.model_picker_filter_all'),this.selectedProvider()?.models.length||0)
+            ForEach(catalogProtocols(this.selectedProvider()),(protocol:ModelProtocol)=>{
+              this.filterChip(catalogProtocolLabel(protocol),protocolCount(this.selectedProvider(),protocol),protocol)
             },(protocol:ModelProtocol)=>protocol)
           }.backgroundColor($r('app.color.miuix_secondary')).borderRadius(S.Dp24).padding(S.Dp4)
         }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).padding({left:S.Dp16,right:S.Dp16})

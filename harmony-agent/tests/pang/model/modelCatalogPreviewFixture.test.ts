@@ -41,3 +41,24 @@ test('UI transfers metadata and current selection without copying every model in
  assert.equal(f.fetchAttempts(),0);
  await c.flush();
 });
+
+test('shell transfers the provider header and checked IDs while the lazy catalog retains all visible models',async()=>{
+ const raw=readFileSync('entry/src/main/resources/rawfile/catalog/models-dev-api.json','utf8');
+ const f=modelCatalogPreviewFixture(async()=>raw),c=f.controller;
+ await f.initializeLocal();c.chooseCommunity('302ai');
+ const before=c.uiSnapshot().catalog.selection!;
+ const view=c.shellProperties();
+ assert.deepEqual(view.catalog.selection,{...before,models:[]});
+ assert.equal(c.community!.models().length,113);
+ c.community!.toggle('deepseek-flash');
+ assert.deepEqual(c.shellProperties().catalog.selectedIds,['deepseek-flash']);
+ assert.equal(c.shellProperties().catalog.selection?.models.length,0);
+ assert.equal(before.models.length,113);
+ c.community!.searchModels('DeepSeek V4.1 Flash');
+ assert.ok(c.community!.models().some(row=>row.modelId==='deepseek-flash'));
+ c.community!.searchModels('');c.community!.selectVisible();
+ assert.equal(c.shellProperties().catalog.selectedIds.length,113);
+ c.community!.clear();
+ assert.deepEqual(c.shellProperties().catalog.selectedIds,[]);
+ assert.equal(f.fetchAttempts(),0);await c.flush();
+});

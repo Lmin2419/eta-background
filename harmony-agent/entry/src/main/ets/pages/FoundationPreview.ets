@@ -24,7 +24,7 @@ struct FoundationPreview {
   aboutToAppear(): void {
     registerEtaFonts(this.getUIContext());
     AppStorage.setOrCreate('darkTheme', false);
-    this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.uiSnapshot(); });
+    this.unsubscribe = this.controller.subscribe((): void => { this.state = this.controller.shellProperties(); });
     void this.controller.initialize();
   }
   aboutToDisappear(): void { this.unsubscribe?.(); }
