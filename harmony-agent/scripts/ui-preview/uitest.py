@@ -247,8 +247,15 @@ class Preview:
     async def tap(self, node, offset=(0, 0)):
         # Inspector rects are "x,y,width,height" in pixels; offset moves the point from the center, in pixels.
         x, y = self.center(node, offset)
-        self.command('MousePress', {'x': int(x), 'y': int(y)}); await asyncio.sleep(0.06)
-        self.command('MouseRelease', {'x': int(x), 'y': int(y)})
+        point = {'x': x, 'y': y}
+        # The socket write can finish while the SDK is still building the
+        # previous tree. Time the original 60 ms from the press receipt and
+        # require a release receipt before testing the result. Never replay.
+        try:
+            await self.pointer('MousePress', point)
+            await asyncio.sleep(0.06)
+        finally:
+            await self.pointer('MouseRelease', point)
 
     # The previewer's input-method path does not reach text fields, so letters are sent as hardware
     # key presses (KEYCODE_A = 2017 ... KEYCODE_Z, KEYCODE_0 = 2000 ..., SPACE = 2050). ASCII only.
