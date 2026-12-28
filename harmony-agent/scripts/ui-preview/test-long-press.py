@@ -19,6 +19,34 @@ class LongPressTest(unittest.IsolatedAsyncioTestCase):
         self.node = {'rect': [80, 212, 100, 50]}
         self.point = {'x': 78, 'y': 237}
 
+    async def test_tap_waits_for_both_receipts_without_repeating(self):
+        sent = asyncio.Queue()
+        self.preview.command = lambda name, point: sent.put_nowait((name, point))
+
+        async def hold(seconds):
+            self.events.append(seconds)
+
+        with patch('asyncio.sleep', hold):
+            task = asyncio.create_task(self.preview.tap(self.node, (-52, 0)))
+            self.assertEqual(await asyncio.wait_for(sent.get(), 2), ('MousePress', self.point))
+            self.assertEqual(self.events, [])
+            self.preview.pointer_reply('MousePress', True)
+            self.assertEqual(await asyncio.wait_for(sent.get(), 2), ('MouseRelease', self.point))
+            self.assertEqual(self.events, [0.06])
+            self.assertFalse(task.done())
+            self.preview.pointer_reply('MouseRelease', True)
+            await task
+            self.assertTrue(sent.empty())
+
+    async def test_rejected_tap_fails_after_one_release(self):
+        def respond(name, point):
+            self.events.append(name)
+            self.preview.pointer_reply(name, name == 'MouseRelease')
+        self.preview.command = respond
+        with self.assertRaisesRegex(RuntimeError, 'MousePress rejected'):
+            await self.preview.tap(self.node)
+        self.assertEqual(self.events, ['MousePress', 'MouseRelease'])
+
     async def test_hold_begins_after_the_ui_round_trip(self):
         started = asyncio.Event()
         received = asyncio.Event()
