@@ -1,0 +1,296 @@
+package io.github.mangi.eta.agent.poker
+
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+
+/** 一帧牌桌画面。[scale] = 屏幕密度 / 160，游戏里的尺寸都按它放大。 */
+internal class TableFrame(val width: Int, val height: Int, val scale: Float, val pixels: IntArray) {
+    fun red(x: Int, y: Int) = pixels[y * width + x] shr 16 and 255
+    fun green(x: Int, y: Int) = pixels[y * width + x] shr 8 and 255
+    fun blue(x: Int, y: Int) = pixels[y * width + x] and 255
+    fun low(x: Int, y: Int): Int { val p = pixels[y * width + x]; return min(p shr 16 and 255, min(p shr 8 and 255, p and 255)) }
+}
+
+internal data class TableBox(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    val width get() = right - left
+    val height get() = bottom - top
+    val centerX get() = (left + right) / 2
+    val centerY get() = (top + bottom) / 2
+}
+
+/** 从画面里认出来的牌桌。认不准的数字是 null，由打法那边按保守的来。 */
+internal data class PokerTable(
+    val hole: List<Card>,
+    val board: List<Card>,
+    /** 三个动作按钮全亮，轮到自己。 */
+    val myTurn: Boolean,
+    val fold: TableBox?,
+    val call: TableBox?,
+    val raise: TableBox?,
+    /** 一手打完，只剩一个「下一手」大按钮。 */
+    val nextHand: TableBox?,
+    /** 0 = 可以过牌。 */
+    val toCall: Int?,
+    val raiseTo: Int?,
+    val pot: Int?,
+    val stack: Int?,
+    /** 桌上还没弃牌的对手；数不出来是 null。 */
+    val opponents: Int?,
+    /** 桌上有公共牌但没认全（正在翻，或挡住了）。 */
+    val boardUnsure: Boolean = false,
+) {
+    /** 画面确实是牌桌（不是菜单、设置或弹窗）。 */
+    val onTable get() = fold != null || nextHand != null || pot != null || hole.isNotEmpty()
+}
+
+/** 只认 PokerTH 2.1.x 竖屏牌桌。纯计算，不碰安卓接口，单测可以直接喂画面。 */
+internal object PokerTableReader {
+    private const val WHITE = 226
+    private const val CARD_LIMIT = 0.20
+    private const val DIGIT_LIMIT = 0.24
+
+    fun read(frame: TableFrame): PokerTable {
+        val buttons = buttons(frame)
+        val cards = cards(frame)
+        val (holeBoxes, boardBoxes) = split(frame, cards)
+        val hole = holeBoxes.mapNotNull { card(frame, it) }
+        val board = boardBoxes.mapNotNull { card(frame, it) }
+        val live = buttons.fold != null && buttons.fold.lit
+        val callLabel = buttons.call?.takeIf { live && it.lit }?.let { label(frame, it.box) }
+        val raiseLabel = buttons.raise?.takeIf { live && it.lit }?.let { label(frame, it.box) }
+        val known = board.takeIf { it.size == boardBoxes.size && it.size in 3..5 }.orEmpty()
+        return PokerTable(
+            hole = hole.takeIf { it.size == 2 && holeBoxes.size == 2 }.orEmpty(),
+            board = known,
+            myTurn = live,
+            fold = buttons.fold?.box,
+            call = buttons.call?.takeIf { it.lit }?.box,
+            raise = buttons.raise?.takeIf { it.lit }?.box,
+            nextHand = buttons.next,
+            toCall = callLabel?.let { if (it.lines == 1) 0 else it.amount },
+            raiseTo = raiseLabel?.amount,
+            pot = pot(frame),
+            stack = holeBoxes.takeIf { it.size == 2 }?.let { stack(frame, it) },
+            opponents = null,
+            boardUnsure = known.isEmpty() && cards.any { it !in holeBoxes },
+        )
+    }
+
+    // ---- 牌 ----
+
+    /** 找白色圆角竖长方块。隔一个像素看一次，够快也够准。 */
+    fun cards(frame: TableFrame): List<TableBox> {
+        val step = max(1, (frame.scale / 2).toInt())
+        val columns = frame.width / step
+        val rows = frame.height / step
+        val seen = BooleanArray(columns * rows)
+        val queue = IntArray(columns * rows)
+        val found = mutableListOf<TableBox>()
+        for (start in seen.indices) {
+            if (seen[start] || frame.low(start % columns * step, start / columns * step) < WHITE) continue
+            var head = 0
+            var tail = 0
+            queue[tail++] = start
+            seen[start] = true
+            var left = columns; var right = 0; var top = rows; var bottom = 0
+            while (head < tail) {
+                val at = queue[head++]
+                val x = at % columns
+                val y = at / columns
+                left = min(left, x); right = max(right, x); top = min(top, y); bottom = max(bottom, y)
+                for (side in 0 until 4) {
+                    val nx = x + (if (side == 0) 1 else if (side == 1) -1 else 0)
+                    val ny = y + (if (side == 2) 1 else if (side == 3) -1 else 0)
+                    if (nx !in 0 until columns || ny !in 0 until rows) continue
+                    val next = ny * columns + nx
+                    if (seen[next] || frame.low(nx * step, ny * step) < WHITE) continue
+                    seen[next] = true
+                    queue[tail++] = next
+                }
+            }
+            val w = (right - left + 1) * step
+            val h = (bottom - top + 1) * step
+            val filled = tail.toDouble() * step * step / (w * h)
+            if (w < 16 * frame.scale || w > frame.width / 4 || h.toDouble() / w !in 1.25..1.56 || filled < 0.55) continue
+            found += TableBox(left * step, top * step, min(frame.width, (right + 1) * step), min(frame.height, (bottom + 1) * step))
+        }
+        return found
+    }
+
+    /** 自己的两张在最下面那一排，公共牌在中间那一排（至少三张）。 */
+    private fun split(frame: TableFrame, cards: List<TableBox>): Pair<List<TableBox>, List<TableBox>> {
+        val rows = mutableListOf<MutableList<TableBox>>()
+        for (card in cards.sortedBy { it.centerY })
+            rows.lastOrNull()?.takeIf { abs(it.first().centerY - card.centerY) < card.height / 4 }?.add(card) ?: rows.add(mutableListOf(card))
+        val hole = rows.lastOrNull { it.size == 2 && it.first().centerY > frame.height / 2 }.orEmpty().sortedBy { it.left }
+        val board = rows.filter { it.size in 3..5 && it !== hole }.minByOrNull { abs(it.first().centerY - frame.height * 0.45) }.orEmpty().sortedBy { it.left }
+        return hole to board.takeIf { complete(frame, it) }.orEmpty()
+    }
+
+    /** 五个牌位左右居中、从左往右发，按位置核对：漏看一张时整排不要，不能拿少一张的牌面去算。 */
+    private fun complete(frame: TableFrame, board: List<TableBox>): Boolean {
+        val unit = (board.firstOrNull() ?: return false).width / 46f
+        val slots = floatArrayOf(0f, 49f, 98f, 158f, 218f)
+        return board.withIndex().all { (index, card) -> abs(card.left - (frame.width / 2f + (slots[index] - 132f) * unit)) < card.width / 3f }
+    }
+
+    fun card(frame: TableFrame, box: TableBox): Card? {
+        val edge = max(2, box.width / 14)
+        val middle = box.top + (box.height * 0.57f).toInt()
+        val ink = { x: Int, y: Int -> (255 - frame.low(x, y)) / 230f }
+        val rank = glyph(TableBox(box.left + edge, box.top + edge, box.right - edge, middle), ink)
+            ?.let { PokerGlyphs.closest(it.cells, it.aspect, PokerGlyphs.ranks) } ?: return null
+        val suitGlyph = glyph(TableBox(box.left + edge, middle, box.right - edge, box.bottom - edge), ink) ?: return null
+        // 颜色先定红黑，再看形状，两样都要对。
+        var red = 0
+        var dark = 0
+        for (y in suitGlyph.box.top until suitGlyph.box.bottom) for (x in suitGlyph.box.left until suitGlyph.box.right)
+            if (ink(x, y) > 0.6f) if (frame.red(x, y) > frame.green(x, y) + 80) red++ else dark++
+        val suit = PokerGlyphs.closest(suitGlyph.cells, suitGlyph.aspect,
+            PokerGlyphs.suits.filter { (it.value == 1 || it.value == 2) == (red > dark) })
+        if (rank.distance > CARD_LIMIT || suit.distance > CARD_LIMIT) return null
+        return Card.of(rank.value, suit.value)
+    }
+
+    // ---- 按钮 ----
+
+    private class Button(val box: TableBox, val lit: Boolean)
+    private class Buttons(val fold: Button?, val call: Button?, val raise: Button?, val next: TableBox?)
+
+    private enum class Tint(val top: Int, val bottom: Int) { RED(217, 139), BLUE(216, 139), GREEN(184, 102) }
+
+    private fun strength(frame: TableFrame, x: Int, y: Int, tint: Tint): Int {
+        val r = frame.red(x, y); val g = frame.green(x, y); val b = frame.blue(x, y)
+        return when (tint) {
+            Tint.RED -> if (r > 1.9 * max(g, b)) r else 0
+            Tint.BLUE -> if (b > 1.45 * g && b > 1.7 * r) b else 0
+            Tint.GREEN -> if (g > 1.5 * r && g > 1.7 * b) g else 0
+        }
+    }
+
+    private fun buttons(frame: TableFrame): Buttons {
+        val margin = 8 * frame.scale
+        val each = (frame.width - margin * 4) / 3
+        fun at(index: Int, tint: Tint): Button? {
+            val left = margin + index * (each + margin)
+            val x = (left + each * 0.07f).toInt()
+            var bottom = -1
+            var run = 0
+            for (y in frame.height - 1 downTo frame.height * 2 / 3) {
+                if (strength(frame, x, y, tint) > 30) { if (run++ == 0) bottom = y + 1; continue }
+                if (run >= 34 * frame.scale) break
+                run = 0
+            }
+            if (run < 34 * frame.scale) return null
+            val top = bottom - run
+            // 渐变从上到下变暗，取靠上一点的位置和「全亮」时该有的数比。
+            val part = 0.2f
+            val y = top + (run * part).toInt()
+            val full = tint.top + (tint.bottom - tint.top) * part
+            return Button(TableBox(left.toInt(), top, (left + each).toInt(), bottom), strength(frame, x, y, tint) / full > 0.87f)
+        }
+        val first = at(0, Tint.RED)
+        if (first == null) {
+            val wide = at(0, Tint.BLUE)
+            val end = at(2, Tint.BLUE)
+            if (wide != null && end != null) return Buttons(null, null, null, TableBox(wide.box.left, wide.box.top, end.box.right, wide.box.bottom))
+        }
+        return Buttons(first, at(1, Tint.BLUE), at(2, Tint.GREEN), null)
+    }
+
+    // ---- 数字 ----
+
+    private class Label(val lines: Int, val amount: Int?)
+
+    /** 按钮上的字：一行是「过牌」，两行时第二行是金额。 */
+    private fun label(frame: TableFrame, button: TableBox): Label {
+        val area = TableBox(button.left + button.width / 12, button.top + button.height / 12, button.right - button.width / 12, button.bottom - button.height / 12)
+        val ink = { x: Int, y: Int -> (frame.low(x, y) - 70) / 170f }
+        val lines = lines(area, ink)
+        return Label(lines.size, lines.lastOrNull()?.takeIf { lines.size == 2 }?.let { amount(it, ink) })
+    }
+
+    /** 左上角两行绿字：前几轮的底池 + 这一轮已经下的注。 */
+    private fun pot(frame: TableFrame): Int? {
+        val ink = { x: Int, y: Int -> (frame.green(x, y) - frame.blue(x, y)).let { if (frame.green(x, y) > frame.red(x, y) * 1.15f) it / 190f else 0f } }
+        val lines = lines(TableBox(0, 0, frame.width * 2 / 5, frame.height / 6), ink).filter { it.height >= 6 * frame.scale }
+        if (lines.size < 2) return null
+        val total = amount(lines[0], ink) ?: return null
+        return amount(lines[1], ink)?.let { total + it }
+    }
+
+    /** 自己牌下面那行金色的字。 */
+    private fun stack(frame: TableFrame, hole: List<TableBox>): Int? {
+        val ink = { x: Int, y: Int -> (min(frame.red(x, y), frame.green(x, y)) - frame.blue(x, y)) / 200f }
+        val bottom = hole.maxOf { it.bottom }
+        val area = TableBox(hole[0].left, bottom + 1, min(frame.width, hole[1].right + hole[1].width / 4),
+            min(frame.height, bottom + (hole[0].height * 0.62f).toInt()))
+        return lines(area, ink).filter { it.height >= 6 * frame.scale }.firstNotNullOfOrNull { amount(it, ink) }
+    }
+
+    private fun lines(area: TableBox, ink: (Int, Int) -> Float): List<TableBox> {
+        val lines = mutableListOf<TableBox>()
+        var start = -1
+        for (y in area.top..area.bottom) {
+            val any = y < area.bottom && (area.left until area.right).any { ink(it, y) > 0.5f }
+            if (any && start < 0) start = y
+            if (!any && start >= 0) {
+                if (y - start >= 4) lines += TableBox(area.left, start, area.right, y)
+                start = -1
+            }
+        }
+        return lines
+    }
+
+    /** 从「$」后面开始的数字；有一个字认不准就整个不要，免得把 1000 看成 100。 */
+    private fun amount(line: TableBox, ink: (Int, Int) -> Float): Int? {
+        val parts = mutableListOf<TableBox>()
+        var start = -1
+        for (x in line.left..line.right) {
+            val any = x < line.right && (line.top until line.bottom).any { ink(x, it) > 0.5f }
+            if (any && start < 0) start = x
+            if (!any && start >= 0) { parts += TableBox(start, line.top, x, line.bottom); start = -1 }
+        }
+        val values = parts.map { part ->
+            glyph(part, ink)?.let { PokerGlyphs.closest(it.cells, it.aspect, PokerGlyphs.digits) }?.takeIf { it.distance <= DIGIT_LIMIT }?.value
+        }
+        val sign = values.indexOf(10)
+        if (sign < 0) return null
+        val digits = values.drop(sign + 1)
+        if (digits.isEmpty() || digits.size > 8 || digits.any { it == null || it == 10 }) return null
+        return digits.fold(0) { sum, digit -> sum * 10 + digit!! }
+    }
+
+    class Glyph(val box: TableBox, val aspect: Double, val cells: IntArray)
+
+    /** 收紧到墨迹的边，再缩成小格子。 */
+    fun glyph(area: TableBox, ink: (Int, Int) -> Float): Glyph? {
+        var left = area.right; var right = -1; var top = area.bottom; var bottom = -1
+        for (y in area.top until area.bottom) for (x in area.left until area.right) if (ink(x, y) > 0.5f) {
+            left = min(left, x); right = max(right, x); top = min(top, y); bottom = max(bottom, y)
+        }
+        if (right < 0) return null
+        val box = TableBox(left, top, right + 1, bottom + 1)
+        val cells = IntArray(PokerGlyphs.COLUMNS * PokerGlyphs.ROWS)
+        for (row in 0 until PokerGlyphs.ROWS) for (column in 0 until PokerGlyphs.COLUMNS) {
+            val y0 = row * box.height / PokerGlyphs.ROWS.toFloat()
+            val y1 = (row + 1) * box.height / PokerGlyphs.ROWS.toFloat()
+            val x0 = column * box.width / PokerGlyphs.COLUMNS.toFloat()
+            val x1 = (column + 1) * box.width / PokerGlyphs.COLUMNS.toFloat()
+            var sum = 0f
+            var total = 0f
+            for (y in y0.toInt() until min(box.height, ceil(y1).toInt())) {
+                val tall = min(y + 1f, y1) - max(y.toFloat(), y0)
+                for (x in x0.toInt() until min(box.width, ceil(x1).toInt())) {
+                    val area1 = tall * (min(x + 1f, x1) - max(x.toFloat(), x0))
+                    sum += area1 * ink(box.left + x, box.top + y).coerceIn(0f, 1f)
+                    total += area1
+                }
+            }
+            cells[row * PokerGlyphs.COLUMNS + column] = (9 * sum / total + 0.5f).toInt().coerceIn(0, 9)
+        }
+        return Glyph(box, box.width.toDouble() / box.height, cells)
+    }
+}

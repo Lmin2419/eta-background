@@ -1,0 +1,228 @@
+package io.github.mangi.eta.agent.poker
+
+import kotlin.math.abs
+import kotlin.random.Random
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+
+/** 打不下去的原因，页面按它说人话。 */
+internal enum class PokerTrouble { NOT_INSTALLED, NO_BACKGROUND, NETWORK, BUSY, TAKEN_OVER, NO_PICTURE, LOST }
+
+internal class PokerStopped(val trouble: PokerTrouble, detail: String = "") : Exception("${trouble.name} $detail".trim())
+
+/** 打牌用到的那块屏。App 里接后台屏，单测和云端实测各有一份。 */
+internal interface PokerScreen {
+    /** 最新一帧；画面和上次一样时返回 null。读不到会抛 [PokerStopped]。 */
+    fun look(): TableFrame?
+    fun tap(x: Int, y: Int)
+    /** 这款游戏是不是还断着网。 */
+    fun offline(): Boolean
+}
+
+/** 一次决定。四个毫秒数分别是：看画面、认牌、算牌、点按钮。 */
+internal data class PokerStep(
+    val table: PokerTable, val decision: PokerDecision, val raiseLabel: TableBox?,
+    val lookMs: Long, val readMs: Long, val thinkMs: Long, val tapMs: Long,
+) { val totalMs get() = lookMs + readMs + thinkMs + tapMs }
+
+internal data class PokerScore(
+    val games: Int = 0,
+    val hands: Int = 0,
+    val decisions: Int = 0,
+    val startStack: Int? = null,
+    val stack: Int? = null,
+    val last: PokerStep? = null,
+    val totalMs: Long = 0,
+    val slowestMs: Long = 0,
+) { val averageMs get() = if (decisions == 0) 0 else totalMs / decisions }
+
+/**
+ * 盯着牌桌打牌：看一眼、认牌、算胜率、按打法选动作、点按钮，没点上就再点一次。
+ * 全程只用本机算力，不经过大模型。
+ */
+internal class PokerPlayer(
+    private val screen: PokerScreen,
+    private val style: () -> PokerStyle,
+    private val onScore: (PokerScore) -> Unit = {},
+    private val random: Random = Random.Default,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val games: Int = 6_000,
+) {
+    private data class Spot(val hole: List<Card>, val board: List<Card>, val toCall: Int?, val pot: Int?)
+
+    private var score = PokerScore()
+    private var lastHole: List<Card> = emptyList()
+    private var acted: Spot? = null
+    private var actedAt = 0L
+    private var waitingSince = 0L
+
+    suspend fun play() {
+        var checkedAt = clock()
+        var seenTableAt = clock()
+        var lobbyAt = 0L
+        var frame: TableFrame? = null
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val began = clock()
+            if (began - checkedAt > NETWORK_CHECK_MS) {
+                checkedAt = began
+                if (!screen.offline()) throw PokerStopped(PokerTrouble.NETWORK)
+            }
+            frame = screen.look() ?: frame
+            val looked = clock()
+            if (frame == null) { delay(IDLE_MS); continue }
+            val table = PokerTableReader.read(frame)
+            val read = clock()
+            if (table.onTable) seenTableAt = read
+            when {
+                table.nextHand != null -> { tap(table.nextHand); delay(LOBBY_MS) }
+                table.myTurn && table.hole.size == 2 -> {
+                    notice(table)
+                    if (ready(table, read)) act(table, frame, looked - began, read - looked)
+                }
+                read - lobbyAt > LOBBY_MS -> {
+                    if (table.onTable) notice(table)
+                    lobbyAt = read
+                    val next = PokerLobby.next(frame)
+                    if (next != null) {
+                        tap(next.box)
+                        if (next.newGame) { lastHole = emptyList(); score = score.copy(games = score.games + 1, startStack = null, stack = null); onScore(score) }
+                    } else if (read - seenTableAt > LOST_MS) throw PokerStopped(PokerTrouble.LOST)
+                }
+            }
+            delay(IDLE_MS)
+        }
+    }
+
+    /** 该不该现在就动手：刚点过的等它生效；公共牌还在翻、跟注按钮被游戏锁住时等一下，等久了就按看到的打。 */
+    private fun ready(table: PokerTable, now: Long): Boolean {
+        if (Spot(table.hole, table.board, table.toCall, table.pot) == acted && now - actedAt < TAP_WAIT_MS) return false
+        if (!table.boardUnsure && table.call != null && table.toCall != null && table.pot != null) { waitingSince = 0; return true }
+        if (waitingSince == 0L) waitingSince = now
+        return now - waitingSince > UNSURE_MS
+    }
+
+    private suspend fun act(table: PokerTable, frame: TableFrame, lookMs: Long, readMs: Long) {
+        waitingSince = 0
+        val thinking = clock()
+        val decision = decide(table)
+        val thought = clock()
+        val size = PokerControls.size(frame, table, decision.raiseBy).takeIf { decision.move == PokerMove.RAISE && table.raise != null }
+        val target = when (decision.move) {
+            PokerMove.FOLD -> table.fold
+            PokerMove.CHECK, PokerMove.CALL -> table.call
+            PokerMove.RAISE -> table.raise
+            PokerMove.ALL_IN -> PokerControls.allIn(frame, table)
+        } ?: table.call ?: table.fold ?: return
+        if (size != null) { tap(size); delay(SIZE_MS) }
+        tap(target)
+        actedAt = clock()
+        acted = Spot(table.hole, table.board, table.toCall, table.pot)
+        val step = PokerStep(table, decision, size, lookMs, readMs, thought - thinking, actedAt - thought)
+        score = score.copy(decisions = score.decisions + 1, last = step, totalMs = score.totalMs + step.totalMs,
+            slowestMs = maxOf(score.slowestMs, step.totalMs))
+        onScore(score)
+    }
+
+    private fun decide(table: PokerTable): PokerDecision {
+        val pot = table.pot ?: 0
+        // 跟注金额认不出来时，当成一个底池那么大的下注，宁可少跟。
+        val toCall = table.toCall ?: maxOf(pot, 40)
+        val stack = table.stack ?: score.stack ?: maxOf(toCall * 4, 1_000)
+        // 公共牌没认全就不主动加码。
+        val spot = PokerSpot(table.hole, table.board, table.opponents ?: DEFAULT_OPPONENTS, pot, toCall, stack,
+            canRaise = table.raise != null && !table.boardUnsure)
+        return PokerBrain.decide(spot, style(), random, games)
+    }
+
+    private fun notice(table: PokerTable) {
+        val fresh = table.hole.size == 2 && table.hole != lastHole
+        if (fresh) lastHole = table.hole
+        val stack = table.stack ?: score.stack
+        val next = score.copy(hands = score.hands + if (fresh) 1 else 0, stack = stack,
+            startStack = score.startStack ?: stack, games = maxOf(1, score.games))
+        if (next != score) { score = next; onScore(next) }
+    }
+
+    private fun tap(box: TableBox) = screen.tap(box.centerX, box.centerY)
+
+    companion object {
+        const val IDLE_MS = 50L
+        const val SIZE_MS = 90L
+        const val LOBBY_MS = 900L
+        const val TAP_WAIT_MS = 1_500L
+        const val UNSURE_MS = 1_300L
+        const val NETWORK_CHECK_MS = 5_000L
+        const val LOST_MS = 60_000L
+        const val DEFAULT_OPPONENTS = 3
+    }
+}
+
+/** 三个大按钮上面那一排小按钮：1/3、1/2、底池、全下。位置由游戏的排版算出来。 */
+internal object PokerControls {
+    private fun row(frame: TableFrame, table: PokerTable, left: Float, width: Float): TableBox? {
+        val top = (table.fold ?: return null).top
+        val s = frame.scale
+        // 小按钮高 26，下面隔着 7 才是大按钮。
+        return TableBox((left * s).toInt(), (top - 33 * s).toInt(), ((left + width) * s).toInt(), (top - 7 * s).toInt())
+    }
+
+    fun allIn(frame: TableFrame, table: PokerTable) = row(frame, table, 134f, 52f)
+
+    fun size(frame: TableFrame, table: PokerTable, amount: Int): TableBox? {
+        val pot = table.pot?.takeIf { it > 0 } ?: return row(frame, table, 50f, 38f)
+        val (left, _) = listOf(8f to 1 / 3.0, 50f to 0.5, 92f to 1.0).minBy { abs(it.second - amount.toDouble() / pot) }
+        return row(frame, table, left, 38f)
+    }
+}
+
+/** 不在牌桌上时（刚打开、一局打完）下一步点哪里：只会进「本地牌局」，不碰联网的入口。 */
+internal object PokerLobby {
+    class Next(val box: TableBox, val newGame: Boolean)
+
+    fun next(frame: TableFrame): Next? {
+        val buttons = buttons(frame)
+        // 首页：一列五六个等宽按钮，第二个是「开始本地牌局」。
+        val column = buttons.groupBy { it.left / (4 * frame.scale).toInt() to it.width / (6 * frame.scale).toInt() }.values.maxByOrNull { it.size }
+        if (column != null && column.size >= 5) return Next(column.sortedBy { it.top }[1], false)
+        // 本地牌局设置页、一局结束的弹窗：并排两个，右边那个是「开始」「再来一局」。
+        val pair = buttons.groupBy { it.centerY / (6 * frame.scale).toInt() }.values.lastOrNull { row ->
+            row.size == 2 && abs(row[0].width - row[1].width) < 6 * frame.scale
+        } ?: return null
+        return Next(pair.maxBy { it.left }, true)
+    }
+
+    /** 描边的宽按钮：上下两条等长的细线，中间隔着一个按钮的高度。 */
+    fun buttons(frame: TableFrame): List<TableBox> {
+        val s = frame.scale
+        val gap = (3 * s).toInt()
+        val shortest = (90 * s).toInt()
+        val edges = mutableListOf<TableBox>()
+        fun light(x: Int, y: Int) = frame.red(x, y) + frame.green(x, y) + frame.blue(x, y)
+        for (y in gap until frame.height - gap) {
+            var x = 0
+            while (x < frame.width) {
+                val from = x
+                val shade = light(x, y)
+                while (x < frame.width && abs(light(x, y) - shade) < 60 && abs(light(x, y) - light(x, y - gap)) > 120 &&
+                    abs(light(x, y) - light(x, y + gap)) > 120) x += 2
+                if (x - from >= shortest) {
+                    val above = edges.lastOrNull { it.bottom >= y - 1 && abs(it.left - from) < 3 * s && abs(it.right - x) < 3 * s }
+                    if (above != null) { edges.remove(above); edges += above.copy(bottom = y + 1) } else edges += TableBox(from, y, x, y + 1)
+                }
+                if (x == from) x += 2
+            }
+        }
+        val found = mutableListOf<TableBox>()
+        var used = emptySet<TableBox>()
+        for (top in edges.sortedBy { it.top }) {
+            if (top in used || top.height > 4 * s) continue
+            val bottom = edges.filter { it.top > top.bottom && abs(it.left - top.left) < 3 * s && abs(it.right - top.right) < 3 * s }
+                .minByOrNull { it.top }?.takeIf { it.bottom - top.top in (30 * s).toInt()..(58 * s).toInt() } ?: continue
+            used = used + bottom
+            found += TableBox(top.left, top.top, top.right, bottom.bottom)
+        }
+        return found
+    }
+}
