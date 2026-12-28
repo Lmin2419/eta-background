@@ -1,6 +1,14 @@
 {
   "string": [
     {
+      "name": "desktop_address",
+      "value": "Address"
+    },
+    {
+      "name": "desktop_address_invalid",
+      "value": "Enter an address such as https://desk.example.com"
+    },
+    {
       "name": "desktop_approval_allow",
       "value": "Allow once"
     },
@@ -349,6 +357,10 @@
       "value": "Loading from the computer…"
     },
     {
+      "name": "desktop_manual_title",
+      "value": "Manual Setup"
+    },
+    {
       "name": "desktop_mark_read",
       "value": "Mark as read"
     },
@@ -387,6 +399,10 @@
     {
       "name": "desktop_pairing_invalid",
       "value": "Not a valid pairing code"
+    },
+    {
+      "name": "desktop_paste_pair",
+      "value": "Paste and connect"
     },
     {
       "name": "desktop_permission_dialog_summary",
@@ -791,6 +807,10 @@
     {
       "name": "desktop_team_title",
       "value": "Team Board"
+    },
+    {
+      "name": "desktop_token",
+      "value": "Token"
     },
     {
       "name": "desktop_working_hint",

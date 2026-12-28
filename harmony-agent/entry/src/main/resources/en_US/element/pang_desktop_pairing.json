@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "pang_desktop_pin",
+      "value": "Fingerprint"
+    },
+    {
+      "name": "pang_desktop_pin_hint",
+      "value": "Enter the 43-character SHA-256 fingerprint from setup."
+    },
+    {
+      "name": "pang_desktop_token_hint",
+      "value": "Enter a valid token from setup."
+    },
+    {
+      "name": "pang_desktop_paste_failed",
+      "value": "Could not paste the pairing code. Paste it into the field manually."
+    },
+    {
+      "name": "pang_desktop_pair_prompt",
+      "value": "Confirm your computer’s address"
+    }
+  ]
+}
