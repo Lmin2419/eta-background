@@ -18,6 +18,7 @@
 
 ## 从首页进入 MCP
 
+- localMcpLifecycle.test.ts 通过本地监听接口的延迟回调，验证切换到后台立刻停用，回到前台等上一轮监听完全关闭才重启。改端口时同时恢复，服务只使用新端口。绑定失败可重试，停用后保持关闭。
 - tools48-mcp-confirm.json 通过工具与扩展进入本地服务，核对启用前后端口及敏感操作的可用性、重置确认取消、两次返回重开。仅监听回环的正式实现另有自动测试。
 - tools48-mcp-saved.json 通过内存中的真实 MCP 客户端和服务端保存两项工具并进入详情，切换服务器，返回重开，取消删除。
 - tools48-mcp-refresh.json 与 mcpSavedRefresh.test.ts 从停用的空目录进入，点击刷新工具，再次进入后核对列表。刷新不自动启用服务器和工具，断网保留旧目录。预览只用内存数据，未连接外部服务器。
@@ -56,7 +57,7 @@
 | mcp/McpProtocolValidationTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts |  |
 | mcp/McpRunContextTest | mcpCatalogLimits.test.ts、mcpProtocol.test.ts、mcpRunContext.test.ts | 已测 64 项直连、84 项目录尾部、同名消歧、48 KiB 分页、停止与迟到确认。调用前重查授权，已撤销的配置不再使用。 |
 | mcp/server/McpServerDispatcherTest | mcpDispatcher.test.ts | 客户端和服务端经真实本机回环测试，覆盖新旧协议、分块及跨块 UTF-8。仅启用本机回环地址。 |
-| mcp/server/McpServerForegroundServiceTest | 待逐项核对 | 鸿蒙当前随应用前后台暂停和恢复，不假定等同安卓前台服务。 |
+| mcp/server/McpServerForegroundServiceTest | localMcpLifecycle.test.ts、localMcp.test.ts | 鸿蒙随应用前后台暂停和恢复，覆盖切换时端口的关闭、重绑、设置变更和失败重试。尚无安卓常驻通知与跳转。 |
 | mcp/server/McpServerToolPolicyTest | mcpServerToolPolicy.test.ts | 已逐项分类本机对话工具，回环服务只提供状态和时间，随工具开关即时更新并复查。结果保留错误与图片，忽略本地路径，预算同安卓 4 MiB。 |
 | browser/BrowserActionArgumentsTest | browserReceipts.test.ts |  |
 | browser/BrowserActionBatchTest | browserActions.test.ts、browserReceipts.test.ts | 同一可见网页最多 8 步，先验参。写入仍须有效观察及用户确认。未对任意选择器、跨域内容或隐藏页面执行操作。 |
