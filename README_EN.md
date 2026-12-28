@@ -12,7 +12,7 @@ A development candidate adds built-in Root configuration for the system assistan
 
 - **Hold'em mode**: open "Texas hold'em" in the side menu. Install [PokerTH 2.1.12](https://sourceforge.net/projects/pokerth/files/pokerth/2.1.12/) (the `arm64-v8a` file) and tap "Start playing". PANG opens a local game on the background screen, plays, and starts the next game by itself.
 - **Three styles**: steady, balanced and aggressive. You can switch while it plays.
-- **Speed**: 0.2 to 0.7 seconds per decision on average in cloud tests, without any language model.
+- **Speed**: 0.2 to 1.2 seconds per decision on average in cloud tests, 1.7 at worst, without any language model.
 - **Computer opponents only**: PANG cuts the game's network before opening it and does not play if it cannot. On Android 14 or earlier, turn on airplane mode and turn off Wi-Fi first.
 - Needs root or wireless debugging. Not available in HarmonyOS's Zhuoyitong.
 
