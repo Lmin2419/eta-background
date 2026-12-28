@@ -42,5 +42,9 @@
   {
     "file": "character-story-preview.json",
     "page": "pages/PangCharacterOriginalLayoutPreview"
+  },
+  {
+    "file": "library48-character-notes-in-app.json",
+    "page": "pages/PangCharacterOriginalLayoutPreview"
   }
 ]
