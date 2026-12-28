@@ -40,6 +40,11 @@ class LinkedPreview extends DesktopClient {
     if(row)void this.mark(id,false);
     else this.publish();
   }
+  override async pair(code:string):Promise<boolean>{
+    if(code)return false;
+    this.threads.clear();this.view=emptyDesk();this.publish();
+    return true;
+  }
   override async mark(id:string,unread:boolean):Promise<void>{
     this.view.rows=this.view.rows.map(row=>row.id===id?{...row,unread}:row);this.publish();
   }
