@@ -49,7 +49,7 @@ export struct EtaSwitch {
       .responseRegion({ x:(C.SwitchWidth-G.MinTouchTarget)/2, y:(C.SwitchHeight-G.MinTouchTarget)/2,
         width:G.MinTouchTarget, height:G.MinTouchTarget })
       .selectedColor((this.preferenceTheme ? $r('app.color.eta_settings_primary') : $r('app.color.miuix_primary'))).switchPointColor($r('app.color.miuix_on_primary'))
-      .backgroundColor($r('app.color.miuix_secondary_variant'))
+      .backgroundColor($r('app.color.miuix_secondary_variant')).borderRadius(C.SwitchHeight / 2)
       .onChange((checked: boolean) => { if (this.isEnabled && checked !== this.checked) { this.onCheckedChange(checked); EtaHaptics.perform(checked ? EtaHaptic.ToggleOn : EtaHaptic.ToggleOff); } })
   }
 }
