@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "pang_browser_sites_hint",
+      "value": "僅顯示本對話造訪過的網站"
+    },
+    {
+      "name": "pang_browser_clear_sites",
+      "value": "清空本對話的網站清單"
+    },
+    {
+      "name": "pang_browser_clear_sites_hint",
+      "value": "僅刪除本對話的網站捷徑，其他對話和網頁資料將保留。"
+    },
+    {
+      "name": "pang_browser_sites_unavailable",
+      "value": "暫時無法儲存本對話的網站"
+    }
+  ]
+}

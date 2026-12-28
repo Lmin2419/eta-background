@@ -44,7 +44,7 @@
 | browser/BrowserPayloadLimiterTest | browserReceipts.test.ts |  |
 | browser/BrowserScreenshotTest | browserPanelState.test.ts |  |
 | browser/BrowserScriptReceiptTest | browserReceipts.test.ts |  |
-| browser/BrowserSessionRegistryTest | browserPanelState.test.ts | chatBrowser.test.ts 已测当前可见面板及最近站点。未等同安卓多会话注册表。 |
+| browser/BrowserSessionRegistryTest | browserPanelState.test.ts | browserSites.test.ts 已测逐会话隔离、重新打开、清空及 5000 个站点。仅存来源，不恢复网页和登录状态。旧 rememberSite 的六条窗口只供兼容测试，界面已不使用。 |
 | skill/GitHubSkillRepositoryParserTest | githubSkillRepository.test.ts |  |
 | skill/PublicGitHubSkillSourceTest | publicGitHubSkillSource.test.ts | 公开来源用合成响应验证。仅启用 skill-installer 后经确认读取，固定提交，压缩包只在内存中复核，不使用账号。遇到限流直接告知等待时间，不再走其他下载通道。 |
 | skill/SkillPackageInstallerTest | skillPackageInstaller.test.ts、skillResources.test.ts | 已测本地包复核和安装。分享链接及带资源的安装包导出另列。 |

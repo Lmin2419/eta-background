@@ -3,31 +3,57 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { BrowserNavigation } from '../core/eta/browser/browserPanelState';
 import { BrowserHost } from '../platform/BrowserHost';
-import { browserAddress,browserNavigationAllowed,rememberSite } from '../core/pang/tools/chatBrowser';
+import { browserAddress,browserNavigationAllowed } from '../core/pang/tools/chatBrowser';
+import { BrowserSites } from '../core/pang/tools/browserSites';
+import { EtaListDataSource } from '../ui/eta/components/EtaListDataSource';
 import { TypedText } from '../core/eta/typedText';
 
 @Component
 export struct BrowserPanel {
   chatId:string='';
   onClose:()=>void=()=>{};
-  @State private tabs:string[]=[];
+  @State private siteCount:number=0;
+  private tabs:EtaListDataSource<string>=new EtaListDataSource<string>();
+  private sites:BrowserSites|undefined;
   @State private url:string='';
   @State private failed:boolean=false;
+  @State private shortcutsUnavailable:boolean=false;
   @State private loading:boolean=false;
   private typed:TypedText=new TypedText();
   private host:BrowserHost=new BrowserHost();
   private navigation:BrowserNavigation=new BrowserNavigation();
-  private store:preferences.Preferences|undefined;
+  private displaySites(sites:string[]):void{
+    this.tabs.replace(sites);
+    this.siteCount=sites.length;
+  }
+  private confirmClear():void{
+    const sites=this.sites;
+    if(!sites)return;
+    this.getUIContext().showAlertDialog({
+      title:$r('app.string.pang_browser_clear_sites'),
+      message:$r('app.string.pang_browser_clear_sites_hint'),
+      primaryButton:{value:$r('app.string.action_cancel'),action:()=>{}},
+      secondaryButton:{value:$r('app.string.action_delete'),action:()=>{
+        if(this.sites!==sites||!this.host.ready())return;
+        try{sites.clear();this.displaySites([]);this.shortcutsUnavailable=false;}catch(_){this.shortcutsUnavailable=true;}
+      }}
+    });
+  }
   aboutToAppear():void{
     this.host.activate(this.chatId);
     try{
-      this.store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
-      const sites=JSON.parse(String(this.store.getSync('origins','[]'))) as string[];
-      for(const site of sites)this.tabs=rememberSite(this.tabs,site);
-    }catch(_){this.tabs=[];}
+      const store=preferences.getPreferencesSync(this.getUIContext().getHostContext() as common.UIAbilityContext,{name:'pang_browser'});
+      this.sites=new BrowserSites(this.chatId,{
+        read:(key:string):string=>String(store.getSync(key,'')),
+        write:(key:string,value:string):void=>{store.putSync(key,value);store.flushSync();},
+        remove:(key:string):void=>{store.deleteSync(key);store.flushSync();}
+      });
+      this.displaySites(this.sites.all());
+    }catch(_){this.displaySites([]);this.shortcutsUnavailable=true;}
   }
   aboutToDisappear():void{
     this.host.release(this.chatId);
+    this.sites=undefined;
   }
   private open(text:string):void{
     try{
@@ -44,9 +70,10 @@ export struct BrowserPanel {
       this.loading=false;
       if(url==='about:blank')return;
       this.url=browserAddress(url);
-      this.tabs=rememberSite(this.tabs,url);
-      this.store?.putSync('origins',JSON.stringify(this.tabs));
-      this.store?.flushSync();
+      if(this.sites){
+        try{this.displaySites(this.sites.visit(this.url));this.shortcutsUnavailable=false;}
+        catch(_){this.shortcutsUnavailable=true;}
+      }
     }catch(_){this.failed=true;}
   }
   @Builder private icon(symbol:Resource,title:Resource,key:string,action:()=>void){
@@ -62,7 +89,7 @@ export struct BrowserPanel {
           this.host.invalidate();if(this.host.controller.accessBackward())this.host.controller.backward();
         })
         TextInput({text:this.typed.show(this.url),placeholder:$r('app.string.browser_search_or_address')})
-          .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);})
+          .layoutWeight(1).id('browser-address').onChange((v:string)=>{this.url=this.typed.typed(v);this.failed=false;})
           .onSubmit(()=>this.open(this.url))
         Button($r('app.string.action_open')).fontColor($r('app.color.pang_on_primary_button')).backgroundColor($r('app.color.pang_primary_button')).constraintSize({minHeight:48,minWidth:48}).id('browser-open').onClick(()=>this.open(this.url))
         this.icon($r('app.media.ic_rounded_refresh'),$r('app.string.browser_refresh'),'browser-refresh',()=>{
@@ -70,15 +97,29 @@ export struct BrowserPanel {
         })
         this.icon($r('app.media.ic_rounded_close'),$r('app.string.browser_close_page'),'browser-close',this.onClose)
       }.width('100%')
-      if(this.tabs.length){
-        Scroll(){Row({space:6}){
-          ForEach(this.tabs,(tab:string)=>{
-            Button(tab.replace(/^https?:\/\//i,'')).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).constraintSize({minHeight:48,minWidth:48,maxWidth:240}).fontSize(12).accessibilityText(tab).onClick(()=>this.open(tab))
-          },(tab:string)=>tab)
-        }}.scrollable(ScrollDirection.Horizontal).width('100%')
-      }
-      if(this.failed){Text($r('app.string.browser_user_action_failed')).fontColor($r('app.color.miuix_error')).id('browser-error')}
-      if(this.loading){Text($r('app.string.tool_browser_loading')).fontColor($r('app.color.pang_text_secondary'))}
+      // The status and shortcuts share one row. A new page or an invalid
+      // address must not resize the Web viewport or move the composer.
+      Stack({alignContent:Alignment.Start}){
+        Text(this.shortcutsUnavailable?$r('app.string.pang_browser_sites_unavailable'):$r('app.string.pang_browser_sites_hint')).fontSize(12).fontColor($r('app.color.pang_text_secondary'))
+          .visibility(!this.failed&&!this.loading&&(!this.siteCount||this.shortcutsUnavailable)?Visibility.Visible:Visibility.Hidden)
+        if(this.failed){
+          Text($r('app.string.browser_user_action_failed')).fontSize(12).fontColor($r('app.color.miuix_error')).id('browser-error')
+        }else if(this.loading){
+          Text($r('app.string.tool_browser_loading')).fontSize(12).fontColor($r('app.color.pang_text_secondary'))
+        }else if(this.siteCount&&!this.shortcutsUnavailable){
+          Row(){
+            List({space:6}){
+              LazyForEach(this.tabs,(tab:string)=>{
+                ListItem(){
+                  Button(tab.slice(8)).fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken'))
+                    .constraintSize({minHeight:48,minWidth:48,maxWidth:240}).fontSize(12).accessibilityText(tab).onClick(()=>this.open(tab))
+                }
+              },(tab:string)=>tab)
+            }.listDirection(Axis.Horizontal).height(48).layoutWeight(1)
+            this.icon($r('app.media.ic_rounded_delete_outline'),$r('app.string.pang_browser_clear_sites'),'browser-clear-sites',()=>this.confirmClear())
+          }.width('100%')
+        }
+      }.width('100%').constraintSize({minHeight:48}).padding({left:8,right:8})
       Web({src:'about:blank',controller:this.host.controller}).javaScriptAccess(true).fileAccess(false)
         .domStorageAccess(true).mixedMode(MixedMode.None).layoutWeight(1).width('100%')
         .onAppear(()=>{this.host.attached=true;}).onDisAppear(()=>{this.host.attached=false;this.host.invalidate();})

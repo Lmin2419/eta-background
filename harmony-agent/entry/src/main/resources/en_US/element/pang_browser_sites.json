@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "pang_browser_sites_hint",
+      "value": "Only sites visited in this chat appear here"
+    },
+    {
+      "name": "pang_browser_clear_sites",
+      "value": "Clear sites from this chat"
+    },
+    {
+      "name": "pang_browser_clear_sites_hint",
+      "value": "Only shortcuts in this chat will be removed. Other chats and website data will stay unchanged."
+    },
+    {
+      "name": "pang_browser_sites_unavailable",
+      "value": "Sites in this chat cannot be saved right now"
+    }
+  ]
+}
