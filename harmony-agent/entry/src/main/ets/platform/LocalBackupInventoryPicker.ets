@@ -3,6 +3,7 @@
 import { picker, fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
+import { backupFileSuffixes } from '../core/pang/data/backupFile';
 import { BackupInventoryResult, BACKUP_PREVIEW_MAX_BYTES, backupContainer, inspectBackupJson } from '../core/import/backupInventory';
 
 function readSelectedBytes(fd:number,bytes:Uint8Array,start:number,length:number,stillCurrent:()=>boolean):boolean{
@@ -19,8 +20,7 @@ function readSelectedBytes(fd:number,bytes:Uint8Array,start:number,length:number
 export async function chooseLocalBackupInventory(context:common.UIAbilityContext,stillCurrent:()=>boolean):Promise<BackupInventoryResult|null>{
   try{
     const options=new picker.DocumentSelectOptions();options.maxSelectNumber=1;
-    // Encrypted PANG backups share the .json suffix; archives are recognized without expansion.
-    options.fileSuffixFilters=['.json','.zip','.eta-backup'];
+    options.fileSuffixFilters=backupFileSuffixes().concat('.zip');
     const selected=await new picker.DocumentViewPicker(context).select(options);
     if(!stillCurrent()||selected.length===0)return null;
     if(selected.length!==1||!/^file:\/\/docs\/[^?#\u0000-\u0020]+$/i.test(selected[0]))return {status:'invalid'};

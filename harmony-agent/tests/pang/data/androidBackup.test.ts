@@ -688,3 +688,20 @@ test('home preview port opens a damaged file, exports actual rows and installs t
   assert.equal(chats.get(id)?.title,'backup sample');
   assert.equal(chats.get(id)?.turns[0].reply,'保存的回复');
 });
+
+import { backupFileName, backupFileSuffixes } from '../../../entry/src/main/ets/core/pang/data/backupFile';
+import { backupContainer } from '../../../entry/src/main/ets/core/import/backupInventory';
+
+test('Android .eta-backup.enc and .eta-backup.json appear in both pickers, older .json may hold encrypted bytes',async()=>{
+  const date=new Date(2026,0,7,5,6,34);
+  const plain=backupFileName(date,false),encrypted=backupFileName(date,true);
+  assert.equal(plain,'Eta-backup-20260107-0506.eta-backup.json');
+  assert.equal(encrypted,'Eta-backup-20260107-0506.eta-backup.enc');
+  for(const file of [plain,encrypted,'old.eta-backup','old.json']){
+    assert.ok(backupFileSuffixes().some(s=>file.endsWith(s)));
+  }
+  assert.deepEqual(backupFileSuffixes(),['.json','.enc','.eta-backup']);
+  const raw=new TextEncoder().encode(JSON.stringify(sample()));
+  assert.equal(backupContainer(raw.subarray(0,8)),'json');
+  assert.equal(backupContainer((await encryptBackup(raw,'样本',crypto)).subarray(0,8)),'encrypted');
+});
