@@ -3,6 +3,7 @@ import { FoundationController, ShellState, emptyShellState } from '../../../core
 import { DesktopReferenceGroup, DesktopReferenceRow, DesktopReferenceWorkspace, DesktopReferenceProjection, referenceRowStatus, referenceRowShowsUnread,
   referenceGroupStatus,projectDesktopReference,toggleDesktopReferenceGroup } from '../../../core/pang/desktop/desktopReference';
 import { DesktopChange, DesktopChanges, DesktopDiff, DesktopResult, DesktopClient, DeskState, DeskMessage, DeskApproval, emptyDesk } from '../../../core/pang/desktop/desktopClient';
+import { modelCaption, DeskModelState } from '../../../core/pang/desktop/desktopModels';
 import { DesktopSessionSearch, DesktopSearchState, mergeSessionHits } from '../../../core/pang/desktop/desktopSessionSearch';
 import { DeskQueued } from '../../../core/pang/desktop/desktopQueue';
 import { scheduleEntry } from '../../../core/pang/desktop/desktopSchedules';
@@ -424,11 +425,15 @@ export struct DesktopPages {
       }.width('100%').enabled(this.desk.online&&!this.desk.pending)
     }.width('100%').alignItems(HorizontalAlign.Start).padding(S.Lg).borderRadius(R.Md).backgroundColor($r('app.color.pang_surface_sunken'))
   }
+  private modelSession():string{
+    return this.desk.rows.some((row:DesktopReferenceRow)=>row.id===this.desk.sessionId&&!row.subagent)?this.desk.sessionId:'';
+  }
+  private modelState():DeskModelState{return {catalog:this.desk.catalog,model:this.desk.model};}
   private hasControls():boolean{
-    return this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
+    return !!this.modelSession()&&this.desk.catalog.groups.length>0||this.desk.features.some((feature:string)=>['permissions','plan','goal','jobs','team','browse','ledger','context-breakdown'].includes(feature));
   }
   @Builder private controlsPanel(){
-    DesktopControls({client:this.client(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
+    DesktopControls({client:this.client(),sessionId:this.modelSession(),modelState:this.modelState(),controls:this.desk.controls,usage:this.desk.usage,features:this.desk.features,
       ready:this.desk.loaded&&this.desk.online&&!this.desk.pending,error:!!this.desk.error})
   }
   private queued():DeskQueued[]{return this.desk.queue.filter((row:DeskQueued)=>!row.steering);}
@@ -469,14 +474,12 @@ export struct DesktopPages {
       Text(this.desk.title||$r('app.string.desktop_untitled')).width('100%').fontSize(T.Headline).fontWeight(FontWeight.Medium)
         .textAlign(TextAlign.Center).fontColor($r('app.color.pang_text_primary')).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
       Text(){
+        Span(modelCaption(this.desk)||this.workspace()||$r('app.string.desktop_title'))
+        if(this.desk.controls.plan){Span(' · ');Span($r('app.string.desktop_plan_mode'))}
         if(this.highAccess()){
-          Span($r('app.string.desktop_permission_full')).fontColor($r('app.color.miuix_error'))
           Span(' · ')
+          Span($r('app.string.desktop_permission_full')).fontColor($r('app.color.miuix_error'))
         }
-        if(this.desk.controls.plan){Span($r('app.string.desktop_plan_mode'));Span(' · ')}
-        if(this.desk.running){Span($r('app.string.desktop_running'));Span(' · ')}
-        Span($r('app.string.desktop_title'))
-        if(this.workspace()){Span(' · '+this.workspace())}
       }.width('100%').fontSize(T.Caption).fontColor($r('app.color.pang_text_secondary'))
         .textAlign(TextAlign.Center).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).id('desktop-chat-subtitle')
     }.layoutWeight(1).constraintSize({minHeight:S.MinTouchTarget}).justifyContent(FlexAlign.Center)

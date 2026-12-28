@@ -1,6 +1,6 @@
 // Ported from Android ui/screens/desktop/DesktopSchedulesScreen.kt @ bc97071
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
-import { scheduleLocale, scheduleDateText, scheduleSeparator } from './DesktopScheduleText';
+import { scheduleLocale, scheduleDateText, scheduleSeparator, scheduleDayLabel, scheduleDayGlyph } from './DesktopScheduleText';
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { DesktopClient, DeskState, emptyDesk } from '../../../core/pang/desktop/desktopClient';
 import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, scheduleInterval, scheduleSection, scheduleWeek, scheduleZoneSuffix, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
@@ -148,8 +148,8 @@ export struct DesktopSchedules {
   }
   @Builder private choice(model:ScheduleChoice){
     Button(model.label).constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget}).fontSize(T.Footnote).margin(2)
-      .backgroundColor(model.selected?$r('app.color.pang_accent'):$r('app.color.pang_surface_sunken'))
-      .fontColor(model.selected?$r('app.color.pang_on_accent'):$r('app.color.pang_text_primary')).onClick(()=>{if(this.editing)hideKeyboard(this.getUIContext());model.choose();})
+      .backgroundColor(model.selected?$r('app.color.pang_primary_button'):$r('app.color.pang_surface_sunken'))
+      .fontColor(model.selected?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_primary')).onClick(()=>{if(this.editing)hideKeyboard(this.getUIContext());model.choose();})
   }
   // EtaWeekdayPicker. Keep the 38vp circle inside a full 48vp touch
   // target. On narrow cover screens wrap the row before targets overlap.
@@ -159,13 +159,13 @@ export struct DesktopSchedules {
     Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.Start}){
       ForEach(this.days,(day:number)=>{
         Stack(){
-          Text(weekdayName(day,scheduleLocale(this.getUIContext()),'narrow')).fontSize(T.Footnote).maxLines(1).textAlign(TextAlign.Center)
+          Text(scheduleDayGlyph(day)).fontSize(T.Footnote).maxLines(1).textAlign(TextAlign.Center)
             .width(38).height(38).borderRadius(19).accessibilityLevel('no')
             .fontColor(this.draft.weekdays.includes(day)?$r('app.color.pang_on_primary_button'):$r('app.color.pang_text_primary'))
             .backgroundColor(this.draft.weekdays.includes(day)?$r('app.color.pang_primary_button'):$r('app.color.pang_control_fill'))
         }.width(S.MinTouchTarget).height(S.MinTouchTarget).flexGrow(1).id('desktop-schedule-day-'+day)
           .accessibilityRole(AccessibilityRoleType.CHECKBOX).accessibilityChecked(this.draft.weekdays.includes(day))
-          .accessibilityText(weekdayName(day,scheduleLocale(this.getUIContext()),'long')).onClick(()=>{hideKeyboard(this.getUIContext());this.toggle(day);})
+          .accessibilityText(scheduleDayLabel(day)).onClick(()=>{hideKeyboard(this.getUIContext());this.toggle(day);})
       },(day:number)=>day.toString())
     }.width('100%')
   }
@@ -237,36 +237,41 @@ export struct DesktopSchedules {
   @Builder private editor(){
     Column(){
       Scroll(){
-        Column({space:S.Md}){
-          Column({space:S.Md}){
+        Column({space:S.Sm}){
+          Column({space:S.Sm}){
             TextInput({text:this.draft.title,placeholder:$r('app.string.desktop_schedule_field_title')})
               .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_title'))
               .id('desktop-schedule-title').onChange((v:string)=>{this.draft.title=v;})
             TextArea({text:this.draft.prompt,placeholder:$r('app.string.desktop_schedule_field_prompt')})
               .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_prompt'))
               .id('desktop-schedule-prompt').onChange((v:string)=>{this.draft.prompt=v;})
-          }.width('100%').padding(S.Md).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
+          }.width('100%').padding({left:S.Md,right:S.Md,top:S.Sm,bottom:S.Sm}).backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
           Column({space:S.Sm}){
             this.timing()
-          }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start)
+          }.width('100%').padding({left:S.Md,right:S.Md,top:S.Sm,bottom:S.Sm}).alignItems(HorizontalAlign.Start)
             .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
           Column({space:S.Sm}){
             this.targets()
-          }.width('100%').padding(S.Md).alignItems(HorizontalAlign.Start)
+          }.width('100%').padding({left:S.Md,right:S.Md,top:S.Sm,bottom:S.Sm}).alignItems(HorizontalAlign.Start)
             .backgroundColor($r('app.color.pang_surface')).borderRadius(R.Lg)
-        }.width('100%').padding(S.Lg)
+        }.width('100%').padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Sm})
       }.width('100%').layoutWeight(1).align(Alignment.Top).id('desktop-schedule-form')
+      // Reserve the first line using the user's font scale. Keep the form's
+      // viewport stable on validation and allow longer translations to wrap.
       if(this.issue||!this.desk.online){
-        Text(this.problem(this.desk.online?this.issue:'offline')).fontColor($r('app.color.miuix_error')).padding({left:S.Lg,right:S.Lg})
+        Text(this.problem(this.desk.online?this.issue:'offline')).fontSize(T.Footnote)
+          .fontColor($r('app.color.miuix_error')).padding({left:S.Lg,right:S.Lg})
+      }else{
+        Text(' ').fontSize(T.Footnote).accessibilityLevel('no')
       }
       Row({space:S.Md}){
         Button($r('app.string.action_cancel')).layoutWeight(1)
           .backgroundColor($r('app.color.miuix_secondary')).fontColor($r('app.color.pang_text_primary')).constraintSize({minHeight:S.MinTouchTarget})
           .onClick(()=>{hideKeyboard(this.getUIContext());this.request++;this.showSheet=false;})
         Button($r('app.string.action_save')).layoutWeight(1)
-          .backgroundColor($r('app.color.pang_accent')).fontColor($r('app.color.pang_on_accent')).constraintSize({minHeight:S.MinTouchTarget})
+          .backgroundColor($r('app.color.pang_primary_button')).fontColor($r('app.color.pang_on_primary_button')).constraintSize({minHeight:S.MinTouchTarget})
           .enabled(this.ready()).id('desktop-schedule-save').onClick(()=>{void this.save();})
-      }.width('100%').padding(S.Lg)
+      }.width('100%').padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Lg})
     }.width('100%').height('100%').backgroundColor($r('app.color.pang_grouped_canvas'))
   }
   @Builder private scheduleSheet(){

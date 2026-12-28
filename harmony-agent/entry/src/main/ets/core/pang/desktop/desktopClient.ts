@@ -1,4 +1,5 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/agent/remote/{DesktopBridgeClient,DesktopBridgeProtocol,DesktopSessionState,DesktopDesk}.kt @ bc97071
+import { DeskModelSelection, DeskModelState, modelSelection, readCatalog, validModelChoice } from './desktopModels';
 import { DesktopReferenceRow, DesktopReferenceWorkspace } from './desktopReference';
 import { canChangeSession, SessionChange } from './desktopSessionChange';
 import { DesktopCodec, DesktopError, DesktopSocket, DesktopTls, desktopPair } from './desktopSocket';
@@ -36,7 +37,7 @@ function metadata(meta:Frame):string{
   for(const source of list(meta.sources))lines.push(str(source.title),str(source.url));
   return lines.filter(Boolean).join('\n');
 }
-export interface DeskState {
+export interface DeskState extends DeskModelState {
   address:string; latency:number; loading:boolean; connecting:boolean; online:boolean; error:DesktopError;
   schedules:DeskSchedule[];scheduleReady:boolean;scheduleFailed:boolean;workPaths:string[];requestError:string;
   usage:DeskUsage;controls:DeskControls;features:string[];rows:DesktopReferenceRow[];workspaces:DesktopReferenceWorkspace[];
@@ -44,7 +45,7 @@ export interface DeskState {
   queue:DeskQueued[];queuePending:boolean;live:string;thinking:string;approvals:DeskApproval[];pending:boolean;image:string;imagePending:boolean;
 }
 export function emptyDesk():DeskState{
-  return {address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
+  return {catalog:readCatalog(),model:null,address:'',latency:0,loading:false,connecting:false,online:false,error:'',schedules:[],scheduleReady:false,scheduleFailed:false,workPaths:[],requestError:'',usage:emptyUsage(),controls:emptyControls(),features:[],rows:[],workspaces:[],sessionId:'',title:'',
     running:false,loaded:false,queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',approvals:[],pending:false,image:'',imagePending:false};
 }
 export interface DesktopPorts {
@@ -252,6 +253,7 @@ export class DesktopClient {
     this.state.online=true;this.state.connecting=false;
     this.state.features=Array.isArray(data.features)?data.features.map(str).filter(Boolean):[];
     this.pulse();
+    void this.loadCatalog(version);
     if(this.state.features.includes('schedule'))void this.schedules();
     this.state.approvals=list(data.approvals).map(approval).filter(a=>a.id&&a.sessionId);
     this.readingEnabled=this.state.features.includes('reading');
@@ -259,6 +261,25 @@ export class DesktopClient {
     this.emit();
     await this.refresh();
     if(version===this.generation&&this.state.sessionId)this.follow();
+  }
+  private async loadCatalog(version:number):Promise<void>{
+    // Older plugins may lack modelController. Keep other desktop functions usable.
+    const data=await this.call('models.list',{},true);
+    if(version!==this.generation||!this.online)return;
+    this.state.catalog=readCatalog(data||{});
+    this.emit();
+  }
+  async selectModel(sessionId:string,choice:DeskModelSelection):Promise<boolean>{
+    const s=this.state;
+    if(!s.loaded||!sessionId||sessionId!==s.sessionId||!s.rows.some(row=>row.id===sessionId&&!row.subagent)||
+      !validModelChoice(s,choice))return false;
+    const data=await this.mutate('sessions.selectModel',{sessionId,provider:choice.provider,model:choice.model,
+      reasoningEffort:choice.reasoningEffort});
+    if(!data)return false;
+    if(data.selected===false){s.error='request';this.emit();return false;}
+    // Follow projections are authoritative, even if another desktop user
+    // changed the selection while our response was in flight.
+    return true;
   }
   async refresh():Promise<void>{
     const data=await this.call('sessions.list');
@@ -351,7 +372,7 @@ export class DesktopClient {
     this.readingOnOpen=!!id;
     this.cursor=-1;this.olderBefore=-1;this.attempt='';this.committed=-1;
     const old=this.state;
-    this.state={...old,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
+    this.state={...old,model:null,usage:emptyUsage(),controls:emptyControls(),sessionId:id,title:old.rows.find(r=>r.id===id)?.title||'',running:false,loaded:false,
       queue:[],queuePending:false,items:[],more:false,live:'',thinking:'',image:'',imagePending:false,pending:false};
     if(id&&this.state.online)this.follow();
     this.emit();
@@ -648,6 +669,7 @@ export class DesktopClient {
     }
     if(current&&this.followed===id){
       if(frame.t==='snapshot'&&(!frame.resumed||seq(frame.cursor)>=this.cursor)){
+        s.model=modelSelection(frame.model)||s.model;
         s.controls=projectControls(s.controls,frame);s.usage=usageProjection(s.usage,frame);
         this.acknowledge(id);
         if(!frame.resumed){s.items=[];this.history(frame);}
@@ -660,7 +682,10 @@ export class DesktopClient {
       }
       if(frame.t==='projection'&&Array.isArray(frame.queue))this.updateQueue(frame);
       if(frame.t==='status'&&!s.running)this.updateQueue(frame);
-      if(frame.t==='projection')s.usage=usageProjection(s.usage,frame);
+      if(frame.t==='projection'){
+        s.usage=usageProjection(s.usage,frame);
+        if('model' in frame)s.model=modelSelection(frame.model)||s.model;
+      }
       if(frame.t==='projection'||frame.t==='jobs')s.controls=projectControls(s.controls,frame);
       if(frame.t==='item'){
         const f=object(frame.item),at=seq(f.seq);

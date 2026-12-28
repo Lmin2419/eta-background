@@ -25,3 +25,17 @@ export function scheduleDateText(ui:UIContext,stamp:string):string{
   try{return ui.getHostContext()?.resourceManager.getStringSync(label.id,when.text)||when.text;}
   catch(_){return when.text;}
 }
+
+// Keep the picker names and glyphs in the active ArkUI resource bundle.
+// Component rendering can have a language different from the host context.
+export function scheduleDayLabel(day:number):Resource{
+  const names:Resource[]=[$r('app.string.pang_weekday_long_1'),$r('app.string.pang_weekday_long_2'),
+    $r('app.string.pang_weekday_long_3'),$r('app.string.pang_weekday_long_4'),$r('app.string.pang_weekday_long_5'),
+    $r('app.string.pang_weekday_long_6'),$r('app.string.pang_weekday_long_7')];
+  return names[day-1];
+}
+export function scheduleDayGlyph(day:number):Resource{
+  const glyphs:Resource[]=[$r('app.string.port_day_0'),$r('app.string.port_day_1'),$r('app.string.port_day_2'),
+    $r('app.string.port_day_3'),$r('app.string.port_day_4'),$r('app.string.port_day_5'),$r('app.string.port_day_6')];
+  return glyphs[day-1];
+}

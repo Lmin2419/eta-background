@@ -89,6 +89,22 @@
       "value": "改動太多，只顯示了一部分"
     },
     {
+      "name": "desktop_duration_h",
+      "value": "%1$d小時%2$d分"
+    },
+    {
+      "name": "desktop_duration_m",
+      "value": "%1$d分%2$d秒"
+    },
+    {
+      "name": "desktop_duration_ms",
+      "value": "%1$d毫秒"
+    },
+    {
+      "name": "desktop_duration_s",
+      "value": "%1$s秒"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Token 不正確（HTTP %1$d）"
     },
@@ -371,6 +387,10 @@
     {
       "name": "desktop_mark_unread",
       "value": "標為未讀"
+    },
+    {
+      "name": "desktop_models",
+      "value": "模型"
     },
     {
       "name": "desktop_new_session",
@@ -757,6 +777,10 @@
       "value": "會話設定"
     },
     {
+      "name": "desktop_stat_time",
+      "value": "耗時"
+    },
+    {
       "name": "desktop_state_connected",
       "value": "%1$s · %2$d ms"
     },
@@ -767,6 +791,10 @@
     {
       "name": "desktop_state_refused",
       "value": "連線被拒絕：%1$s"
+    },
+    {
+      "name": "desktop_stats_cache_hit_label",
+      "value": "快取命中"
     },
     {
       "name": "desktop_stats_cache_read",
@@ -789,16 +817,32 @@
       "value": "未快取輸入"
     },
     {
+      "name": "desktop_stats_less",
+      "value": "收起"
+    },
+    {
       "name": "desktop_stats_llm",
       "value": "模型用時"
+    },
+    {
+      "name": "desktop_stats_more",
+      "value": "更多資料"
     },
     {
       "name": "desktop_stats_output",
       "value": "輸出"
     },
     {
+      "name": "desktop_stats_rounds",
+      "value": "輪次與步數"
+    },
+    {
       "name": "desktop_stats_tool",
       "value": "工具呼叫用時"
+    },
+    {
+      "name": "desktop_stats_total",
+      "value": "Token 用量"
     },
     {
       "name": "desktop_stats_tps",

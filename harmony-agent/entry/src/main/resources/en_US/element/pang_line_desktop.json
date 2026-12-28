@@ -89,6 +89,22 @@
       "value": "Too many changes; showing part of them"
     },
     {
+      "name": "desktop_duration_h",
+      "value": "%1$dh %2$dm"
+    },
+    {
+      "name": "desktop_duration_m",
+      "value": "%1$dm %2$ds"
+    },
+    {
+      "name": "desktop_duration_ms",
+      "value": "%1$d ms"
+    },
+    {
+      "name": "desktop_duration_s",
+      "value": "%1$ss"
+    },
+    {
       "name": "desktop_err_bad_token",
       "value": "Incorrect token (HTTP %1$d)"
     },
@@ -371,6 +387,10 @@
     {
       "name": "desktop_mark_unread",
       "value": "Mark as unread"
+    },
+    {
+      "name": "desktop_models",
+      "value": "Model"
     },
     {
       "name": "desktop_new_session",
@@ -757,6 +777,10 @@
       "value": "Session settings"
     },
     {
+      "name": "desktop_stat_time",
+      "value": "Time"
+    },
+    {
       "name": "desktop_state_connected",
       "value": "%1$s · %2$d ms"
     },
@@ -767,6 +791,10 @@
     {
       "name": "desktop_state_refused",
       "value": "Refused: %1$s"
+    },
+    {
+      "name": "desktop_stats_cache_hit_label",
+      "value": "Cache hit"
     },
     {
       "name": "desktop_stats_cache_read",
@@ -789,16 +817,32 @@
       "value": "Uncached input"
     },
     {
+      "name": "desktop_stats_less",
+      "value": "Less"
+    },
+    {
       "name": "desktop_stats_llm",
       "value": "Model time"
+    },
+    {
+      "name": "desktop_stats_more",
+      "value": "More data"
     },
     {
       "name": "desktop_stats_output",
       "value": "Output"
     },
     {
+      "name": "desktop_stats_rounds",
+      "value": "Turns and steps"
+    },
+    {
       "name": "desktop_stats_tool",
       "value": "Tool time"
+    },
+    {
+      "name": "desktop_stats_total",
+      "value": "Total tokens"
     },
     {
       "name": "desktop_stats_tps",
