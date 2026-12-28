@@ -1,6 +1,6 @@
 // SDK Previewer only. The normal app shell and MCP routes with in-memory
 // presentation data. No network access and no registration in main_pages.json.
-import { seedSavedMcp } from '../core/pang/tools/savedMcpPreview';
+import { seedSavedMcp, previewMcpCatalog } from '../core/pang/tools/savedMcpPreview';
 import { previewController } from '../core/foundation/previewFixture';
 import { ShellState,emptyShellState } from '../core/foundation/controller';
 import { AgentAppShell } from '../ui/eta/navigation/AgentAppShell';
@@ -10,7 +10,7 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 @Component
 struct PangMcpSavedPreview {
   @State private state:ShellState=emptyShellState();
-  private controller=previewController();
+  private controller=previewController(false,undefined,previewMcpCatalog);
   private release:(()=>void)|undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());

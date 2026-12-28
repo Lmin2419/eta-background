@@ -4,6 +4,10 @@
     "page": "pages/PangMcpSavedPreview"
   },
   {
+    "file": "tools48-mcp-refresh.json",
+    "page": "pages/PangMcpSavedPreview"
+  },
+  {
     "file": "tools48-mcp-confirm.json",
     "page": "pages/FoundationPreview"
   },
