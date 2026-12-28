@@ -3,22 +3,6 @@
     {
       "name": "imagegen_store_error_read_image_failed",
       "value": "无法读取图片数据"
-    },
-    {
-      "name": "pang_oss_endpoint",
-      "value": "Endpoint"
-    },
-    {
-      "name": "pang_oss_bucket",
-      "value": "Bucket"
-    },
-    {
-      "name": "pang_oss_access_id",
-      "value": "AccessKey ID"
-    },
-    {
-      "name": "pang_oss_access_secret",
-      "value": "AccessKey Secret"
     }
   ]
 }
