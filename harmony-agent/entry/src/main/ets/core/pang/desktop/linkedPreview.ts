@@ -2,6 +2,8 @@
 // files or network. Protocol behavior is exercised separately against dsh-bridge.
 import { DesktopClient,DeskMessage,DeskState,emptyDesk } from './desktopClient';
 import { desktopReferenceRows,desktopReferenceWorkspaces,DesktopReferenceRow } from './desktopReference';
+import { DeskDirectory, DeskLedger, DeskPreview, directory, emptyUsage, readLedger, usageProjection,
+  workspacePreview } from './desktopInspect';
 import { DeskQueued,desktopQueue } from './desktopQueue';
 import { previewController } from '../../foundation/previewFixture';
 import { FoundationController } from '../../foundation/controller';
@@ -24,7 +26,7 @@ class LinkedPreview extends DesktopClient {
       item(2,'tool_result','','read_file','Login.ets · 24'),
       item(3,'assistant','找到了一个没有处理空值的分支。')]);
     this.view={...emptyDesk(),address:'studio.example',latency:18,online:true,
-      features:['reading','schedule','plan','queue-by-request'],scheduleReady:true,
+      features:['reading','schedule','plan','queue-by-request','browse','context-breakdown','ledger'],scheduleReady:true,
       rows:desktopReferenceRows(),workspaces:desktopReferenceWorkspaces(),workPaths:['/example/web'],
       approvals:[{id:'check',sessionId:'s1',tool:'review',reason:'核对登录页面的改动。'}]};
   }
@@ -40,6 +42,11 @@ class LinkedPreview extends DesktopClient {
   override select(id:string):void{
     const row=this.view.rows.find(entry=>entry.id===id);
     this.view={...this.view,sessionId:id,title:row?.title||'',loaded:!!row,running:!!row?.busy,queue:this.inbox.get(id)||[]};
+    this.view.usage=id==='s2'?usageProjection(emptyUsage(),{
+      pressure:{pressureTokens:1536,contextWindow:8192},breakdown:{system:512,tools:256,messages:768},
+      usage:{uncachedInputTokens:2048,cacheReadTokens:1024,cacheWriteTokens:128,outputTokens:640},
+      stats:{turns:1,steps:3,llmMs:2800,toolMs:650}
+    }):emptyUsage();
     if(row)void this.mark(id,false);
     else this.publish();
   }
@@ -106,6 +113,37 @@ class LinkedPreview extends DesktopClient {
     if(!this.view.online||!this.view.loaded||!rows.some(row=>row.id===id&&!row.steering))return false;
     this.projectQueue(steer?rows.map(row=>row.id===id?{...row,steering:true}:row):rows.filter(row=>row.id!==id));
     return true;
+  }
+  override async files(path:string,search=''):Promise<DeskDirectory|null>{
+    if(!this.view.loaded||!this.view.online)return null;
+    if(this.view.sessionId!=='s2')return directory({entries:[]},path,false);
+    const files=[{path:'notes/Cache.md',type:'file',size:23},{path:'README.md',type:'file',size:0}];
+    if(search.trim()){
+      const matches=files.filter(file=>file.path.toLowerCase().includes(search.trim().toLowerCase()));
+      return directory({matches},path,true);
+    }
+    if(!path)return directory({entries:[{name:'notes',type:'directory'},{name:'empty',type:'directory'},
+      {name:'README.md',type:'file',size:0}]},path,false);
+    if(path==='empty')return directory({entries:[]},path,false);
+    // A file disappeared between listing and selection. The user can
+    // return to the directory and still open the remaining file.
+    return path==='notes'?directory({entries:[{name:'Cache.md',type:'file',size:23},
+      {name:'Missing.md',type:'file',size:45}]},path,false):null;
+  }
+  override async previewFile(path:string,offset=1):Promise<DeskPreview|null>{
+    if(!this.view.online||this.view.sessionId!=='s2')return null;
+    if(path==='README.md')return workspacePreview({text:'',eof:true},'',1);
+    if(path!=='notes/Cache.md'||(offset!==1&&offset!==2))return null;
+    return workspacePreview({text:offset===1?'build cache':'cache ready',offset,lines:1,eof:offset===2},'',offset);
+  }
+  override async ledger(beforeSeq?:number):Promise<DeskLedger|null>{
+    if(!this.view.online||!this.view.loaded)return null;
+    const turns=this.view.sessionId==='s2'&&beforeSeq===undefined?[{
+      seq:4,turn:1,prompt:'整理 CI 缓存',startedAt:1000,endedAt:4700,steps:3,llmMs:2800,toolMs:650,toolCalls:1,
+      ttftMs:300,ttftSteps:2,decodeMs:1600,decodeTokens:64,inputTokens:3072,outputTokens:640,
+      cacheReadTokens:1024,peakContext:1536
+    }]:[];
+    return readLedger({turns,hasMore:false});
   }
   override async plan(active:boolean):Promise<void>{
     this.view.controls={...this.view.controls,plan:active};this.publish();
