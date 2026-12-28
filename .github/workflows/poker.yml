@@ -17,10 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: arm36
-            file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
-            sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
-            api: 36
+          - { name: vulkan, draw: QSG_RHI_BACKEND=vulkan, gpu: swiftshader_indirect }
+          - { name: soft, draw: QT_QUICK_BACKEND=software, gpu: swiftshader_indirect }
+          - { name: angle, draw: "", gpu: swangle_indirect }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -37,10 +36,10 @@ jobs:
         run: |
           test -c /dev/kvm && sudo chmod a+rw /dev/kvm
           (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng python3-pil >/dev/null && pip install --break-system-packages -q pytesseract pillow) &
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/game.apk" "https://downloads.sourceforge.net/project/pokerth/pokerth/${{ matrix.file }}"
-          echo "${{ matrix.sha }}  $RUNNER_TEMP/game.apk" | sha256sum -c -
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/game.apk" "https://downloads.sourceforge.net/project/pokerth/pokerth/2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk"
+          echo "485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00  $RUNNER_TEMP/game.apk" | sha256sum -c -
           wait
-      - run: API=${{ matrix.api }} GAME_APK="$RUNNER_TEMP/game.apk" bash etax/poker/recon.sh
+      - run: API=36 GPU=${{ matrix.gpu }} DRAW=${{ matrix.draw }} GAME_APK="$RUNNER_TEMP/game.apk" bash etax/poker/recon.sh
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
@@ -56,8 +55,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: small, w: 824, h: 1832, scale: 2, lang: "", speed: 11, style: BALANCED }
-          - { name: chinese, w: 1080, h: 2400, scale: 2.625, lang: zh_CN, speed: 4, style: AGGRESSIVE }
+          # 筹码少、人少，几分钟能打完整局，看「再来一局」接不接得上。
+          - { name: short, w: 824, h: 1832, scale: 2, lang: "", speed: 11, style: AGGRESSIVE, players: 3, cash: 1000, blind: 50 }
+          - { name: steady, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: STEADY, players: 10, cash: 5000, blind: 10 }
+          - { name: balanced, w: 824, h: 1832, scale: 2, lang: zh_CN, speed: 11, style: BALANCED, players: 6, cash: 2000, blind: 10 }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -66,7 +67,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/game.AppImage" "https://downloads.sourceforge.net/project/pokerth/pokerth/2.1.12/PokerTH-QML-glibc2.43-x86_64-20261130_123519.AppImage"
           echo "2277c4c25d88d47073d3ed4efa908850b532b2fdc383b1551fd85a99e29e44e1  $RUNNER_TEMP/game.AppImage" | sha256sum -c -
-      - run: GAME="$RUNNER_TEMP/game.AppImage" W=${{ matrix.w }} H=${{ matrix.h }} SCALE=${{ matrix.scale }} LANG_CODE=${{ matrix.lang }} SPEED=${{ matrix.speed }} STYLE=${{ matrix.style }} SECONDS_=240 bash etax/poker/desk.sh
+      - run: GAME="$RUNNER_TEMP/game.AppImage" W=${{ matrix.w }} H=${{ matrix.h }} SCALE=${{ matrix.scale }} LANG_CODE=${{ matrix.lang }} SPEED=${{ matrix.speed }} STYLE=${{ matrix.style }} PLAYERS=${{ matrix.players }} CASH=${{ matrix.cash }} BLIND=${{ matrix.blind }} SECONDS_=480 bash etax/poker/desk.sh
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:

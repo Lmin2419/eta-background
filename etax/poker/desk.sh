@@ -17,5 +17,5 @@ docker cp "$GAME" desk:/game.AppImage; docker cp "$RUNNER_TEMP/desk.jar" desk:/d
 docker cp "$lib/kotlinx-coroutines-core-jvm.jar" desk:/co.jar; docker cp etax/poker/table.sh desk:/table.sh
 docker network disconnect bridge desk
 docker exec desk timeout 5 bash -c '</dev/tcp/1.1.1.1/443' 2>/dev/null && { echo 还有网，不开局; exit 1; }
-docker exec -e W="$W" -e H="$H" -e SCALE="$SCALE" -e LANG_CODE="$LANG_CODE" -e SPEED="$SPEED" -e SECONDS_="$SECONDS_" -e STYLE="$STYLE" desk bash /table.sh || true
+docker exec -e W="$W" -e H="$H" -e SCALE="$SCALE" -e LANG_CODE="$LANG_CODE" -e SPEED="$SPEED" -e SECONDS_="$SECONDS_" -e STYLE="$STYLE" -e PLAYERS="$PLAYERS" -e CASH="$CASH" -e BLIND="$BLIND" desk bash /table.sh || true
 docker cp desk:/out/. "$out/"

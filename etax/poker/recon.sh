@@ -26,6 +26,8 @@ rooted() { for _ in 1 2 3 4 5 6; do adb root >/dev/null 2>&1 || true; sleep 3; t
 adb remount 2>&1 | tail -3 || true
 adb reboot; sleep 8; ready; rooted; adb remount 2>&1 | tail -3
 printf 'on early-init\n    export HOME %s\n    export TMPDIR %s\n' $play $play > "$RUNNER_TEMP/play.rc"
+# 转译加软件显卡时每个方块只画出半个，换画法试。
+[ -n "${DRAW:-}" ] && printf '    export %s %s\n' ${DRAW/=/ } >> "$RUNNER_TEMP/play.rc"
 adb push "$RUNNER_TEMP/play.rc" /system/etc/init/play.rc; adb shell chmod 644 /system/etc/init/play.rc
 adb reboot; sleep 8; ready; rooted
 adb shell "setenforce 0; mkdir -p $play; chmod 777 $play; tr '\\0' '\\n' < /proc/\$(pidof zygote64)/environ | grep -E 'HOME|TMPDIR'" || true
@@ -33,27 +35,8 @@ adb shell getprop ro.product.cpu.abilist | tee "$out/abi.txt"
 timeout 200 adb install -g "$GAME_APK"
 pkg=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i pokerth); echo "$pkg" | tee "$out/package.txt"
 adb shell dumpsys package "$pkg" | grep -E 'versionName|minSdk|primaryCpuAbi|android.permission' | sort -u > "$out/package-info.txt"
-# 只断这一个应用的网：断前能连，断后它连不上、别的应用照常，恢复后又能连。
-front=com.google.android.apps.messaging
-uid=$(adb shell cmd package list packages -U "$front" | tr -d '\r' | sed -n "s/^package:$front uid://p")
-reach() { adb shell "su $1 sh -c 'toybox nc -w 4 $2 </dev/null >/dev/null 2>&1; echo rc=\$?'" | tr -d '\r'; }
-probe() { echo "$1 game=$(reach "$uid" '1.1.1.1 443') shell=$(reach 2000 '1.1.1.1 443')"; }
-{
-  # 安卓 15 起不在前台的应用本来就没网，先把一个普通应用放到前台，拿它来量。
-  adb shell monkey -p "$front" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
-  adb shell dumpsys activity activities | grep -m1 topResumedActivity
-  probe before
-  for c in get-chain3-enabled "set-chain3-enabled true" get-chain3-enabled "get-package-networking-enabled $front" \
-    "set-package-networking-enabled false $front" "get-package-networking-enabled $front"; do echo "[$c] $(adb shell "su 2000 cmd connectivity $c" 2>&1 | head -3)"; done
-  probe cut
-  for c in "set-package-networking-enabled true $front" "get-package-networking-enabled $front" "set-chain3-enabled false"; do echo "[$c] $(adb shell "su 2000 cmd connectivity $c" 2>&1 | head -3)"; done
-  probe restored
-} | tee "$out/offline.txt" || true
 adb shell cmd connectivity airplane-mode enable
-# 转译后的游戏到底卡在哪个文件上：看它自己发出的系统调用。
-adb shell "chmod 1777 /data/local/tmp; [ -d /tmp ] && mount -t tmpfs -o mode=1777 tmpfs /tmp; ls -ld /tmp /data/local/tmp; which strace" > "$out/trace-setup.txt" 2>&1 || true
-adb shell 'timeout 60 strace -f -s 200 -e trace=openat,unlinkat,flock,fcntl,exit_group -o /data/local/tmp/trace.txt -p $(pidof zygote64)' > "$RUNNER_TEMP/strace.log" 2>&1 &
-sleep 2
+# 「只允许开一个」的锁文件写在 /tmp，安卓根目录只读，挂一块内存盘给它。
+adb shell "chmod 1777 /data/local/tmp; mkdir -p /tmp; mount -t tmpfs -o mode=1777 tmpfs /tmp; ls -ld /tmp" || true
 python3 etax/poker/recon.py "$pkg" "$out" || true
-adb shell "grep -E 'lock|/tmp|exit_group' /data/local/tmp/trace.txt" > "$out/trace.txt" 2>/dev/null || true; tail -c 2000 "$RUNNER_TEMP/strace.log" >> "$out/trace-setup.txt" || true
 adb logcat -d -v time > "$out/logcat.txt"; gzip -f "$out/logcat.txt"
