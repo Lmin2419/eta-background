@@ -32,6 +32,9 @@ import { setPhoneOpsPreviewTransport } from '../eta/device/phoneOpsPreview';
 // This exact command is a Previewer fixture only. Inspect the last message,
 // never older history or a substring; all other requests retain the old bytes.
 export const LOCAL_ARTIFACT_FIXTURE_REQUEST = 'artifact-fixture-40';
+function previewCompactionAnswer(command:string):string{
+  return 'History '+command+'. '+('Keep this original answer. '.repeat(7)).trim();
+}
 export function previewReplyChunks(body:string):string[] {
   let matches=false;
   try {
@@ -41,6 +44,9 @@ export function previewReplyChunks(body:string):string[] {
     const part=parts.length===1?object(parts[0]):null;
     const command=last?.role==='user'?(part?.type==='text'?part.text:last.content):null;
     // Explicit offline inputs shared with the installable home scenarios.
+    if(command==='compact-stop-48'||command==='compact-error-48'||command==='compact-save-48'){
+      return [previewCompactionAnswer(command)];
+    }
     if(command==='table-48')return ["| Team | Count |\n| --- | ---: |\n", "| Gold | 42 |\n| Blue | 13 |"];
     if(command==='code-48')return ["```text\n", "copy the entire source\n", "line 48\n```"];
     if(command==='math-48')return ["$$n \\ge 10$$\n\n", "Inline $x^2$ and $y_1$."];
@@ -137,6 +143,16 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
         const first=object(messages[0]);
         if(first?.role==='system'&&String(first.content).startsWith('你负责为随身助手生成继续任务所需的上下文摘要')&&
           last?.role==='user'&&String(last.content).startsWith('待整理的历史：')&&!array(object(JSON.parse(_body))?.tools).length){
+          // The compactor keeps the latest user request outside the history.
+          // Only the final answer from a dedicated synthetic turn selects a failure.
+          const tail=object(JSON.parse(String(last.content).trimEnd().split('\n').pop()||'{}'));
+          if(tail?.role==='assistant'&&tail.content===previewCompactionAnswer('compact-stop-48')){
+            for(let i=0;i<60&&!cancelled;i++)await new Promise(resolve=>setTimeout(resolve,250));
+            if(cancelled)throw new Error('CANCELLED');
+          }
+          if(tail?.role==='assistant'&&tail.content===previewCompactionAnswer('compact-error-48')){
+            chunk('data: [DONE]\n\n');return;
+          }
           chunk('data: '+JSON.stringify({choices:[{delta:{content:'预览摘要'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');return;
         }
         const failure=previewOrdinaryHttpFailure(_body);

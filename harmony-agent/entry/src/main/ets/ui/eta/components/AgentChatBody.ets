@@ -15,6 +15,7 @@ import { EtaMessageDefaults as C, EtaComponentSizes as S } from '../../../core/e
 import { parseEtaMarkdown } from '../../../platform/EtaMarkdownParser';
 import { EtaFrameLoop } from '../../../platform/EtaFrameLoop';
 import { TurnTextSource, turnSegments } from '../../../core/pang/chat/turnTextSelection';
+import { ContextCompactionNotice } from '../../pang/chat/ContextCompactionNotice';
 import { ChatMessageItem } from './ChatMessageItem';
 import { AgentWorkProcess } from './AgentWorkProcess';
 import { inlineFailureId } from '../../../core/tasks/localTaskView';
@@ -113,6 +114,7 @@ export struct AgentChatBody {
   private readingTurn:string='';
   private readingStartLength:number=-1;
   private mounted:boolean=false;
+  private compacting:boolean=false;
   private lastFollow:boolean=true;
   private lastMessageCount:number=0;
   private pageOwner:number=0;
@@ -169,6 +171,11 @@ export struct AgentChatBody {
       this.anchored=this.chat.followBottom;
     }
     if(switched||this.lastFollow!==this.chat.followBottom)this.anchored=this.chat.followBottom;
+    // A manual command must bring its cancel action into reach. Background
+    // compaction leaves a reader's position untouched.
+    const manual=this.chat.compaction==='manual';
+    if(manual&&(switched||!this.compacting)){this.readingWork='';this.anchored=true;}
+    this.compacting=manual;
     if(switched)this.unreadBelow=false;
     this.bottomChanged();
     this.lastFollow=this.chat.followBottom;
@@ -275,7 +282,12 @@ export struct AgentChatBody {
     List({scroller:this.scroller,initialIndex:this.anchored?this.entries.length+(this.earlier?1:0):0}){
       if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).accessibilityText($r('app.string.conversation_retry_earlier_messages')).constraintSize({minHeight:S.Dp48}).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
       LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,onUserExpansion:(key:string,expanded:boolean)=>this.workExpansion(key,expanded),actionsEnabled:!this.mutationPending&&!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>this.contentResized())}},(item:TimelineItem)=>item.data.key)
-      ListItem(){Row(){}.width('100%').height(S.Dp1)}
+      ListItem(){
+        if(this.chat.compaction||this.chat.compactionProblem){
+          ContextCompactionNotice({conversationId:this.chat.id,phase:this.chat.compaction||'',problem:this.chat.compactionProblem||'',controller:this.controller})
+            .onAreaChange(()=>this.contentResized())
+        }else{Row(){}.width('100%').height(S.Dp1)}
+      }
     }.width('100%').height('100%').contentStartOffset(S.Dp40).padding({bottom:S.Dp16}).scrollBar(BarState.Auto).maintainVisibleContentPosition(true).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);this.contentResized();})
       .onScrollIndex((start:number,end:number)=>{this.firstIndex=start;this.lastIndex=end;this.paging?.maybeLoad(this.viewport());})

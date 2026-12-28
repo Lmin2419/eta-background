@@ -37,6 +37,10 @@
       "value": "Context compaction failed; the original context is kept."
     },
     {
+      "name": "compaction_notice_stopped",
+      "value": "Compaction stopped. The original context was kept."
+    },
+    {
       "name": "compaction_notice_running",
       "value": "Compacting context…"
     },

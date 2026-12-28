@@ -80,11 +80,14 @@ function turnElapsedMs(turn:ChatTurn):number|null {
 export interface ModelChoice { key: string; profileId: string; provider: string; model: string }
 export interface PaneMutation {id:string;kind:'rename'|'delete';title:string;input:string;active:boolean;}
 export interface MessageMutation { conversationId:string; messageId:string; turnId:string; laterTurns:number; kind:'delete'|'regenerate' }
+type CompactionProblem='stopped'|'failed';
+interface ManualCompaction {id:string;turnId:string;cancelled:boolean;problem?:CompactionProblem}
 export interface ChatView {
   earlierTurns?:number;
   portrait?:string; characterName?:string;
   canCompact?:boolean;
   compaction?:CompactionPhase;
+  compactionProblem?:CompactionProblem;
   attachments?:string[];
   queuedMessages:QueuedMessageUi[]; messageEdit:MessageEditUiState|null; messageSelection:ChatMessageSelectionView;
   id: string; title: string; input: string; inputVersion: number; rows: MessageRow[]; messages: AgentChatMessageUi[]; failedRetryNoticeIds:string[];
@@ -204,6 +207,7 @@ export class FoundationController {
   private draftTimer: ReturnType<typeof setTimeout> | undefined;
   private environment: DiagnosticEnvironment = emptyEnvironment();
   private readonly compactions?:ChatCompactions;
+  private manualCompaction?:ManualCompaction;
   private readonly titles?:ConversationTitles;
   constructor(readonly ports: FoundationDependencies) {
     this.voice=new VoiceSession(ports.voice,()=>this.changed());
@@ -318,6 +322,7 @@ export class FoundationController {
       conversations:summaries, search: this.search,
       providers: this.ports.profiles.document.profiles.filter(p => (p.name + ' ' + p.baseUrl).toLowerCase().includes(this.providerSearch.trim().toLowerCase())), providerSearch: this.providerSearch,
       chat: { earlierTurns,portrait:selected?.story?roleThumbnail(this.ports.attachments,selected.story.characterId,selected.story.avatarKey):'',
+        compactionProblem:this.manualCompaction?.id===id&&this.manualCompaction.turnId===latest?.id?this.manualCompaction.problem:undefined,
         characterName:selected?.story?.characterName,compaction:this.compactions?.phase(selected),canCompact:!!this.compactions?.canCompact(selected)&&!activity?.active&&!messageEdit&&!messageSelection.active&&!this.busy,
         attachments:this.pendingKeys(id),queuedMessages:this.queueStates.get(id)||[],messageEdit,messageSelection,id, title: selected?.title || '新对话', input: draft.text, inputVersion: this.inputVersion, rows, messages:visibleMessages, failedRetryNoticeIds:current.ordinary?ordinaryFailedRetryNoticeIds(presented,id,rows,messages):[], model: choice?.model || '', provider: choice?.provider || '', profileId: choice?.profileId || '',
         active: Boolean(activity?.active), phase: activity?.phase || '', error: activity?.error || '', followBottom: draft.followBottom !== false, scroll: draft.scroll },
@@ -1144,14 +1149,32 @@ export class FoundationController {
     });
   }
   compactionSummary(id:string):string{return savedSummary(this.ports.chats.get(id));}
-  cancelCompaction(id:string):void{this.compactions?.cancel(id);}
+  cancelCompaction(id:string):void{
+    if(this.manualCompaction?.id===id&&this.compactions?.phase(this.ports.chats.get(id))==='manual'){
+      this.manualCompaction.cancelled=true;
+    }
+    this.compactions?.cancel(id);
+  }
+  dismissCompactionProblem(id:string):void{
+    if(this.manualCompaction?.id!==id||!this.manualCompaction.problem)return;
+    this.manualCompaction=undefined;this.changed();
+  }
   async compactContext(id:string):Promise<void>{
     if(!this.ready||!this.isForeground||this.busy||this.navigation.screen!=='chat'||this.navigation.drawer||
       this.navigation.linePages.size||this.navigation.localPanel||this.navigation.sheet!=='none'||this.localSelection.active()||
       id!==this.ports.chats.selectedId||this.runtime.active(id)||this.edits.has(id)||!this.compactions)return;
     await this.action(async()=>{
+      const source=this.ports.chats.get(id);
+      if(!source||!this.compactions!.canCompact(source))return;
+      const attempt:ManualCompaction={id,turnId:source.turns[source.turns.length-1].id,cancelled:false};
+      this.manualCompaction=attempt;
       try{await this.compactions!.run(id,true);}
-      catch(_){throw Error('上下文压缩未完成，原始上下文已保留。');}
+      catch(_){
+        // Only a user's explicit cancel is a stop. A timeout, malformed
+        // summary or failed durable write remains visible as a failure.
+        attempt.problem=attempt.cancelled?'stopped':'failed';
+        if(!attempt.cancelled)this.log('chat','上下文压缩未完成，原始上下文已保留。');
+      }
     });
   }
   private async runSettled(id:string,stopped:boolean,saved:boolean):Promise<void>{

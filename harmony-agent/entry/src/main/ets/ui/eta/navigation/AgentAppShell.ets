@@ -33,7 +33,6 @@ import { PangHomeTabs, PangHubTab, PangHomeTabMetrics } from '../components/Pang
 import { ConversationDocument } from '../../../core/conversations';
 import { PhoneOpsScreen } from '../../harmony/PhoneOpsScreen';
 import { ConversationSidePaneScaffold } from '../components/ConversationSidePaneScaffold';
-import { ContextCompactionNotice } from '../../pang/chat/ContextCompactionNotice';
 import { AgentTopBar } from './AgentTopBar';
 import { ChatLongImagePreviewPage } from '../../pang/data/ChatLongImagePreviewPage';
 import { LongImagePaletteInput } from '../../pang/data/PangLongImageMemoryPreview';
@@ -168,7 +167,6 @@ export struct AgentAppShell {
         if(this.state.browserOpen){
           BrowserPanel({chatId:this.state.chat.id,onClose:()=>this.controller?.toggleBrowser()}).height(this.keyboardVisible?'30%':'44%')
         }
-        if(this.state.chat.compaction){ContextCompactionNotice({state:this.state,controller:this.controller})}
         Stack({alignContent:Alignment.Top}) {
           AgentHomeScreen({state:this.state,keyboardVisible:this.keyboardVisible,controller:this.controller})
           Row({space:S.Dp4}) {

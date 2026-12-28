@@ -154,5 +154,9 @@
   {
     "file": "95-pang-home-reply-text.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "96-pang-home-compaction-reopen.json",
+    "page": "pages/FoundationPreview"
   }
 ]
