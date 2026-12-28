@@ -6,6 +6,7 @@
 
 - tests/pang/tools/protocolMatrix.test.ts 逐格运行四种协议的文字、图片、单次工具、多轮工具、停止、失败后重试，核对重开。
 - tests/pang/tools/toolRoundTrip.test.ts 与 tests/pang/media/imageGen.test.ts 核对模型发起、步骤卡、审批、回复和重开，以及拒绝、超时、长结果和连续调用。网络和系统端口使用合成数据。
+- tests/pang/tools/memoryToolRoundTrip.test.ts 从首页进入个人对话和角色对话。四组读写核对模型调用、实时步骤卡、同意或拒绝、模型收到的结果、最终回复和重开后的内容。拒绝时不写入，剧情只保留在当前角色的笔记，步骤历史不含记忆正文。
 - tests/pang/tools/browserActionJourney.test.ts 已覆盖有界正文、滚动和同页批量操作。tests/eta/browserActions.test.ts 核对 400 个控件的分页、不同页面、取消和未知结果不重放。
 - tests/pang/tools/chatSkills.test.ts、chatSkillInstaller.test.ts 对六种技能调用核对进行中、结果、应答和重开。启用后仅按需读取已复核的 UTF-8 参考资料，安装默认关闭。
 - tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
