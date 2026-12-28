@@ -1170,7 +1170,7 @@ export class FoundationController {
     return failedNoticeRetryEligible(expectedConversationId,selectedId,allowed,noticeId,row,live[0]??durable[0]);
   }
   async requestMessageMutation(messageId:string,kind:'delete'|'regenerate'):Promise<void>{
-    if(this.localSelection.active())return;
+    if(this.localSelection.active()||this.mutation||this.paneMutation)return;
     const id=this.ports.chats.selectedId;if(this.busy||this.runtime.active(id)||this.edits.has(id))return;
     this.mutation=this.revisionTarget(id,messageId,kind);this.changed();
     if(this.mutation?.kind==='regenerate'&&this.mutation.laterTurns===0)await this.confirmMessageMutation();

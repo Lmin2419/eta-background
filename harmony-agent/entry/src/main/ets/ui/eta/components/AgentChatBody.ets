@@ -79,6 +79,7 @@ struct TimelineEntryView {
 export struct AgentChatBody {
   @Prop @Watch('chatChanged') chat:ChatView=emptyShellState().chat;
   @Prop failedRetryAllowed:boolean=false;
+  @Prop mutationPending:boolean=false;
   @Prop @Watch('updateTurnStats') showTurnStats:boolean=true;
   controller:FoundationController|undefined=undefined;
   @State private anchored:boolean=true;
@@ -215,11 +216,14 @@ export struct AgentChatBody {
     return failedNoticeRetryEligible(this.chat.id,this.chat.id,true,message.id,rows[0],message)?this.chat.id:'';
   }
   build(){Stack({alignContent:Alignment.Bottom}){
+    // The fixed 40vp start inset and the first bubble's 8vp top gap clear
+    // the 48vp floating status row. The inset scrolls away with the first
+    // message and never changes when a request starts or finishes.
     List({scroller:this.scroller,initialIndex:this.anchored?this.entries.length+(this.earlier?1:0):0}){
-      if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).height(S.Dp48).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
-      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
+      if(this.earlier){ListItem(){Button($r('app.string.conversation_retry_earlier_messages')).accessibilityText($r('app.string.conversation_retry_earlier_messages')).constraintSize({minHeight:S.Dp48}).width('100%').backgroundColor($r('app.color.eta_transparent')).fontColor($r('app.color.miuix_on_surface_variant_summary')).enabled(!this.chat.active).onClick(()=>this.paging?.requestEarlier(this.viewport()))}}
+      LazyForEach(this.source,(item:TimelineItem)=>{ListItem(){TimelineEntryView({item,activeWork:this.activeWork,actionsEnabled:!this.mutationPending&&!this.chat.active&&!this.chat.messageEdit&&!this.chat.messageSelection.active,retryConversationId:this.retryConversationFor(item),controller:this.controller,store:this.store}).onAreaChange(()=>{if(this.anchored)this.frames?.start();})}},(item:TimelineItem)=>item.data.key)
       ListItem(){Row(){}.width('100%').height(S.Dp1)}
-    }.width('100%').height('100%').padding({top:S.Dp16,bottom:S.Dp16}).scrollBar(BarState.Auto).maintainVisibleContentPosition(true).id('eta-chat-message-list')
+    }.width('100%').height('100%').contentStartOffset(S.Dp40).padding({bottom:S.Dp16}).scrollBar(BarState.Auto).maintainVisibleContentPosition(true).id('eta-chat-message-list')
       .onAreaChange((_old,area)=>{this.viewportHeight=Number(area.height);if(this.anchored)this.frames?.start();})
       .onScrollIndex((start:number,end:number)=>{this.firstIndex=start;this.lastIndex=end;this.paging?.maybeLoad(this.viewport());})
       .onWillScroll((offset:number,state:ScrollState,source:ScrollSource)=>{
@@ -231,6 +235,6 @@ export struct AgentChatBody {
       .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging,true);})
       .onDidScroll((offset:number)=>{if(offset<S.Dp0)this.atBottom=false;this.paging?.onPostScroll(-offset,this.viewport());})
       .onScrollStop(()=>{this.dragging=false;this.paging?.notifyViewport(this.viewport());this.rememberViewport();})
-    if(!this.anchored&&!this.atBottom){Button({type:ButtonType.Circle}){Image($r('app.media.ic_rounded_arrow_downward')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_on_surface'))}.width(S.Dp40).height(S.Dp40).padding(S.Dp0).backgroundColor($r('app.color.miuix_surface_container_high')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')}).margin({bottom:S.Dp12}).accessibilityText($r('app.string.ui_back_to_bottom_32282e')).onClick(()=>this.returnToBottom())}
+    if(!this.anchored&&!this.atBottom){Button({type:ButtonType.Circle}){Image($r('app.media.ic_rounded_arrow_downward')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.miuix_surface_container_high')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')}).margin({bottom:S.Dp12}).accessibilityText($r('app.string.ui_back_to_bottom_32282e')).onClick(()=>this.returnToBottom())}
   }.width('100%').height('100%')}
 }

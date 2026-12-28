@@ -6,6 +6,7 @@ import { EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { homeGreetingPeriod } from '../../../core/eta/homeGreeting';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
+import { SelectionViewport } from '../../../core/pang/chat/selectionViewport';
 import { failedNoticeRetryAllowed } from '../../../core/pang/chat/failedNoticeRetry';
 import { AgentChatInputBar } from '../components/AgentChatInputBar';
 import { AgentChatBody } from '../components/AgentChatBody';
@@ -15,11 +16,19 @@ import { hideKeyboard } from '../../../platform/EtaKeyboard';
 @Component
 export struct AgentHomeScreen {
   @Prop @Watch('syncChat') state: ShellState = emptyShellState();
-  @Prop keyboardVisible: boolean = false;
+  @Prop @Watch('syncChat') keyboardVisible: boolean = false;
   controller: FoundationController | undefined = undefined;
   private shownMutation:string='';
   private selecting:boolean=false;
-  private syncChat():void{this.showMutation();const active=this.state.chat.messageSelection.active;if(active&&!this.selecting)hideKeyboard(this.getUIContext());this.selecting=active;}
+  private selectionViewport:SelectionViewport=new SelectionViewport();
+  @State private selectionHeight:number=0;
+  private syncChat():void{
+    this.showMutation();
+    const selection=this.state.chat.messageSelection;
+    this.selectionHeight=this.selectionViewport.update(selection.active,selection.pageToken,this.keyboardVisible);
+    if(selection.active&&!this.selecting)hideKeyboard(this.getUIContext());
+    this.selecting=selection.active;
+  }
   private showMutation():void{
     const target=this.state.mutation;if(!target){this.shownMutation='';return;}
     const key=target.conversationId+target.messageId+target.kind;if(key===this.shownMutation)return;this.shownMutation=key;
@@ -73,8 +82,10 @@ export struct AgentHomeScreen {
         Column() {
           if(!this.state.ready){AgentConversationLoading({failed:this.state.initialLoadFailed,onRetry:()=>{void this.controller?.initialize();}})}
           else if(this.state.chat.rows.length===0&&!this.state.chat.active){Blank().layoutWeight(1)}
-          else {AgentChatBody({chat:this.state.chat,controller:this.controller,failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})}
+          else {AgentChatBody({chat:this.state.chat,controller:this.controller,mutationPending:!!(this.state.mutation||this.state.paneMutation),failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})
+            .height(this.selectionHeight>0?this.selectionHeight:'100%').constraintSize({maxHeight:'100%'})}
         }.width('100%').layoutWeight(1)
+          .onAreaChange((_old,area)=>{this.selectionHeight=this.selectionViewport.measure(Number(area.width),Number(area.height));})
       }
       if(this.state.ready&&this.state.chat.messageSelection.active){ChatMessageSelectionBar({selection:this.state.chat.messageSelection,controller:this.controller})}
       else if(this.state.ready){

@@ -18,7 +18,7 @@ export struct PangCodeCopyButton {
     void copyEtaText(this.text).then(()=>{
       this.copied=true;clearTimeout(this.timer);
       this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);
-    }).catch(()=>{});
+    }).catch(()=>{this.getUIContext().getPromptAction().showToast({message:$r('app.string.pang_trial_copy_failed')});});
   }
   build(){
     Button({type:ButtonType.Normal}){
@@ -28,7 +28,7 @@ export struct PangCodeCopyButton {
         Text(this.copied?$r('app.string.copy_copied'):$r('app.string.ui_copy_4edd1d'))
           .fontSize(PangTypography.Caption).fontColor(this.copied?$r('app.color.pang_accent'):$r('app.color.pang_text_secondary'))
       }.alignItems(VerticalAlign.Center)
-    }.constraintSize({minWidth:S.Dp44,minHeight:S.Dp44}).padding({left:S.Dp8,right:S.Dp8})
+    }.constraintSize({minWidth:S.Dp48,minHeight:S.Dp48}).padding({left:S.Dp8,right:S.Dp8})
       .backgroundColor($r('app.color.eta_transparent')).enabled(this.ready()).opacity(this.ready()?1:0)
       .accessibilityLevel(this.ready()?'auto':'no')
       .accessibilityText(this.copied?$r('app.string.copy_copied'):$r('app.string.copy_code'))
