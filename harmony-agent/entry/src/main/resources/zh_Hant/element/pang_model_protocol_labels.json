@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "eta_anthropic_version",
+      "value": "anthropic-version"
+    },
+    {
+      "name": "eta_gemini_thinking_unknown",
+      "value": "尚未確認此模型的思考檔位。僅使用 Default，不傳送自訂思考檔位。"
+    },
+    {
+      "name": "eta_gemini_thinking_default",
+      "value": "思考檔位使用 Default"
+    },
+    {
+      "name": "eta_gemini_thinking_mandatory",
+      "value": "此模型必須思考，不支援 Off。Default 使用模型預設檔位。"
+    },
+    {
+      "name": "eta_gemini_thinking_hint",
+      "value": "Gemini 原生連線只傳送已確認支援的思考檔位。"
+    }
+  ]
+}
