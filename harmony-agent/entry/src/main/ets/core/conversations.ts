@@ -173,8 +173,15 @@ function copyTurn(t:ChatTurn):ChatTurn{
     ...(t.supplements?{supplements:t.supplements.map(item=>({...item}))}:{}),...(t.usage?{usage:{...t.usage}}:{}),
     ...(t.contextUsageSource?{contextUsageSource:{...t.contextUsageSource}}:{})};
 }
-function copyChat(c:Conversation,mode:'view'|'owner'|'presented'='view'):Conversation{
-  return {...c,turns:c.turns.map(t=>copyTurnView(t,copyTurn,mode)),...(c.story?{story:clone(c.story)}:{}),
+function copyChat(c:Conversation,mode:'view'|'owner'|'presented'='view',shown?:WeakMap<ChatTurn,ChatTurn>):Conversation{
+  const turns=c.turns.map(t=>{
+    const retained=shown?.get(t);
+    if(retained)return retained;
+    const turn=copyTurnView(t,copyTurn,mode);
+    shown?.set(t,turn);
+    return turn;
+  });
+  return {...c,turns,...(c.story?{story:clone(c.story)}:{}),
     ...(c.modelCheckpoint?{modelCheckpoint:{...c.modelCheckpoint,sourceTurnIds:c.modelCheckpoint.sourceTurnIds.slice()}}:{})};
 }
 
@@ -233,6 +240,17 @@ export class ConversationRepository {
   get(id:string,presented=false):Conversation|undefined {
     const c=this.state.conversations.find(c=>c.id===id);
     return c?copyChat(c,presented?'presented':'view'):undefined;
+  }
+  /** One read-only presentation per selected history window. The repository
+   * replaces edited turns on commit, so identity retains only untouched
+   * views. Dropping this reader releases any earlier bodies it presented.
+   * Editing, retry, export and ordinary get() always take separate copies. */
+  createChatView(id:string):()=>Conversation|undefined {
+    const shown=new WeakMap<ChatTurn,ChatTurn>();
+    return ()=>{
+      const c=this.state.conversations.find(chat=>chat.id===id);
+      return c?copyChat(c,'presented',shown):undefined;
+    };
   }
   list(query='',scope:'all'|'active'|'archived'='all'):ConversationSummary[] {
     const q=query.trim().toLocaleLowerCase();

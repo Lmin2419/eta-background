@@ -178,14 +178,15 @@ export class FoundationController {
   private messageCache = new Map<string,AgentChatMessageUi[]>();
   // Snapshotting on every token, scroll and draft change must not clone the
   // complete conversation each time. This copy never backs an edit or retry.
-  private projectedChat?:{id:string;revision:number;value:Conversation|undefined;ordinary:boolean};
+  private projectedChat?:{id:string;revision:number;value:Conversation|undefined;ordinary:boolean;read:()=>Conversation|undefined};
   private projectedSteps?:{revision:number;id:string;start:number;value:ReturnType<typeof chatToolSteps>};
   private currentChat(){
     const chats=this.ports.chats,id=chats.selectedId,revision=chats.contentRevision;
     const cached=this.projectedChat;
     if(cached&&cached.id===id&&cached.revision===revision)return cached;
-    const value=chats.get(id,true);
-    this.projectedChat={id,revision,value,ordinary:ordinaryFailedRetryHistory(value,id)};
+    const read=cached?.id===id?cached.read:chats.createChatView(id);
+    const value=read();
+    this.projectedChat={id,revision,value,read,ordinary:ordinaryFailedRetryHistory(value,id)};
     return this.projectedChat;
   }
   private renderedHistory={id:'',count:EtaMessageDefaults.PageSize};
