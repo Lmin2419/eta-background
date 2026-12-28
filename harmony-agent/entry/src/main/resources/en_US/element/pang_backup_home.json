@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "pang_inventory_row_summary",
+      "value": "Check the file structure and record counts only"
+    },
+    {
+      "name": "pang_import_row_summary",
+      "value": "Import text from PANG, ChatGPT or Claude exports"
+    }
+  ]
+}

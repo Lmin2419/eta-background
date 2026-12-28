@@ -7,11 +7,11 @@ import { isEncryptedBackup } from '../../../core/pang/data/backupEncryption';
 import { BackupInventory } from '../../../core/import/backupInventory';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
-import { PangSpacing as S } from '../../../core/eta/pangTokens';
+import { PangSpacing as S, PangShapes as R } from '../../../core/eta/pangTokens';
 import { MiuixDialogActions } from '../../eta/components/EtaDialogs';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
-import { EtaArrowPreference, EtaPreference } from '../../eta/components/EtaPreferenceRow';
-import { EtaPreferenceGroup, EtaPreferenceDivider } from '../../eta/components/EtaPreferenceStyle';
+import { EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
+import { EtaPreferenceGroup, EtaPreferenceDivider, EtaPreferenceGroupTitle, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
 import { PangBackupInventoryScreen } from '../../harmony/PangBackupInventoryScreen';
 import { LocalConversationImportScreen } from '../../eta/pages/import/LocalConversationImportScreen';
 
@@ -204,8 +204,59 @@ export struct DataBackupScreen {
       Row(){Text($r('app.string.pang_backup_inventory_characters'));Blank();Text(String(this.preview.counts.characters||0))}.width('100%')
     }
   }
+  private passwordVisible():boolean{
+    return !this.working&&(this.section==='protect'||this.section==='unlock');
+  }
+  private canSubmitPassword():boolean{
+    const port=this.controller?.ports.backup;
+    return this.passwordVisible()&&!!port&&this.password.length>0&&
+      (this.section==='unlock'||(port.protectedExport!==false&&this.password===this.repeat));
+  }
+  private submitPassword():void{
+    if(!this.canSubmitPassword())return;
+    if(this.section==='unlock')void this.inspect(false);
+    else void this.commit();
+  }
+  @Builder private passwordHeading(){
+    Row({space:S.Sm}){
+      Button({type:ButtonType.Normal}){
+        Text($r('app.string.action_cancel')).fontSize(T.Callout).fontColor($r('app.color.pang_text_primary'))
+      }.id('pang-backup-cancel').backgroundColor(Color.Transparent).borderRadius(R.Sm)
+        .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget,maxWidth:'28%'})
+        .accessibilityText($r('app.string.action_cancel')).onClick(()=>this.back())
+      Text(this.section==='protect'?$r('app.string.backup_encrypted_export'):$r('app.string.data_backup_import_confirm_title'))
+        .fontSize(T.Headline).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        .layoutWeight(1).textAlign(TextAlign.Center)
+      Button({type:ButtonType.Normal}){
+        Text(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_confirm'))
+          .fontSize(T.Callout).fontColor(this.canSubmitPassword()?$r('app.color.pang_text_primary'):$r('app.color.pang_text_secondary'))
+      }.id('pang-backup-accept').backgroundColor(Color.Transparent).borderRadius(R.Sm).enabled(this.canSubmitPassword())
+        .constraintSize({minHeight:S.MinTouchTarget,minWidth:S.MinTouchTarget,maxWidth:'28%'})
+        .accessibilityText(this.section==='protect'?$r('app.string.action_export'):$r('app.string.action_confirm'))
+        .onClick(()=>this.submitPassword())
+    }.width('100%').padding({left:S.Md,right:S.Md})
+  }
+  @Builder private passwordBody(){
+    Column({space:S.Sm}){
+      Text(this.section==='protect'?$r('app.string.backup_password_keep'):$r('app.string.data_backup_import_confirm_summary'))
+        .fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center)
+        .margin({bottom:S.Xs})
+      TextInput({text:this.password,placeholder:$r('app.string.backup_password')}).type(InputType.Password)
+        .id('pang-backup-password').accessibilityText($r('app.string.backup_password')).onChange((value:string)=>{this.password=value;})
+        .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Sm).constraintSize({minHeight:S.MinTouchTarget})
+      if(this.section==='protect'){
+        TextInput({text:this.repeat,placeholder:$r('app.string.backup_password_repeat')}).type(InputType.Password)
+          .id('pang-backup-repeat').accessibilityText($r('app.string.backup_password_repeat')).onChange((value:string)=>{this.repeat=value;})
+          .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Sm).constraintSize({minHeight:S.MinTouchTarget})
+        if(this.repeat&&this.repeat!==this.password){
+          Text($r('app.string.backup_password_mismatch')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error'))
+        }
+      }
+      if(this.notice!==''){Text(this.notice).fontSize(T.Subhead).fontColor($r('app.color.miuix_error'))}
+    }.id('pang-backup-password-body').width('100%').padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Lg})
+  }
   @Builder private transfer(){
-    Text(this.section==='protect'?$r('app.string.backup_encrypted_export'):this.section==='plain'?$r('app.string.data_backup_export'):$r('app.string.data_backup_import_confirm_title'))
+    Text(this.section==='plain'?$r('app.string.data_backup_export'):$r('app.string.data_backup_import_confirm_title'))
       .fontSize(T.Title3).fontColor($r('app.color.pang_text_primary'))
     if(this.section==='confirm'){
       this.counts()
@@ -216,60 +267,70 @@ export struct DataBackupScreen {
       Text($r('app.string.data_backup_import_confirm_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
     }else if(this.section==='plain'){
       Text($r('app.string.data_backup_warning_summary')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))
-    }else{
-      if(this.section==='protect'){Text($r('app.string.backup_password_keep')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
-      TextInput({text:this.password,placeholder:$r('app.string.backup_password')}).type(InputType.Password)
-        .id('pang-backup-password').accessibilityText($r('app.string.backup_password')).onChange((value:string)=>{this.password=value;})
-      if(this.section==='protect'){
-        TextInput({text:this.repeat,placeholder:$r('app.string.backup_password_repeat')}).type(InputType.Password)
-          .id('pang-backup-repeat').accessibilityText($r('app.string.backup_password_repeat')).onChange((value:string)=>{this.repeat=value;})
-        if(this.repeat&&this.repeat!==this.password){Text($r('app.string.backup_password_mismatch')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error'))}
-      }
-    }
-    if(this.section==='protect'||this.section==='plain'){
       Text($r('app.string.pang_export_scope')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_primary'))
     }
     MiuixDialogActions({
       confirmId:'pang-backup-accept',cancelId:'pang-backup-cancel',
-      confirmText:this.section==='plain'||this.section==='protect'?$r('app.string.action_export'):
-        this.section==='unlock'?$r('app.string.action_confirm'):$r('app.string.action_import'),
-      confirmEnabled:!!this.controller?.ports.backup&&
-        (this.section!=='protect'||this.controller?.ports.backup?.protectedExport!==false)&&
-        (this.section==='confirm'||this.section==='plain'||(this.password.length>0&&(this.section==='unlock'||this.password===this.repeat))),
-      destructive:this.section==='confirm',onCancel:()=>this.back(),
-      onConfirm:()=>{if(this.section==='unlock')void this.inspect(false);else void this.commit();}
+      confirmText:this.section==='plain'?$r('app.string.action_export'):$r('app.string.action_import'),
+      confirmEnabled:!!this.controller?.ports.backup&&(this.section==='confirm'||this.section==='plain'),
+      destructive:this.section==='confirm',onCancel:()=>this.back(),onConfirm:()=>{void this.commit();}
     })
+  }
+  @Builder private warning(){
+    Column({space:S.Xxs}){
+      Text($r('app.string.data_backup_warning_title')).fontSize(T.RowTitle).fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.pang_text_primary')).width('100%')
+      Text($r('app.string.data_backup_warning_summary')).fontSize(T.Subhead)
+        .fontColor($r('app.color.pang_text_secondary')).width('100%')
+    }.width('100%').padding({left:S.Lg,right:S.Lg,top:S.Md,bottom:S.Md}).accessibilityGroup(true)
+  }
+  @Builder private icon(resource:Resource){
+    EtaPreferenceIcon({icon:resource})
   }
   // ArkUI requires custom component construction inside a compiled @Builder,
   // as in ModelPresetsScreen and PangSettingsHome; ordinary nested callbacks
   // otherwise execute struct classes as functions in the preview/runtime.
   @Builder private rows(){
     EtaArrowPreference({controlId:'pang-backup-protect',title:$r('app.string.backup_encrypted_export'),
+      hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_lock'));},
       summary:$r('app.string.backup_encrypted_export_summary'),isEnabled:this.canOpen('protect'),onAction:()=>this.open('protect')})
     EtaPreferenceDivider()
     EtaArrowPreference({controlId:'pang-backup-plain',title:$r('app.string.data_backup_export'),
+      hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_download'));},
       summary:$r('app.string.data_backup_export_summary'),isEnabled:this.canOpen('plain'),onAction:()=>this.open('plain')})
     EtaPreferenceDivider()
     EtaArrowPreference({controlId:'pang-backup-open',title:$r('app.string.data_backup_import'),
+      hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_description'));},
       summary:$r('app.string.data_backup_import_summary'),isEnabled:this.canOpen('home')&&!!this.controller?.ports.backup,onAction:()=>{void this.inspect(true);}})
     EtaPreferenceDivider()
     EtaArrowPreference({controlId:'pang-data-backup-inventory',title:$r('app.string.pang_backup_inventory_title'),
-      summary:$r('app.string.pang_backup_inventory_scope'),isEnabled:this.canOpen('inventory'),onAction:()=>this.open('inventory')})
+      hasLeading:true,startAction:()=>{this.icon($r('app.media.ic_rounded_manage_search'));},
+      summary:$r('app.string.pang_inventory_row_summary'),isEnabled:this.canOpen('inventory'),onAction:()=>this.open('inventory')})
     EtaPreferenceDivider()
-      EtaArrowPreference({controlId:'pang-data-backup-import',title:$r('app.string.pang_import_title'),
-        summary:$r('app.string.pang_import_intro'),isEnabled:this.canOpen('import'),onAction:()=>this.open('import')})
+    EtaArrowPreference({controlId:'pang-data-backup-import',title:$r('app.string.pang_import_title'),
+      hasLeading:true,startAction:()=>{this.icon($r('app.media.pang_symbol_chat'));},
+      summary:$r('app.string.pang_import_row_summary'),isEnabled:this.canOpen('import'),onAction:()=>this.open('import')})
   }
   @Builder private content(){
-    Column({space:S.Md}){
-      if(this.notice!==''){Text(this.notice).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
-      if(this.working){Text($r('app.string.data_backup_working')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary'))}
-      else if(this.section==='home'){
-        EtaPreference({title:$r('app.string.data_backup_warning_title'),summary:$r('app.string.data_backup_warning_summary'),isEnabled:false})
+    Column(){
+      if(this.notice!==''&&!this.passwordVisible()){
+        Text(this.notice).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding(S.Lg)
+      }
+      if(this.working){
+        Text($r('app.string.data_backup_working')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding(S.Lg)
+      }else if(this.section==='home'||this.passwordVisible()){
+        EtaPreferenceGroup({content:()=>{this.warning();}})
+        EtaPreferenceGroupTitle({title:$r('app.string.data_backup_actions')})
         EtaPreferenceGroup({content:()=>{this.rows();}})
-        Text($r('app.string.pang_transfer_limits')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary'))
-      }else{this.transfer()}
+        Column({space:S.Sm}){
+          Text($r('app.string.pang_export_scope')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+          Text($r('app.string.pang_transfer_limits')).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')
+        }.width('100%').padding({left:S.Xxxl,right:S.Xxxl})
+      }else{
+        Column({space:S.Md}){this.transfer()}.width('100%').padding(S.Lg)
+      }
       if(!this.working){this.report()}
-    }.width('100%').padding(S.Lg)
+    }.width('100%').padding({top:S.Sm,bottom:S.Lg})
   }
   build(){
     if(this.section==='inventory'){
@@ -280,6 +341,16 @@ export struct DataBackupScreen {
     }else{
       MiuixScaffoldPage({title:$r('app.string.data_backup_title'),alignContentTop:true,blurEnabled:this.state.appearance.blurEnabled,
         progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.content();},onBack:()=>this.back()})
+        .bindSheet(this.passwordVisible(),this.passwordBody,{
+          height:SheetSize.FIT_CONTENT,showClose:false,title:()=>this.passwordHeading(),
+          backgroundColor:$r('app.color.miuix_surface'),keyboardAvoidMode:SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL,
+          onWillDismiss:(action:DismissSheetAction)=>{
+            if(!this.working){
+              if(this.passwordVisible())this.consumeChildBack();
+              action.dismiss();
+            }
+          }
+        })
     }
   }
 }
