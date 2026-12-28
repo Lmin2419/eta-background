@@ -2,7 +2,7 @@
 import {DeskFrame,list,object,str,num} from './desktopControls';
 export interface DeskSchedule {
   id:string;title:string;prompt:string;status:string;running:boolean;updatedAt:string;scheduledAt:string;last:string;
-  kind:string;time:string;weekdays:number[];every:number;expression:string;target:string;sessionId:string;cwd:string;
+  kind:string;time:string;timeZone:string;weekdays:number[];every:number;expression:string;target:string;sessionId:string;cwd:string;
 }
 export interface DeskDelivery {id:string;sessionId:string;prompt:string;when:string}
 export interface DeskHistory {items:DeskDelivery[];pruned:boolean;next:string}
@@ -15,7 +15,7 @@ export function readSchedule(item:DeskFrame):DeskSchedule{
   const rule=object(item.rule),target=object(item.target);
   return {id:str(item.id),title:str(item.title),prompt:str(item.prompt),status:str(item.status)||'active',
     running:item.running===true,updatedAt:str(item.updatedAt),scheduledAt:str(item.scheduledAt),
-    kind:str(item.kind),time:str(rule.time),weekdays:Array.isArray(rule.weekdays)?rule.weekdays.map(num):[],
+    kind:str(item.kind),time:str(rule.time),timeZone:str(rule.timeZone),weekdays:Array.isArray(rule.weekdays)?rule.weekdays.map(num):[],
     every:num(rule.everySeconds),expression:str(rule.expression)||str(rule.rrule),target:str(target.kind)||'new_once',
     sessionId:str(target.sessionId),cwd:str(target.cwd),last:str(object(item.lastDelivery).deliveredAt)};
 }
@@ -26,6 +26,19 @@ export function readHistory(frame:DeskFrame):DeskHistory{
 }
 export function weekdayName(day:number):string{
   return new Intl.DateTimeFormat(undefined,{weekday:'short'}).format(new Date(2024,0,day));
+}
+// DesktopScheduleText.rule @ bc970716. Presentation must not rewrite the stored timing.
+export function scheduleInterval(seconds:number):{count:number;unit:number}{
+  const unit=seconds>0&&seconds%86400===0?86400:seconds>0&&seconds%3600===0?3600:60;
+  return {count:Math.max(1,Math.floor(seconds/unit)),unit};
+}
+export function scheduleWeek(weekdays:number[]):{kind:string;days:number[]}{
+  const days=Array.from(new Set(weekdays.filter(day=>Number.isInteger(day)&&day>=1&&day<=7))).sort();
+  const kind=days.length===7?'daily':days.length===5&&days[4]===5?'workdays':'weekly';
+  return {kind,days};
+}
+export function scheduleZoneSuffix(item:DeskSchedule,localZone=Intl.DateTimeFormat().resolvedOptions().timeZone):string{
+  return item.timeZone&&item.timeZone!==localZone&&['daily','weekly','cron'].includes(item.kind)?' ('+item.timeZone+')':'';
 }
 function pad(n:number):string{return String(n).padStart(2,'0');}
 function localDay(date:Date):string{return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate());}
@@ -42,9 +55,9 @@ export function scheduleDraft(item?:DeskSchedule,reminders=false,now=Date.now())
   draft.kind=['daily','weekly','every','at','cron'].includes(item.kind)?item.kind:'keep';
   if(item.kind==='weekly')draft.weekdays=item.weekdays.slice();
   if(item.kind==='every'){
-    const seconds=Math.max(60,item.every);
-    draft.unit=seconds%86400===0?86400:seconds%3600===0?3600:60;
-    draft.interval=String(Math.floor(seconds/draft.unit));
+    const interval=scheduleInterval(item.every);
+    draft.unit=interval.unit;
+    draft.interval=String(interval.count);
   }
   if(item.kind==='cron')draft.cron=item.expression;
   if(item.kind==='at'){
@@ -76,7 +89,7 @@ export function checkDraft(draft:DeskDraft,item?:DeskSchedule,reminders=false,
   if(['daily','weekly','at'].includes(kind)&&!time)return bad('time');
   if(kind==='daily')fields.timing={kind,time,timeZone};
   else if(kind==='weekly'){
-    const weekdays=Array.from(new Set(draft.weekdays.filter(day=>Number.isInteger(day)&&day>=1&&day<=7))).sort();
+    const weekdays=scheduleWeek(draft.weekdays).days;
     if(!weekdays.length)return bad('weekdays');
     fields.timing={kind,time,timeZone,weekdays};
   }else if(kind==='every'){

@@ -673,6 +673,10 @@
       "value": "%1$s %2$s"
     },
     {
+      "name": "desktop_schedule_rule_workdays",
+      "value": "Weekdays %1$s"
+    },
+    {
       "name": "desktop_schedule_run_now",
       "value": "Run now"
     },
@@ -827,6 +831,47 @@
     {
       "name": "desktop_working_hint",
       "value": "The computer is working…"
+    }
+  ],
+  "plural": [
+    {
+      "name": "desktop_schedule_every_days",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Every day"
+        },
+        {
+          "quantity": "other",
+          "value": "Every %1$d days"
+        }
+      ]
+    },
+    {
+      "name": "desktop_schedule_every_hours",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Every hour"
+        },
+        {
+          "quantity": "other",
+          "value": "Every %1$d hours"
+        }
+      ]
+    },
+    {
+      "name": "desktop_schedule_every_minutes",
+      "value": [
+        {
+          "quantity": "one",
+          "value": "Every minute"
+        },
+        {
+          "quantity": "other",
+          "value": "Every %1$d minutes"
+        }
+      ]
     }
   ]
 }

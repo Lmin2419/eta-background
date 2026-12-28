@@ -1,7 +1,7 @@
 // Ported from Android ui/screens/desktop/DesktopSchedulesScreen.kt @ bc97071
 import { DesktopConfirmDialog } from './DesktopConfirmDialog';
 import { DesktopClient, DeskState, emptyDesk } from '../../../core/pang/desktop/desktopClient';
-import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
+import { DeskDelivery, DeskDraft, DeskSchedule, scheduleDraft, scheduleInterval, scheduleWeek, scheduleZoneSuffix, weekdayName } from '../../../core/pang/desktop/desktopSchedules';
 import { DesktopReferenceRow, DesktopReferenceWorkspace, referenceListed } from '../../../core/pang/desktop/desktopReference';
 import { PangSpacing as S, PangShapes as R, PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaTextButton } from '../../eta/components/EtaControls';
@@ -110,10 +110,22 @@ export struct DesktopSchedules {
   }
   private moment(stamp:string):string{return new Date(stamp).toLocaleString();}
   private rule(item:DeskSchedule):ResourceStr{
-    if(item.kind==='daily')return $r('app.string.desktop_schedule_rule_daily',item.time);
-    if(item.kind==='weekly')return $r('app.string.desktop_schedule_rule_weekly',item.weekdays.map((day:number)=>this.weekday(day)).join(', '),item.time);
-    if(item.kind==='cron')return $r('app.string.desktop_schedule_rule_cron',item.expression);
-    if(item.kind==='every')return Math.floor(item.every/60)+' '+this.getUIContext().getHostContext()?.resourceManager.getStringSync($r('app.string.desktop_schedule_unit_minutes').id);
+    if(item.kind==='daily')return $r('app.string.desktop_schedule_rule_daily',item.time+scheduleZoneSuffix(item));
+    if(item.kind==='weekly'){
+      const week=scheduleWeek(item.weekdays);
+      const time=item.time+scheduleZoneSuffix(item);
+      if(week.kind==='daily')return $r('app.string.desktop_schedule_rule_daily',time);
+      if(week.kind==='workdays')return $r('app.string.desktop_schedule_rule_workdays',time);
+      const separator=Intl.DateTimeFormat().resolvedOptions().locale.startsWith('zh')?'、':', ';
+      return $r('app.string.desktop_schedule_rule_weekly',week.days.map((day:number)=>this.weekday(day)).join(separator),time);
+    }
+    if(item.kind==='cron')return $r('app.string.desktop_schedule_rule_cron',item.expression+scheduleZoneSuffix(item));
+    if(item.kind==='every'){
+      const interval=scheduleInterval(item.every);
+      if(interval.unit===86400)return $r('app.plural.desktop_schedule_every_days',interval.count,interval.count);
+      if(interval.unit===3600)return $r('app.plural.desktop_schedule_every_hours',interval.count,interval.count);
+      return $r('app.plural.desktop_schedule_every_minutes',interval.count,interval.count);
+    }
     if(item.kind==='rrule')return item.expression||$r('app.string.desktop_schedule_rule_custom');
     return $r('app.string.desktop_schedule_rule_once');
   }
@@ -143,7 +155,8 @@ export struct DesktopSchedules {
       this.choice({label:$r('app.string.desktop_schedule_kind_cron'),selected:this.draft.kind==='cron',choose:()=>{this.draft.kind='cron';}})
     }
     if(this.draft.kind==='at'){
-      TextInput({text:this.draft.date,placeholder:'YYYY-MM-DD'}).id('desktop-schedule-date').onChange((v:string)=>{this.draft.date=v;})
+      TextInput({text:this.draft.date,placeholder:'YYYY-MM-DD'}).id('desktop-schedule-date')
+        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_kind_once')).onChange((v:string)=>{this.draft.date=v;})
     }
     if(this.draft.kind==='weekly'){
       Flex({wrap:FlexWrap.Wrap}){
@@ -154,6 +167,7 @@ export struct DesktopSchedules {
     }
     if(this.draft.kind==='every'){
       TextInput({text:this.draft.interval,placeholder:$r('app.string.desktop_schedule_field_every')}).id('desktop-schedule-interval')
+        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_every'))
         .type(InputType.Number).onChange((v:string)=>{this.draft.interval=v;})
       Flex({wrap:FlexWrap.Wrap}){
         this.choice({label:$r('app.string.desktop_schedule_unit_minutes'),selected:this.draft.unit===60,choose:()=>{this.draft.unit=60;}})
@@ -161,12 +175,14 @@ export struct DesktopSchedules {
         this.choice({label:$r('app.string.desktop_schedule_unit_days'),selected:this.draft.unit===86400,choose:()=>{this.draft.unit=86400;}})
       }
     }else if(this.draft.kind==='cron'){
-      TextInput({text:this.draft.cron,placeholder:$r('app.string.desktop_schedule_field_cron')}).id('desktop-schedule-cron').onChange((v:string)=>{this.draft.cron=v;})
+      TextInput({text:this.draft.cron,placeholder:$r('app.string.desktop_schedule_field_cron')}).id('desktop-schedule-cron')
+        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_field_cron')).onChange((v:string)=>{this.draft.cron=v;})
       this.caption({label:$r('app.string.desktop_schedule_cron_hint')})
     }else if(this.draft.kind==='keep'){
       this.caption({label:$r('app.string.desktop_schedule_keep_timing',this.original?.expression||this.original?.kind||'')})
     }else{
-      TextInput({text:this.draft.time,placeholder:'HH:mm'}).id('desktop-schedule-time').onChange((v:string)=>{this.draft.time=v;})
+      TextInput({text:this.draft.time,placeholder:'HH:mm'}).id('desktop-schedule-time')
+        .constraintSize({minHeight:S.MinTouchTarget}).accessibilityText($r('app.string.desktop_schedule_when')).onChange((v:string)=>{this.draft.time=v;})
     }
   }
   @Builder private targets(){

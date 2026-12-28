@@ -673,6 +673,10 @@
       "value": "每%1$s %2$s"
     },
     {
+      "name": "desktop_schedule_rule_workdays",
+      "value": "工作日 %1$s"
+    },
+    {
       "name": "desktop_schedule_run_now",
       "value": "立即执行"
     },
@@ -827,6 +831,35 @@
     {
       "name": "desktop_working_hint",
       "value": "电脑正在执行…"
+    }
+  ],
+  "plural": [
+    {
+      "name": "desktop_schedule_every_days",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "每 %1$d 天"
+        }
+      ]
+    },
+    {
+      "name": "desktop_schedule_every_hours",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "每 %1$d 小时"
+        }
+      ]
+    },
+    {
+      "name": "desktop_schedule_every_minutes",
+      "value": [
+        {
+          "quantity": "other",
+          "value": "每 %1$d 分钟"
+        }
+      ]
     }
   ]
 }
