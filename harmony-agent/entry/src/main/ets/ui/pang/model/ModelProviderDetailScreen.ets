@@ -43,6 +43,7 @@ struct RemoveProviderDialog {
 
 @Component
 export struct ModelProviderDetailScreen {
+  @State private confirmingRemoval:boolean=false;
   private removeDialog:CustomDialogController|undefined=undefined;
   private typedPrompt:TypedText=new TypedText();
   @Provide('etaPreferenceTheme') preferenceTheme:boolean=true;
@@ -54,13 +55,17 @@ export struct ModelProviderDetailScreen {
   }
   private remove():void{
     const id=this.state.editor.draft.id;
-    if(!id||this.state.editor.busy||this.state.editor.draft.isBuiltIn)return;
+    if(!id||this.confirmingRemoval||this.state.editor.busy||this.state.editor.draft.isBuiltIn)return;
     this.removeDialog=new CustomDialogController({builder:RemoveProviderDialog({
       name:this.state.editor.draft.name,onRemove:()=>{
         if(!this.state.editor.busy&&!this.state.editor.draft.isBuiltIn&&id===this.state.editor.draft.id){
           void this.controller?.deleteProvider();
         }
-      }}),customStyle:true});
+      }}),customStyle:true,onDidDisappear:()=>{
+        this.confirmingRemoval=false;
+        this.removeDialog=undefined;
+      }});
+    this.confirmingRemoval=true;
     this.removeDialog.open();
   }
   private reset():void{
@@ -93,17 +98,35 @@ export struct ModelProviderDetailScreen {
     EtaPreferenceDivider({hasLeading:false})
     EtaSwitchPreference({title:$r('app.string.eta_provider_stream'),checked:this.state.editor.draft.protocol!=='chat_completions'||this.state.editor.draft.streaming,isEnabled:!this.state.editor.busy&&this.state.editor.draft.protocol==='chat_completions',onCheckedChange:(v:boolean)=>this.controller?.editor.flag('streaming',v)})
   }}
+  // Reserve the full localized vault status above Delete. Measuring resources
+  // directly keeps the inactive messages out of the accessibility tree.
+  private statusMinimumHeight():number{
+    const width=Math.min(this.widthVp,P.MaxPageContentWidth)-4*S.Dp16;
+    if(width<=0||!this.state.editor.draft.id)return S.Dp0;
+    const ui=this.getUIContext();
+    const messages:Resource[]=[$r('app.string.pang_profile_saved'),$r('app.string.pang_profile_key_too_long'),
+      $r('app.string.pang_profile_headers_too_long'),$r('app.string.pang_profile_key_write_failed'),
+      $r('app.string.pang_profile_key_read_failed'),$r('app.string.pang_profile_key_cleanup_failed')];
+    let height=0;
+    for(const message of messages){
+      const size=ui.getMeasureUtils().measureTextSize({textContent:message,
+        fontSize:F.Footnote1+'fp',constraintWidth:width+'vp'});
+      const measured=ui.px2vp(Number(size.height));
+      if(Number.isFinite(measured))height=Math.max(height,measured);
+    }
+    return S.Dp8+Math.ceil(height);
+  }
   @Builder private status(){
-    // Keep a line for the saved state. Longer diagnostics wrap in full.
     Text(providerStatusText(this.state.editor.error||this.state.editor.message||' '))
       .fontSize(F.Footnote1).fontColor(this.state.editor.error?$r('app.color.miuix_error'):$r('app.color.eta_status_success'))
       .textAlign(TextAlign.Center).width('100%').padding({top:S.Dp8,left:S.Dp16,right:S.Dp16})
+      .constraintSize({minHeight:this.statusMinimumHeight()})
   }
   @Builder private savedActions(){
     Column(){
       EtaTextButton({controlId:'provider-save-existing',fill:true,
         text:this.state.editor.busy?$r('app.string.page_saving_d70d42'):$r('app.string.page_save_configuration_817af1'),
-        primary:true,isEnabled:!this.state.editor.busy&&!customBodyError(this.state.editor.draft.customBody||''),onAction:()=>{void this.controller?.saveProvider();}})
+        primary:true,isEnabled:!this.confirmingRemoval&&!this.state.editor.busy&&!customBodyError(this.state.editor.draft.customBody||''),onAction:()=>{void this.controller?.saveProvider();}})
       this.status()
       Button({type:ButtonType.Normal}){
         Text(this.state.editor.draft.isBuiltIn?$r('app.string.page_reset_built_in_configuration_35b6ec'):$r('app.string.page_remove_provider_9f848f'))
@@ -113,7 +136,7 @@ export struct ModelProviderDetailScreen {
         .width('100%').constraintSize({minHeight:S.Dp48}).padding({top:S.Dp14,bottom:S.Dp14,left:S.Dp16,right:S.Dp16})
         .backgroundColor($r('app.color.miuix_surface')).borderRadius(S.Dp16)
         .accessibilityText(this.state.editor.draft.isBuiltIn?$r('app.string.page_reset_built_in_configuration_35b6ec'):$r('app.string.page_remove_provider_9f848f'))
-        .enabled(!this.state.editor.busy).margin({top:S.Dp12})
+        .enabled(!this.confirmingRemoval&&!this.state.editor.busy).margin({top:S.Dp12})
         .onClick(()=>{if(this.state.editor.draft.isBuiltIn)this.reset();else this.remove();})
     }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp12})
   }
