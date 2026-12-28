@@ -27,7 +27,7 @@ export struct McpServersScreen {
   const page=this.state.linePages[this.state.linePages.length-1]?.name;
   if(this.isDetail?this.state.screen!=='mcpDetail'&&page!=='McpServerDetail':this.state.screen!=='mcp'&&page!=='McpServers'){this.dialog?.close();this.dialog=undefined;this.shown='';return;}
   const modal=this.state.mcp.modal;
-  if(this.shown!==modal){this.dialog?.close();this.dialog=undefined;this.shown=modal;if(modal){this.dialog=new CustomDialogController({builder:McpFormDialog({owner:this.controller,target:modal}),customStyle:true,cancel:()=>this.controller?.mcp?.dismiss()});this.dialog.open();}}
+  if(this.shown!==modal){this.dialog?.close();this.dialog=undefined;this.shown=modal;if(modal){this.dialog=new CustomDialogController({builder:McpFormDialog({owner:this.controller,target:modal}),customStyle:true,closeAnimation:{duration:0},cancel:()=>this.controller?.mcp?.dismiss()});this.dialog.open();}}
   const notice=this.state.mcp.notice;if(!modal&&notice&&notice!==this.lastNotice){this.getUIContext().getPromptAction().showToast({message:mcpNotice(notice,this.state.mcp.noticeCount)});this.controller?.mcp?.dismissNotice();}this.lastNotice=notice;
  }
  @Builder private icon(resource:Resource){Image(resource).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_surface'))}

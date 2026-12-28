@@ -1,6 +1,7 @@
 import { socket } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
-import { completeRequest,LocalSocket,ServerBinding } from '../core/pang/tools/localMcp';
+import { LocalMcpRequest } from '../core/pang/tools/localMcpRequest';
+import { LocalSocket,ServerBinding } from '../core/pang/tools/localMcp';
 
 export class LocalMcpSocket implements LocalSocket {
   async bind(port:number,handle:(request:string)=>Promise<string>):Promise<ServerBinding>{
@@ -10,8 +11,9 @@ export class LocalMcpSocket implements LocalSocket {
     server.on('connect',(c:socket.TCPSocketConnection)=>{
       if(closed||clients.size>=8){void c.close().catch(()=>{});return;}
       clients.add(c);
-      const decoder=util.TextDecoder.create('utf-8');
-      let raw='',done=false;
+      const decoder=util.TextDecoder.create('utf-8',{fatal:true});
+      const request=new LocalMcpRequest((bytes:Uint8Array):string=>decoder.decodeToString(bytes));
+      let done=false;
       const timer=setTimeout(()=>{void closeClient();},10000);
       const closeClient=async():Promise<void>=>{
         clearTimeout(timer);done=true;
@@ -22,8 +24,8 @@ export class LocalMcpSocket implements LocalSocket {
       c.on('message',(event:socket.SocketMessageInfo)=>{
         if(closed||done)return;
         try{
-          raw+=decoder.decodeToString(new Uint8Array(event.message),{stream:true});
-          if(!completeRequest(raw))return;
+          const raw=request.push(new Uint8Array(event.message));
+          if(raw===undefined)return;
           done=true;
           void handle(raw).then(async(reply:string)=>{
             if(!closed&&clients.has(c))await c.send({data:reply});
