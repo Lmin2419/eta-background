@@ -64,3 +64,12 @@ test('input errors identify the invalid field and confirmation rechecks time bef
   await assert.rejects(f.service.create(ready.title,ask.when),e=>e instanceof ReminderError&&e.reason==='past');
   assert.equal(f.rows.size,0);
 });
+test('a reminder title retains its exact case and a case-only mismatch cannot cancel it',async()=>{
+  const f=fixture();
+  const row=await f.service.create('F11 check notes',ask.when);
+  assert.equal((await f.open().list())[0].title,'F11 check notes');
+  await assert.rejects(f.open().cancel({...row,title:'f11 check notes'}));
+  assert.deepEqual(await f.open().list(),[row]);
+  await f.open().cancel(row);
+  assert.deepEqual(await f.open().list(),[]);
+});
