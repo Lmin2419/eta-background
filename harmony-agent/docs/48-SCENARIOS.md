@@ -2,25 +2,25 @@
 
 按 40 号逐项对照。只给出相关场景名，包含各候选线的文件。查找范围为 tests/ui、tests/pang 和 tests/device。未改原验收表。
 
-“首页”表示从 FoundationPreview 起步的脚本。独立夹具或安装版脚本另列。重启列只记录文件内显式的 restart 步骤。一个文件可能只测到某条的入口或设置，例如语音服务页不能证明录音或播报成功。表内所有条目均待装机逐项核对成功、取消、故障、重启后的状态，不能由脚本名推断通过。
+“首页”表示从 FoundationPreview 起步的脚本。带 devicePage 的独立预览在设备启动时映射到正式首页，仍在其他入口列中登记。独立夹具或安装版脚本另列。重启列只记录文件内显式的 restart 步骤。一个文件可能只测到某条的入口或设置，例如语音服务页不能证明录音或播报成功。表内所有条目均待装机逐项核对成功、取消、故障、重启后的状态，不能由脚本名推断通过。
 
 | 项 | 功能 | 首页场景 | 其他入口或安装版 | 含重启的文件 |
 |---|---|---|---|---|
 | A1 | 首页、底栏四格、侧栏 | `01-home`、`30-pang-local-hub-tabs`、`50-pang41-sidebar-history` | — | — |
 | A2 | 会话列表：搜索、置顶、重命名、归档、删除 | `38-pang-conversation-management`、`50-pang41-sidebar-history`、`shell48-history-reopen-in-app` | — | `shell48-history-reopen-in-app` |
-| A3 | 流式回复、停止和断线保留 | `03-compose-send`、`15-stop` | `61-pang-partial-disconnect` | — |
-| A4 | Markdown 表格、代码、公式、链接 | — | `54-pang-code-viewport`、`62-pang-markdown-link-confirm`、`63-pang-math-operator-spacing` | — |
-| A5 | 思考和工具过程折叠卡 | `64-pang-chat-tool` | `52-pang-recorded-thinking` | — |
-| A6 | 排队、插话、改了重发、重新生成、删除 | `14-message-actions`、`76-pang-chat-selection-system`、`78-pang-chat-delete-user`、`79-pang-chat-delete-assistant` | `51-pang-queue`、`55-pang-queue-explicit-draft` | `78-pang-chat-delete-user`、`79-pang-chat-delete-assistant` |
+| A3 | 流式回复、停止和断线保留 | `03-compose-send`、`15-stop`、`88-pang-home-stop-before-complete`、`89-pang-home-broken-after-thinking` | `61-pang-partial-disconnect` | `88-pang-home-stop-before-complete`、`89-pang-home-broken-after-thinking` |
+| A4 | Markdown 表格、代码、公式、链接 | `82-pang-home-table-copy`、`83-pang-home-code-copy`、`84-pang-home-math-copy`、`85-pang-home-link-confirm` | `54-pang-code-viewport`、`62-pang-markdown-link-confirm`、`63-pang-math-operator-spacing` | `82-pang-home-table-copy`、`83-pang-home-code-copy`、`84-pang-home-math-copy`、`85-pang-home-link-confirm` |
+| A5 | 思考和工具过程折叠卡 | `64-pang-chat-tool`、`86-pang-home-thinking-reopen`、`87-pang-home-tool-reopen` | `52-pang-recorded-thinking` | `86-pang-home-thinking-reopen`、`87-pang-home-tool-reopen` |
+| A6 | 排队、插话、改了重发、重新生成、删除 | `14-message-actions`、`76-pang-chat-selection-system`、`78-pang-chat-delete-user`、`79-pang-chat-delete-assistant` | `51-pang-queue`、`55-pang-queue-explicit-draft`、`80-pang-chat-delete-retry`、`81-pang-chat-delete-unmapped` | `78-pang-chat-delete-user`、`79-pang-chat-delete-assistant`、`80-pang-chat-delete-retry`、`81-pang-chat-delete-unmapped` |
 | A7 | 附件：图片、文件、拍照 | `65-pang-attachments`、`data48-attachment-in-app` | `upgrade-attachments` | `data48-attachment-in-app`、`upgrade-attachments` |
 | A8 | 切后台继续回复 | `shell48-background-reply-in-app` | — | `shell48-background-reply-in-app` |
-| A9 | 杀掉重开不丢 | — | `restart-keeps-chat`、`old-1500-paragraphs`、`upgrade-keeps-old-chats` | `restart-keeps-chat`、`upgrade-keeps-old-chats` |
+| A9 | 杀掉重开不丢 | `88-pang-home-stop-before-complete`、`89-pang-home-broken-after-thinking` | `restart-keeps-chat`、`old-1500-paragraphs`、`upgrade-keeps-old-chats` | `restart-keeps-chat`、`upgrade-keeps-old-chats`、`88-pang-home-stop-before-complete`、`89-pang-home-broken-after-thinking` |
 | A10 | 自动起标题 | `shell48-title-in-app` | `66-pang-conversation-title` | `shell48-title-in-app` |
 | A11 | 上下文压缩和用量 | `67-pang-compact` | `56-pang-context-ring`、`compaction-settings-in-app-preview` | — |
 | A12 | 每轮统计 | `44-pang-message-usage`、`43-pang-known-usage` | — | — |
 | A13 | 项目分组 | `project-compose-in-app-preview`、`project-order-in-app-preview` | — | — |
 | A14 | 记忆 | — | `42-pang-local-memory`、`memory-in-app-preview`、`memory-seeded-lifecycle-preview` | — |
-| A15 | 角色 | — | `character-in-app-preview`、`character-favorite-in-app-preview` | — |
+| A15 | 角色 | — | `character-in-app-preview`、`character-favorite-in-app-preview`、`library48-character-notes-in-app` | `library48-character-notes-in-app` |
 | B1 | 服务商增删改和排序 | `08-providers`、`09-provider-edit`、`29-provider-order`、`shell48-default-model-in-app` | — | `shell48-default-model-in-app` |
 | B2 | 四种协议 | `model48-protocols-in-app` | — | `model48-protocols-in-app` |
 | B3 | 内置服务商、官方目录、社区目录 | `model48-catalog-in-app` | `model41-catalog-preview`、`model41-provider-cover` | `model48-catalog-in-app` |
@@ -33,27 +33,27 @@
 | D2 | 通知进度、停止、完成、回到对话 | `33-pang-local-notice-preview` | — | — |
 | D5 | 定时任务 | `task45-scheduled`、`task48-cancel-invalid-reopen` | — | `task48-cancel-invalid-reopen` |
 | D6 | 应用内运行胶囊条 | `33-pang-local-notice-preview` | `51-pang-queue` | — |
-| E1 | 配对连接和重连 | `desktop-setup`、`desktop48-manual` | — | `desktop-setup` |
-| E2 | 会话列表、状态、已读同步 | — | `desktop-grouped-preview`、`desktop48-linked` | — |
+| E1 | 配对连接和重连 | `desktop-setup`、`desktop48-manual` | `desktop48-forget` | `desktop-setup` |
+| E2 | 会话列表、状态、已读同步 | — | `desktop-grouped-preview`、`desktop48-linked`、`desktop48-forget`、`desktop48-controls` | — |
 | E3 | 流式对话、工具详情、图片 | — | `desktop48-linked` | — |
 | E4 | 发消息、新建对话 | — | — | — |
 | E5 | 审批 | — | `desktop48-linked` | — |
-| E6 | 权限预设、计划模式、目标、后台任务 | — | `desktop48-linked` | — |
-| E7 | 电脑定时任务和团队看板 | — | `desktop48-linked` | — |
+| E6 | 权限预设、计划模式、目标、后台任务 | — | `desktop48-linked`、`desktop48-controls` | — |
+| E7 | 电脑定时任务和团队看板 | — | `desktop48-linked`、`desktop48-controls` | — |
 | E8 | 浏览文件、上下文明细、耗时 | — | — | — |
 | F1 | 联网搜索、读网页 | `tools45-web`、`64-pang-chat-tool`、`tools48-capabilities` | — | — |
 | F2 | 应用内浏览器 | `tools45-browser` | — | — |
-| F3 | MCP（含登录授权） | `tools45-mcp` | — | — |
+| F3 | MCP（含登录授权） | `tools45-mcp`、`tools48-mcp-confirm` | `tools48-mcp-saved` | — |
 | F4 | Skills | `tools44-bundled-skills-in-app` | — | — |
 | F5 | 子代理 | `tools45-subagents` | — | — |
 | F6 | 应用自己目录内工作区文件 | `tools45-workspace`、`tools48-workspace-full` | — | — |
 | F7 | 读PDF和Office | `68-pang-document-pages`、`70-pang-attachment-citation` | — | — |
 | F8 | 画图和图库 | `data48-image-settings-in-app`、`image-settings` | — | `data48-image-settings-in-app` |
-| F9 | 系统允许的设备状态 | — | — | — |
-| F10 | 日历 | — | — | — |
-| F11 | 提醒 | — | — | — |
+| F9 | 系统允许的设备状态 | `shell48-status-check-in-app` | — | `shell48-status-check-in-app` |
+| F10 | 日历 | `shell48-calendar-cancel-in-app`、`shell48-calendar-invalid-in-app` | — | `shell48-calendar-cancel-in-app`、`shell48-calendar-invalid-in-app` |
+| F11 | 提醒 | — | `task48-personal-device-draft`、`task48-personal-in-app` | `task48-personal-device-draft` |
 | F12 | 本机提供MCP服务 | `tools45-local-mcp` | — | — |
-| G1 | 语音输入 | `media45-speech-settings` | — | — |
+| G1 | 语音输入 | `media45-speech-settings`、`media48-oss-in-app` | — | `media48-oss-in-app` |
 | G2 | 朗读 | `media45-speech-settings` | — | — |
 | G3 | 连续对话 | `media45-speech-settings` | — | — |
 | G4 | 系统自带识别和朗读 | `media45-speech-settings` | — | — |
@@ -69,5 +69,5 @@
 | I5 | 本地诊断、复制报告、连续崩溃安全模式 | `34-pang-local-diagnostics` | — | — |
 | I6 | 简体、繁体、英文 | `shell48-language-in-app` | `62-pang-language-regional-selection` | `shell48-language-in-app` |
 | I7 | 折叠屏内外屏、大字体 | — | `63-pang-adaptive-workspace-candidate`、`64-pang-adaptive-workspace-settings-route` | — |
-| I8 | 桌面卡片和图标快捷方式 | — | — | — |
-| I9 | 从别的应用分享进来 | — | — | — |
+| I8 | 桌面卡片和图标快捷方式 | — | `shell48-launcher-in-app` | `shell48-launcher-in-app` |
+| I9 | 从别的应用分享进来 | — | `shell48-share-in-app` | `shell48-share-in-app` |
