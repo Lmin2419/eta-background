@@ -6,7 +6,7 @@
     },
     {
       "name": "pang_import_row_summary",
-      "value": "从 PANG、ChatGPT 或 Claude 的 JSON 或 ZIP 文件导入文字"
+      "value": "从 PANG、ChatGPT 或 Claude 导入文字"
     }
   ]
 }

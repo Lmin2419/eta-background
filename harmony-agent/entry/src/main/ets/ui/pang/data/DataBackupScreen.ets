@@ -248,9 +248,11 @@ export struct DataBackupScreen {
         TextInput({text:this.repeat,placeholder:$r('app.string.backup_password_repeat')}).type(InputType.Password)
           .id('pang-backup-repeat').accessibilityText($r('app.string.backup_password_repeat')).onChange((value:string)=>{this.repeat=value;})
           .backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(R.Sm).constraintSize({minHeight:S.MinTouchTarget})
-        if(this.repeat&&this.repeat!==this.password){
-          Text($r('app.string.backup_password_mismatch')).fontSize(T.Footnote).fontColor($r('app.color.miuix_error'))
-        }
+        // Keep both input baselines fixed when the second password changes.
+        // A blank line follows the user's actual font scale on the sheet.
+        Text(this.repeat.length>0&&this.repeat!==this.password?$r('app.string.backup_password_mismatch'):' ')
+          .width('100%').fontSize(T.Footnote).lineHeight(T.FootnoteLineHeight).textAlign(TextAlign.Center)
+          .fontColor($r('app.color.miuix_error')).accessibilityLevel(this.repeat.length>0&&this.repeat!==this.password?'auto':'no')
       }
       if(this.notice!==''){Text(this.notice).fontSize(T.Subhead).fontColor($r('app.color.miuix_error'))}
     }.id('pang-backup-password-body').width('100%').padding({left:S.Lg,right:S.Lg,top:S.Sm,bottom:S.Lg})
