@@ -11,6 +11,12 @@
 - tests/pang/tools/toolCapabilities.test.ts 核对 32 种端口组合下的分组投影、浏览器和生图开关关闭后重开、工具注册与实际调用。tools48-capabilities.json 从首页进入，切换当前设备和全部能力，关闭、重开、确认恢复后再启用。
 - tests/pang/tools/tools45-workspace.json 保留原始步骤并在小屏实际滚动，tools48-workspace-full.json 在默认内屏检查入口可见并走到删除后空状态。
 
+## 从首页进入 MCP
+
+- tools48-mcp-confirm.json 通过工具与扩展进入本地服务，核对启用前后端口及敏感操作的可用性、重置确认取消、两次返回重开。仅监听回环的正式实现另有自动测试。
+- tools48-mcp-saved.json 通过内存中的真实 MCP 客户端和服务端保存两项工具并进入详情，切换服务器，返回重开，取消删除。
+- tools48-mcp-refresh.json 与 mcpSavedRefresh.test.ts 从停用的空目录进入，点击刷新工具，再次进入后核对列表。刷新不自动启用服务器和工具，断网保留旧目录。预览只用内存数据，未连接外部服务器。
+
 ## 逐组核对
 
 下表按安卓用例名列出对应鸿蒙测试。文件名以 tests/eta 或 tests/pang/tools 为根，缺少同名测试的用例逐项列在后面。相近行为不自动视为通过。

@@ -2,9 +2,29 @@
 // paths share one in-memory channel. No URL is opened and no device data is read.
 import { FoundationController } from '../../foundation/controller';
 import { McpTransport } from '../../eta/mcp/mcpHttpClient';
+import { emptyMcpServer } from '../../eta/mcp/mcpTypes';
 import { McpUiStore } from '../../eta/mcp/mcpUiStore';
 import { utf8Size } from '../../eta/searchSuggestionsBudget';
 import { LocalMcp } from './localMcp';
+
+// Android's empty weather-server example. A manual refresh returns a catalog
+// through the regular HTTP client without sending anything to a network.
+const weather='https://weather.invalid/';
+export function previewMcpCatalog():McpTransport{
+  return {
+    async exchange(req,receive){
+      if(req.url!==weather||req.method!=='POST'||req.headers.Authorization)throw Error('PREVIEW_OFFLINE');
+      const body=JSON.parse(req.body) as {method:string;id:number};
+      if(body.method!=='tools/list')throw Error('PREVIEW_OFFLINE');
+      const headers={'content-type':'application/json'};
+      const tools=['weather_today','weather_week'].map(name=>({
+        name,inputSchema:{type:'object',properties:{}},annotations:{readOnlyHint:true}
+      }));
+      receive(JSON.stringify({id:body.id,jsonrpc:'2.0',result:{resultType:'complete',tools}}),headers);
+      return {status:200,headers};
+    },cancel(){},release(){}
+  };
+}
 
 export async function seedSavedMcp(controller:FoundationController):Promise<void>{
   const repository=controller.ports.mcp;
@@ -36,6 +56,8 @@ export async function seedSavedMcp(controller:FoundationController):Promise<void
     ui.draft('token',synthetic);
     await ui.add();
     if(ui.snapshot().notice!=='added')throw Error('MISSING_PREVIEW_CATALOG');
+    const empty=emptyMcpServer('本地天气示例',weather);
+    await repository.add({...empty,enabled:false},'');
   }finally{
     ui.close();
     await local.foreground(false);

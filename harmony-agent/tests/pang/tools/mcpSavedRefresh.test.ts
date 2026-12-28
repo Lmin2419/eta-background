@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {previewController} from '../../../entry/src/main/ets/core/foundation/previewFixture';
+import {seedSavedMcp,previewMcpCatalog} from '../../../entry/src/main/ets/core/pang/tools/savedMcpPreview';
+
+test('refreshing an empty saved MCP catalog in settings never enables a server or its newly discovered tools',async()=>{
+  const c=previewController(false,undefined,undefined,undefined,undefined,previewMcpCatalog);
+  await seedSavedMcp(c);
+  await c.initialize();
+  c.navigate('settings');
+  c.openSettingsCategory('Tools');
+  assert.ok(c.openLinePage('McpServers'));
+  const ui=c.mcp!;
+  await ui.open();
+  const servers=ui.snapshot().servers;
+  assert.equal(servers.length,2);
+  const local=servers.find(server=>server.name==='PANG Desktop')!;
+  assert.deepEqual(local.tools.map(tool=>tool.name),['device_status','time_now']);
+  const target=servers.find(server=>server.url==='https://weather.invalid/')!;
+  assert.equal(target.authorizationType,'none');
+  assert.equal(target.enabled,false);
+  assert.deepEqual(target.tools,[]);
+  assert.ok(c.openLinePage('McpServerDetail',target.id));
+  await ui.open(target.id);
+  await ui.refreshTools();
+  assert.ok((ui.selected()?.lastRefreshedAt??0)>0);
+  assert.deepEqual(ui.selected()?.tools.map(tool=>tool.name),['weather_today','weather_week']);
+  assert.equal(ui.selected()?.enabled,false);
+  assert.deepEqual(ui.selected()?.enabledToolNames,[]);
+  await ui.setTool('weather_today',true);
+  c.back();
+  await ui.open();
+  assert.ok(c.openLinePage('McpServerDetail',target.id));
+  await ui.open(target.id);
+  assert.equal(ui.selected()?.enabled,false);
+  assert.deepEqual(ui.selected()?.enabledToolNames,['weather_today']);
+  assert.deepEqual(ui.selected()?.tools.map(tool=>tool.name),['weather_today','weather_week']);
+  assert.deepEqual(ui.snapshot().servers.find(server=>server.id===local.id),local);
+});
+
+test('an offline saved MCP refresh reports failure without deleting its cached catalog',async()=>{
+  const c=previewController();
+  await seedSavedMcp(c);
+  const local=(await c.ports.mcp!.list()).find(server=>server.name==='PANG Desktop')!;
+  await c.mcp!.open(local.id);
+  await c.mcp!.refreshTools();
+  assert.equal(c.mcp!.snapshot().notice,'refresh_failed');
+  assert.deepEqual(c.mcp!.selected(),local);
+  await c.mcp!.open(local.id);
+  assert.deepEqual(c.mcp!.selected(),local);
+});

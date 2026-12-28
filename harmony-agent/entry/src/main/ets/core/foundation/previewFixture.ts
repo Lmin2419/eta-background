@@ -8,6 +8,7 @@ import {VoicePreferencesRepository} from '../speech/voicePreferences';
 import { ActiveSkills } from '../pang/tools/activeSkills';
 import { ToolSettingsStore } from '../pang/tools/toolSettings';
 import { RuntimePreferencesRepository } from '../eta/runtimePreferences';
+import { McpTransport } from '../eta/mcp/mcpHttpClient';
 import { McpServerRepository } from '../eta/mcp/mcpRepository';
 import { previewBackup } from '../pang/data/previewBackup';
 import { attachmentPreviewShelf } from '../pang/media/attachmentPreviewShelf';
@@ -89,7 +90,8 @@ export function previewTerminalChunk(body:string):string{
 
 /** Preview-only data and transport. The production entry does not import this module. */
 export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string, beforeLoad?:()=>void,
-  beforeChatWrite?:(document:string)=>void,readCatalog?:()=>Promise<string>): FoundationController {
+  beforeChatWrite?:(document:string)=>void,readCatalog?:()=>Promise<string>,
+  previewMcp?:()=>McpTransport): FoundationController {
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
   setPhoneOpsPreviewTransport(() => new FakePhoneOpsTransport());
   let counter = 0;
@@ -191,7 +193,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     },{importFiles:async()=>[],exportFile:async()=>false}),
     toolSettings,
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
-    mcpTransport:()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}}),
+    mcpTransport:previewMcp||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
     chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
