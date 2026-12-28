@@ -89,9 +89,16 @@ export function previewTerminalChunk(body:string):string{
 }
 
 /** Preview-only data and transport. The production entry does not import this module. */
-export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string, beforeLoad?:()=>void,
-  beforeChatWrite?:(document:string)=>void,readCatalog?:()=>Promise<string>,
-  previewMcp?:()=>McpTransport): FoundationController {
+export interface PreviewServices {
+  beforeLoad?:()=>void;
+  beforeChatWrite?:(document:string)=>void;
+  readCatalog?:()=>Promise<string>;
+  mcpTransport?:()=>McpTransport;
+}
+export function previewController(withLocalRoles:boolean=false,configuredLanguage?:string,
+  services:PreviewServices={}): FoundationController {
+  const beforeChatWrite=services.beforeChatWrite;
+  const readCatalog=services.readCatalog;
   // The phone-operation page uses a fake transport in the preview only (x86 cannot load the arm64 HDC library).
   setPhoneOpsPreviewTransport(() => new FakePhoneOpsTransport());
   let counter = 0;
@@ -193,7 +200,7 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     },{importFiles:async()=>[],exportFile:async()=>false}),
     toolSettings,
     mcp:new McpServerRepository(memory(),{put:async()=>{},get:async()=>'',remove:async()=>{}},()=> 'preview-mcp-'+ ++counter),
-    mcpTransport:previewMcp||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
+    mcpTransport:services.mcpTransport||(()=>({exchange:async()=>{throw Error('Preview offline');},cancel(){},release(){}})),
     backup:previewBackup(chatData,profileData,draftData),
     attachments:attachmentPreviewShelf(),
     chatTools:()=>({definitions:WEB_TOOLS.filter(item=>(item.function as {name:string}).name==='web_search'&&!toolSettings.disabledTools().includes('web_search')),device:{
@@ -208,6 +215,6 @@ export function previewController(withLocalRoles:boolean=false,configuredLanguag
     // lifetime as its other in-memory settings and exercise the real menu.
     language:()=>configuredLanguage||'default',
     setLanguage:(language:string):void=>{configuredLanguage=language;},
-    localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate:previewPaneDate, uuid: () => 'r' + ++counter, load: async () => { beforeLoad?.(); await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
+    localRoles:withLocalRoles?new PangLocalRoleRepository(memory(),()=> 'role-fixture-'+String(++roleCounter)):undefined, modelPresets: new ModelPresetRepository(memory(), () => 'preset' + ++counter), paneDate:previewPaneDate, uuid: () => 'r' + ++counter, load: async () => { services.beforeLoad?.(); await profiles.load(); await chats.load(); await drafts.load(); await appearance.load(); await runtimePreferences.load(); } });
   return controller;
 }

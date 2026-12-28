@@ -28,6 +28,29 @@ REFERENCES = {
 }
 
 
+# The Android archive often contains a screen, but no capture after the
+# particular action. Show it as a structural reference only, even where
+# the display mode matches. Never use it to certify the missing state.
+STATE_REFERENCES = {
+    'McpServerAdd':'mcp-oauth-add', 'McpSavedList':'mcp-oauth-list',
+    'McpServerDetailReopen':'mcp-oauth-detail', 'McpDeleteConfirm':'mcp-oauth-detail',
+    'SpeechOssError':'page-SpeechOss', 'SpeechFile':'page-SpeechRecognition',
+    'ScheduledTaskDetailBottom':'ScheduledTaskDetail', 'ScheduledTaskEditCancelled':'ScheduledTaskDetail',
+    'ScheduledTaskReopened':'ScheduledTaskDetail', 'ScheduledTaskEditSaved':'ScheduledTaskEditor',
+    'ScheduledTaskEditingExisting':'ScheduledTaskEditor', 'ScheduledTaskEditorError':'ScheduledTaskEditor',
+    'ScheduledTaskSaved':'ScheduledTasks', 'DesktopSchedulesEmpty':'DesktopSchedules',
+    'DesktopBridgeReopen':'DesktopBridgeSettings', 'DesktopBridgeManual':'DesktopBridgeSettings',
+    'DesktopBridgeInvalid':'DesktopBridgeSettings', 'DesktopLinked':'DesktopSessions',
+    'DesktopChatReopen':'desktop-chat', 'CharactersSaved':'Characters', 'WorkspaceDraft':'Workspace',
+    'ToolsOff':'Tools', 'ToolsAll':'Tools', 'ToolsReopen':'Tools',
+    'SelectionOne':'home-multiselect', 'SelectionEmpty':'home-multiselect',
+    'SelectionCopyError':'home-multiselect', 'SelectionShareError':'home-multiselect',
+    'SelectionAnswer':'home-multiselect', 'SelectionDeleteConfirm':'home-multiselect',
+    'SelectionDeleteUnmapped':'home-multiselect', 'SelectionDeleteWriteFailed':'home-multiselect',
+    'BackupPlain':'DataBackup', 'BackupInventory':'DataBackup',
+}
+
+
 def reference(folder, page, mode):
     stem = REFERENCES.get(page, page)
     if page.startswith('Category-'):
@@ -41,6 +64,10 @@ def reference(folder, page, mode):
         match = folder / (name+'.png')
         if match.is_file():
             return match, False
+    base = STATE_REFERENCES.get(page)
+    if base:
+        parent, _ = reference(folder, base, mode)
+        return parent, False
     return None, False
 
 

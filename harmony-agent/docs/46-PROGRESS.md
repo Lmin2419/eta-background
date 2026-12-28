@@ -230,7 +230,7 @@
 ### 第一版集成快进
 - 确认原五个红场景、角色与提供商、长消息渲染、备份和工具相关改动已进入集成，五个分片和汇总均通过。
 - `harmony/pang` 从 `acd036eea` 快进到 `4564ce09b`，没有改动签名或原生设备工作流。
-- [集成 10 项通过](https://github.com/Lmin2419/eta-background/actions/runs/52265965836)。[主工作线](https://github.com/Lmin2419/eta-background/actions/runs/52269748826) 运行中。其中的安装冒烟不覆盖升级后的 1500 段长回复。
+- [集成 10 项通过](https://github.com/Lmin2419/eta-background/actions/runs/52265965836)。[主工作线](https://github.com/Lmin2419/eta-background/actions/runs/52269748826) 全绿。模拟器安装一次，三轮聊天重开通过。其中的安装冒烟不覆盖升级后的 1500 段长回复。
 
 ### 设置回退和多选故障
 - 设置切回上页时保留退出页内容。四档各走两次，原来内部全空的一帧不再出现。聊天检查删除失败、重试和没有匹配消息时的重开。
@@ -240,14 +240,49 @@
 ### 电脑会话、浏览器和技能
 - 补已连接电脑的入口、工具详情、审批和定时任务。浏览器按会话记住站点。技能退役只清除对应的内置项，保留同名用户技能。
 - 电脑 `ca1af3dd6`、浏览器 `ec0ece221` 已进 `2b0f1ec19`。技能 `039b678e5` 单独通过，待后续集成。
-- [电脑](https://github.com/Lmin2419/eta-background/actions/runs/52267563084)、[浏览器](https://github.com/Lmin2419/eta-background/actions/runs/52266211999)、[技能](https://github.com/Lmin2419/eta-background/actions/runs/52269325731) 已通过。[第二版集成](https://github.com/Lmin2419/eta-background/actions/runs/52269792980) 运行中。
+- [电脑](https://github.com/Lmin2419/eta-background/actions/runs/52267563084)、[浏览器](https://github.com/Lmin2419/eta-background/actions/runs/52266211999)、[技能](https://github.com/Lmin2419/eta-background/actions/runs/52269325731) 已通过。[第二版集成](https://github.com/Lmin2419/eta-background/actions/runs/52269792980) 在窄屏提供商重置时断开。该版本未推主工作线。
 
 ### 提供商重置复查
 - 新的首页目录导入场景已通过。原深色提供商场景第 37 步连续两次断开。下载 18039910992，两次均在 TextFieldPattern::GetInspectorId 和 FlushAfterLayoutTask 收到 SIGSEGV。
 - `7540453dc` 有故障，`4819c50de` 修正先清空再重建内置表单的中间态。相关 15 项单测通过。未改变原有点击坐标、断言和超时。
-- [崩溃分片](https://github.com/Lmin2419/eta-background/actions/runs/52267301227/job/161636031696)。[修正后云端](https://github.com/Lmin2419/eta-background/actions/runs/52269846586) 待确认。仍需检查预览器重负载时选中模型的画面更新。
+- [崩溃分片](https://github.com/Lmin2419/eta-background/actions/runs/52267301227/job/161636031696)。[修正后云端](https://github.com/Lmin2419/eta-background/actions/runs/52269846586) 通过，原第 37 步也通过。后续目录延迟读取和轻量选择状态见下文。
 
 ### 会话管理和删除回滚
 - 删除先写入，再清除本会话草稿与队列。写入失败后可以重试。已验证置顶、改名、归档、取消和删除不影响相邻内容。
 - 提交 `d44e70b43`。本机新旧预览 87 步和 90 步通过，31 项相关单测通过。三次设备重启的检查点保留。
 - [本线云端](https://github.com/Lmin2419/eta-background/actions/runs/52268316488) 已通过，安装版重开仍需验收。
+
+### 切换语言和导入社区目录
+- 用设置菜单走完三语切换，再从首页导入模型。模型列表延迟读取，选中项使用轻量状态，复查深色内置提供商重置。
+- 语言 `97680e7bd`，模型 `46e303782`。
+- [语言](https://github.com/Lmin2419/eta-background/actions/runs/52270489023)、[目录](https://github.com/Lmin2419/eta-background/actions/runs/52271776503) 云端通过。切换场景不能代替全部页面逐语检查。
+
+### 角色与语音
+- 人设和剧情记忆使用紧凑标题和分组编辑区。角色预览在安装版改走正式首页。文件转写可从设置配置对象存储，错误在按钮下显示。
+- 角色 `b816ddfde`、`0d15b354c`，语音 `658b3d727`。原有媒体清单的三项校验不动，追加首页场景供两线共用。
+- [角色](https://github.com/Lmin2419/eta-background/actions/runs/52271578778)、[启动页](https://github.com/Lmin2419/eta-background/actions/runs/52273585942)、[语音](https://github.com/Lmin2419/eta-background/actions/runs/52273289560) 云端通过。未连接真实云存储或麦克风。
+
+### 日程与提醒
+- 从任务页创建定时任务，进详情、取消编辑、返回重进。另查提醒创建、失败和撤销。
+- 定时详情 `c5414ce52`，提醒 `46c5214d0`。本地提醒预览 91 步，安装版另有授权前取消和重启检查。
+- [详情](https://github.com/Lmin2419/eta-background/actions/runs/52271436219)、[提醒](https://github.com/Lmin2419/eta-background/actions/runs/52274808259) 云端通过。系统授权和到点提醒待设备核查。
+
+### 首页富文本及中止
+- 复制表格、代码、公式，核对链接目标、取消、不可用提示、思考和工具重开。停止和中断两条都复查已显示的代码。
+- 82 至 87 号 `5028ae3be` 共 250 步，88 至 89 号 `fad2c9eb4`。
+- [富文本](https://github.com/Lmin2419/eta-background/actions/runs/52272739258)、[中止和中断](https://github.com/Lmin2419/eta-background/actions/runs/52274959417) 云端通过。
+
+### 电脑会话和本地工具目录
+- 电脑连接设置、忘记设备确认、离线定时任务刷新与重开。已保存的 MCP 服务展示两项本地合成工具。
+- 电脑 `925f0de44`、`7d952f046`、`c4ea1c587`，工具 `f28e209cc`。
+- [连接](https://github.com/Lmin2419/eta-background/actions/runs/52272435809)、[忘记](https://github.com/Lmin2419/eta-background/actions/runs/52274050424)、[离线](https://github.com/Lmin2419/eta-background/actions/runs/52275307871)、[MCP](https://github.com/Lmin2419/eta-background/actions/runs/52271662178) 云端通过。界面使用合成会话，桥接联调单独记录。
+
+### 状态工具和日历
+- 首页发送后从工作过程检查电量、取消日历、无效起止时间。切到空对话，再从全部历史重进，结果中不得出现模拟网络数据。
+- `3fbb0e790`，本地三条 143 步，23 项相关单测。设备另有重启步骤。
+- [首页](https://github.com/Lmin2419/eta-background/actions/runs/52274269980) 云端通过。大字连续截图发现展开后工作过程被推到顶栏下面，未把收起失败的画面记为通过。
+
+### 第二版集成快进
+- 集成时复现深色及窄屏提供商重置问题，修复中间空表单后再跑全部分片。没有更改原 37 步或其他失败场景的断言。
+- `harmony/pang` 从 `4564ce09b` 快进到 `7d1232524`。下一版 `c2eb88802` 已送检，包含语言切换、任务详情、角色、语音、首页系统工具和电脑离线场景。
+- [集成检查](https://github.com/Lmin2419/eta-background/actions/runs/52272640546) 全绿。[主工作线](https://github.com/Lmin2419/eta-background/actions/runs/52276552729) 和 [下一版集成](https://github.com/Lmin2419/eta-background/actions/runs/52276563601) 等待结果。

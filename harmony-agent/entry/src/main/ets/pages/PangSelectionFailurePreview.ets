@@ -10,12 +10,12 @@ import { registerEtaFonts } from '../platform/EtaFonts';
 struct PangSelectionFailurePreview {
   @State private state:ShellState=emptyShellState();
   private failedOnce:boolean=false;
-  private controller=previewController(false,undefined,undefined,(document:string):void=>{
+  private controller=previewController(false,undefined,{beforeChatWrite:(document:string):void=>{
     if(!this.failedOnce&&document.includes('"deletedAssistant":true')){
       this.failedOnce=true;
       throw Error('preview storage unavailable');
     }
-  });
+  }});
   private unsubscribe:(()=>void)|undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());

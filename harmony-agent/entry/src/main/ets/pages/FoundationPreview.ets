@@ -34,13 +34,13 @@ struct PreviewCalendarConfirmation {
 @Component
 struct FoundationPreview {
   @Provide('pangWorkspaceState') private state: ShellState = emptyShellState();
-  private controller = previewController(false,undefined,undefined,undefined,async()=>{
+  private controller = previewController(false,undefined,{readCatalog:async()=>{
     if(previewCatalog)return previewCatalog;
     const context=this.getUIContext().getHostContext();
     if(!context)throw Error('Bundled catalog unavailable');
     return util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(
       await context.resourceManager.getRawFileContent('catalog/models-dev-api.json'));
-  });
+  }});
   private unsubscribe: (() => void) | undefined;
   private prompt:CustomDialogController|undefined=undefined;
   private decision:((yes:boolean)=>void)|undefined=undefined;

@@ -5,6 +5,18 @@
       "value": "高级"
     },
     {
+      "name": "mcp_auth_method",
+      "value": "认证方式"
+    },
+    {
+      "name": "mcp_auth_mode_bearer",
+      "value": "令牌"
+    },
+    {
+      "name": "mcp_auth_mode_none",
+      "value": "不需要"
+    },
+    {
       "name": "mcp_auth_mode_oauth",
       "value": "浏览器授权"
     },
@@ -87,6 +99,10 @@
     {
       "name": "mcp_oauth_add_hint",
       "value": "添加时会打开浏览器让你登录并授权，完成后回到 PANG 就行。"
+    },
+    {
+      "name": "mcp_oauth_advanced_options",
+      "value": "高级选项"
     },
     {
       "name": "mcp_oauth_authorize_and_add",

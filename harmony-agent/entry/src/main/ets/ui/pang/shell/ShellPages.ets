@@ -20,10 +20,25 @@ export struct ShellPages {
   @State private sending:boolean=false;
   @State private pending:boolean=false;
   @State private failed:boolean=false;
+  @State private noticeFailed:boolean=false;
+  @State private noticeBusy:boolean=false;
   aboutToAppear():void{this.refresh();}
   private refresh():void{
-    this.sending=this.controller?.ports.chatNotifications?.enabled===true;
+    // A denied permission leaves enabled=false. The error must be observed
+    // independently of the switch value, including after the page reopens.
+    const notices=this.controller?.ports.chatNotifications;
+    this.sending=notices?.enabled===true;
+    this.noticeFailed=notices?.failed===true;
+    this.noticeBusy=notices?.busy===true;
     try{this.allowed=notificationManager.isNotificationEnabledSync();}catch(_){this.allowed=false;}
+  }
+  private async changeNotices(on:boolean):Promise<void>{
+    const notices=this.controller?.ports.chatNotifications;
+    if(!notices||this.pending||notices.busy||on===notices.enabled)return;
+    this.pending=true;this.failed=false;
+    try{await notices.toggle();}
+    catch(_){this.failed=true;}
+    finally{this.pending=false;this.refresh();}
   }
   private async manage():Promise<void>{
     if(this.pending)return;
@@ -40,10 +55,12 @@ export struct ShellPages {
         summary:this.allowed?$r('app.string.background_notifications_enabled'):$r('app.string.background_notifications_disabled'),
         isEnabled:!this.pending,onAction:()=>{void this.manage();}})
       if(this.controller?.ports.chatNotifications){
-        EtaSwitchPreference({title:$r('app.string.pang_local_notice_title'),checked:this.sending,isEnabled:!this.pending,
-          onCheckedChange:(on:boolean)=>{if(on!==this.sending)void this.controller?.ports.chatNotifications?.toggle().then(()=>this.refresh());}})
+        EtaSwitchPreference({title:$r('app.string.pang_local_notice_title'),checked:this.sending,
+          controlId:'permission-chat-notifications',isEnabled:!this.pending&&!this.noticeBusy,
+          summary:this.sending?$r('app.string.pang_chat_notice_preference_on'):$r('app.string.pang_chat_notice_preference_off'),
+          onCheckedChange:(on:boolean)=>{void this.changeNotices(on);}})
       }
-      if(this.failed||this.controller?.ports.chatNotifications?.failed){
+      if(this.failed||this.noticeFailed){
         Text($r('app.string.pang_local_notice_failed')).fontColor($r('app.color.miuix_error')).padding(S.Dp12)
       }
     }

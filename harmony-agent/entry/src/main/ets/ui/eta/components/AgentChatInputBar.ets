@@ -9,7 +9,7 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { hideKeyboard } from '../../../platform/EtaKeyboard';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { modelCount } from '../../../core/eta/modelPicker';
-import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F, EtaModelPickerDefaults as M } from '../../../core/eta/tokens';
+import { EtaChatDefaults as C, EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
 import { AgentModelPicker } from '../../pang/model/AgentModelPicker';
 import { ModelBrandMark } from './ModelBrandMark';
 import { ChatAttachmentStrip } from '../../pang/media/ChatAttachmentStrip';
@@ -59,7 +59,7 @@ export struct AgentChatInputBar {
         .accessibilityText($r('app.string.action_close')).id('model-picker-close').onClick(()=>this.dismissPicker())
     }.width('100%').constraintSize({minHeight:S.Dp48}).padding({left:S.Dp12,right:S.Dp12})
   }
-  @Builder private sheetModels(){AgentModelPicker({state:this.state,controller:this.controller})}
+  @Builder private sheetModels(){AgentModelPicker({state:this.state,controller:this.controller,fitSheet:true})}
   @Builder private stop() {
     Button({type:ButtonType.Normal}) {
       Stack(){Image($r('app.media.pang_native_stop')).width(C.StopIconSize).height(C.StopIconSize).fillColor($r('app.color.miuix_on_surface'))}
@@ -201,7 +201,7 @@ export struct AgentChatInputBar {
     }.width('100%').padding({left:S.Dp6,right:S.Dp6,top:S.Dp4,bottom:S.Dp4})
       .backgroundColor($r('app.color.pang_surface')).border({width:S.Dp0_5,color:$r('app.color.pang_outline_strong')}).borderRadius(PangComposerShapes.Xl)
       .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
-      .bindSheet(this.state.sheet==='models'&&!this.state.chat.active,this.sheetModels,{height:(M.SheetHeightFraction*100)+'%',showClose:false,
+      .bindSheet(this.state.sheet==='models'&&!this.state.chat.active,this.sheetModels,{height:SheetSize.FIT_CONTENT,detents:[SheetSize.FIT_CONTENT,SheetSize.LARGE],showClose:false,
         title:()=>this.pickerHeading(),backgroundColor:$r('app.color.miuix_surface'),
         onWillDismiss:(action:DismissSheetAction)=>this.dismissPicker(action)})
   }

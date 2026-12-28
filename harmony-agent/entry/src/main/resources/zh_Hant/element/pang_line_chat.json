@@ -157,6 +157,10 @@
       "value": "自動產生對話標題"
     },
     {
+      "name": "eta_select_text",
+      "value": "選取文字"
+    },
+    {
       "name": "message_selection_share",
       "value": "分享"
     }

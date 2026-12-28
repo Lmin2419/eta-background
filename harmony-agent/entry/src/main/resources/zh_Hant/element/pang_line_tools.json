@@ -5,6 +5,18 @@
       "value": "進階"
     },
     {
+      "name": "mcp_auth_method",
+      "value": "認證方式"
+    },
+    {
+      "name": "mcp_auth_mode_bearer",
+      "value": "權杖"
+    },
+    {
+      "name": "mcp_auth_mode_none",
+      "value": "不需要"
+    },
+    {
       "name": "mcp_auth_mode_oauth",
       "value": "瀏覽器授權"
     },
@@ -87,6 +99,10 @@
     {
       "name": "mcp_oauth_add_hint",
       "value": "新增時會開啟瀏覽器讓你登入並授權，完成後回到 PANG 就行。"
+    },
+    {
+      "name": "mcp_oauth_advanced_options",
+      "value": "進階選項"
     },
     {
       "name": "mcp_oauth_authorize_and_add",
