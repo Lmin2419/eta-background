@@ -54,5 +54,9 @@
   {
     "file": "70-pang-message-revision.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "71-pang-initial-retry.json",
+    "page": "pages/PangChatRecoveryPreview"
   }
 ]

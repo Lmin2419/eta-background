@@ -71,7 +71,7 @@ export struct AgentHomeScreen {
         this.empty()
       }else{
         Column() {
-          if(!this.state.ready){AgentConversationLoading({failed:!!this.state.error,onRetry:()=>{void this.controller?.initialize();}})}
+          if(!this.state.ready){AgentConversationLoading({failed:this.state.initialLoadFailed,onRetry:()=>{void this.controller?.initialize();}})}
           else if(this.state.chat.rows.length===0&&!this.state.chat.active){Blank().layoutWeight(1)}
           else {AgentChatBody({chat:this.state.chat,controller:this.controller,failedRetryAllowed:this.failedRetryAllowed(),showTurnStats:this.state.appearance.showTurnStats})}
         }.width('100%').layoutWeight(1)
