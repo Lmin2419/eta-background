@@ -5,7 +5,7 @@ import { AgentContextUsageUi } from '../../../core/eta/modelPicker';
 import { pangContextRing } from '../../../core/pang/chat/contextRing';
 import { AgentContextUsageButton } from '../components/AgentChatModelControls';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
-import { PangSpacing as G, PangMotion } from '../../../core/eta/pangTokens';
+import { PangSpacing as G, PangMotion, PangTypography as F } from '../../../core/eta/pangTokens';
 import { AdaptiveTopAppBar } from '../components/AdaptiveTopAppBar';
 import { MiuixBackButton } from '../components/MiuixBackButton';
 import { TopBarBackdrop } from '../components/TopBarBackdrop';
@@ -15,6 +15,9 @@ import { etaRouteTitle } from './RouteTitles';
 export struct AgentTopBar {
   @Prop portrait:string='';
   @Prop conversationTitle: string = '';
+  @Prop conversationModel: string = '';
+  @Prop canChooseModel: boolean = false;
+  onChooseModel: () => void = () => {};
   @Prop canCompact:boolean=false;
   onBrowser:(()=>void)|undefined=undefined;
   onCompact:()=>void=()=>{};
@@ -132,8 +135,25 @@ export struct AgentTopBar {
       }
     }
   }
+  // HomeConversationTopBar.kt uses a single model action with a heading and
+  // a middle-ellipsized caption. CappedFontScale applies to toolbar text only.
+  @Builder private conversationHeading() {
+    Column() {
+      Text(this.conversationTitle).id('pang-chat-title').fontSize(F.Headline).fontWeight(600)
+        .maxFontScale(1.3).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        .fontColor($r('app.color.pang_text_primary')).textAlign(TextAlign.Center).width('100%')
+      Text(this.conversationModel).id('pang-chat-subtitle').fontSize(F.Caption)
+        .maxFontScale(1.3).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).ellipsisMode(EllipsisMode.CENTER)
+        .fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.Center).width('100%')
+    }.width('100%').height('100%').padding({left:S.Dp4,right:S.Dp4}).justifyContent(FlexAlign.Center)
+      .id('pang-chat-title-model').enabled(this.isEnabled&&this.canChooseModel)
+      .accessibilityRole(AccessibilityRoleType.BUTTON).accessibilityText(this.conversationTitle)
+      .accessibilityDescription($r('app.string.model_switch_current',this.conversationModel))
+      .onClick(()=>{if(this.isEnabled&&this.canChooseModel&&!this.menuOpen)this.onChooseModel();})
+  }
   @Builder private bar() {
     AdaptiveTopAppBar({ title: this.diagnostics ? $r('app.string.background_diagnostics_title') : (this.route===AppRouteName.Home&&this.conversationTitle?this.conversationTitle:etaRouteTitle(this.route)),
+      hasCompactTitle:this.conversationTitle.length>0&&this.conversationModel.length>0,compactTitle:()=>{this.conversationHeading();},
       wide: this.isWide, compact: this.route === AppRouteName.Home && !this.diagnostics, navigationIcon: () => { this.navigationIcon(); }, actions: () => { this.actions(); } })
   }
   build() { TopBarBackdrop({ pageKind:'chat', content: () => { this.bar(); } }) }
