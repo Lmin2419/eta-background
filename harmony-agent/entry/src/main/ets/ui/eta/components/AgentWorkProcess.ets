@@ -85,7 +85,7 @@ struct ToolGroupRow {
 @Component
 struct ToolCallView {
   @ObjectLink slot:ToolCallSlot;
-  build(){Row(){Circle().width(S.Dp5).height(S.Dp5).fill(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
+  build(){Row(){Row(){}.width(S.Dp5).height(S.Dp5).borderRadius(S.Dp5/2).backgroundColor(this.slot.value.status==='Failed'?$r('app.color.miuix_error'):$r('app.color.miuix_primary')).margin({top:S.Dp13,right:S.Dp8});ToolActivityRow({tool:this.slot.value}).layoutWeight(1)}.alignItems(VerticalAlign.Top)}
 }
 @Component
 struct WorkStepView {

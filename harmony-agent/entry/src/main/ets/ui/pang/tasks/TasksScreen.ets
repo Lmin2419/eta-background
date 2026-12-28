@@ -12,7 +12,7 @@ import { EtaTextButton } from '../../eta/components/EtaControls';
 import { CompletedTaskList } from './CompletedTaskList';
 import { CompletedLocalChatRecord } from '../../../core/pang/tasks/completedChatRecords';
 import { completedTasksFor, openCompletedLocalTask } from '../../../core/pang/tasks/taskHistoryView';
-import { i18n, intl } from '@kit.LocalizationKit';
+import { i18n } from '@kit.LocalizationKit';
 
 function localPhaseLabel(phase: LocalTaskPhase): Resource {
   switch (phase) {
@@ -35,7 +35,7 @@ struct PangLocalTaskCard {
       Text(this.row.title === '' ? $r('app.string.pang_tasks_untitled') : this.row.title)
         .fontSize(F.Headline1).fontColor($r('app.color.miuix_on_surface')).width('100%')
       Row({ space: S.Dp8 }) {
-        Circle().width(S.Dp8).height(S.Dp8).fill($r('app.color.miuix_primary'))
+        Row(){}.width(S.Dp8).height(S.Dp8).borderRadius(S.Dp8/2).backgroundColor($r('app.color.miuix_primary'))
         Text(localPhaseLabel(this.row.phase)).fontSize(F.Body2)
           .fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       }.width('100%').alignItems(VerticalAlign.Center)
@@ -95,7 +95,7 @@ export struct TasksScreen {
 
   private formatTime(time:number):string {
     const date=new Date(time);
-    try{return new intl.DateTimeFormat(i18n.System.getSystemLocale(),{hour:'numeric',minute:'2-digit',hour12:!i18n.System.is24HourClock()}).format(date);}
+    try{return new Intl.DateTimeFormat(i18n.System.getSystemLocaleInstance().toString(),{hour:'numeric',minute:'2-digit',hour12:!i18n.System.is24HourClock()}).format(date);}
     catch(_){return String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');}
   }
   private async openCompleted(row:CompletedLocalChatRecord):Promise<void>{

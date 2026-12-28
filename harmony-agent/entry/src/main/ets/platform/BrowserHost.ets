@@ -17,7 +17,7 @@ export class BrowserHost implements BrowserPort {
  async snapshot():Promise<string>{
   if(!this.ready())throw new Error('浏览器不可用');
   const pixel=await new Promise<image.PixelMap>((resolve,reject)=>{let settled=false;const timer=setTimeout(()=>{settled=true;reject(new Error('网页截图超时'));},10000);this.controller.webPageSnapshot({id:util.generateRandomUUID(),size:{width:1024,height:1024}},(error,result)=>{clearTimeout(timer);if(settled){void result?.imagePixelMap?.release();return;}settled=true;if(error||!result.status||!result.imagePixelMap){void result?.imagePixelMap?.release();reject(new Error('网页截图不可用'));}else resolve(result.imagePixelMap);});});
-  const packer=image.createImagePacker();try{const bytes=await packer.packing(pixel,{format:'image/png',quality:90});if(bytes.byteLength>4_000_000)throw new Error('网页截图超过上限');return 'data:image/png;base64,'+new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));}finally{await packer.release();await pixel.release();}
+  const packer=image.createImagePacker();try{const bytes=await packer.packToData(pixel,{format:'image/png',quality:90});if(bytes.byteLength>4_000_000)throw new Error('网页截图超过上限');return 'data:image/png;base64,'+new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes));}finally{await packer.release();await pixel.release();}
  }
  async script(code:string):Promise<string>{if(!this.ready())throw new Error('浏览器不可用');const result=await this.controller.runJavaScript(code);if(!this.ready())throw new Error('浏览器已被关闭');return result;}
 }
