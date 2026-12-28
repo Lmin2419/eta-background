@@ -520,6 +520,14 @@
         "model"
       ],
       "accepted_sha256": "7dff6b98e7710b91539874e164c6860cf054b530a2763f09fb7dbf54fa74ebe3"
+    },
+    "media48-oss-in-app.json": {
+      "name": "media48-oss-in-app",
+      "lines": [
+        "media",
+        "shell"
+      ],
+      "accepted_sha256": "f010efc1d66dd91f3563f0e893d7ac5ae89f17f1674702f996f23e08ddae3bca"
     }
   }
 }
