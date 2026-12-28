@@ -1,3 +1,5 @@
+// Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/ChatMessageItem.kt @ bc970716.
+// Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 // ChatMessageItem.kt @ bc970716 uses onExportConversation for this menu,
 // so the confirmation identifies the conversation, including earlier turns.
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
