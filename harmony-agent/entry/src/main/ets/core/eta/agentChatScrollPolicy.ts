@@ -22,3 +22,10 @@ export function resolveKeepBottomAnchored(current: boolean, isUserDragging: bool
 }
 export function resolveBottomFollowEnabled(isStreaming: boolean, keepBottomAnchored: boolean, isUserDragging: boolean, isBottomSettling: boolean = false): boolean { return (isStreaming || isBottomSettling) && keepBottomAnchored && !isUserDragging; }
 export function shouldRequestInitialBottom(isStreaming: boolean, keepBottomAnchored: boolean, isUserDragging: boolean): boolean { return isStreaming && keepBottomAnchored && !isUserDragging; }
+
+// A reply may finish before the reader returns. Keep its indicator until
+// the tail is visible or automatic following resumes, within this chat only.
+export function resolveBottomUnread(previous: boolean, isStreaming: boolean, keepBottomAnchored: boolean,
+  isAtBottom: boolean): boolean {
+  return !keepBottomAnchored && !isAtBottom && (previous || isStreaming);
+}

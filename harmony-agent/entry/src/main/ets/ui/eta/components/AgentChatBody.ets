@@ -9,7 +9,7 @@ import { AgentTimelineEntry, expandReplyPages, toTimelineEntries } from '../../.
 import { AgentChatMessageUi } from '../../../core/eta/model/conversation';
 import { LengthMetrics } from '@kit.ArkUI';
 import { ChatHistoryPagingController, VisibleHistoryItem, PagingConfiguration, HistoryViewport, ChatHistoryBoundaryKey, ChatBottomSentinelKey } from '../../../core/eta/chatHistoryPaging';
-import { resolveBottomFollowDecision, resolveKeepBottomAnchored, smoothBottomFollowStep } from '../../../core/eta/agentChatScrollPolicy';
+import { resolveBottomFollowDecision, resolveBottomUnread, resolveKeepBottomAnchored, smoothBottomFollowStep } from '../../../core/eta/agentChatScrollPolicy';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
 import { EtaMessageDefaults as C, EtaComponentSizes as S } from '../../../core/eta/tokens';
 import { parseEtaMarkdown } from '../../../platform/EtaMarkdownParser';
@@ -84,7 +84,7 @@ export struct AgentChatBody {
   @Prop mutationPending:boolean=false;
   @Prop @Watch('updateTurnStats') showTurnStats:boolean=true;
   controller:FoundationController|undefined=undefined;
-  @State private anchored:boolean=true;
+  @State @Watch('bottomChanged') private anchored:boolean=true;
   @State private earlier:boolean=false;
   @State private activeWork:string='';
   private source:ChatDataSource=new ChatDataSource();
@@ -103,7 +103,8 @@ export struct AgentChatBody {
   private firstIndex:number=0;
   private lastIndex:number=0;
   private dragging:boolean=false;
-  @State private atBottom:boolean=false;
+  @State @Watch('bottomChanged') private atBottom:boolean=false;
+  @State private unreadBelow:boolean=false;
   private readingWork:string='';
   private readingTurn:string='';
   private mounted:boolean=false;
@@ -146,6 +147,10 @@ export struct AgentChatBody {
     if(!this.entries.some(e=>e.kind==='message'&&e.message.kind==='assistant'&&e.message.id===id))return;
     if(this.pages.update(id,blocks))this.refresh(true);
   }
+  private bottomChanged():void {
+    const unread=resolveBottomUnread(this.unreadBelow,this.chat.active,this.anchored,this.atBottom);
+    if(unread!==this.unreadBelow)this.unreadBelow=unread;
+  }
   private refresh(newPages:boolean=false):void {
     if(!this.mounted)return;
     const switched=this.identity!==this.chat.id;
@@ -155,6 +160,8 @@ export struct AgentChatBody {
       this.anchored=this.chat.followBottom;
     }
     if(switched||this.lastFollow!==this.chat.followBottom)this.anchored=this.chat.followBottom;
+    if(switched)this.unreadBelow=false;
+    this.bottomChanged();
     this.lastFollow=this.chat.followBottom;
     if(!switched&&!this.anchored&&this.chat.messages.length>this.lastMessageCount)this.limit+=this.chat.messages.length-this.lastMessageCount;
     this.lastMessageCount=this.chat.messages.length;
@@ -251,7 +258,7 @@ export struct AgentChatBody {
     if(rows.length!==1)return '';
     return failedNoticeRetryEligible(this.chat.id,this.chat.id,true,message.id,rows[0],message)?this.chat.id:'';
   }
-  build(){Stack({alignContent:Alignment.Bottom}){
+  build(){Stack({alignContent:Alignment.BottomEnd}){
     // The fixed 40vp start inset and the first bubble's 8vp top gap clear
     // the 48vp floating status row. The inset scrolls away with the first
     // message and never changes when a request starts or finishes.
@@ -272,6 +279,23 @@ export struct AgentChatBody {
       .onReachEnd(()=>{this.atBottom=true;this.anchored=resolveKeepBottomAnchored(this.anchored,this.dragging&&!this.readingWork,true,!!this.readingWork);})
       .onDidScroll((offset:number)=>{if(offset<S.Dp0)this.atBottom=false;this.paging?.onPostScroll(-offset,this.viewport());})
       .onScrollStop(()=>{this.dragging=false;this.paging?.notifyViewport(this.viewport());this.rememberViewport();})
-    if(!this.anchored&&!this.atBottom){Button({type:ButtonType.Circle}){Image($r('app.media.ic_rounded_arrow_downward')).width(S.Dp18).height(S.Dp18).fillColor($r('app.color.miuix_on_surface'))}.width(S.Dp48).height(S.Dp48).padding(S.Dp0).backgroundColor($r('app.color.miuix_surface_container_high')).border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')}).shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')}).margin({bottom:S.Dp12}).accessibilityText($r('app.string.ui_back_to_bottom_32282e')).onClick(()=>this.returnToBottom())}
+    if(!this.anchored&&!this.atBottom){
+      Stack({alignContent:Alignment.TopEnd}){
+        Button({type:ButtonType.Circle}){
+          Image($r('app.media.ic_rounded_arrow_downward'))
+            .width(S.Dp20).height(S.Dp20).fillColor($r('app.color.miuix_on_surface'))
+        }.width(S.Dp48).height(S.Dp48).padding(S.Dp0)
+          .backgroundColor($r('app.color.miuix_surface_container_high'))
+          .border({width:S.Dp0_5,color:$r('app.color.eta_input_outline')})
+          .shadow({radius:S.Dp8,color:$r('app.color.eta_input_shadow')})
+          .accessibilityText($r('app.string.ui_back_to_bottom_32282e'))
+          .id('pang-back-to-bottom').onClick(()=>this.returnToBottom())
+        if(this.unreadBelow){
+          Row(){}.width(S.Dp6).height(S.Dp6).borderRadius(S.Dp3)
+            .backgroundColor($r('app.color.pang_brand')).margin({top:S.Dp3,right:S.Dp3})
+            .hitTestBehavior(HitTestMode.None).id('pang-unread-below')
+        }
+      }.margin({right:S.Dp16,bottom:S.Dp12})
+    }
   }.width('100%').height('100%')}
 }
