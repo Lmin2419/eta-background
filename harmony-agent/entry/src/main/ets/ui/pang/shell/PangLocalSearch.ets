@@ -1,5 +1,6 @@
 // SettingsSearch.kt and GlobalSearch.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
+import { settingText } from './SettingText';
 import { PangSettingsCategoryKey, PangSettingsCategory, searchSettings } from '../../../core/pang/shell/settingsCategories';
 import { localConversationSearch, visibleLocalSearchRows, authoritativeLocalSearchRows } from '../../../core/pang/shell/localSearch';
 import { ConversationSummary } from '../../../core/conversations';
@@ -32,29 +33,7 @@ export struct PangLocalSearch {
   }
   private close():void{this.onSearchChange?.('');this.onBack();}
   private settingRows():PangSettingsCategory[]{return this.onOpenSetting?searchSettings(this.availableSettingRows,this.query,(key:string)=>this.localLabel(key)):[];}
-  private label(key:string):ResourceStr{
-    switch(key){
-      case 'settings_cat_models':return $r('app.string.settings_cat_models');
-      case 'settings_conversation_memory':return $r('app.string.settings_conversation_memory');
-      case 'settings_cat_tools':return $r('app.string.settings_cat_tools');
-      case 'settings_cat_general':return $r('app.string.settings_cat_general');
-      case 'settings_cat_about':return $r('app.string.settings_cat_about');
-      case 'ui_model_provider_e8c7f5':return $r('app.string.ui_model_provider_e8c7f5');
-      case 'ui_memory_b55ff5':return $r('app.string.ui_memory_b55ff5');
-      case 'appearance_title':return $r('app.string.appearance_title');
-      case 'settings_language':return $r('app.string.settings_language');
-      case 'pang_backup_inventory_title':return $r('app.string.pang_backup_inventory_title');
-      case 'pang_import_title':return $r('app.string.pang_import_title');
-      case 'pang_local_diag_title':return $r('app.string.pang_local_diag_title');
-      case 'pang_role_title':return $r('app.string.pang_role_title');
-      case 'ui_about_version_title':return $r('app.string.ui_about_version_title');
-      default:return '';
-    }
-  }
-  private localLabel(key:string):string{
-    const value=this.label(key);if(typeof value==='string')return value;
-    try{return this.getUIContext().getHostContext()?.resourceManager.getStringSync(value.id)||'';}catch(_){return '';}
-  }
+  private localLabel(key:string):string{return settingText(this.getUIContext(),key);}
   private select(id:string):void{
     if(this.rows().some(row=>row.id===id)){this.onSearchChange?.('');this.onSelectConversation?.(id);}
   }
@@ -70,7 +49,7 @@ export struct PangLocalSearch {
   }
   @Builder private settingResult(category:PangSettingsCategoryKey,key:string){
     Button({type:ButtonType.Normal}){
-      Text(this.label(key)).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%').textAlign(TextAlign.Start)
+      Text(this.localLabel(key)).fontSize(T.Body).fontColor($r('app.color.pang_text_primary')).width('100%').textAlign(TextAlign.Start)
     }.width('100%').constraintSize({minHeight:G.MinTouchTarget}).padding({left:G.Xl,right:G.Xl,top:G.Sm,bottom:G.Sm})
       .backgroundColor($r('app.color.eta_transparent')).id('pang-local-search-setting-'+key).onClick(()=>this.open(category,key))
   }
@@ -92,7 +71,7 @@ export struct PangLocalSearch {
       }
       if(this.failed){Text($r('app.string.search_chats_unavailable')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).padding(G.Lg)}
       ForEach(this.settingRows(),(category:PangSettingsCategory)=>{
-        EtaPreferenceGroupTitle({title:this.label(category.titleKey)})
+        EtaPreferenceGroupTitle({title:this.localLabel(category.titleKey)})
         ForEach(category.sections.flatMap(section=>section.rows),(key:string)=>{this.settingResult(category.key,key)},(key:string)=>key)
       },(category:PangSettingsCategory)=>category.key+':'+category.sections.flatMap(section=>section.rows).join('/'))
       if(this.matchingReady()&&!this.failed&&this.rows().length===0&&this.settingRows().length===0){

@@ -38,5 +38,9 @@
   {
     "file": "shell48-background-reply-in-app.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "shell48-settings-search-in-app.json",
+    "page": "pages/FoundationPreview"
   }
 ]

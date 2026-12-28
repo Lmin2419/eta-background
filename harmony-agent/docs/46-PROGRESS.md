@@ -207,3 +207,13 @@
 - 备份入口及密码面板补了取消、两次密码不同和重开。预留提示行，避免报错时挪动表单。工具按组显示开启数，开关同步影响调度。
 - 备份 `0927d83c5`、`3778aca91`，工具 `a70c93930`。工具原有四个记忆入口继续由 ToolPreferences 直接注册。
 - [备份入口](https://github.com/Lmin2419/eta-background/actions/runs/52261990057)、[密码提示](https://github.com/Lmin2419/eta-background/actions/runs/52263580711)、[工具](https://github.com/Lmin2419/eta-background/actions/runs/52263595147) 均通过。真系统键盘和文件选择器待装机。
+
+### 集成提供商预览启动失败
+- 从 [第 1 片](https://github.com/Lmin2419/eta-background/actions/runs/52263575151/job/161623228181) 的原始 previewer.log 确认，WebSocket 绑定 44892 返回 EADDRINUSE。旧版按进程号取余，同个分片里已经用过这个端口。失败发生在第一步执行前。
+- 旧集成 `0a01348ea`。后续集成 `4564ce09b` 已含 `de039f1ed` 的回环动态端口和并发占用保护，不改场景、断言或超时。
+- 本机并发及占用检查 2 项通过，[原修复分支](https://github.com/Lmin2419/eta-background/actions/runs/52262583951) 通过。[新集成](https://github.com/Lmin2419/eta-background/actions/runs/52265965836) 待确认。
+
+### 桌面配对、分开删除、公共按钮
+- 手工配对明确显示指纹和无效配对反馈。聊天多选支持分开删除提问与回答。弹窗按钮和开关点击范围使用 48 vp，保留安卓开关轨道尺寸。
+- 电脑 `319b74e92`、`5186faa2a`，聊天 `baf0bb108`，公共控件 `5383ce9f5`。电脑组用只读真插件配合合成业务数据复跑，网络切换在本机回环模拟。
+- [配对](https://github.com/Lmin2419/eta-background/actions/runs/52263586998)、[焦点](https://github.com/Lmin2419/eta-background/actions/runs/52264760943)、[删除](https://github.com/Lmin2419/eta-background/actions/runs/52264010512)、[公共控件](https://github.com/Lmin2419/eta-background/actions/runs/52264573743) 分别通过。跨设备和读屏服务仍需真机。

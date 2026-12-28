@@ -36,10 +36,10 @@ ROWS = {
 LANGUAGES = {'zh_CN':'base', 'zh_TW':'zh_Hant', 'en_US':'en_US'}
 
 
-def labels(locale):
+def labels(locale, build):
     # Use the actual translated label as the locator. A silent fallback to
     # simplified Chinese must not count as a successful second-language run.
-    root = Path(__file__).resolve().parents[2] / 'entry/src/main/resources'
+    root = Path(build) / 'target-project/entry/src/main/resources'
     result = {}
     for path in (root/LANGUAGES[locale]/'element').glob('*.json'):
         for item in json.loads(path.read_text(encoding='utf-8')).get('string', []):
@@ -77,7 +77,7 @@ class Recorder(Preview):
 class Review:
     def __init__(self, p):
         self.p = p
-        self.labels = labels(p.locale)
+        self.labels = labels(p.locale,p.build)
         self.results = {}
         self.before = b''
 
@@ -98,7 +98,7 @@ class Review:
                 if hi - lo < 95:  # loading background only
                     await asyncio.sleep(.45)
                     continue
-            if name in ('GlobalSearch','SettingsSearchEmpty','LocalSearchEmpty','InterfaceScaleDialog','ScheduledTaskEditor','McpServerAdd','SettingsSearchCleared'):
+            if name in ('GlobalSearch','SettingsSearch','SettingsSearchEmpty','LocalSearchEmpty','InterfaceScaleDialog','ScheduledTaskEditor','McpServerAdd','SettingsSearchCleared'):
                 # A blinking caret alone continually invalidates the video.
                 # Require the inspected layout and all visible text to settle.
                 await self.p.inspect()
@@ -329,6 +329,27 @@ class Review:
         if not groups or groups == ['Home']:
             return
         await self.settings()
+        if 'Community' in groups:
+            await self.tap('pang-settings-category-Models')
+            await self.tap('pang-settings-row-provider')
+            await self.tap('provider-catalog')
+            await self.find({'text':self.labels['eta_catalog_snapshot']})
+            await self.find({'text':self.labels['pang_catalog_refresh_error']})
+            await self.show('CommunityCatalog')
+            await self.tap({'text':'302.AI'})
+            await self.find('catalog41-protocol-row')
+            await self.find({'text':'https://api.302.ai/v1'})
+            await self.show('CommunityCatalogProvider')
+            await self.back()
+            await self.find({'text':self.labels['eta_catalog_snapshot']})
+            if groups == ['Community']:
+                return
+            await self.back()
+            await self.find('provider-catalog')
+            await self.back()
+            await self.find('pang-settings-row-provider')
+            await self.back()
+            await self.find('pang-settings-category-Models')
         if 'DefaultModel' in groups:
             await self.tap('settings-default-model')
             await self.find('settings-model-close')
@@ -395,6 +416,23 @@ class Review:
         await self.find('pang-settings-category-Models')
         await self.show('SettingsSearchCleared')
         await self.find('pang-settings-category-General')
+        if 'SearchResults' in groups:
+            # MCP is searchable in all three locales via the hardware keyboard.
+            for _ in range(5):
+                await self.p.inspect()
+                search = self.p.find({'id':'pang-settings-search'})
+                if search and search['rect'][1] >= 100:
+                    break
+                await self.p.swipe(self.p.width*.45,self.p.height*.31,self.p.width*.45,self.p.height*.88,.55)
+                await asyncio.sleep(1.5)
+            else:
+                raise RuntimeError('cleared search is obscured')
+            await self.tap('pang-settings-search')
+            await asyncio.sleep(.8)
+            await self.p.type('mcp')
+            await self.find({'id':'pang-settings-search','text':'mcp'})
+            await self.find('pang-settings-row-route_mcp_servers')
+            await self.show('SettingsSearch')
 
 
 async def main(build, mode, out):

@@ -11,7 +11,7 @@
 | A3 | 流式回复、停止和断线保留 | `03-compose-send`、`15-stop` | `61-pang-partial-disconnect` | — |
 | A4 | Markdown 表格、代码、公式、链接 | — | `54-pang-code-viewport`、`62-pang-markdown-link-confirm`、`63-pang-math-operator-spacing` | — |
 | A5 | 思考和工具过程折叠卡 | `64-pang-chat-tool` | `52-pang-recorded-thinking` | — |
-| A6 | 排队、插话、改了重发、重新生成、删除 | `14-message-actions` | `51-pang-queue`、`55-pang-queue-explicit-draft` | — |
+| A6 | 排队、插话、改了重发、重新生成、删除 | `14-message-actions`、`76-pang-chat-selection-system`、`78-pang-chat-delete-user`、`79-pang-chat-delete-assistant` | `51-pang-queue`、`55-pang-queue-explicit-draft` | `78-pang-chat-delete-user`、`79-pang-chat-delete-assistant` |
 | A7 | 附件：图片、文件、拍照 | `65-pang-attachments`、`data48-attachment-in-app` | `upgrade-attachments` | `data48-attachment-in-app`、`upgrade-attachments` |
 | A8 | 切后台继续回复 | `shell48-background-reply-in-app` | — | `shell48-background-reply-in-app` |
 | A9 | 杀掉重开不丢 | — | `restart-keeps-chat`、`old-1500-paragraphs`、`upgrade-keeps-old-chats` | `restart-keeps-chat`、`upgrade-keeps-old-chats` |
@@ -33,7 +33,7 @@
 | D2 | 通知进度、停止、完成、回到对话 | `33-pang-local-notice-preview` | — | — |
 | D5 | 定时任务 | `task45-scheduled`、`task48-cancel-invalid-reopen` | — | `task48-cancel-invalid-reopen` |
 | D6 | 应用内运行胶囊条 | `33-pang-local-notice-preview` | `51-pang-queue` | — |
-| E1 | 配对连接和重连 | `desktop-setup` | — | `desktop-setup` |
+| E1 | 配对连接和重连 | `desktop-setup`、`desktop48-manual` | — | `desktop-setup` |
 | E2 | 会话列表、状态、已读同步 | — | `desktop-grouped-preview` | — |
 | E3 | 流式对话、工具详情、图片 | — | — | — |
 | E4 | 发消息、新建对话 | — | — | — |
@@ -41,7 +41,7 @@
 | E6 | 权限预设、计划模式、目标、后台任务 | — | — | — |
 | E7 | 电脑定时任务和团队看板 | — | — | — |
 | E8 | 浏览文件、上下文明细、耗时 | — | — | — |
-| F1 | 联网搜索、读网页 | `tools45-web`、`64-pang-chat-tool` | — | — |
+| F1 | 联网搜索、读网页 | `tools45-web`、`64-pang-chat-tool`、`tools48-capabilities` | — | — |
 | F2 | 应用内浏览器 | `tools45-browser` | — | — |
 | F3 | MCP（含登录授权） | `tools45-mcp` | — | — |
 | F4 | Skills | `tools44-bundled-skills-in-app` | — | — |
@@ -59,11 +59,11 @@
 | G4 | 系统自带识别和朗读 | `media45-speech-settings` | — | — |
 | H1 | 图表、网页、表格预览 | `47-pang-web-artifact`、`47-pang-svg-artifact`、`data48-web-reopen-in-app`、`data48-svg-reopen-in-app` | — | `data48-web-reopen-in-app`、`data48-svg-reopen-in-app` |
 | H2 | 成品库 | `data48-gallery-in-app`、`58-pang41-existing-gallery-full` | — | `data48-gallery-in-app` |
-| H3 | 长图、导出Markdown | `69-pang-long-image-output`、`data48-markdown-in-app`、`data48-long-image-in-app` | — | `data48-markdown-in-app`、`data48-long-image-in-app` |
+| H3 | 长图、导出Markdown | `69-pang-long-image-output`、`data48-markdown-in-app`、`data48-long-image-in-app`、`76-pang-chat-selection-system` | `73-pang-chat-selection-copy`、`75-pang-chat-copy-unavailable`、`77-pang-chat-selection-share` | `data48-markdown-in-app`、`data48-long-image-in-app` |
 | H4 | 导入ChatGPT、Claude记录 | `31-local-import-entry`、`data48-import-check-in-app` | — | `data48-import-check-in-app` |
 | H5 | 备份恢复及安卓PANG备份 | `41-pang-backup-inventory-entry`、`65-pang-backup-password`、`data48-backup-in-app` | — | `data48-backup-in-app` |
 | H6 | 用量页 | `36-pang-local-usage`、`43-pang-known-usage` | — | — |
-| I1 | 两层设置与搜索 | `23-pang-settings-search`、`49-pang41-settings-categories` | `settings-every-category` | — |
+| I1 | 两层设置与搜索 | `23-pang-settings-search`、`49-pang41-settings-categories`、`shell48-settings-search-in-app` | `settings-every-category` | — |
 | I2 | 深浅色、字体大小 | `07-appearance`、`35-pang-interface-scale-state`、`shell48-appearance-in-app` | — | `shell48-appearance-in-app` |
 | I3 | 权限与连接页、上手引导 | `shell45-onboarding` | — | — |
 | I5 | 本地诊断、复制报告、连续崩溃安全模式 | `34-pang-local-diagnostics` | — | — |
