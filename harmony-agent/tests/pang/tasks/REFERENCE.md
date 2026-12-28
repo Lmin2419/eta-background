@@ -16,3 +16,11 @@ D5 follows section 6 of docs/45-HANDOVER.md. The three scheduled pages now have 
 对照安卓 `ScheduledTaskDetailScreen.kt` 和 `k10-ScheduledTaskDetail-{cover,unfolded,dark,font200}.png`。从首页保存一项后，详情使用任务名和铅笔图标。首组显示排期、下次运行和立即试跑。第二组显示实际指令、模型、系统提醒和本端可用能力，下面保留运行记录与删除确认。鸿蒙当前只能在前台运行文字任务，手动试跑不修改排期。界面不承诺后台执行或调用本端没有的工具。
 
 `task48-cancel-invalid-reopen.json` 保留原有 40 步，补保存后立即查看详情、编辑名称并放弃、再查看任务及重开后核对旧名称与指令。预览验证页面重开，安装包专用步骤另外重启进程。安卓 `ScheduledTaskEditorScreen.kt` 第 417、425、479 行分别限制名称 80、指令 8000、Cron 120，`ScheduledTaskRepository.kt` 第 243 行每项保留 100 条运行记录，以上限制与原版一致。
+
+### F11 系统提醒
+
+安卓参考 bc970716 的 `DesktopReminders.kt` 属于电脑端。原版没有本地系统提醒的 120 字上限，鸿蒙 SDK 26 `ReminderRequest.content` 和 `expiredContent` 也未声明该上限。表单、服务和工具描述已一致去掉 120，保留单行、非空和未来时间校验。系统可能拒绝提交，拒绝时保留草稿；不会裁剪内容后重试。单测覆盖 100 组带中文及表情的文本在设置和已获确认的工具路径读回，以及确认期间过期的时间。
+
+`task48-personal-in-app.json` 从首页任务进入，复用正式 `PersonalReminders`，仅将发布、读取和撤销替换为本地内存驱动。覆盖取消新建、无效日期、放弃确认、确认设置、页面重开、放弃撤销、确认撤销与再次重开。原 `FoundationPreview` 未接入此驱动，工具能力断言保持不变。
+
+`tests/device/tasks/task48-personal-device-draft.json` 从安装包首页到同一确认界面，放弃后重启进程，核对没有写入草稿。实际发布使用原 `ScheduledReminder` 和系统授权，不在自动化里操作授权窗口。预览结果不能证明实机权限、后台投递和锁屏提醒。

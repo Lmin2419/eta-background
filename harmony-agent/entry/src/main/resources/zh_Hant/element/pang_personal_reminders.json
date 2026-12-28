@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "pang_reminder_invalid_title",
+      "value": "請填寫單行提醒內容"
+    },
+    {
+      "name": "pang_reminder_invalid_time",
+      "value": "請按 YYYY-MM-DD HH:mm 填寫有效日期和時間"
+    },
+    {
+      "name": "pang_reminder_past",
+      "value": "請選擇未來的提醒時間"
+    },
+    {
+      "name": "pang_reminder_disabled",
+      "value": "請先在系統設定中允許 PANG 傳送通知"
+    },
+    {
+      "name": "pang_reminder_rejected",
+      "value": "未能設定提醒。請檢查通知權限和待辦提醒數量。"
+    },
+    {
+      "name": "pang_reminder_cancel_named",
+      "value": "撤銷提醒「%1$s」"
+    },
+    {
+      "name": "pang_reminder_time",
+      "value": "提醒時間，格式 YYYY-MM-DD HH:mm"
+    },
+    {
+      "name": "pang_reminder_refresh",
+      "value": "重新整理系統提醒"
+    }
+  ]
+}

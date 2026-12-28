@@ -11,8 +11,12 @@ export interface PersonalReminderPort {
   create(when:number,title:string):Promise<number>;
   cancel(id:number):Promise<void>;
 }
+export type ReminderFailure='title'|'time'|'past'|'disabled'|'rejected';
+export class ReminderError extends Error {
+  constructor(readonly reason:ReminderFailure,message:string){super(message);}
+}
 function titleFor(raw:unknown):string{
-  if(typeof raw!=='string'||!raw.trim()||raw.trim().length>120||/[\u0000-\u001f\u007f]/.test(raw))throw Error('提醒内容应为 1 至 120 字');
+  if(typeof raw!=='string'||!raw.trim()||/[\u0000-\u001f\u007f]/.test(raw))throw new ReminderError('title','请填写单行提醒内容');
   return raw.trim();
 }
 function present(row:PersonalReminder):Record<string,unknown>{return {id:row.id,title:row.title,when:dateLabel(row.when)};}
@@ -22,9 +26,10 @@ export class PersonalReminders{
     return (await this.port.list()).filter(r=>r.when>this.now()).sort((a,b)=>a.when-b.when);
   }
   prepare(title:unknown,when:unknown):PersonalReminder{
-    if(typeof when!=='string')throw Error('请填本地日期和时间');
-    const epoch=parseDateTime(when);
-    if(epoch<=this.now())throw Error('提醒时间必须在未来');
+    let epoch:number;
+    try{epoch=parseDateTime(typeof when==='string'?when:'');}
+    catch(_){throw new ReminderError('time','请填本地日期和时间');}
+    if(epoch<=this.now())throw new ReminderError('past','提醒时间必须在未来');
     return {id:-1,when:epoch,title:titleFor(title)};
   }
   async create(title:string,when:string):Promise<PersonalReminder>{
@@ -38,7 +43,7 @@ export class PersonalReminders{
   }
 }
 const descriptions=[
-  tool('set_reminder','经用户确认后设置一次性系统提醒，使用手机本地时间。',{title:field('string','提醒内容，最多 120 字'),when:field('string','未来本地时间 YYYY-MM-DD HH:mm')},['title','when']),
+  tool('set_reminder','经用户确认后设置一次性系统提醒，使用手机本地时间。',{title:field('string','单行提醒内容'),when:field('string','未来本地时间 YYYY-MM-DD HH:mm')},['title','when']),
   tool('list_reminders','经用户确认后列出 PANG 的待办系统提醒。',{},[]),
   tool('cancel_reminder','经用户确认后撤销 PANG 的一条系统提醒。',{id:field('integer','通过 list_reminders 得到的提醒 ID')},['id'])
 ];

@@ -2,7 +2,7 @@ import { reminderAgentManager } from '@kit.BackgroundTasksKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { bundleManager, common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
-import { PersonalReminder,PersonalReminderPort } from '../core/pang/tasks/personalReminders';
+import { PersonalReminder,PersonalReminderPort,ReminderError } from '../core/pang/tasks/personalReminders';
 import { AlarmPort } from '../core/pang/tasks/scheduledTasks';
 
 /** Agent reminders are system-owned. The app never claims they start background inference. */
@@ -29,8 +29,8 @@ export class ScheduledReminder implements AlarmPort,PersonalReminderPort{
     try{
       if(userAction&&!await notificationManager.isNotificationEnabled())await notificationManager.requestEnableNotification(this.context);
       if(!await notificationManager.isNotificationEnabled())throw Error('disabled');
-    }catch(_){throw Error('请先在系统设置中允许 PANG 发送通知');}
-    if(when<=Date.now())throw Error('提醒时间已过，请重新选择');
+    }catch(_){throw new ReminderError('disabled','请先在系统设置中允许 PANG 发送通知');}
+    if(when<=Date.now())throw new ReminderError('past','提醒时间已过，请重新选择');
     const d=new Date(when);
     const req:reminderAgentManager.ReminderRequestCalendar={
       reminderType:reminderAgentManager.ReminderType.REMINDER_TYPE_CALENDAR,
@@ -41,7 +41,7 @@ export class ScheduledReminder implements AlarmPort,PersonalReminderPort{
       wantAgent:{pkgName:bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name,abilityName:'EntryAbility'}
     };
     try{return await reminderAgentManager.publishReminder(req);}
-    catch(_){throw Error('系统未接受提醒，请检查权限和提醒数量');}
+    catch(_){throw new ReminderError('rejected','系统未接受提醒，请检查权限和提醒数量');}
   }
   async cancel(id:number):Promise<void>{await reminderAgentManager.cancelReminder(id);}
 }

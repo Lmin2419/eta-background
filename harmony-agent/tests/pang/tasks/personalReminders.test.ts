@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PersonalReminders,PersonalReminder,reminderTools } from '../../../entry/src/main/ets/core/pang/tasks/personalReminders';
+import { PersonalReminders,PersonalReminder,ReminderError,reminderTools } from '../../../entry/src/main/ets/core/pang/tasks/personalReminders';
 import { RunControl } from '../../../entry/src/main/ets/core/types';
 import { chatToolNames } from '../../../entry/src/main/ets/core/foundation/chatTools';
 import { parseDateTime } from '../../../entry/src/main/ets/core/pang/tasks/schedule';
@@ -39,4 +39,37 @@ test('chat reminder create, list, cancel each require visible confirmed action a
   const cancelled=new RunControl();
   const changed=reminderTools(f.service,async()=>{cancelled.stop();return true;},()=>true,[]);
   await assert.rejects(changed.device.execute('set_reminder',ask,cancelled));assert.equal(f.rows.size,0);
+});
+
+test('a reminder longer than 120 characters survives both the settings and the approved chat paths intact',async()=>{
+  const f=fixture(),long='预约 📌 次日办结 '.repeat(100)+'end';
+  const first=await f.service.create(long,ask.when);
+  assert.equal(first.title,long);
+  assert.deepEqual(await f.open().list(),[first]);
+  await f.open().cancel(first);
+  const second=await f.execute('set_reminder',{...ask,title:long});
+  assert.deepEqual(second.data,{...ask,id:2,title:long});
+  assert.equal((await f.open().list())[0].title,long);
+  assert.equal((await f.execute('cancel_reminder',{id:2})).ok,true);
+  assert.deepEqual(await f.open().list(),[]);
+});
+test('input errors identify the invalid field and confirmation rechecks time before publishing',async()=>{
+  const f=fixture();
+  for(const [title,when,reason] of [['',ask.when,'title'],['first\nsecond',ask.when,'title'],
+    ['title','invalid','time'],['title','2027-02-29 10:00','time'],['title','2027-01-02 09:00','past']]){
+    await assert.rejects(f.service.create(title,when),e=>e instanceof ReminderError&&e.reason===reason);
+  }
+  const ready=f.service.prepare(ask.title,ask.when);
+  f.advance();
+  await assert.rejects(f.service.create(ready.title,ask.when),e=>e instanceof ReminderError&&e.reason==='past');
+  assert.equal(f.rows.size,0);
+});
+test('a reminder title retains its exact case and a case-only mismatch cannot cancel it',async()=>{
+  const f=fixture();
+  const row=await f.service.create('F11 check notes',ask.when);
+  assert.equal((await f.open().list())[0].title,'F11 check notes');
+  await assert.rejects(f.open().cancel({...row,title:'f11 check notes'}));
+  assert.deepEqual(await f.open().list(),[row]);
+  await f.open().cancel(row);
+  assert.deepEqual(await f.open().list(),[]);
 });
