@@ -22,10 +22,22 @@ adb shell getprop ro.product.cpu.abilist | tee "$out/abi.txt"
 timeout 200 adb install -g "$GAME_APK"
 pkg=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i pokerth); echo "$pkg" | tee "$out/package.txt"
 adb shell dumpsys package "$pkg" | grep -E 'versionName|minSdk|primaryCpuAbi|android.permission' | sort -u > "$out/package-info.txt"
+# 只断这一个应用的网：断前能连，断后它连不上、别的应用照常，恢复后又能连。
+uid=$(adb shell cmd package list packages -U "$pkg" | tr -d '\r' | sed -n "s/^package:$pkg uid://p")
+reach() { adb shell "su $1 sh -c 'toybox nc -w 4 $2 </dev/null >/dev/null 2>&1; echo rc=\$?'" | tr -d '\r'; }
+probe() { echo "$1 game=$(reach "$uid" '1.1.1.1 443') shell=$(reach 2000 '1.1.1.1 443')"; }
+{
+  probe before
+  for c in get-chain3-enabled "set-chain3-enabled true" get-chain3-enabled "get-package-networking-enabled $pkg" \
+    "set-package-networking-enabled false $pkg" "get-package-networking-enabled $pkg"; do echo "[$c] $(adb shell "su 2000 cmd connectivity $c" 2>&1 | head -3)"; done
+  probe cut
+  for c in "set-package-networking-enabled true $pkg" "get-package-networking-enabled $pkg" "set-chain3-enabled false"; do echo "[$c] $(adb shell "su 2000 cmd connectivity $c" 2>&1 | head -3)"; done
+  probe restored
+} | tee "$out/offline.txt" || true
 adb shell cmd connectivity airplane-mode enable
 # 这个包只有 arm64，模拟器靠转译跑；Java 侧设的环境变量传不进转译后的进程，游戏拿不到临时目录，
 # 「只允许开一个」的锁文件建不出来，会一启动就退出。真机没有这一层，不需要这一步。
-adb shell "setprop wrap.$pkg 'HOME=/data/data/$pkg/files TMPDIR=/data/data/$pkg/cache'"
+adb shell "setprop wrap.$pkg 'HOME=/data/data/$pkg TMPDIR=/data/data/$pkg/cache'"
 adb shell getprop "wrap.$pkg"
 python3 etax/poker/recon.py "$pkg" "$out" || true
 adb logcat -d -v time > "$out/logcat.txt"; gzip -f "$out/logcat.txt"
