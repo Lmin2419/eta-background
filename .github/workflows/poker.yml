@@ -4,6 +4,7 @@ on:
   push:
     branches: [claude/deepseek-mobile-sync-j54ub0]
     paths: ["etax/poker/**", ".github/workflows/poker.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -20,14 +21,6 @@ jobs:
           - name: arm36
             file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
             sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
-            api: 36
-          - name: arm35
-            file: 2.1.12/PokerTH-qml-2.1.12-1253-arm64-v8a.apk
-            sha: 485090dc59d73e829c081acc0384f67c9299f4cac1666377203c5571c142ed00
-            api: 35
-          - name: x86
-            file: 2.1.8/PokerTH-2.1.8-QML-universal.apk
-            sha: a75a13daa1fec6be39cb100fc48613889c64a4379ae845d847a6f5c02bf58800
             api: 36
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -53,5 +46,29 @@ jobs:
         if: always()
         with:
           name: poker-${{ matrix.name }}
+          path: build/poker
+          retention-days: 3
+  desk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: small, w: 824, h: 1832, scale: 2, lang: "", speed: 11, style: BALANCED }
+          - { name: chinese, w: 1080, h: 2400, scale: 2.625, lang: zh_CN, speed: 4, style: AGGRESSIVE }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 下载官方 Linux 版并核对
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/game.AppImage" "https://downloads.sourceforge.net/project/pokerth/pokerth/2.1.12/PokerTH-QML-glibc2.43-x86_64-20261130_123519.AppImage"
+          echo "2277c4c25d88d47073d3ed4efa908850b532b2fdc383b1551fd85a99e29e44e1  $RUNNER_TEMP/game.AppImage" | sha256sum -c -
+      - run: GAME="$RUNNER_TEMP/game.AppImage" W=${{ matrix.w }} H=${{ matrix.h }} SCALE=${{ matrix.scale }} LANG_CODE=${{ matrix.lang }} SPEED=${{ matrix.speed }} STYLE=${{ matrix.style }} SECONDS_=240 bash etax/poker/desk.sh
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: poker-desk-${{ matrix.name }}
           path: build/poker
           retention-days: 3

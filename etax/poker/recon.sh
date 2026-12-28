@@ -50,5 +50,10 @@ probe() { echo "$1 game=$(reach "$uid" '1.1.1.1 443') shell=$(reach 2000 '1.1.1.
   probe restored
 } | tee "$out/offline.txt" || true
 adb shell cmd connectivity airplane-mode enable
+# 转译后的游戏到底卡在哪个文件上：看它自己发出的系统调用。
+adb shell "chmod 1777 /data/local/tmp; [ -d /tmp ] && mount -t tmpfs -o mode=1777 tmpfs /tmp; ls -ld /tmp /data/local/tmp; which strace" > "$out/trace-setup.txt" 2>&1 || true
+adb shell 'timeout 60 strace -f -s 200 -e trace=openat,unlinkat,flock,fcntl,exit_group -o /data/local/tmp/trace.txt -p $(pidof zygote64)' > "$RUNNER_TEMP/strace.log" 2>&1 &
+sleep 2
 python3 etax/poker/recon.py "$pkg" "$out" || true
+adb shell "grep -E 'lock|/tmp|exit_group' /data/local/tmp/trace.txt" > "$out/trace.txt" 2>/dev/null || true; tail -c 2000 "$RUNNER_TEMP/strace.log" >> "$out/trace-setup.txt" || true
 adb logcat -d -v time > "$out/logcat.txt"; gzip -f "$out/logcat.txt"
